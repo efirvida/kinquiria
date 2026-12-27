@@ -1,0 +1,179 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 9 waiting"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Analysis side panel":
+  - heading "Analysis" [level=2]
+  - button "New"
+  - text: Scripts
+  - list "Scripts":
+    - listitem:
+      - link "fit_sn.py":
+        - /url: analysis.html
+    - listitem:
+      - link "clean_coupons.py":
+        - /url: "#"
+    - listitem:
+      - link "bootstrap.py":
+        - /url: "#"
+  - text: Notebooks
+  - list "Notebooks":
+    - listitem:
+      - link "fatigue-sn-fit":
+        - /url: notebook.html
+    - listitem:
+      - link "coupon-cleaning":
+        - /url: "#"
+    - listitem:
+      - link "fractography":
+        - /url: "#"
+    - listitem:
+      - link "mesh-convergence":
+        - /url: "#"
+  - text: Kept results
+  - list "Kept results":
+    - listitem:
+      - link "Run again and compare":
+        - /url: analysis-results.html
+    - listitem:
+      - link "Package to deposit":
+        - /url: deposit.html
+- main "Package to deposit":
+  - heading "Package to deposit" [level=1]
+  - status: "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
+  - button "Make the package"
+  - region "Before you deposit it":
+    - heading "Before you deposit it" [level=2]
+    - list:
+      - listitem: It has no description.
+      - listitem: It has no licence for the data, so nobody may use them again.
+      - listitem: bootstrap.py reads data/seeds.csv, and it does not go in.
+      - listitem: clean_coupons.py has a folder of your computer.
+      - listitem:
+        - text: 2 of your 5 results did not come out the same the last time they ran.
+        - link "See them":
+          - /url: analysis-results.html
+  - region "What goes in":
+    - heading "What goes in" [level=2]
+    - list:
+      - listitem:
+        - checkbox /Data 2 of 3 files, \d+ KB/ [checked]
+        - text: /Data 2 of 3 files, \d+ KB/
+        - 'button "Files: Data"'
+      - listitem:
+        - checkbox /Code 4 files, \d+ KB/ [checked]
+        - text: /Code 4 files, \d+ KB/
+        - 'button "Files: Code"'
+      - listitem:
+        - checkbox /Kept results 5 files, \d+ KB/ [checked]
+        - text: /Kept results 5 files, \d+ KB/
+        - 'button "Files: Kept results"'
+      - listitem:
+        - checkbox "Environment fatigue-fe, with the exact versions" [checked]
+        - text: Environment fatigue-fe, with the exact versions
+      - listitem:
+        - checkbox /Study plan fixed on 3 November \d+/ [checked]
+        - text: /Study plan fixed on 3 November \d+/
+      - listitem:
+        - checkbox "Manuscript 6 files, 1 MB"
+        - text: Manuscript 6 files, 1 MB
+        - 'button "Files: Manuscript"'
+      - listitem:
+        - checkbox "Other files 3 files, 5 MB"
+        - text: Other files 3 files, 5 MB
+        - 'button "Files: Other files"'
+    - paragraph: "The articles of your library never go in: they belong to who published them."
+  - region "What it is":
+    - heading "What it is" [level=2]
+    - text: Title
+    - textbox "Title": Blade fatigue study
+    - text: Description
+    - textbox "Description"
+    - paragraph: "What somebody has to know to use it: what was measured, how, and what each file is."
+    - text: Licence of the data
+    - combobox "Licence of the data":
+      - option "Choose one" [selected]
+      - 'option "CC BY 4.0: others may use them if they cite you"'
+      - 'option "CC0 1.0: others may use them with no conditions"'
+    - text: Licence of the code
+    - combobox "Licence of the code":
+      - option "Choose one"
+      - 'option "MIT: others may use it and must keep your name" [selected]'
+      - 'option "BSD 3-Clause: the same, and your name does not endorse theirs"'
+      - 'option "Apache 2.0: the same as MIT, and it covers patents"'
+      - 'option "GPL 3.0: what is made with it stays open"'
+  - region "Who did what":
+    - heading "Who did what" [level=2]
+    - list:
+      - listitem:
+        - paragraph: /Eduardo Firvida \d+-\d+-\d+-\d+/
+        - paragraph: Conceptualization, Formal analysis, Software, Writing – original draft
+        - button "Change Eduardo Firvida"
+      - listitem:
+        - paragraph: Ana Marín
+        - paragraph: Investigation, Resources
+        - button "Change Ana Marín"
+    - paragraph:
+      - button "Add somebody"
+  - region "What the manuscript says":
+    - heading "What the manuscript says" [level=2]
+    - group "The data and the code":
+      - text: ""
+      - radio "Anyone can get them" [checked]
+      - text: Anyone can get them
+      - radio "They are given to who asks for them"
+      - text: They are given to who asks for them
+      - radio "They cannot be shared"
+      - text: They cannot be shared
+    - text: Where they are
+    - textbox "Where they are":
+      - /placeholder: https://doi.org/…
+    - paragraph: The DOI that the repository gives you. Zenodo and others give one before you publish.
+    - heading "Data availability" [level=3]
+    - paragraph: It is written when you say where they are.
+    - heading "Author contributions" [level=3]
+    - blockquote: "Eduardo Firvida: Conceptualization, Formal analysis, Software, Writing – original draft. Ana Marín: Investigation, Resources."
+    - 'button "Put in the manuscript: Author contributions"'
+    - 'button "Copy: Author contributions"'
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent" [selected]
+  - tabpanel "Agent":
+    - region "Conversation with the agent":
+      - text: You
+      - paragraph: What does my package lack?
+      - text: Agent
+      - paragraph:
+        - text: A description, a licence for the data, and the file
+        - code: data/seeds.csv
+        - text: ":"
+        - link "bootstrap.py":
+          - /url: analysis.html
+        - text: reads it and it does not go in.
+    - text: Ask the agent
+    - textbox "Ask the agent":
+      - /placeholder: Ask about this package
+    - text: The package to deposit
+    - button "Send"
+- contentinfo "Status bar":
+  - button "2 running"

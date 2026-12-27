@@ -43,7 +43,7 @@ const ENTRIES: readonly Entry[] = [
     label: msg`Analysis`,
     icon: "bar-chart",
     route: "notebook",
-    active: ["notebook", "environments", "kept-results"],
+    active: ["notebook", "environments", "kept-results", "deposit"],
   },
   { label: msg`Claims`, icon: "list-checks", route: "ledger" },
 ];

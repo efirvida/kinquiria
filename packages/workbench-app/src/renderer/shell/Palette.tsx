@@ -110,6 +110,7 @@ export function Palette({ onClose }: { onClose(): void }) {
       place(t`Open the vocabulary`, t`Library`, "keywords"),
       place(t`Manage environments`, t`Analysis`, "environments"),
       place(t`Run again and compare`, t`Analysis`, "kept-results"),
+      place(t`Package to deposit`, t`Analysis`, "deposit"),
       place(t`Change the language…`, t`Settings`, "settings-appearance"),
       place(t`Choose the models`, t`Settings`, "settings-models"),
       {

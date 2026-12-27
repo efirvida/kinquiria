@@ -154,7 +154,7 @@ function Workbench({
               ? "manuscript"
               : route === "map" || route === "notes"
                 ? route
-                : route === "notebook" || route === "kept-results"
+                : route === "notebook" || route === "kept-results" || route === "deposit"
                   ? "notebook"
                   : route === "environments"
                     ? "environments"
@@ -289,7 +289,10 @@ function Workbench({
               </main>
             }
           >
-            <AnalysisShell session={analysis} comparing={route === "kept-results"} />
+            <AnalysisShell
+              session={analysis}
+              page={route === "kept-results" || route === "deposit" ? route : undefined}
+            />
           </Suspense>
         )}
         {view === "environments" && <EnvironmentsShell />}

@@ -1393,6 +1393,18 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("plan.fix", { plan });
         await exercise("ledger.claim.save", { ...mine, text: "It converges", plan: "E-1" });
         await exercise("plan.read", {});
+        await exercise("deposit.save", {
+          place: "https://doi.org/10.1/x",
+          people: [{ name: "Ana", orcid: "", roles: ["software"] }],
+        });
+        await exercise("deposit.read", {});
+        await exercise("deposit.make", {});
+        await exercise("deposit.stop", {});
+        await exercise("deposit.read", {});
+        await exercise("deposit.statement.put", {
+          path: ((await exercise("deposit.read", {})) as { manuscripts: string[] }).manuscripts[0],
+          which: "contributions",
+        });
         await exercise("ledger.claims", {});
         await exercise("ledger.claim", mine);
         await exercise("ledger.claim.discard", mine);

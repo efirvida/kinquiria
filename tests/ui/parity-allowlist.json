@@ -12754,8 +12754,22 @@
     "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
   },
   {
+    "screen": "manuscript versions name",
+    "item": "button \"Note\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-sticky-note\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
     "screen": "manuscript versions space",
     "item": "button \"Passage\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-text-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions space",
+    "item": "button \"Note\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-sticky-note\"]",
     "kind": "extra",
     "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
     "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
@@ -12958,6 +12972,13 @@
   },
   {
     "screen": "manuscript versions send",
+    "item": "button \"Note\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-sticky-note\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send",
     "item": "button \"Label\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-hash\"]",
     "kind": "extra",
     "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
@@ -13056,6 +13077,13 @@
   },
   {
     "screen": "manuscript versions send-pdf",
+    "item": "button \"Note\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-sticky-note\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions send-pdf",
     "item": "button \"Label\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-hash\"]",
     "kind": "extra",
     "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
@@ -13148,6 +13176,13 @@
   {
     "screen": "manuscript versions returned",
     "item": "button \"Passage\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-text-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned",
+    "item": "button \"Note\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-sticky-note\"]",
     "kind": "extra",
     "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
     "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
@@ -13246,6 +13281,13 @@
   {
     "screen": "manuscript versions returned-pdf",
     "item": "button \"Passage\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-text-quote\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
+    "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
+  },
+  {
+    "screen": "manuscript versions returned-pdf",
+    "item": "button \"Note\" in main \"File viewer\" > region \"LaTeX source\" {} icons=[\"i-sticky-note\"]",
     "kind": "extra",
     "adr": "docs/decisions/0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md#decision",
     "reason": "The page draws the plain text where the application has the manuscript as files-manuscript.html draws it: its source beside its PDF."
@@ -13746,6 +13788,62 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
+  },
+  {
+    "screen": "deposit",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
+  },
+  {
+    "screen": "deposit",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "deposit",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
+  },
+  {
+    "screen": "deposit",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
+  },
+  {
+    "screen": "deposit made",
+    "item": "button \"Show the folder\" in main \"Package to deposit\" {} icons=[\"i-folder-open\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
+    "reason": "The browser build has no system to show a folder in; the button is drawn unavailable and says that it needs the desktop app."
+  },
+  {
+    "screen": "deposit made",
+    "item": "button \"Show the folder\" in main \"Package to deposit\" {\"disabled\":true} icons=[\"i-folder-open\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
+    "reason": "The browser build has no system to show a folder in; the button is drawn unavailable and says that it needs the desktop app."
+  },
+  {
+    "screen": "deposit changed",
+    "item": "button \"Show the folder\" in main \"Package to deposit\" {} icons=[\"i-folder-open\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
+    "reason": "The browser build has no system to show a folder in; the button is drawn unavailable and says that it needs the desktop app."
+  },
+  {
+    "screen": "deposit changed",
+    "item": "button \"Show the folder\" in main \"Package to deposit\" {\"disabled\":true} icons=[\"i-folder-open\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
+    "reason": "The browser build has no system to show a folder in; the button is drawn unavailable and says that it needs the desktop app."
   },
   {
     "screen": "agent again",

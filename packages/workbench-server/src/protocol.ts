@@ -11,6 +11,13 @@ import { BRIDGE_EVENTS as EVENTS, BRIDGE_METHODS as METHODS, type Methods } from
 import { validate } from "./schema.js";
 
 export {
+  CODE_LICENCES,
+  CREDIT_ROLES,
+  DATA_LICENCES,
+  DEPOSIT_WAYS,
+  isOrcid,
+} from "./deposit-methods.js";
+export {
   type AppInfo,
   type CitationCountsTask,
   type DoiLookupTask,

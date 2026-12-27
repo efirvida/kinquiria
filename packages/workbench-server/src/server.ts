@@ -6,6 +6,7 @@ import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/
 import {
   claimTools,
   currentThemes,
+  depositTools,
   keptTools,
   LIBRARY_REGISTRY_ENV,
   listConcepts,
@@ -31,6 +32,7 @@ import { createCitationsService } from "./citations.js";
 import { citedWho, familyName } from "./cite-name.js";
 import { createCitingService } from "./citing.js";
 import { createClaimPort } from "./claim-port.js";
+import { createDeposit, type Deposit } from "./deposit.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
   askConstraints,
@@ -1135,6 +1137,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         readingTools: [
           ...claimTools(createClaimPort(ledger)),
           ...studyPlanTools(() => readPlan()),
+          ...depositTools(() => deposit.read()),
           ...keptTools(createKeptPort(options.projectDir)),
         ],
         notebookPermissions,
@@ -1357,6 +1360,22 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     environment: () => environments.defaultEnvironment(),
     packages: (name) => environments.packages(name),
     reviews: () => systematic.list().reviews.map(({ id }) => systematic.material(id)),
+  });
+  const deposit: Deposit = createDeposit({
+    projectDir: resolve(options.projectDir),
+    now,
+    signer,
+    title: () => descriptorEditor.get().title || basename(options.projectDir),
+    language: grammarLanguage,
+    files: filesOfAnalysis,
+    results: () => resultsCheck.read(),
+    plan: () => studyPlan.read([]),
+    environment: () => environments.defaultEnvironment(),
+    packages: (name) => environments.packages(name),
+    manuscript,
+    suggestions,
+    reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
+    changed: () => emit({ event: "deposit.changed", data: {} }),
   });
   const reviewWriter = createReviewWriter({
     workspace: resolve(options.projectDir),
@@ -1743,6 +1762,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "plan.read": () => domainAsync(readPlan),
     "plan.save": (params) => domainAsync(async () => studyPlan.save(params)),
     "plan.fix": (params) => domainAsync(async () => studyPlan.fix(params)),
+    "deposit.read": () => deposit.read(),
+    "deposit.save": (params) => deposit.save(params),
+    "deposit.make": () => deposit.make(),
+    "deposit.stop": () => deposit.stop(),
+    "deposit.statement.put": (params) => deposit.putStatement(params),
     "problems.list": () =>
       domainAsync(async () => ({
         problems: await ledger.problems.list(),
@@ -2046,7 +2070,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     subscribe: listeners.subscribe,
     async close() {
       closed = true;
-      await Promise.all([jobs.close(), resultsCheck.close()]);
+      await Promise.all([jobs.close(), resultsCheck.close(), deposit.close()]);
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();
       await lab.close();

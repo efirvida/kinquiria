@@ -31,7 +31,6 @@ import { type AskOnceOptions, askOnce } from "./ask-once.js";
 import type { Citable } from "./bibliography.js";
 import { collectCitations } from "./citations-scan.js";
 import { domainAsync, refusal } from "./errors.js";
-import { AFTER_TEXT } from "./from-records.js";
 import { figureChoices, tableChoices, valueChoices } from "./kq-references.js";
 import { listValues } from "./kq-values.js";
 import type { createManuscriptService } from "./manuscript.js";
@@ -44,7 +43,6 @@ import { checkReferences } from "./submission-references.js";
 import {
   type AiTask,
   type AiUse,
-  asLatex,
   languageName,
   responsibility,
   statementOf,
@@ -62,6 +60,7 @@ import {
   type SubmissionView,
 } from "./submission-store.js";
 import type { SuggestionsService } from "./suggestions.js";
+import { suggestStatement } from "./written-statement.js";
 
 type Params<M extends keyof Methods> = Methods[M]["params"];
 type Passage = Finding["passages"][number];
@@ -757,24 +756,10 @@ export function createSubmissionService(options: SubmissionOptions) {
           const words = statement(text, store.manuscript(text.path)).text;
           if (words === "") throw refusal("rejected", "there is no statement yet");
           const own = text.texts.get(text.path) as string;
-          const { visible } = joinDocument(text.path, new Map([[text.path, own]]));
-          const before = AFTER_TEXT.exec(visible);
-          if (before === null) throw refusal("rejected", "the end of the manuscript was not found");
-          const quote = own.slice(before.index, before.index + before[0].length).trimEnd();
-          const { id } = suggestChange(
-            {
-              ...options.suggestions.where,
-              target: text.path,
-              change: {
-                type: "replace",
-                quote,
-                prefix: "",
-                suffix: "",
-                replacement: `\\section*{${asLatex(statementTitle(options.language()))}}\n${asLatex(words)}\n\n${quote}`,
-              },
-              anchor: anchorOf(own, before.index, before.index + quote.length),
-            },
-            { author: signer.person(), now: options.now },
+          const id = suggestStatement(
+            { path: text.path, text: own },
+            { title: statementTitle(options.language()), words },
+            { suggestions: options.suggestions, author: signer.person(), now: options.now },
           );
           options.reviewChanged(text.path);
           return { path: text.path, proposalId: id };

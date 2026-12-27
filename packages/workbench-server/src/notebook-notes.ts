@@ -13,7 +13,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir, open, writeFile } from "node:fs/promises";
-import { join, posix } from "node:path";
+import { basename, join, posix } from "node:path";
 import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { listNotes, projectIdOf } from "@kinquiria/harness";
@@ -197,6 +197,9 @@ export function listArtifacts(projectDir: string): ArtifactRecord[] {
       if (
         record.schemaVersion === 1 &&
         typeof record.file === "string" &&
+        // A name in the folder of the kept files. A record may come with somebody else's project, and it reaches no further.
+        record.file === basename(record.file) &&
+        record.file !== ".." &&
         typeof record.hash === "string"
       )
         records.push(record);

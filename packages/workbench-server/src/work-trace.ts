@@ -14,7 +14,7 @@ const KINDS = {
   libraries: /^library_/,
   notes: /^workspace_/,
   online: /^(discover|discovery)_/,
-  ledger: /^(ledger_|study_plan$)/,
+  ledger: /^(ledger_|study_plan$|deposit_package$)/,
   quotation: /^evidence_verify_locator$/,
   "change-cell": /^notebook_(edit|insert)$/,
   "change-script": /^script_edit$/,

@@ -139,6 +139,13 @@ msgstr "{0, plural, =0 {Las palabras que añadas no se marcan como errores.} one
 msgid "{0, plural, =2 {Two reviewers on the same questions.} other {# reviewers on the same questions.}}"
 msgstr "{0, plural, =2 {Dos revisores con las mismas preguntas.} other {# revisores con las mismas preguntas.}}"
 
+#. placeholder {0}: files.length
+#. placeholder {1}: going.length
+#. placeholder {2}: going.length
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{0, plural, one {{1} of # file} other {{2} of # files}}"
+msgstr "{0, plural, one {{1} de # archivo} other {{2} de # archivos}}"
+
 #. placeholder {0}: left.length
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {{names} is read-only and is left out.} other {{names} are read-only and are left out.}}"
@@ -282,6 +289,8 @@ msgid "{0, plural, one {# file could not be read:} other {# files could not be r
 msgstr "{0, plural, one {No se pudo leer # archivo:} other {No se pudieron leer # archivos:}}"
 
 #. placeholder {0}: files.length
+#. placeholder {0}: made?.files ?? 0
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, one {# archivo} other {# archivos}}"
@@ -1905,6 +1914,10 @@ msgstr "{ended}. Detalles de la ejecución"
 msgid "{entity}, {done} of 4 checks done"
 msgstr "{entity}, {done} de 4 comprobaciones hechas"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{environment}, with the exact versions"
+msgstr "{environment}, con las versiones exactas"
+
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "{extracted} by authors"
 msgstr "{extracted} de los autores"
@@ -2721,6 +2734,10 @@ msgstr "{notRun, plural, one {# celda del agente sin ejecutar} other {# celdas d
 msgid "{number} of {total}"
 msgstr "{number} de {total}"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{of, plural, one {Your result did not come out the same the last time it ran.} other {{count} of your # results did not come out the same the last time they ran.}}"
+msgstr "{of, plural, one {Tu resultado no salió igual la última vez que se ejecutó.} other {{count} de tus # resultados no salieron igual la última vez que se ejecutaron.}}"
+
 #: src/renderer/views/settings/About.tsx
 msgid "{offer} · about {about}"
 msgstr "{offer} · unos {about}"
@@ -2762,6 +2779,10 @@ msgstr "{open, plural, one {La objeción abierta queda en la afirmación hasta q
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{open} not checked"
 msgstr "{open} sin comprobar"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{orcid} is not an ORCID."
+msgstr "{orcid} no es un ORCID."
 
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "{others, plural, one {# of its packages changes.} other {# of its packages change.}}"
@@ -2815,6 +2836,10 @@ msgstr "{passages} de {sources} en {libraries}"
 msgid "{passed} passed"
 msgstr "{passed} superadas"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{path} {found}."
+msgstr "{path} {found}."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} is not a file of this project"
 msgstr "{path} no es un archivo de este proyecto"
@@ -2826,6 +2851,10 @@ msgstr "{path} no es un archivo LaTeX, Markdown ni de texto plano: ningún otro 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} is not a text that can be read: it is too large, or not text"
 msgstr "{path} no es un texto que se pueda leer: es demasiado grande o no es texto"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{path} reads {reads}, and it does not go in."
+msgstr "{path} lee {reads}, que no entra."
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "{path} was changed since, so it stays as it is."
@@ -4979,6 +5008,10 @@ msgstr "Añadir referencias"
 msgid "Add references…"
 msgstr "Añadir referencias…"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Add somebody"
+msgstr "Añadir a alguien"
+
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 msgid "Add tag {tag}"
 msgstr "Añadir la etiqueta {tag}"
@@ -5212,8 +5245,8 @@ msgstr "agente"
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/AgentShell.tsx
 #: src/renderer/views/agent/Conversation.tsx
+#: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
-#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/check/CheckDetails.tsx
@@ -5726,10 +5759,18 @@ msgstr "Cualquier año"
 msgid "Anyone"
 msgstr "Cualquiera"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Anyone can get them"
+msgstr "Cualquiera puede obtenerlos"
+
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "Anything"
 msgstr "Cualquier cosa"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Apache 2.0: the same as MIT, and it covers patents"
+msgstr "Apache 2.0: lo mismo que MIT, y cubre las patentes"
 
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/sections.ts
@@ -5831,6 +5872,10 @@ msgstr "Pregunta sobre este archivo o pide un cambio. Los cambios llegan como su
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Ask about this notebook"
 msgstr "Pregunta sobre este cuaderno"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Ask about this package"
+msgstr "Pregunta por este paquete"
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "Ask about this run"
@@ -6086,6 +6131,10 @@ msgstr "Audio"
 msgid "Author"
 msgstr "Autor"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Author contributions"
+msgstr "Contribuciones de los autores"
+
 #: src/renderer/views/library/library-import.ts
 msgid "author not read"
 msgstr "autor sin leer"
@@ -6211,6 +6260,10 @@ msgstr "Antes de enviar a la revista"
 msgid "Before the changes of the agent"
 msgstr "Antes de los cambios del agente"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Before you deposit it"
+msgstr "Antes de depositarlo"
+
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -6313,6 +6366,10 @@ msgstr "Traer adelante"
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Bring it back"
 msgstr "Recuperarlo"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "BSD 3-Clause: the same, and your name does not endorse theirs"
+msgstr "BSD de 3 cláusulas: lo mismo, y tu nombre no avala lo suyo"
 
 #: src/renderer/setup/IsolationSteps.tsx
 msgid "bubblewrap is installed, and the system does not let it work. To allow it, and no other program, run these in a terminal and come back:"
@@ -6581,6 +6638,10 @@ msgstr "Tarjetas"
 msgid "Categories"
 msgstr "Categorías"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "CC BY 4.0: others may use them if they cite you"
+msgstr "CC BY 4.0: otros pueden usarlos si te citan"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "CC BY, by article"
 msgstr "CC BY, según el artículo"
@@ -6588,6 +6649,10 @@ msgstr "CC BY, según el artículo"
 #: src/renderer/views/settings/Library.tsx
 msgid "CC0"
 msgstr "CC0"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "CC0 1.0: others may use them with no conditions"
+msgstr "CC0 1.0: otros pueden usarlos sin condiciones"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "CC0 for the records"
@@ -6643,6 +6708,15 @@ msgstr "Celda descartada."
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Cells are running"
 msgstr "Hay celdas en ejecución"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Change"
+msgstr "Cambiar"
+
+#. placeholder {0}: person.name
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Change {0}"
+msgstr "Cambiar {0}"
 
 #. placeholder {0}: now + 1
 #: src/renderer/viewers/manuscript/ComparedText.tsx
@@ -7008,6 +7082,10 @@ msgstr "Elegir para las palabras clave del proyecto"
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 msgid "Choose its place…"
 msgstr "Elegir su lugar…"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Choose one"
+msgstr "Elige una"
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Choose the folder that holds the library."
@@ -7446,6 +7524,7 @@ msgstr "Coautoría"
 msgid "Co-citation"
 msgstr "Cocitación"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Code"
@@ -7681,6 +7760,10 @@ msgstr "Completando las referencias"
 msgid "Concept {0}"
 msgstr "Concepto {0}"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Conceptualization"
+msgstr "Conceptualización"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "conda-forge could not be reached: check the network connection ({said})"
 msgstr "No se pudo conectar con conda-forge: comprueba la conexión de red ({said})"
@@ -7860,6 +7943,7 @@ msgid "Conversation with the agent"
 msgstr "Conversación con el agente"
 
 #: src/renderer/ui/Command.tsx
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "Copied"
@@ -7884,6 +7968,7 @@ msgstr "Copiado."
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/menus.ts
@@ -7978,6 +8063,10 @@ msgstr "Copiar a este proyecto"
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Copy with citation"
 msgstr "Copiar con la cita"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Copy: {title}"
+msgstr "Copiar: {title}"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Correct the file and import it again; nothing is added twice."
@@ -8148,6 +8237,7 @@ msgid "Dark background"
 msgstr "Fondo oscuro"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/views/analysis/Deposit.tsx
 msgid "Data"
 msgstr "Datos"
 
@@ -8158,6 +8248,14 @@ msgstr "Datos {id}"
 #: src/renderer/ui/ChartExport.tsx
 msgid "Data as CSV"
 msgstr "Datos en CSV"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Data availability"
+msgstr "Disponibilidad de los datos"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Data curation"
+msgstr "Curación de datos"
 
 #: src/renderer/views/notes/NoteForm.tsx
 msgid "data/coupons.csv, rows 12 to 27"
@@ -8378,6 +8476,10 @@ msgstr "Denegar"
 msgid "Describe it"
 msgstr "Describirlo"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Description"
+msgstr "Descripción"
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Description of the project"
 msgstr "Descripción del proyecto"
@@ -8535,8 +8637,8 @@ msgstr "No volver a preguntar"
 msgid "Do not send {here}"
 msgstr "No enviar {here}"
 
+#: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
-#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -8547,8 +8649,8 @@ msgstr "No enviar {here}"
 msgid "Dock"
 msgstr "Panel derecho"
 
+#: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
-#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -8654,6 +8756,7 @@ msgstr "hecha"
 #: src/renderer/ui/Markdown.tsx
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 #: src/renderer/views/agent/SessionState.tsx
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/reader/ReaderNotice.tsx
 #: src/renderer/views/reader/ScanNotice.tsx
@@ -9148,6 +9251,7 @@ msgstr "Intro para cambiar el nombre, Esc para cancelar"
 msgid "Enter to send · Shift+Enter for a new line"
 msgstr "Intro para enviar · Mayús+Intro para una línea nueva"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "Environment"
@@ -9691,6 +9795,7 @@ msgstr "Archivo, y qué líneas o filas"
 
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/useMentions.ts
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/LibraryTable.tsx
@@ -9739,6 +9844,10 @@ msgstr "Archivos con cambios sin guardar"
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "Files written"
 msgstr "Archivos escritos"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Files: {name}"
+msgstr "Archivos: {name}"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Fill is off until the DOI field holds a DOI"
@@ -10070,6 +10179,10 @@ msgstr "Fijado"
 msgid "Fixed on {0}"
 msgstr "Fijado el {0}"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "fixed on {day}"
+msgstr "fijado el {day}"
+
 #: src/renderer/views/systematic/Flow.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Flow"
@@ -10234,6 +10347,10 @@ msgstr "Si olvidas una, la aplicación vuelve a preguntar."
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Forget: {inside}"
 msgstr "Olvidar: {inside}"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Formal analysis"
+msgstr "Análisis formal"
 
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
@@ -10495,6 +10612,10 @@ msgstr "Función"
 msgid "Funders"
 msgstr "Financiadores"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Funding acquisition"
+msgstr "Adquisición de fondos"
+
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 msgid "Gap between panels, mm"
 msgstr "Espacio entre paneles, mm"
@@ -10655,6 +10776,10 @@ msgstr "Va a Notas, y al mapa <0>{mapTitle}</0>"
 msgid "Goes to Notes, in this project"
 msgstr "Va a Notas, en este proyecto"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "GPL 3.0: what is made with it stays open"
+msgstr "GPL 3.0: lo que se haga con él sigue siendo abierto"
+
 #: src/renderer/setup/setup-items.ts
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
@@ -10739,6 +10864,10 @@ msgstr "Difícil de leer"
 msgid "has “{keyword}”"
 msgstr "tiene “{keyword}”"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "has a folder of your computer"
+msgstr "tiene una carpeta de tu ordenador"
+
 #: src/renderer/views/files/FileTree.tsx
 msgid "has changed files"
 msgstr "tiene archivos modificados"
@@ -10747,6 +10876,10 @@ msgstr "tiene archivos modificados"
 msgid "Has changed files"
 msgstr "Tiene archivos modificados"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "has e-mail addresses"
+msgstr "tiene direcciones de correo"
+
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Has evidence against it"
 msgstr "Tiene evidencia en contra"
@@ -10754,6 +10887,10 @@ msgstr "Tiene evidencia en contra"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Has no name yet"
 msgstr "Aún no tiene nombre"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "has something like a password"
+msgstr "tiene algo que parece una contraseña"
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "Have it reviewed"
@@ -11502,6 +11639,10 @@ msgstr "Los ajustes de asignación de modelos no son válidos."
 msgid "Invalid settings file."
 msgstr "El archivo de ajustes no es válido."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Investigation"
+msgstr "Investigación"
+
 #: src/renderer/views/reader/EvidenceCard.tsx
 msgid "Is against it"
 msgstr "Está en contra"
@@ -11728,6 +11869,10 @@ msgstr "No se pudo copiar."
 msgid "It could not be loaded, so its providers are missing."
 msgstr "No se pudo cargar, así que faltan sus proveedores."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It could not be made {failedAt}. {failure}"
+msgstr "No se pudo hacer {failedAt}. {failure}"
+
 #: src/renderer/views/library/HowCited.tsx
 msgid "It could not be read again, so this is what was read before."
 msgstr "No se pudo leer otra vez: esto es lo que se leyó antes."
@@ -11765,6 +11910,22 @@ msgstr "No responde. Revisa la dirección."
 msgid "It does not apply"
 msgstr "No corresponde"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It does not fit on this disk: it needs {gigabytes} GB free."
+msgstr "No cabe en este disco: necesita {gigabytes} GB libres."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It does not say which programs the code needs."
+msgstr "No dice qué programas necesita el código."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It does not say who made it."
+msgstr "No dice quién lo hizo."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It does not say yet what they did."
+msgstr "Aún no dice qué hizo."
+
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "It failed after {took}."
 msgstr "Falló después de {took}."
@@ -11795,6 +11956,22 @@ msgstr "Va a la cola de revisión como palabra clave nueva. Si se acepta allí, 
 msgid "It goes to the trash of this computer."
 msgstr "Va a la papelera de este ordenador."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It has no .zip: it is too large for one."
+msgstr "No tiene .zip: es demasiado grande."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It has no description."
+msgstr "No tiene descripción."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It has no licence for the code, so nobody may use it again."
+msgstr "El código no tiene licencia, así que nadie puede volver a usarlo."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It has no licence for the data, so nobody may use them again."
+msgstr "Los datos no tienen licencia, así que nadie puede volver a usarlos."
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It has no references; nothing else changes"
 msgstr "No tiene referencias; no cambia nada más"
@@ -11802,6 +11979,10 @@ msgstr "No tiene referencias; no cambia nada más"
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "It has no rules and no checklist in it."
 msgstr "No contiene reglas ni una lista de comprobación."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It has no title."
+msgstr "No tiene título."
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
@@ -11916,6 +12097,18 @@ msgstr "Se escribe en pasado."
 msgid "It is written in the present tense."
 msgstr "Se escribe en presente."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It is written when you say what each one did."
+msgstr "Se escribe cuando dices qué hizo cada persona."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It is written when you say where they are."
+msgstr "Se escribe cuando dices dónde están."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "It is written when you say why."
+msgstr "Se escribe cuando dices por qué."
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "It keeps the whole manuscript as it is now: {all}. It is never thinned out."
 msgstr "Conserva todo el manuscrito como está ahora: {all}. No se elimina nunca con el tiempo."
@@ -11936,6 +12129,7 @@ msgstr "Necesita una clave."
 msgid "It needs a passage that was found in its source first."
 msgstr "Antes necesita un pasaje que se haya encontrado en su fuente."
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "It needs the desktop app"
@@ -12493,6 +12687,7 @@ msgstr "Guardado el {day}"
 msgid "Kept outputs"
 msgstr "Resultados guardados"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Kept results"
@@ -13010,6 +13205,14 @@ msgstr "Licencia"
 msgid "Licence of its data"
 msgstr "Licencia de sus datos"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Licence of the code"
+msgstr "Licencia del código"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Licence of the data"
+msgstr "Licencia de los datos"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Licence of your institution"
 msgstr "Licencia de tu institución"
@@ -13222,6 +13425,7 @@ msgstr "Cargando los temas…"
 
 #: src/renderer/App.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
@@ -13434,6 +13638,10 @@ msgstr "LTeX+ revisa la gramática y la ortografía en este equipo. Tu texto no 
 msgid "LTeX+ checks your manuscripts as you write. It works without the network."
 msgstr "LTeX+ revisa tus manuscritos mientras escribes. Funciona sin red."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Made {madeAt}: {files}, {weight}."
+msgstr "Hecho {madeAt}: {files}, {weight}."
+
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Made by"
 msgstr "Hecho por"
@@ -13533,6 +13741,10 @@ msgstr "Crear borrador"
 msgid "Make it a heading"
 msgstr "Convertir en título"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Make it again"
+msgstr "Volver a hacerlo"
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Make it clearer"
@@ -13553,6 +13765,10 @@ msgstr "Hacer mapa"
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Make PDFs of your manuscripts"
 msgstr "Haz PDF de tus manuscritos"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Make the package"
+msgstr "Hacer el paquete"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "Make the PDF"
@@ -13614,6 +13830,10 @@ msgstr "Para hacer un PDF hace falta LaTeX. Tectonic es uno pequeño."
 msgid "Making a Word document needs Pandoc, a free program."
 msgstr "Para hacer un documento de Word hace falta Pandoc, un programa gratuito."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Making it, {done} of {of} files. You can go on with your work."
+msgstr "Haciéndolo, {done} de {of} archivos. Puedes seguir con tu trabajo."
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/settings/Notebooks.tsx
@@ -13634,6 +13854,7 @@ msgid "manuscript"
 msgstr "manuscrito"
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/analysis/Deposit.tsx
 msgid "Manuscript"
 msgstr "Manuscrito"
 
@@ -13909,6 +14130,10 @@ msgstr "Método"
 msgid "Method is sound"
 msgstr "El método es sólido"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Methodology"
+msgstr "Metodología"
+
 #: src/renderer/views/settings/Voice.tsx
 msgid "Methods"
 msgstr "Métodos"
@@ -13955,6 +14180,10 @@ msgstr "Falta el archivo"
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Missing is not zero: a work without a count may still be cited."
 msgstr "Que falte no es cero: una obra sin recuento puede tener citas."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "MIT: others may use it and must keep your name"
+msgstr "MIT: otros pueden usarlo y deben mantener tu nombre"
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "mixed models"
@@ -14299,6 +14528,7 @@ msgstr "Mi vista"
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/discover/Results.tsx
@@ -16212,6 +16442,10 @@ msgstr "No se ha encontrado nada"
 msgid "Nothing found."
 msgstr "No se encontró nada."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Nothing goes in: choose something first."
+msgstr "No entra nada: elige algo primero."
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Nothing here adds, edits or removes its references."
 msgstr "Nada de aquí añade, edita o quita sus referencias."
@@ -16384,6 +16618,10 @@ msgstr "Nada marcado"
 #: src/renderer/views/files/check/words.ts
 msgid "nothing to look at"
 msgstr "nada por mirar"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Nothing to put in yet. When the project has data, a script or a notebook, you can make here the package that a repository keeps."
+msgstr "Aún no hay nada que meter. Cuando el proyecto tenga datos, un script o un cuaderno, aquí puedes hacer el paquete que guarda un repositorio."
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Nothing to review."
@@ -16630,6 +16868,10 @@ msgstr "Una columna, mm"
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "One concept each (and)"
 msgstr "Un concepto cada una (y)"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
+msgstr "Una carpeta que un repositorio y otros programas saben leer, y su .zip. La depositas tú: desde aquí no se envía nada."
 
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "one of {choices}"
@@ -17008,6 +17250,7 @@ msgstr "Abrir en el lector"
 msgid "Open in Vocabulary"
 msgstr "Abrir en Vocabulario"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/systematic/useReviewExport.tsx
 msgid "Open it"
 msgstr "Abrirlo"
@@ -17252,6 +17495,10 @@ msgstr "Naranja"
 msgid "ORCID known"
 msgstr "Con ORCID conocido"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "ORCID, if they have one"
+msgstr "ORCID, si tiene"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Order"
 msgstr "Ordenar"
@@ -17275,6 +17522,10 @@ msgstr "Otro"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Other explanations."
 msgstr "Otras explicaciones."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Other files"
+msgstr "Otros archivos"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Other projects can read and copy it. You stay its author, and you can take it back."
@@ -17341,6 +17592,12 @@ msgstr "p. {0}"
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "p. {page}"
 msgstr "p. {page}"
+
+#: src/renderer/shell/Palette.tsx
+#: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
+msgid "Package to deposit"
+msgstr "Paquete para depositar"
 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "packages"
@@ -17932,6 +18189,10 @@ msgstr "Progreso"
 msgid "Project"
 msgstr "Proyecto"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Project administration"
+msgstr "Administración del proyecto"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "Project changed during preparation; prepare again"
 msgstr "El proyecto cambió durante la preparación; prepáralo de nuevo"
@@ -18022,6 +18283,14 @@ msgstr "Guardar aparte"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Put in {into}, and changed after that"
 msgstr "Puesta en {into} y cambiada después"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Put in the manuscript"
+msgstr "Poner en el manuscrito"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Put in the manuscript: {title}"
+msgstr "Poner en el manuscrito: {title}"
 
 #: src/renderer/viewers/chart-data/DataStep.tsx
 #: src/renderer/viewers/figure-panels/PictureStep.tsx
@@ -18594,6 +18863,7 @@ msgstr "Recordatorio"
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/review/Draft.tsx
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/ledger/EvidenceField.tsx
 #: src/renderer/views/ledger/Problems.tsx
@@ -18891,6 +19161,10 @@ msgstr "Resuelta"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Resolved. It is still in Show, Resolved."
 msgstr "Resuelto. Sigue en Mostrar, Resueltos."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Resources"
+msgstr "Recursos"
 
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -19389,6 +19663,10 @@ msgstr "Ejecutar el archivo desde cero…"
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Run the same search again?"
 msgstr "¿Repetir la misma búsqueda?"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Run them again"
+msgstr "Volver a ejecutarlos"
 
 #: src/renderer/views/scripts/menus.ts
 msgid "Run this block"
@@ -20140,6 +20418,7 @@ msgstr "Ver los documentos hasta ahora"
 msgid "See the words…"
 msgstr "Ver las palabras…"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/library/ThemePage.tsx
 msgid "See them"
 msgstr "Verlos"
@@ -20610,9 +20889,10 @@ msgstr "Mostrar"
 msgid "Show all"
 msgstr "Mostrar todo"
 
+#. placeholder {0}: files.length
 #. placeholder {0}: i18n.number(listed.length)
 #. placeholder {0}: items.length
-#. placeholder {0}: sources.length
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/theme-parts.tsx
@@ -20662,6 +20942,7 @@ msgstr "Mostrar las ya decididas"
 msgid "Show everything"
 msgstr "Mostrar todo"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/HowCited.tsx
@@ -20781,6 +21062,10 @@ msgstr "Mostrar los colores propios del documento"
 #: src/renderer/views/library/Ranking.tsx
 msgid "Show the first {TOP}"
 msgstr "Mostrar las {TOP} primeras"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Show the folder"
+msgstr "Mostrar la carpeta"
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Show the last one"
@@ -20932,6 +21217,7 @@ msgstr "Por eso el agente no ejecuta órdenes. Todo lo demás funciona. Las celd
 msgid "Social sciences"
 msgstr "Ciencias sociales"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/library/bibliometrics.ts
 msgid "Software"
 msgstr "Software"
@@ -20967,6 +21253,10 @@ msgstr "Ahora algo del proyecto usa este resultado."
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Something is being done now."
 msgstr "Se está haciendo algo en este momento."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Something of it has changed since."
+msgstr "Algo ha cambiado desde entonces."
 
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Sort by evidence against"
@@ -21207,6 +21497,7 @@ msgstr "Sigue en la p. {0}. Las palabras son las mismas."
 msgid "Still open"
 msgstr "Aún abiertas"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -21312,6 +21603,7 @@ msgstr "Fuerza"
 msgid "Struck out"
 msgstr "Tachado"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "Study plan"
@@ -21458,6 +21750,10 @@ msgstr "Sugeridos para este caso. Cada uno lo lee todo y escribe un informe, sin
 msgid "Suggested from the text"
 msgstr "Sugerida por el texto"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Suggested in {put}, before the references."
+msgstr "Sugerido en {put}, antes de las referencias."
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Suggested keywords"
 msgstr "Palabras clave sugeridas"
@@ -21508,6 +21804,10 @@ msgstr "Resume esta nota"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Sun"
 msgstr "Dom"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Supervision"
+msgstr "Supervisión"
 
 #: src/renderer/ui/claim-words.ts
 msgid "Support"
@@ -22270,6 +22570,10 @@ msgstr "La aplicación, comparando el texto"
 msgid "The article page"
 msgstr "La página del artículo"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "The articles of your library never go in: they belong to who published them."
+msgstr "Los artículos de tu biblioteca nunca entran: son de quien los publicó."
+
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "The author is another."
 msgstr "El autor es otro."
@@ -22472,6 +22776,10 @@ msgstr "Se rechazó la copia"
 msgid "The curve you drew"
 msgstr "La curva que dibujaste"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "The data and the code"
+msgstr "Los datos y el código"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the data of this language are not here yet"
 msgstr "los datos de este idioma no están aquí todavía"
@@ -22527,6 +22835,10 @@ msgstr "El DOI se añadió."
 #: src/renderer/views/discover/found.ts
 msgid "The DOI registry did not answer about {unverified} of them."
 msgstr "El registro de DOI no respondió sobre {unverified} de ellas."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "The DOI that the repository gives you. Zenodo and others give one before you publish."
+msgstr "El DOI que te da el repositorio. Zenodo y otros te dan uno antes de publicar."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The drawing cannot be read."
@@ -22674,6 +22986,10 @@ msgstr "El archivo es demasiado grande"
 #: src/renderer/i18n/server-sentences.ts
 msgid "the file is too large to go into a manuscript"
 msgstr "el archivo es demasiado grande para ir en un manuscrito"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file of the package to deposit cannot be read."
+msgstr "No se puede leer el archivo del paquete para depositar."
 
 #: src/renderer/views/settings/Project.tsx
 msgid "The file of the project cannot be read, so nothing here can be changed."
@@ -23006,6 +23322,10 @@ msgid "the manuscript changed meanwhile: try again"
 msgstr "el manuscrito cambió mientras tanto: inténtalo de nuevo"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The manuscript has a section “{title}” already."
+msgstr "El manuscrito ya tiene una sección «{title}»."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "the manuscript is too long to be read at once"
 msgstr "El manuscrito es demasiado largo para leerlo de una vez"
 
@@ -23222,6 +23542,10 @@ msgstr "No se pudo conservar la salida."
 #: src/renderer/outputs/Outputs.tsx
 msgid "The output reached {limit}, so {lost} at its end were not kept."
 msgstr "La salida llegó a {limit}: los últimos {lost} no se guardaron."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "The package to deposit"
+msgstr "El paquete para depositar"
 
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "The package was not added"
@@ -23442,6 +23766,10 @@ msgstr "la carpeta del proyecto"
 msgid "the project folder itself cannot be changed"
 msgstr "La carpeta del proyecto no se puede cambiar"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The project has a file with the name of one of the package: {name}."
+msgstr "El proyecto tiene un archivo con el nombre de uno del paquete: {name}."
+
 #: src/renderer/views/agent/NewSessionMenu.tsx
 #: src/renderer/views/agent/SessionView.tsx
 msgid "The project has no claim and no manuscript yet."
@@ -23474,6 +23802,10 @@ msgstr "el proyecto no tiene ninguna referencia con este nombre"
 #: src/renderer/i18n/server-sentences.ts
 msgid "the project has no such library"
 msgstr "El proyecto no tiene esa biblioteca"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "The project has too many files to look at all of them: some are not here."
+msgstr "El proyecto tiene demasiados archivos para mirarlos todos: algunos no están aquí."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the project is too large for an interactive dashboard"
@@ -24351,6 +24683,10 @@ msgstr "Están dañados o incompletos. Elige tú los paquetes."
 msgid "They are from the same family and may miss the same things."
 msgstr "Son de la misma familia y pueden pasar por alto lo mismo."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "They are given to who asks for them"
+msgstr "Se dan a quien los pida"
+
 #. placeholder {0}: archived.folders.map((folder) => `${folder}/`).join(", ")
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "They are in {0}. Nothing was deleted."
@@ -24371,6 +24707,10 @@ msgstr "No están entre comillas."
 #: src/renderer/views/analysis/useJobsAsk.tsx
 msgid "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
 msgstr "Se detienen al cerrarse el proyecto. Tienen unos segundos para guardar lo que tengan, y lo que habían escrito se conserva."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "They cannot be shared"
+msgstr "No se pueden compartir"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "They comment and suggest on the text, and give you a file back"
@@ -24725,6 +25065,10 @@ msgstr "Esta no es una celda de texto"
 #: src/renderer/views/settings/Library.tsx
 msgid "This is not an email address. It was not saved."
 msgstr "Esto no es una dirección de correo. No se guardó."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "This is not an ORCID. Copy it from their page at orcid.org."
+msgstr "Esto no es un ORCID. Cópialo de su página en orcid.org."
 
 #: src/renderer/views/discover/found.ts
 msgid "This is what was known on {day}."
@@ -25190,6 +25534,7 @@ msgstr "título"
 
 #: src/renderer/ui/NoteDialog.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryTable.tsx
@@ -25811,6 +26156,10 @@ msgstr "Usa la cuenta que tienes abierta allí. Comprueba que sus términos perm
 msgid "UTF-8 with its mark"
 msgstr "UTF-8 con su marca"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Validation"
+msgstr "Validación"
+
 #: src/renderer/viewers/csv/FilterBox.tsx
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/insertKinds.ts
@@ -25944,6 +26293,10 @@ msgstr "Vídeo"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "View"
 msgstr "Vista"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Visualization"
+msgstr "Visualización"
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Vocabulary"
@@ -26216,6 +26569,10 @@ msgstr "¿Qué modelos de fatiga se usan para uniones adhesivas y cómo se valid
 msgid "What for"
 msgstr "Para qué"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "What goes in"
+msgstr "Qué entra"
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "What goes in the file"
 msgstr "Qué va en el archivo"
@@ -26319,6 +26676,10 @@ msgstr "Lo que no cubre (opcional)"
 msgid "What it had printed is kept. From 10 s to 24 h."
 msgstr "Lo que había mostrado se conserva. De 10 s a 24 h."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "What it is"
+msgstr "Qué es"
+
 #: src/renderer/views/settings/Project.tsx
 msgid "What it is about"
 msgstr "De qué trata"
@@ -26378,6 +26739,10 @@ msgstr "Qué se apoya en ella"
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 msgid "What should the editor know?"
 msgstr "¿Qué debe saber el editor?"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "What somebody has to know to use it: what was measured, how, and what each file is."
+msgstr "Lo que hay que saber para usarlo: qué se midió, cómo y qué es cada archivo."
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "What the agent finds waits until you accept it."
@@ -26439,6 +26804,10 @@ msgstr "Lo que dice el gráfico y el número de filas se escriben siempre en el 
 msgid "What the graph shows"
 msgstr "Lo que muestra el grafo"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "What the manuscript says"
+msgstr "Qué dice el manuscrito"
+
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 msgid "What the records of this project show was done. How the data were measured, and why each analysis was chosen, is yours to write."
 msgstr "Lo que se hizo, según los registros de este proyecto. Cómo se midieron los datos y por qué se eligió cada análisis lo escribes tú."
@@ -26446,6 +26815,10 @@ msgstr "Lo que se hizo, según los registros de este proyecto. Cómo se midieron
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 msgid "What the reviewers wrote"
 msgstr "Lo que escribieron los revisores"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "What they did"
+msgstr "Qué hizo"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "What this LaTeX provides"
@@ -26573,6 +26946,10 @@ msgstr "Dónde se recuerda la respuesta"
 msgid "Where the rules are from"
 msgstr "De dónde son las reglas"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Where they are"
+msgstr "Dónde están"
+
 #: src/renderer/views/analysis/toolbar.tsx
 msgid "Where this runs"
 msgstr "Dónde se ejecuta"
@@ -26664,6 +27041,10 @@ msgstr "Quién puede leerla"
 msgid "Who decides"
 msgstr "Quién decide"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Who did what"
+msgstr "Quién hizo qué"
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Who gets it"
 msgstr "Quién lo recibe"
@@ -26680,6 +27061,7 @@ msgstr "Quién lo ve"
 msgid "Whole words"
 msgstr "Palabras completas"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/systematic/Screening.tsx
@@ -27116,6 +27498,14 @@ msgstr "redactar"
 #: src/renderer/views/settings/Writing.tsx
 msgid "Writing"
 msgstr "Escritura"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Writing – original draft"
+msgstr "Redacción – borrador original"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Writing – review & editing"
+msgstr "Redacción – revisión y edición"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Writing in the project"
@@ -27616,6 +28006,10 @@ msgstr "Tus referencias conservan las palabras que imprimieron sus autores."
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Your result: {name}"
 msgstr "Tu resultado: {name}"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Your results have not run again from the beginning."
+msgstr "Tus resultados no se han vuelto a ejecutar desde el principio."
 
 #: src/renderer/views/agent/MeaningOffer.tsx
 msgid "Your sources were searched by words only"

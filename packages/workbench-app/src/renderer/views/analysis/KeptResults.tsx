@@ -9,10 +9,9 @@ import { dayOf } from "../../ui/day";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon, type IconName } from "../../ui/Icon";
 import { ProjectImage } from "../../ui/ProjectImage";
-import { Tabs } from "../../ui/Tabs";
 import { when } from "../../ui/when";
-import { PlaceAgent } from "../agent/PlaceAgent";
 import { duration } from "../notebook/runrecord";
+import { AgentDock } from "./AgentDock";
 
 type Read = Methods["results.check.read"]["result"];
 type Check = NonNullable<Read["last"]>;
@@ -387,27 +386,11 @@ export function KeptResults({ onOpen }: { onOpen(path: string): void }) {
           <Page read={check.data} onOpen={onOpen} onAsked={check.reload} />
         )}
       </main>
-      <aside className="dock an-dock" aria-label={t`Dock`}>
-        <Tabs<"agent">
-          prefix="dock"
-          label={t`Dock panels`}
-          tabs={[{ id: "agent", label: t`Agent`, icon: "sparkle" }]}
-          selected="agent"
-          onSelect={() => undefined}
-        />
-        <div
-          className="dock-body"
-          role="tabpanel"
-          id="panel-dock-agent"
-          aria-labelledby="tab-dock-agent"
-        >
-          <PlaceAgent
-            placeholder={t`Ask about this run`}
-            about={t`The last run of everything`}
-            subject="About the last run of the kept results"
-          />
-        </div>
-      </aside>
+      <AgentDock
+        placeholder={t`Ask about this run`}
+        about={t`The last run of everything`}
+        subject="About the last run of the kept results"
+      />
     </>
   );
 }

@@ -16,7 +16,7 @@ export function SidePanel({
   active,
   error,
   waiting,
-  comparing,
+  page,
   onSelect,
   onCreate,
 }: {
@@ -26,8 +26,8 @@ export function SidePanel({
   error: string | undefined;
   /** Whether the agent wrote a cell of this notebook that has not run. */
   waiting(notebook: NotebookFile): boolean;
-  /** The page of the kept results is the one shown. */
-  comparing: boolean;
+  /** The page shown in the place of a document. */
+  page: "kept-results" | "deposit" | undefined;
   onSelect(path: string): void;
   /** Makes a new script or a new notebook, and opens it. */
   onCreate: { script(): void; notebook(): void };
@@ -36,7 +36,7 @@ export function SidePanel({
   const row = (path: string, title = path) => ({
     className: "tree-row",
     href: HREF.notebook,
-    "aria-current": path === active && !comparing ? ("page" as const) : undefined,
+    "aria-current": path === active && page === undefined ? ("page" as const) : undefined,
     title,
     onClick: (event: MouseEvent) => {
       event.preventDefault();
@@ -125,7 +125,7 @@ export function SidePanel({
             ))}
           </ul>
         </div>
-        {(comparing || (scripts?.length ?? 0) + (notebooks?.length ?? 0) > 0) && (
+        {(page !== undefined || (scripts?.length ?? 0) + (notebooks?.length ?? 0) > 0) && (
           <div className="panel-section">
             <div className="section-label">
               <Trans>Kept results</Trans>
@@ -135,11 +135,23 @@ export function SidePanel({
                 <a
                   className="tree-row"
                   href={HREF["kept-results"]}
-                  aria-current={comparing ? "page" : undefined}
+                  aria-current={page === "kept-results" ? "page" : undefined}
                 >
                   <Icon name="refresh" />
                   <span className="label">
                     <Trans>Run again and compare</Trans>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a
+                  className="tree-row"
+                  href={HREF.deposit}
+                  aria-current={page === "deposit" ? "page" : undefined}
+                >
+                  <Icon name="folder-open" />
+                  <span className="label">
+                    <Trans>Package to deposit</Trans>
                   </span>
                 </a>
               </li>

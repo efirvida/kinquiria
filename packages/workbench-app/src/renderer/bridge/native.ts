@@ -31,6 +31,8 @@ interface Desktop {
     method: "files.add",
     params: { files?: readonly File[] },
   ): Promise<{ readonly added: string[]; readonly refused: string[] } | null>;
+  /** Shows a file or a folder of the project in the file manager of the system. */
+  request(method: "shell.showPath", params: { path: string }): Promise<boolean>;
   request(method: "shell.showFolder", params: { path: string }): Promise<boolean>;
 }
 

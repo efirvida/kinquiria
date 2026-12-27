@@ -44,6 +44,7 @@ export type { WorkRoute } from "./delegation/routes.js";
 export { childThinking, PANEL_MAX } from "./delegation/routes.js";
 export type { RunResult, SubagentRuntime, TaskUsage, Thinking } from "./delegation/runtime.js";
 export { DelegationService } from "./delegation/service.js";
+export { type DepositRead, depositTools } from "./deposit-tools.js";
 export * from "./discover-doi.js";
 export * from "./discover-expand.js";
 export * from "./discover-import.js";

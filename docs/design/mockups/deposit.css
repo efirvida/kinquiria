@@ -1,0 +1,28 @@
+/* The package to deposit (deposit.html, ADR-0093): what goes in, what is said of it, who did what, and what the manuscript says. */
+.dp-list { display: flex; flex-direction: column; gap: var(--s-6); max-width: 860px; padding: var(--s-2) var(--s-6) var(--s-6); }
+.dp-list h2 { font-size: var(--text-lg); font-weight: 600; }
+.dp-made { align-items: center; }
+.dp-made > p { flex: 1; min-width: 0; }
+.dp-made > .i { margin-top: 0; color: var(--supported); }
+.dp-lacks { margin-top: var(--s-2); }
+.dp-lacks > li { display: flex; align-items: center; gap: var(--s-2); min-height: 28px; }
+.dp-lacks .i { flex: none; color: var(--inconclusive); }
+.dp-rows { margin-top: var(--s-2); border-top: 1px solid var(--border); }
+.dp-rows > li { border-bottom: 1px solid var(--border); padding: var(--s-1) 0; }
+.dp-row { display: flex; align-items: center; gap: var(--s-2); min-height: 32px; }
+.dp-row label { display: flex; align-items: center; gap: var(--s-2); flex: 1; min-width: 0; cursor: pointer; }
+.dp-row .grow { min-width: 0; }
+.dp-list input:is([type="checkbox"], [type="radio"]) { flex: none; margin: 0; accent-color: var(--primary); }
+.dp-files { padding: 0 0 var(--s-2) 24px; }
+.dp-files .dp-row { min-height: 28px; }
+.dp-says { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--text-sm); color: var(--inconclusive); white-space: nowrap; }
+.dp-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) var(--s-4); margin-top: var(--s-2); }
+.dp-form > .is-wide { grid-column: 1 / -1; }
+.dp-form :is(.input, .select, .textarea), .dp-ways ~ .input { width: 100%; }
+.dp-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-1) var(--s-4); margin: var(--s-1) 0 0; padding: 0; border: 0; }
+.dp-roles label, .dp-ways label { display: flex; align-items: center; gap: var(--s-2); min-height: 26px; cursor: pointer; }
+.dp-ways { margin: var(--s-2) 0; padding: 0; border: 0; }
+.dp-acts { display: flex; justify-content: flex-end; gap: var(--s-2); }
+.dp-text { margin-top: var(--s-4); }
+.dp-text h3 { font-size: var(--text-md); font-weight: 600; }
+.dp-text blockquote { margin: var(--s-1) 0 var(--s-2); }

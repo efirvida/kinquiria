@@ -552,6 +552,8 @@ export function plainWords(
     return { tool: "Read your claims", summary: "Read the claims of the project" };
   if (tool === "study_plan")
     return { tool: "Read the study plan", summary: "Read the plan of the study" };
+  if (tool === "deposit_package")
+    return { tool: "Read the package to deposit", summary: "Read the package to deposit" };
   if (tool === "kept_results")
     return { tool: "Read your results", summary: "Read the kept figures and tables" };
   if (tool === "results_check")
