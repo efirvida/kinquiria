@@ -18,6 +18,7 @@ import {
   effective,
   expandFromSeeds,
   importWorks,
+  type Judgment,
   judge,
   listExpansions,
   listRuns,
@@ -84,18 +85,26 @@ export function validateKeys(keys: readonly string[]): string[] {
   return [...new Set(keys)];
 }
 
+/** What the screen shows of a judgment. The rest it keeps (its prompt, criteria and session) is for the record of it. */
+function saidOf({ verdict, ts, reason, packet, model }: Judgment) {
+  return {
+    verdict,
+    ts,
+    ...(reason === undefined ? {} : { reason }),
+    ...(packet === undefined ? {} : { packet }),
+    ...(model === undefined ? {} : { model }),
+  };
+}
+
 /** What a work's judgments say: the person's before the agent's, with the agent's proposal kept beside it. */
 export function judgedRelevance(
   record: ReturnType<typeof readJudgment>,
 ): DiscoverWork["relevance"] {
-  const proposal =
-    record?.agent === undefined ? undefined : (({ by: _by, ...rest }) => rest)(record.agent);
+  const shown = effective(record);
   return {
-    by: "none",
-    ...effective(record),
-    ...(record?.person && record.agent
-      ? { proposal: proposal as NonNullable<DiscoverWork["relevance"]["proposal"]> }
-      : {}),
+    by: shown?.by ?? "none",
+    ...(shown === undefined ? {} : saidOf(shown)),
+    ...(record?.person && record.agent ? { proposal: saidOf(record.agent) } : {}),
   };
 }
 

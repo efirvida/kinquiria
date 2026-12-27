@@ -262,6 +262,10 @@ test("discover history retains person judgments beside proposals and rejects unk
       packet: "titles_only",
       model: "test-model",
       ts: NOW.toISOString(),
+      // A real reading keeps these too: they are of the record, and the answer has to be good without them.
+      promptVersion: "5a019903",
+      criteria: "Include: rodents",
+      sessionId: "s1",
     });
     const before = await discoverCall(context, "discover.run", { runId: run.id });
     assert.equal(before.results[0]?.relevance.by, "agent");
