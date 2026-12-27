@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { BOX_AXES, BOX_PLOT, BOXES, boxesPicture, boxMiddle, boxTop, BAR_AXES, barsPicture, pieceTop, STACK, STACKED, STACKED_AXES, stackedPicture, HISTOGRAM, histogramPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
+import { BOX_AXES, BOX_PLOT, BOXES, boxesPicture, boxMiddle, boxTop, BAR_AXES, barsPicture, LIFE, MAP, MAP_AXES, mapPicture, pieceTop, STACK, STACKED, STACKED_AXES, stackedPicture, HISTOGRAM, histogramPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
 import { button, openFiles } from "./files-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 
@@ -170,6 +170,15 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
     await button(page, "Draw a bar").click();
     for (const i of [0, 1]) await drag(page, [boxMiddle(i) - 36, 380], [boxMiddle(i) + 36, pieceTop(STACK[i]![1])]);
   }, stackedPicture()),
+  state("kind-map", MAP_AXES, async (page) => {
+    await step(page, "Axes");
+  }, mapPicture()),
+  withModel(state("read-map", MAP_AXES, async (page) => {
+    await step(page, "Series");
+    await button(page, "Read the cells").click();
+    await page.getByText(`${LIFE.length * LIFE[0].length} points found.`).waitFor();
+  }, mapPicture())),
+  state("data-map", MAP, async () => {}, mapPicture()),
   state("draw-box", BOX_AXES, async (page) => {
     await step(page, "Series");
     for (const i of [0, 1]) await drag(page, ...overBox(i));

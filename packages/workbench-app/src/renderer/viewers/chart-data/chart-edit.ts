@@ -15,11 +15,14 @@ import type {
   Place,
   ReadingAxis,
 } from "@kinquiria/formats";
-import { tracePoints } from "@kinquiria/formats";
+import { colourAt, scaleColours, tracePoints } from "@kinquiria/formats";
 
 /** What a person does to the data of a chart, as changes of its file. Pure. */
 
-export type AxisName = "x" | "y" | "y2";
+export type AxisName = "x" | "y" | "y2" | "c";
+/** The axes a chart has: a map of colour has its scale, and not a second vertical one. */
+export const axisNames = (chart: ChartFile): readonly AxisName[] =>
+  chart.kind === "map" ? ["x", "y", "c"] : chart.y2 ? ["x", "y", "y2"] : ["x", "y"];
 /** One point: its series and its place in it. */
 export interface PointAt {
   readonly series: number;
@@ -28,8 +31,8 @@ export interface PointAt {
 
 export const EMPTY_AXIS: ChartAxis = { label: "", scale: "linear", known: [] };
 
-/** The letter of an axis on the picture and in the list: x1, y2, z1. */
-const LETTER: Record<AxisName, string> = { x: "x", y: "y", y2: "z" };
+/** The letter of an axis on the picture and in the list: x1, y2, z1, c1. */
+const LETTER: Record<AxisName, string> = { x: "x", y: "y", y2: "z", c: "c" };
 export const knownName = (axis: AxisName, scale: ChartAxis["scale"], index: number): string =>
   scale === "category" ? String(index + 1) : `${LETTER[axis]}${index + 1}`;
 
@@ -72,9 +75,8 @@ export const removeKnown = (chart: ChartFile, name: AxisName, index: number): Ch
 
 /** The next known value without a place, after the one that was put. */
 export function nextToPlace(chart: ChartFile): { axis: AxisName; index: number } | undefined {
-  for (const axis of ["x", "y", "y2"] as const) {
-    const value = chart[axis];
-    if (value === undefined) continue;
+  for (const axis of axisNames(chart)) {
+    const value = chart[axis] ?? EMPTY_AXIS;
     const index = knownRows(value).findIndex((known) => known.at === undefined);
     if (index >= 0) return { axis, index };
   }
@@ -116,7 +118,7 @@ export const movePoint = (chart: ChartFile, { series, point }: PointAt, at: Plac
   changeSeries(chart, series, {
     points: points(chart, series).map((one, i) => {
       if (i !== point) return one;
-      const { spread: _, unseen: __, sides, ...rest } = one;
+      const { spread: _, unseen: __, colour: ___, sides, ...rest } = one;
       const by = at[0] - one.at[0];
       return {
         ...rest,
@@ -145,6 +147,25 @@ export function toSeries(chart: ChartFile, from: PointAt, series: number): Chart
   return changeSeries(removePoint(chart, from), series, {
     points: [...points(chart, series), moved],
   });
+}
+
+/**
+ * A map of colour with its colours: those of the scale where its values are, and that of each point that has none yet. They are kept
+ * in the file, so that its values are read without the picture. Other charts are left as they are.
+ */
+export function withColours(chart: ChartFile, pixels: Pixels): ChartFile {
+  if (chart.kind !== "map") return chart;
+  const scale = chart.c ?? EMPTY_AXIS;
+  return {
+    ...chart,
+    c: { ...scale, seen: scaleColours(pixels, scale) },
+    series: chart.series.map((series) => ({
+      ...series,
+      points: series.points.map((point) =>
+        point.colour ? point : { ...point, colour: colourAt(pixels, point.at) },
+      ),
+    })),
+  };
 }
 
 /** What was found takes the place of what was found before; what a person put or moved stays, and is not doubled. */
@@ -287,10 +308,10 @@ export function withDrawnAxis(
   chart: ChartFile,
   from: Place,
   to: Place,
-  second: boolean,
+  other: AxisName | undefined,
 ): { chart: ChartFile; axis: AxisName } {
   const across = Math.abs(to[0] - from[0]) >= Math.abs(to[1] - from[1]);
-  const axis = across ? "x" : second && chart.y2 ? "y2" : "y";
+  const axis = other === "c" ? "c" : across ? "x" : other === "y2" && chart.y2 ? "y2" : "y";
   return {
     axis,
     chart: changeKnown(changeKnown(chart, axis, 0, { at: from }), axis, 1, { at: to }),
@@ -344,6 +365,7 @@ export function takeReading(chart: ChartFile): ChartFile {
     kind: reading.kind ?? chart.kind,
     x: axis(chart.x, reading.x),
     y: axis(chart.y, reading.y),
+    ...(reading.c && { c: axis(chart.c ?? EMPTY_AXIS, reading.c) }),
     series:
       unnamed && reading.series.length > 0
         ? reading.series.map((name, i) => ({

@@ -302,6 +302,11 @@ test("a model is asked with the picture alone, and an answer with points goes ba
     assert.match(asked[1]?.user ?? "", /\$\.points: is not part of the message/);
     assert.deepEqual(asked[1]?.picture, asked[0]?.picture);
     assert.deepEqual(asked[0]?.picture, { data: PNG.split(",")[1], mimeType: "image/png" });
+    const life = { label: "Life (kcycles)", scale: "linear", from: "0", to: "200" };
+    answer = JSON.stringify({ ...said, kind: "map", series: [], c: life });
+    const map = await charts.look({ picture: PNG });
+    assert.deepEqual(validateResult("charts.look", map), []);
+    assert.deepEqual([map.reading.kind, map.reading.c], ["map", life]);
     answer = "I cannot see a chart.";
     await assert.rejects(charts.look({ picture: PNG }), /could be read/);
     await assert.rejects(charts.look({ picture: "data:text/plain;base64,aGk=" }), InvalidParams);

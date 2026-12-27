@@ -2,6 +2,8 @@
  * The data behind a chart (ADR-0082): places on a picture turned into values by the axes, with what is not known of them.
  * Pure: the same picture and the same marks give the same CSV.
  */
+import type { Colour } from "./chart-find.js";
+import { type ReadScale, readScale, scaleWay } from "./chart-map.js";
 import { csvCell } from "./csv.js";
 
 /** A place on the picture, in its pixels, from its top left corner. */
@@ -22,7 +24,13 @@ export interface ChartAxis {
   readonly known: readonly KnownValue[];
 }
 
-export type ChartKind = "points" | "lines" | "bars" | "stacked" | "histogram" | "boxes";
+export type ChartKind = "points" | "lines" | "bars" | "stacked" | "histogram" | "boxes" | "map";
+/** A colour that was seen at a place of the picture. */
+export type ColourAt = readonly [x: number, y: number, red: number, green: number, blue: number];
+/** The scale of a map of colour: its values are placed on its bar, and its colours are kept with it. */
+export interface ColourScale extends ChartAxis {
+  readonly seen?: readonly ColourAt[];
+}
 /** A histogram is drawn as bars; what is read of it is also where each one begins and ends. In stacked bars each piece is one. */
 export const hasBars = (kind: ChartKind): boolean =>
   kind === "bars" || kind === "stacked" || kind === "histogram";
@@ -42,6 +50,8 @@ export interface ChartPoint {
   readonly quartiles?: readonly [upper: number, lower: number];
   /** The median is not seen in the box: until a person puts it, the point is only the middle of the box and has no value. */
   readonly unseen?: true;
+  /** The colour that a map has there, which the scale turns into a value. */
+  readonly colour?: Colour;
   /** It is on the line that a person drew over the series, and changes with it (`chart-trace.ts`). */
   readonly traced?: true;
   /** A person said that it is hard to read. */
@@ -63,6 +73,8 @@ export interface Chart {
   readonly x: ChartAxis;
   readonly y: ChartAxis;
   readonly y2?: ChartAxis;
+  /** The scale of a map of colour. */
+  readonly c?: ColourScale;
   /** The corners of the chart on a turned or skewed picture: top left, top right, bottom right, bottom left. */
   readonly corners?: readonly [Place, Place, Place, Place];
   readonly series: readonly ChartSeries[];
@@ -125,7 +137,9 @@ export type AxisProblem =
   /** A value that is not of its scale: words on a linear axis, zero on a logarithmic one. */
   | "value"
   /** Two known values on the same place, or the same value twice. */
-  | "same";
+  | "same"
+  /** The colours of a scale do not change where its values are: they are not on its bar. */
+  | "colours";
 
 export interface ReadAxis {
   /** The value at a place along the axis; the name, on an axis of categories. */
@@ -335,6 +349,9 @@ export interface ChartValue {
   readonly q3?: number;
   readonly xHigh?: number;
   /** Between which values a piece of a stacked bar lies: `y` is what it measures from one to the other. */
+  /** What the colour of a map says; nothing when its colour is not on the scale. */
+  readonly z?: number | "";
+  readonly zUncertainty?: number;
   readonly yFrom?: number;
   readonly yTo?: number;
   readonly hard: boolean;
@@ -343,20 +360,29 @@ export interface ReadChart {
   readonly x: ReadAxis;
   readonly y: ReadAxis;
   readonly y2?: ReadAxis;
+  readonly c?: ReadScale;
   /** The place on the straight picture. */
   straight(place: Place): Place;
 }
 
 /** The axes of a chart, or what is wrong with the first that cannot be read. */
 export function readChart(
-  chart: Pick<Chart, "x" | "y" | "y2" | "corners">,
-): ReadChart | { axis: "x" | "y" | "y2" | "corners"; problem: AxisProblem } {
+  chart: Pick<Chart, "x" | "y"> & Partial<Pick<Chart, "kind" | "y2" | "c" | "corners">>,
+): ReadChart | { axis: "x" | "y" | "y2" | "c" | "corners"; problem: AxisProblem } {
   const straight = chart.corners ? straightener(chart.corners) : (place: Place) => place;
   if (!straight) return { axis: "corners", problem: "same" };
   const x = readAxis(chart.x, 0, straight);
   if (typeof x === "string") return { axis: "x", problem: x };
   const y = readAxis(chart.y, 1, straight);
   if (typeof y === "string") return { axis: "y", problem: y };
+  if (chart.kind === "map") {
+    const scale = chart.c ?? { label: "", scale: "linear" as const, known: [] };
+    const way = scaleWay(scale);
+    const axis = readAxis(scale, way);
+    if (typeof axis === "string") return { axis: "c", problem: axis };
+    const c = readScale(axis, way, scale.seen ?? []);
+    return c === undefined ? { axis: "c", problem: "colours" } : { x, y, c, straight };
+  }
   if (!chart.y2) return { x, y, straight };
   const y2 = readAxis(chart.y2, 1, straight);
   if (typeof y2 === "string") return { axis: "y2", problem: y2 };
@@ -438,6 +464,12 @@ function pieceOf(
   };
 }
 
+/** What the colour at a place of a map is worth. */
+function colourOf(read: ReadChart, { colour }: ChartPoint): Pick<ChartValue, "z" | "zUncertainty"> {
+  const found = colour && read.c?.value(colour);
+  return found ? { z: found.value, zUncertainty: found.uncertainty } : { z: "" };
+}
+
 /** What a chart of this kind says at a point. */
 export const chartValue = (
   kind: ChartKind,
@@ -448,6 +480,7 @@ export const chartValue = (
   ...pointValue(read, series, point),
   ...(kind === "histogram" ? intervalOf(read, point) : {}),
   ...(kind === "stacked" ? pieceOf(read, series, point) : {}),
+  ...(kind === "map" ? colourOf(read, point) : {}),
 });
 
 /** Every value, each series from left to right. */
@@ -495,6 +528,7 @@ export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
   const intervals = values.some((value) => value.xLow !== undefined);
   const boxes = values.some((value) => value.q1 !== undefined);
   const pieces = values.some((value) => value.yFrom !== undefined);
+  const { c } = chart.kind === "map" ? chart : {};
   const hard = values.some((value) => value.hard);
   const axes = new Map(chart.series.map((series) => [series.name, series.axis]));
   const head = [
@@ -506,6 +540,7 @@ export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
     ...(intervals ? ["x_low", "x_high"] : []),
     ...(boxes ? ["y_q1", "y_q3"] : []),
     ...(pieces ? ["y_from", "y_to"] : []),
+    ...(c ? ["z", "z_uncertainty"] : []),
     ...(bars ? ["y_low", "y_high"] : []),
     ...(hard ? ["hard_to_read"] : []),
     "estimated_from",
@@ -524,6 +559,9 @@ export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
       ...(intervals ? [side(value.xLow), side(value.xHigh)] : []),
       ...(boxes ? [end(value.q1), end(value.q3)] : []),
       ...(pieces ? [end(value.yFrom), end(value.yTo)] : []),
+      ...(c
+        ? [said(value.z ?? "", value.zUncertainty, c.scale), unsure(value.zUncertainty, c.scale)]
+        : []),
       ...(bars ? [end(value.yLow), end(value.yHigh)] : []),
       ...(hard ? [value.hard ? "yes" : ""] : []),
       csvCell(from),
@@ -563,6 +601,7 @@ export function chartPaperCsv(chart: Chart, read: ReadChart): string {
     const pieces = own.some(({ yFrom }) => yFrom !== undefined);
     return own.length === 0 ? [] : [{ ...side, bars, boxes, pieces }];
   });
+  const { c } = chart.kind === "map" ? chart : {};
   const unsureX = values.some(({ x }) => typeof x !== "string");
   const intervals = values.some(({ xLow }) => xLow !== undefined);
   const head = [
@@ -577,6 +616,7 @@ export function chartPaperCsv(chart: Chart, read: ReadChart): string {
       ...(pieces ? ["From", "To"] : []),
       ...(bars ? ["From", "To"] : []),
     ]),
+    ...(c ? [c.label || "z", "±"] : []),
   ];
   const rows = values.map((value) => [
     ...(several ? [value.series] : []),
@@ -600,6 +640,12 @@ export function chartPaperCsv(chart: Chart, read: ReadChart): string {
         ...(bars ? [end(value.yLow), end(value.yHigh)] : []),
       ];
     }),
+    ...(c
+      ? [
+          printed(value.z ?? "", value.zUncertainty, c.scale),
+          plusMinus(value.z ?? "", value.zUncertainty, c.scale),
+        ]
+      : []),
   ]);
   return `${[head, ...rows].map((row) => row.map(csvCell).join(",")).join("\n")}\n`;
 }

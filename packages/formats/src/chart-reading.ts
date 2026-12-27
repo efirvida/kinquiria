@@ -18,6 +18,8 @@ export interface ChartReading {
   readonly shows: string;
   readonly x: ReadingAxis;
   readonly y: ReadingAxis;
+  /** The scale of a map of colour. */
+  readonly c?: ReadingAxis;
   readonly series: readonly string[];
 }
 
@@ -28,6 +30,7 @@ export const CHART_KINDS: readonly ChartKind[] = [
   "stacked",
   "histogram",
   "boxes",
+  "map",
 ];
 export const CHART_SCALES: readonly ChartScale[] = [
   "linear",
@@ -64,6 +67,7 @@ export function chartReading(
     shows: line(said.shows),
     x: axisOf(said.x),
     y: axisOf(said.y),
+    ...(said.kind === "map" && said.c !== undefined && { c: axisOf(said.c) }),
     series: [...new Set(said.series.map(line).filter((name) => name !== ""))].slice(0, MOST_SERIES),
   };
 }

@@ -37,7 +37,7 @@ const linear = Array.from({ length: 256 }, (_, i) => {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 });
 /** A colour where equal distances look equal (Oklab). */
-function seen(red: number, green: number, blue: number): readonly [number, number, number] {
+export function seen(red: number, green: number, blue: number): readonly [number, number, number] {
   const [r, g, b] = [linear[red] ?? 0, linear[green] ?? 0, linear[blue] ?? 0];
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);

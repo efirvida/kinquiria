@@ -80,7 +80,17 @@ export function AxesStep(props: AxesProps) {
       )}
       <Axis {...props} name="x" title={t`Horizontal axis`} />
       <Axis {...props} name="y" title={t`Vertical axis`} />
-      {chart.y2 && (
+      {chart.kind === "map" && (
+        <>
+          <Axis {...props} name="c" title={t`Colour scale`} />
+          <Line icon="info">
+            <Trans>
+              Place its values on the bar of colours itself, and not on the numbers beside it.
+            </Trans>
+          </Line>
+        </>
+      )}
+      {chart.kind !== "map" && chart.y2 && (
         <>
           <Axis {...props} name="y2" title={t`Second vertical axis`} />
           <Line icon="info">
@@ -90,7 +100,7 @@ export function AxesStep(props: AxesProps) {
       )}
       {!waiting && (
         <>
-          {chart.kind !== "boxes" && chart.kind !== "stacked" && (
+          {!["boxes", "stacked", "map"].includes(chart.kind) && (
             <label className="fx-remember">
               <input
                 type="checkbox"
@@ -100,20 +110,22 @@ export function AxesStep(props: AxesProps) {
               {hasBars(chart.kind) ? t`The bars have error bars` : t`The points have error bars`}
             </label>
           )}
-          <div className="cd-actions">
-            <button
-              className="btn btn-sm btn-ghost"
-              type="button"
-              onClick={() =>
-                change(chart.y2 ? withoutSecondAxis(chart) : changeAxis(chart, "y2", EMPTY_AXIS))
-              }
-            >
-              {chart.y2 ? t`Without the second axis` : t`Second vertical axis`}
-            </button>
-            <button className="btn btn-sm btn-ghost" type="button" onClick={props.straighten}>
-              <Trans>Straighten the picture</Trans>
-            </button>
-          </div>
+          {chart.kind !== "map" && (
+            <div className="cd-actions">
+              <button
+                className="btn btn-sm btn-ghost"
+                type="button"
+                onClick={() =>
+                  change(chart.y2 ? withoutSecondAxis(chart) : changeAxis(chart, "y2", EMPTY_AXIS))
+                }
+              >
+                {chart.y2 ? t`Without the second axis` : t`Second vertical axis`}
+              </button>
+              <button className="btn btn-sm btn-ghost" type="button" onClick={props.straighten}>
+                <Trans>Straighten the picture</Trans>
+              </button>
+            </div>
+          )}
           {nothing && props.ask}
         </>
       )}
@@ -147,7 +159,9 @@ function Axis({
           : t`A logarithmic axis has numbers above zero.`
       : state === "same"
         ? t`Two known values are the same, or on the same place.`
-        : undefined;
+        : state === "colours"
+          ? t`There are no colours there: its values are not on the bar.`
+          : undefined;
   const complete = rows.every((known) => known.at !== undefined && known.value.trim() !== "");
   return (
     <section className="cd-group" aria-labelledby={id}>

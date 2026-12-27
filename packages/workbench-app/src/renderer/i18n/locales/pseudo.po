@@ -1937,6 +1937,10 @@ msgstr ""
 msgid "{earlier, plural, one {# more is older} other {# more are older}}"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ReadMap.tsx
+msgid "{empty, plural, one {One place has a colour that is not on the scale: the table leaves it empty.} other {# places have a colour that is not on the scale: the table leaves them empty.}}"
+msgstr ""
+
 #: src/renderer/views/notebook/CellView.tsx
 msgid "{ended}. Run details"
 msgstr ""
@@ -7468,6 +7472,10 @@ msgid "Click a figure, a table or an equation, or drag a box around one"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click a known value of the colour scale, on its bar"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Click a known value of the horizontal axis"
 msgstr ""
 
@@ -7603,6 +7611,7 @@ msgstr ""
 msgid "Collection"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -7613,6 +7622,14 @@ msgstr ""
 
 #: src/renderer/views/map/nodes.tsx
 msgid "Colour {colour}"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Colour map"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Colour scale"
 msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
@@ -7649,6 +7666,7 @@ msgstr ""
 msgid "Column to the right"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ReadMap.tsx
 #: src/renderer/views/files/Columns.tsx
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/notes/NotesShell.tsx
@@ -8984,6 +9002,14 @@ msgid "Drag over text to note it"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Drag over the map"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ReadMap.tsx
+msgid "Drag over the map on the picture, without its axes"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Drag the corners"
 msgstr ""
 
@@ -9039,6 +9065,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Duplicate row"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ReadMap.tsx
+msgid "Each cell gives the value that its colour has on the scale. In a map without cells, say how many places to read."
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -14041,6 +14071,10 @@ msgstr ""
 msgid "Mark as retracted…"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ReadMap.tsx
+msgid "Mark where the map is"
+msgstr ""
+
 #: src/renderer/pdf/useFigureName.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "Marked area"
@@ -18077,6 +18111,10 @@ msgstr ""
 msgid "Place it on the picture"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place its values on the bar of colours itself, and not on the numbers beside it."
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Places in the side bar"
 msgstr ""
@@ -18584,8 +18622,16 @@ msgstr ""
 msgid "Read sources"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ReadMap.tsx
+msgid "Read the cells"
+msgstr ""
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Read the folder again"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ReadMap.tsx
+msgid "Read the map"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -19593,6 +19639,10 @@ msgstr ""
 #: src/renderer/viewers/csv/chartDrawing.tsx
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "rows"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ReadMap.tsx
+msgid "Rows"
 msgstr ""
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
@@ -24616,6 +24666,10 @@ msgstr ""
 msgid "There are {0} tables; the journal takes {1}"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "There are no colours there: its values are not on the bar."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "There are no comments to answer."
 msgstr ""
@@ -27622,6 +27676,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Write from 1 to 1440 min. The value was not saved."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ReadMap.tsx
+msgid "Write how many, from 1 to {MOST}"
 msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx

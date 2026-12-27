@@ -39,6 +39,7 @@ export function SeriesStep({
   onPick,
   onColour,
   onFind,
+  map,
   ask,
 }: {
   chart: ChartFile;
@@ -59,6 +60,8 @@ export function SeriesStep({
   onPick(): void;
   onColour(colour: Colour): void;
   onFind(): void;
+  /** What reads a map of colour, in place of what finds points. */
+  map?: ReactNode;
   /** Finds the bars that are like the ones that were drawn. */
   onLike(): void;
   /** Asks the agent what the series are called. */
@@ -113,10 +116,12 @@ export function SeriesStep({
               aria-pressed={i === selected}
               onClick={() => onSelect(i)}
             >
-              <span
-                className="cd-swatch"
-                style={one.colour ? { background: css(one.colour) } : undefined}
-              />
+              {chart.kind !== "map" && (
+                <span
+                  className="cd-swatch"
+                  style={one.colour ? { background: css(one.colour) } : undefined}
+                />
+              )}
               <span className="trunc">{one.name}</span>
               <span className="meta">{count(one, i === selected && drawn?.open === true)}</span>
             </button>
@@ -241,7 +246,9 @@ export function SeriesStep({
               )}
             </Line>
           )}
-          {drawn === undefined &&
+          {map}
+          {map === undefined &&
+            drawn === undefined &&
             tool !== "line" &&
             tool !== "curve" &&
             outcome?.series !== selected &&
@@ -270,7 +277,7 @@ export function SeriesStep({
                 )}
               </Line>
             )}
-          {!boxes && (
+          {!boxes && map === undefined && (
             <section className="cd-group" aria-labelledby={`${id}-find`}>
               <h2 id={`${id}-find`}>
                 <Trans>Find the points</Trans>
@@ -352,7 +359,7 @@ export function SeriesStep({
 }
 
 /** What was found, and what could not be told apart. */
-function Said({ outcome }: { outcome: Outcome }) {
+export function Said({ outcome }: { outcome: Outcome }) {
   return (
     <div role="status">
       {outcome.count === 0 ? (

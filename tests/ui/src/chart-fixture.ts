@@ -155,6 +155,38 @@ export const STACKED = {
     points: STACK.map(([, a, b], i) => ({ at: [boxMiddle(i), pieceTop(k === 0 ? a : a + b)], foot: pieceTop(k === 0 ? 0 : a), made: "found", sides: [boxMiddle(i) - 36, boxMiddle(i) + 36] })),
   })),
 };
+/** The life at each frequency and temperature (chart-data.html #data-map): five columns and four rows, from 0 to 200. */
+export const LIFE = [[182, 141, 96, 60, 22], [160, 118, 80, 41, 15], [121, 90, 52, 30, 9], [75, 48, 33, 12, 4]] as const;
+const RAMP = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]] as const;
+const shade = (part: number): [number, number, number] => {
+  const at = Math.min(0.9999, Math.max(0, part)) * 4;
+  const [a, b] = [RAMP[Math.floor(at)]!, RAMP[Math.floor(at) + 1]!];
+  return [0, 1, 2].map((k) => Math.round(a[k]! + (b[k]! - a[k]!) * (at % 1))) as [number, number, number];
+};
+export const mapPicture = (): Buffer =>
+  png((dot) => {
+    LIFE.forEach((row, j) => row.forEach((value, i) => {
+      for (let y = 40 + j * 80; y < 120 + j * 80; y++) for (let x = 90 + i * 80; x < 170 + i * 80; x++) dot(x, y, shade(value / 200));
+    }));
+    for (let y = 40; y < 360; y++) for (let x = 530; x < 550; x++) dot(x, y, shade(1 - (y + 0.5 - 40) / 320));
+  });
+export const MAP_AXES = {
+  kind: "map",
+  x: { label: "Frequency (Hz)", scale: "linear", known: [{ at: [130, 360], value: "5" }, { at: [450, 360], value: "25" }] },
+  y: { label: "Temperature (°C)", scale: "linear", known: [{ at: [90, 320], value: "20" }, { at: [90, 80], value: "80" }] },
+  c: {
+    label: "Life (kcycles)",
+    scale: "linear",
+    known: [{ at: [540, 280], value: "50" }, { at: [540, 120], value: "150" }],
+    seen: Array.from({ length: 320 }, (_, i) => [540, 40.5 + i, ...shade(1 - (i + 0.5) / 320)]),
+  },
+  series: [{ name: "Life", axis: "y", points: [] }],
+};
+/** The same, with its cells read. */
+export const MAP = {
+  ...MAP_AXES,
+  series: [{ name: "Life", axis: "y", points: LIFE.flatMap((row, j) => row.map((value, i) => ({ at: [130 + i * 80, 80 + j * 80], colour: shade(value / 200), made: "found" }))) }],
+};
 /** Specimens by their life, in intervals of 25 kcycles (chart-data.html #data-histogram): two neighbours have one height. */
 export const COUNTS = [2, 5, 11, 17, 17, 9, 4, 1] as const;
 const countTop = (count: number) => 380 - count * 17;

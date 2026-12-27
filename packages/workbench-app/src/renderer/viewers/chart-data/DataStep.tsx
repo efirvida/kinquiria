@@ -39,6 +39,7 @@ export function DataStep({
   const bars = values.some((value) => value.yLow !== undefined || value.yHigh !== undefined);
   const boxes = values.some((value) => value.q1 !== undefined);
   const pieces = values.some((value) => value.yFrom !== undefined);
+  const scale = chart.kind === "map" ? chart.c : undefined;
   const intervals = values.some((value) => value.xLow !== undefined);
   return (
     <section className="cd-group" aria-labelledby={id}>
@@ -55,10 +56,10 @@ export function DataStep({
                 <Trans>Series</Trans>
               </th>
               <th scope="col">{chart.x.label || "x"}</th>
-              <th scope="col">±</th>
+              {!scale && <th scope="col">±</th>}
               {intervals && <Ends />}
               <th scope="col">{chart.y.label || "y"}</th>
-              <th scope="col">±</th>
+              {!scale && <th scope="col">±</th>}
               {boxes && (
                 <>
                   <th scope="col">Q1</th>
@@ -67,13 +68,19 @@ export function DataStep({
               )}
               {pieces && <Ends />}
               {bars && <Ends />}
+              {scale && (
+                <>
+                  <th scope="col">{scale.label || "z"}</th>
+                  <th scope="col">±</th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
             {values.map((value, i) => {
-              const scale = y.get(value.series) ?? chart.y.scale;
+              const own = y.get(value.series) ?? chart.y.scale;
               const end = (one: number | undefined) =>
-                one === undefined ? "" : shownValue(one, value.yUncertainty, scale);
+                one === undefined ? "" : shownValue(one, value.yUncertainty, own);
               const side = (one: number | undefined) =>
                 one === undefined ? "" : shownValue(one, value.xUncertainty, chart.x.scale);
               return (
@@ -83,18 +90,22 @@ export function DataStep({
                     {value.series}
                     {value.hard && " *"}
                   </td>
-                  <td>{shownValue(value.x, value.xUncertainty, chart.x.scale)}</td>
-                  <td className="unc">
-                    {shownUncertainty(value.x, value.xUncertainty, chart.x.scale)}
-                  </td>
+                  <Known
+                    value={shownValue(value.x, value.xUncertainty, chart.x.scale)}
+                    unsure={shownUncertainty(value.x, value.xUncertainty, chart.x.scale)}
+                    apart={!scale}
+                  />
                   {intervals && (
                     <>
                       <td>{side(value.xLow)}</td>
                       <td>{side(value.xHigh)}</td>
                     </>
                   )}
-                  <td>{shownValue(value.y, value.yUncertainty, scale)}</td>
-                  <td className="unc">{shownUncertainty(value.y, value.yUncertainty, scale)}</td>
+                  <Known
+                    value={shownValue(value.y, value.yUncertainty, own)}
+                    unsure={shownUncertainty(value.y, value.yUncertainty, own)}
+                    apart={!scale}
+                  />
                   {boxes && (
                     <>
                       <td>{end(value.q1)}</td>
@@ -112,6 +123,13 @@ export function DataStep({
                       <td>{end(value.yLow)}</td>
                       <td>{end(value.yHigh)}</td>
                     </>
+                  )}
+                  {scale && (
+                    <Known
+                      value={shownValue(value.z ?? "", value.zUncertainty, scale.scale)}
+                      unsure={shownUncertainty(value.z ?? "", value.zUncertainty, scale.scale)}
+                      apart
+                    />
                   )}
                 </tr>
               );
@@ -163,6 +181,14 @@ export function DataStep({
     </section>
   );
 }
+
+/** A value and what is not known of it: beside it, or on it where another column is what is looked for. */
+const Known = ({ value, unsure, apart }: { value: string; unsure: string; apart: boolean }) => (
+  <>
+    <td title={apart || unsure === "" ? undefined : `± ${unsure}`}>{value}</td>
+    {apart && <td className="unc">{unsure}</td>}
+  </>
+);
 
 /** The heads of two columns that say between which values something is. */
 const Ends = () => (

@@ -88,6 +88,13 @@ function axisProblem(value: unknown, at: string): string | undefined {
   return bad < 0 ? undefined : `${at}.known[${bad}]: expected a place and its value`;
 }
 
+const scaleProblem = (value: unknown) =>
+  axisProblem(value, "c") ??
+  (isFields(value) &&
+  maybe(value.seen, (seen) => Array.isArray(seen) && seen.every((one) => numbers(one, 5)))
+    ? undefined
+    : "c.seen: expected places and their colours");
+
 const places = (value: unknown, least: number) =>
   Array.isArray(value) && value.length >= least && value.every((one) => numbers(one, 2));
 const isTrace = (value: unknown) =>
@@ -116,6 +123,7 @@ function seriesProblem(value: unknown, at: string): string | undefined {
       !maybe(point.bar, (bar) => numbers(bar, 2)) ||
       !maybe(point.sides, (sides) => numbers(sides, 2)) ||
       !maybe(point.quartiles, (ends) => numbers(ends, 2)) ||
+      !maybe(point.colour, (colour) => numbers(colour, 3)) ||
       !maybe(point.unseen, (unseen) => unseen === true) ||
       !maybe(point.traced, (traced) => traced === true) ||
       !maybe(point.hard, (hard) => typeof hard === "boolean"),
@@ -130,7 +138,7 @@ function isReading(value: unknown): boolean {
     maybe(value.kind, (kind) => CHART_KINDS.includes(kind as ChartKind)) &&
     [value.shows, value.by, ...value.series].every(words) &&
     ["waiting", "used", "refused"].includes(value.state as string) &&
-    [value.x, value.y].every(
+    [value.x, value.y, ...(value.c === undefined ? [] : [value.c])].every(
       (axis) =>
         isFields(axis) &&
         CHART_SCALES.includes(axis.scale as ChartScale) &&
@@ -187,6 +195,7 @@ export function validateChart(value: unknown): string[] {
       axisProblem(value.x, "x") ??
       axisProblem(value.y, "y") ??
       (value.y2 === undefined ? undefined : axisProblem(value.y2, "y2")) ??
+      (value.c === undefined ? undefined : scaleProblem(value.c)) ??
       series.map((one, i) => seriesProblem(one, `series[${i}]`)).find((one) => one !== undefined)
     );
   };
@@ -220,6 +229,7 @@ export function serializeChart(chart: ChartFile): string {
     x: shortAxis(chart.x),
     y: shortAxis(chart.y),
     ...(chart.y2 ? { y2: shortAxis(chart.y2) } : {}),
+    ...(chart.c ? { c: { ...chart.c, ...shortAxis(chart.c) } } : {}),
     series: chart.series.map((series) => ({
       ...series,
       points: series.points.map((point) => ({
@@ -258,7 +268,7 @@ export function chartTable(
   chart: ChartFile,
 ):
   | { readonly csv: string; readonly paper: string }
-  | { readonly axis: "x" | "y" | "y2" | "corners"; readonly problem: AxisProblem } {
+  | { readonly axis: "x" | "y" | "y2" | "c" | "corners"; readonly problem: AxisProblem } {
   const read = readChart(chart);
   return "problem" in read
     ? read

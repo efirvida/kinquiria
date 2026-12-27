@@ -386,6 +386,9 @@ function stackedOf(
   const stacked = boxes.filter((one) => over(one).length > 0);
   const columns = new Set(stacked.map(({ box }) => Math.round(box.left)));
   if (columns.size < 2) return [];
+  // The cells of a map of colour are one over another too, and all of one height.
+  const heights = stacked.map(({ high }) => high);
+  if (Math.max(...heights) - Math.min(...heights) < 1) return [];
   // A bar can have only one of the pieces: the others are nothing there.
   const all = boxes.filter(
     (one) =>

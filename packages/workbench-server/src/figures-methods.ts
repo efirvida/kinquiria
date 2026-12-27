@@ -12,7 +12,7 @@ const chartAxisReading = object({
 
 const chartReading = object(
   { shows: str(), x: chartAxisReading, y: chartAxisReading, series: array(str()) },
-  { kind: oneOf(CHART_KINDS) },
+  { kind: oneOf(CHART_KINDS), c: chartAxisReading },
 );
 
 const chartArea = object({ left: num(), top: num(), right: num(), bottom: num() });

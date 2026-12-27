@@ -7,7 +7,7 @@ import {
 } from "@kinquiria/formats";
 import { useLingui } from "@lingui/react/macro";
 import { type PointerEvent as Pointer, type RefObject, useEffect, useMemo, useState } from "react";
-import { type AxisName, knownName, type PointAt } from "./chart-edit";
+import { type AxisName, axisNames, knownName, type PointAt } from "./chart-edit";
 import type { ChartPicture } from "./useChartPicture";
 
 export type StageMode =
@@ -116,7 +116,7 @@ export function Stage(props: StageProps) {
       Math.min(height, Math.max(0, ((event.clientY - box.top) * height) / box.height)),
     ];
   };
-  const axes = (["x", "y", "y2"] as const).flatMap((axis) =>
+  const axes = axisNames(chart).flatMap((axis) =>
     (chart[axis]?.known ?? []).flatMap((known, index) =>
       known.at ? [{ axis, index, at: known.at, scale: chart[axis]?.scale ?? "linear" }] : [],
     ),

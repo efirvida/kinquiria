@@ -18,6 +18,8 @@ export {
   type ChartScale,
   type ChartSeries,
   type ChartValue,
+  type ColourAt,
+  type ColourScale,
   chartCsv,
   chartDate,
   chartNumber,
@@ -71,6 +73,17 @@ export {
   mainColours,
   type Pixels,
 } from "./chart-find.js";
+export {
+  cellsOf,
+  colourAt,
+  findMap,
+  type MapGrid,
+  mapColours,
+  type ReadScale,
+  readScale,
+  scaleColours,
+  scaleWay,
+} from "./chart-map.js";
 export {
   CHART_KINDS,
   CHART_SCALES,

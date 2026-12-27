@@ -73,6 +73,7 @@ export function Suggestion({
     [t`Kind`, reading.shows],
     [t`Horizontal`, axis(reading.x)],
     [t`Vertical`, axis(reading.y)],
+    [t`Colour`, reading.c ? axis(reading.c) : ""],
     [t`Series`, reading.series.join(", ")],
   ];
   return (

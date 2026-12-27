@@ -1,29 +1,38 @@
 import "../../styles/chart-data.css";
 import {
   type Area,
+  type AxisProblem,
   type ChartFile,
   type ChartPoint,
   type ChartTrace,
   type Colour,
+  type ColourScale,
+  cellsOf,
   chartTablePath,
   chartValue,
+  colourAt,
   figureOf,
   findBars,
   findBox,
   findErrorBar,
   findIntervals,
   findLine,
+  findMap,
   findMarks,
   findPieces,
   footOf,
   hasBars,
   mainColours,
+  mapColours,
   measure,
   type Place,
   parseChart,
   pointValue,
+  type ReadAxis,
   readAxis,
   readChart,
+  readScale,
+  scaleWay,
   serializeChart,
   straightener,
   tighten,
@@ -54,6 +63,7 @@ import {
   changeSeries,
   colourIn,
   countPoints,
+  EMPTY_AXIS,
   likeBars,
   markHard,
   moveKnots,
@@ -63,6 +73,7 @@ import {
   plotArea,
   removePoint,
   toSeries,
+  withColours,
   withDrawnAxis,
   withErrorBar,
   withFound,
@@ -73,6 +84,7 @@ import { DataStep } from "./DataStep";
 import { DrawnLine, MeasureGroup, useMeasured } from "./Drawn";
 import { MeasureNote } from "./MeasureNote";
 import { isPart, PartStep } from "./PartStep";
+import { ReadMap } from "./ReadMap";
 import { type Outcome, SeriesStep, type Tool } from "./SeriesStep";
 import { type Held, Stage, type StageMode, type Stroke } from "./Stage";
 import { type ChartPicture, useChartPicture } from "./useChartPicture";
@@ -101,6 +113,9 @@ const TOOL_KEYS: Readonly<Record<string, Tool>> = {
   d: "delete",
 };
 
+/** What there is to do with a map of colour: it is read, and nothing is drawn over it. */
+const MAP_TOOLS: readonly Tool[] = ["move", "add", "delete"];
+
 const isAsDrawn = ({ series }: ChartFile) =>
   series.every(({ points }) => points.every(({ made }) => made === "drawn"));
 
@@ -109,12 +124,21 @@ const scalesOf = (chart: ChartFile, axis: "y" | "y2") => ({
   y: (axis === "y2" && chart.y2 ? chart.y2 : chart.y).scale,
 });
 
+/** The scale of a map of colour: as an axis, and that its colours are there. */
+function readColours(scale: ColourScale): ReadAxis | AxisProblem {
+  const way = scaleWay(scale);
+  const axis = readAxis(scale, way);
+  if (typeof axis === "string") return axis;
+  return readScale(axis, way, scale.seen ?? []) ? axis : "colours";
+}
+
 function axesOf(chart: ChartFile) {
   const straight = chart.corners ? straightener(chart.corners) : undefined;
   return {
     x: readAxis(chart.x, 0, straight),
     y: readAxis(chart.y, 1, straight),
     ...(chart.y2 ? { y2: readAxis(chart.y2, 1, straight) } : {}),
+    ...(chart.kind === "map" ? { c: readColours(chart.c ?? EMPTY_AXIS) } : {}),
   };
 }
 
@@ -211,10 +235,12 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     },
   );
   const { change: write } = past;
+  const pixels = picture?.pixels;
   /** `joined`: it goes on with the change before (a drag), and is undone with it. */
   const change = useCallback(
-    (next: ChartFile, joined = false) => write(serializeChart(next), joined),
-    [write],
+    (next: ChartFile, joined = false) =>
+      write(serializeChart(pixels ? withColours(next, pixels) : next), joined),
+    [write, pixels],
   );
   const undo = () => {
     if (first) setFirst(undefined);
@@ -343,7 +369,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   };
   const stroke = ({ from, to, point }: Stroke) => {
     if (mode === "axes") {
-      const { chart: next, axis } = withDrawnAxis(chart, from, to, placing?.axis === "y2");
+      const { chart: next, axis } = withDrawnAxis(chart, from, to, placing?.axis);
       change(next);
       setTraced(new Set([...traced, axis]));
       setPlacing(nextToPlace(next));
@@ -366,6 +392,29 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     }
   };
   const boxes = chart.kind === "boxes";
+  const map = chart.kind === "map";
+  const seenMap = useMemo(
+    () =>
+      map && pixels && chart.c?.seen && chart.c.seen.length > 1
+        ? chart.area
+          ? { area: chart.area, ...cellsOf(pixels, chart.area) }
+          : findMap(pixels, chart.c.seen)
+        : undefined,
+    [map, pixels, chart.c?.seen, chart.area],
+  );
+  const mapArea = seenMap?.area ?? area;
+  const readMap = (columns: number, rows: number) => {
+    if (pixels === undefined) return;
+    const points = mapColours(pixels, mapArea, columns, rows).map((one) => ({
+      ...one,
+      made: "found" as const,
+    }));
+    change(changeSeries({ ...chart, area: mapArea }, series, { points }));
+    setCurrent(undefined);
+    setPicking(false);
+    setOutcome({ series, count: points.length, marks: false, unsure: 0 });
+    setTool("move");
+  };
   const stacked = chart.kind === "stacked";
   const lookForBars = chart.kind === "histogram" ? findIntervals : stacked ? findPieces : findBars;
   const likeThese = () => {
@@ -403,7 +452,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       change(addPoint(chart, series, at));
       setCurrent({ series, point: chart.series[series]?.points.length ?? 0 });
     } else if (mode === "line" || mode === "curve") drawTo(at);
-    else if (mode === "pick" && picture !== undefined) {
+    else if (mode === "pick" && picture !== undefined && !map) {
       const { pixels } = picture;
       const i =
         (Math.min(pixels.height - 1, Math.floor(at[1])) * pixels.width +
@@ -570,7 +619,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       return endLine();
     }
     const chosen = TOOL_KEYS[key];
-    if (chosen) {
+    if (chosen && (!map || MAP_TOOLS.includes(chosen))) {
       done();
       return pickTool(chosen);
     }
@@ -652,6 +701,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const go = (to: Step) => {
     setStep(to);
     // What there is to do first with a box plot is to draw over its boxes.
+    if (to === "series" && map && !MAP_TOOLS.includes(tool)) setTool("move");
     if (to === "series" && boxes && tool === "add" && count === 0) setTool("bar");
     setPicking(false);
     setCorners(undefined);
@@ -784,7 +834,11 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             )}
             change={(next) => {
               change(next);
-              if (next.reading?.state === "used" && chart.reading?.state === "waiting")
+              // A map of colour asks for one more axis.
+              if (
+                (next.kind === "map" && chart.kind !== "map") ||
+                (next.reading?.state === "used" && chart.reading?.state === "waiting")
+              )
                 setPlacing(nextToPlace(next));
             }}
             place={setPlacing}
@@ -831,6 +885,19 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
                 onNote={() => setNoting(true)}
               />
             }
+            map={
+              map ? (
+                <ReadMap
+                  key={[mapArea.left, mapArea.top, mapArea.right, mapArea.bottom].join()}
+                  found={seenMap}
+                  marking={picking}
+                  outcome={outcome?.series === series ? outcome : undefined}
+                  empty={values.filter((one) => one.z === "").length}
+                  onRead={readMap}
+                  onMark={() => setPicking(!picking)}
+                />
+              ) : undefined
+            }
             onLike={likeThese}
             change={change}
             onSelect={(next) => {
@@ -876,7 +943,13 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     </>
   );
   const copyValues = () =>
-    void copyText(values.map((value) => [value.series, value.x, value.y].join("\t")).join("\n"));
+    void copyText(
+      values
+        .map((value) =>
+          [value.series, value.x, value.y, ...(map ? [value.z ?? ""] : [])].join("\t"),
+        )
+        .join("\n"),
+    );
   const { source } = chart;
   const target =
     source.ref !== undefined
@@ -989,7 +1062,10 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const where = (): string => {
     if (choosing !== undefined) return t`Drag over one chart`;
     if (corners !== undefined) return t`Drag the corners`;
+    if (picking && map) return t`Drag over the map`;
     if (picking) return t`Click a colour, or drag over the part to look in`;
+    if (step === "axes" && placing?.axis === "c")
+      return t`Click a known value of the colour scale, on its bar`;
     if (step === "axes" && placing !== undefined)
       return placing.axis === "x"
         ? traced.size > 0
@@ -1004,7 +1080,11 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     if (axes === undefined || at === undefined || own === undefined) return "";
     const value = pointValue(axes, own, { at, made: "hand" });
     const y = own.axis === "y2" && chart.y2 ? chart.y2 : chart.y;
-    return `${shownValue(value.x, value.xUncertainty, chart.x.scale)}, ${shownValue(value.y, value.yUncertainty, y.scale)}`;
+    const place = `${shownValue(value.x, value.xUncertainty, chart.x.scale)}, ${shownValue(value.y, value.yUncertainty, y.scale)}`;
+    const colour = map && pixels ? axes.c?.value(colourAt(pixels, at)) : undefined;
+    return colour === undefined
+      ? place
+      : `${place}: ${shownValue(colour.value, colour.uncertainty, chart.c?.scale ?? "linear")}`;
   };
   const tools: readonly (readonly [Tool, string, IconName, string, string])[] = [
     ["move", t`Move`, "cursor", "V", t`Move points and lines`],
@@ -1025,19 +1105,21 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
         {step === "series" && (
           // biome-ignore lint/a11y/useSemanticElements: the mockup draws the tools as a div with role="group"
           <div className="seg" role="group" aria-label={t`Tool`}>
-            {tools.map(([id, label, icon, key, what]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={!picking && tool === id}
-                aria-label={what}
-                title={`${what} (${key})`}
-                onClick={() => pickTool(id)}
-              >
-                <Icon name={icon} />
-                {!picking && tool === id && label}
-              </button>
-            ))}
+            {tools
+              .filter(([id]) => !map || MAP_TOOLS.includes(id))
+              .map(([id, label, icon, key, what]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={!picking && tool === id}
+                  aria-label={what}
+                  title={`${what} (${key})`}
+                  onClick={() => pickTool(id)}
+                >
+                  <Icon name={icon} />
+                  {!picking && tool === id && label}
+                </button>
+              ))}
           </div>
         )}
         <LookTools onUndo={undo} onZoom={larger} />
@@ -1059,11 +1141,15 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
               ...unsure,
               ...chart.series.flatMap(({ points }) =>
                 points.flatMap((one) =>
-                  one.unseen || (stacked && footOf(one) === undefined) ? [one.at] : [],
+                  one.unseen ||
+                  (stacked && footOf(one) === undefined) ||
+                  (map && axes && one.colour && axes.c?.value(one.colour) === undefined)
+                    ? [one.at]
+                    : [],
                 ),
               ),
             ]}
-            area={choosing ? choosing.part : picking ? area : undefined}
+            area={choosing ? choosing.part : picking ? (map ? mapArea : area) : undefined}
             corners={corners}
             svg={svg}
             selected={series}
@@ -1082,7 +1168,9 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             onPress={press}
             onMove={drag}
             onArea={(part: Area) =>
-              choosing ? setChoosing({ ...choosing, part }) : change({ ...chart, area: part })
+              choosing
+                ? setChoosing({ ...choosing, part })
+                : (change({ ...chart, area: part }), map && setPicking(false))
             }
             onPoint={choose}
             onMenu={(point, at) => setMenu({ at, rows: pointRows(point) })}

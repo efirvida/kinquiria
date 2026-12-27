@@ -2,7 +2,7 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, LIFE, MAP_AXES, mapPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
 import { drag, HAND, overBox } from "./chart-parity.ts";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
@@ -483,6 +483,48 @@ test("the pieces of stacked bars are found by their colour, each worth what it m
   await button(page, "Add points").click();
   await page.locator(".cd-pic").click({ position: { x: 60, y: 60 } });
   await expect(page.getByText("One piece has only one end")).toBeVisible();
+});
+
+test("a map of colour is read by its scale: the values are placed on the bar, and each cell has the one of its colour", async ({ page, app }) => {
+  const { c: _, ...axes } = MAP_AXES;
+  writeChart(app, { ...axes, kind: "points" }, mapPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByLabel("Kind of chart", { exact: true }).last().selectOption({ label: "Colour map" });
+  await expect(button(page, "Next: series")).toBeDisabled();
+  const place = async ([x, y]: [number, number]) => {
+    const box = (await page.locator(".cd-pic").boundingBox())!;
+    await page.mouse.click(box.x + (x * box.width) / 660, box.y + (y * box.height) / 440);
+  };
+  // Beside the bar there are no colours, and it is said.
+  await place([600, 280]);
+  await place([600, 120]);
+  await page.getByLabel("Value at c1").fill("50");
+  await page.getByLabel("Value at c2").fill("150");
+  await expect(page.getByText("There are no colours there: its values are not on the bar.")).toBeVisible();
+  await button(page, "Place c1 again").click();
+  await place([540, 280]);
+  await button(page, "Place c2 again").click();
+  await place([540, 120]);
+  await button(page, "Next: series").click();
+  await expect(page.getByRole("group", { name: "Tool" }).getByRole("button")).toHaveCount(3);
+  await expect(page.getByLabel("Columns", { exact: true })).toHaveValue("5");
+  await expect(page.getByLabel("Rows", { exact: true })).toHaveValue("4");
+  await button(page, "Read the cells").click();
+  await expect(page.getByRole("status").filter({ hasText: "20 points found" })).toBeVisible();
+  // A place on the paper has no value: it is said, and the table leaves it empty.
+  await button(page, "Add points").click();
+  await place([620, 400]);
+  await expect(page.getByText("One place has a colour that is not on the scale")).toBeVisible();
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  expect(rows).toHaveLength(21);
+  expect(rows.at(-1)![at("z")]).toBe("");
+  for (const row of rows.slice(0, 20)) {
+    const [i, j] = [Math.round(Number(row[at("x")]) / 5) - 1, Math.round((80 - Number(row[at("y")])) / 20)];
+    expect(Math.abs(Number(row[at("z")]) - LIFE[j]![i]!), `${i} ${j}`).toBeLessThanOrEqual(Number(row[at("z_uncertainty")]));
+  }
 });
 
 test("a box plot is read by drawing over its boxes, and a median that is not seen is left empty until it is put", async ({ page, app }) => {
