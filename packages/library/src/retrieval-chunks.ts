@@ -23,7 +23,7 @@ export const CHUNKER_VERSION = "chunks@3";
 export interface ChunkOptions {
   /** Longest chunk in characters before a block is split. Default 1,200. */
   readonly maxChars?: number;
-  /** Blocks shorter than this are skipped, except tables and formulas. Default 40. */
+  /** Blocks shorter than this are skipped, except tables, formulas and whole sentences. Default 40. */
   readonly minChars?: number;
   /** Soft size up to which small paragraphs of a section are merged. Default 600. */
   readonly targetChars?: number;
@@ -58,6 +58,9 @@ const isReferences = (section: string): boolean =>
   REFERENCES.test(section.split(" > ").at(-1) ?? "");
 
 const KEEP_SHORT = new Set(["table", "formula"]);
+/** "Three patients died." is short and says something; "Fig. 3" and the number of a page do not. */
+const isSentence = (text: string): boolean =>
+  /[.!?]["”)]?$/.test(text.trim()) && (text.match(/\p{L}{2,}/gu) ?? []).length >= 3;
 
 /** Pieces of `text` of at most `cap` characters, cut after sentence ends (or lines, or spaces), with their offsets. */
 export function splitText(text: string, cap = 1200): { text: string; offset: number }[] {
@@ -164,7 +167,7 @@ export function chunkExtracted(input: IndexInput, opts: ChunkOptions = {}): Chun
     }
     const pending = heading;
     heading = undefined;
-    if (block.text.length < min && !KEEP_SHORT.has(block.kind)) continue;
+    if (block.text.length < min && !KEEP_SHORT.has(block.kind) && !isSentence(block.text)) continue;
     // Blocks are separated by "\n\n", so a merged span is exactly the stored text from the heading's start.
     const joined =
       pending !== undefined && block.kind === "paragraph" && block.start - pending.end <= 2;

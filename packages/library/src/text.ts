@@ -186,13 +186,21 @@ const htmlText: TextExtractor = {
   extract(data) {
     const pending: PendingBlock[] = [];
     let buffer = "";
-    let heading = false;
+    // The headings that are open, by their level. `h1` is the name of the page, not a section of it.
+    const under: (string | undefined)[] = [];
+    let level = 0;
     let skipping: string | undefined;
     let skipDepth = 0;
     const flush = () => {
       const text = collapse(decodeEntities(buffer));
-      if (text !== "") pending.push({ kind: heading ? "heading" : "paragraph", section: "", text });
       buffer = "";
+      if (text === "") return;
+      if (level > 0) {
+        under.length = level;
+        under[level] = text;
+      }
+      const section = under.slice(2).filter(Boolean).join(" > ");
+      pending.push({ kind: level > 0 ? "heading" : "paragraph", section, text });
     };
     for (const token of tokenize(data.toString("utf8"))) {
       if (skipping !== undefined) {
@@ -209,7 +217,8 @@ const htmlText: TextExtractor = {
         skipDepth = 1;
       } else if (HTML_BREAK.has(token.name)) {
         flush();
-        if (HTML_HEADING.test(token.name)) heading = token.kind === "open";
+        if (HTML_HEADING.test(token.name))
+          level = token.kind === "open" ? Number(token.name[1]) : 0;
       }
     }
     flush();

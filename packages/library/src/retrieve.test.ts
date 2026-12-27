@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { before, describe, it } from "node:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, it } from "node:test";
 import { validateLocator } from "@kinquiria/core";
 import {
   ASSET_MEDIA_TYPE,
-  buildRetrievalIndex,
   type ExtractedText,
   extractText,
   type IndexInput,
-  retrieve,
+  openRetrievalIndex,
+  type PersistedRetrievalIndex,
+  retrieveFromIndex,
+  syncRetrievalIndex,
 } from "./index.js";
 
 const html = (body: string) =>
@@ -42,14 +46,32 @@ const docs: IndexInput[] = [
   { sourceId: "S-4" },
 ];
 
+const home = mkdtempSync(join(tmpdir(), "retrieve-"));
+const open: PersistedRetrievalIndex[] = [];
+after(() => {
+  for (const index of open) index.close();
+  rmSync(home, { recursive: true, force: true });
+});
+async function indexOf(inputs: readonly IndexInput[]): Promise<PersistedRetrievalIndex> {
+  const index = await openRetrievalIndex(join(home, `${open.length}.sqlite`));
+  open.push(index);
+  syncRetrievalIndex(index, inputs);
+  return index;
+}
+const retrieve = (
+  index: PersistedRetrievalIndex,
+  query: string,
+  options: { limit?: number; sourceIds?: readonly string[]; match?: "any" | "all" } = {},
+) => retrieveFromIndex(index, { queries: [query], ...options });
+
 describe("retrieve", () => {
-  let index: Awaited<ReturnType<typeof buildRetrievalIndex>>;
+  let index: PersistedRetrievalIndex;
   before(async () => {
-    index = await buildRetrievalIndex(docs);
+    index = await indexOf(docs);
   });
 
-  it("returns hits that carry source, text asset, extractor, a valid locator and the matched span", () => {
-    const result = retrieve(index, "finite element");
+  it("returns hits that carry source, text asset, extractor, a valid locator and the matched span", async () => {
+    const result = await retrieve(index, "finite element");
     assert.equal(result.status, "ok");
     const hit = result.hits[0];
     assert.equal(hit?.sourceId, "S-1");
@@ -57,61 +79,64 @@ describe("retrieve", () => {
     assert.equal(hit?.extractor, "html-text@1");
     assert.deepEqual(validateLocator(hit?.locator), []);
     assert.match(hit?.text ?? "", /finite element method/);
-    assert.deepEqual(hit?.signals, ["bm25"]);
+    assert.deepEqual(hit?.signals, ["lexical"]);
   });
 
-  it("locates the hit by character range over the extracted text", () => {
-    const hit = retrieve(index, "spectral").hits[0];
+  it("locates the hit by character range over the extracted text", async () => {
+    const hit = (await retrieve(index, "spectral")).hits[0];
     const selector = hit?.locator.selectors[0] as { value: string };
     const [start, end] = selector.value.replace("char=", "").split(",").map(Number);
     const original = docs.find((d) => d.sourceId === "S-2")?.extracted;
     assert.equal(original?.text.slice(start, end), hit?.text);
   });
 
-  it("says no_evidence, never an invented hit, when nothing matches", () => {
-    const result = retrieve(index, "quantum chromodynamics");
+  it("says no_evidence, never an invented hit, when nothing matches", async () => {
+    const result = await retrieve(index, "quantum chromodynamics");
     assert.equal(result.status, "no_evidence");
     assert.deepEqual(result.hits, []);
   });
 
-  it("flags abstract-only hits as degraded, and lists sources with no text", () => {
-    const result = retrieve(index, "adaptivity");
+  it("flags abstract-only hits as degraded, and lists sources with no text", async () => {
+    const result = await retrieve(index, "adaptivity");
     assert.equal(result.hits[0]?.sourceId, "S-3");
     assert.equal(result.hits[0]?.degraded, "abstract-only");
-    assert.deepEqual(result.degraded, [{ reason: "no extracted text", sourceIds: ["S-4"] }]);
+    assert.deepEqual(result.degraded, [
+      { reason: "no extracted text", sourceIds: ["S-4"] },
+      { reason: "abstract only", sourceIds: ["S-3"] },
+    ]);
     assert.equal(
-      retrieve(index, "mesh").hits.find((h) => h.sourceId === "S-1")?.degraded,
+      (await retrieve(index, "mesh")).hits.find((h) => h.sourceId === "S-1")?.degraded,
       undefined,
     );
   });
 
-  it("restricts to a scope and treats query punctuation as text, not as syntax", () => {
-    const scoped = retrieve(index, "mesh", { sourceIds: ["S-2"] });
+  it("restricts to a scope and treats query punctuation as text, not as syntax", async () => {
+    const scoped = await retrieve(index, "mesh", { sourceIds: ["S-2"] });
     assert.deepEqual([...new Set(scoped.hits.map((h) => h.sourceId))], ["S-2"]);
-    assert.doesNotThrow(() => retrieve(index, 'mesh" OR NOT (*'));
-    assert.equal(retrieve(index, "   ").status, "no_evidence");
+    await assert.doesNotReject(retrieve(index, 'mesh" OR NOT (*'));
+    assert.equal((await retrieve(index, "   ")).status, "no_evidence");
   });
 
   it("is deterministic and the index rebuilds identically from the same inputs", async () => {
-    const again = await buildRetrievalIndex([...docs].reverse());
-    assert.deepEqual(retrieve(again, "mesh"), retrieve(index, "mesh"));
+    const again = await indexOf([...docs].reverse());
+    assert.deepEqual(await retrieve(again, "mesh"), await retrieve(index, "mesh"));
   });
 
   for (const [name, body, query] of [
     [
-      "middle and earliest query term",
-      `${"before ".repeat(100)}MESH ${"between ".repeat(100)}refinement ${"after ".repeat(100)}`.trimEnd(),
-      "refinement mesh",
+      "middle",
+      `${"before ".repeat(50)}MESH ${"between ".repeat(50)}refinement ${"after ".repeat(40)}`.trimEnd(),
+      "mesh",
     ],
     ["beginning", `mesh ${"after ".repeat(100)}`.trimEnd(), "mesh"],
     ["end", `${"before ".repeat(100)}mesh`, "mesh"],
     ["exactly 400 characters", `mesh ${"x".repeat(395)}`, "mesh"],
-    ["short block", "A mesh method.", "mesh"],
+    ["short sentence", "A fine mesh method.", "mesh"],
   ] as const) {
     it(`returns a bounded verbatim snippet around the first match: ${name}`, async () => {
       const input = full("S-long", `<p>Neighbouring block.</p><p>${body}</p><p>Other block.</p>`);
-      const local = await buildRetrievalIndex([input]);
-      const hit = retrieve(local, query).hits[0];
+      const local = await indexOf([input]);
+      const hit = (await retrieve(local, query)).hits[0];
       assert.ok(hit);
       const extracted = input.extracted;
       assert.ok(extracted);
@@ -134,39 +159,39 @@ describe("retrieve", () => {
     });
   }
 
-  it("ranks by any content term: a question that shares only some words still finds the passage", () => {
-    const result = retrieve(index, "How is a mesh refined near singularities?");
+  it("ranks by any content term: a question that shares only some words still finds the passage", async () => {
+    const result = await retrieve(index, "How is a mesh refined near singularities?");
     assert.equal(result.status, "ok");
     assert.equal(result.hits[0]?.sourceId, "S-1");
     assert.match(result.hits[0]?.text ?? "", /Adaptive refinement/);
   });
 
-  it("reports how many of the query's content terms a hit matched, so a weak hit reads as weak", () => {
-    const hit = retrieve(index, "adaptive refinement quantum").hits[0];
+  it("reports how many of the query's content terms a hit matched, so a weak hit reads as weak", async () => {
+    const hit = (await retrieve(index, "adaptive refinement quantum")).hits[0];
     assert.equal(hit?.queryTerms, 3);
     assert.equal(hit?.matchedTerms, 2);
-    const exact = retrieve(index, "finite element").hits[0];
+    const exact = (await retrieve(index, "finite element")).hits[0];
     assert.deepEqual([exact?.matchedTerms, exact?.queryTerms], [2, 2]);
   });
 
-  it("drops English and Spanish stop words, and says no_evidence for a query made only of them", () => {
-    assert.equal(retrieve(index, "the of and a").status, "no_evidence");
-    assert.equal(retrieve(index, "de la que el").status, "no_evidence");
-    assert.equal(retrieve(index, "the spectral of the").hits[0]?.queryTerms, 1);
+  it("drops English and Spanish stop words, and says no_evidence for a query made only of them", async () => {
+    assert.equal((await retrieve(index, "the of and a")).status, "no_evidence");
+    assert.equal((await retrieve(index, "de la que el")).status, "no_evidence");
+    assert.equal((await retrieve(index, "the spectral of the")).hits[0]?.queryTerms, 1);
   });
 
-  it('keeps the strict mode: match "all" requires every term in one block', () => {
+  it('keeps the strict mode: match "all" requires every term in one block', async () => {
     assert.equal(
-      retrieve(index, "adaptive refinement quantum", { match: "all" }).status,
+      (await retrieve(index, "adaptive refinement quantum", { match: "all" })).status,
       "no_evidence",
     );
-    const strict = retrieve(index, "the adaptive refinement", { match: "all" });
+    const strict = await retrieve(index, "the adaptive refinement", { match: "all" });
     assert.equal(strict.hits[0]?.sourceId, "S-1");
     assert.equal(strict.hits[0]?.queryTerms, 2);
   });
 
-  it("respects the limit", () => {
-    assert.equal(retrieve(index, "mesh", { limit: 1 }).hits.length, 1);
+  it("respects the limit", async () => {
+    assert.equal((await retrieve(index, "mesh", { limit: 1 })).hits.length, 1);
   });
 
   it("returns the regions of a formula or table block, and none for text without coordinates", async () => {
@@ -176,15 +201,15 @@ describe("retrieve", () => {
     );
     assert.equal(tei.status, "extracted");
     if (tei.status !== "extracted") return;
-    const withRegions = await buildRetrievalIndex([
+    const withRegions = await indexOf([
       { sourceId: "T-1", extracted: tei },
       { ...full("H-1", "<p>Runs and load ratios in prose.</p>"), abstractOnly: true },
     ]);
-    const table = retrieve(withRegions, "runs load ratios", { sourceIds: ["T-1"] }).hits.find(
-      (hit) => hit.kind === "table",
-    );
+    const table = (
+      await retrieve(withRegions, "runs load ratios", { sourceIds: ["T-1"] })
+    ).hits.find((hit) => hit.kind === "table");
     assert.deepEqual(table?.regions, [{ page: 3, x: 72, y: 400, width: 400, height: 120 }]);
-    const prose = retrieve(withRegions, "prose", { sourceIds: ["H-1"] }).hits[0];
+    const prose = (await retrieve(withRegions, "prose", { sourceIds: ["H-1"] })).hits[0];
     assert.equal(prose?.degraded, "abstract-only");
     assert.equal(prose?.regions, undefined);
   });

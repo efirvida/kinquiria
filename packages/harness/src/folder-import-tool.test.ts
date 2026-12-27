@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { loadCatalogState } from "@kinquiria/library";
 import { importFolder } from "./folder-import-tool.js";
-import { retrieveFromLibrary } from "./retrieve-tool.js";
+import { retrieveFromLibraryIndexed } from "./retrieval-service.js";
 
 // Same minimal object/xref construction as pdf-text.test.ts; no external PDF generator.
 function fixturePdf(): Buffer {
@@ -71,7 +71,7 @@ test("folder tool wires local GROBID and Crossref, skips known bytes, needs no i
     assert.equal(state.sources.length, 1);
     assert.equal(state.sources[0]?.externalIds[0]?.value, "10.1234/fixture");
     assert.ok(state.assets.some((asset) => asset.mediaType === "application/pdf"));
-    const retrieved = await retrieveFromLibrary({
+    const retrieved = await retrieveFromLibraryIndexed({
       workspace,
       libraryRoot: "catalog",
       query: "Folder retrieval passage",
@@ -109,7 +109,7 @@ test("unavailable GROBID falls back to Poppler; zero budget makes no Crossref re
     assert.equal(report.files[0]?.status, "unidentified");
     assert.match(report.files[0]?.reason ?? "", /DOI 10.1234\/fixture could not be resolved/);
     assert.equal(loadCatalogState(join(workspace, "catalog")).state.sources[0]?.title, "unknown");
-    const retrieved = await retrieveFromLibrary({
+    const retrieved = await retrieveFromLibraryIndexed({
       workspace,
       libraryRoot: "catalog",
       query: "Folder retrieval passage",

@@ -68,9 +68,10 @@ describe("chunkExtracted", () => {
     assert.equal(chunks[0]?.regions, undefined);
   });
 
-  it("skips blocks under 40 characters except tables and formulas", () => {
+  it("skips blocks under 40 characters except tables, formulas and whole sentences", () => {
     const extracted = extractedOf([
-      { kind: "paragraph", text: "Too short to index." },
+      { kind: "paragraph", text: "Page 14 of 20" },
+      { kind: "paragraph", text: "Three patients died." },
       { kind: "figure", text: "Fig. 1." },
       { kind: "table", text: "x|y" },
       { kind: "paragraph", text: para(1) },
@@ -78,8 +79,9 @@ describe("chunkExtracted", () => {
     const chunks = chunkExtracted({ sourceId: "S", extracted });
     assert.deepEqual(
       chunks.map((c) => c.kind),
-      ["table", "paragraph"],
+      ["paragraph", "table", "paragraph"],
     );
+    assert.equal(chunks[0]?.text, "Three patients died.");
     assert.equal(chunkExtracted({ sourceId: "S", extracted }, { minChars: 5 }).length, 4);
   });
 

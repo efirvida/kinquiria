@@ -78,6 +78,9 @@ With 260 questions, a difference of less than about six points says little. The 
 17. **An index that another program is writing is waited for,** never deleted. This changes decision 3, which rebuilt a locked file and lost its vectors.
 18. **No evidence, with the new model:** the lowest similarity of a question that a paper answers was 0.301; of 15 questions of other fields the median was 0.20 and the highest 0.355. The floor is 0.30, and a passage under 0.40 is weak. With the model before, both kinds of question had the same values.
 
+19. **A text that an older reader stored from a PDF is read again** with today's reader when the index is brought up to date. Nothing is written in the library: a passage names its reader and its place, and both can be made again from the PDF. The stored text stays for the answers that quote it.
+20. **A gap comes before an inference** (maintainer, 2026-12-27). For a scientific statement, when the passages do not support a part of the question, the agent says which part; looks at what the library's own sources cite about it (`cited-works.ts`: the lists of references that decision 16 leaves out of the search); searches the literature; proposes the works that would fill the gap, which only the person adds; and only then infers, and says so. A search that finds nothing firm gives these steps with its answer (`next`). General knowledge, such as arithmetic, needs none of this. Not done: publisher XML and GROBID texts are stored without their lists of references, so the second step has nothing to look at in them.
+
 Seen and not taken: Docling and GROBID as the reader (one or two points better than ours, for a server or a gigabyte of programs; GROBID stays an option), a graphics card through WebGPU (slower on the integrated one tried), Harrier 270m, gte-multilingual (measured on clean text only: 62 % and 72 % against 84 % of the first).
 
 ## Evidence from a real agent (2026-10-28)

@@ -10,10 +10,11 @@ import { LibraryCatalog, loadCatalogState, loadLibraryState } from "./catalog.js
 import {
   ASSET_MEDIA_TYPE,
   attachFullText,
-  buildRetrievalIndex,
   extractText,
+  openRetrievalIndex,
   registerTextExtractor,
-  retrieve,
+  retrieveFromIndex,
+  syncRetrievalIndex,
   validateAssetRecord,
 } from "./index.js";
 
@@ -130,10 +131,11 @@ describe("attachFullText", () => {
       ts: TS,
     });
     assert.equal(outcome.text.status, "extracted");
-    const index = await buildRetrievalIndex([
-      { sourceId: "S-0001", extracted: outcome.text as never },
-    ]);
-    const hit = retrieve(index, "adaptive refinement").hits[0];
+    const index = await openRetrievalIndex(join(root, "index.sqlite"));
+    syncRetrievalIndex(index, [{ sourceId: "S-0001", extracted: outcome.text as never }]);
+    const { hits } = await retrieveFromIndex(index, { queries: ["adaptive refinement"] });
+    index.close();
+    const hit = hits[0];
     const textAsset = loadCatalogState(root).state.assets.find(
       (a) => a.mediaType === ASSET_MEDIA_TYPE.text,
     );

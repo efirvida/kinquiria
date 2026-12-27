@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -16,11 +16,9 @@ import {
   storeAsset,
 } from "@kinquiria/library";
 import {
-  extractPdfText,
   extractStructure,
-  PDF_EXTRACTOR_ID,
   registerPdfExtractor,
-  retrieveFromLibrary,
+  retrieveFromLibraryIndexed,
   sourceTexts,
 } from "./index.js";
 import { firstPdfjsTextExtractor } from "./pdfjs-text.js";
@@ -73,9 +71,9 @@ beforeEach(async () => {
 afterEach(() => rmSync(library, { recursive: true, force: true }));
 
 const ask = (query: string, extra: Record<string, unknown> = {}) =>
-  retrieveFromLibrary({ workspace: library, libraryRoot: ".", query, ...extra } as never);
+  retrieveFromLibraryIndexed({ workspace: library, libraryRoot: ".", query, ...extra } as never);
 
-describe("retrieveFromLibrary", () => {
+describe("retrieveFromLibraryIndexed", () => {
   it("returns hits from the stored full texts, each naming its source and a valid locator into the stored text asset", async () => {
     const result = await ask("adaptive refinement");
     assert.equal(result.status, "ok");
@@ -102,7 +100,40 @@ describe("retrieveFromLibrary", () => {
   it("says no_evidence, never an invented answer, and lists the sources that have no text", async () => {
     const result = await ask("quantum chromodynamics");
     assert.equal(result.status, "no_evidence");
-    assert.deepEqual(result.degraded, [{ reason: "no extracted text", sourceIds: ["S-0003"] }]);
+    assert.deepEqual(
+      result.degraded.filter(({ sourceIds }) => sourceIds.length > 0),
+      [{ reason: "no extracted text", sourceIds: ["S-0003"] }],
+    );
+  });
+
+  it("names what the library cites about a question when it has nothing firm, or when it is asked", async () => {
+    const reference =
+      "Okonkwo, A. Moisture effects on the shear strength of epoxy joints. Composites, 2017.";
+    const stored = storeAsset(
+      library,
+      Buffer.from(
+        `<html><body><h2>Results</h2><p>Epoxy joints were loaded until they broke in every one of the tests.</p><h2>References</h2><p>${reference}</p></body></html>`,
+      ),
+    );
+    await attachFullText({
+      root: library,
+      sourceId: "S-0003",
+      versionKind: "publication",
+      acquired: {
+        byteHash: stored.byteHash,
+        mediaType: ASSET_MEDIA_TYPE.html,
+        bytes: stored.bytes,
+      },
+      actor: { id: "a" },
+      ts: TS,
+    });
+    const gap = await ask("moisture shear strength");
+    assert.equal(gap.status, "no_evidence", "a reference is not evidence");
+    assert.deepEqual(gap.cited, [{ text: reference, citedBy: ["S-0003"] }]);
+    assert.equal((await ask("epoxy joints loaded")).cited, undefined);
+    const asked = await ask("epoxy joints strength", { cited: true });
+    assert.equal(asked.status, "ok");
+    assert.equal(asked.cited?.[0]?.text, reference);
   });
 
   it("restricts to chosen sources", async () => {
@@ -119,7 +150,7 @@ describe("retrieveFromLibrary", () => {
     await ask("mesh");
     assert.equal(JSON.stringify(loadCatalogState(library).state), before);
     await assert.rejects(
-      retrieveFromLibrary({ workspace: library, libraryRoot: "..", query: "x" }),
+      retrieveFromLibraryIndexed({ workspace: library, libraryRoot: "..", query: "x" }),
       /inside caller workspace/,
     );
   });
@@ -184,7 +215,7 @@ function pdf(textLines: readonly string[]): Buffer {
   return Buffer.from(out);
 }
 
-describe("retrieveFromLibrary and the PDF readers", () => {
+describe("retrieveFromLibraryIndexed and the PDF readers", () => {
   const PAPER = pdf([
     "Tidal turbines extract kinetic energy from the flow.",
     "Wake recovery limits the spacing of the array.",
@@ -226,35 +257,19 @@ describe("retrieveFromLibrary and the PDF readers", () => {
     assert.ok((result.hits[0]?.regions?.length ?? 0) > 0);
   });
 
-  it("still finds the text that pdfjs-text@1 made, does not read it again, and says that it is older", async () => {
+  it("reads again, with today's reader, the PDF whose text an older one stored, and writes nothing in the library", async () => {
     const restore = registerTextExtractor(ASSET_MEDIA_TYPE.pdf, firstPdfjsTextExtractor);
     try {
       await attachPdf();
     } finally {
       restore();
     }
+    const before = JSON.stringify(loadCatalogState(library).state);
     const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
-    assert.equal(result.hits[0]?.extractor, "pdfjs-text@1");
+    assert.equal(result.hits[0]?.extractor, "pdfjs-text@3");
     assert.equal(textExtractorOf(), "pdfjs-text@1");
-    assert.equal((await sourceTexts(library, ["S-0003"])).get("S-0003")?.older, true);
-  });
-
-  it("still finds the text a pdf-poppler@1 import made, while that reader is registered", async (t) => {
-    if (!existsSync("/usr/bin/pdftotext")) return t.skip("pdftotext is not installed");
-    const restore = registerTextExtractor(ASSET_MEDIA_TYPE.pdf, {
-      id: PDF_EXTRACTOR_ID,
-      extract: extractPdfText,
-    });
-    try {
-      const done = await attachPdf();
-      assert.equal(done.text.status === "extracted" && done.text.extractor, "pdf-poppler@1");
-    } finally {
-      restore();
-    }
-    // retrieveFromLibrary registers pdfjs-text@3 as the default; the stored text names poppler.
-    const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
-    assert.equal(result.status, "ok", JSON.stringify(result));
-    assert.equal(result.hits[0]?.extractor, "pdf-poppler@1");
+    assert.equal(JSON.stringify(loadCatalogState(library).state), before);
+    assert.equal((await sourceTexts(library, ["S-0003"])).get("S-0003")?.older, false);
   });
 
   it("does not index a text whose extractor is no longer registered, and lists the source as degraded", async () => {
@@ -280,6 +295,9 @@ describe("retrieveFromLibrary and the PDF readers", () => {
     }
     const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
     assert.equal(result.status, "no_evidence");
-    assert.deepEqual(result.degraded, [{ reason: "no extracted text", sourceIds: ["S-0003"] }]);
+    assert.deepEqual(
+      result.degraded.filter(({ sourceIds }) => sourceIds.length > 0),
+      [{ reason: "no extracted text", sourceIds: ["S-0003"] }],
+    );
   });
 });

@@ -19,6 +19,7 @@ export * from "./bibliometrics.js";
 export * from "./bibtex.js";
 export * from "./catalog.js";
 export * from "./citation-counts.js";
+export * from "./cited-works.js";
 export * from "./concepts.js";
 export * from "./copy-source.js";
 export * from "./curation.js";

@@ -63,6 +63,19 @@ describe("extractText html", () => {
     assert.equal(result.textHash, sha256Bytes(bytes(result.text)));
     assert.match(result.extractor, /^html-text@\d+$/);
   });
+
+  it("names the section of each paragraph by the headings over it; the title of the page is none", () => {
+    const page = `<h1>Joints</h1><p>First.</p><h2>Methods</h2><h3>Tests</h3><p>Second.</p><h2>References</h2><li>Third.</li>`;
+    const { blocks } = extracted(extractText(ASSET_MEDIA_TYPE.html, bytes(page)));
+    assert.deepEqual(
+      blocks.filter((b) => b.kind === "paragraph").map((b) => [b.text, b.section]),
+      [
+        ["First.", ""],
+        ["Second.", "Methods > Tests"],
+        ["Third.", "References"],
+      ],
+    );
+  });
 });
 
 describe("extractText jats", () => {

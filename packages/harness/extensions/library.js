@@ -1,6 +1,11 @@
 import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, readFromLibrary, registerLibraryTool, renameLibraryTool, querySourcesTool, retrieveFromLibraryIndexed, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
 import { SOURCE_FIELDS } from "@kinquiria/library";
+import { GAP_STEPS } from "../dist/delegation/grounding.js";
 import { result } from "./_shared.js";
+
+const cited = { type: "boolean", description: "Also return `cited`: works that the sources of the library cite about the query, for a part of the question that the passages do not support. They come without asking when nothing firm is found." };
+/** A search that found nothing firm says what to do now, before anything is inferred. */
+const withNext = (found) => (found.hits.every(({ weak }) => weak) ? { ...found, next: GAP_STEPS } : found);
 
 const string = { type: "string", minLength: 1 };
 const location = {
@@ -59,7 +64,7 @@ export default function library(pi) {
   const registry = { ...string, description: "Registry JSON file; the one the workbench keeps for this person when omitted" };
   const management = [
     ["list_libraries", "List known libraries", "READ: list registered libraries, names, roots, status and source counts; missing or mismatched libraries remain visible. Never writes.", { ...workspace, registry }, ["registry"], true, (p) => listLibrariesTool(p)],
-    ["search_across", "Search a resolution path", "READ: search stored full texts in project libraries.json resolution order. Each library is searched through its own persisted index, by words and by meaning when the embedding model is installed. Hits carry libraryId, qualifiedRef, signals, weak and regions; equal scores retain path precedence. Reports missing and degraded libraries and each one's vectorEngine. Matching is by words and does not cross languages: pass the question as asked in query and its formulations in the languages the libraries hold in queries (the answer's languages list says which; before the first answer assume English and the researcher's language). A hit with weak: true is a lead to check, not support; no_evidence means say so and go to the next source tier. Never merges or writes.", { ...workspace, registry, projectDir: { ...string, description: "Project directory containing libraries.json; the workspace when omitted" }, query: string, queries: { type: "array", items: string, maxItems: 5, description: "Other formulations of the same question, merged with query: its translation into each language the libraries hold, or a paraphrase" }, languages: { type: "array", items: string, maxItems: 10, description: "Only sources in these languages: codes from the `languages` field of a previous answer (und: undetermined)" }, limit: { type: "integer", minimum: 1, maximum: 100 }, match: { type: "string", enum: ["any", "all"] } }, ["registry", "projectDir", "query"], true, (p) => searchAcrossLibrariesTool(p)],
+    ["search_across", "Search a resolution path", "READ: search stored full texts in project libraries.json resolution order. Each library is searched through its own persisted index, by words and by meaning when the embedding model is installed. Hits carry libraryId, qualifiedRef, signals, weak and regions; equal scores retain path precedence. Reports missing and degraded libraries and each one's vectorEngine. Matching is by words and does not cross languages: pass the question as asked in query and its formulations in the languages the libraries hold in queries (the answer's languages list says which; before the first answer assume English and the researcher's language). A hit with weak: true is a lead to check, not support; no_evidence means do not invent an answer and follow `next`. `cited` names works that these sources cite: where the answer may be, not evidence. Never merges or writes.", { ...workspace, registry, projectDir: { ...string, description: "Project directory containing libraries.json; the workspace when omitted" }, query: string, queries: { type: "array", items: string, maxItems: 5, description: "Other formulations of the same question, merged with query: its translation into each language the libraries hold, or a paraphrase" }, languages: { type: "array", items: string, maxItems: 10, description: "Only sources in these languages: codes from the `languages` field of a previous answer (und: undetermined)" }, limit: { type: "integer", minimum: 1, maximum: 100 }, match: { type: "string", enum: ["any", "all"] }, cited }, ["registry", "projectDir", "query"], true, async (p) => withNext(await searchAcrossLibrariesTool(p))],
     ["create", "Create a named library", "WRITE: create library/ and library.json with an immutable lowercase slug id and display name. Refuses an existing manifest. Additive, attributed to agent:harness; no confirmation. Does not register it automatically.", { ...location, id: { type: "string", pattern: "^[a-z0-9][a-z0-9-]{0,62}$" }, name: string }, ["libraryRoot", "id", "name"], false, (p) => createLibraryTool(p, {})],
     ["register", "Register a named library", "WRITE: add an existing named library to a workspace registry. Ids are unique; a second root for the same id is refused. Additive, attributed to agent:harness; no confirmation. Never moves library files.", { ...location, registry }, ["libraryRoot", "registry"], false, (p) => registerLibraryTool(p)],
     ["rename", "Rename a library", "WRITE: change only a library display name, never its immutable id. A person must confirm; refuses without an interactive session. Attributed to agent:harness.", { ...location, name: string }, ["libraryRoot", "name"], false, (p, ctx, signal) => renameLibraryTool(p, { ui: { hasUI: Boolean(ctx?.hasUI), confirm: (title, message) => ctx.ui.confirm(title, message, { signal }) } })],
@@ -136,7 +141,8 @@ export default function library(pi) {
       "Find passages in the texts stored in a library (HTML, JATS or PDF full text; for a source with no full text, its abstract, flagged abstract-only), ranked by how well the words of the query match and, when the person has installed the embedding model, by meaning too. " +
       "Matching is by WORDS and does not cross languages: put the question as asked in `query` and its formulations in the languages the library holds in `queries` (the answer's `libraryLanguages` says which, with the number of sources in each; before the first answer assume English and the researcher's language), because a question in one language finds little by words in sources written in another. Never drop the question as asked. `languages` narrows the search to sources in those language codes. Stop words are ignored; a hit may contain only some of the words and reports how many it matched out of how many. " +
       "Every hit names its source, the stored text asset and a character range into it, and is the verbatim block that matched; `signals` says whether words, meaning or both found it. " +
-      "Read the result as a contract: a hit with weak: true is a lead to check by reading the source, not support for anything. status no_evidence means nothing relevant was found: say so, do not invent an answer, and fall to the next source tier (online search, then your own knowledge, labelled as such); no_evidence is not proof that the library lacks the topic. " +
+      "Read the result as a contract: a hit with weak: true is a lead to check by reading the source, not support for anything. status no_evidence means nothing relevant was found: do not invent an answer, and follow `next`; no_evidence is not proof that the library lacks the topic. "+
+      "`cited` names works that the sources of the library cite about the question: they are not evidence, they say where the answer may be. " +
       "degraded lists what limits the answer: sources with no text (not searched), abstract-only sources (shallow), no vector index or an unavailable embedding model (words only). A hit shows that text exists and where; it does not show the text supports anything. Read-only; keeps a derived index in the project's .workbench and updates it when the library changes.",
     executionMode: "sequential",
     // Active from the start, like library_sources: a provider bridge that snapshots its tools when the
@@ -154,6 +160,7 @@ export default function library(pi) {
         sourceIds: { type: "array", items: string, uniqueItems: true, description: "Restrict to these sources" },
         limit: { type: "integer", minimum: 1, maximum: 100 },
         match: { type: "string", enum: ["any", "all"], description: "any (default): rank blocks with at least one query word. all: every word in the same block." },
+        cited,
       },
       required: ["workspace", "libraryRoot", "query"],
       additionalProperties: false,
@@ -161,7 +168,7 @@ export default function library(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       const details = await retrieveFromLibraryIndexed(params);
-      return result(details);
+      return result(withNext(details));
     },
   });
   host.registerTool({

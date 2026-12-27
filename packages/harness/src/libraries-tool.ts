@@ -2,6 +2,7 @@
 
 import { resolve } from "node:path";
 import {
+  type CitedWork,
   createLibrary,
   type DegradedNote,
   type IndexedHit,
@@ -123,6 +124,7 @@ export async function searchAcrossLibrariesTool(request: {
   languages?: readonly string[];
   limit?: number;
   match?: "any" | "all";
+  cited?: boolean;
   /**
    * Only these libraries of the path (ids). Not part of the tool's schema: a grounded session sets it
    * from its scope before the tool runs (extensions' `tool_call` hook in grounded.ts), so the agent cannot name others.
@@ -156,6 +158,7 @@ export async function searchAcrossLibraries(
     readonly languages?: readonly string[];
     readonly limit?: number;
     readonly match?: "any" | "all";
+    readonly cited?: boolean;
   },
 ): Promise<{
   status: "ok" | "no_evidence";
@@ -163,6 +166,8 @@ export async function searchAcrossLibraries(
   libraries: readonly AcrossLibraryReport[];
   /** The languages the searched libraries hold, summed, most sources first. */
   languages: { language: string; sources: number }[];
+  /** Works that the sources of these libraries cite and that may have what they do not say. */
+  cited?: readonly (CitedWork & { readonly libraryId: string })[];
 }> {
   if (request.query.trim() === "") throw new Error("query is required");
   if (
@@ -173,6 +178,7 @@ export async function searchAcrossLibraries(
   const libraries: AcrossLibraryReport[] = [];
   const hits: AcrossHit[] = [];
   const languages = new Map<string, number>();
+  const cited: (CitedWork & { libraryId: string })[] = [];
   for (const library of checkedLibraries(request)) {
     if (library.status !== "ok" || library.root === undefined) {
       libraries.push({
@@ -193,7 +199,9 @@ export async function searchAcrossLibraries(
         ...(request.languages === undefined ? {} : { languages: request.languages }),
         ...(request.limit === undefined ? {} : { limit: request.limit }),
         ...(request.match === undefined ? {} : { match: request.match }),
+        ...(request.cited === undefined ? {} : { cited: request.cited }),
       });
+      cited.push(...(result.cited ?? []).map((work) => ({ ...work, libraryId: library.id })));
       for (const { language, sources } of result.libraryLanguages)
         languages.set(language, (languages.get(language) ?? 0) + sources);
       libraries.push({
@@ -225,6 +233,7 @@ export async function searchAcrossLibraries(
   return {
     status: limited.length ? "ok" : "no_evidence",
     hits: limited,
+    ...(cited.length === 0 ? {} : { cited: cited.slice(0, 5) }),
     libraries,
     languages: [...languages]
       .map(([language, sources]) => ({ language, sources }))

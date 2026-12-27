@@ -36,7 +36,7 @@ import {
 import { contentTerms, type DegradedNote, type IndexInput, snippet, toMatch } from "./retrieve.js";
 import type { BlockRegion } from "./text.js";
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 /** Of the passages, called `c` in the query, those that a search looks at and that have a vector: not the lists of references. */
 export const SEARCHED = "c.kind != 'reference'";
 /**
@@ -136,7 +136,8 @@ function createSchema(db: SqlDatabase): void {
     CREATE TABLE sources (
       source_id TEXT PRIMARY KEY, text_asset TEXT NOT NULL, extractor TEXT NOT NULL,
       chunker_version TEXT NOT NULL, abstract_only INTEGER NOT NULL,
-      language TEXT NOT NULL DEFAULT 'und', title TEXT NOT NULL DEFAULT ''
+      language TEXT NOT NULL DEFAULT 'und', title TEXT NOT NULL DEFAULT '',
+      made_from TEXT NOT NULL DEFAULT ''
     ) WITHOUT ROWID;
     CREATE TABLE chunks (
       id INTEGER PRIMARY KEY, chunk_id TEXT NOT NULL UNIQUE, source_id TEXT NOT NULL,
@@ -309,7 +310,7 @@ function insertSource(db: SqlDatabase, input: IndexInput, chunks: readonly Chunk
   const extracted = input.extracted;
   if (extracted === undefined) return;
   db.prepare(
-    "INSERT INTO sources (source_id, text_asset, extractor, chunker_version, abstract_only, language, title) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO sources (source_id, text_asset, extractor, chunker_version, abstract_only, language, title, made_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
   ).run(
     input.sourceId,
     extracted.textHash,
@@ -318,6 +319,7 @@ function insertSource(db: SqlDatabase, input: IndexInput, chunks: readonly Chunk
     input.abstractOnly === true ? 1 : 0,
     detectLanguage(chunks.map((chunk) => chunk.text).join(" ")),
     input.title ?? "",
+    input.madeFrom ?? "",
   );
   const insertChunk = db.prepare(
     `INSERT INTO chunks (chunk_id, source_id, text_asset, extractor, start, finish, section, kind, abstract_only, regions)

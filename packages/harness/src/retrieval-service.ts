@@ -33,6 +33,8 @@ import { layoutRelative } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import {
   ASSET_MEDIA_TYPE,
+  type CitedWork,
+  citedAbout,
   type DegradedNote,
   type EmbeddingProvider,
   type EmbedOptions,
@@ -72,6 +74,7 @@ import {
 } from "./embedding-provider.js";
 import { createThreadedEmbedder } from "./embedding-thread.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
+import { pdfjsTextExtractor } from "./pdfjs-text.js";
 
 export const RETRIEVAL_DIRECTORY = layoutRelative("retrieval");
 /** Overrides where the embedding model is (`<dir>/<model id>/...`); unset: `<app home>/models/embeddings` if it exists, else lexical retrieval. */
@@ -93,6 +96,8 @@ export interface IndexedRetrieveRequest {
   readonly limit?: number;
   /** `all`: the lexical query is the AND of a formulation's terms (vector-only hits lacking terms are dropped). Default `any`. */
   readonly match?: "any" | "all";
+  /** Also what the library cites about the question. Without it, `cited` comes only when nothing firm was found. */
+  readonly cited?: boolean;
 }
 
 /** A provider that can say whether it can run now (`createTransformersEmbedder` does); one that cannot is taken as available. */
@@ -217,11 +222,13 @@ interface StoredSource {
   text_asset: string;
   extractor: string;
   abstract_only: number;
+  made_from: string;
 }
 
 /**
  * One source: the newest version whose derived text/plain asset can be reproduced from its original, else the newest
- * abstract, else nothing. `known` is what an index already holds of it: that text is not read again. The PDF extractor
+ * abstract, else nothing. A text that an older reader of PDFs stored is read again from its PDF with today's: nothing is
+ * written in the library, and what the older one gave stays there for the records that quote it. `known` is what an index already holds of it: that text is not read again. The PDF extractor
  * must be registered.
  */
 async function sourceInput(
@@ -243,16 +250,19 @@ async function sourceInput(
     );
     const original = state.assets.find((asset) => asset.byteHash === text?.derivedFrom);
     if (text === undefined || original === undefined) continue;
-    if (known !== undefined && known.abstract_only === 0 && known.text_asset === text.byteHash)
-      return { sourceId, extracted: stub(known.text_asset, known.extractor) };
-    const extracted = await extractTextWithAsync(
-      text.extractor,
-      original.mediaType,
-      readAsset(root, original.byteHash),
-    );
+    const madeFrom = `${text.byteHash} ${pdfjsTextExtractor.id}`;
+    if (known !== undefined && known.abstract_only === 0 && known.made_from === madeFrom)
+      return { sourceId, extracted: stub(known.text_asset, known.extractor), madeFrom };
+    const bytes = readAsset(root, original.byteHash);
+    if (OLDER_PDF_EXTRACTORS.has(text.extractor ?? "")) {
+      const again = await extractTextWithAsync(pdfjsTextExtractor.id, original.mediaType, bytes);
+      if (again.status === "extracted" && again.text.trim() !== "")
+        return { sourceId, extracted: again, madeFrom };
+    }
+    const extracted = await extractTextWithAsync(text.extractor, original.mediaType, bytes);
     // The stored text asset is what hits point into; it is reproduced by the extractor it names, and one that no longer reproduces it is not used.
     if (extracted.status !== "extracted" || extracted.textHash !== text.byteHash) continue;
-    return { sourceId, extracted };
+    return { sourceId, extracted, madeFrom };
   }
   const abstract = versions.find((v) => (v.abstract ?? "").trim() !== "")?.abstract;
   if (abstract === undefined) return undefined;
@@ -271,7 +281,7 @@ export interface SourceText {
   readonly text: string;
   readonly textHash: string;
   readonly abstractOnly: boolean;
-  /** An older reader of PDFs made it, so words of the page may be written otherwise in it. */
+  /** An older reader of PDFs made it, and today's could not: words of the page may be written otherwise in it. */
   readonly older: boolean;
 }
 /** The texts of some sources as the application reads them, by id; one that has none is absent. */
@@ -314,7 +324,7 @@ async function libraryInputs(
     (index === undefined
       ? []
       : (index.database
-          .prepare("SELECT source_id, text_asset, extractor, abstract_only FROM sources")
+          .prepare("SELECT source_id, text_asset, extractor, abstract_only, made_from FROM sources")
           .all() as unknown as StoredSource[])
     ).map((row) => [row.source_id, row]),
   );
@@ -386,6 +396,8 @@ export interface IndexedRetrievalResult extends IndexRetrievalResult {
   readonly vectorModel?: string;
   /** The languages the library holds, most sources first (ISO 639-1; `und` is undetermined), also when nothing was found. */
   readonly libraryLanguages: { language: string; sources: number }[];
+  /** Works that the sources of the library cite and that may have what it does not say. */
+  readonly cited?: readonly CitedWork[];
 }
 
 /** The formulations of one question: as asked first, then the others, without blanks or repeats. */
@@ -446,11 +458,14 @@ export async function retrieveFromLibraryIndexed(
       });
       const hits = result.hits;
       const status = result.status === "ok" && hits.length > 0 ? "ok" : "no_evidence";
+      const cited =
+        request.cited === true || hits.every(({ weak }) => weak) ? citedAbout(index, queries) : [];
       return {
         ...result,
         status,
         ...withStanding(root, status === "ok" ? hits : []),
         libraryLanguages: languageCounts(index),
+        ...(cited.length === 0 ? {} : { cited }),
         degraded: [...result.degraded, ...notes],
         ...(provider !== undefined && result.vectorEngine !== "none"
           ? { vectorModel: provider.model }
@@ -767,7 +782,10 @@ export async function currentTextAssets(
   });
 }
 
-/** Whether the text a library holds now for a source still has these words, however its lines are broken. */
+/**
+ * Whether a text of a source still has these words, however its lines are broken: the one that is searched now, or the one
+ * that an older reader stored from a PDF that the library still holds, where an older answer took its words.
+ */
 export async function sourceTextHolds(
   request: { workspace: string; libraryRoot: string; sourceId: string; text: string },
   options: RetrievalServiceOptions = {},
@@ -784,7 +802,24 @@ export async function sourceTextHolds(
            WHERE c.source_id = ? ORDER BY c.start`,
         )
         .all(request.sourceId) as { text: string }[];
-      return plain(rows.map((row) => row.text).join(" ")).includes(plain(request.text));
+      if (plain(rows.map((row) => row.text).join(" ")).includes(plain(request.text))) return true;
+      const { state } = loadCatalogState(root);
+      const versions = new Set(
+        state.versions.filter((v) => v.sourceId === request.sourceId).map(({ id }) => id),
+      );
+      // Of the newest text only: a PDF that was replaced no longer speaks for the source.
+      const stored = state.assets.findLast(
+        (asset) =>
+          versions.has(asset.sourceVersionId) &&
+          asset.mediaType === ASSET_MEDIA_TYPE.text &&
+          asset.derivedFrom !== undefined,
+      );
+      return (
+        OLDER_PDF_EXTRACTORS.has(stored?.extractor ?? "") &&
+        plain(readAsset(root, stored?.byteHash ?? "").toString("utf8")).includes(
+          plain(request.text),
+        )
+      );
     } finally {
       index.close();
     }

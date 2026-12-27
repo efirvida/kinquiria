@@ -22,7 +22,7 @@ import {
   listLibrariesTool,
   registerLibraryTool,
   renameLibraryTool,
-  retrieveFromLibrary,
+  retrieveFromLibraryIndexed,
   searchAcrossLibraries,
 } from "./index.js";
 
@@ -190,7 +190,7 @@ test("catalog equivalence is view-only: duplicate DOIs remain independent record
 test("existing unnamed single-library retrieval works without a manifest", async () => {
   const legacy = await seed("legacy", false);
   assert.equal(readLibraryManifest(legacy.root), undefined);
-  const result = await retrieveFromLibrary({
+  const result = await retrieveFromLibraryIndexed({
     workspace: dir,
     libraryRoot: legacy.root,
     query: "adaptive",

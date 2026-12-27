@@ -325,8 +325,6 @@ export {
   sourceTextHolds,
   sourceTexts,
 } from "./retrieval-service.js";
-export type { RetrieveRequest } from "./retrieve-tool.js";
-export { retrieveFromLibrary } from "./retrieve-tool.js";
 export {
   answerDraftTask,
   type Briefing,

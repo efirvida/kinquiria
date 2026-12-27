@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -54,10 +54,24 @@ test("library_retrieve takes other formulations and briefs the agent to translat
   assert.match(tool.description, /as asked in `query`.*languages the library holds in `queries`/s);
   assert.match(tool.description, /Never drop the question as asked/);
   assert.match(tool.description, /weak: true is a lead to check.*not support/s);
-  assert.match(tool.description, /no_evidence.*do not invent an answer.*next source tier/s);
+  assert.match(tool.description, /no_evidence.*do not invent an answer.*follow `next`/s);
   assert.match(tool.description, /degraded lists/);
   assert.match(tool.description, /abstract-only/);
   assert.doesNotMatch(tool.description, /rebuilds a lexical index on each call/i);
+});
+
+test("a search that finds nothing says what to do before anything is inferred, in order", async () => {
+  const { pi, tools } = host();
+  library(pi);
+  const workspace = mkdtempSync(join(tmpdir(), "library-gap-"));
+  try {
+    mkdirSync(join(workspace, "lib", "library"), { recursive: true });
+    const { details } = await tools.get("library_retrieve").execute("call", { workspace, libraryRoot: "lib", query: "moisture" });
+    assert.equal(details.status, "no_evidence");
+    assert.match(details.next, /general knowledge.*just answer.*do not infer.*which part.*`cited`.*discover_run.*discover_judge.*the person adds them.*inference/s);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
 });
 
 for (const [capability, name, option, maximum] of [
