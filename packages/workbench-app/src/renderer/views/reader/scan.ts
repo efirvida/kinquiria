@@ -117,13 +117,12 @@ export function useScan(pdf: OpenedPdf | undefined, blank: boolean) {
     turn,
     read: async (language: ScanLanguage, download: boolean) => {
       if (pdf === undefined) return;
-      setReading(
-        await bridge.request("reader.scan.read", {
-          handle: pdf.handle,
-          language,
-          ...(download ? { download: true } : {}),
-        }),
-      );
+      // How it goes comes as events only: this answer may arrive after them, and tell what is no longer so.
+      await bridge.request("reader.scan.read", {
+        handle: pdf.handle,
+        language,
+        ...(download ? { download: true } : {}),
+      });
     },
     stop: () => {
       if (pdf !== undefined)

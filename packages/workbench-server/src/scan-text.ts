@@ -204,6 +204,7 @@ export function createScanText(options: ScanTextOptions) {
         done: Promise.resolve(),
       };
       running.set(pdf.byteHash, entry);
+      publish(entry, {});
       entry.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() =>
         run(pdf, language, program),
       );
