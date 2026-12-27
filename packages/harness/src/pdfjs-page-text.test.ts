@@ -63,6 +63,26 @@ const locator = (assetId: string, page: number, exact?: string) => ({
 const needsPoppler = { skip: popplerInstalled() ? false : "Poppler is not installed" };
 
 describe("readPdfPages", () => {
+  it("writes what is raised in its line, with its mark, and keeps the page as it was read before", async () => {
+    const page = await readPdfPages(
+      pdf([
+        [
+          { x: 72, y: 700, text: "a flow of 107 ml min" },
+          // An exponent in two pieces, as some publishers write it.
+          { x: 180, y: 707, text: "-", size: 7 },
+          { x: 182.5, y: 707, text: "1", size: 7 },
+          { x: 72, y: 660, text: "Fatigue 0.002" },
+          { x: 145, y: 665, text: "2", size: 7 },
+          { x: 180, y: 660, text: "1.59" },
+        ],
+      ]),
+    );
+    const [first] = page.pages;
+    assert.equal(first?.text, "a flow of 107 ml min^-1\nFatigue 0.002^2 1.59");
+    assert.equal(first?.before?.length, 1);
+    assert.doesNotMatch(first?.before?.[0] ?? "^", /\^/);
+  });
+
   it("gives the page count and one text per page, one line per \\n in reading order", async () => {
     const result = await readPdfPages(pdf([lines(72, 700, 3), lines(72, 700, 2, 4)]));
     assert.equal(result.pageCount, 2);
@@ -221,11 +241,11 @@ describe("readPdfWithPdfjs and the locator check", () => {
     assert.match(limits("pdfjs"), /pdf\.js/);
     assert.deepEqual(LOCATOR_PROCEDURES.poppler, {
       id: "poppler-page-text-nfkc-whitespace",
-      version: "2",
+      version: "3",
     });
     assert.deepEqual(LOCATOR_PROCEDURES.pdfjs, {
       id: "pdfjs-page-text-nfkc-whitespace",
-      version: "2",
+      version: "3",
     });
   });
 });

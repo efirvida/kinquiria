@@ -204,8 +204,9 @@ export function validateLocator(value: unknown): readonly ValidationProblem[] {
  * - `quote-match@1`: Unicode compatibility form, and runs of whitespace as one space.
  * - `quote-match@2`: also a passage that goes over the end of a line, whatever its quote kept of that end, and a page
  *   whose signs an older reading named wrongly (see {@link PageWords}).
+ * - `quote-match@3`: also what is raised, with its mark or without it ("m^2", "m2", "m²").
  */
-export const QUOTE_MATCH_VERSION = "quote-match@2";
+export const QUOTE_MATCH_VERSION = "quote-match@3";
 /**
  * Minimum similarity, 0 to 1, for a text to count as the quote. There is no fuzzy step: the quote and the text are
  * compared after normalization (see {@link normalizeQuoteText}), so the threshold is 1.
@@ -217,17 +218,17 @@ export interface PageWords {
   /** What the page shows. */
   readonly text: string;
   /**
-   * The same text with its signs as the PDF names them, when that is not what the page shows: "2 0.37" where `text` has
-   * "− 0.37". A quote taken before the signs were corrected has them so.
+   * The same page as it was read before, where that is not the same: with its signs as the PDF names them ("2 0.37" for
+   * "− 0.37"), or with what is raised out of its line. A quote taken then has it so.
    */
-  readonly named?: string;
+  readonly before?: readonly string[];
 }
 
 /**
  * The form both sides of a quote comparison take. It is only compared, never shown or kept, so it can lose what a line end
  * leaves in doubt: "accord- ing", "accord-ing" and "according" are one, and so are "well-known" and "wellknown". A hyphen beside a
  * figure stays, because "10-20" is not "1020". The space around a sign or a slash is left out: two readers of a PDF
- * do not agree on it, and a line may end there.
+ * do not agree on it, and a line may end there. The mark of what is raised goes too: the compatibility form of "m²" is "m2".
  */
 export function normalizeQuoteText(text: string): string {
   return (
@@ -237,6 +238,7 @@ export function normalizeQuoteText(text: string): string {
       .trim()
       // A dash that touches what is before it goes on in the next line; one between two spaces is punctuation.
       .replace(/(?<=\S[-\u00ad\u2010-\u2014]) (?=\S)/gu, "")
+      .replace(/\^\(([^()]*)\)|\^(?=\S)/gu, "$1")
       .replace(/ ?([/\u2212±∓×+=<>≤≥]) ?/gu, "$1")
       .replace(/(?<=^|[\p{L}\p{M}])[-\u00ad\u2010](?=[\p{L}\p{M}]|$)/gu, "")
   );
@@ -246,9 +248,12 @@ export function normalizeQuoteText(text: string): string {
 export function countQuoteMatches(page: string | PageWords, exact: string): number {
   const needle = normalizeQuoteText(exact);
   if (needle === "") return 0;
-  const { text, named }: PageWords = typeof page === "string" ? { text: page } : page;
-  const count = countIn(normalizeQuoteText(text), needle);
-  return count > 0 || named === undefined ? count : countIn(normalizeQuoteText(named), needle);
+  const { text, before = [] }: PageWords = typeof page === "string" ? { text: page } : page;
+  for (const reading of [text, ...before]) {
+    const count = countIn(normalizeQuoteText(reading), needle);
+    if (count > 0) return count;
+  }
+  return 0;
 }
 
 function countIn(haystack: string, needle: string): number {

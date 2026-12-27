@@ -48,7 +48,7 @@ describe("finding a cited passage on its page", () => {
   it("places a quote taken before the signs were corrected, at the same letters of the page", () => {
     const signs = {
       text: "a slope of −0.37 in all samples",
-      named: "a slope of 20.37 in all samples",
+      before: ["a slope of 20.37 in all samples"],
     };
     for (const quote of ["slope of −0.37 in", "slope of 20.37 in"])
       assert.deepEqual(findPassage(signs, quote), { start: 2, end: 19 }, quote);

@@ -37,7 +37,7 @@ describe("a paper whose font of signs names them wrongly", () => {
       first?.text ?? "",
       /slope of −0\.37 ± 0\.06 was\nfound \(p < 0\.05\) in 26 samples, 3\/4 of/,
     );
-    assert.match(first?.named ?? "", /slope of 20\.37 6 0\.06 was/);
+    assert.match(first?.before?.at(-1) ?? "", /slope of 20\.37 6 0\.06 was/);
     assert.equal(second !== undefined && "named" in second, false);
   });
 

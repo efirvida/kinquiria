@@ -114,3 +114,14 @@ Two things made a true quote fail its check. In papers set like those of PLOS un
 5. **Versions.** The comparison is `quote-match@2`, the procedures of the check are version 2 (`LOCATOR_PROCEDURES`), and the text of a library is `pdfjs-text@2`. A result of version 1 stays as it was recorded and is shown as one of an older procedure, with *Check again*. A text that `pdfjs-text@1` made keeps its bytes, its offsets and its name, and can still be reproduced; nobody's library is read again on its own. (Later the same day: the text of a library is `pdfjs-text@3`. Over 50 open papers and 1,477 of their paragraphs, version 2 kept 63 % whole, because it mixed the lines of the two columns of a page that has something across them; version 3 keeps 86 %, near GROBID, 87 %, and Docling, 88 % of a part of them, with no program to install. The columns are in `pdf-columns.ts`.)
 
 **Not covered.** The Poppler reader and the table cells of LiteParse give the signs as the PDF names them: they do not give the outlines. A font that has both words and wrong names for signs on one page is not corrected. A word that a line breaks and that the document has nowhere else whole stays with its hyphen in the text of a library, so a search for the whole word does not find it there.
+
+## Amendment: what is raised, and `quote-match@3` (2026-12-27)
+
+The text of a page put what is raised on a line of its own, or ran it together with the number before it: "107 ml min" and, a line away, "−1"; and once it was brought back to its line, a value with a mark ("0.002" and note 2) read "0.0022", another value.
+
+1. **It is written in its line with its mark**, as the text of a library already did (ADR-0018 decision 21): "ml min^−1", "0.002^2". One function writes a line for both (`written`, `packages/harness/src/pdf-lines.ts`). An exponent that comes in pieces, "−" and "2", is joined here too.
+2. **`quote-match@3` compares both sides without that mark**, so "m^2", "m2" and "m²" are one.
+3. **A quote taken before is still found.** A page keeps, as `before`, each other way it was read (its signs as the PDF names them, what is raised out of its line), and it is looked in only when the quote is not in the text of today.
+4. **Versions.** The comparison is `quote-match@3` and the procedures of the check are version 3. A result of an older version stays as it was recorded.
+
+Measured on 30 open articles: the lines with nothing but a loose sign went from 703 to 257 (many of those left are cells of a table), with the same letters on every page. Of 709 passages that two models had copied from the text of before, 705 are found, one more than then; without point 3, 55 were lost.

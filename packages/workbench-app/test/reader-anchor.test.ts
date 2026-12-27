@@ -38,11 +38,11 @@ test("a line that ends in a hyphen or a slash goes on, and both forms of the sig
     { str: "0.37", hasEOL: true },
     { str: "mm", hasEOL: true },
   ];
-  const { text, named, starts } = buildPageText(lines("−"), lines("2"));
+  const { text, before, starts } = buildPageText(lines("−"), lines("2"));
   assert.equal(text, "accord-ing to 3/4 of −0.37 mm");
-  assert.equal(named, "accord-ing to 3/4 of 20.37 mm");
+  assert.deepEqual(before, ["accord-ing to 3/4 of 20.37 mm"]);
   assert.deepEqual(starts, [0, 7, 16, 16, 21, 22, 27]);
-  assert.equal(buildPageText(lines("−")).named, undefined);
+  assert.equal(buildPageText(lines("−")).before, undefined);
 });
 
 test("points and indexes map both ways, and an index past the last start belongs to the last item", () => {

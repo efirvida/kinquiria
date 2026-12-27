@@ -7,8 +7,9 @@
  * What differs from `pdfjs-text.ts` is on purpose:
  * a line that ends in a hyphen or a slash goes on in the same line (`inter-` + `national` is `inter-national`: the
  * hyphen is kept, see `joinLines` of `@kinquiria/formats`, and the comparison of a quote does not mind it), and
- * ligatures come as the PDF gives them (NFKC folds `ﬁ` to `fi` at comparison time). Where the PDF names a sign
- * wrongly, `named` has the text as it says it, for the quotes taken before that was corrected.
+ * ligatures come as the PDF gives them (NFKC folds `ﬁ` to `fi` at comparison time). Where a page was
+ * read in another way before, `before` has that text too, for the quotes taken then.
+ * What is raised is written in its line as in the text of a library (`kg m^−2`, `0.002^a`).
  * A table set sideways comes after the rest of its page, and other rotated text (the stamp of a margin) is left out, as in
  * `pdfjs-text.ts`; Poppler reads it. The limits are those
  * of `pdf.ts` and break with the same error messages; no limit truncates, each one throws.
@@ -25,6 +26,7 @@ import {
   pdfLimits,
 } from "./pdf.js";
 import { columnsOf } from "./pdf-columns.js";
+import { inLines, withScripts, written } from "./pdf-lines.js";
 import { itemReader, loadPdfjs, multiply, type PdfjsItem, turnedViews } from "./pdfjs.js";
 
 /** A stretch of upright text as the PDF gives it: `x` from the left, `baseline` from the bottom of the page. */
@@ -81,45 +83,18 @@ export function writtenLines(
   return lines;
 }
 
-/** The lines of a column, down the page. */
-function inLines(runs: readonly Run[]): Run[][] {
-  const lines: Run[][] = [];
-  for (const run of [...runs].sort((p, q) => q.baseline - p.baseline || p.x - q.x)) {
-    const line = lines.at(-1);
-    const head = line?.[0];
-    if (
-      line !== undefined &&
-      head !== undefined &&
-      Math.abs(head.baseline - run.baseline) <= 0.5 * Math.min(head.size, run.size)
-    )
-      line.push(run);
-    else lines.push([run]);
-  }
-  return lines.map((line) => line.sort((p, q) => p.x - q.x));
-}
-
-/** The text of the page, one line per `\n`; one that ends in a hyphen or a slash goes on with the next. */
+/**
+ * The text of the page, one line per `\n`; one that ends in a hyphen or a slash goes on with the next. Without `scripts`, as it
+ * was read before what is raised had its place: on a line of its own, or run together with the number before it.
+ */
 function pageText(
   items: readonly PdfjsItem[],
-  viewport: {
-    readonly transform: readonly number[];
-    readonly height: number;
-  },
+  viewport: { readonly transform: readonly number[]; readonly height: number },
+  scripts: boolean,
 ): string {
-  const runs = runsOf(items, viewport);
-  return columnsOf(runs)
-    .flatMap(inLines)
-    .map((line) => {
-      let text = "";
-      let end: number | undefined;
-      for (const run of line) {
-        if (end !== undefined && apart(end, run) && !text.endsWith(" ") && !run.str.startsWith(" "))
-          text += " ";
-        text += run.str;
-        end = run.x + run.width;
-      }
-      return text.replace(/\s+/g, " ").trim();
-    })
+  return columnsOf(runsOf(items, viewport))
+    .flatMap((column) => (scripts ? withScripts(inLines(column), true) : inLines(column)))
+    .map((line) => written(line, scripts).text.replace(/\s+/g, " ").trim())
     .filter((line) => line !== "")
     .reduce((text, line) => {
       if (text === "") return line;
@@ -202,19 +177,19 @@ export async function readPdfPages(
     for (let number = 1; number <= pageCount; number++) {
       signal.throwIfAborted();
       let text: string;
-      let named: string | undefined;
+      let before: readonly string[];
       try {
         const page = await doc.getPage(number);
         const viewport = page.getViewport({ scale: 1 });
         const said = await read(page);
         const views = [viewport, ...turnedViews(page, said.items).map((one) => one.viewport)];
-        const textOf = (items: readonly PdfjsItem[]) =>
+        const textOf = (items: readonly PdfjsItem[], scripts: boolean) =>
           views
-            .map((view) => pageText(items, view))
+            .map((view) => pageText(items, view, scripts))
             .filter((part) => part !== "")
             .join("\n");
-        text = textOf(said.items);
-        if (said.named !== said.items) named = textOf(said.named);
+        text = textOf(said.items, true);
+        before = [said.items, said.named].map((items) => textOf(items, false));
         page.cleanup();
       } catch (error) {
         signal.throwIfAborted();
@@ -222,7 +197,8 @@ export async function readPdfPages(
       }
       total += Buffer.byteLength(text);
       if (total > limits.maxTextBytes) throw new Error("PDF text byte limit exceeded");
-      pages.push({ page: number, text, ...(named === undefined ? {} : { named }) });
+      before = [...new Set(before)].filter((one) => one !== text);
+      pages.push({ page: number, text, ...(before.length === 0 ? {} : { before }) });
     }
     signal.throwIfAborted();
     return { assetId: pdfHash(bytes), pageCount, pages };

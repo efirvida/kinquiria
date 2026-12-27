@@ -10,9 +10,10 @@
  */
 
 import { joinLines, wordsPrinted } from "@kinquiria/formats";
-import { type BlockRegion, raised, type TextBlock, type TextExtractor } from "@kinquiria/library";
+import type { BlockRegion, TextBlock, TextExtractor } from "@kinquiria/library";
 import { PDF_LIMITS } from "./pdf.js";
 import { columnsOf } from "./pdf-columns.js";
+import { inLines, withScripts, written } from "./pdf-lines.js";
 import { itemReader, loadPdfjs, multiply, type PdfjsItem, turnedViews } from "./pdfjs.js";
 
 /**
@@ -184,52 +185,6 @@ function order(runs: readonly Run[], gutterAt: number | null): void {
   }
 }
 
-/** Of the size that most of the line has. */
-const mainSize = (runs: readonly Run[]): number => {
-  const chars = new Map<number, number>();
-  for (const { size, str } of runs) chars.set(size, (chars.get(size) ?? 0) + str.trim().length);
-  return [...chars].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? 0;
-};
-/** Smaller than this beside its line, a run is above or below it, not in it. */
-const SMALL = 0.85;
-
-/** The small runs that stand over or under a line go into it: their own baseline made a line of them. */
-function withScripts(lines: Run[][]): Run[][] {
-  const taken = new Set<Run>();
-  const found = lines.map((line) => [...line]);
-  const baseline = (line: readonly Run[], size: number) =>
-    line.find((run) => run.size === size)?.baseline ?? 0;
-  lines.forEach((small, at) => {
-    const size = mainSize(small);
-    for (const near of [at + 1, at - 1]) {
-      const line = lines[near];
-      if (line === undefined) continue;
-      const main = mainSize(line);
-      if (size >= SMALL * main) continue;
-      const over = baseline(small, size) - baseline(line, main);
-      if (over > 0.75 * main || over < -0.5 * main) continue;
-      for (const run of small) {
-        if (taken.has(run)) continue;
-        const free = line.every(
-          (one) =>
-            one.size < SMALL * main ||
-            Math.min(one.x + one.width, run.x + run.width) - Math.max(one.x, run.x) <
-              0.3 * run.width,
-        );
-        const beside = line.some((one) => {
-          const gap = run.x - (one.x + one.width);
-          return one.size >= SMALL * main && gap > -0.3 * main && gap < 0.6 * main;
-        });
-        if (!free || !beside) continue;
-        found[near]?.push(run);
-        found[at] = (found[at] ?? []).filter((one) => one !== run);
-        taken.add(run);
-      }
-    }
-  });
-  return found.filter((line) => line.length > 0);
-}
-
 /** `scripts`: what is raised is told apart from what it is raised over (since version 4). */
 function toLines(runs: readonly Run[], scripts = false): Line[] {
   const groups = new Map<string, Run[]>();
@@ -247,42 +202,11 @@ function toLines(runs: readonly Run[], scripts = false): Line[] {
   });
   const lines: Line[] = [];
   for (const key of keys) {
-    const members = (groups.get(key) ?? []).sort((p, q) => q.baseline - p.baseline || p.x - q.x);
+    const members = groups.get(key) ?? [];
     const write = (current: Run[]) => {
       const first = current[0];
       if (first === undefined) return;
-      const main = mainSize(current);
-      const level = current.find((run) => run.size === main)?.baseline ?? first.baseline;
-      const isRaised = (run: Run | undefined) =>
-        scripts &&
-        run !== undefined &&
-        run.size < SMALL * main &&
-        run.baseline - level > 0.15 * main;
-      current.sort((p, q) => p.x - q.x);
-      let text = "";
-      let end: number | undefined;
-      current.forEach((run, at) => {
-        const gap = end === undefined ? 0 : run.x - end;
-        end = run.x + run.width;
-        if (isRaised(run)) {
-          // One exponent may come in several runs, "−" and "12": it is written with the first of them.
-          if (isRaised(current[at - 1])) return;
-          let whole = run.str;
-          for (let next = at + 1; isRaised(current[next]); next++) whole += current[next]?.str;
-          text +=
-            text === "" || /\s$/.test(text) || gap > 0.4 * main ? whole : raised(whole) || whole;
-          return;
-        }
-        const after = isRaised(current[at - 1]) && /^[\p{L}\p{N}]/u.test(run.str);
-        if (
-          (gap > 0.15 * run.size || after) &&
-          at > 0 &&
-          !text.endsWith(" ") &&
-          !run.str.startsWith(" ")
-        )
-          text += " ";
-        text += run.str;
-      });
+      const { text, main, level } = written(current, scripts);
       const clean = text.replace(/\s+/g, " ").trim();
       if (clean !== "")
         lines.push({
@@ -298,20 +222,7 @@ function toLines(runs: readonly Run[], scripts = false): Line[] {
           runs: current,
         });
     };
-    const found: Run[][] = [];
-    let current: Run[] = [];
-    for (const run of members) {
-      const head = current[0];
-      if (
-        head !== undefined &&
-        Math.abs(head.baseline - run.baseline) > 0.5 * Math.min(head.size, run.size)
-      ) {
-        found.push(current);
-        current = [];
-      }
-      current.push(run);
-    }
-    found.push(current);
+    const found = inLines(members);
     (scripts ? withScripts(found) : found).forEach(write);
   }
   return lines;

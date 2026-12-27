@@ -323,8 +323,15 @@ describe("the quote match (ADR-0006 amendment 2026-12-10)", () => {
     assert.equal(countQuoteMatches("the mean - which is", "mean which"), 0);
   });
 
+  it("does not mind how a quote writes what is raised", () => {
+    const page = "a fall of 107 ml min^−1 (P < 0.002^a) and 10^(−3 m) of 5^2";
+    for (const quote of ["ml min−1 (P", "ml min^−1", "ml min⁻¹", "0.002^a)", "10^(−3 m) of", "5² "])
+      assert.equal(countQuoteMatches(page, quote), 1, quote);
+    assert.equal(countQuoteMatches(page, "0.002)"), 0);
+  });
+
   it("looks for an older quote in the signs as the PDF names them, only when the page does not say it", () => {
-    const page = { text: "a slope of −0.37 in 20.37 g", named: "a slope of 20.37 in 20.37 g" };
+    const page = { text: "a slope of −0.37 in 20.37 g", before: ["a slope of 20.37 in 20.37 g"] };
     assert.equal(countQuoteMatches(page, "slope of −0.37"), 1);
     assert.equal(countQuoteMatches(page, "slope of 20.37"), 1);
     assert.equal(countQuoteMatches(page, "20.37"), 1);
@@ -332,7 +339,7 @@ describe("the quote match (ADR-0006 amendment 2026-12-10)", () => {
   });
 
   it("has a named, versioned threshold; the comparison is exact after normalization", () => {
-    assert.equal(QUOTE_MATCH_VERSION, "quote-match@2");
+    assert.equal(QUOTE_MATCH_VERSION, "quote-match@3");
     assert.equal(QUOTE_MATCH_THRESHOLD, 1);
   });
 

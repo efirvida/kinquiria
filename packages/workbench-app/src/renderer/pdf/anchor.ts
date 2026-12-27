@@ -15,7 +15,7 @@ export interface TextItem {
 export interface PageText {
   readonly text: string;
   /** The same text with its signs as the PDF names them, when the page shows others: a quote taken before has them so. */
-  readonly named?: string;
+  readonly before?: readonly string[];
   /** Where each item starts in `text`. */
   readonly starts: readonly number[];
 }
@@ -42,7 +42,7 @@ export function buildPageText(items: readonly TextItem[], named = items): PageTe
   named.forEach(({ str }, i) => {
     before += text.slice(before.length, starts[i]) + str;
   });
-  return { text, starts, named: before };
+  return { text, starts, before: [before] };
 }
 
 export interface TextPoint {
@@ -141,10 +141,14 @@ const PASSAGE_FALLBACK_LETTERS = 40;
  * hyphenation and different spacing between the two extractions do not matter. Tries the whole quote, then its first letters.
  */
 export function findPassage(
-  { text, named }: Omit<PageText, "starts">,
+  { text, before = [] }: Omit<PageText, "starts">,
   quote: string,
 ): Match | undefined {
-  return findIn(text, quote) ?? (named === undefined ? undefined : findIn(named, quote));
+  for (const reading of [text, ...before]) {
+    const found = findIn(reading, quote);
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }
 
 function findIn(text: string, quote: string): Match | undefined {
