@@ -141,9 +141,10 @@ test.describe("a message while the person writes to the agent", () => {
     await box.getByRole("textbox").press("Enter");
     await expect(page.getByText("An answer.")).toBeVisible();
     await app.ltex?.close();
-    await expect(message(page)).toBeVisible();
+    await expect(message(page).first()).toBeVisible();
     if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `toast-${info.project.name}.png`) });
-    const [toast, writing] = [await message(page).boundingBox(), await box.boundingBox()];
+    // All of them: a slow machine can have told another end by now.
+    const [toast, writing] = [await page.locator(".toasts").boundingBox(), await box.boundingBox()];
     expect(writing!.y).toBeGreaterThan(600);
     expect(toast!.y + toast!.height).toBeLessThanOrEqual(writing!.y);
   });
