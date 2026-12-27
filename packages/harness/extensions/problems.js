@@ -1,5 +1,6 @@
 import { proposeProblemInLibrary, sessionLibraryDefaults } from "../dist/index.js";
 import { judgeModel } from "./judge-model.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -54,7 +55,7 @@ export default function problems(pi) {
       signal?.throwIfAborted();
       const filled = sessionLibraryDefaults(params, ctx?.cwd, { libraryRoot: true });
       const details = await proposeProblemInLibrary(filled, { model: ctx?.model?.id, reader: secondReader(ctx, signal) });
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 }

@@ -2,6 +2,7 @@
  * What a person asks their model about one picture (ADR-0082, ADR-0004): who would see it, and the question itself. The picture was
  * shown to the person before, with who gets it; only the picture goes.
  */
+import type { DataQuestion } from "@kinquiria/core";
 import { type AskOnceOptions, askOnce, modelFor } from "./ask-once.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
@@ -45,15 +46,15 @@ export function createPictureAsk(options: PictureAskOptions) {
     };
   }
 
-  /** What the model says of a picture, as `read` understands it; an answer it does not understand is refused in words. */
+  /** What the model says of a picture, in the format of the question. */
   async function ask<T>(
     picture: string,
-    question: { readonly system: string; readonly user: string },
-    read: (answer: string) => T | undefined,
+    question: DataQuestion<T>,
+    user: string,
   ): Promise<{ readonly said: T; readonly by: string }> {
     const data = pictureOf(picture).toString("base64");
-    const { text, by } = await askOnce(options, "reading", {
-      ...question,
+    return askOnce(options, "reading", question, {
+      user,
       picture: { data, mimeType: "image/png" },
       timeoutMs: 2 * 60_000,
     }).catch((error: unknown) => {
@@ -62,10 +63,6 @@ export function createPictureAsk(options: PictureAskOptions) {
         ? error
         : new MethodError("rejected", (error as Error).message);
     });
-    const said = read(text ?? "");
-    if (said === undefined)
-      throw refusal("rejected", "The model did not answer in a way that could be read.");
-    return { said, by };
   }
 
   return { looker, ask };

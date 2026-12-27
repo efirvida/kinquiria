@@ -1,4 +1,5 @@
 import { suggestNoteTags } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -45,7 +46,7 @@ export default function noteTags(pi) {
         model: ctx?.model?.id ?? "",
         ts: new Date().toISOString(),
       });
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 }

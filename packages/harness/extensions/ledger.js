@@ -1,4 +1,5 @@
 import { LEDGER_RESULT_LIMIT, queryLedger } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const location = {
@@ -20,7 +21,7 @@ function tool(name, label, description, query, extra = {}, required = []) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       const details = await queryLedger(query, params);
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   };
 }

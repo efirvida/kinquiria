@@ -4,12 +4,7 @@
  * listed in package.json; the extensions import it by path.
  */
 
-/**
- * The answer of a tool: its details, and the same details as text for the model.
- * @template T
- * @param {T} details
- */
-export const result = (details) => ({ content: [{ type: "text", text: JSON.stringify(details) }], details });
+export { toolResult as result } from "../dist/index.js";
 
 /**
  * The person of this session, for a tool that asks before it writes: whether there is one, and the question.

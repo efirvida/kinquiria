@@ -6,7 +6,8 @@ import { createHash } from "node:crypto";
 import type { ProposalRepeat } from "@kinquiria/core";
 import type { InvariantChange } from "@kinquiria/formats";
 import { opensFileEnding } from "./application-folder-guard.js";
-import { answer, type NotebookExtensionHost, type NotebookTool } from "./notebook-tools.js";
+import type { NotebookExtensionHost, NotebookTool } from "./notebook-tools.js";
+import { toolResult } from "./tool-result.js";
 import { renderVoice, type VoiceText } from "./voice.js";
 
 export interface ManuscriptPort {
@@ -76,12 +77,12 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
         additionalProperties: false,
       },
       execute: async (params) => {
-        if (params.path === undefined) return answer({ manuscripts: await port.list() });
+        if (params.path === undefined) return toolResult({ manuscripts: await port.list() });
         const file = await port.read(String(params.path));
         const lines = file.text.split("\n");
         const from = Math.min(Number(params.from ?? 1), lines.length);
         const to = Math.min(Number(params.to ?? lines.length), from + MOST_LINES - 1, lines.length);
-        return answer({
+        return toolResult({
           path: file.path,
           lines: lines.length,
           text: lines
@@ -156,7 +157,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
             ...(params.asked === undefined ? {} : { asked: String(params.asked) }),
             ...(params.language === undefined ? {} : { language: String(params.language) }),
           });
-          return answer(
+          return toolResult(
             blocked
               ? {
                   status: "blocked",
@@ -176,7 +177,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
                 },
           );
         } catch (error) {
-          return answer({ status: "refused", reason: (error as Error).message });
+          return toolResult({ status: "refused", reason: (error as Error).message });
         }
       },
     },

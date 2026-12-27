@@ -3,7 +3,8 @@
  * the person since they last checked them. The workbench knows where they are kept; the call names no folder. It only reads:
  * a claim is written, checked and accepted by a person.
  */
-import { answer, type NotebookTool } from "./notebook-tools.js";
+import type { NotebookTool } from "./notebook-tools.js";
+import { toolResult } from "./tool-result.js";
 
 export interface ClaimPort {
   /** Every claim of the project, the drafts too, in one line each. */
@@ -35,7 +36,7 @@ export function claimTools(port: ClaimPort): readonly NotebookTool[] {
         additionalProperties: false,
       },
       execute: async (params) =>
-        answer(
+        toolResult(
           params.id === undefined
             ? { claims: await port.list() }
             : { id: String(params.id), ...(await port.read(String(params.id))) },

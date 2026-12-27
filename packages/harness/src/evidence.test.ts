@@ -173,7 +173,6 @@ it("retains every structurally valid pass, wrong-page fail, wrong-number and wro
 });
 for (const [name, output] of [
   ["invalid JSON", "{broken"],
-  ["markdown fences", `\u0060\u0060\u0060json\n${good}\n\u0060\u0060\u0060`],
   ["unknown command", payload([{ ...candidate, command: "touch stolen" }])],
   ["partial valid payload", payload([candidate, { ...candidate, page: "1" }])],
   ["nonselected page", payload([{ ...candidate, page: 2 }])],

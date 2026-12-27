@@ -3,10 +3,11 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { askForData } from "@kinquiria/core";
 import { createDocumentService } from "./documents.js";
 import { InvalidParams } from "./errors.js";
 import type { PictureAsk } from "./picture-ask.js";
-import { answeredLatex, answeredTable, createPrinted } from "./printed.js";
+import { createPrinted, evenTable, plainLatex } from "./printed.js";
 import { validateResult } from "./protocol.js";
 
 const table = {
@@ -20,11 +21,10 @@ const table = {
   changed: [{ row: 1, column: 1, value: "167 900" }],
 };
 const saying = (answer: string): Pick<PictureAsk, "ask"> => ({
-  ask: async (_picture, _question, read) => {
-    const said = read(answer);
-    if (said === undefined) throw new Error("not understood");
-    return { said, by: "see" };
-  },
+  ask: async (_picture, question) => ({
+    said: await askForData(question, "", async () => answer),
+    by: "see",
+  }),
 });
 
 async function inProject(
@@ -64,21 +64,25 @@ test("a table is kept as a CSV with what is printed beside it, and never over an
 });
 
 test("what a model answers is taken only when it is what was asked", async () => {
-  assert.equal(
-    answeredLatex('Here: {"latex": "$$\\\\rho = \\\\frac{a}{b}$$"}'),
-    "\\rho = \\frac{a}{b}",
+  assert.equal(plainLatex("$$\\rho = \\frac{a}{b}$$"), "\\rho = \\frac{a}{b}");
+  assert.equal(plainLatex(" "), undefined);
+  assert.deepEqual(
+    evenTable({
+      headRows: 1,
+      rows: [
+        ["a", "b"],
+        ["1", "2", "3"],
+      ],
+    }),
+    {
+      headRows: 1,
+      rows: [
+        ["a", "b", ""],
+        ["1", "2", "3"],
+      ],
+    },
   );
-  assert.equal(answeredLatex('{"latex": ""}'), undefined);
-  assert.equal(answeredLatex("I cannot read it."), undefined);
-  assert.deepEqual(answeredTable('{"headRows": 1, "rows": [["a", "b"], ["1", 2, "3"]]}'), {
-    headRows: 1,
-    rows: [
-      ["a", "b", ""],
-      ["1", "2", "3"],
-    ],
-  });
-  assert.equal(answeredTable('{"rows": [["one"]]}'), undefined);
-  assert.equal(answeredTable('{"rows": "no"}'), undefined);
+  assert.equal(evenTable({ headRows: 0, rows: [["one"]] }), undefined);
   await inProject(async (_dir, docs) => {
     const equation = await createPrinted(docs, saying('{"latex": "E=mc^2"}')).transcribe({
       picture: "-",
@@ -86,5 +90,9 @@ test("what a model answers is taken only when it is what was asked", async () =>
     });
     assert.deepEqual(equation, { latex: "E=mc^2", by: "see" });
     assert.deepEqual(validateResult("reader.transcribe", equation), []);
+    for (const answer of ['{"latex": ""}', "I cannot read it.", '{"latex": "x", "sure": true}'])
+      await assert.rejects(
+        createPrinted(docs, saying(answer)).transcribe({ picture: "-", as: "equation" }),
+      );
   });
 });

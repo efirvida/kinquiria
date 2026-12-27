@@ -1,5 +1,6 @@
 import type { CapabilityEntry } from "./manifests.js";
 import { CapabilityRegistry } from "./registry.js";
+import { toolResult } from "./tool-result.js";
 
 /** The part of Pi's `ExtensionAPI` this module uses. */
 export interface PiLike {
@@ -40,10 +41,6 @@ export interface ToolContext {
 
 const string = { type: "string", minLength: 1 };
 
-function result(details: Record<string, unknown>) {
-  return { content: [{ type: "text", text: JSON.stringify(details) }], details };
-}
-
 /**
  * Lazy exposure: the model is told the namespaces and gets three tools.
  * A capability's own tool is registered but inactive until `capability_describe` activates it,
@@ -78,8 +75,8 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
       },
       async execute(_id, params) {
         const { query, namespace } = params as { query?: string; namespace?: string };
-        if (query === undefined && namespace === undefined) return result({ namespaces });
-        return result({
+        if (query === undefined && namespace === undefined) return toolResult({ namespaces });
+        return toolResult({
           capabilities: registry.search({
             ...(query !== undefined && { query }),
             ...(namespace !== undefined && { namespace }),
@@ -144,7 +141,7 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
           .filter(Boolean)
           .join(" ");
         // One capability keeps the earlier shape, so existing callers read it as before.
-        return result(
+        return toolResult(
           described.length === 1 ? { ...described[0], next } : { capabilities: described, next },
         );
       },

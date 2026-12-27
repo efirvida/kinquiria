@@ -4,100 +4,37 @@
  * shape and checks the answer. None has a field for a score, a vote or an accept: a value that brings one is refused.
  */
 import type { ValidationProblem } from "./events.js";
+import { type MessageSchema, messageProblems, words } from "./message-format.js";
 
-export interface AnswerSchema {
-  readonly type: "object" | "array" | "string";
-  readonly description?: string;
-  readonly properties?: Readonly<Record<string, AnswerSchema>>;
-  readonly required?: readonly string[];
-  readonly additionalProperties?: false;
-  readonly items?: AnswerSchema;
-  readonly minItems?: number;
-  readonly maxItems?: number;
-  readonly maxLength?: number;
-  readonly enum?: readonly string[];
-}
-
-const text = (description: string, maxLength = 1500): AnswerSchema => ({
-  type: "string",
-  description,
-  maxLength,
-});
-const choice = (values: readonly string[], description: string): AnswerSchema => ({
-  type: "string",
+const text = (description: string, maxLength = 1500): MessageSchema =>
+  words(maxLength, description).schema;
+const choice = (values: readonly string[], description: string): MessageSchema => ({
   enum: values,
   description,
 });
-const list = (items: AnswerSchema, maxItems: number, minItems = 0): AnswerSchema => ({
+const list = (items: MessageSchema, maxItems: number, minItems = 0): MessageSchema => ({
   type: "array",
   items,
   minItems,
   maxItems,
 });
 const shape = (
-  properties: Readonly<Record<string, AnswerSchema>>,
+  properties: Readonly<Record<string, MessageSchema>>,
   optional: readonly string[] = [],
-): AnswerSchema => ({
+): MessageSchema => ({
   type: "object",
   properties,
   required: Object.keys(properties).filter((key) => !optional.includes(key)),
   additionalProperties: false,
 });
 
-/** Problems of `value` against `schema`, every one of them; a required text may not be blank. */
-export function answerProblems(
-  value: unknown,
-  schema: AnswerSchema,
-  path = "$",
-): ValidationProblem[] {
-  const problem = (message: string): ValidationProblem[] => [{ path, message }];
-  if (schema.type === "string") {
-    if (typeof value !== "string" || value.trim() === "") return problem("must be a text");
-    if (schema.enum && !schema.enum.includes(value))
-      return problem(`must be one of ${schema.enum.join(", ")}`);
-    if (schema.maxLength !== undefined && value.length > schema.maxLength)
-      return problem(`must have at most ${schema.maxLength} characters`);
-    return [];
-  }
-  if (schema.type === "array") {
-    if (!Array.isArray(value)) return problem("must be a list");
-    const wrong =
-      value.length > (schema.maxItems ?? Number.POSITIVE_INFINITY)
-        ? problem(`must have at most ${schema.maxItems} items`)
-        : value.length < (schema.minItems ?? 0)
-          ? problem(`must have at least ${schema.minItems} items`)
-          : [];
-    return [
-      ...wrong,
-      ...value.flatMap((item, i) =>
-        answerProblems(item, schema.items as AnswerSchema, `${path}[${i}]`),
-      ),
-    ];
-  }
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    return problem("must be an object");
-  const given = value as Record<string, unknown>;
-  const properties = schema.properties ?? {};
-  return [
-    ...(schema.required ?? [])
-      .filter((key) => given[key] === undefined)
-      .map((key) => ({ path: `${path}.${key}`, message: "is required" })),
-    ...Object.entries(given).flatMap(([key, entry]) => {
-      const child = Object.hasOwn(properties, key) ? properties[key] : undefined;
-      if (child === undefined)
-        return [{ path: `${path}.${key}`, message: "is not part of the answer" }];
-      return entry === undefined ? [] : answerProblems(entry, child, `${path}.${key}`);
-    }),
-  ];
-}
-
 /**
  * `value` without the fields that `schema` does not have. A model that adds a note or an empty field of its own has
  * still written the report: what it added is not read, a score included, and the rest is not lost for it.
  */
-export function withoutExtras(value: unknown, schema: AnswerSchema): unknown {
+export function withoutExtras(value: unknown, schema: MessageSchema): unknown {
   if (Array.isArray(value) && schema.type === "array")
-    return value.map((item) => withoutExtras(item, schema.items as AnswerSchema));
+    return value.map((item) => withoutExtras(item, schema.items as MessageSchema));
   if (typeof value !== "object" || value === null || schema.additionalProperties !== false)
     return value;
   const properties = schema.properties ?? {};
@@ -143,7 +80,7 @@ export interface RefereeReport {
   readonly cannotJudge: readonly string[];
 }
 
-export const REFEREE_REPORT_SCHEMA: AnswerSchema = shape({
+export const REFEREE_REPORT_SCHEMA: MessageSchema = shape({
   claimed: text("What is claimed, and what is new in it"),
   design: shape({
     holds: choice(HOLDS, "Can the design answer the question?"),
@@ -173,7 +110,7 @@ export const REFEREE_REPORT_SCHEMA: AnswerSchema = shape({
 });
 
 export function validateRefereeReport(value: unknown): readonly ValidationProblem[] {
-  return answerProblems(value, REFEREE_REPORT_SCHEMA);
+  return messageProblems(REFEREE_REPORT_SCHEMA, value);
 }
 
 // ---- the second report -------------------------------------------------------------------------------------
@@ -188,7 +125,7 @@ export interface SecondDecision {
 export interface SecondReport {
   readonly decisions: readonly SecondDecision[];
 }
-export const SECOND_REPORT_SCHEMA: AnswerSchema = shape({
+export const SECOND_REPORT_SCHEMA: MessageSchema = shape({
   decisions: list(
     shape({
       concern: text("The id of the concern", 40),
@@ -221,7 +158,7 @@ export function validateSecondReport(
   value: unknown,
   asked: readonly { readonly id: string; readonly own: boolean }[],
 ): readonly ValidationProblem[] {
-  const problems = answerProblems(value, SECOND_REPORT_SCHEMA);
+  const problems = messageProblems(SECOND_REPORT_SCHEMA, value);
   if (problems.length > 0) return problems;
   const { decisions } = value as SecondReport;
   const own = new Set(asked.filter((one) => one.own).map((one) => one.id));
@@ -258,7 +195,7 @@ export interface Judgment {
 export interface JudgeAnswer {
   readonly judgments: readonly Judgment[];
 }
-export const JUDGE_ANSWER_SCHEMA: AnswerSchema = shape({
+export const JUDGE_ANSWER_SCHEMA: MessageSchema = shape({
   judgments: list(
     shape(
       {
@@ -277,7 +214,7 @@ export function validateJudgeAnswer(
   value: unknown,
   asked: readonly string[],
 ): readonly ValidationProblem[] {
-  const problems = answerProblems(value, JUDGE_ANSWER_SCHEMA);
+  const problems = messageProblems(JUDGE_ANSWER_SCHEMA, value);
   return problems.length > 0
     ? problems
     : covers((value as JudgeAnswer).judgments, asked, "$.judgments");
@@ -294,7 +231,7 @@ export interface ProposedSpeciality {
 export interface PanelProposal {
   readonly specialities: readonly ProposedSpeciality[];
 }
-export const PANEL_PROPOSAL_SCHEMA: AnswerSchema = shape({
+export const PANEL_PROPOSAL_SCHEMA: MessageSchema = shape({
   specialities: list(
     shape({
       name: text("The speciality, in a few words", 80),
@@ -310,7 +247,7 @@ export function validatePanelProposal(
   value: unknown,
   library: readonly string[],
 ): readonly ValidationProblem[] {
-  const problems = answerProblems(value, PANEL_PROPOSAL_SCHEMA);
+  const problems = messageProblems(PANEL_PROPOSAL_SCHEMA, value);
   if (problems.length > 0) return problems;
   return (value as PanelProposal).specialities.flatMap((one, i) =>
     one.reads
@@ -322,8 +259,8 @@ export function validatePanelProposal(
   );
 }
 
-export const ANSWER_DRAFT_SCHEMA: AnswerSchema = shape({
+export const ANSWER_DRAFT_SCHEMA: MessageSchema = shape({
   answer: text("The draft of the author's answer to the concern", 2000),
 });
 export const validateAnswerDraft = (value: unknown): readonly ValidationProblem[] =>
-  answerProblems(value, ANSWER_DRAFT_SCHEMA);
+  messageProblems(ANSWER_DRAFT_SCHEMA, value);

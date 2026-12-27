@@ -2,7 +2,8 @@
  * The agent's door to the results a person kept (ADR-0067 decision 6 as amended): the figures and tables that claims, notes and
  * texts rest on. They are in the application's folder, so no file tool finds them. It only reads.
  */
-import { answer, type NotebookTool } from "./notebook-tools.js";
+import type { NotebookTool } from "./notebook-tools.js";
+import { toolResult } from "./tool-result.js";
 
 export interface KeptResult {
   /** The id of its reference, `R-…`: what a claim rests on and what a text names. */
@@ -48,7 +49,7 @@ export const keptTools = (port: KeptPort): readonly NotebookTool[] => [
       additionalProperties: false,
     },
     execute: async (params) =>
-      answer(
+      toolResult(
         params.id === undefined
           ? { results: await port.list() }
           : { ...(await port.read(String(params.id))) },

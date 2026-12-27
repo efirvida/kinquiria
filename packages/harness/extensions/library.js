@@ -1,5 +1,6 @@
 import { createLibraryTool, importFolder, LIBRARY_RESULT_LIMIT, listCandidates, listLibrariesTool, queryLibrary, readFromLibrary, registerLibraryTool, renameLibraryTool, querySourcesTool, retrieveFromLibraryIndexed, searchAcrossLibrariesTool, sessionLibraryDefaults } from "../dist/index.js";
 import { SOURCE_FIELDS } from "@kinquiria/library";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const location = {
@@ -46,7 +47,7 @@ function tool(name, label, description, query, extra = {}, required = []) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       const details = await queryLibrary(query, params);
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   };
 }
@@ -74,7 +75,7 @@ export default function library(pi) {
       async execute(_id, params, signal, _onUpdate, ctx) {
         signal?.throwIfAborted();
         const details = await run(params, ctx, signal);
-        return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+        return result(details);
       },
     });
   }
@@ -98,7 +99,7 @@ export default function library(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       const details = await importFolder(params);
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
   host.registerTool(tool("library_reference_tree", "Reference tree", "Walk stored references or citations of a source outward.", "reference_tree", {
@@ -160,7 +161,7 @@ export default function library(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       const details = await retrieveFromLibraryIndexed(params);
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
   host.registerTool({
@@ -189,7 +190,7 @@ export default function library(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       const details = await readFromLibrary(params);
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
   host.registerTool({
@@ -210,7 +211,7 @@ export default function library(pi) {
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
       const details = await listCandidates(params);
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
   host.registerTool({
@@ -247,7 +248,7 @@ export default function library(pi) {
       signal?.throwIfAborted();
       const { workspace, libraryRoot, registry, ...query } = params;
       const details = querySourcesTool({ workspace, ...(libraryRoot ? { libraryRoot } : {}), ...(registry ? { registry } : {}), query });
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 }

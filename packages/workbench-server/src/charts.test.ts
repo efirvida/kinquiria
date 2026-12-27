@@ -276,7 +276,7 @@ test("no table from axes that cannot be read, nor from a file that is not a char
   });
 });
 
-test("a model is asked with the picture alone, and what it says of points is not kept", async () => {
+test("a model is asked with the picture alone, and an answer with points goes back", async () => {
   await withCharts(async ({ docs }) => {
     const asked: Parameters<Ask>[0][] = [];
     const said = {
@@ -285,20 +285,22 @@ test("a model is asked with the picture alone, and what it says of points is not
       x: { label: "Cycles", scale: "log10", from: "10^3", to: "10^7" },
       y: { label: "Stress", scale: "linear", from: "100", to: "500" },
       series: ["T1"],
-      points: [[1000, 500]],
     };
     let answer = `Here it is: ${JSON.stringify(said)}`;
+    const withPoints = JSON.stringify({ ...said, points: [[1000, 500]] });
     const options = answering(async (request) => {
       asked.push(request);
-      return { text: answer, tokens: 1 };
+      return { text: asked.length === 1 ? withPoints : answer, tokens: 1 };
     });
     const pictures = createPictureAsk(options);
     const charts = createCharts(docs, pictures, { projectDir: ".", now: () => new Date(0) });
     assert.deepEqual(pictures.looker(), { provider: "My server", local: true });
     const out = await charts.look({ picture: PNG });
     assert.deepEqual(validateResult("charts.look", out), []);
-    const { points: _, ...kept } = said;
-    assert.deepEqual(out, { reading: kept, by: "see" });
+    assert.deepEqual(out, { reading: said, by: "see" });
+    assert.equal(asked.length, 2);
+    assert.match(asked[1]?.user ?? "", /\$\.points: is not part of the message/);
+    assert.deepEqual(asked[1]?.picture, asked[0]?.picture);
     assert.deepEqual(asked[0]?.picture, { data: PNG.split(",")[1], mimeType: "image/png" });
     answer = "I cannot see a chart.";
     await assert.rejects(charts.look({ picture: PNG }), /could be read/);

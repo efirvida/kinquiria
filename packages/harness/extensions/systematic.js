@@ -1,5 +1,6 @@
 import { libraryPlaces, readForReview } from "../dist/index.js";
 import { judgeModel } from "./judge-model.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -34,7 +35,7 @@ export default function systematic(pi) {
       // A text read in full answers with every value of the protocol: more room than a screening answer.
       const { complete, model } = judgeModel(ctx, "reading", params.stage === "full" ? 3000 : 500, "the reading model");
       const details = await readForReview(params, { complete, model: model.id, places: libraryPlaces(params.workspace), ...(signal ? { signal } : {}) });
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 }

@@ -1,4 +1,5 @@
 import { proposePackages } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 /**
  * The agent may suggest packages for the environment the project's notebooks run in. It installs nothing: a person sees what
@@ -31,7 +32,7 @@ export default function environments(pi) {
       signal?.throwIfAborted();
       const { id, environment, packages, state } = proposePackages(ctx?.cwd ?? process.cwd(), params, { model: ctx?.model?.id });
       const details = { id, environment, packages, state, next: "A person decides in Analysis › Environments. Nothing is installed yet." };
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 }

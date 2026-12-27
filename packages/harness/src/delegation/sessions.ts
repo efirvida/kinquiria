@@ -6,7 +6,14 @@
  * until somebody asks for its result: a task that ends never starts a call to a model.
  */
 import { randomUUID } from "node:crypto";
-import { SUBAGENT_REPORT_SCHEMAS, type ThinkingRaised } from "@kinquiria/core";
+import {
+  problemLines,
+  reportIn,
+  SUBAGENT_REPORT_SCHEMAS,
+  type ThinkingRaised,
+  withFormat,
+} from "@kinquiria/core";
+import { toolResult } from "../tool-result.js";
 import {
   type HelperEvent,
   type HelperHost,
@@ -16,16 +23,7 @@ import {
   refusal,
   type WorkEvent,
 } from "./helpers.js";
-import {
-  failureWords,
-  parsed,
-  problemLines,
-  STOPPED,
-  TASK_MS,
-  TOO_LONG,
-  taskSystem,
-  UNFINISHED,
-} from "./nested.js";
+import { failureWords, STOPPED, TASK_MS, TOO_LONG, UNFINISHED } from "./nested.js";
 import { PANEL_MAX } from "./routes.js";
 import {
   addedUsage,
@@ -42,10 +40,6 @@ import { Turns, WorkClock } from "./turns.js";
 const MAX_USED = 100;
 /** The tools the runtime gives: how a helper works, not something it looked at. */
 const OWN = new Set(["ask_about_task", "raise_thinking"]);
-const answer = (details: unknown) => ({
-  content: [{ type: "text" as const, text: JSON.stringify(details) }],
-  details,
-});
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -65,7 +59,7 @@ function usedItem(tool: string, input: unknown, result: unknown): UsedItem {
 }
 
 const instructionsOf = ({ posture }: LaunchRequest): string =>
-  taskSystem(helperDefinition(posture).instructions, SUBAGENT_REPORT_SCHEMAS[posture]);
+  withFormat(helperDefinition(posture).instructions, SUBAGENT_REPORT_SCHEMAS[posture]);
 
 interface Question {
   readonly requestId: string;
@@ -164,7 +158,7 @@ export class SessionRuntime implements SubagentRuntime {
       if (late) return failed(TOO_LONG);
       if (last.failure !== undefined) return failed(failureWords(last.failure));
       if (last.text === undefined) return failed(UNFINISHED);
-      return { status: "completed", report: parsed(last.text), ...kept() };
+      return { status: "completed", report: reportIn(last.text), ...kept() };
     } catch (error) {
       return failed(signal.aborted ? STOPPED : late ? TOO_LONG : (error as Error).message);
     } finally {
@@ -252,7 +246,7 @@ export class SessionRuntime implements SubagentRuntime {
             });
             for (const tell of [...task.asked]) tell();
           });
-          return answer({ answer: message });
+          return toolResult({ answer: message });
         } finally {
           task.clock?.resume();
         }
@@ -276,7 +270,7 @@ export class SessionRuntime implements SubagentRuntime {
         additionalProperties: false,
       },
       execute: async (_id, params: Parameters<typeof raiseThinking>[1]) =>
-        answer(
+        toolResult(
           raiseThinking(task.session as HelperSession, params, {
             ceiling: task.request.ceiling ?? "medium",
             record: (change) => task.raised.push(change),

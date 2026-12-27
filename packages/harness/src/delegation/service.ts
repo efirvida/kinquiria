@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  type AnswerSchema,
+  type MessageSchema,
   type RevisionRef,
   SUBAGENT_REPORT_SCHEMAS,
   type SubagentReport,
@@ -137,7 +137,7 @@ export class DelegationService {
     const { contract } = request;
     // What a model adds of its own to an answer of a given shape is left out before it is looked at.
     const tidy = (report: unknown): unknown =>
-      contract ? withoutExtras(report, contract.schema as AnswerSchema) : report;
+      contract ? withoutExtras(report, contract.schema as MessageSchema) : report;
     const validate = contract
       ? (report: unknown) => contract.validate(tidy(report))
       : validators[request.posture];

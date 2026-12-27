@@ -29,6 +29,7 @@ import {
   type NotebookPermissions,
 } from "./notebook-gate.js";
 import { SCRIPT_READ_ONLY, type ScriptPort, scriptTools } from "./script-tools.js";
+import { type ToolAnswer, toolResult } from "./tool-result.js";
 
 /** One cell address: the nbformat id, or the cell's zero-based declared position. Never both. */
 export type NotebookAddress = { readonly cellId: string } | { readonly cellIndex: number };
@@ -103,19 +104,8 @@ export interface NotebookCellEdit {
   readonly source: string;
 }
 
-/** What a tool returns: the text the model reads, plus the same facts for a view that wants them. */
-export interface ToolAnswer {
-  readonly content: { type: "text"; text: string }[];
-  readonly details: unknown;
-}
-
-export const answer = (details: unknown): ToolAnswer => ({
-  content: [{ type: "text", text: JSON.stringify(details) }],
-  details,
-});
-
 const conflict = (revision: string): ToolAnswer =>
-  answer({ status: "conflict", problem: "the file changed since it was read", revision });
+  toolResult({ status: "conflict", problem: "the file changed since it was read", revision });
 
 export const UNAVAILABLE =
   "Unavailable: this session has no notebook port, so notebooks and scripts are unreachable here. Nothing was read or run.";
@@ -182,9 +172,9 @@ export function notebookTools(
   options: NotebookToolOptions = {},
 ): readonly NotebookTool[] {
   const read = async (params: Record<string, unknown>): Promise<ToolAnswer> => {
-    if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+    if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
     const notebook = await port.read(String(params.path));
-    return answer(notebook);
+    return toolResult(notebook);
   };
 
   return [
@@ -244,23 +234,23 @@ export function notebookTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
-        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+        if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         const addressed = addressOf(params);
         if ("problem" in addressed)
-          return answer({ status: "invalid", problem: addressed.problem });
+          return toolResult({ status: "invalid", problem: addressed.problem });
         if (typeof params.baseRevision !== "string" || params.baseRevision === "")
-          return answer({
+          return toolResult({
             status: "invalid",
             problem: "baseRevision is required: read the notebook first",
           });
         if (typeof params.source !== "string")
-          return answer({ status: "invalid", problem: "source must be a string" });
+          return toolResult({ status: "invalid", problem: "source must be a string" });
         const notebookPath = String(params.path);
         const source = params.source;
         const notebook = await port.read(notebookPath);
         const cell = cellAt(notebook, addressed.address);
         if (cell === undefined)
-          return answer({
+          return toolResult({
             status: "invalid",
             problem: `${describeAddress(addressed.address)} does not exist in ${notebookPath}`,
           });
@@ -290,14 +280,14 @@ export function notebookTools(
                 };
           },
         );
-        if (settled.status === "declined") return answer({ status: "declined" });
+        if (settled.status === "declined") return toolResult({ status: "declined" });
         if (settled.status === "moved") return conflict((await port.read(notebookPath)).revision);
         const saved = await port.save({
           path: notebookPath,
           baseRevision: settled.state.revision,
           cells: [{ address: addressed.address, source }],
         });
-        return answer({ status: "saved", revision: saved.revision });
+        return toolResult({ status: "saved", revision: saved.revision });
       },
     },
     {
@@ -331,21 +321,21 @@ export function notebookTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
-        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+        if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         if (typeof params.baseRevision !== "string" || params.baseRevision === "")
-          return answer({
+          return toolResult({
             status: "invalid",
             problem: "baseRevision is required: read the notebook first",
           });
         if (typeof params.source !== "string")
-          return answer({ status: "invalid", problem: "source must be a string" });
+          return toolResult({ status: "invalid", problem: "source must be a string" });
         const type = params.type ?? "code";
         if (type !== "code" && type !== "markdown")
-          return answer({ status: "invalid", problem: "type must be code or markdown" });
+          return toolResult({ status: "invalid", problem: "type must be code or markdown" });
         const named = addressOf({ cellId: params.afterCellId, cellIndex: params.afterCellIndex });
         const hasAfter = params.afterCellId !== undefined || params.afterCellIndex !== undefined;
         if (hasAfter && "problem" in named)
-          return answer({
+          return toolResult({
             status: "invalid",
             problem: named.problem.replaceAll("cell", "afterCell"),
           });
@@ -361,7 +351,7 @@ export function notebookTools(
         };
         const place = placeIn(notebook);
         if (place === undefined || (after !== undefined && cellAt(notebook, after) === undefined))
-          return answer({
+          return toolResult({
             status: "invalid",
             problem: `${after === undefined ? "the cell" : describeAddress(after)} does not exist in ${notebookPath}`,
           });
@@ -392,7 +382,7 @@ export function notebookTools(
                 };
           },
         );
-        if (settled.status === "declined") return answer({ status: "declined" });
+        if (settled.status === "declined") return toolResult({ status: "declined" });
         if (settled.status === "moved") return conflict((await port.read(notebookPath)).revision);
         const inserted = await port.insertCell({
           path: notebookPath,
@@ -401,7 +391,7 @@ export function notebookTools(
           type,
           ...(after === undefined ? {} : { after }),
         });
-        return answer({ status: "saved", ...inserted });
+        return toolResult({ status: "saved", ...inserted });
       },
     },
     {
@@ -428,15 +418,15 @@ export function notebookTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
-        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+        if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         const addressed = addressOf(params);
         if ("problem" in addressed)
-          return answer({ status: "invalid", problem: addressed.problem });
+          return toolResult({ status: "invalid", problem: addressed.problem });
         const notebookPath = String(params.path);
         const notebook = await port.read(notebookPath);
         const cell = cellAt(notebook, addressed.address);
         if (cell === undefined)
-          return answer({
+          return toolResult({
             status: "invalid",
             problem: `${describeAddress(addressed.address)} does not exist in ${notebookPath}`,
           });
@@ -462,12 +452,15 @@ export function notebookTools(
                 : { state: now, moved: now.source !== asked.source };
             },
           );
-          if (settled.status === "declined") return answer({ status: "declined" });
+          if (settled.status === "declined") return toolResult({ status: "declined" });
           if (settled.status === "moved")
-            return answer({ status: "invalid", problem: "the cell is no longer in the notebook" });
+            return toolResult({
+              status: "invalid",
+              problem: "the cell is no longer in the notebook",
+            });
         }
         const run = await port.run({ path: String(params.path), ...addressed.address });
-        return answer(run);
+        return toolResult(run);
       },
     },
   ];

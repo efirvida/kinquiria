@@ -1,4 +1,5 @@
 import { addProjectKeywords, validateProjectKeywordLabel } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 /** Choosing labels is person-owned, even when the agent proposes them. */
 export default function keywords(pi) {
@@ -29,7 +30,7 @@ export default function keywords(pi) {
       const details = approved
         ? { status: "added", ...await addProjectKeywords(params.workspace, params.labels, "agent", new Date().toISOString()) }
         : { status: "declined" };
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 }

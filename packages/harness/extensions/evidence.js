@@ -1,4 +1,4 @@
-import { EXTRACTION_LIMITS, PDF_LIMITS, extractPdfClaims, nestedAnswerText, nestedCallOptions, nestedRequest, readPdf, readPdfWithPdfjs, checkPdfLocator } from "../dist/index.js";
+import { toolResult, EXTRACTION_LIMITS, PDF_LIMITS, extractPdfClaims, nestedAnswerText, nestedCallOptions, nestedRequest, readPdf, readPdfWithPdfjs, checkPdfLocator } from "../dist/index.js";
 
 // Pi accepts plain JSON Schema as well as TypeBox schemas. No second SDK/runtime is bundled.
 const string = { type: "string", minLength: 1 };
@@ -28,8 +28,12 @@ function bounded(params, signal, ctx, operation) {
     .catch((error) => { throw deadline.signal.aborted && !callerCancelled() ? deadline.signal.reason : error; })
     .finally(() => clearTimeout(timer));
 }
+/** What two calls used, field by field. */
+const added = (one, other) => Object.fromEntries(Object.entries({ ...one, ...other }).map(([name, value]) => [
+  name, typeof value === "number" ? (one[name] ?? 0) + (other?.[name] ?? 0) : value && typeof value === "object" ? added(one[name] ?? {}, other?.[name] ?? {}) : value,
+]));
 function result(details, usage) {
-  return { content: [{ type: "text", text: JSON.stringify(details) }], details, ...(usage ? { usage } : {}) };
+  return { ...toolResult(details), ...(usage ? { usage } : {}) };
 }
 
 /** Host serialization is same-session only; external filesystem writers remain unsupported. */
@@ -57,7 +61,7 @@ export default function evidence(pi) {
             try {
               response = await ctx.modelRegistry.streamSimple(model, nestedRequest(
                 `${input.instruction} Output UTF-8 JSON must not exceed ${input.maxOutputBytes} bytes.`,
-                JSON.stringify({ pages: input.pages }),
+                input.user,
               ), { signal: nestedSignal, maxTokens, ...nestedCallOptions() }).result();
             } catch {
               nestedSignal.throwIfAborted();
@@ -65,7 +69,7 @@ export default function evidence(pi) {
               throw new Error("Pi extraction model failed");
             }
             nestedSignal.throwIfAborted();
-            usage = response.usage;
+            usage = usage ? added(usage, response.usage) : response.usage;
             const text = nestedAnswerText(response);
             if (text === undefined) throw new Error("Pi extraction model returned an incomplete or non-text response");
             return text;

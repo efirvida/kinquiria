@@ -21326,10 +21326,6 @@ msgstr ""
 msgid "The agent could not tell. It needs you."
 msgstr ""
 
-#: src/renderer/i18n/server-sentences.ts
-msgid "The agent did not answer with a caption and an alternative text."
-msgstr ""
-
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/views/reader/Printed.tsx
 msgid "The agent did not read it"
@@ -23447,6 +23443,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "there is no folder {folder} in the project"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is no kept figure or table {id}."
 msgstr ""
 
 #: src/renderer/views/analysis/useKernel.tsx

@@ -186,7 +186,6 @@ export type {
   NotebookTool,
   NotebookToolContext,
   NotebookToolOptions,
-  ToolAnswer,
 } from "./notebook-tools.js";
 export { type NotebookExtensionHost, notebookExtension, notebookTools } from "./notebook-tools.js";
 export type { OrcidContext, OrcidRequest } from "./orcid-tool.js";
@@ -362,6 +361,7 @@ export {
   readTaxonomies,
 } from "./taxonomy-tools.js";
 export * from "./theme-proposals.js";
+export { type ToolAnswer, toolResult } from "./tool-result.js";
 export * from "./vocabulary.js";
 export * from "./vocabulary-index.js";
 export * from "./vocabulary-matches.js";

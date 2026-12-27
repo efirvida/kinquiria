@@ -3,7 +3,8 @@
  * file. Nothing is written until the person accepts, and there is no tool here to accept anything. The port knows the
  * project: a call names no workspace and no folder of records.
  */
-import { answer, type NotebookExtensionHost, type NotebookTool } from "./notebook-tools.js";
+import type { NotebookExtensionHost, NotebookTool } from "./notebook-tools.js";
+import { toolResult } from "./tool-result.js";
 
 export interface SuggestedFile {
   readonly path: string;
@@ -57,13 +58,13 @@ const beside = (side: string) => ({
 const waiting = async (made: Promise<{ readonly proposalId: string }>) => {
   try {
     const { proposalId } = await made;
-    return answer({
+    return toolResult({
       status: "waiting",
       proposalId,
       reason: "The person sees it in this conversation and decides. Do not ask them again.",
     });
   } catch (error) {
-    return answer({ status: "refused", reason: (error as Error).message });
+    return toolResult({ status: "refused", reason: (error as Error).message });
   }
 };
 
@@ -91,7 +92,7 @@ export function suggestionTools(port: SuggestionPort): readonly NotebookTool[] {
       execute: async (params) => {
         const { path, content, quote, prefix, suffix, replacement, why } = params;
         if ((content === undefined) === (quote === undefined || replacement === undefined))
-          return answer({
+          return toolResult({
             status: "refused",
             reason: "Give content for a new file, or quote and replacement for a change.",
           });

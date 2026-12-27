@@ -4,7 +4,6 @@
  */
 
 import { type ChartKind, type ChartScale, chartDate, chartNumber } from "./chart-data.js";
-import { answeredFields } from "./model-answer.js";
 
 export interface ReadingAxis {
   readonly label: string;
@@ -34,18 +33,11 @@ export const CHART_SCALES: readonly ChartScale[] = [
 const LONGEST = 200;
 const MOST_SERIES = 40;
 
-const line = (value: unknown): string =>
-  typeof value === "string" || typeof value === "number"
-    ? String(value).replace(/\s+/g, " ").trim().slice(0, LONGEST)
-    : "";
-const fields = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+const line = (value: string): string => value.replace(/\s+/g, " ").trim().slice(0, LONGEST);
 
-function axisOf(value: unknown): ReadingAxis {
-  const { label, scale, from, to } = fields(value);
-  const known = CHART_SCALES.find((one) => one === scale) ?? "linear";
+function axisOf({ label, scale: known, from, to }: ReadingAxis): ReadingAxis {
   /** An end that the scale cannot have is not one. */
-  const end = (one: unknown): string => {
+  const end = (one: string): string => {
     const text = line(one);
     if (known === "category") return "";
     const number = known === "date" ? chartDate(text) : chartNumber(text);
@@ -56,18 +48,15 @@ function axisOf(value: unknown): ReadingAxis {
   return { label: line(label), scale: known, from: first, to: last === first ? "" : last };
 }
 
-/** Reads the answer of a model. Undefined: it says nothing of a chart. */
-export function parseReading(answer: string): ChartReading | undefined {
-  const value = answeredFields(answer) ?? {};
-  if (!["x", "y"].every((name) => typeof value[name] === "object" && value[name] !== null))
-    return undefined;
-  const kind = CHART_KINDS.find((one) => one === value.kind);
-  const names = (Array.isArray(value.series) ? value.series : []).map(line);
+/** What a model said of a chart, without what its scales cannot have. */
+export function chartReading(
+  said: Omit<ChartReading, "kind"> & { readonly kind: ChartKind | "other" },
+): ChartReading {
   return {
-    ...(kind === undefined ? {} : { kind }),
-    shows: line(value.shows),
-    x: axisOf(value.x),
-    y: axisOf(value.y),
-    series: [...new Set(names.filter((name) => name !== ""))].slice(0, MOST_SERIES),
+    ...(said.kind === "other" ? {} : { kind: said.kind }),
+    shows: line(said.shows),
+    x: axisOf(said.x),
+    y: axisOf(said.y),
+    series: [...new Set(said.series.map(line).filter((name) => name !== ""))].slice(0, MOST_SERIES),
   };
 }

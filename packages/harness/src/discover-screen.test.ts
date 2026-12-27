@@ -3,13 +3,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import {
-  type Complete,
-  JudgesUnavailable,
-  parseVerdict,
-  RateLimited,
-  screenRun,
-} from "./discover-screen.js";
+import { type Complete, JudgesUnavailable, RateLimited, screenRun } from "./discover-screen.js";
 import { judge, readJudgment, recordRun, writeSessionConstraints } from "./discover-store.js";
 
 const TS = "2026-10-26T12:00:00.000Z";
@@ -52,15 +46,26 @@ function seed(
 const workspace = () => mkdtemp(join(tmpdir(), "screen-"));
 const answer = (verdict: string, reason = "because") => JSON.stringify({ verdict, reason });
 
-test("parseVerdict takes the JSON of an answer and nothing that is not a verdict", () => {
-  assert.deepEqual(parseVerdict(`Sure: ${answer("relevant", "on topic")}`), {
-    verdict: "relevant",
-    reason: "on topic",
-  });
-  assert.equal(parseVerdict("relevant"), undefined);
-  assert.equal(parseVerdict('{"verdict":"maybe","reason":"x"}'), undefined);
-  assert.equal(parseVerdict("{ not json }"), undefined);
-  assert.equal(parseVerdict(answer("unclear", "x".repeat(900)))?.reason.length, 300);
+test("an answer out of its format goes back once with what was wrong, and nothing of it is kept", async () => {
+  const dir = await workspace();
+  const run = seed(dir, [{ title: "Alpha" }, { title: "Beta" }]);
+  const seen: string[] = [];
+  const complete: Complete = async (system, user) => {
+    assert.match(system, /JSON Schema/);
+    seen.push(user);
+    if (user.includes("Beta")) return '{"verdict":"maybe","reason":"x"}';
+    return user.includes("did not follow")
+      ? answer("relevant", "on topic")
+      : answer("relevant", "");
+  };
+  const result = await screenRun(
+    { workspace: dir, runId: run.id, question: "q", concurrency: 1 },
+    { complete },
+  );
+  assert.deepEqual([result.judged, result.failed, seen.length], [1, 1, 4]);
+  assert.match(seen[1] ?? "", /\$\.reason: must not be empty/);
+  assert.match(seen[3] ?? "", /\$\.verdict: must be one of/);
+  assert.equal(readJudgment(dir, run.keys[1] as string), undefined);
 });
 
 test("every work is judged alone: a judge sees its own work and no other, and no verdict", async () => {

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { hashText } from "@kinquiria/library";
 import { type NewRun, recordRun } from "./discover-store.js";
-import { parseSaid, readForReview } from "./systematic-judges.js";
+import { readForReview } from "./systematic-judges.js";
 import {
   attachRun,
   createSystematic,
@@ -100,21 +100,20 @@ const context = {
   now: () => new Date("2026-12-25T12:00:00.000Z"),
 };
 
-test("an answer that is not a decision is not read, and its parts are cut to what they are", () => {
-  assert.equal(parseSaid("I think it should be included."), undefined);
-  assert.equal(parseSaid('{"outcome":"maybe"}'), undefined);
-  assert.deepEqual(
-    parseSaid(
-      'Here: {"outcome":"exclude","criterion":"E1","quote":" bolts ","page":0,"values":[{"field":"F1","value":24,"page":3},{"value":"x"},7]}',
-    ),
-    {
-      outcome: "exclude",
-      criterion: "E1",
-      quote: "bolts",
-      values: [{ field: "F1", value: "24", page: 3 }],
-    },
-  );
-});
+test("an exclusion names a reason of the protocol and its words; without them, twice, the work is not read", () =>
+  withReview("one", async (workspace, id) => {
+    const asked = judge({
+      "Fatigue of bonded": { outcome: "exclude", reason: "No." },
+      "Fatigue of bolted": { outcome: "exclude", criterion: "E9", quote: "Bolted", reason: "No." },
+    });
+    const result = await readForReview(
+      { workspace, review: id, stage: "abstract", concurrency: 1 },
+      { ...context, complete: asked.complete },
+    );
+    assert.deepEqual([result.read, result.failed, asked.seen.length], [1, 2, 5]);
+    assert.match(asked.seen[1] ?? "", /\$\.criterion: is required to exclude/);
+    assert.match(asked.seen[3] ?? "", /\$\.criterion: must be one of E1/);
+  }));
 
 test("each work is read alone with the protocol; an exclusion without its words in the abstract is not one", () =>
   withReview("one", async (workspace, id, [first = "", second = "", third = ""]) => {
@@ -128,8 +127,14 @@ test("each work is read alone with the protocol; an exclusion without its words 
         outcome: "exclude",
         criterion: "E1",
         quote: "Bolted joints  were cycled",
+        reason: "Its joints are bolted.",
       },
-      "A progress report": { outcome: "exclude", criterion: "E1", quote: "words that are nowhere" },
+      "A progress report": {
+        outcome: "exclude",
+        criterion: "E1",
+        quote: "words that are nowhere",
+        reason: "It is not about them.",
+      },
     });
     const result = await readForReview(
       { workspace, review: id, stage: "abstract" },
@@ -209,6 +214,7 @@ test("alone, the agent reads what the person has not decided; as second reader i
           outcome: "exclude",
           criterion: "E1",
           quote: "Bonded joints were cycled.",
+          reason: "It is not about them.",
         },
       });
       const result = await readForReview(

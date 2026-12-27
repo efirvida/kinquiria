@@ -81,7 +81,7 @@ test("MOCK host callback sees selected fragments only; draft checks and provenan
   assert.deepEqual(snapshot(), before);
 });
 for (const [name, ctx, expected] of [
-  ["malformed JSON", host(() => "{bad"), /strict JSON/],
+  ["malformed JSON", host(() => "{bad"), /format it was asked for/],
   ["no model", {}, /configured Pi model/],
   ["provider error", host(() => { throw new Error("MOCK provider error"); }), /Pi extraction model failed/],
 ]) test(`MOCK ${name} leaves drafts and ledger unchanged`, async () => {

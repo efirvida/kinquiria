@@ -6,15 +6,14 @@ import {
   validateScoutReport,
   validateSubagentReport,
 } from "./index.js";
+import type { MessageSchema } from "./message-format.js";
 import * as contracts from "./subagent.js";
 
-// Deliberately small schema interpreter: only the keywords our report schemas emit.
+// A second, separate reading of the same schemas: what a JSON Schema validator would say of them.
 function conforms(schema: unknown, value: unknown): boolean {
-  const s = schema as contracts.ReportJsonSchema;
+  const s = schema as MessageSchema;
   if (!s) return false;
-  if (s.enum && !s.enum.includes(value)) return false;
-  if (s.const !== undefined && value !== s.const) return false;
-  if (s.if && conforms(s.if, value) && !conforms(s.then, value)) return false;
+  if (s.enum && !s.enum.includes(value as string)) return false;
   if (s.type === "boolean" && typeof value !== "boolean") return false;
   if (s.type === "string") {
     if (typeof value !== "string") return false;
@@ -42,10 +41,9 @@ function conforms(schema: unknown, value: unknown): boolean {
   return true;
 }
 
-function structuralMutations(s: contracts.ReportJsonSchema, value: unknown): unknown[] {
+function structuralMutations(s: MessageSchema, value: unknown): unknown[] {
   const bad: unknown[] = [];
   if (s.enum) bad.push("unknown-enum");
-  if (s.const !== undefined) bad.push(false);
   if (s.type === "boolean") bad.push("true");
   if (s.type === "string") {
     bad.push("", " ");
@@ -128,7 +126,7 @@ it("the posture schemas agree with validators on structural samples and bounds",
       { ...valid, claimIds: ["not an id"] },
       { ...valid, artifactIds: Array(101).fill("A") },
     ];
-    samples.push(...structuralMutations(schema as contracts.ReportJsonSchema, valid));
+    samples.push(...structuralMutations(schema as MessageSchema, valid));
     for (const sample of samples)
       assert.equal(
         conforms(schema, sample),
@@ -141,8 +139,9 @@ it("the posture schemas agree with validators on structural samples and bounds",
     conforms(c.SCOUT_REPORT_SCHEMA, nested),
     contracts.validateScoutReport(nested).length === 0,
   );
-  // Validator-only semantics: UTF-8 serialized maxBytes, writer claim-id inclusion,
+  // What the schema cannot say: the reason of a failure, UTF-8 serialized maxBytes, writer claim-id inclusion,
   // and strictly increasing thinking levels (cross-field comparisons).
+  assert.ok(contracts.validateWorkerReport({ ...report(), ok: false }).length);
   assert.ok(contracts.validateWorkerReport({ ...report(), nextStep: "é".repeat(8000) }).length);
   assert.ok(
     contracts.validateWriterReport({ ...report(), ...extras.Writer, usedClaimIds: [] }).length,

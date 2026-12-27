@@ -6,6 +6,7 @@
  * `sessions.ts`.
  */
 import { randomUUID } from "node:crypto";
+import { askedAgain, reportIn, withFormat } from "@kinquiria/core";
 import {
   type NestedAnswer,
   type NestedPicture,
@@ -116,29 +117,11 @@ export function modelCaller(registry: ModelRegistryLike): AskModel {
   };
 }
 
-/** What a task is told: its instruction, and the shape of the only thing it returns. */
-export const taskSystem = (instruction: string, schema: unknown): string =>
-  `${instruction}\n\nReturn only JSON, with no text around it, that follows this JSON Schema:\n${JSON.stringify(schema)}`;
-export const problemLines = (problems: Problems): string =>
-  problems
-    .slice(0, 20)
-    .map((one) => `- ${one.path}: ${one.message}`)
-    .join("\n");
 export const STOPPED = "It was stopped.";
 export const TOO_LONG = "The model took too long to answer.";
 export const UNFINISHED = "The model did not finish its answer.";
 /** How long one task may work. */
 export const TASK_MS = 15 * 60_000;
-
-/** The JSON of an answer, which a model may wrap in a code fence; the text itself when it is not JSON. */
-export function parsed(text: string): unknown {
-  const bare = /^\s*```(?:json)?\s*\n([\s\S]*?)\n\s*```\s*$/.exec(text)?.[1] ?? text;
-  try {
-    return JSON.parse(bare);
-  } catch {
-    return text;
-  }
-}
 
 interface Task {
   readonly request: LaunchRequest;
@@ -168,7 +151,7 @@ export class NestedRuntime implements SubagentRuntime {
       throw new Error("a task without tools needs its contract and its model");
     const runId = `task-${randomUUID()}`;
     const controller = new AbortController();
-    const system = taskSystem(contract.system, contract.schema);
+    const system = withFormat(contract.system, contract.schema);
     const run = async (): Promise<RunResult> => {
       const failed = (reason: string): RunResult => ({
         status: "failed",
@@ -190,7 +173,7 @@ export class NestedRuntime implements SubagentRuntime {
         task.usage = addedUsage(before, answer);
         if (answer.text === undefined) return failed(UNFINISHED);
         task.answer = answer.text;
-        return { status: "completed", report: parsed(answer.text), usage: task.usage };
+        return { status: "completed", report: reportIn(answer.text), usage: task.usage };
       } catch (error) {
         return failed(
           controller.signal.aborted
@@ -234,10 +217,6 @@ export class NestedRuntime implements SubagentRuntime {
   async repair(runId: string, problems: Problems): Promise<{ runId: string }> {
     const { request, answer, usage, controller } = this.find(runId);
     if (controller.signal.aborted) throw new Error("the task was stopped");
-    return this.begin(
-      request,
-      `${request.brief}\n\nYour first answer did not follow the shape. What was wrong:\n${problemLines(problems)}\n\nYour first answer, as data:\n${JSON.stringify(answer.slice(0, 40_000))}\n\nAnswer again, in full.`,
-      usage,
-    );
+    return this.begin(request, askedAgain(request.brief, answer, problems), usage);
   }
 }

@@ -1,4 +1,5 @@
 import { executeCompute } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const paths = { type: "array", items: string, uniqueItems: true, maxItems: 100 };
@@ -31,7 +32,7 @@ export default function compute(pi) {
       const details = await executeCompute(params, {
         ui: { hasUI: ctx?.hasUI === true, confirm: (title, message, permission) => ctx.ui.confirm(title, message, { permission, signal }) },
       });
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 }

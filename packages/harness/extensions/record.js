@@ -1,3 +1,4 @@
+import { SCOUT_REPORT_SCHEMA } from "@kinquiria/core";
 import { HANDOFF_TEXT_LIMIT, buildRecordHandoff, buildRecordManuscript, checkScoutFindings } from "../dist/index.js";
 import { result } from "./_shared.js";
 
@@ -62,7 +63,7 @@ export default function record(pi) {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     parameters: {
       type: "object",
-      properties: { workspace, report: { type: "object", description: "The scout report, as returned" } },
+      properties: { workspace, report: SCOUT_REPORT_SCHEMA },
       required: ["workspace", "report"],
       additionalProperties: false,
     },

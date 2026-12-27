@@ -1,4 +1,5 @@
 import { proposeThemesInLibrary, sessionLibraryDefaults } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 
@@ -60,7 +61,7 @@ export default function themeProposals(pi) {
       signal?.throwIfAborted();
       const filled = sessionLibraryDefaults(params, ctx?.cwd, { libraryRoot: true });
       const details = await proposeThemesInLibrary(filled, { model: ctx?.model?.id });
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 }

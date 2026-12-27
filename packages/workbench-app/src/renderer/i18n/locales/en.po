@@ -21326,10 +21326,6 @@ msgstr "The agent could not be started."
 msgid "The agent could not tell. It needs you."
 msgstr "The agent could not tell. It needs you."
 
-#: src/renderer/i18n/server-sentences.ts
-msgid "The agent did not answer with a caption and an alternative text."
-msgstr "The agent did not answer with a caption and an alternative text."
-
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/views/reader/Printed.tsx
 msgid "The agent did not read it"
@@ -23448,6 +23444,10 @@ msgstr "There is no environment yet."
 #: src/renderer/i18n/server-sentences.ts
 msgid "there is no folder {folder} in the project"
 msgstr "there is no folder {folder} in the project"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is no kept figure or table {id}."
+msgstr "There is no kept figure or table {id}."
 
 #: src/renderer/views/analysis/useKernel.tsx
 msgid "There is no kernel"

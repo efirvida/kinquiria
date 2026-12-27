@@ -1,4 +1,5 @@
 import { groupKeywordsInLibrary, inferKeywordsInLibrary, sessionLibraryDefaults } from "../dist/index.js";
+import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const annotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -57,7 +58,7 @@ export default function keywordInference(pi) {
       signal?.throwIfAborted();
       const filled = sessionLibraryDefaults(params, ctx?.cwd, { libraryRoot: true });
       const details = await inferKeywordsInLibrary(filled, { model: ctx?.model?.id });
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 
@@ -112,7 +113,7 @@ export default function keywordInference(pi) {
       signal?.throwIfAborted();
       const filled = sessionLibraryDefaults(params, ctx?.cwd, { libraryRoot: true });
       const details = await groupKeywordsInLibrary(filled, { model: ctx?.model?.id });
-      return { content: [{ type: "text", text: JSON.stringify(details) }], details };
+      return result(details);
     },
   });
 }

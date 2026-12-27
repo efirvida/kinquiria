@@ -3,6 +3,7 @@
  * it or some of its lines. An edit and a run ask the person first with the notebook's own card and remembered answers
  * (`notebook-gate.ts`); a remembered answer about cells does not cover scripts, because its words named cells.
  */
+
 import {
   allowNotebookChange,
   askUntilSettled,
@@ -11,13 +12,13 @@ import {
   type ScriptLines,
 } from "./notebook-gate.js";
 import {
-  answer,
   type NotebookRun,
   type NotebookTool,
   type NotebookToolContext,
   type NotebookToolOptions,
   UNAVAILABLE,
 } from "./notebook-tools.js";
+import { toolResult } from "./tool-result.js";
 
 export interface ScriptRead {
   readonly path: string;
@@ -125,10 +126,10 @@ export function scriptTools(
         "Read one Python script of the project: its revision and its text with the number of each line. Without a path, the scripts there are. The line numbers are what script_edit and run_script expect.",
       parameters: { type: "object", properties: { path }, additionalProperties: false },
       execute: async (params) => {
-        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
-        if (params.path === undefined) return answer({ scripts: await port.list() });
+        if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
+        if (params.path === undefined) return toolResult({ scripts: await port.list() });
         const script = await port.read(String(params.path));
-        return answer({
+        return toolResult({
           path: script.path,
           revision: script.revision,
           text: script.text
@@ -160,25 +161,29 @@ export function scriptTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
-        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+        if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         if (typeof params.baseRevision !== "string" || params.baseRevision === "")
-          return answer({
+          return toolResult({
             status: "invalid",
             problem: "baseRevision is required: read the script first",
           });
         if (typeof params.source !== "string")
-          return answer({ status: "invalid", problem: "source must be a string" });
+          return toolResult({ status: "invalid", problem: "source must be a string" });
         const file = String(params.path);
         const script = await port.read(file);
         const lines = script.text.split("\n");
         const range = rangeOf(params, lines.length);
         if (range === undefined || "problem" in range)
-          return answer({
+          return toolResult({
             status: "invalid",
             problem: range?.problem ?? "from is required: the first line to replace",
           });
         const conflict = (revision: string) =>
-          answer({ status: "conflict", problem: "the file changed since it was read", revision });
+          toolResult({
+            status: "conflict",
+            problem: "the file changed since it was read",
+            revision,
+          });
         if (script.revision !== params.baseRevision) return conflict(script.revision);
         const source = params.source.replace(/\n$/, "");
         const fresh = params.source === "" ? [] : source.split("\n");
@@ -210,7 +215,7 @@ export function scriptTools(
                 };
           },
         );
-        if (settled.status === "declined") return answer({ status: "declined" });
+        if (settled.status === "declined") return toolResult({ status: "declined" });
         if (settled.status === "moved") return conflict((await port.read(file)).revision);
         const { state } = settled;
         const saved = await port.save({
@@ -222,7 +227,7 @@ export function scriptTools(
           ].join("\n"),
           baseRevision: state.script.revision,
         });
-        return answer({ status: "saved", revision: saved.revision });
+        return toolResult({ status: "saved", revision: saved.revision });
       },
     },
     {
@@ -241,7 +246,7 @@ export function scriptTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
-        if (port === undefined) return answer({ status: "unavailable", reason: UNAVAILABLE });
+        if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         const file = String(params.path);
         const at = async () => {
           const { text } = await port.read(file);
@@ -256,10 +261,10 @@ export function scriptTools(
         const first = await at();
         const { range } = first;
         if (range !== undefined && "problem" in range)
-          return answer({ status: "invalid", problem: range.problem });
+          return toolResult({ status: "invalid", problem: range.problem });
         // Nothing would run without a kernel, so there is nothing to ask about.
         const reason = port.unavailable();
-        if (reason !== undefined) return answer({ status: "kernel_unavailable", reason });
+        if (reason !== undefined) return toolResult({ status: "kernel_unavailable", reason });
         const what = range === undefined ? nameOf(file) : `${placeOf(range)} of ${nameOf(file)}`;
         const settled = await askUntilSettled(
           first,
@@ -281,9 +286,12 @@ export function scriptTools(
           },
         );
         if (settled.status === "moved")
-          return answer({ status: "conflict", problem: "those lines are no longer in the file" });
-        if (settled.status === "declined") return answer({ status: "declined" });
-        return answer(
+          return toolResult({
+            status: "conflict",
+            problem: "those lines are no longer in the file",
+          });
+        if (settled.status === "declined") return toolResult({ status: "declined" });
+        return toolResult(
           await port.run({ path: file, ...(range === undefined ? {} : { lines: range }) }),
         );
       },

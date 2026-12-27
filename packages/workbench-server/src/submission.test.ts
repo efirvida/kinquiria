@@ -231,8 +231,8 @@ test("a model suggests passages; its words are looked for in the text, and the p
   const asked: string[] = [];
   const text = `Here it is: ${JSON.stringify({
     items: [
-      { item: 1, quote: "We tested 46 coupons.", part: true, why: "It does not say why 46." },
-      { item: 2, quote: "Words the model made up.", part: false, why: "" },
+      { item: 1, quote: "We tested 46 coupons.", why: "It does not say why 46." },
+      { item: 2, quote: "Words the model made up.", why: "" },
     ],
   })}`;
   return withHarness(

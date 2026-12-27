@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-26
 **Status:** Accepted. The maintainer asked for one strict and uniform format in all that passes between the agents and the parts of the system, the answers to the person included, so that malformed or invented output damages nothing and visual widgets can be drawn over the answers. The shape below is open to change once it is used.
-**Implementation:** not built.
+**Implementation:** decisions 1, 2, 4 and 6 built 2026-12-26; decision 3 as amended below; decision 5 not built.
 **Extends:** [ADR-0013](0013-desktop-workbench.md), [ADR-0014](0014-agent-access-to-workspace-knowledge.md)
 
 ## Context
@@ -34,3 +34,9 @@ What a model writes reaches the records of a project by several roads, each with
 - A strict schema refuses answers that a lenient reader accepted. The round of correction costs one more call for those.
 - A format proves the shape of an answer, not that it is true. The checks of passages, the reviews and the person's decision stay as they are.
 - Kinds and versions of parts are kept in conversations that already exist, so an old kind has to stay readable.
+
+## Amendment — 2026-12-26, once built
+
+- **Decision 2** is `askForData` in `core/src/model-answer.ts`. A model may put words or a code fence around its object, and may close it with a stray comma; those are read, because nothing of what it says changes. A field that is not declared, or a limit that is passed, goes back to it once with the reason. The report of a review keeps the leniency that ADR-0079 gives it: a field of its own that a model adds is left out, not refused.
+- **Decision 3** does not add an envelope. A tool that refuses throws, and Pi already hands that to the model marked as an error, with the sentence that says what to do. A second mark inside the data would say the same thing twice. What a tool gives back is made by one function (`harness/src/tool-result.ts`), and its shape is the TypeScript type of the function behind it: declaring some hundred results a second time by hand would check only that two copies agree.
+- **Decision 6** is `harness/extensions/messages.test.mjs`. Four places take an object whose fields the schema does not name (the arguments of another tool, a filter of the library, the selectors of a passage and a batch of checks). The test lists them with the reader that refuses what it does not know.
