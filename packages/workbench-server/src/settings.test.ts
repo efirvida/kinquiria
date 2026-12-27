@@ -223,20 +223,24 @@ test("source credentials: every declared name, owner-only storage, named environ
     assertSecretFree(readFileSync(path, "utf8"));
   }));
 
-test("credentials: unsafe modes are refused without a leak or mutation", () =>
-  fixture(async ({ root, call, raw }) => {
-    await call("sources.credentials.set", {
-      name: "SCOPUS_API_KEY",
-      credential: { kind: "value", value: SECRET },
-    });
-    const path = join(root, "user", "secrets", "credentials.json");
-    const before = readFileSync(path, "utf8");
-    chmodSync(path, 0o644);
-    const response = await raw("sources.credentials.list");
-    assert.equal(response.ok, false);
-    assertSecretFree(response);
-    assert.equal(readFileSync(path, "utf8"), before);
-  }));
+test(
+  "credentials: unsafe modes are refused without a leak or mutation",
+  { skip: process.platform === "win32" && "its files have no mode" },
+  () =>
+    fixture(async ({ root, call, raw }) => {
+      await call("sources.credentials.set", {
+        name: "SCOPUS_API_KEY",
+        credential: { kind: "value", value: SECRET },
+      });
+      const path = join(root, "user", "secrets", "credentials.json");
+      const before = readFileSync(path, "utf8");
+      chmodSync(path, 0o644);
+      const response = await raw("sources.credentials.list");
+      assert.equal(response.ok, false);
+      assertSecretFree(response);
+      assert.equal(readFileSync(path, "utf8"), before);
+    }),
+);
 
 test("project files containing credentials are refused, not silently ignored", () =>
   fixture(async ({ root, raw }) => {

@@ -25,7 +25,9 @@ const starts = () =>
     .split("\n")
     .map((line) => JSON.parse(line) as string[]);
 
-test("JupyterLab opens on the notebook, once for the project, on this computer only, and ends with the application", async () => {
+test("JupyterLab opens on the notebook, once for the project, on this computer only, and ends with the application", {
+  skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+}, async () => {
   const lab = createJupyterLab({ projectDir: dir });
   const place = { name: "fatigue-fe", python: fakePython("python", SERVER) };
   const [first, second] = await Promise.all([
@@ -49,7 +51,9 @@ test("JupyterLab opens on the notebook, once for the project, on this computer o
   await assert.rejects(fetch(first ?? ""));
 });
 
-test("a JupyterLab that cannot start says why, without its key, and is tried again the next time", async () => {
+test("a JupyterLab that cannot start says why, without its key, and is tried again the next time", {
+  skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+}, async () => {
   const lab = createJupyterLab({ projectDir: dir });
   const python = fakePython(
     "broken",

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import type { AgentScript } from "@kinquiria/driver";
 import { scriptAgent } from "./agent.js";
 import { appendSessionLog, loadSessions, saveSession } from "./agent-store.js";
@@ -152,7 +153,7 @@ test("a restored conversation is resumed from Pi's own session file, and only re
   const first = await open(fixture.projectDir, fixture.registry, piFile);
   const { sessionId } = await first.call("agent.session.create", { kind: "research" });
   // Pi is asked to keep the conversation in a file inside the project's sessions folder.
-  assert.match(first.asked[0]?.dir ?? "", /\.kinquiria\/sessions\/pi$/);
+  assert.match(slashed(first.asked[0]?.dir ?? ""), /\.kinquiria\/sessions\/pi$/);
   assert.equal(first.asked[0]?.file, undefined);
   await first.call("agent.prompt", { sessionId, text: "Remember the word kiwi." });
   await first.idle(sessionId);

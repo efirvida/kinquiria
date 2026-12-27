@@ -94,7 +94,9 @@ test("with LTeX+ not installed a check starts nothing, and the dictionary is sti
     );
   }));
 
-test("the first check starts the process, and removing LTeX+ or closing the server ends it", async () => {
+test("the first check starts the process, and removing LTeX+ or closing the server ends it", {
+  skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+}, async () => {
   const pids = join(tmpdir(), `kq-grammar-methods-${process.pid}`);
   mkdirSync(pids, { recursive: true });
   let afterRemove = -1;

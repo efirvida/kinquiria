@@ -262,11 +262,14 @@ describe("the download", () => {
     assert.deepEqual(task.progress, { done: archive.length, total: archive.length });
     const top = join(home, TOP);
     assert.equal(readFileSync(join(top, "lib", "a.jar"), "utf8"), "jar-a");
-    assert.ok(
-      (statSync(join(top, "bin", "ltex-ls-plus")).mode & 0o111) !== 0,
-      "the launcher is executable",
-    );
-    assert.equal((statSync(join(top, "lib", "a.jar")).mode & 0o111) === 0, true);
+    // Windows has no such modes.
+    if (process.platform !== "win32") {
+      assert.ok(
+        (statSync(join(top, "bin", "ltex-ls-plus")).mode & 0o111) !== 0,
+        "the launcher is executable",
+      );
+      assert.equal((statSync(join(top, "lib", "a.jar")).mode & 0o111) === 0, true);
+    }
     // The link is a link, with its relative target, and it reads through.
     assert.equal(lstatSync(join(top, "jdk", "legal", "desktop", "LICENSE")).isSymbolicLink(), true);
     assert.equal(readlinkSync(join(top, "jdk", "legal", "desktop", "LICENSE")), "../base/LICENSE");
@@ -409,8 +412,11 @@ describe("the download", () => {
       /twice/,
     ],
   ];
+  // Windows takes ".." away before it follows a link, so that chain stays inside there.
   for (const [label, entries, message] of REFUSED)
-    it(`refuses an archive with ${label}, and installs nothing`, async () => {
+    it(`refuses an archive with ${label}, and installs nothing`, {
+      skip: process.platform === "win32" && label.startsWith("a chain"),
+    }, async () => {
       const archive = tarGzTree(entries);
       const { tool, root } = toolOver(assetOf(archive));
       behaviour = () => ({ body: archive });

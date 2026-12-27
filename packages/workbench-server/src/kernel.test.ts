@@ -774,7 +774,7 @@ const python = process.env.KINQUIRIA_PYTHON ?? "python3";
 describe("python kernel worker protocol", {
   skip: availability.ok ? false : availability.reason,
 }, () => {
-  it("answers a malformed request with a ProtocolError, survives SIGINT between cells, relays events then done", async () => {
+  it("answers a malformed request with a ProtocolError, survives an interrupt between cells, relays events then done", async () => {
     const worker = spawn(python, ["-I", "-B", "-u", kernelWorkerPath()], {
       stdio: ["pipe", "pipe", "ignore"],
       env: { PATH: process.env.PATH ?? "/usr/bin:/bin", PYTHONNOUSERSITE: "1" },
@@ -802,11 +802,12 @@ describe("python kernel worker protocol", {
       for (const reply of replies)
         assert.equal((reply.error as { ename: string }).ename, "ProtocolError");
       replies.length = 0;
-      worker.kill("SIGINT");
+      worker.stdin.write(`${JSON.stringify({ op: "interrupt" })}\n`);
+      if (process.platform !== "win32") worker.kill("SIGINT");
       worker.stdin.write(`${JSON.stringify({ id: "a", code: "print(1)" })}\n`);
       assert.ok(
         await until(() => replies.some((r) => r.done === true)),
-        "it still answers after SIGINT",
+        "it still answers after an interrupt",
       );
       const mine = replies.filter((r) => r.id === "a");
       assert.ok(
@@ -1124,7 +1125,7 @@ describe("a script in the kernel (ADR-0073): what the helper does", () => {
   const python = (lines: readonly string[]): string => {
     const run = spawnSync("python3", ["-I", "-B", "-c", lines.join("\n")], { encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
-    return run.stdout;
+    return run.stdout.replaceAll("\r\n", "\n");
   };
   const helper = (root: string): string[] => [
     "import importlib.util, os, runpy, signal, sys, types",
@@ -1140,7 +1141,7 @@ describe("a script in the kernel (ADR-0073): what the helper does", () => {
   ];
 
   it("a file runs with its arguments, in its folder, beside its own modules, and leaves its names", () => {
-    const root = realpathSync(mkdtempSync(join(dir, "script-")));
+    const root = realpathSync.native(mkdtempSync(join(dir, "script-")));
     mkdirSync(join(root, "analysis"));
     mkdirSync(join(root, "data"));
     writeFileSync(join(root, "analysis", "helper.py"), "VALUE = 7\n");
@@ -1158,7 +1159,7 @@ describe("a script in the kernel (ADR-0073): what the helper does", () => {
   });
 
   it("the next script takes the place of the last: its folder on the path, the project's folder to run in", () => {
-    const root = realpathSync(mkdtempSync(join(dir, "script-")));
+    const root = realpathSync.native(mkdtempSync(join(dir, "script-")));
     for (const folder of ["a", "b"]) mkdirSync(join(root, folder));
     const printed = python([
       ...helper(root),

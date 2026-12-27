@@ -12,6 +12,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { pythonPath } from "@kinquiria/compute";
 import { layoutPath } from "@kinquiria/core";
 import { createEnvironments, type Exec } from "./environments.js";
 import { MethodError } from "./errors.js";
@@ -26,6 +27,15 @@ before(() => {
   dir = mkdtempSync(join(tmpdir(), "wb-env-"));
 });
 after(() => rmSync(dir, { recursive: true, force: true }));
+
+/** The interpreter where the system of the test has it, and where the one a test names does. */
+function putInterpreters(prefix: string) {
+  for (const platform of ["linux", process.platform]) {
+    const python = pythonPath(prefix, platform);
+    mkdirSync(dirname(python), { recursive: true });
+    writeFileSync(python, "");
+  }
+}
 
 /** A pixi that makes what the real one makes: the manifest, the environment with its interpreter, the lock. */
 function fakePixi(options: { failAdd?: string; failSearch?: string; gate?: Promise<void> } = {}) {
@@ -71,7 +81,7 @@ function fakePixi(options: { failAdd?: string; failSearch?: string; gate?: Promi
       const prefix = join(root, ".pixi", "envs", "default");
       mkdirSync(join(prefix, "bin"), { recursive: true });
       mkdirSync(join(prefix, "conda-meta"), { recursive: true });
-      writeFileSync(join(prefix, "bin", "python"), "");
+      putInterpreters(prefix);
       writeFileSync(join(prefix, "conda-meta", "python-3.12.4-h1234_0.json"), "{}");
       writeFileSync(join(root, "pixi.lock"), "version: 6\n");
       opts?.onLine?.("Installing python");
@@ -81,7 +91,7 @@ function fakePixi(options: { failAdd?: string; failSearch?: string; gate?: Promi
       const root = dirname(String(args[args.indexOf("--manifest-path") + 1]));
       const prefix = join(root, ".pixi", "envs", "default");
       mkdirSync(join(prefix, "bin"), { recursive: true });
-      writeFileSync(join(prefix, "bin", "python"), "");
+      putInterpreters(prefix);
       if (!args.includes("--frozen")) writeFileSync(join(root, "pixi.lock"), "solved here\n");
       return { code: 0, stdout: "", stderr: "" };
     }
@@ -184,7 +194,7 @@ describe("the environments", () => {
     assert.equal(
       environments
         .defaultEnvironment()
-        ?.python?.endsWith(join(".pixi", "envs", "default", "bin", "python")),
+        ?.python?.endsWith(pythonPath(join(".pixi", "envs", "default"), "linux")),
       true,
     );
     assert.deepEqual(validateResult("environments.status", status as never), []);

@@ -26,7 +26,9 @@ test("distribution: named only when the version text states it", () => {
   assert.equal(distributionOf("latexmk Version 4.83"), undefined);
 });
 
-test("detection: paths and versions from PATH; a tool that does not answer is found with no version", async () => {
+test("detection: paths and versions from PATH; a tool that does not answer is found with no version", {
+  skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+}, async () => {
   const dir = await binDir({
     pdflatex: 'echo "pdfTeX 3.14 (TeX Live 2026)"; echo second',
     xelatex: "sleep 30",
@@ -63,7 +65,9 @@ test("detection: nothing on PATH is an empty report with no route and no distrib
   assert.deepEqual(report, { engines: [], drivers: [], bibliography: [] });
 });
 
-test("a version read is bounded in output and does not run a shell", async () => {
+test("a version read is bounded in output and does not run a shell", {
+  skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+}, async () => {
   const dir = await binDir({
     flood:
       'i=0; while [ $i -lt 100000 ]; do echo "line $i padding padding padding"; i=$((i+1)); done',
@@ -79,7 +83,9 @@ test("a version read is bounded in output and does not run a shell", async () =>
   }
 });
 
-test("manuscript.toolchain: the report is cached for the life of the service, refresh looks again", async () => {
+test("manuscript.toolchain: the report is cached for the life of the service, refresh looks again", {
+  skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+}, async () => {
   const dir = await binDir({});
   try {
     const toolchain = createToolchainReport({ toolchain: systemToolchain({ PATH: dir }) });

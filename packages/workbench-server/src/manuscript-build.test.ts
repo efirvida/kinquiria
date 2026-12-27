@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { layoutRelative } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import { MethodError } from "./errors.js";
 import { createManuscriptService } from "./manuscript.js";
 import {
@@ -145,7 +146,7 @@ test("the PDF is beside the .tex, the auxiliary files stay in the build folder, 
       const outDir = (
         (jobs[0] as BuildJob).args.find((a) => a.startsWith("-outdir=")) as string
       ).slice(8);
-      assert.ok(outDir.includes(layoutRelative("build")));
+      assert.ok(slashed(outDir).includes(layoutRelative("build")));
       assert.ok(existsSync(join(outDir, "main.pdf")));
     },
   );
@@ -370,92 +371,86 @@ test("the service passes its time limit and log cap to the run", () => {
   );
 });
 
-// Real processes: fake executables on a temporary PATH.
-async function fakeBin(script: string): Promise<{ dir: string; bin: string }> {
-  const dir = await mkdtemp(join(tmpdir(), "wb-bin-"));
-  const bin = join(dir, "latexmk");
-  await writeFile(bin, `#!/bin/sh\n${script}\n`);
-  await chmod(bin, 0o755);
-  return { dir, bin };
-}
-const job = (command: string, over: Partial<BuildJob> = {}): BuildJob => ({
-  command,
-  args: ["a b", "$(echo hi)"],
+/** A real process, on every system: Node with a program in one argument. */
+const job = (program: string, over: Partial<BuildJob> = {}): BuildJob => ({
+  command: process.execPath,
+  args: ["-e", program, "a b", "$(echo hi)"],
   cwd: tmpdir(),
   env: {},
   timeoutMs: 10_000,
   maxLogBytes: 1_000_000,
   ...over,
 });
+const WAITS = "setTimeout(() => {}, 30000);";
 
 test("findOnPath finds the executable in PATH order, and nothing otherwise", async () => {
-  const a = await fakeBin("exit 0");
+  const dir = await mkdtemp(join(tmpdir(), "wb-bin-"));
+  const bin = join(dir, process.platform === "win32" ? "latexmk.exe" : "latexmk");
+  await writeFile(bin, "");
+  await chmod(bin, 0o755);
   try {
-    assert.equal(findOnPath("latexmk", `/nonexistent:${a.dir}`), a.bin);
-    assert.equal(findOnPath("tectonic", a.dir), undefined);
+    assert.equal(findOnPath("latexmk", ["/nonexistent", dir].join(delimiter)), bin);
+    assert.equal(findOnPath("tectonic", dir), undefined);
     assert.equal(findOnPath("latexmk", undefined), undefined);
   } finally {
-    await rm(a.dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true });
   }
 });
 
 test("runBuild: no shell (arguments arrive verbatim), cwd honoured, exit status and output captured", async () => {
-  const { dir, bin } = await fakeBin(
-    'pwd; for a in "$@"; do echo "arg:$a"; done; echo oops >&2; exit 3',
-  );
+  const dir = realpathSync.native(await mkdtemp(join(tmpdir(), "wb-run-")));
   try {
-    const run = await runBuild(job(bin, { cwd: dir }));
+    const run = await runBuild(
+      job(
+        'console.log(process.cwd()); for (const a of process.argv.slice(1)) console.log("arg:" + a); console.error("oops"); process.exitCode = 3;',
+        { cwd: dir },
+      ),
+    );
     assert.equal(run.exit, 3);
     assert.match(run.log, /arg:a b\narg:\$\(echo hi\)/);
     assert.match(run.log, /oops/);
-    assert.ok(run.log.startsWith((await import("node:fs")).realpathSync(dir)));
+    assert.ok(run.log.includes(`${dir}\n`));
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
 test("runBuild: the log keeps the last bytes and says it was cut", async () => {
-  const { dir, bin } = await fakeBin(
-    'i=0; while [ $i -lt 200 ]; do echo "line-$i"; i=$((i+1)); done; echo THE-END',
+  const run = await runBuild(
+    job('for (let i = 0; i < 200; i += 1) console.log("line-" + i); console.log("THE-END");', {
+      maxLogBytes: 100,
+    }),
   );
-  try {
-    const run = await runBuild(job(bin, { maxLogBytes: 100 }));
-    assert.equal(run.logTruncated, true);
-    assert.ok(Buffer.byteLength(run.log) <= 100);
-    assert.match(run.log, /THE-END/);
-    assert.doesNotMatch(run.log, /line-0\n/);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  assert.equal(run.logTruncated, true);
+  assert.ok(Buffer.byteLength(run.log) <= 100);
+  assert.match(run.log, /THE-END/);
+  assert.doesNotMatch(run.log, /line-0\n/);
 });
 
 test("runBuild: the time limit kills the process and its children", async () => {
-  const { dir, bin } = await fakeBin("sleep 30 & sleep 30");
-  try {
-    const started = Date.now();
-    const run = await runBuild(job(bin, { timeoutMs: 200 }));
-    assert.equal(run.timedOut, true);
-    assert.equal(run.exit, null);
-    assert.ok(Date.now() - started < 5000);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  const started = Date.now();
+  // The child holds the output open: the run ends only when both have ended.
+  const run = await runBuild(
+    job(
+      `require("node:child_process").spawn(process.execPath, ["-e", "${WAITS}"], { stdio: "inherit" }); ${WAITS}`,
+      { timeoutMs: 1000 },
+    ),
+  );
+  assert.equal(run.timedOut, true);
+  // Windows has no signals: what was ended there has a number.
+  if (process.platform !== "win32") assert.equal(run.exit, null);
+  assert.ok(Date.now() - started < 10_000);
 });
 
 test("runBuild: the signal cancels", async () => {
-  const { dir, bin } = await fakeBin("sleep 30");
-  try {
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(), 100);
-    const run = await runBuild(job(bin, { signal: controller.signal }));
-    assert.equal(run.cancelled, true);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 100);
+  const run = await runBuild(job(WAITS, { signal: controller.signal }));
+  assert.equal(run.cancelled, true);
 });
 
 test("runBuild: a command that cannot start is reported, not thrown", async () => {
-  const run = await runBuild(job("/nonexistent/latexmk"));
+  const run = await runBuild(job("", { command: "/nonexistent/latexmk" }));
   assert.equal(run.exit, null);
   assert.ok(run.startError);
 });
@@ -599,8 +594,8 @@ test("bibtex when the aux asks for data and a style; it runs in the build folder
       assert.deepEqual(bib.args, ["main"]);
       assert.equal(bib.cwd, outOf(jobs[0] as BuildJob));
       const folder = join(await import("node:fs").then((f) => f.realpathSync(root)), "paper");
-      assert.equal(bib.env.BIBINPUTS, `${folder}:`);
-      assert.equal(bib.env.BSTINPUTS, `${folder}:`);
+      assert.equal(bib.env.BIBINPUTS, `${folder}${delimiter}`);
+      assert.equal(bib.env.BSTINPUTS, `${folder}${delimiter}`);
     },
   );
 });

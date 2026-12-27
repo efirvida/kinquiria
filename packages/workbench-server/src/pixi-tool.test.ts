@@ -80,7 +80,9 @@ describe("the pixi the application keeps", () => {
     }
   });
 
-  it("is offered, not fetched, until the person says yes; then it is found, and can be removed", async () => {
+  it("is offered, not fetched, until the person says yes; then it is found, and can be removed", {
+    skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+  }, async () => {
     const pc = await computer("good");
     try {
       const before = await pc.status();
@@ -104,7 +106,9 @@ describe("the pixi the application keeps", () => {
     }
   });
 
-  it("gives way to the person's own pixi, which removing leaves alone", async () => {
+  it("gives way to the person's own pixi, which removing leaves alone", {
+    skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+  }, async () => {
     const pc = await computer("good", true);
     try {
       await pc.download();

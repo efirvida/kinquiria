@@ -324,20 +324,24 @@ test("create never overwrites a file that exists, and two at once make two files
     assert.equal(read(h, "analysis/Untitled.ipynb"), "mine");
   }));
 
-test("create reports a file-system failure as a refusal and leaves nothing behind", () =>
-  withHarness(async (h) => {
-    const folder = abs(h, "analysis");
-    await chmod(folder, 0o555);
-    try {
-      if (process.getuid?.() === 0) return;
-      const error = errorOf(await h.raw("notebook.create", {}));
-      assert.equal(error.code, "rejected");
-      assert.equal(error.message, "the notebook could not be created");
-    } finally {
-      await chmod(folder, 0o755);
-    }
-    assert.equal(eventsOf(h, "notebook.changed").length, 0);
-  }));
+test(
+  "create reports a file-system failure as a refusal and leaves nothing behind",
+  { skip: process.platform === "win32" && "its folders have no mode" },
+  () =>
+    withHarness(async (h) => {
+      const folder = abs(h, "analysis");
+      await chmod(folder, 0o555);
+      try {
+        if (process.getuid?.() === 0) return;
+        const error = errorOf(await h.raw("notebook.create", {}));
+        assert.equal(error.code, "rejected");
+        assert.equal(error.message, "the notebook could not be created");
+      } finally {
+        await chmod(folder, 0o755);
+      }
+      assert.equal(eventsOf(h, "notebook.changed").length, 0);
+    }),
+);
 
 test("notebooks are found by type in any folder; a new one goes where the project's locations say, the folder made then", () =>
   withHarness(async (h) => {
@@ -1036,7 +1040,12 @@ test("read reports the real reason there is no kernel, and the language when the
 test(
   "list keeps an unreadable notebook with a problem, and does not read one over the size limit",
   {
-    skip: process.getuid?.() === 0 ? "root can read any file" : false,
+    skip:
+      process.platform === "win32"
+        ? "its files have no mode"
+        : process.getuid?.() === 0
+          ? "root can read any file"
+          : false,
   },
   () =>
     withService({}, async ({ service, dir }) => {

@@ -76,7 +76,9 @@ test("an empty computer reports nothing found, and the look writes and fetches n
   });
 });
 
-test("pixi and latexmk on the PATH are found with the version they state", async () => {
+test("pixi and latexmk on the PATH are found with the version they state", {
+  skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+}, async () => {
   await computer(async ({ root, bin, env }) => {
     program(join(bin, "pixi"), "pixi 0.99.1");
     program(join(bin, "latexmk"), "Latexmk, John Collins, version 4.86");
@@ -92,7 +94,9 @@ test("pixi and latexmk on the PATH are found with the version they state", async
   });
 });
 
-test("the Tectonic the application manages is found when nothing else is", async () => {
+test("the Tectonic the application manages is found when nothing else is", {
+  skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+}, async () => {
   await computer(async ({ root, env }) => {
     const kept = join(root, "data", "tools", "tectonic", "bin");
     mkdirSync(kept, { recursive: true });
@@ -104,7 +108,9 @@ test("the Tectonic the application manages is found when nothing else is", async
   });
 });
 
-test("the pixi the application keeps is found as its own", async () => {
+test("the pixi the application keeps is found as its own", {
+  skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+}, async () => {
   await computer(async ({ root, env }) => {
     const kept = join(root, "data", "tools", "pixi", "bin");
     mkdirSync(kept, { recursive: true });
