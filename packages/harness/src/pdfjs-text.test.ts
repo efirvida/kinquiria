@@ -174,6 +174,26 @@ describe("pdfjsTextExtractor", () => {
     );
   });
 
+  it("knows the parts of a paper by their names, in the size and font of its text", async () => {
+    const lines = [
+      "We thank the readers of the",
+      "Results",
+      "and of all the other parts, in some words more.",
+    ];
+    const page = [
+      ...["Abstract", sentence(1), sentence(2), "3 Results", sentence(3), "1 CE B", ...lines],
+      ...[
+        "References",
+        "Ada L. 1843. Notes on the engine. Taylor.",
+        "Mary S. 1831. On the heavens. Murray.",
+      ],
+    ].map((text, i): Placed => ({ x: 72, y: 700 - i * 14, text }));
+    const { blocks } = await read(pdf([page]));
+    const headings = blocks.filter(({ kind }) => kind === "heading").map(({ text }) => text);
+    assert.deepEqual(headings, ["Abstract", "3 Results", "Results", "References"]);
+    assert.equal(blocks.at(-1)?.section, "References");
+  });
+
   it("puts every region inside the page, with the origin at the top-left and y growing downward", async () => {
     const page = [
       { x: 72, y: 720, text: "Top line of the page" },

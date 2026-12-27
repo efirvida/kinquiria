@@ -19,6 +19,8 @@ import type { BlockRegion, ExtractedText } from "./text.js";
 
 export interface IndexInput {
   readonly sourceId: string;
+  /** The title of the work, which a model of meaning takes with each of its passages. */
+  readonly title?: string;
   /** Text extracted from the full text, or from the abstract when `abstractOnly`. Absent: no text. */
   readonly extracted?: Extract<ExtractedText, { status: "extracted" }>;
   /** The text is only an abstract, so hits are shallow and say so. */

@@ -9,7 +9,7 @@ import { captureWindow, chooseNativeFolder, launchStartup, linkIsolation, startu
 
 // welcome.html in the real Electron window, with the real servers. Every download comes from a stand-in on 127.0.0.1.
 const expect = baseExpect.configure({ timeout: 30_000 });
-const MODEL = "Xenova/multilingual-e5-small";
+const MODEL = "onnx-community/embeddinggemma-300m-ONNX";
 const NEEDED = ["Notebooks and scripts", "PDF of your manuscripts"];
 
 interface Computer { dir: string; bin: string; global: string; home: string }
@@ -28,7 +28,7 @@ async function model({ global }: Computer) {
   const folder = join(global, "models", "embeddings", MODEL);
   await mkdir(join(folder, "onnx"), { recursive: true });
   await writeFile(join(folder, "config.json"), "{}");
-  await writeFile(join(folder, "onnx", "model_quantized.onnx"), "x");
+  for (const file of ["model_q4.onnx", "model_q4.onnx_data"]) await writeFile(join(folder, "onnx", file), "x");
 }
 async function recents({ home, global }: Computer, now = new Date()) {
   const day = (back: number) => { const at = new Date(now); at.setDate(at.getDate() - back); return at.toISOString(); };

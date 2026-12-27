@@ -239,9 +239,9 @@ export const SETTINGS_METHODS = {
     params: object({ taskId: nonEmpty() }),
     result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
   },
-  /** Downloads the model (about 118 MB) from the network; `consent` must be the literal `true`. */
+  /** Downloads a model of `startup.readiness` from the network, the best one without `model`; `consent` must be the literal `true`. */
   "settings.index.model.download": {
-    params: object({ consent: lit(true) }),
+    params: object({ consent: lit(true) }, { model: nonEmpty() }),
     result: object({ taskId: nonEmpty() }),
   },
   /** Deletes the model from the application's folder; the vectors made with it stay. Refused while it downloads or is used. */

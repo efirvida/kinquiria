@@ -10,7 +10,8 @@ export interface Setup {
   task(id: SetupId): SetupTask | undefined;
   /** What the application answered to the last press on an item, when it refused. */
   readonly refused: Readonly<Partial<Record<SetupId, string>>>;
-  download(id: SetupId): void;
+  /** `choice`: which one, of an item that gives several to choose from. */
+  download(id: SetupId, choice?: string): void;
   cancel(id: SetupId): void;
   remove(id: SetupId): void;
 }
@@ -58,7 +59,12 @@ export function useSetup(): Setup {
       return task && arrived.includes(id) ? { ...task, state: "running" } : task;
     },
     refused,
-    download: (id) => act(id, () => bridge.request(METHODS_OF[id].download, { consent: true })),
+    download: (id, choice) =>
+      act(id, () =>
+        id === "meaning" && choice !== undefined
+          ? bridge.request(METHODS_OF[id].download, { consent: true, model: choice })
+          : bridge.request(METHODS_OF[id].download, { consent: true }),
+      ),
     cancel: (id) => {
       const task = tasks[id];
       if (task) act(id, () => bridge.request(METHODS_OF[id].cancel, { taskId: task.id }));

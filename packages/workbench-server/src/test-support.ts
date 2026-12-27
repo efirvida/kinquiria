@@ -72,6 +72,8 @@ export interface FakeEmbedding {
   runtimeAvailable: boolean;
   /** Times the model was "downloaded". */
   downloads: number;
+  /** Which models, in order. */
+  readonly downloaded: string[];
   /** Texts embedded so far, across calls. */
   embeddedTexts: number;
   /** When set, `embedPassages` waits for it before each call after the first `free` calls. */
@@ -83,10 +85,15 @@ export function fakeEmbedding(installed = false): FakeEmbedding {
     installed,
     runtimeAvailable: true,
     downloads: 0,
+    downloaded: [],
     embeddedTexts: 0,
     gate: undefined,
     support: {
       model: "fake/bag-of-words",
+      models: [
+        { id: "fake/bag-of-words", bytes: 10, licence: "MIT", found: 50, pace: 9 },
+        { id: "fake/other", bytes: 5, licence: "MIT", found: 40, pace: 20 },
+      ],
       directory: "/fake/models/embeddings",
       provider: () => {
         let calls = 0;
@@ -107,8 +114,9 @@ export function fakeEmbedding(installed = false): FakeEmbedding {
         fake.runtimeAvailable
           ? { available: true }
           : { available: false, reason: "runtime is not installed" },
-      download: async ({ onProgress, signal }) => {
+      download: async ({ model, onProgress, signal }) => {
         fake.downloads++;
+        fake.downloaded.push(model);
         onProgress({ phase: "downloading", file: "model.onnx", loaded: 5, total: 10 });
         await new Promise((resolve) => setTimeout(resolve, 20));
         if (signal.aborted) throw new Error("the model download was cancelled");

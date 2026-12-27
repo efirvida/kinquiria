@@ -74,8 +74,18 @@ export const startupReadiness = object({
   grammar: object({ installed: bool() }, { version: nonEmpty(), release }),
   /** What writes a manuscript as a Word document (Pandoc), which only the application's own copy gives. */
   word: object({ installed: bool() }, { version: nonEmpty(), release }),
-  /** The search model (embedding): installed means its files are on this computer. */
-  model: object({ name: nonEmpty(), installed: bool(), host: nonEmpty(), bytes: int() }),
+  /**
+   * The search model (embedding): installed means its files are on this computer. `choices`: what can be installed, the best
+   * first; `found` of 100 answers among the first five passages, and `pace` in passages a second, as our test measured them.
+   */
+  model: object({
+    name: nonEmpty(),
+    installed: bool(),
+    host: nonEmpty(),
+    choices: array(
+      object({ id: nonEmpty(), bytes: int(), licence: nonEmpty(), found: int(), pace: int() }),
+    ),
+  }),
 });
 
 /**

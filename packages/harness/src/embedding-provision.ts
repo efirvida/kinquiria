@@ -9,19 +9,16 @@
 import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { appDataHome } from "./app-folders.js";
+import { DEFAULT_EMBEDDING_MODEL, embeddingModel } from "./embedding-models.js";
 import {
-  DEFAULT_EMBEDDING_MODEL,
   defaultLoad,
   type EmbedderAvailability,
-  embeddingDimension,
   errorText,
-  type FeaturePipeline,
   isEmbeddingModelInstalled,
+  loadEncoder,
   type TransformersModule,
 } from "./embedding-provider.js";
 import { APP_EMBEDDINGS_SUBDIRECTORY, EMBEDDINGS_DIR_ENV } from "./retrieval-service.js";
-
-const LICENCE = "MIT";
 
 /** Where a model is put: `<home>/models/embeddings`, or the directory `KINQUIRIA_EMBEDDINGS_DIR` names. */
 export function embeddingModelDirectory(
@@ -96,10 +93,8 @@ export async function provisionEmbeddingModel(options: ProvisionOptions): Promis
     throw new Error(
       "downloading the embedding model needs allowDownload: true; nothing was fetched",
     );
-  const model = options.model ?? DEFAULT_EMBEDDING_MODEL;
-  const dimension = embeddingDimension(model);
-  if (dimension === undefined)
-    throw new Error(`the dimension of embedding model ${model} is unknown`);
+  const about = embeddingModel(options.model ?? DEFAULT_EMBEDDING_MODEL);
+  const { id: model, dimension } = about;
   const directory =
     options.directory ?? embeddingModelDirectory(options.env ?? process.env, options.home);
   const signal = options.signal;
@@ -135,29 +130,17 @@ export async function provisionEmbeddingModel(options: ProvisionOptions): Promis
         ...(event.total === undefined ? {} : { total: event.total }),
       });
   };
-  const disposed = (extract: FeaturePipeline): void => {
-    (extract as unknown as { dispose?: () => unknown }).dispose?.();
-  };
-
   try {
-    disposed(
-      await transformers.pipeline("feature-extraction", model, { dtype: "q8", progress_callback }),
-    );
+    await (await loadEncoder(transformers, about, { progress_callback })).dispose();
     checkpoint();
 
     // Verify from the files alone: no network, as the app will read it.
     options.onProgress?.({ phase: "verifying" });
     transformers.env.allowRemoteModels = false;
-    const extract = await transformers.pipeline("feature-extraction", model, {
-      dtype: "q8",
-      local_files_only: true,
-    });
-    const out = await extract(["query: finite volume schemes for conservation laws"], {
-      pooling: "mean",
-      normalize: true,
-    });
-    disposed(extract);
-    const width = out.dims[out.dims.length - 1];
+    const encoder = await loadEncoder(transformers, about, { local_files_only: true });
+    const out = await encoder.encode([about.query("finite volume schemes for conservation laws")]);
+    await encoder.dispose();
+    const width = out.dims.at(-1);
     if (width !== dimension)
       throw new Error(
         `the model embeds to ${width} dimensions, expected ${dimension}; it was left in ${directory}`,
@@ -173,8 +156,8 @@ export async function provisionEmbeddingModel(options: ProvisionOptions): Promis
       `${JSON.stringify(
         {
           model,
-          licence: LICENCE,
-          dtype: "q8",
+          licence: about.licence,
+          dtype: about.dtype,
           dimension,
           source: `https://huggingface.co/${model}`,
           bytes,

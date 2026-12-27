@@ -392,6 +392,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "unknown format; name bibtex, ris or csl-json": msg({ message: "unknown format; name bibtex, ris or csl-json" }),
   "unknown library": msg({ message: "unknown library" }),
   "unknown library: {libraryId}": msg({ message: "unknown library: {libraryId}" }),
+  "unknown search model: {model}": msg({ message: "unknown search model: {model}" }),
   "unknown source: {qualifiedRef}": msg({ message: "unknown source: {qualifiedRef}" }),
   "unknown source: {ref}": msg({ message: "unknown source: {ref}" }),
   "unknown task: {taskId}": msg({ message: "unknown task: {taskId}" }),

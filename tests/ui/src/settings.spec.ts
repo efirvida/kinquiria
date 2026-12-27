@@ -291,7 +291,11 @@ test("Search by meaning asks before it downloads its model", async ({ page, app 
   await openApp(page, app, "#/settings/sources");
   await page.locator('[data-setup="meaning"]').getByRole("button", { name: /^Download/ }).click({ timeout: 10000 });
   const question = page.getByRole("dialog", { name: /^Download / });
-  await expect(question).toContainText("118 MB");
+  const best = question.getByRole("radio", { name: /^EmbeddingGemma 300m Recommended/ });
+  await expect(best).toBeChecked();
+  await expect(question).toContainText("about 218 MB");
+  await question.getByRole("radio", { name: /^Multilingual E5 small/ }).check();
+  await expect(question).toContainText("about 118 MB");
   await question.getByRole("button", { name: "Not now" }).click();
   await expect(question).toHaveCount(0);
   await expect(page.locator('[data-setup="meaning"]')).toHaveAttribute("data-state", "missing");

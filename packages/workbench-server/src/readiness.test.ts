@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { DEFAULT_EMBEDDING_MODEL } from "@kinquiria/harness";
+import { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS } from "@kinquiria/harness";
 import { createApplicationServer } from "./application.js";
 import { createCredentialsStore } from "./credentials.js";
 import { validateResult } from "./protocol.js";
@@ -56,7 +56,13 @@ test("an empty computer reports nothing found, and the look writes and fetches n
       name: DEFAULT_EMBEDDING_MODEL,
       installed: false,
       host: "huggingface.co",
-      bytes: 118_000_000,
+      choices: EMBEDDING_MODELS.map(({ id, bytes, licence, found, pace }) => ({
+        id,
+        bytes,
+        licence,
+        found,
+        pace,
+      })),
     });
     // What a download would fetch is said with nothing installed.
     assert.equal(found.pixi.release?.host, "github.com");
@@ -114,7 +120,9 @@ test("the search model is installed when its files are on the computer", async (
     const model = join(root, "data", "models", "embeddings", DEFAULT_EMBEDDING_MODEL);
     mkdirSync(join(model, "onnx"), { recursive: true });
     writeFileSync(join(model, "config.json"), "{}");
-    writeFileSync(join(model, "onnx", "model_quantized.onnx"), "x");
+    writeFileSync(join(model, "onnx", "model_q4.onnx"), "x");
+    assert.equal((await look(root, env)).model.installed, false, "half of the download");
+    writeFileSync(join(model, "onnx", "model_q4.onnx_data"), "x");
     assert.equal((await look(root, env)).model.installed, true);
   });
 });

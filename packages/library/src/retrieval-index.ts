@@ -2,7 +2,7 @@
  * The persisted retrieval index — ADR-0018 decisions 8 to 11, ADR-0007 decision 7, ADR-0029 decision 7.
  *
  * One SQLite file (`node:sqlite`), derived and rebuildable: it is built from `IndexInput`s (the text assets of
- * the library) and is never the truth, so a file that is corrupt, locked, from a newer schema or from another
+ * the library) and is never the truth, so a file that is corrupt, from another schema or from another
  * chunker is deleted and rebuilt, not repaired. Sync is incremental and keyed by what the chunks depend on:
  * (text asset hash, extractor, chunker version). Lexical retrieval (FTS5, the tokenizer, stop words and
  * any-term BM25 of `retrieve.ts`) works alone; vectors (retrieval-vectors.ts, embedding.ts) are one more signal.
@@ -23,6 +23,7 @@ import { detectLanguage } from "./language.js";
 import { CHUNKER_VERSION, type Chunk, chunkExtracted } from "./retrieval-chunks.js";
 import {
   bumpVectorsRev,
+  cosinesOf,
   fuseVectorFirst,
   getMeta,
   reciprocalRankFusion,
@@ -32,18 +33,17 @@ import {
   type VectorEngine,
   type VectorHit,
 } from "./retrieval-vectors.js";
-import {
-  contentTerms,
-  type DegradedNote,
-  FTS_TOKENIZE,
-  type IndexInput,
-  matchedTerms,
-  snippet,
-  toMatch,
-} from "./retrieve.js";
+import { contentTerms, type DegradedNote, type IndexInput, snippet, toMatch } from "./retrieve.js";
 import type { BlockRegion } from "./text.js";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+/** Of the passages, called `c` in the query, those that a search looks at and that have a vector: not the lists of references. */
+export const SEARCHED = "c.kind != 'reference'";
+/**
+ * The words are found by their stem and without their accents, in the passage and in the name of its section. The stems are
+ * the English ones: another language loses little by them, since the question and the text are cut in the same way.
+ */
+const TOKENIZE = "porter unicode61 remove_diacritics 2";
 
 /**
  * Top-1 cosine under which a query with no lexical support is `no_evidence`, per embedding model id (ADR-0018
@@ -51,6 +51,9 @@ export const SCHEMA_VERSION = 2;
  * denying evidence that exists costs the answer. So the floor is the highest value that makes ZERO false
  * rejects on the answerable queries of tests/live/retrieval-eval.mjs, whatever the language of the query, and
  * the false accepts that follow are accepted: they come back as `weak` hits (see `WEAK_BELOW`).
+ * `embeddinggemma-300m`: 0.3. Over 50 papers, the lowest top-1 cosine of 260 questions that a paper answers was 0.301, and
+ * one in twenty was under 0.4, the line of the weak ones; of 15 questions of other fields, the median was 0.20 and the
+ * highest 0.355.
  * `Xenova/multilingual-e5-small`: 0.78. The lowest top-1 cosine of an answerable query without lexical support
  * was 0.7875 (a Spanish question over English text, Q09); the earlier English-only floor, 0.851, rejected 15 of
  * 29 answerable Spanish-only queries. Fitted on 39 agent-written queries over one 40-source library: OPTIMISTIC,
@@ -58,6 +61,7 @@ export const SCHEMA_VERSION = 2;
  * no relation at all. A model not listed has no floor.
  */
 export const NO_EVIDENCE_FLOORS: Readonly<Record<string, number>> = {
+  "onnx-community/embeddinggemma-300m-ONNX": 0.3,
   "Xenova/multilingual-e5-small": 0.78,
 };
 
@@ -67,6 +71,7 @@ export const NO_EVIDENCE_FLOORS: Readonly<Record<string, number>> = {
  * weak hits: leads to check, not support. A model with a floor but no entry here uses `floor + 0.02`.
  */
 export const WEAK_BELOW: Readonly<Record<string, number>> = {
+  "onnx-community/embeddinggemma-300m-ONNX": 0.4,
   "Xenova/multilingual-e5-small": 0.851,
 };
 
@@ -83,6 +88,8 @@ export interface OpenRetrievalIndexOptions {
   readonly embedding?: { readonly model: string; readonly dimension: number };
   /** `false`: never try `sqlite-vec`, scan the BLOBs in JS. Default true (try, fall back silently). */
   readonly sqliteVec?: boolean;
+  /** How long to wait for another program that is writing the file, in milliseconds. Default 10,000. */
+  readonly busyMs?: number;
   /** Test seam: how `sqlite-vec` is found. Default `await import('sqlite-vec')`. */
   readonly loadSqliteVec?: () => Promise<SqliteVecModule>;
 }
@@ -129,7 +136,7 @@ function createSchema(db: SqlDatabase): void {
     CREATE TABLE sources (
       source_id TEXT PRIMARY KEY, text_asset TEXT NOT NULL, extractor TEXT NOT NULL,
       chunker_version TEXT NOT NULL, abstract_only INTEGER NOT NULL,
-      language TEXT NOT NULL DEFAULT 'und'
+      language TEXT NOT NULL DEFAULT 'und', title TEXT NOT NULL DEFAULT ''
     ) WITHOUT ROWID;
     CREATE TABLE chunks (
       id INTEGER PRIMARY KEY, chunk_id TEXT NOT NULL UNIQUE, source_id TEXT NOT NULL,
@@ -137,7 +144,7 @@ function createSchema(db: SqlDatabase): void {
       section TEXT NOT NULL, kind TEXT NOT NULL, abstract_only INTEGER NOT NULL, regions TEXT
     );
     CREATE INDEX chunks_source ON chunks (source_id);
-    CREATE VIRTUAL TABLE chunk_text USING fts5(text, tokenize = '${FTS_TOKENIZE}');
+    CREATE VIRTUAL TABLE chunk_text USING fts5(text, section, tokenize = '${TOKENIZE}');
     CREATE TABLE vectors (
       chunk_id TEXT NOT NULL, model TEXT NOT NULL, dim INTEGER NOT NULL, blob BLOB NOT NULL,
       PRIMARY KEY (chunk_id, model)
@@ -156,13 +163,14 @@ function removeFiles(path: string): void {
 function connect(
   path: string,
   vec: SqliteVecModule | undefined,
+  busyMs: number,
 ): { db: SqlDatabase; vec: VecState } {
   mkdirSync(dirname(path), { recursive: true });
   const fresh = !existsSync(path);
   const db = new DatabaseSync(path, vec === undefined ? {} : { allowExtension: true });
   try {
     // Another connection (the app and an agent process share the file) is waited for, not failed on.
-    db.exec("PRAGMA busy_timeout = 5000");
+    db.exec(`PRAGMA busy_timeout = ${Math.round(busyMs)}`);
     db.exec("PRAGMA journal_mode = DELETE");
     if (fresh) {
       db.exec("BEGIN");
@@ -197,18 +205,33 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Connect; a file that cannot be used (corrupt, newer schema, other chunker, locked) is deleted and recreated. */
+/** SQLite's codes for a file that is damaged, that is no database, and for one that is not laid out as the index is. */
+const UNUSABLE = new Set([11, 26, 1]);
+/** A file that another process is writing is whole: deleting it would lose vectors that took it minutes. */
+const isUnusable = (error: unknown): boolean =>
+  error instanceof NeedsRebuild ||
+  UNUSABLE.has(((error as { readonly errcode?: number }).errcode ?? 0) & 0xff);
+
+const isBusy = (error: unknown): boolean =>
+  [5, 6].includes(((error as { readonly errcode?: number }).errcode ?? 0) & 0xff);
+const BUSY =
+  "another program is writing the index of this library: nothing was lost, try again in a moment";
+
+/** Connect; a file that cannot be used (corrupt, newer schema, other chunker) is deleted and recreated. */
 function connectOrRebuild(
   path: string,
   vec: SqliteVecModule | undefined,
   force: boolean,
+  busyMs = 10_000,
 ): { db: SqlDatabase; vec: VecState } {
   if (force) removeFiles(path);
   try {
-    return connect(path, vec);
-  } catch {
+    return connect(path, vec, busyMs);
+  } catch (error) {
+    if (isBusy(error)) throw new Error(BUSY);
+    if (!isUnusable(error)) throw error;
     removeFiles(path);
-    return connect(path, vec);
+    return connect(path, vec, busyMs);
   }
 }
 
@@ -229,7 +252,7 @@ export async function openRetrievalIndex(
   options: OpenRetrievalIndexOptions = {},
 ): Promise<PersistedRetrievalIndex> {
   const found = await findVec(options);
-  const { db, vec } = connectOrRebuild(path, found.module, false);
+  const { db, vec } = connectOrRebuild(path, found.module, false, options.busyMs);
   const state: VecState =
     found.error === undefined && options.sqliteVec !== false
       ? vec
@@ -278,11 +301,15 @@ function deleteSource(db: SqlDatabase, sourceId: string): void {
   db.prepare("DELETE FROM sources WHERE source_id = ?").run(sourceId);
 }
 
+/** A section by its words: the number of a heading is not what a question with a number asks for. */
+const withoutNumbers = (section: string): string =>
+  section.replace(/(^|> )\d[\d.]*(?=\s)/g, "$1").replace(/\b\d+$/, "");
+
 function insertSource(db: SqlDatabase, input: IndexInput, chunks: readonly Chunk[]): void {
   const extracted = input.extracted;
   if (extracted === undefined) return;
   db.prepare(
-    "INSERT INTO sources (source_id, text_asset, extractor, chunker_version, abstract_only, language) VALUES (?, ?, ?, ?, ?, ?)",
+    "INSERT INTO sources (source_id, text_asset, extractor, chunker_version, abstract_only, language, title) VALUES (?, ?, ?, ?, ?, ?, ?)",
   ).run(
     input.sourceId,
     extracted.textHash,
@@ -290,12 +317,13 @@ function insertSource(db: SqlDatabase, input: IndexInput, chunks: readonly Chunk
     CHUNKER_VERSION,
     input.abstractOnly === true ? 1 : 0,
     detectLanguage(chunks.map((chunk) => chunk.text).join(" ")),
+    input.title ?? "",
   );
   const insertChunk = db.prepare(
     `INSERT INTO chunks (chunk_id, source_id, text_asset, extractor, start, finish, section, kind, abstract_only, regions)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const insertText = db.prepare("INSERT INTO chunk_text (rowid, text) VALUES (?, ?)");
+  const insertText = db.prepare("INSERT INTO chunk_text (rowid, text, section) VALUES (?, ?, ?)");
   for (const chunk of chunks) {
     const result = insertChunk.run(
       chunk.chunkId,
@@ -309,7 +337,7 @@ function insertSource(db: SqlDatabase, input: IndexInput, chunks: readonly Chunk
       chunk.abstractOnly ? 1 : 0,
       chunk.regions === undefined ? null : JSON.stringify(chunk.regions),
     );
-    insertText.run(result.lastInsertRowid, chunk.text);
+    insertText.run(result.lastInsertRowid, chunk.text, withoutNumbers(chunk.section));
   }
 }
 
@@ -394,7 +422,7 @@ export async function rebuildRetrievalIndex(
 ): Promise<SyncReport> {
   index.database.close();
   const found = await findVec(index.options);
-  const { db, vec } = connectOrRebuild(index.path, found.module, true);
+  const { db, vec } = connectOrRebuild(index.path, found.module, true, index.options.busyMs);
   index.database = db;
   index.vec =
     found.error === undefined && index.options.sqliteVec !== false
@@ -430,7 +458,7 @@ export function vectorStatus(
   const db = index.database;
   const count = (sql: string, ...values: string[]) =>
     (db.prepare(sql).get(...values) as { n: number }).n;
-  const chunks = count("SELECT count(*) AS n FROM chunks");
+  const chunks = count(`SELECT count(*) AS n FROM chunks c WHERE ${SEARCHED}`);
   const own = db
     .prepare(
       "SELECT count(*) AS n, min(v.dim) AS dim, max(v.dim) AS top FROM vectors v JOIN chunks c ON c.chunk_id = v.chunk_id WHERE v.model = ?",
@@ -457,7 +485,7 @@ export function vectorStatus(
       .prepare(
         `SELECT DISTINCT c.source_id AS source_id FROM chunks c
          LEFT JOIN vectors v ON v.chunk_id = c.chunk_id AND v.model = ?
-         WHERE v.chunk_id IS NULL ORDER BY c.source_id`,
+         WHERE v.chunk_id IS NULL AND ${SEARCHED} ORDER BY c.source_id`,
       )
       .all(model) as { source_id: string }[]
   ).map((row) => row.source_id);
@@ -574,7 +602,8 @@ interface ChunkRow {
 }
 
 const LEXICAL_DEPTH = 200;
-const VECTOR_K = 30;
+/** Passages by meaning, and by words, that are compared for one answer. */
+const VECTOR_K = 60;
 
 function lexicalRanking(
   db: SqlDatabase,
@@ -587,7 +616,7 @@ function lexicalRanking(
     .prepare(
       `SELECT c.chunk_id AS chunk_id, bm25(chunk_text) AS rank
        FROM chunk_text JOIN chunks c ON c.id = chunk_text.rowid
-       WHERE chunk_text MATCH ? ${scope === undefined ? "" : "AND c.source_id IN (SELECT value FROM json_each(?))"}
+       WHERE chunk_text MATCH ? AND ${SEARCHED} ${scope === undefined ? "" : "AND c.source_id IN (SELECT value FROM json_each(?))"}
        ORDER BY rank, c.chunk_id LIMIT ${LEXICAL_DEPTH}`,
     )
     .all(
@@ -599,6 +628,25 @@ function lexicalRanking(
     rank: number;
   }[];
   return rows.map((row) => ({ chunkId: row.chunk_id, bm25: -row.rank }));
+}
+
+/** Which passages have each word, as the index compares words: by their stem and without their accents. */
+function passagesWith(
+  db: SqlDatabase,
+  terms: readonly string[],
+  ids: readonly string[],
+): Map<string, Set<string>> {
+  const find = db.prepare(
+    `SELECT c.chunk_id AS chunk_id FROM chunk_text JOIN chunks c ON c.id = chunk_text.rowid
+     WHERE chunk_text MATCH ? AND c.chunk_id IN (SELECT value FROM json_each(?))`,
+  );
+  const among = JSON.stringify(ids);
+  return new Map(
+    [...new Set(terms)].map((term) => {
+      const rows = find.all(`{text} : ${toMatch([term], "any")}`, among) as { chunk_id: string }[];
+      return [term, new Set(rows.map((row) => row.chunk_id))];
+    }),
+  );
 }
 
 function loadChunks(db: SqlDatabase, ids: readonly string[]): Map<string, ChunkRow> {
@@ -800,13 +848,13 @@ export async function retrieveFromIndex(
               sourceIds: [],
             });
           }
-          for (const hit of outcome.hits)
+          const byWords = cosinesOf(db, provider.model, query, lexicalIds.slice(0, VECTOR_K));
+          for (const hit of [...outcome.hits, ...byWords])
             best.set(hit.chunkId, Math.max(best.get(hit.chunkId) ?? -Infinity, hit.score));
         }
         vectorList = [...best]
           .map(([chunkId, score]) => ({ chunkId, score }))
-          .sort((a, b) => b.score - a.score || (a.chunkId < b.chunkId ? -1 : 1))
-          .slice(0, VECTOR_K);
+          .sort((a, b) => b.score - a.score || (a.chunkId < b.chunkId ? -1 : 1));
         if (
           request.vectorEngine !== "blob-scan" &&
           vectorEngine === "blob-scan" &&
@@ -837,16 +885,22 @@ export async function retrieveFromIndex(
   const fused: { chunkId: string; score: number; vectorScore?: number; lexical: boolean }[] =
     vectorList === undefined
       ? lexical.map((row) => ({ chunkId: row.id, score: row.score, lexical: true }))
-      : fuseVectorFirst(vectorList, lexicalIds, {
-          k: VECTOR_K,
-          ...(request.vectorWeight === undefined ? {} : { weight: request.vectorWeight }),
-        });
+      : fuseVectorFirst(
+          vectorList,
+          lexicalIds.slice(0, VECTOR_K),
+          request.vectorWeight === undefined ? {} : { weight: request.vectorWeight },
+        );
   const found = new Set(lexicalIds);
   const ranked = match === "all" ? fused.filter((row) => found.has(row.chunkId)) : fused;
 
   const rows = loadChunks(
     db,
     ranked.map((row) => row.chunkId),
+  );
+  const having = passagesWith(
+    db,
+    formulations.flatMap((f) => f.terms),
+    [...rows.keys()],
   );
   const joined = formulations.map((f) => f.query).join(" ");
   const hits: IndexedHit[] = [];
@@ -860,7 +914,7 @@ export async function retrieveFromIndex(
     let total = 0;
     for (const f of formulations) {
       if (f.terms.length === 0) continue;
-      const m = matchedTerms(row.text, f.terms);
+      const m = f.terms.filter((term) => having.get(term)?.has(row.chunk_id)).length;
       if (
         total === 0 ||
         m / f.terms.length > matched / total ||

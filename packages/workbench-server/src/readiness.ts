@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
 import { RuntimeSandbox } from "@kinquiria/compute";
-import { EMBEDDING_MODEL_SOURCE, type EmbeddingSupport } from "./embedding-tasks.js";
+import { EMBEDDING_MODEL_HOST, type EmbeddingSupport } from "./embedding-tasks.js";
 import type { Environments } from "./environments.js";
 import type { createToolchainReport } from "./latex-environment.js";
 import type { LtexTool } from "./ltex-tool.js";
@@ -44,7 +44,7 @@ export async function readReadiness(services: {
   readonly toolchain: ReturnType<typeof createToolchainReport>;
   readonly ltex: Pick<LtexTool, "status">;
   readonly pandoc: Pick<PandocTool, "status">;
-  readonly embedding: Pick<EmbeddingSupport, "model" | "installed">;
+  readonly embedding: Pick<EmbeddingSupport, "model" | "models" | "installed">;
   /** Default: this one. */
   readonly system?: SystemName;
 }): Promise<StartupReadiness> {
@@ -133,7 +133,14 @@ export async function readReadiness(services: {
     model: {
       name: services.embedding.model,
       installed: services.embedding.installed(),
-      ...EMBEDDING_MODEL_SOURCE,
+      host: EMBEDDING_MODEL_HOST,
+      choices: services.embedding.models.map(({ id, bytes, licence, found, pace }) => ({
+        id,
+        bytes,
+        licence,
+        found,
+        pace,
+      })),
     },
   };
 }

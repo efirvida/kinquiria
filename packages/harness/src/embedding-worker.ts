@@ -10,7 +10,7 @@ const answer = async (question: ThreadQuestion): Promise<ThreadReply> => {
     if (question.ask === "availability") return { id, availability: await embedder.availability() };
     const vectors =
       question.ask === "passages"
-        ? await embedder.embedPassages(question.texts)
+        ? await embedder.embedPassages(question.texts, question.titles)
         : await embedder.embedQueries(question.texts);
     return { id, vectors };
   } catch (error) {

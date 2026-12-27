@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Accepted (2026-11-24, the maintainer approved the audit). History: Proposed, amended 2026-10-28 (the gate is met for cross-language queries; vectors become an optional accelerator in one SQLite file; LanceDB is not chosen).
-**Implementation (rewritten 2026-11-24 to match the code):** vectors are built and used. `packages/library/src/retrieval-vectors.ts` (vector store in the retrieval index), `embedding.ts` (embedding contract), `language.ts` (language per source), `retrieval-index.ts` (fusion; per-model no-answer floor, 0.78 for `Xenova/multilingual-e5-small`), and `packages/workbench-server/src/embedding-tasks.ts` (embedding as a task). Lexical retrieval stays the fallback (`retrieve.ts`, ADR-0007). The result of the spike of 2026-10-25 is below. (Replaces "no embeddings".)
+**Implementation (rewritten 2026-11-24 to match the code):** vectors are built and used. `packages/library/src/retrieval-vectors.ts` (vector store in the retrieval index), `embedding.ts` (embedding contract), `language.ts` (language per source), `retrieval-index.ts` (fusion; per-model no-answer floor), and `packages/workbench-server/src/embedding-tasks.ts` (embedding as a task). Lexical retrieval stays the fallback (`retrieve.ts`, ADR-0007). The result of the spike of 2026-10-25 is below. (Replaces "no embeddings".)
 **Supersedes:** —
 **Related:** [ADR-0007](0007-grounded-retrieval.md) (contract, trigger, one derived index); [ADR-0013](0013-desktop-workbench.md) decision 17; [ADR-0002](0002-recoverable-portable-ledger.md)
 
@@ -49,6 +49,36 @@ Decisions (they refine decisions 3, 4, 6 and 7):
 11. **No-evidence is a calibrated signal, and the policy is asymmetric: a weak hit for the agent to judge is better than denying evidence that exists.** Measured end to end on the tool path (42 queries): a cosine floor of 0.851, fitted on English queries, rejected 15 of 29 answerable queries when the question was Spanish. The floor of `Xenova/multilingual-e5-small` is therefore 0.78 (just under the lowest answerable cosine without lexical support, 0.7875): zero false rejects in both vector modes, at the price of 10 of 10 false accepts (the lowest unanswerable cosine is 0.795), so the floor only stops text with no relation at all. Between the floor and 0.851 the answer is `ok` with `weak: true`. The `weak` flag is the real safeguard: with the calling agent's translation it marks 1 of 29 answerable top hits and 7 of the 10 unanswerable ones that have hits; with the Spanish question alone it marks 20 of 29, which is honest, since the words do not cross languages. Cosine separates answerable from unanswerable queries well on English (AUC 0.98) and poorly on Spanish (0.91, 5 of 10 negatives accepted at the best threshold). Thresholds were fitted on the same queries and are optimistic; an unknown embedding model has no floor, so vectors alone never yield `no_evidence` and results carry `weak: true`.
 12. **The index knows the language of each source, and the agent is told (2026-10-28, maintainer request: the researcher writes in their own language and the agent adapts to the library).** Each source's language is detected locally from its extracted text (`franc-min`, trigrams, no model and no network; ISO 639-1 codes, `und` when the text is too short) and stored in the index (schema 2; older files rebuild). Every retrieval answer carries `libraryLanguages` (and `languages` across libraries), so the agent formulates `queries` in the languages the library holds and may narrow with `languages`. The question as asked still goes in `query`. The declared `language` of a record is not used: it is often absent and can disagree with the text.
 13. **The vectors are filled by the app, not by hand (2026-10-28).** `@huggingface/transformers` is a dependency of the harness (16 MB, plus `onnxruntime-node` at 69 to 134 MB per platform that is actually used). The model is downloaded only on an explicit consent (`settings.index.model.download` with `consent: true`, or the provisioning script); once it is installed the server embeds libraries whose vectors are behind in a serialised background task (`embedding`, resumable, cancellable, progress in `tasks.list`), after a quiet delay and again after imports. Measured live on the 40-source test library (2,351 chunks): 707 s on this machine in batches of 16, one task at a time, with retrieval answering meanwhile (partial vectors degrade, never fail). In the real Electron app the utility process loaded the model and embedded a library to `ready`.
+
+## Decision update (2026-12-26): measured from the PDF to the passage
+
+The maintainer asked for a reliable base for scientific documents, and to compare what already exists before writing more. The bench: 50 open papers of QASPER, their PDFs, and 260 questions that readers wrote about them, with the paragraphs that answer. A question is found when one of the first five passages, looked for in its paper, says at least 60 % of a paragraph that answers.
+
+| Step | Found among the first five |
+| --- | --- |
+| Before: `pdfjs-text@2`, `multilingual-e5-small` | 44 % |
+| The columns of the page read in order (`pdfjs-text@3`, [ADR-0006](0006-structural-locators.md)) | 57 % |
+| The same, without the lists of references, and with the words beside the meaning | 62 % |
+| The same with `embeddinggemma-300m` | 75 % |
+
+Models on those PDFs, with the search of the application. Speed: passages a second on an old laptop with no graphics card.
+
+| Model | Found | Speed | Download | Licence |
+| --- | --- | --- | --- | --- |
+| EmbeddingGemma 300m, q4 | 75 % | 3 | 218 MB | Gemma Terms of Use |
+| EmbeddingGemma 2, q4 | 68 % | 2 | 174 MB | Apache 2.0 |
+| Multilingual E5 small | 62 % | 17 | 118 MB | MIT |
+| Bekko a25m | 54 % | 16 | 199 MB | MIT |
+
+With 260 questions, a difference of less than about six points says little. The questions were looked for in one paper because many of them ("what data do they use?") do not say which paper they are about.
+
+14. **The person chooses the model** (maintainer, the same day): those worth it are listed with the best first, how each did in this test, its size and its licence (`embedding-models.ts`). One is kept at a time. The first is EmbeddingGemma 300m; its terms are Google's own and not a free licence, so they are named before the download. This changes decisions 6 and 9.
+15. **Meaning first, with the words beside it, and nothing hidden.** Passages near in meaning and those with the words of the question are one list, by their cosine and up to 0.05 more for their place by words. Before, a passage that only the words found was dropped when there were vectors. The words are compared by their stem, without accents, and also in the name of the section.
+16. **The list of references is not searched.** It is kept to be read; its titles have the words of every question of the field and answer none.
+17. **An index that another program is writing is waited for,** never deleted. This changes decision 3, which rebuilt a locked file and lost its vectors.
+18. **No evidence, with the new model:** the lowest similarity of a question that a paper answers was 0.301; of 15 questions of other fields the median was 0.20 and the highest 0.355. The floor is 0.30, and a passage under 0.40 is weak. With the model before, both kinds of question had the same values.
+
+Seen and not taken: Docling and GROBID as the reader (one or two points better than ours, for a server or a gigabyte of programs; GROBID stays an option), a graphics card through WebGPU (slower on the integrated one tried), Harrier 270m, gte-multilingual (measured on clean text only: 62 % and 72 % against 84 % of the first).
 
 ## Evidence from a real agent (2026-10-28)
 

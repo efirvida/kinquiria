@@ -57,16 +57,17 @@ import {
   retractionMark,
   retractionStandings,
   retrieveFromIndex,
+  SEARCHED,
   syncRetrievalIndex,
   type VectorStatus,
   vectorStatus,
 } from "@kinquiria/library";
 import { OLDER_PDF_EXTRACTORS, registerPdfExtractor } from "./acquire-tools.js";
 import { appDataHome } from "./app-folders.js";
+import { DEFAULT_EMBEDDING_MODEL, embeddingModel } from "./embedding-models.js";
 import {
-  DEFAULT_EMBEDDING_MODEL,
   type EmbedderAvailability,
-  embeddingDimension,
+  installedEmbeddingModel,
   type TransformersEmbedder,
 } from "./embedding-provider.js";
 import { createThreadedEmbedder } from "./embedding-thread.js";
@@ -139,14 +140,19 @@ export function resolveEmbeddingsDirectory(
 }
 
 const configured = new Map<string, TransformersEmbedder>();
-/** The embedder the retrieval tools use for a model directory, shared so one process loads the model once. */
+/**
+ * The embedder the retrieval tools use for a model directory, shared so one process loads the model once. It is asked for at
+ * each search: the person can install a better model while the application is open.
+ */
 export function configuredEmbedder(location: EmbeddingsLocation): TransformersEmbedder | undefined {
   const cacheDir = location.dir;
   if (cacheDir === undefined) return undefined;
-  let embedder = configured.get(cacheDir);
+  const model = installedEmbeddingModel(cacheDir);
+  const key = `${cacheDir}\n${model}`;
+  let embedder = configured.get(key);
   if (embedder === undefined) {
-    embedder = createThreadedEmbedder({ cacheDir });
-    configured.set(cacheDir, embedder);
+    embedder = createThreadedEmbedder({ cacheDir, model });
+    configured.set(key, embedder);
   }
   return embedder;
 }
@@ -322,15 +328,16 @@ async function libraryInputs(
         version,
       ]);
     for (const source of state.sources)
-      inputs.push(
-        (await sourceInput(
+      inputs.push({
+        ...((await sourceInput(
           root,
           state,
           source.id,
           versionsBySource.get(source.id) ?? [],
           stored.get(source.id),
-        )) ?? { sourceId: source.id },
-      );
+        )) ?? { sourceId: source.id }),
+        title: source.title,
+      });
     return inputs;
   } finally {
     restore();
@@ -647,7 +654,7 @@ export async function libraryIndexStatus(
       .map(({ sourceId }) => sourceId),
   );
   const model = options.provider?.model ?? DEFAULT_EMBEDDING_MODEL;
-  const dimension = options.provider?.dimension ?? embeddingDimension(model);
+  const dimension = options.provider?.dimension ?? embeddingModel(model).dimension;
   if (!existsSync(path)) {
     return {
       vectors: { model, state: "none", embedded: 0 },
@@ -691,7 +698,7 @@ export async function libraryIndexStatus(
         abstractOnly,
         notIndexed: Math.max(0, total - fullText - abstractOnly),
         outOfDate: readable.size,
-        chunks: count("SELECT count(*) AS n FROM chunks"),
+        chunks: count(`SELECT count(*) AS n FROM chunks c WHERE ${SEARCHED}`),
         backend:
           count("SELECT count(*) AS n FROM vectors") > 0
             ? ("hybrid" as const)

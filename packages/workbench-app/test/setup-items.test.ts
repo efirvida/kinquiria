@@ -20,7 +20,12 @@ const nothing: Readiness = {
   tex: { found: false, release },
   grammar: { installed: false, release },
   word: { installed: false, release },
-  model: { name: "m", installed: false, host: "huggingface.co", bytes: 118_000_000 },
+  model: {
+    name: "m",
+    installed: false,
+    host: "huggingface.co",
+    choices: [{ id: "m", bytes: 118_000_000, licence: "MIT", found: 58, pace: 21 }],
+  },
 };
 const task = (change: Partial<SetupTask> = {}) =>
   ({

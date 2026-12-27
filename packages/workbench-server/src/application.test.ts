@@ -14,6 +14,7 @@ function fakeModel(root: string, download: EmbeddingSupport["download"]): Embedd
   const directory = join(root, "data", "models");
   return {
     model: "acme/model",
+    models: [{ id: "acme/model", bytes: 10, licence: "MIT", found: 50, pace: 9 }],
     directory,
     provider: () => {
       throw new Error("nothing is embedded with no project open");

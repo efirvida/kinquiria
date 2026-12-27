@@ -8,6 +8,9 @@
  * a table or a formula; a block over about 1,200 characters is cut after sentence ends. The title and the
  * section are stored beside the chunk, never added to the indexed text (measured: no gain).
  *
+ * The list of references is kept as chunks of the kind `reference`: it is read with the text, and a search leaves it out,
+ * because its titles have the words of every question of the field and answer none.
+ *
  * A change of any rule here is a new `CHUNKER_VERSION`: every persisted index then rebuilds itself.
  */
 
@@ -15,7 +18,7 @@ import { createHash } from "node:crypto";
 import type { IndexInput } from "./retrieve.js";
 import type { BlockRegion, ExtractedText } from "./text.js";
 
-export const CHUNKER_VERSION = "chunks@2";
+export const CHUNKER_VERSION = "chunks@3";
 
 export interface ChunkOptions {
   /** Longest chunk in characters before a block is split. Default 1,200. */
@@ -47,6 +50,12 @@ export interface Chunk {
   readonly abstractOnly: boolean;
   readonly text: string;
 }
+
+/** A heading over the list of references, with or without its number. */
+const REFERENCES =
+  /^[\d.\sIVX]*(r\s?eferences|bibliography|bibliographical references|literature cited|works cited|referencias|bibliografía|références|literatur(verzeichnis)?|riferimenti|bibliografia|referências)\W*$/i;
+const isReferences = (section: string): boolean =>
+  REFERENCES.test(section.split(" > ").at(-1) ?? "");
 
 const KEEP_SHORT = new Set(["table", "formula"]);
 
@@ -133,7 +142,7 @@ export function chunkExtracted(input: IndexInput, opts: ChunkOptions = {}): Chun
         start: from,
         end: to,
         section: item.section,
-        kind: item.block.kind,
+        kind: isReferences(item.section) ? "reference" : item.block.kind,
         ...(regions.length === 0 ? {} : { regions }),
         abstractOnly: input.abstractOnly === true,
         text: piece.text,

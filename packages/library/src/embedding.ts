@@ -10,6 +10,7 @@
 import {
   NO_EVIDENCE_FLOORS,
   type PersistedRetrievalIndex,
+  SEARCHED,
   vectorStatus,
 } from "./retrieval-index.js";
 import { bumpVectorsRev, encodeVector, getMeta, normalize, setMeta } from "./retrieval-vectors.js";
@@ -17,10 +18,11 @@ import { bumpVectorsRev, encodeVector, getMeta, normalize, setMeta } from "./ret
 export interface EmbeddingProvider {
   /** Names the provider and its runtime, for logs and provenance. */
   readonly id: string;
-  /** The model id vectors are stored and compared under, for example `Xenova/multilingual-e5-small`. */
+  /** The model id vectors are stored and compared under, for example `onnx-community/embeddinggemma-300m-ONNX`. */
   readonly model: string;
   readonly dimension: number;
-  embedPassages(texts: string[]): Promise<Float32Array[]>;
+  /** `titles`: of each text, the work it is from and its section, for a model that takes them into account. */
+  embedPassages(texts: string[], titles?: readonly string[]): Promise<Float32Array[]>;
   embedQueries(texts: string[]): Promise<Float32Array[]>;
 }
 
@@ -80,11 +82,17 @@ export async function embedMissing(
   const pending = () =>
     db
       .prepare(
-        `SELECT c.chunk_id AS chunk_id, t.text AS text FROM chunks c JOIN chunk_text t ON t.rowid = c.id
+        `SELECT c.chunk_id AS chunk_id, t.text AS text, s.title AS title, c.section AS section
+         FROM chunks c JOIN chunk_text t ON t.rowid = c.id JOIN sources s ON s.source_id = c.source_id
          LEFT JOIN vectors v ON v.chunk_id = c.chunk_id AND v.model = ?
-         WHERE v.chunk_id IS NULL ORDER BY length(t.text), c.id LIMIT ?`,
+         WHERE v.chunk_id IS NULL AND ${SEARCHED} ORDER BY length(t.text), c.id LIMIT ?`,
       )
-      .all(provider.model, batchSize) as { chunk_id: string; text: string }[];
+      .all(provider.model, batchSize) as {
+      chunk_id: string;
+      text: string;
+      title: string;
+      section: string;
+    }[];
   const total = vectorStatus(index, provider.model).chunks;
   let done = total - remainingCount(index, provider.model);
   const start = done;
@@ -101,7 +109,10 @@ export async function embedMissing(
     }
     const batch = pending();
     if (batch.length === 0) break;
-    const vectors = await provider.embedPassages(batch.map((row) => row.text));
+    const vectors = await provider.embedPassages(
+      batch.map((row) => row.text),
+      batch.map(({ title, section }) => [title, section].filter((part) => part !== "").join(" — ")),
+    );
     if (aborted()) {
       cancelled = true;
       break;
@@ -147,7 +158,7 @@ function remainingCount(index: PersistedRetrievalIndex, model: string): number {
     index.database
       .prepare(
         `SELECT count(*) AS n FROM chunks c LEFT JOIN vectors v ON v.chunk_id = c.chunk_id AND v.model = ?
-         WHERE v.chunk_id IS NULL`,
+         WHERE v.chunk_id IS NULL AND ${SEARCHED}`,
       )
       .get(model) as { n: number }
   ).n;

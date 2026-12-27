@@ -1936,6 +1936,10 @@ msgstr ""
 msgid "{found} found"
 msgstr ""
 
+#: src/renderer/setup/setup-items.ts
+msgid "{found} of 100 answers found · {size} · {licence}"
+msgstr ""
+
 #: src/renderer/views/discover/Results.tsx
 msgid "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
 msgstr ""
@@ -4334,7 +4338,6 @@ msgid "About"
 msgstr ""
 
 #. placeholder {0}: facts.disk
-#. placeholder {0}: facts.size
 #: src/renderer/setup/SetupItem.tsx
 msgid "about {0}"
 msgstr ""
@@ -4350,6 +4353,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/MeasureNote.tsx
 msgid "About {from}."
+msgstr ""
+
+#: src/renderer/setup/SetupItem.tsx
+msgid "about {size}"
 msgstr ""
 
 #: src/renderer/views/ledger/LedgerDock.tsx
@@ -6491,6 +6498,10 @@ msgstr ""
 msgid "Change {name}?"
 msgstr ""
 
+#: src/renderer/setup/SetupItem.tsx
+msgid "Change {name}…"
+msgstr ""
+
 #: src/renderer/views/agent/Suggested.tsx
 msgid "Change <0>{path}</0>?"
 msgstr ""
@@ -6551,6 +6562,7 @@ msgstr ""
 msgid "Change to"
 msgstr ""
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/settings/Agent.tsx
@@ -9703,6 +9715,10 @@ msgid "Findings set aside"
 msgstr ""
 
 #: src/renderer/setup/setup-items.ts
+msgid "Finds best. The slowest to prepare a library."
+msgstr ""
+
+#: src/renderer/setup/setup-items.ts
 msgid "Finds passages that say the same in other words, or in another language. Without it, search matches words only."
 msgstr ""
 
@@ -10949,6 +10965,10 @@ msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "in this script"
+msgstr ""
+
+#: src/renderer/setup/SetupItem.tsx
+msgid "In use"
 msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
@@ -17850,6 +17870,10 @@ msgstr ""
 msgid "Recent projects"
 msgstr ""
 
+#: src/renderer/setup/SetupItem.tsx
+msgid "Recommended"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Record"
 msgstr ""
@@ -21694,6 +21718,10 @@ msgstr ""
 msgid "The bars have error bars"
 msgstr ""
 
+#: src/renderer/setup/SetupItem.tsx
+msgid "The best first. Our test: 260 questions about 50 papers, and whether the answer was among the first five passages found."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "the bibliography"
 msgstr ""
@@ -22343,6 +22371,10 @@ msgstr ""
 msgid "The library that holds it could not be read."
 msgstr ""
 
+#: src/renderer/setup/setup-items.ts
+msgid "The lightest and the fastest. For an older computer or a very large library."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "The line goes back on itself, so it is not a function: it has two heights at one place."
 msgstr ""
@@ -22408,7 +22440,7 @@ msgid "The model did not finish its answer."
 msgstr ""
 
 #: src/renderer/setup/setup-items.ts
-msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
+msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it. Your library is prepared while you work."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -24819,6 +24851,10 @@ msgid "unknown library: {libraryId}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "unknown search model: {model}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "unknown source: {qualifiedRef}"
 msgstr ""
 
@@ -25791,6 +25827,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/PartStep.tsx
 msgid "Which chart of the figure?"
+msgstr ""
+
+#: src/renderer/setup/SetupItem.tsx
+msgid "Which model"
 msgstr ""
 
 #: src/renderer/views/agent/AboutSession.tsx

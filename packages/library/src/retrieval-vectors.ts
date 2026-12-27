@@ -97,6 +97,24 @@ export function scanBlobs(
   return hits.sort(byScore).slice(0, k);
 }
 
+/** The cosine of some passages with the query: those found by their words, to compare them with the rest. */
+export function cosinesOf(
+  db: SqlDatabase,
+  model: string,
+  query: Float32Array,
+  ids: readonly string[],
+): VectorHit[] {
+  const q = normalize(query);
+  const rows = db
+    .prepare(
+      "SELECT chunk_id, blob FROM vectors WHERE model = ? AND chunk_id IN (SELECT value FROM json_each(?))",
+    )
+    .all(model, JSON.stringify(ids)) as { chunk_id: string; blob: Uint8Array }[];
+  return rows
+    .filter(({ blob }) => blob.byteLength === q.length * 4)
+    .map(({ chunk_id, blob }) => ({ chunkId: chunk_id, score: cosine(decodeVector(blob), q) }));
+}
+
 const VEC0_MAX_K = 4096;
 
 /** Make the `vec0` table match the BLOBs of `model`; a no-op when nothing changed since it was built. */
@@ -208,37 +226,40 @@ export function searchVectors(db: SqlDatabase, request: VectorSearchRequest): Ve
 export interface FusedHit {
   readonly chunkId: string;
   readonly score: number;
-  readonly vectorScore: number;
+  readonly vectorScore?: number;
   /** The chunk is also in the lexical ranking. */
   readonly lexical: boolean;
 }
 
+/** What the best passage by its words gains; the next ones, less and less. */
+const WORDS_WEIGHT = 0.05;
+
 /**
- * Vector-first with lexical rescue (the measured winner on English queries; equal-weight RRF lowered MRR):
- * only the vector top-`k` is ranked, as `cosine + weight * normalisedLexicalRank`, where the lexical rank of
- * a chunk at 1-based position r in a list of n is (n - r + 1) / n, and 0 when it is not in the list.
+ * Meaning first, with the words beside it: the passages near in meaning and those with the words of the question, in one list
+ * by their cosine and a little more for a good place by words. Measured (ADR-0018, 2026-12-26): the words help to choose
+ * between passages near in meaning and to find a name or a code that a model does not know, and more weight lowers the rest.
+ * `vector` has the cosine of every passage that has one. One found by its words that has no vector yet goes in the middle:
+ * a library that is still being prepared must not hide it.
  * Pure: ties break by chunk id.
  */
 export function fuseVectorFirst(
   vector: readonly VectorHit[],
   lexicalIds: readonly string[],
-  options: { readonly weight?: number; readonly k?: number } = {},
+  options: { readonly weight?: number } = {},
 ): FusedHit[] {
-  const weight = options.weight ?? 0.1;
-  const n = lexicalIds.length;
-  const position = new Map<string, number>();
-  lexicalIds.forEach((id, i) => {
-    if (!position.has(id)) position.set(id, i + 1);
-  });
-  return vector
-    .slice(0, options.k ?? 30)
-    .map((hit) => {
-      const r = position.get(hit.chunkId);
+  const weight = options.weight ?? WORDS_WEIGHT;
+  const position = new Map(lexicalIds.map((id, at) => [id, at] as const));
+  const known = new Map(vector.map((hit) => [hit.chunkId, hit.score]));
+  const between = [...known.values()].sort((a, b) => b - a)[Math.min(9, known.size - 1)] ?? 0;
+  return [...new Set([...known.keys(), ...lexicalIds])]
+    .map((chunkId): FusedHit => {
+      const at = position.get(chunkId);
+      const vectorScore = known.get(chunkId);
       return {
-        chunkId: hit.chunkId,
-        score: hit.score + (r === undefined ? 0 : (weight * (n - r + 1)) / n),
-        vectorScore: hit.score,
-        lexical: r !== undefined,
+        chunkId,
+        score: (vectorScore ?? between) + (at === undefined ? 0 : weight / (1 + at / 5)),
+        ...(vectorScore === undefined ? {} : { vectorScore }),
+        lexical: at !== undefined,
       };
     })
     .sort(

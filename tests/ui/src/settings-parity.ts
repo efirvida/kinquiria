@@ -37,6 +37,7 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings project voice few", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice-few" },
   { screen: "Settings project voice texts", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice-texts", press: "Learn from texts…" },
   { screen: "Settings sources", mockup: "settings-sources.html", route: "#/settings/sources" },
+  { screen: "Settings sources model", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#meaning=confirm", press: "Download the search model…" },
   { screen: "Settings sources key", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#dlg-key", press: "Add a key for Scopus" },
   { screen: "Settings sources advanced", mockup: "settings-sources.html", route: "#/settings/sources", mockupHash: "#terms&publishers", folds: ["adv", "terms", "publishers"] },
   { screen: "Settings notebooks", mockup: "settings-notebooks.html", route: "#/settings/notebooks" },

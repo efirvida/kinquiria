@@ -1936,6 +1936,10 @@ msgstr "{found, plural, one {La búsqueda encontró # trabajo.} other {La búsqu
 msgid "{found} found"
 msgstr "{found} encontrados"
 
+#: src/renderer/setup/setup-items.ts
+msgid "{found} of 100 answers found · {size} · {licence}"
+msgstr "Encontró {found} de 100 respuestas · {size} · {licence}"
+
 #: src/renderer/views/discover/Results.tsx
 msgid "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
 msgstr "{fresh, plural, one {# nueva desde: {since}} other {# nuevas desde: {since}}}"
@@ -4334,7 +4338,6 @@ msgid "About"
 msgstr "Acerca de"
 
 #. placeholder {0}: facts.disk
-#. placeholder {0}: facts.size
 #: src/renderer/setup/SetupItem.tsx
 msgid "about {0}"
 msgstr "unos {0}"
@@ -4351,6 +4354,10 @@ msgstr "unos {cost}, {tokens} tokens"
 #: src/renderer/viewers/chart-data/MeasureNote.tsx
 msgid "About {from}."
 msgstr "Sobre {from}."
+
+#: src/renderer/setup/SetupItem.tsx
+msgid "about {size}"
+msgstr "unos {size}"
 
 #: src/renderer/views/ledger/LedgerDock.tsx
 msgid "About <0>{about}</0>"
@@ -6491,6 +6498,10 @@ msgstr "¿Cambiar la {cell} de {name}?"
 msgid "Change {name}?"
 msgstr "¿Cambiar {name}?"
 
+#: src/renderer/setup/SetupItem.tsx
+msgid "Change {name}…"
+msgstr "Cambiar {name}…"
+
 #: src/renderer/views/agent/Suggested.tsx
 msgid "Change <0>{path}</0>?"
 msgstr "¿Cambiar <0>{path}</0>?"
@@ -6551,6 +6562,7 @@ msgstr "Cambiar estas reglas…"
 msgid "Change to"
 msgstr "Cambiar a"
 
+#: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/settings/Agent.tsx
@@ -9703,6 +9715,10 @@ msgid "Findings set aside"
 msgstr "Lo que se dejó aparte"
 
 #: src/renderer/setup/setup-items.ts
+msgid "Finds best. The slowest to prepare a library."
+msgstr "El que mejor encuentra. El más lento al preparar una biblioteca."
+
+#: src/renderer/setup/setup-items.ts
 msgid "Finds passages that say the same in other words, or in another language. Without it, search matches words only."
 msgstr "Encuentra pasajes que dicen lo mismo con otras palabras o en otro idioma. Sin él, la búsqueda solo compara palabras."
 
@@ -10950,6 +10966,10 @@ msgstr "En este proyecto, elegida por ti"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "in this script"
 msgstr "en este script"
+
+#: src/renderer/setup/SetupItem.tsx
+msgid "In use"
+msgstr "En uso"
 
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
@@ -17850,6 +17870,10 @@ msgstr "Reciente"
 msgid "Recent projects"
 msgstr "Proyectos recientes"
 
+#: src/renderer/setup/SetupItem.tsx
+msgid "Recommended"
+msgstr "Recomendado"
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Record"
 msgstr "Registrar"
@@ -21694,6 +21718,10 @@ msgstr "No se puede leer el eje {axis}: {problem}"
 msgid "The bars have error bars"
 msgstr "Las barras tienen barras de error"
 
+#: src/renderer/setup/SetupItem.tsx
+msgid "The best first. Our test: 260 questions about 50 papers, and whether the answer was among the first five passages found."
+msgstr "El mejor primero. Nuestra prueba: 260 preguntas sobre 50 artículos, y si la respuesta estaba entre los cinco primeros pasajes encontrados."
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "the bibliography"
 msgstr "la bibliografía"
@@ -22343,6 +22371,10 @@ msgstr "La biblioteca es demasiado grande para un panel interactivo"
 msgid "The library that holds it could not be read."
 msgstr "No se pudo leer la biblioteca que la tiene."
 
+#: src/renderer/setup/setup-items.ts
+msgid "The lightest and the fastest. For an older computer or a very large library."
+msgstr "El más ligero y el más rápido. Para un equipo antiguo o una biblioteca muy grande."
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "The line goes back on itself, so it is not a function: it has two heights at one place."
 msgstr "La línea vuelve sobre sí misma, así que no es una función: tiene dos alturas en un mismo lugar."
@@ -22408,8 +22440,8 @@ msgid "The model did not finish its answer."
 msgstr "El modelo no terminó su respuesta."
 
 #: src/renderer/setup/setup-items.ts
-msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it."
-msgstr "El modelo encuentra pasajes que dicen lo mismo con otras palabras y en otros idiomas. Funciona en este equipo; ningún texto sale de él."
+msgid "The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it. Your library is prepared while you work."
+msgstr "El modelo encuentra pasajes que dicen lo mismo con otras palabras y en otros idiomas. Funciona en este equipo; ningún texto sale de él. Tu biblioteca se prepara mientras trabajas."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the model is not a Word document (.docx)"
@@ -24819,6 +24851,10 @@ msgid "unknown library: {libraryId}"
 msgstr "Biblioteca desconocida: {libraryId}"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "unknown search model: {model}"
+msgstr "modelo de búsqueda desconocido: {model}"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "unknown source: {qualifiedRef}"
 msgstr "Fuente desconocida: {qualifiedRef}"
 
@@ -25792,6 +25828,10 @@ msgstr "¿Qué biomarcadores se han propuesto para detectar pronto la sepsis, y 
 #: src/renderer/viewers/chart-data/PartStep.tsx
 msgid "Which chart of the figure?"
 msgstr "¿Qué gráfico de la figura?"
+
+#: src/renderer/setup/SetupItem.tsx
+msgid "Which model"
+msgstr "Qué modelo"
 
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "Which model did what"

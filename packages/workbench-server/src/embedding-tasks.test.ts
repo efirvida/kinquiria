@@ -81,6 +81,26 @@ test("the model downloads only with the literal consent, as a cancellable task, 
   );
 });
 
+test("the person chooses the model; one that is not offered is refused", () => {
+  const fake = fakeEmbedding(false);
+  return withHarness(
+    async ({ call, raw, finished }) => {
+      const params = { consent: true, model: "someone/else" };
+      assert.equal(errorOf(await raw("settings.index.model.download", params)).code, "not_found");
+      assert.deepEqual(fake.downloaded, []);
+      const first = await call("settings.index.model.download", { consent: true });
+      await finished(first.taskId, "embedding");
+      const other = await call("settings.index.model.download", {
+        consent: true,
+        model: "fake/other",
+      });
+      await finished(other.taskId, "embedding");
+      assert.deepEqual(fake.downloaded, ["fake/bag-of-words", "fake/other"]);
+    },
+    { embedding: { support: fake.support, autoDelayMs: 10 } },
+  );
+});
+
 test("a download can be cancelled", () => {
   const fake = fakeEmbedding(false);
   return withHarness(

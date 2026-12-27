@@ -12,11 +12,13 @@ import { join } from "node:path";
 import {
   type AvailableProvider,
   configuredEmbedder,
-  DEFAULT_EMBEDDING_MODEL,
+  EMBEDDING_MODELS,
   type EmbedderAvailability,
+  type EmbeddingModel,
   embeddingModelDirectory,
   embeddingRuntimeAvailable,
   embedLibraryIndex,
+  installedEmbeddingModel,
   isEmbeddingModelInstalled,
   libraryIndexStatus,
   type ProvisionProgress,
@@ -26,12 +28,15 @@ import { refusal, safeMessage } from "./errors.js";
 import { isOffline } from "./managed-tool.js";
 import type { EmbeddingTask, Methods } from "./methods.js";
 
-/** Where the default model comes from and how much of it is fetched (its quantised weights and its tokenizer), rounded. */
-export const EMBEDDING_MODEL_SOURCE = { host: "huggingface.co", bytes: 118_000_000 } as const;
+/** Where the models come from. */
+export const EMBEDDING_MODEL_HOST = "huggingface.co";
 
 /** What the tasks need of the embedding model and its runtime; a test passes a fake. */
 export interface EmbeddingSupport {
+  /** The one that is installed, or the first of `models` when none is. */
   readonly model: string;
+  /** What a person can choose from, the best first. */
+  readonly models: readonly Pick<EmbeddingModel, "id" | "bytes" | "licence" | "found" | "pace">[];
   readonly directory: string;
   /** The provider the index is embedded and queried with. Safe to ask for before the model is installed. */
   provider(): AvailableProvider;
@@ -39,33 +44,33 @@ export interface EmbeddingSupport {
   installed(): boolean;
   /** Whether the runtime loads. */
   runtime(): Promise<EmbedderAvailability>;
-  /** Fetches the model. Called only with the person's consent. */
+  /** Fetches a model. Called only with the person's consent. */
   download(options: {
+    model: string;
     onProgress: (progress: ProvisionProgress) => void;
     signal: AbortSignal;
   }): Promise<void>;
 }
 
 /** `@huggingface/transformers` and the model under `<app home>/models/embeddings` (or `KINQUIRIA_EMBEDDINGS_DIR`). */
-export function transformersSupport(
-  env: NodeJS.ProcessEnv,
-  home: string,
-  model = DEFAULT_EMBEDDING_MODEL,
-): EmbeddingSupport {
+export function transformersSupport(env: NodeJS.ProcessEnv, home: string): EmbeddingSupport {
   const directory = embeddingModelDirectory({ ...env, KINQUIRIA_HOME: home });
   let runtime: EmbedderAvailability | undefined;
   return {
-    model,
+    get model() {
+      return installedEmbeddingModel(directory);
+    },
+    models: EMBEDDING_MODELS,
     directory,
     provider: () =>
       configuredEmbedder({ dir: directory, looked: [directory] }) as AvailableProvider,
-    installed: () => isEmbeddingModelInstalled(directory, model),
+    installed: () => isEmbeddingModelInstalled(directory, installedEmbeddingModel(directory)),
     async runtime() {
       if (runtime?.available) return runtime;
       runtime = await embeddingRuntimeAvailable();
       return runtime;
     },
-    async download({ onProgress, signal }) {
+    async download({ model, onProgress, signal }) {
       await provisionEmbeddingModel({ directory, model, allowDownload: true, onProgress, signal });
     },
   };
@@ -182,7 +187,7 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
     return entry;
   }
 
-  async function runDownload(entry: Entry): Promise<void> {
+  async function runDownload(entry: Entry, model: string): Promise<void> {
     const { signal } = entry.controller;
     if (signal.aborted) return publish(entry, { state: "cancelled" });
     publish(entry, { state: "running" });
@@ -190,6 +195,7 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
     let last = 0;
     try {
       await support.download({
+        model,
         signal,
         onProgress: (p) => {
           if (p.file !== undefined && p.total !== undefined)
@@ -202,6 +208,9 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
           publish(entry, { progress: { done: sum("loaded"), total: sum("total") } });
         },
       });
+      // One model at a time: the one before is not read again, and its room is given back.
+      for (const { id } of support.models)
+        if (id !== model) await rm(join(support.directory, id), { recursive: true, force: true });
       publish(entry, { state: "done" });
       scheduleAll();
     } catch (error) {
@@ -277,21 +286,25 @@ export function createEmbeddingTasks(options: EmbeddingTasksOptions) {
       return { status: "started", taskId: enqueue(library, false).task.id };
     },
 
-    download(): { taskId: string } {
+    download(params: { model?: string } = {}): { taskId: string } {
+      const model = params.model ?? support.models[0]?.id ?? support.model;
+      if (!support.models.some(({ id }) => id === model))
+        throw refusal("not_found", "unknown search model: {model}", { model });
       const existing = running("", "downloading_model");
       if (existing !== undefined) return { taskId: existing.task.id };
       const entry = create("", "downloading_model");
       entry.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() =>
-        runDownload(entry),
+        runDownload(entry, model),
       );
       return { taskId: entry.task.id };
     },
 
-    /** Deletes the model's files. The vectors made with it stay with their libraries. */
+    /** Deletes the files of the model. The vectors made with it stay with their libraries. */
     async remove(): Promise<Record<string, never>> {
       if ([...entries.values()].some((entry) => active(entry.task)))
         throw refusal("conflict", "the search model is in use: wait or cancel first");
-      await rm(join(support.directory, support.model), { recursive: true, force: true });
+      for (const { id } of support.models)
+        await rm(join(support.directory, id), { recursive: true, force: true });
       return {};
     },
 

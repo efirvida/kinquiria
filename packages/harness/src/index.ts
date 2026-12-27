@@ -68,6 +68,8 @@ export {
   searchProviders,
   searchProvidersDetailed,
 } from "./discovery-tools.js";
+export type { EmbeddingModel } from "./embedding-models.js";
+export { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS, embeddingModel } from "./embedding-models.js";
 export type {
   EmbedderAvailability,
   TransformersEmbedder,
@@ -75,7 +77,7 @@ export type {
 } from "./embedding-provider.js";
 export {
   createTransformersEmbedder,
-  DEFAULT_EMBEDDING_MODEL,
+  installedEmbeddingModel,
   isEmbeddingModelInstalled,
 } from "./embedding-provider.js";
 export type {

@@ -273,7 +273,8 @@ export function createApplicationServices(
       credentials.sourceClear(params),
     "settings.index.embed.cancel": (params: P<"settings.index.embed.cancel">) =>
       embeddings.cancel(params),
-    "settings.index.model.download": () => embeddings.download(),
+    "settings.index.model.download": (params: Methods["settings.index.model.download"]["params"]) =>
+      embeddings.download(params),
     "settings.index.model.remove": () => embeddings.remove(),
     "manuscript.toolchain": (params: P<"manuscript.toolchain">) => toolchain(params),
     "manuscript.tectonic.download": (params: P<"manuscript.tectonic.download">) =>

@@ -5,6 +5,11 @@
    Address: #pixi=confirm, #pixi=downloading, #pixi=failed … shows one item in one state; items can be joined with &.
    Sample data: every size, version and percentage. */
 (() => {
+  /** The best first, by our test; the numbers are those of the application (`embedding-models.ts`). */
+  const MODELS = [
+    { name: 'EmbeddingGemma 300m', tag: 'Recommended', why: 'Finds best. The slowest to prepare a library.', found: 75, size: '218 MB', licence: 'Gemma Terms of Use' },
+    { name: 'Multilingual E5 small', why: 'The lightest and the fastest. For an older computer or a very large library.', found: 62, size: '118 MB', licence: 'MIT' },
+  ];
   const ITEMS = {
     pixi: { name: 'pixi', title: 'Environments', need: 'Notebooks and scripts need pixi, a free program that makes their environments.', ready: 'pixi 0.39 · in the application’s folder', own: 'pixi 0.39 · your own copy, never changed by the application',
       what: 'pixi makes the environments your notebooks and scripts run in: Python, R or Julia, with the packages you choose.', from: 'github.com', size: '30 MB', disk: '75 MB', without: 'Until then, notebooks open but cannot run.', after: 'If you install your own pixi later, the application uses yours.' },
@@ -17,7 +22,7 @@
     word: { name: 'Pandoc', title: 'Word documents', need: 'Making a Word document needs Pandoc, a free program.', ready: 'Pandoc 3.15 · in the application’s folder',
       what: 'Pandoc turns a manuscript into a Word document. It runs on this computer; none of your text is sent anywhere.', from: 'github.com', size: '19 MB', disk: '64 MB', without: 'Until then, a manuscript cannot be exported to Word.' },
     meaning: { name: 'the search model', title: 'Search by meaning', need: 'Finds passages that say the same in other words, or in another language. Without it, search matches words only.', ready: 'All 2,351 passages are prepared',
-      what: 'The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it. Preparing the 214 references takes about 10 minutes, while you work.', from: 'huggingface.co', size: '118 MB', disk: '118 MB', without: 'Until then, search matches words only.' },
+      what: 'The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it. Your library is prepared while you work.', from: 'huggingface.co', size: '218 MB', choices: MODELS, without: 'Until then, search matches words only.' },
     grobid: { name: 'GROBID', title: 'GROBID', need: 'Reads the reference list of a PDF best. Runs on this computer.', ready: 'Runs on this computer',
       what: 'GROBID reads a PDF into sections and references. It runs on this computer; nothing is uploaded.', from: 'github.com', size: '640 MB', disk: '1.4 GB', without: 'Until then, the built-in reader is used.' },
   };
@@ -69,11 +74,13 @@
       <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close">${icon('x')}</button>
       <h2 class="dialog-title" id="ask-title">Download ${it.name}?</h2>
       <p class="dlg-text" id="ask-what">${it.what}</p>
-      <dl class="ask-facts"><div><dt>From</dt><dd>${it.from}</dd></div><div><dt>Download</dt><dd>about ${it.size}</dd></div><div><dt>On disk</dt><dd>about ${it.disk}</dd></div></dl>
+      ${it.choices ? `<div class="choices" role="radiogroup" aria-label="Which model"><p class="meta">The best first. Our test: 260 questions about 50 papers, and whether the answer was among the first five passages found.</p>${it.choices.map((c, i) => `<label class="choice"><input type="radio" name="setup-choice" data-size="${c.size}"${i ? '' : ' checked'}><span><b>${c.name}</b>${c.tag ? `<span class="tag">${c.tag}</span>` : ''}<span class="meta">${c.why}</span><span class="meta">${c.found} of 100 answers found · ${c.size} · ${c.licence}</span></span></label>`).join('')}</div>` : ''}
+      <dl class="ask-facts"><div><dt>From</dt><dd>${it.from}</dd></div><div><dt>Download</dt><dd data-size-of>about ${it.size}</dd></div>${it.disk ? `<div><dt>On disk</dt><dd>about ${it.disk}</dd></div>` : ''}</dl>
       <p class="meta">It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings. ${it.after || ''}</p>
       <div class="dialog-actions"><button class="btn" type="button" data-no>Not now</button><button class="btn btn-primary" type="button" data-yes>${icon('download')}Download</button></div></section>`;
     ask.open(scrim.querySelector('[data-yes]'), from);
     scrim.querySelectorAll('[data-no], .dialog-close').forEach((b) => b.addEventListener('click', ask.close));
+    scrim.querySelectorAll('[data-size]').forEach((r) => r.addEventListener('change', () => { scrim.querySelector('[data-size-of]').textContent = 'about ' + r.dataset.size; }));
     scrim.querySelector('[data-yes]').addEventListener('click', () => { ask.close(); start(row); });
   }
   document.addEventListener('click', (e) => {

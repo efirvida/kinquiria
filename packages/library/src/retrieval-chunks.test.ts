@@ -149,7 +149,7 @@ describe("chunkExtracted", () => {
     const other = chunkExtracted({ sourceId: "T", extracted: extractedOf(specs) });
     assert.notEqual(other[0]?.chunkId, a[0]?.chunkId);
     assert.match(a[0]?.chunkId ?? "", /^chunk:[0-9a-f]{32}$/);
-    assert.equal(CHUNKER_VERSION, "chunks@2");
+    assert.equal(CHUNKER_VERSION, "chunks@3");
   });
 
   it("flags chunks of an abstract-only input and returns nothing without text", () => {

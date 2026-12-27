@@ -78,23 +78,20 @@ describe("vector encoding and fusion", () => {
       { chunkId: "c", score: 0.5 },
     ];
     const input = JSON.stringify(vector);
-    // Lexical order d, b, x, y: b is at rank 2 of 4 -> (4 - 2 + 1) / 4 = 0.75; d is not in the vector list.
-    const fused = fuseVectorFirst(vector, ["d", "b", "x", "y"], { weight: 0.1 });
+    const fused = fuseVectorFirst(vector, ["b", "d"], { weight: 0.1 });
     assert.equal(JSON.stringify(vector), input, "pure: inputs are not changed");
     assert.deepEqual(
       fused.map((h) => h.chunkId),
-      ["b", "a", "c"],
-      "b is rescued above a; lexical-only chunks are not added",
+      ["b", "a", "d", "c"],
+      "b is raised above a; d, which only the words found and has no vector yet, is not hidden",
     );
-    assert.ok(Math.abs((fused[0]?.score ?? 0) - (0.85 + 0.075)) < 1e-12);
+    assert.ok(Math.abs((fused[0]?.score ?? 0) - (0.85 + 0.1)) < 1e-12);
     assert.equal(fused[0]?.lexical, true);
     assert.equal(fused[1]?.lexical, false);
     assert.equal(fused[0]?.vectorScore, 0.85);
-    // The weight decides whether the rescue can overtake a closer vector.
-    assert.equal(fuseVectorFirst(vector, ["b"], { weight: 0.1 })[0]?.chunkId, "b");
+    assert.equal(fused[2]?.vectorScore, undefined);
+    // The weight decides whether the words can overtake a nearer meaning.
     assert.equal(fuseVectorFirst(vector, ["b"], { weight: 0.01 })[0]?.chunkId, "a");
-    // k cuts the base list; ties break by id.
-    assert.equal(fuseVectorFirst(vector, [], { k: 2 }).length, 2);
     assert.deepEqual(
       fuseVectorFirst(
         [
@@ -104,8 +101,8 @@ describe("vector encoding and fusion", () => {
         [],
       ).map((h) => h.chunkId),
       ["y", "z"],
+      "ties break by id",
     );
-    assert.deepEqual(fuseVectorFirst([], ["a"]), []);
   });
 
   it("fuses lists by reciprocal rank with k = 60", () => {

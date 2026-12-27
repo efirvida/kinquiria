@@ -22,9 +22,15 @@ function DownloadQuestion({
 }: {
   words: SetupWords;
   onNo(): void;
-  onYes(): void;
+  onYes(choice?: string): void;
 }) {
-  const { name, what, after, facts } = words;
+  const { name, what, after, facts, choices } = words;
+  const [picked, setPicked] = useState(
+    () => (choices?.find((choice) => !choice.here) ?? choices?.[0])?.id,
+  );
+  const choice = choices?.find(({ id }) => id === picked);
+  const size = choice?.size ?? facts?.size;
+  const { t } = useLingui();
   // Over everything, also over the assistant it may have been asked from.
   return createPortal(
     <Modal
@@ -40,6 +46,43 @@ function DownloadQuestion({
       <p className="dlg-text" id="ask-what">
         {what}
       </p>
+      {choices && (
+        <div className="choices" role="radiogroup" aria-label={t`Which model`}>
+          <p className="meta">
+            <Trans>
+              The best first. Our test: 260 questions about 50 papers, and whether the answer was
+              among the first five passages found.
+            </Trans>
+          </p>
+          {choices.map(({ id, name, why, meta, here }, at) => (
+            <label className="choice" key={id}>
+              <input
+                type="radio"
+                name="setup-choice"
+                checked={picked === id}
+                disabled={here}
+                onChange={() => setPicked(id)}
+              />
+              <span>
+                <b>{name}</b>
+                {here ? (
+                  <span className="tag">
+                    <Trans>In use</Trans>
+                  </span>
+                ) : (
+                  at === 0 && (
+                    <span className="tag">
+                      <Trans>Recommended</Trans>
+                    </span>
+                  )
+                )}
+                <span className="meta">{why}</span>
+                <span className="meta">{meta}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
       {facts && (
         <dl className="ask-facts">
           <div>
@@ -53,7 +96,7 @@ function DownloadQuestion({
               <Trans>Download</Trans>
             </dt>
             <dd>
-              <Trans>about {facts.size}</Trans>
+              <Trans>about {size}</Trans>
             </dd>
           </div>
           {facts.disk !== undefined && (
@@ -79,7 +122,12 @@ function DownloadQuestion({
         <button className="btn" type="button" onClick={onNo}>
           <Trans>Not now</Trans>
         </button>
-        <button className="btn btn-primary" type="button" data-autofocus="" onClick={onYes}>
+        <button
+          className="btn btn-primary"
+          type="button"
+          data-autofocus=""
+          onClick={() => onYes(picked)}
+        >
           <Icon name="download" />
           <Trans>Download</Trans>
         </button>
@@ -131,9 +179,12 @@ export function SetupItem({
     pressed.current = false;
     row.current?.querySelector<HTMLElement>("button")?.focus();
   }, [state]);
+  /** What the person chose, to try the same one again. */
+  const chosen = useRef<string>(undefined);
   const act = (what: "download" | "cancel" | "remove") => {
     pressed.current = true;
-    setup[what](id);
+    if (what === "download") setup.download(id, chosen.current);
+    else setup[what](id);
   };
   const bad = {
     failed: { icon: "alert", text: t`Not downloaded` },
@@ -218,6 +269,16 @@ export function SetupItem({
             <Trans>Not now</Trans>
           </button>
         )}
+        {state === "ready" && offer === undefined && (words.choices?.length ?? 0) > 1 && (
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            aria-label={t`Change ${name}…`}
+            onClick={() => setAsking(true)}
+          >
+            <Trans>Change…</Trans>
+          </button>
+        )}
         {state === "ready" && offer === undefined && (
           <button
             className="btn btn-ghost btn-sm"
@@ -233,8 +294,9 @@ export function SetupItem({
         <DownloadQuestion
           words={words}
           onNo={() => setAsking(false)}
-          onYes={() => {
+          onYes={(choice) => {
             setAsking(false);
+            chosen.current = choice;
             act("download");
           }}
         />

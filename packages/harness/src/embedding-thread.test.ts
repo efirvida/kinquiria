@@ -4,11 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { DEFAULT_EMBEDDING_MODEL } from "./embedding-models.js";
 import { createThreadedEmbedder } from "./embedding-thread.js";
 
 const dir = mkdtempSync(join(tmpdir(), "embedding-thread-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
-const model = "Xenova/multilingual-e5-small";
+const model = DEFAULT_EMBEDDING_MODEL;
 mkdirSync(join(dir, model), { recursive: true });
 writeFileSync(join(dir, model, "config.json"), "{}");
 /** A thread that keeps its processor busy for each question, as the runtime does. */

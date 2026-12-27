@@ -27,6 +27,27 @@ const FIRST_ID = "pdfjs-text@1";
 const SEPARATOR = "\n\n";
 const CAPTION = /^(fig(ure)?\.?|table)\s*[A-Z]?\.?\d+/i;
 const NUMBERED = /^\d{1,2}(\.\d{1,2})*\.?\s+\p{Lu}/u;
+/** An appendix and its parts: "A Details", "B.2 Prompts". */
+const LETTERED = /^[A-Z](\.\d{1,2})*\.?\s+\p{Lu}/u;
+/** The parts that a paper names in the same words as any other, often in the size and font of its text. */
+const PARTS = new Set(
+  "abstract introduction relatedwork methods methodology materialsandmethods results experiments discussion resultsanddiscussion limitations conclusion conclusions conclusionandfuturework futurework acknowledgements acknowledgments acknowledgement acknowledgment funding dataavailability authorcontributions references bibliography bibliographicalreferences literaturecited appendix appendices supplementarymaterial".split(
+    " ",
+  ),
+);
+/** Without its number and its spaces: small capitals leave one after the first letter. */
+const isPart = (text: string): boolean =>
+  text.length < 60 &&
+  /^(\d[\d.]*|[IVX]+\.)?\s*\p{Lu}/u.test(text) &&
+  !text.endsWith(".") &&
+  PARTS.has(
+    text
+      .replace(/^(\d[\d.]*|[IVX]+\.)\s/, "")
+      .replace(/[\s:]+/g, "")
+      .toLowerCase(),
+  );
+/** A heading says something: "1 CE B" is a piece of an equation. */
+const hasWord = (text: string): boolean => /\p{L}{3,}/u.test(text);
 /** The font size that makes a line a heading when it is this many times the body size. */
 const HEADING_RATIO = 1.15;
 
@@ -231,7 +252,8 @@ const firstJoin: Join = (before, after) =>
     ? before.slice(0, -1) + after
     : `${before} ${after}`;
 
-function blocksOf(pages: readonly TextPage[], join: Join): PageBlock[] {
+/** `named`: a part of a paper is also known by its name, and an appendix by its letter (since version 3). */
+function blocksOf(pages: readonly TextPage[], join: Join, named: boolean): PageBlock[] {
   // The body size: the font size carrying the most characters in the document.
   const bySize = new Map<number, number>();
   for (const page of pages)
@@ -268,9 +290,11 @@ function blocksOf(pages: readonly TextPage[], join: Join): PageBlock[] {
       const standalone = paragraph.length === 1 && text.length < 100;
       const sized = size >= HEADING_RATIO * body && text.length < 200;
       const heading =
-        sized ||
+        (sized && (!named || hasWord(text))) ||
+        (named && paragraph.length === 1 && (isPart(text) || paragraph[0]?.headingLine === true)) ||
         (standalone &&
           NUMBERED.test(text) &&
+          (!named || hasWord(text)) &&
           size >= body - 0.3 &&
           !/[.,;:]$/.test(text.replace(/^\d[\d.]*\s/, "")));
       let section = path.join(" > ");
@@ -290,9 +314,19 @@ function blocksOf(pages: readonly TextPage[], join: Join): PageBlock[] {
         next !== undefined &&
         next.group === line.group &&
         NUMBERED.test(line.text) &&
+        (!named || hasWord(line.text)) &&
         line.text.length < 90 &&
         line.lastFont !== next.firstFont &&
         !/[.,;:]$/.test(line.text.replace(/^\d[\d.]*\s/, ""));
+      if (!named || line.headingLine) return;
+      line.headingLine =
+        isPart(line.text) ||
+        (next !== undefined &&
+          LETTERED.test(line.text) &&
+          line.text.length < 90 &&
+          line.firstFont === line.lastFont &&
+          line.firstFont !== next.firstFont &&
+          !/[.,;:]$/.test(line.text));
     });
     let previous: Line | undefined;
     for (const line of page.lines) {
@@ -388,8 +422,8 @@ function linesByGutter(runs: readonly Run[], pageWidth: number): Line[] {
 }
 
 /** The headings, paragraphs and captions that the lines of a document make. */
-export function textBlocks(pages: readonly TextPage[]): PageBlock[] {
-  return blocksOf(pages, joinOf(pages));
+export function textBlocks(pages: readonly TextPage[], named = true): PageBlock[] {
+  return blocksOf(pages, joinOf(pages), named);
 }
 function joinOf(pages: readonly TextPage[]): Join {
   const printed = wordsPrinted(pages.flatMap(({ lines }) => lines.map(({ text }) => text)));
@@ -433,7 +467,10 @@ async function extractPdfjsText(
       pages.push({ page: number, width: viewport.width, height: viewport.height, lines });
       page.cleanup();
     }
-    const pending = id === FIRST_ID ? blocksOf(pages, firstJoin) : textBlocks(pages);
+    const pending =
+      id === FIRST_ID
+        ? blocksOf(pages, firstJoin, false)
+        : textBlocks(pages, id === PDFJS_EXTRACTOR_ID);
     if (pending.length === 0)
       return { reason: "the PDF has no extractable text (a scan would need OCR)" };
     return assemble(id === PDFJS_EXTRACTOR_ID ? wholeParagraphs(pending, joinOf(pages)) : pending);

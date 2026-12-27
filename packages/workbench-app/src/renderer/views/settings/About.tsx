@@ -80,9 +80,12 @@ const kept = (id: SetupId, on: Readiness): { here: boolean; version?: string | u
       return { here: on.model.installed };
   }
 };
+/** Of the search model that is here, or of the one that is offered first. */
+const modelBytes = ({ model }: Readiness): number | undefined =>
+  (model.choices.find(({ id }) => model.installed && id === model.name) ?? model.choices[0])?.bytes;
 const bytesOf = (id: SetupId, on: Readiness): number | undefined =>
   id === "meaning"
-    ? on.model.bytes
+    ? modelBytes(on)
     : id === "pixi"
       ? on.pixi.release?.bytes
       : id === "tectonic"
@@ -116,7 +119,7 @@ export function About() {
       : id === "tectonic"
         ? latex.data?.managed?.programBytes
         : id === "meaning"
-          ? on?.model.bytes
+          ? on && modelBytes(on)
           : id === "word"
             ? on?.word.release?.programBytes
             : undefined;

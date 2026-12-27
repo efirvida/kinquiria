@@ -17,7 +17,8 @@ export type ThreadOptions = Omit<TransformersEmbedderOptions, "load">;
 export type ThreadQuestion = {
   readonly id: number;
 } & (
-  | { readonly ask: "passages" | "queries"; readonly texts: string[] }
+  | { readonly ask: "passages"; readonly texts: string[]; readonly titles?: readonly string[] }
+  | { readonly ask: "queries"; readonly texts: string[] }
   | { readonly ask: "availability" }
 );
 export type ThreadReply = { readonly id: number } & (
@@ -78,8 +79,8 @@ export function createThreadedEmbedder(
       to.ref();
       to.postMessage({ ...question, id });
     });
-  const embed = async (kind: "passages" | "queries", texts: string[]): Promise<Float32Array[]> => {
-    const reply = await ask({ ask: kind, texts });
+  const embed = async (question: Question): Promise<Float32Array[]> => {
+    const reply = await ask(question);
     if (!("vectors" in reply)) throw new Error("the embedding thread gave no vectors");
     return reply.vectors;
   };
@@ -88,8 +89,9 @@ export function createThreadedEmbedder(
     id: described.id,
     model: described.model,
     dimension: described.dimension,
-    embedPassages: (texts) => embed("passages", texts),
-    embedQueries: (texts) => embed("queries", texts),
+    embedPassages: (texts, titles) =>
+      embed({ ask: "passages", texts, ...(titles === undefined ? {} : { titles }) }),
+    embedQueries: (texts) => embed({ ask: "queries", texts }),
     async availability() {
       if (
         options.allowDownload !== true &&

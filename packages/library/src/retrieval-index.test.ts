@@ -306,14 +306,14 @@ describe("persisted index: rebuild and recovery", () => {
             value: string;
           }
         ).value,
-        "chunks@2",
+        "chunks@3",
       );
     } finally {
       index.close();
     }
   });
 
-  it("rebuilds rather than fails on a file that is locked", async () => {
+  it("waits for a file that another program writes, and never deletes it", async () => {
     const path = freshPath();
     const seed = await openRetrievalIndex(path);
     syncRetrievalIndex(seed, docs());
@@ -321,15 +321,20 @@ describe("persisted index: rebuild and recovery", () => {
     const holder = new DatabaseSync(path);
     holder.exec("BEGIN EXCLUSIVE");
     try {
-      const index = await openRetrievalIndex(path);
-      try {
-        syncRetrievalIndex(index, docs());
-        assert.equal((await retrieveFromIndex(index, { queries: ["mesh"] })).status, "ok");
-      } finally {
-        index.close();
-      }
+      await assert.rejects(
+        openRetrievalIndex(path, { busyMs: 20 }).then((index) => {
+          index.close();
+        }),
+        /another program is writing the index/,
+      );
     } finally {
       holder.close();
+    }
+    const index = await openRetrievalIndex(path);
+    try {
+      assert.equal((await retrieveFromIndex(index, { queries: ["mesh"] })).status, "ok");
+    } finally {
+      index.close();
     }
   });
 

@@ -1,4 +1,5 @@
 import type { Methods, Task } from "@kinquiria/workbench-server/protocol";
+import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/runtime-macro";
 import { i18n } from "../i18n/language.ts";
 import { size as formatSize } from "../ui/file-size.ts";
@@ -89,6 +90,18 @@ const releaseOf = (id: SetupId, on: Readiness): Release | undefined =>
           ? on.word.release
           : undefined;
 
+export interface SetupChoice {
+  readonly id: string;
+  readonly name: string;
+  /** What it is good for. */
+  readonly why: string;
+  /** How it did in our test, its size and its licence. */
+  readonly meta: string;
+  readonly size: string;
+  /** It is the one on this computer. */
+  readonly here: boolean;
+}
+
 export interface SetupWords {
   readonly title: string;
   /** Its name inside a sentence: "Download pixi?". */
@@ -100,6 +113,8 @@ export interface SetupWords {
   readonly after?: string;
   /** What is said of a copy that is here. */
   readonly here: string;
+  /** What there is to choose from, the best first; the first is chosen until the person says another. */
+  readonly choices?: readonly SetupChoice[];
   /** Where a download comes from and how big it is; absent when there is none for this computer. */
   readonly facts?: { readonly from: string; readonly size: string; readonly disk?: string };
 }
@@ -108,14 +123,38 @@ const keptText = (what: string) => i18n._(msg`${{ what }} · in the application�
 const ownText = (what: string) =>
   i18n._(msg`${{ what }} · your own copy, never changed by the application`);
 
+/** The models of the search by meaning, by their names, and what we saw of each. */
+const MODELS: Readonly<Record<string, { name: string; why: MessageDescriptor }>> = {
+  "onnx-community/embeddinggemma-300m-ONNX": {
+    name: "EmbeddingGemma 300m",
+    why: msg`Finds best. The slowest to prepare a library.`,
+  },
+  "Xenova/multilingual-e5-small": {
+    name: "Multilingual E5 small",
+    why: msg`The lightest and the fastest. For an older computer or a very large library.`,
+  },
+};
+const choicesOf = ({ model }: Readiness): SetupChoice[] =>
+  model.choices.map(({ id, bytes, licence, found }) => {
+    const { name, why } = MODELS[id] ?? { name: id, why: undefined };
+    const size = formatSize(bytes);
+    return {
+      id,
+      name,
+      why: why === undefined ? "" : i18n._(why),
+      meta: i18n._(msg`${{ found }} of 100 answers found · ${{ size }} · ${{ licence }}`),
+      size,
+      here: model.installed && model.name === id,
+    };
+  });
+
 export function setupWords(id: SetupId, on: Readiness): SetupWords {
   const release = releaseOf(id, on);
   const facts =
     id === "meaning"
       ? {
           from: on.model.host,
-          size: formatSize(on.model.bytes),
-          disk: formatSize(on.model.bytes),
+          size: formatSize(on.model.choices[0]?.bytes ?? 0),
         }
       : release && {
           from: release.host,
@@ -197,10 +236,13 @@ export function setupWords(id: SetupId, on: Readiness): SetupWords {
           msg`Finds passages that say the same in other words, or in another language. Without it, search matches words only.`,
         ),
         what: i18n._(
-          msg`The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it.`,
+          msg`The model finds passages that say the same thing in other words, and across languages. It runs on this computer; no text leaves it. Your library is prepared while you work.`,
         ),
         without: i18n._(msg`Until then, search matches words only.`),
-        here: i18n._(msg`In the application’s folder`),
+        here: on.model.installed
+          ? keptText(MODELS[on.model.name]?.name ?? on.model.name)
+          : i18n._(msg`In the application’s folder`),
+        choices: choicesOf(on),
         ...given,
       };
   }
