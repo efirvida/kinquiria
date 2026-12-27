@@ -45,8 +45,10 @@ export function treeMark(rootPath: string): TreeMark | undefined {
     try {
       const fresh: Watched = {
         // `persistent: false`: the watcher never keeps the process alive.
-        watcher: watch(root, { recursive: true, persistent: false }, () => {
+        watcher: watch(root, { recursive: true, persistent: false }, (kind) => {
           fresh.version++;
+          // A folder that was removed is let go: on Windows its watcher would go on telling it without end.
+          if (kind === "rename" && !existsSync(root)) forget(root);
         }),
         version: 0,
       };

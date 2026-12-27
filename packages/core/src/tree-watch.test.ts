@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -41,4 +41,24 @@ test("a change made in this process counts at once, with no wait for the event",
 test("a folder that cannot be watched is never trusted", () => {
   assert.equal(treeMark(join(tmpdir(), "gs-does-not-exist-xyz")), undefined);
   assert.equal(unchanged(undefined), false);
+});
+
+test("a folder that was removed is let go, and one made again in its place is watched anew", async () => {
+  const root = mkdtempSync(join(tmpdir(), "tree-watch-gone-"));
+  try {
+    const before = treeMark(root);
+    assert.equal(unchanged(before), true);
+    rmSync(root, { recursive: true });
+    for (let i = 0; i < 100 && unchanged(before); i++) await new Promise((r) => setTimeout(r, 20));
+    assert.equal(unchanged(before), false);
+    mkdirSync(root);
+    const again = treeMark(root);
+    assert.equal(unchanged(again), true);
+    writeFileSync(join(root, "new.txt"), "x");
+    for (let i = 0; i < 100 && unchanged(again); i++) await new Promise((r) => setTimeout(r, 20));
+    assert.equal(unchanged(again), false);
+  } finally {
+    stopWatching();
+    rmSync(root, { recursive: true, force: true });
+  }
 });
