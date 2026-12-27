@@ -3,6 +3,13 @@ name: Other systems
 
 on:
   workflow_dispatch:
+    inputs:
+      systems:
+        description: The systems, as a JSON list
+        default: '["windows-latest", "macos-latest"]'
+      packages:
+        description: The packages, as a JSON list
+        default: '["ledger", "library", "core", "formats", "writing", "compute", "harness", "workbench-server", "workbench-app"]'
 
 permissions:
   contents: read
@@ -15,8 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: [windows-latest, macos-latest]
-        package: [ledger, library, core, formats, writing, compute, harness, workbench-server, workbench-app]
+        system: ${{ fromJSON(inputs.systems) }}
+        package: ${{ fromJSON(inputs.packages) }}
     steps:
       - name: Keep the ends of the lines as they are written
         run: git config --global core.autocrlf false
