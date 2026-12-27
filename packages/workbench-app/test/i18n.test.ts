@@ -28,7 +28,7 @@ test("Spanish has every sentence and every value English has", () => {
   assert.ok(pairs.length > 50);
   // A value is `{name}` or `{name, plural, …}`; the words of a plural's branch are the translator's own.
   const names = (text: string) =>
-    [...new Set(text.match(/(?<!one |other |=\d )\{\w+(?=[,}])/g) ?? [])].sort();
+    [...new Set(text.match(/(?<!\bone |\bother |=\d )\{\w+(?=[,}])/g) ?? [])].sort();
   for (const [, en, es] of pairs) {
     assert.ok(es, `no Spanish for: ${en}`);
     assert.deepEqual(names(es ?? ""), names(en ?? ""), en);

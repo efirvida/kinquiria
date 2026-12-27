@@ -56,6 +56,18 @@ export function fakePixi(options: FakePixiOptions = {}) {
         stderr: "Using channels: conda-forge\n",
       };
     }
+    // An environment a project brings: its lock is there already, or the nearest versions are worked out.
+    if (args[0] === "install") {
+      const root = dirname(String(args[args.indexOf("--manifest-path") + 1]));
+      const prefix = join(root, ".pixi", "envs", "default");
+      if (options.failAdd !== undefined) return { code: 1, stdout: "", stderr: options.failAdd };
+      mkdirSync(join(prefix, "bin"), { recursive: true });
+      mkdirSync(join(prefix, "conda-meta"), { recursive: true });
+      writeFakePython(join(prefix, "bin", "python"));
+      writeFileSync(join(prefix, "conda-meta", "python-3.12.4-h1234_0.json"), "{}");
+      if (!existsSync(join(root, "pixi.lock"))) writeFileSync(join(root, "pixi.lock"), "version: 7\n");
+      return { code: 0, stdout: "", stderr: "" };
+    }
     if (args[0] === "add") {
       opts?.onLine?.("Solving the environment");
       const manifest = String(args[args.indexOf("--manifest-path") + 1]);

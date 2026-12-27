@@ -248,6 +248,7 @@ export {
   validateProject,
   writeProject,
 } from "./project.js";
+export * from "./project-environment.js";
 export * from "./project-keywords.js";
 export {
   assertLibraryWritable,

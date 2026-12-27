@@ -243,6 +243,7 @@ const needsKernel = (name: string) =>
     "notebook.run.done",
     // Creating an environment needs pixi and the network: environments.test.ts runs these with a fake pixi.
     "environments.create",
+    "environments.restore",
     "environments.search",
     "environments.add",
     "environments.setDefault",

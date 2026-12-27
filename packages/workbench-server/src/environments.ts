@@ -9,7 +9,6 @@
  */
 
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -17,7 +16,15 @@ import { delimiter, dirname, join } from "node:path";
 import { condaPlatform, pythonPath } from "@kinquiria/compute";
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWholeAsync } from "@kinquiria/core/write-file";
-import { ENVIRONMENT_NAME as NAME, PACKAGE_SPEC as PACKAGE } from "@kinquiria/harness";
+import {
+  keepProjectEnvironment,
+  manifestFor,
+  ENVIRONMENT_NAME as NAME,
+  PACKAGE_SPEC as PACKAGE,
+  projectLockDigest,
+  readProjectEnvironment,
+  lockDigest as sha8,
+} from "@kinquiria/harness";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import { type EnvironmentKernel, languageVersion, readKernels } from "./kernelspecs.js";
 import { safeEndpoint } from "./settings.js";
@@ -160,6 +167,20 @@ export interface Creation {
   readonly lines: readonly string[];
 }
 
+/** The environment a project brings, when this computer does not have it yet. */
+export interface CarriedEnvironment {
+  readonly name: string;
+  readonly packages: readonly string[];
+  /** The versions will be the same: the project has them for this system. */
+  readonly exact: boolean;
+  /** How many packages those are, with everything they need. */
+  readonly total?: number;
+  /** The systems the project has versions for. */
+  readonly platforms: readonly string[];
+  /** This computer has another environment of its name, with other versions. */
+  readonly another: boolean;
+}
+
 export interface EnvironmentsOptions {
   /** The app's data folder: the environments live under `<dataDir>/environments`. */
   readonly dataDir: string;
@@ -228,7 +249,6 @@ export const FOUND_LIMIT = 20;
 const PUBLIC_SERVER = "https://conda.anaconda.org";
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, "g");
-const sha8 = (text: string | Buffer) => createHash("sha256").update(text).digest("hex").slice(0, 8);
 
 export function createEnvironments(options: EnvironmentsOptions) {
   const platform = options.platform ?? process.platform;
@@ -285,12 +305,19 @@ export function createEnvironments(options: EnvironmentsOptions) {
     );
   }
 
-  const readMeta = (name: string): { createdAt?: string; requested?: string[] } => {
+  /**
+   * `was`: the locks it had before the application changed it. `standsFor`: the lock of a project made on another system, for
+   * which this one has the nearest versions.
+   */
+  interface Meta {
+    createdAt?: string;
+    requested?: string[];
+    was?: string[];
+    standsFor?: string;
+  }
+  const readMeta = (name: string): Meta => {
     try {
-      return JSON.parse(readFileSync(join(dirOf(name), "meta.json"), "utf8")) as {
-        createdAt?: string;
-        requested?: string[];
-      };
+      return JSON.parse(readFileSync(join(dirOf(name), "meta.json"), "utf8")) as Meta;
     } catch {
       return {};
     }
@@ -304,6 +331,90 @@ export function createEnvironments(options: EnvironmentsOptions) {
       return typeof value === "string" && NAME.test(value) ? value : undefined;
     } catch {
       return undefined;
+    }
+  }
+
+  const digestOf = (name: string): string | undefined => {
+    try {
+      return sha8(readFileSync(join(dirOf(name), "pixi.lock")));
+    } catch {
+      return undefined;
+    }
+  };
+
+  const namesHere = (): string[] => {
+    try {
+      return readdirSync(root, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && NAME.test(entry.name))
+        .map((entry) => entry.name)
+        .sort();
+    } catch {
+      return [];
+    }
+  };
+
+  /**
+   * The environment of this computer the project runs in. The project names it, and keeps its lock: an environment of the same
+   * name with other versions, made for something else, is not it, and one with the same lock is, whatever its name.
+   */
+  function chosenName(): string | undefined {
+    const named = defaultName();
+    const lock =
+      options.projectDir === undefined ? undefined : projectLockDigest(options.projectDir);
+    if (lock === undefined) return named;
+    const has = (name: string) => {
+      const { was = [], standsFor } = readMeta(name);
+      return digestOf(name) === lock || was.includes(lock) || standsFor === lock;
+    };
+    if (named !== undefined && has(named)) return named;
+    return namesHere().find((name) => digestOf(name) === lock || readMeta(name).standsFor === lock);
+  }
+
+  /** Keeps with the project the manifest and the lock of the environment it uses. */
+  function carry(name: string): void {
+    if (options.projectDir === undefined) return;
+    try {
+      keepProjectEnvironment(options.projectDir, {
+        manifest: readFileSync(join(dirOf(name), "pixi.toml"), "utf8"),
+        lock: readFileSync(join(dirOf(name), "pixi.lock"), "utf8"),
+      });
+    } catch {
+      /* no lock yet, or a project that cannot be written: it is kept the next time */
+    }
+  }
+
+  /** What the project brings and this computer lacks. */
+  function carried(): {
+    carried?: CarriedEnvironment;
+    carriedProblem?: "unreadable" | "elsewhere";
+  } {
+    if (options.projectDir === undefined) return {};
+    const chosen = chosenName();
+    if (chosen !== undefined && existsSync(interpreterOf(chosen))) return {};
+    const kept = readProjectEnvironment(options.projectDir);
+    if (kept === undefined) return {};
+    if ("problem" in kept) return { carriedProblem: kept.problem };
+    const total = kept.platforms[system()];
+    return {
+      carried: {
+        name: kept.name,
+        packages: kept.dependencies.map(({ name, spec }) =>
+          spec === "*" ? name : `${name} ${spec}`,
+        ),
+        exact: total !== undefined,
+        ...(total === undefined ? {} : { total }),
+        platforms: Object.keys(kept.platforms),
+        another: existsSync(interpreterOf(kept.name)),
+      },
+    };
+  }
+
+  /** The name conda gives this system. */
+  function system(): string {
+    try {
+      return condaPlatform(platform, options.arch ?? process.arch);
+    } catch {
+      return `${platform}-${options.arch ?? process.arch}`;
     }
   }
 
@@ -361,7 +472,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
     return {
       name,
       ready,
-      isDefault: defaultName() === name,
+      isDefault: chosenName() === name,
       ...(ready ? { python } : {}),
       ...(pythonVersion === undefined ? {} : { pythonVersion }),
       kernels: ready ? readKernels(prefixOf(name)) : [],
@@ -381,22 +492,13 @@ export function createEnvironments(options: EnvironmentsOptions) {
   }
 
   function list(withSize = true): EnvironmentSummary[] {
-    let names: string[] = [];
-    try {
-      names = readdirSync(root, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && NAME.test(entry.name))
-        .map((entry) => entry.name)
-        .sort();
-    } catch {
-      names = [];
-    }
-    return names.map((name) => summary(name, withSize));
+    return namesHere().map((name) => summary(name, withSize));
   }
 
   async function status() {
     const pixi = await locatePixi();
     const environments = list();
-    const chosen = defaultName();
+    const chosen = chosenName();
     return {
       pixi,
       platform: (() => {
@@ -411,12 +513,13 @@ export function createEnvironments(options: EnvironmentsOptions) {
         ? { default: chosen }
         : {}),
       ...(creating === undefined ? {} : { creating }),
+      ...carried(),
     };
   }
 
   /** The environment notebooks run in, when there is one that is ready. */
   function defaultEnvironment(): EnvironmentSummary | undefined {
-    const chosen = defaultName();
+    const chosen = chosenName();
     if (chosen === undefined) return undefined;
     const found = summary(chosen, false);
     return found.ready ? found : undefined;
@@ -427,6 +530,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
     if (!NAME.test(name) || !existsSync(interpreterOf(name)))
       throw refusal("not_found", "no such environment");
     await writeWholeAsync(defaultFile, jsonText({ default: name }));
+    carry(name);
     options.changed?.();
   }
 
@@ -446,26 +550,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
     const asked = [...new Set(input.packages.map((p) => p.trim()).filter((p) => p !== ""))];
     for (const pkg of asked)
       if (!PACKAGE.test(pkg)) throw refusal("rejected", "not a package: {pkg}", { pkg });
-    if (creating !== undefined)
-      throw refusal("conflict", "an environment is being created: {name}", { name: creating.name });
-    if (existsSync(dirOf(name))) throw refusal("conflict", "{name} already exists", { name });
-    const pixi = await locatePixi();
-    if (!pixi.found || pixi.path === undefined)
-      throw pixi.reason === undefined
-        ? refusal("rejected", "pixi was not found")
-        : new MethodError("rejected", pixi.reason);
     const packages = withRequired(asked, input.language);
-    const lines: string[] = [];
-    const advance = (phase: Creation["phase"], line?: string) => {
-      if (line !== undefined) lines.push(line);
-      creating = { name, phase, lines: lines.slice(-6) };
-      options.changed?.();
-    };
-    stopping = new AbortController();
-    const { signal } = stopping;
-    advance("preparing");
-    const directory = dirOf(name);
-    try {
+    await making(name, async ({ pixi, directory, advance, signal }) => {
       await mkdir(directory, { recursive: true });
       const init = await pixiRun(pixi, ["init", "--channel", "conda-forge", directory], {
         onLine: (line) => advance("preparing", line),
@@ -482,15 +568,48 @@ export function createEnvironments(options: EnvironmentsOptions) {
       );
       if (signal.aborted) throw new Error(CANCELLED);
       if (add.code !== 0) throw new Error(tail(add));
+      return { requested: packages };
+    });
+    const first = defaultName() === undefined && carried().carried === undefined;
+    if (defaultFile !== undefined && (input.makeDefault || first)) await setDefault(name);
+  }
+
+  /** Makes one environment at a time, and leaves nothing half made. `make` says what is written about it. */
+  async function making(
+    name: string,
+    make: (how: {
+      readonly pixi: PixiInfo;
+      readonly directory: string;
+      readonly signal: AbortSignal;
+      advance(phase: Creation["phase"], line?: string): void;
+    }) => Promise<Meta>,
+  ): Promise<void> {
+    if (creating !== undefined)
+      throw refusal("conflict", "an environment is being created: {name}", { name: creating.name });
+    if (existsSync(dirOf(name))) throw refusal("conflict", "{name} already exists", { name });
+    const pixi = await locatePixi();
+    if (!pixi.found || pixi.path === undefined)
+      throw pixi.reason === undefined
+        ? refusal("rejected", "pixi was not found")
+        : new MethodError("rejected", pixi.reason);
+    const lines: string[] = [];
+    const advance = (phase: Creation["phase"], line?: string) => {
+      if (line !== undefined) lines.push(line);
+      creating = { name, phase, lines: lines.slice(-6) };
+      options.changed?.();
+    };
+    stopping = new AbortController();
+    advance("preparing");
+    const directory = dirOf(name);
+    try {
+      const meta = await make({ pixi, directory, signal: stopping.signal, advance });
       advance("finishing");
       if (!existsSync(interpreterOf(name)))
         throw new Error("the environment was created without an interpreter");
       await writeFile(
         join(directory, "meta.json"),
-        `${JSON.stringify({ createdAt: now().toISOString(), requested: packages }, null, 2)}\n`,
+        jsonText({ createdAt: now().toISOString(), ...meta }),
       );
-      if (defaultFile !== undefined && (input.makeDefault || defaultName() === undefined))
-        await setDefault(name);
     } catch (error) {
       // Nothing half made is left behind.
       await rm(directory, { recursive: true, force: true });
@@ -500,6 +619,56 @@ export function createEnvironments(options: EnvironmentsOptions) {
       stopping = undefined;
       options.changed?.();
     }
+  }
+
+  /**
+   * Makes on this computer the environment the project brings: with its exact versions when the project has them for this
+   * system, and with the nearest ones otherwise. The manifest is written again from the names and the versions that were read,
+   * so nothing else a received project says is run or downloaded.
+   */
+  async function restore(): Promise<void> {
+    const kept =
+      options.projectDir === undefined ? undefined : readProjectEnvironment(options.projectDir);
+    if (kept === undefined || defaultFile === undefined)
+      throw refusal("not_found", "The project brings no environment.");
+    if ("problem" in kept)
+      throw kept.problem === "elsewhere"
+        ? refusal(
+            "rejected",
+            "Its packages do not all come from conda-forge, so it is not made here.",
+          )
+        : refusal("rejected", "The files of the environment in the project cannot be read.");
+    // One of its name with other versions stays as it is: other projects may use it.
+    let name = kept.name;
+    for (let n = 2; existsSync(dirOf(name)); n++) name = `${kept.name.slice(0, 36)}-${n}`;
+    const exact = kept.platforms[system()] !== undefined;
+    await making(name, async ({ pixi, directory, advance, signal }) => {
+      await mkdir(directory, { recursive: true });
+      await writeFile(join(directory, "pixi.toml"), manifestFor(kept, name, system()));
+      if (exact) await writeFile(join(directory, "pixi.lock"), kept.lock);
+      await useMirror(directory);
+      advance("installing");
+      const installed = await pixiRun(
+        pixi,
+        [
+          "install",
+          ...(exact ? ["--frozen"] : []),
+          "--manifest-path",
+          join(directory, "pixi.toml"),
+        ],
+        { onLine: (line) => advance("installing", line), signal },
+      );
+      if (signal.aborted) throw new Error(CANCELLED);
+      if (installed.code !== 0) throw new Error(tail(installed));
+      return {
+        requested: kept.dependencies.map(({ name, spec }) =>
+          spec === "*" ? name : /^[<>=!~]/.test(spec) ? `${name}${spec}` : `${name}=${spec}`,
+        ),
+        ...(exact ? {} : { standsFor: kept.digest }),
+      };
+    });
+    // The project goes on naming what it brings: nothing of it changes because it was opened here.
+    options.changed?.();
   }
 
   /** The last lines of a failed command, which is where pixi says why. */
@@ -614,12 +783,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
       throw pixi.reason === undefined
         ? refusal("rejected", "pixi was not found")
         : new MethodError("rejected", pixi.reason);
-    let subdir: string;
-    try {
-      subdir = condaPlatform(platform, options.arch ?? process.arch);
-    } catch {
-      subdir = `${platform}-${options.arch ?? process.arch}`;
-    }
+    const subdir = system();
     // pixi reads a mirror only from a project: a search has one of its own, with nothing in it.
     let cwd: string | undefined;
     if (options.mirror?.() !== undefined) {
@@ -729,6 +893,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
     advance("preparing");
     const manifest = join(dirOf(name), "pixi.toml");
     const lock = join(dirOf(name), "pixi.lock");
+    const mine = chosenName() === name;
     const before = {
       manifest: await readFile(manifest).catch(() => undefined),
       lock: await readFile(lock).catch(() => undefined),
@@ -749,17 +914,20 @@ export function createEnvironments(options: EnvironmentsOptions) {
       if (result.code !== 0) throw new Error(tail(result));
       advance("finishing");
       const meta = readMeta(name);
+      const had = before.lock === undefined ? undefined : sha8(before.lock);
       await writeFile(
         join(dirOf(name), "meta.json"),
         `${JSON.stringify(
           {
             createdAt: meta.createdAt ?? now().toISOString(),
             requested: [...new Set([...(meta.requested ?? []), ...asked])],
+            was: [...new Set([...(meta.was ?? []), ...(had === undefined ? [] : [had])])],
           },
           null,
           2,
         )}\n`,
       );
+      if (mine) carry(name);
     } catch (error) {
       if (before.manifest !== undefined) await writeFile(manifest, before.manifest);
       if (before.lock !== undefined) await writeFile(lock, before.lock);
@@ -876,6 +1044,15 @@ export function createEnvironments(options: EnvironmentsOptions) {
     }
   }
 
+  // A project begun before its environment was kept with it, or whose environment another project changed on this computer.
+  const mine = chosenName();
+  if (
+    mine !== undefined &&
+    existsSync(interpreterOf(mine)) &&
+    readMeta(mine).standsFor === undefined
+  )
+    carry(mine);
+
   return {
     /** The folder every environment is in. */
     home: root,
@@ -890,6 +1067,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
     defaultEnvironment,
     setDefault,
     create,
+    restore,
     search,
     add,
     preview,

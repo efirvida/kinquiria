@@ -304,6 +304,7 @@
 
   /* ---------- The form that makes an environment: first use and the environments page ---------- */
   const form = $('[data-part="env-form"]');
+  let carriedForm;
   if (form) {
     const first = form.dataset.for === 'first';
     const PACK = { Python: [['ipykernel', 'needed to run cells', 1, 1], ['python 3.12', '', 1], ['pandas', 'tables', 1], ['matplotlib', 'plots', 1], ['numpy', 'arrays', 0], ['scipy', 'science and statistics', 0]], R: [['r-irkernel', 'needed to run cells', 1, 1], ['r-base 4.4', '', 1], ['r-tidyverse', 'tables and plots', 1], ['r-lme4', 'mixed models', 0]], Julia: [['ijulia', 'needed to run cells', 1, 1], ['julia 1.11', '', 1], ['DataFrames', 'tables', 1], ['Plots', 'plots', 0]] };
@@ -324,6 +325,18 @@
         <div class="dialog-actions">${first ? '<a class="btn" href="notebook.html#no-environment">Not now</a>' : '<a class="btn" href="environments.html#packages">Cancel</a>'}<button class="btn btn-primary" type="button" data-create>Create</button></div>
       </div>
       <div data-env-step="installing" hidden><div class="env-prog"><span class="meta tnum">112 of 181 MB</span><span class="progress" role="progressbar" aria-label="Creating the environment" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62"><span style="width:62%"></span></span><span class="meta tnum">62%</span></div><p class="meta">Downloading matplotlib. You can go on working: this is also in the list of the bell.</p><div class="dialog-actions"><button class="btn" type="button" data-cancel>Cancel</button></div></div></section>`;
+    /* The project brings its environment (ADR-0061): the same versions are made here, and the packages are not chosen. */
+    carriedForm = (name) => {
+      const near = name === 'carried-near', other = name === 'carried-other', bad = name === 'carried-bad';
+      const note = bad ? 'It cannot be made on this computer.' : `${near ? '<b>fatigue-fe</b> was made for linux-64, and this computer is osx-arm64. The same packages are installed, with the nearest versions.' : '<b>fatigue-fe</b> was made on another computer. The same versions are installed on this one: 172 packages with everything they need.'} Nothing is downloaded until you press Create.`;
+      const packages = ['ipykernel >=7.4.0,&lt;8', 'python 3.12.*', 'pandas >=3.1.2,&lt;4', 'matplotlib >=3.11.2,&lt;4'].map((p) => `<li><span class="grow">${p}</span></li>`).join('');
+      $('.first-env', form).innerHTML = `<h2 class="dialog-title" id="env-form-title">This project brings its environment</h2>
+        <p class="dialog-note">${note}</p>
+        ${bad ? '' : `<ul class="dialog-list" aria-label="Packages to install">${packages}</ul>`}
+        ${other ? `<div class="notice is-warn" role="status">${icon('alert')}<div class="conflict-body"><h3 class="conflict-title">This computer has another fatigue-fe</h3><p>Its versions are not those of the project, so a result may not come out the same. It is left as it is.</p><div class="card-actions"><button class="btn btn-sm" type="button">Use that one</button></div></div></div>` : ''}
+        ${bad ? `<div class="notice is-warn" role="status">${icon('alert')}<div class="conflict-body"><h3 class="conflict-title">Not only from conda-forge</h3><p>What a project brings is not installed from other places. Choose the packages yourself.</p></div></div>` : ''}
+        <div class="dialog-actions"><a class="btn" href="notebook.html#no-environment">Not now</a><a class="btn${bad ? ' btn-primary' : ''}" href="notebook-first-use.html">Choose the packages</a>${bad ? '' : '<button class="btn btn-primary" type="button">Create</button>'}</div>`;
+    };
     const step = (name) => $$('[data-env-step]', form).forEach((s) => { s.hidden = s.dataset.envStep !== name; });
     form.state = (name) => { step(name === 'installing' ? 'installing' : 'form'); $('[data-env-intro]', form).hidden = name === 'installing'; $('#env-form-title').textContent = name === 'installing' ? 'Creating ' + $('#env-name').value : first ? 'Create an environment to run code' : 'New environment'; $$('[data-env-note]', form).forEach((n) => { n.hidden = n.dataset.envNote !== name; }); const c = $('[data-create]', form); c.disabled = name === 'offline'; c.textContent = name === 'no-pixi' ? 'Download pixi and create' : 'Create'; };
     $$('.seg button', form).forEach((b) => b.addEventListener('click', () => { $$('.seg button', form).forEach((o) => o.setAttribute('aria-pressed', String(o === b))); $('.dialog-list', form).innerHTML = list(b.textContent); }));
@@ -344,6 +357,7 @@
   function go(name, from) {
     if (dlg[name]) return dlg[name](from);
     if (acts[name]) return acts[name](from);
+    if (form && name.startsWith('carried')) return carriedForm(name);
     if (form && ['installing', 'offline', 'failed', 'no-pixi'].includes(name)) return form.state(name);
     const m = /^menu-(\w+)(?:-(\d+))?$/.exec(name);
     if (m && MENUS[m[1]]) { const b = $(`[data-menu="${m[1]}"]`); if (b) { openMenu(m[1], 0, 0, b); const r = m[2] && $$(':scope > .menu-item', session.element)[m[2] - 1]; if (r && r.sub) openSub(r); } }

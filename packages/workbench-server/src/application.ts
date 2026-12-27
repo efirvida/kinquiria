@@ -343,6 +343,11 @@ export function createApplicationServices(
         await environments.add({ name: params.name, packages: params.packages });
         return await environmentsStatus();
       }),
+    "environments.restore": () =>
+      domainAsync(async () => {
+        await environments.restore();
+        return await environmentsStatus();
+      }),
     "environments.setDefault": (params: P<"environments.setDefault">) =>
       domainAsync(async () => {
         await environments.setDefault(params.name);

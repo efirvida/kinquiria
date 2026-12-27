@@ -7,7 +7,7 @@ import { openApp, test, watch } from "./library-app.ts";
 import { seedPanelCounts } from "./keyword-parity.ts";
 import { seedLiteratureParity } from "./literature-parity.ts";
 import { NOTES_SCREENS, NOTES_STATES, openNotesState } from "./notes-parity.ts";
-import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_MOVED_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, driveNotebook, driveScript, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, SCRIPT_STATES, seedAnalysis } from "./analysis-parity.ts";
+import { ASK_EDIT, ASK_EDIT_SCRIPT, ASK_MOVED_SCRIPT, ASK_RUN, ASK_RUN_SCRIPT, driveEnvironments, driveNotebook, driveScript, CARRIED_STATES, ENVIRONMENT_STATES, NOTEBOOK_STATES, notebookAgent, SCRIPT_STATES, seedAnalysis } from "./analysis-parity.ts";
 import { applyAllowlist, compare, inventory, validateAllowlist, type Difference, type HonestUnavailable } from "./parity-lib.ts";
 import { FILES_SCREENS, seedFilesProject, stubDesktopSession } from "./files-parity.ts";
 import { changeByHand, driveSettings, seedSettingsParity, SETTINGS_STATES } from "./settings-parity.ts";
@@ -77,6 +77,7 @@ const screens = [
   { screen: "notebook output", mockup: "notebook-output.html", route: "#/notebook" },
   { screen: "notebook keys", mockup: "notebook-keys.html", route: "#/notebook" },
   { screen: "notebook first-use", mockup: "notebook-first-use.html", route: "#/notebook" },
+  ...CARRIED_STATES.map((state) => ({ screen: `notebook ${state}`, mockup: "notebook-first-use.html", route: "#/notebook", mockupHash: `#${state}` })),
   // The same place with one grounded turn in the Agent tab (ADR-0029 amendment 13): the tab is the mockup's own.
   { screen: "notebook grounded", mockup: "agent-dock-grounded.html", route: "#/notebook" },
   // Claims (ledger.html) and the Agent (agent.html): ledger-parity.ts and agent-parity.ts have the states and how a person reaches them.

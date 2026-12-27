@@ -3,6 +3,7 @@ import { rmSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import { proposePackages } from "../../../packages/harness/dist/index.js";
 import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
+import { bringEnvironment } from "./analysis-parity.ts";
 import { toolbar } from "./notebook-cells.ts";
 
 /**
@@ -72,6 +73,33 @@ test.describe("a project with no environment", () => {
     await expect(page.getByRole("region", { name: /^Code cell/ }).first().getByRole("status")).toContainText("This cell did not run");
     await notice.getByRole("link", { name: "Create an environment…" }).click();
     await expect(first(page)).toBeVisible();
+  });
+
+  test("a project that brings its environment has it made with the same versions", async ({ page, app }) => {
+    await bringEnvironment(app, { total: 3 });
+    const brings = page.getByRole("group", { name: "This project brings its environment" });
+    await openApp(page, app, "#/notebook");
+    await expect(brings).toContainText("fatigue-fe was made on another computer. The same versions are installed on this one: 3 packages with everything they need.");
+    await expect(brings.getByRole("list", { name: "Packages to install" })).toContainText("python 3.12.*");
+    // The packages can be chosen instead, and the first question is there again after coming back.
+    await brings.getByRole("button", { name: "Choose the packages" }).click();
+    await expect(first(page)).toBeVisible();
+    await page.reload();
+    await openApp(page, app, "#/notebook");
+    await brings.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(page.getByRole("main", { name: /^Notebook / })).toBeVisible();
+    await expect(toolbar(page)).toContainText("fatigue-fe · idle");
+    expect((await status(app)).default).toBe("fatigue-fe");
+  });
+
+  test("another environment of the same name is used only when the person says so", async ({ page, app }) => {
+    await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: false });
+    await bringEnvironment(app, { total: 3 });
+    await openApp(page, app, "#/notebook");
+    await expect(page.getByRole("status").filter({ hasText: "This computer has another fatigue-fe" })).toBeVisible();
+    await page.getByRole("button", { name: "Use that one" }).click();
+    await expect(toolbar(page)).toContainText("fatigue-fe · idle");
+    expect((await status(app)).environments).toHaveLength(1);
   });
 
   test("the Environments page has the form when there is none", async ({ page, app }) => {

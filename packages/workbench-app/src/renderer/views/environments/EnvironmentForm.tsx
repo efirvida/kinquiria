@@ -1,10 +1,11 @@
 // biome-ignore-all lint/a11y/useSemanticElements: the mockup draws the dialog as a section with role="group"
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
-import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { type KeyboardEvent, useId, useState } from "react";
+import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { useOnline } from "../../ui/useOnline";
 import { languageName } from "../notebook/language";
+import { MakingEnvironment, MakingProblem, useEnvironments } from "./making";
 import { usePackageSearch } from "./usePackageSearch";
 
 /** The version of each language an environment is made with. */
@@ -39,7 +40,7 @@ export function EnvironmentForm({
   const { t } = useLingui();
   const bridge = useBridge();
   const online = useOnline();
-  const status = useRequest("environments.status", {});
+  const status = useEnvironments();
   const [language, setLanguage] = useState<Language>("python");
   const offers = {
     python: [
@@ -71,19 +72,6 @@ export function EnvironmentForm({
   const [failure, setFailure] = useState<string>();
   const id = useId();
   const { reload } = status;
-
-  // What pixi prints while it works, and a person who installed pixi in the meantime.
-  useEvent("environments.changed", () => reload());
-  useEffect(() => {
-    const again = () => {
-      bridge.request("environments.check", {}).then(
-        () => reload(),
-        () => undefined,
-      );
-    };
-    window.addEventListener("focus", again);
-    return () => window.removeEventListener("focus", again);
-  }, [bridge, reload]);
 
   const pixi = status.data?.pixi;
   const creating = status.data?.creating;
@@ -132,39 +120,8 @@ export function EnvironmentForm({
   };
 
   // An installation goes on when the person leaves and comes back: the place shows it, whoever asked for it.
-  if (working || creating !== undefined) {
-    const making = creating?.name ?? name;
-    const last = creating?.lines.at(-1);
-    return (
-      <section className="dialog is-inline first-env" role="group" aria-labelledby={`${id}-title`}>
-        <h2 className="dialog-title" id={`${id}-title`}>
-          <Trans>Creating {making}</Trans>
-        </h2>
-        <div className="env-prog">
-          <span className="meta" role="status">
-            {creating?.phase === "installing"
-              ? t`Downloading and installing the packages`
-              : creating?.phase === "finishing"
-                ? t`Almost done`
-                : t`Choosing the versions`}
-          </span>
-        </div>
-        <p className="meta">
-          {last !== undefined && last !== "" && <>{/[.!?…]$/.test(last) ? last : `${last}.`} </>}
-          <Trans>You can go on working.</Trans>
-        </p>
-        <div className="dialog-actions">
-          <button
-            className="btn"
-            type="button"
-            onClick={() => void bridge.request("environments.cancel", {}).catch(() => undefined)}
-          >
-            <Trans>Cancel</Trans>
-          </button>
-        </div>
-      </section>
-    );
-  }
+  if (working || creating !== undefined)
+    return <MakingEnvironment name={name} creating={creating} />;
   return (
     <section className="dialog is-inline first-env" role="group" aria-labelledby={`${id}-title`}>
       <h2 className="dialog-title" id={`${id}-title`}>
@@ -286,26 +243,7 @@ export function EnvironmentForm({
           </Trans>
         </p>
       </details>
-      {!online ? (
-        <FormNotice look="is-warn" title={t`There is no network`}>
-          <Trans>
-            Packages have to be downloaded. Your choices stay here until the network is back.
-          </Trans>
-        </FormNotice>
-      ) : failure !== undefined ? (
-        <FormNotice look="is-error" title={t`The environment was not made`}>
-          {failure}
-        </FormNotice>
-      ) : (
-        pixi?.found === false && (
-          <FormNotice look="is-warn" title={t`pixi is not on this computer`}>
-            <Trans>
-              Environments are made with pixi. Install it and come back to this window: it is looked
-              for again.
-            </Trans>
-          </FormNotice>
-        )
-      )}
+      <MakingProblem online={online} failure={failure} pixi={pixi?.found !== false} />
       <div className="dialog-actions">
         <button className="btn" type="button" onClick={onCancel}>
           {cancelLabel}
@@ -320,25 +258,5 @@ export function EnvironmentForm({
         </button>
       </div>
     </section>
-  );
-}
-
-function FormNotice({
-  look,
-  title,
-  children,
-}: {
-  look: "is-warn" | "is-error";
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={`notice ${look}`} role="alert">
-      <Icon name="alert" />
-      <div className="conflict-body">
-        <h3 className="conflict-title">{title}</h3>
-        <p>{children}</p>
-      </div>
-    </div>
   );
 }

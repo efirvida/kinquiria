@@ -3602,6 +3602,15 @@ msgstr "<0>{min}</0> {0}"
 msgid "<0>{name}</0> has changes that are not saved. If you close it without saving, they are lost."
 msgstr "<0>{name}</0> has changes that are not saved. If you close it without saving, they are lost."
 
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "<0>{name}</0> was made for {systems}, and this computer is {platform}. The same packages are installed, with the nearest versions."
+msgstr "<0>{name}</0> was made for {systems}, and this computer is {platform}. The same packages are installed, with the nearest versions."
+
+#. placeholder {0}: carried.total ?? 0
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "<0>{name}</0> was made on another computer. The same versions are installed on this one: {0, plural, one {# package with everything it needs.} other {# packages with everything they need.}}"
+msgstr "<0>{name}</0> was made on another computer. The same versions are installed on this one: {0, plural, one {# package with everything it needs.} other {# packages with everything they need.}}"
+
 #. placeholder {0}: number(all)
 #: src/renderer/views/discover/Progress.tsx
 msgid "<0>{returned}</0> of {0}"
@@ -5317,7 +5326,7 @@ msgstr "Allowed. Line {from} has changed; undo it with Ctrl+Z."
 msgid "Allowed. Lines {from} to {to} have changed; undo it with Ctrl+Z."
 msgstr "Allowed. Lines {from} to {to} have changed; undo it with Ctrl+Z."
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "Almost done"
 msgstr "Almost done"
 
@@ -6322,8 +6331,8 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/analysis/useJobsAsk.tsx
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/environments/AddPackage.tsx
-#: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
+#: src/renderer/views/environments/making.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/KeptAsk.tsx
@@ -6889,6 +6898,10 @@ msgstr "Choose the models"
 msgid "Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary."
 msgstr "Choose the ones that matter to this project. Studying, merging and organising them comes later in Vocabulary."
 
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "Choose the packages"
+msgstr "Choose the packages"
+
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Choose the passage"
 msgstr "Choose the passage"
@@ -6908,7 +6921,7 @@ msgstr "Choose…"
 msgid "Choosing a file needs the desktop app"
 msgstr "Choosing a file needs the desktop app"
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "Choosing the versions"
 msgstr "Choosing the versions"
 
@@ -7898,6 +7911,7 @@ msgstr "Counts their {references, plural, one {# reference} other {# references}
 msgid "Coverage"
 msgstr "Coverage"
 
+#: src/renderer/views/environments/CarriedEnvironment.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Create"
@@ -7944,7 +7958,7 @@ msgstr "Created"
 msgid "Creates the theme. References with its keywords are then suggested for it, for you to confirm."
 msgstr "Creates the theme. References with its keywords are then suggested for it, for you to confirm."
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "Creating {making}"
 msgstr "Creating {making}"
 
@@ -8534,7 +8548,7 @@ msgstr "Download…"
 msgid "downloading {label} needs the person's confirmation"
 msgstr "downloading {label} needs the person's confirmation"
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "Downloading and installing the packages"
 msgstr "Downloading and installing the packages"
 
@@ -8988,7 +9002,7 @@ msgstr "Environments"
 msgid "Environments {environments}, tools {tools}, downloads kept {downloads}"
 msgstr "Environments {environments}, tools {tools}, downloads kept {downloads}"
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "Environments are made with pixi. Install it and come back to this window: it is looked for again."
 msgstr "Environments are made with pixi. Install it and come back to this window: it is looked for again."
 
@@ -11403,6 +11417,10 @@ msgstr "It cannot be accepted"
 msgid "It cannot be deleted while something in the project rests on it. Take it out of these first:"
 msgstr "It cannot be deleted while something in the project rests on it. Take it out of these first:"
 
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "It cannot be made on this computer."
+msgstr "It cannot be made on this computer."
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "it cannot be told whether the analysis supports the conclusion"
 msgstr "it cannot be told whether the analysis supports the conclusion"
@@ -11902,6 +11920,10 @@ msgstr "Its file is missing."
 msgid "Its file is too large to show here."
 msgstr "Its file is too large to show here."
 
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "Its files cannot be read"
+msgstr "Its files cannot be read"
+
 #: src/renderer/views/settings/Project.tsx
 msgid "Its folder keeps its own name."
 msgstr "Its folder keeps its own name."
@@ -11946,6 +11968,10 @@ msgstr "Its name in LaTeX, as elsarticle-num."
 msgid "Its numbers were read from a figure, not measured."
 msgstr "Its numbers were read from a figure, not measured."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Its packages do not all come from conda-forge, so it is not made here."
+msgstr "Its packages do not all come from conda-forge, so it is not made here."
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Its result comes to this conversation."
 msgstr "Its result comes to this conversation."
@@ -11982,6 +12008,10 @@ msgstr "Its variables are gone; the text and the console are here. The next run 
 #: src/renderer/views/analysis/Notice.tsx
 msgid "Its variables are gone; the text and the outputs are here. The next run starts it again, from a clean start."
 msgstr "Its variables are gone; the text and the outputs are here. The next run starts it again, from a clean start."
+
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "Its versions are not those of the project, so a result may not come out the same. It is left as it is."
+msgstr "Its versions are not those of the project, so a result may not come out the same. It is left as it is."
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Its words are not in the text any more."
@@ -15491,12 +15521,17 @@ msgstr "Not marked. Your reason is kept in its history."
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/figure-panels/CaptionStep.tsx
 #: src/renderer/views/analysis/FirstEnvironment.tsx
+#: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "Not now"
 msgstr "Not now"
 
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Not on the map with these filters"
 msgstr "Not on the map with these filters"
+
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "Not only from conda-forge"
+msgstr "Not only from conda-forge"
 
 #: src/renderer/viewers/chart-data/PartStep.tsx
 msgid "not read"
@@ -15909,6 +15944,10 @@ msgstr "Nothing is built until you choose a version."
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "Nothing is deleted."
 msgstr "Nothing is deleted."
+
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "Nothing is downloaded until you press Create."
+msgstr "Nothing is downloaded until you press Create."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Nothing is missing from this review."
@@ -16949,10 +16988,11 @@ msgstr "packages"
 msgid "Packages"
 msgstr "Packages"
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "Packages have to be downloaded. Your choices stay here until the network is back."
 msgstr "Packages have to be downloaded. Your choices stay here until the network is back."
 
+#: src/renderer/views/environments/CarriedEnvironment.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "Packages to install"
 msgstr "Packages to install"
@@ -17259,7 +17299,7 @@ msgstr "pixi"
 msgid "pixi answered a search in a form this app cannot read"
 msgstr "pixi answered a search in a form this app cannot read"
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "pixi is not on this computer"
 msgstr "pixi is not on this computer"
 
@@ -22059,7 +22099,7 @@ msgstr "The environment {chosen} has no kernel for {missing}"
 msgid "The environment {name}"
 msgstr "The environment {name}"
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "The environment was not made"
 msgstr "The environment was not made"
 
@@ -22189,6 +22229,10 @@ msgstr "The file, clean start"
 #: src/renderer/views/settings/Disk.tsx
 msgid "The files kept from earlier downloads are deleted: {files}. Environments, tools and your projects are not touched. What is needed again is downloaded again, and for that you need a network."
 msgstr "The files kept from earlier downloads are deleted: {files}. Environments, tools and your projects are not touched. What is needed again is downloaded again, and for that you need a network."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The files of the environment in the project cannot be read."
+msgstr "The files of the environment in the project cannot be read."
 
 #. placeholder {0}: i18n.number(hidden)
 #: src/renderer/viewers/csv/CsvChart.tsx
@@ -22855,6 +22899,10 @@ msgstr "The program that makes the PDF."
 #: src/renderer/views/settings/Project.tsx
 msgid "The project"
 msgstr "The project"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The project brings no environment."
+msgstr "The project brings no environment."
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "The project could not be updated"
@@ -23630,7 +23678,7 @@ msgstr "There is no list to search"
 msgid "There is no list yet"
 msgstr "There is no list yet"
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "There is no network"
 msgstr "There is no network"
 
@@ -23735,6 +23783,10 @@ msgstr "Thesis…"
 #: src/renderer/views/startup/Start.tsx
 msgid "They are copied into the project folder."
 msgstr "They are copied into the project folder."
+
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "They are damaged or not complete. Choose the packages yourself."
+msgstr "They are damaged or not complete. Choose the packages yourself."
 
 #: src/renderer/views/settings/Agent.tsx
 msgid "They are from the same family and may miss the same things."
@@ -23937,6 +23989,10 @@ msgstr "this comment is not there any more"
 #: src/renderer/views/startup/Welcome.tsx
 msgid "This computer could not be looked at: {error}"
 msgstr "This computer could not be looked at: {error}"
+
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "This computer has another {name}"
+msgstr "This computer has another {name}"
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "This conversation can be read, and not continued."
@@ -24309,6 +24365,10 @@ msgstr "this problem"
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "This project"
 msgstr "This project"
+
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "This project brings its environment"
+msgstr "This project brings its environment"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "This project can only read that library, so it cannot put notes in it."
@@ -25100,6 +25160,10 @@ msgstr "Use it by default"
 msgid "Use it by default in this project"
 msgstr "Use it by default in this project"
 
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "Use that one"
+msgstr "Use that one"
+
 #. placeholder {0}: providerName(id)
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Use the counts of {0}"
@@ -25439,6 +25503,10 @@ msgstr "Well-known schemes. Their contrast can be lower: the lowest of each is s
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "What"
 msgstr "What"
+
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+msgid "What a project brings is not installed from other places. Choose the packages yourself."
+msgstr "What a project brings is not installed from other places. Choose the packages yourself."
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "What a vocabulary you import matches with your keywords waits here too."
@@ -26567,7 +26635,7 @@ msgstr "You can change all this later in <0>Settings</0>."
 msgid "You can close this. It goes on, and For you shows how far it is."
 msgstr "You can close this. It goes on, and For you shows how far it is."
 
-#: src/renderer/views/environments/EnvironmentForm.tsx
+#: src/renderer/views/environments/making.tsx
 msgid "You can go on working."
 msgstr "You can go on working."
 

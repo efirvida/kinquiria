@@ -60,6 +60,8 @@ export interface LayoutTable {
   /** One file for each job: what it was, how it ended and what it printed (ADR-0053). */
   readonly jobs: string;
   readonly environment: string;
+  /** The manifest and the lock of the environment the project uses, so that another computer can make the same one. */
+  readonly environmentCopy: string;
   /** The packages the agent suggested for an environment, and what the person decided. */
   readonly packageProposals: string;
   readonly citationKeys: string;
@@ -102,6 +104,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   scriptSettings: ".workbench/scripts.json",
   jobs: ".workbench/jobs",
   environment: ".workbench/environment.json",
+  environmentCopy: ".workbench/environment",
   packageProposals: ".workbench/package-proposals.jsonl",
   citationKeys: ".workbench/citation-keys.json",
   projectIndex: ".workbench/project-index.sqlite",
@@ -144,6 +147,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   scriptSettings: ".kinquiria/scripts.json",
   jobs: ".kinquiria/jobs",
   environment: ".kinquiria/environment.json",
+  environmentCopy: ".kinquiria/environment",
   packageProposals: ".kinquiria/package-proposals.jsonl",
   citationKeys: ".kinquiria/citation-keys.json",
   projectIndex: ".kinquiria/project-index.sqlite",

@@ -49,6 +49,7 @@ layoutRelative("proposals", "decisions");   // project-relative: .kinquiria/prop
 | `endedWork` | `.kinquiria/ended-work.json` | What ended lately (a task, a session of the agent, a review), for *For you*. |
 | `scriptSettings` | `.kinquiria/scripts.json` | Arguments and working folder kept for each script. |
 | `environment` | `.kinquiria/environment.json` | Which Python environment the project uses. |
+| `environmentCopy` | `.kinquiria/environment/` | `pixi.toml` and `pixi.lock` of that environment: with them another computer makes the same one. |
 | `packageProposals` | `.kinquiria/package-proposals.jsonl` | The packages the agent suggested for an environment and what the person decided, one event for each line |
 | `citationKeys` | `.kinquiria/citation-keys.json` | The citation key of each reference in this project. |
 | `projectIndex` | `.kinquiria/project-index.sqlite` | Derived index of the project's keywords. Can be deleted. |

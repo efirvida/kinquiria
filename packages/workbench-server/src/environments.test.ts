@@ -77,6 +77,14 @@ function fakePixi(options: { failAdd?: string; failSearch?: string; gate?: Promi
       opts?.onLine?.("Installing python");
       return { code: 0, stdout: "", stderr: "" };
     }
+    if (args[0] === "install") {
+      const root = dirname(String(args[args.indexOf("--manifest-path") + 1]));
+      const prefix = join(root, ".pixi", "envs", "default");
+      mkdirSync(join(prefix, "bin"), { recursive: true });
+      writeFileSync(join(prefix, "bin", "python"), "");
+      if (!args.includes("--frozen")) writeFileSync(join(root, "pixi.lock"), "solved here\n");
+      return { code: 0, stdout: "", stderr: "" };
+    }
     if (args[0] === "list")
       return {
         code: 0,
@@ -850,5 +858,134 @@ describe("the mirror of the packages", () => {
       reached: false,
     });
     await assert.rejects(environments.testMirror("https://me:secret@packages.example.org"));
+  });
+});
+
+describe("the environment of a project on another computer", () => {
+  const FORGE = "https://conda.anaconda.org/conda-forge";
+  const MANIFEST = `[workspace]\nchannels = ['conda-forge']\nname = "fatigue"\nplatforms = ['linux-64']\nversion = "0.1.0"\n\n[tasks]\n\n[dependencies]\nipykernel = ">=7.4.0,<8"\npython = "3.12.*"\n`;
+  const lockOf = (address = `${FORGE}/linux-64/python-3.12.4-h1_0.conda`) =>
+    `version: 7\nenvironments:\n  default:\n    channels:\n    - url: ${FORGE}/\n    packages:\n      linux-64:\n      - conda: ${address}\npackages:\n- conda: ${address}\n  sha256: ab\n`;
+
+  /** A computer with its own environments, that opens the project. */
+  function computer(project: string, arch = "x64") {
+    const root = mkdtempSync(join(dir, "computer-"));
+    const { exec, calls } = fakePixi();
+    const open = () =>
+      createEnvironments({
+        dataDir: join(root, "data"),
+        projectDir: project,
+        home: join(root, "home"),
+        env: { KINQUIRIA_PIXI: process.execPath },
+        platform: "linux",
+        arch,
+        exec,
+      });
+    return { open, calls, folder: (name: string) => join(root, "data", "environments", name) };
+  }
+  function received(manifest = MANIFEST, lock = lockOf()): string {
+    const project = mkdtempSync(join(dir, "received-"));
+    mkdirSync(layoutPath(project, "environmentCopy"), { recursive: true });
+    writeFileSync(layoutPath(project, "environmentCopy", "pixi.toml"), manifest);
+    writeFileSync(layoutPath(project, "environmentCopy", "pixi.lock"), lock);
+    writeFileSync(layoutPath(project, "environment"), JSON.stringify({ default: "fatigue" }));
+    return project;
+  }
+  const kept = (project: string) =>
+    readFileSync(layoutPath(project, "environmentCopy", "pixi.lock"), "utf8");
+
+  it("goes with the project from when it is made, and again when a package is added", async () => {
+    const project = mkdtempSync(join(dir, "own-"));
+    const here = computer(project);
+    const environments = here.open();
+    await environments.create({ name: "main", packages: ["numpy"], makeDefault: true });
+    assert.equal(kept(project), "version: 6\n");
+    // Another project adds a package to it on this computer: this one follows it when it is opened.
+    const other = mkdtempSync(join(dir, "other-"));
+    writeFileSync(join(here.folder("main"), "pixi.lock"), "before\n");
+    await environments.setDefault("main");
+    assert.equal(kept(project), "before\n");
+    const meta = join(here.folder("main"), "meta.json");
+    await environments.add({ name: "main", packages: ["scipy"] });
+    assert.equal(kept(project), "version: 6\n");
+    assert.equal(JSON.parse(readFileSync(meta, "utf8")).was.length, 1);
+    writeFileSync(layoutPath(project, "environmentCopy", "pixi.lock"), "before\n");
+    assert.equal(here.open().defaultEnvironment()?.name, "main");
+    assert.equal(kept(project), "version: 6\n");
+    assert.equal(existsSync(layoutPath(other, "environmentCopy")), false);
+  });
+
+  it("is made with the same lock, from a manifest written again, and the project does not change", async () => {
+    const project = received();
+    const there = computer(project);
+    const environments = there.open();
+    assert.equal(environments.defaultEnvironment(), undefined);
+    const { carried } = await environments.status();
+    assert.deepEqual(carried, {
+      name: "fatigue",
+      packages: ["ipykernel >=7.4.0,<8", "python 3.12.*"],
+      exact: true,
+      total: 1,
+      platforms: ["linux-64"],
+      another: false,
+    });
+    await environments.restore();
+    assert.equal(environments.defaultEnvironment()?.name, "fatigue");
+    assert.equal(readFileSync(join(there.folder("fatigue"), "pixi.lock"), "utf8"), lockOf());
+    assert.ok(there.calls.some((call) => call[0] === "install" && call.includes("--frozen")));
+    assert.equal(kept(project), lockOf());
+    assert.equal((await environments.status()).carried, undefined);
+  });
+
+  it("leaves another environment of its name alone, unless the person takes that one", async () => {
+    const project = received();
+    const there = computer(project);
+    await there.open().create({ name: "fatigue", packages: [], makeDefault: false });
+    const environments = there.open();
+    assert.equal(environments.defaultEnvironment(), undefined, "other versions, so not the same");
+    assert.equal((await environments.status()).carried?.another, true);
+    assert.equal(kept(project), lockOf());
+    await environments.restore();
+    assert.equal(environments.defaultEnvironment()?.name, "fatigue-2");
+    await environments.setDefault("fatigue");
+    assert.equal(environments.defaultEnvironment()?.name, "fatigue");
+    assert.equal(kept(project), "version: 6\n");
+  });
+
+  it("has the nearest versions on another system, and the project keeps its own", async () => {
+    const project = received();
+    const there = computer(project, "arm64");
+    const environments = there.open();
+    assert.equal((await environments.status()).carried?.exact, false);
+    await environments.restore();
+    assert.match(
+      readFileSync(join(there.folder("fatigue"), "pixi.toml"), "utf8"),
+      /"linux-aarch64"/,
+    );
+    assert.equal(there.open().defaultEnvironment()?.name, "fatigue");
+    assert.equal(kept(project), lockOf());
+  });
+
+  it("is not made when it takes packages from anywhere but conda-forge, or runs something", async () => {
+    for (const [manifest, lock, problem] of [
+      [
+        MANIFEST,
+        lockOf("https://example.org/conda-forge/linux-64/python-3.12.4-h1_0.conda"),
+        "elsewhere",
+      ],
+      [MANIFEST, lockOf(`${FORGE}/../evil/linux-64/python-3.12.4-h1_0.conda`), "elsewhere"],
+      [`${MANIFEST}\n[pypi-dependencies]\nx = "*"\n`, lockOf(), "elsewhere"],
+      [`${MANIFEST}\n[activation]\nscripts = ["run.sh"]\n`, lockOf(), "elsewhere"],
+      [`${MANIFEST}evil = { path = "../x" }\n`, lockOf(), "elsewhere"],
+      [MANIFEST.replace("['conda-forge']", "['https://example.org/x']"), lockOf(), "elsewhere"],
+      [MANIFEST.replace('"fatigue"', '"../../x"'), lockOf(), "unreadable"],
+      [MANIFEST, "not: a lock\n", "unreadable"],
+    ] as const) {
+      const there = computer(received(manifest, lock));
+      const environments = there.open();
+      assert.equal((await environments.status()).carriedProblem, problem, manifest);
+      await assert.rejects(environments.restore(), MethodError);
+      assert.ok(!there.calls.some((call) => call[0] === "install"));
+    }
   });
 });

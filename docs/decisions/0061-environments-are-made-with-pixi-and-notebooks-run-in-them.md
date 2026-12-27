@@ -59,3 +59,13 @@ Built on 2026-12-23 in the server: pixi 0.87.0, one asset and checksum for each 
 - **Accepting is the only way to install.** It uses the same installation as *Add* and *Create*, one at a time. When it fails, the environment stays as it was, the card says why, and the suggestion waits again. An environment that does not exist is made, and does not become the default.
 - **A rejected set is not suggested again** for that environment: the tool answers that the person rejected it.
 - *Review* is a tab of the dock only while something waits (ADR-0075), and *For you* lists each suggestion.
+
+## Amendment of 2026-12-27: the environment goes with the project
+
+An environment is kept on a computer, outside the project, and the project only had its name. A project that was copied, shared or opened years later said "analysis" and nothing else, so its results could not be made again.
+
+- **The project keeps `pixi.toml` and `pixi.lock`** of the environment it uses, in `.kinquiria/environment/`. They are written when the environment becomes the project's and when a package is added to it. The environment itself is not copied: it has tens of thousands of files, for one system.
+- **An environment is the project's by its lock, not only by its name.** On another computer an environment of the same name may have been made for something else. It is used when its lock is the one of the project, when it had that lock before a package was added on this computer, or when the person takes it.
+- **It is made when the person says so.** The first screen of *Analysis* says what the project brings. With a lock for this system the same versions are installed (`pixi install --frozen`). For another system the same packages are installed with the nearest versions, and the screen says it before and not after. The project is not changed by being opened, so it goes back with the versions it came with.
+- **What a project brings is data, not instructions.** Only the names, the versions and the addresses are read. The manifest is written again from them, so a task, an activation script or a setting of pixi never arrives. Packages must all come from conda-forge, each by its own address in the lock: anything else, such as PyPI, a folder or another server, is not made, and the person chooses the packages. A mirror is still only the computer's.
+- An environment of the same name is never replaced: the one that is made takes the next free name (`fatigue-fe-2`).

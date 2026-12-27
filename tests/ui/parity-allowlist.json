@@ -3038,6 +3038,118 @@
     "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
   },
   {
+    "screen": "notebook carried",
+    "item": "link \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried",
+    "item": "button \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried",
+    "item": "link \"Choose the packages\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried",
+    "item": "button \"Choose the packages\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-near",
+    "item": "link \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-near",
+    "item": "button \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-near",
+    "item": "link \"Choose the packages\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-near",
+    "item": "button \"Choose the packages\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-other",
+    "item": "link \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-other",
+    "item": "button \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-other",
+    "item": "link \"Choose the packages\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-other",
+    "item": "button \"Choose the packages\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-bad",
+    "item": "link \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-bad",
+    "item": "button \"Not now\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-bad",
+    "item": "link \"Choose the packages\" in main \"Create an environment\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
+    "screen": "notebook carried-bad",
+    "item": "button \"Choose the packages\" in main \"Create an environment\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#amendment-of-2026-12-27-the-environment-goes-with-the-project",
+    "reason": "The mockup goes to another of its pages with a link; here it changes what the place shows, which is a button."
+  },
+  {
     "screen": "notebook menu-more",
     "item": "menuitem \"Runs of this notebook…\" in menu \"More\" {} icons=[\"i-history\"]",
     "kind": "missing",

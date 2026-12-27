@@ -120,6 +120,20 @@ async function seedJobs(app: LibraryApp): Promise<void> {
   await writeFile(file, text);
 }
 
+/** The states of notebook-first-use.html of a project that brings its environment. */
+export const CARRIED_STATES = ["carried", "carried-near", "carried-other", "carried-bad"] as const;
+
+/** A project received with the environment `fatigue-fe`, made for one system, of `total` packages. */
+export async function bringEnvironment(app: LibraryApp, how: { platform?: string; from?: string; total?: number } = {}): Promise<void> {
+  const { platform = `linux-${process.arch === "arm64" ? "aarch64" : "64"}`, from = "https://conda.anaconda.org/conda-forge", total = 172 } = how;
+  const folder = layoutPath(app.fixture.projectDir, "environmentCopy");
+  await mkdir(folder, { recursive: true });
+  const packages = Array.from({ length: total }, (_, at) => `${from}/noarch/package-${at}-1.0-h1_0.conda`);
+  await writeFile(join(folder, "pixi.toml"), `[workspace]\nchannels = ["conda-forge"]\nname = "fatigue-fe"\nplatforms = ["${platform}"]\nversion = "0.1.0"\n\n[tasks]\n\n[dependencies]\nipykernel = ">=7.4.0,<8"\npython = "3.12.*"\npandas = ">=3.1.2,<4"\nmatplotlib = ">=3.11.2,<4"\n`);
+  await writeFile(join(folder, "pixi.lock"), `version: 7\nenvironments:\n  default:\n    packages:\n      ${platform}:\n${packages.map((one) => `      - conda: ${one}\n`).join("")}packages:\n${packages.map((one) => `- conda: ${one}\n`).join("")}`);
+  await writeFile(layoutPath(app.fixture.projectDir, "environment"), JSON.stringify({ default: "fatigue-fe" }));
+}
+
 /** Before the page opens: the project of the state. */
 export async function seedAnalysis(app: LibraryApp, screen: string): Promise<void> {
   if (screen.startsWith("environments")) {
@@ -145,6 +159,12 @@ export async function seedAnalysis(app: LibraryApp, screen: string): Promise<voi
   else await seedNotebookParity(app);
   // Keeping an output needs no kernel: the figure of cell 2 is kept with or without an environment.
   if (screen === "notebook no-environment") await app.call("notebook.keepOutput", { path: FIT_PATH, cellIndex: 2, output: 1 });
+  if (screen.startsWith("notebook carried")) {
+    // The one of this computer was made for something else; the project then arrives with its own.
+    if (screen === "notebook carried-other") await app.call("environments.create", { name: "fatigue-fe", packages: ["python"], makeDefault: false });
+    await bringEnvironment(app, screen === "notebook carried-near" ? { platform: "osx-arm64" } : screen === "notebook carried-bad" ? { from: "https://example.org/conda-forge" } : {});
+    return;
+  }
   if (screen === "notebook first-use" || screen === "notebook no-environment") return;
   const start = () => startNotebookParity(app, screen === "notebook keys" ? { keep: false } : {});
   if (screen === "notebook running") {
@@ -217,7 +237,7 @@ export async function driveScript(page: Page, state: string): Promise<void> {
 
 /** From the page as it opens to the state the mockup draws, by the controls and keys a person uses. */
 export async function driveNotebook(page: Page, app: LibraryApp, state: string): Promise<void> {
-  if (state === "first-use") {
+  if (state === "first-use" || state.startsWith("carried")) {
     await expect(page.getByRole("main", { name: "Create an environment" })).toBeVisible();
     return;
   }

@@ -55,6 +55,19 @@ const environmentsResult = object(
       phase: oneOf(["preparing", "installing", "finishing"]),
       lines: array(str()),
     }),
+    // What the project brings and this computer does not have: with the same lock when `exact`.
+    carried: object(
+      {
+        name: nonEmpty(),
+        packages: array(nonEmpty()),
+        exact: bool(),
+        platforms: array(nonEmpty()),
+        another: bool(),
+      },
+      { total: int() },
+    ),
+    // It brings one that is not made here: it cannot be read, or takes packages from other places.
+    carriedProblem: oneOf(["unreadable", "elsewhere"]),
   },
 );
 
@@ -84,6 +97,8 @@ export const ENVIRONMENTS_METHODS = {
     ),
     result: environmentsResult,
   },
+  // Makes on this computer the environment the project brings, and answers when it is done.
+  "environments.restore": { params: empty, result: environmentsResult },
   "environments.setDefault": { params: object({ name: nonEmpty() }), result: environmentsResult },
   // The packages on conda-forge that match a query (at most 20, the ones the environment has left out).
   "environments.search": {
