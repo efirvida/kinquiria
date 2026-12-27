@@ -57,11 +57,12 @@ const run = ({ id, code, script }) => {
   if (code.includes("PLOT") || (script !== undefined && code.includes("plt.xlabel"))) out(id, { output_type: "display_data", metadata: {}, data: { "image/svg+xml": FIGURE, "text/plain": "<Figure size 640x480 with 1 Axes>" } });
   done(id);
 };
-process.on("SIGINT", () => { if (current === undefined) return; const id = current; fail(id, "KeyboardInterrupt", "", 1); done(id); });
+const interrupt = () => { if (current === undefined) return; const id = current; fail(id, "KeyboardInterrupt", "", 1); done(id); };
 say({ ready: true });
 require("node:readline").createInterface({ input: process.stdin }).on("line", (text) => {
   const ask = JSON.parse(text), id = ask.id;
   if (ask.op === undefined) return run(ask);
+  if (ask.op === "interrupt") return interrupt();
   if (ask.op === "input_reply") { const next = answered; answered = undefined; return next && next(ask.value); }
   if (ask.op === "restart") { count = 0; return say({ id, restarted: true }); }
   if (ask.op === "variables") return say({ id, variables: count === 0 ? [] : NAMES.filter(({ name }) => !scripts || (name !== "ax" && name !== "logN")) });
