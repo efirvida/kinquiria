@@ -44,18 +44,12 @@ import {
   firstPdfjsTextExtractor,
   pdfjsTextExtractor,
   secondPdfjsTextExtractor,
+  thirdPdfjsTextExtractor,
 } from "./pdfjs-text.js";
 
 const SEPARATOR = "\n\n";
 
 export const PDF_EXTRACTOR_ID = "pdf-poppler@1";
-
-/** The readers before today's: what they stored may have wrong signs or words joined wrongly (`pdfjs-text.ts`). */
-export const OLDER_PDF_EXTRACTORS: ReadonlySet<string> = new Set([
-  PDF_EXTRACTOR_ID,
-  firstPdfjsTextExtractor.id,
-  secondPdfjsTextExtractor.id,
-]);
 
 /** Text of a whole PDF as page blocks, or why none could be read. */
 export async function extractPdfText(
@@ -83,9 +77,9 @@ export async function extractPdfText(
 }
 
 /**
- * Register the PDF readers. `pdfjs-text@3` (Node only) reads every new PDF; `pdfjs-text@1`, `pdfjs-text@2` and `pdf-poppler@1` stay
+ * Register the PDF readers. `pdfjs-text@4` (Node only) reads every new PDF; its versions before and `pdf-poppler@1` stay
  * registered under their ids, not as the default, so the text assets they made can still be reproduced
- * (the second needs `pdftotext`). With them, the reader of what was read from a scan (`pdf-ocr-json@1`). A stored text names the one that made it; none is read again on its own. Returns a function
+ * (the last needs `pdftotext`). With them, the reader of what was read from a scan (`pdf-ocr-json@1`). A stored text names the one that made it; the search index reads it again with today's (`newerExtractorId`). Returns a function
  * that undoes them all.
  */
 export function registerPdfExtractor(): () => void {
@@ -95,11 +89,13 @@ export function registerPdfExtractor(): () => void {
   });
   const first = registerLegacyTextExtractor("application/pdf", firstPdfjsTextExtractor);
   const second = registerLegacyTextExtractor("application/pdf", secondPdfjsTextExtractor);
+  const third = registerLegacyTextExtractor("application/pdf", thirdPdfjsTextExtractor);
   const current = registerTextExtractor("application/pdf", pdfjsTextExtractor);
   const scans = registerPdfOcrExtractor();
   return () => {
     scans();
     current();
+    third();
     second();
     first();
     legacy();

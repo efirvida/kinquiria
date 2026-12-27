@@ -6,7 +6,12 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { TextBlock } from "@kinquiria/library";
-import { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor, secondPdfjsTextExtractor } from "./pdfjs-text.js";
+import {
+  PDFJS_EXTRACTOR_ID,
+  pdfjsTextExtractor,
+  secondPdfjsTextExtractor,
+  thirdPdfjsTextExtractor,
+} from "./pdfjs-text.js";
 
 interface Placed {
   readonly x: number;
@@ -63,7 +68,7 @@ const lines = (x: number, top: number, count: number, from = 1): Placed[] =>
 
 describe("pdfjsTextExtractor", () => {
   it("has the id stored with the text assets it makes", () => {
-    assert.equal(pdfjsTextExtractor.id, "pdfjs-text@3");
+    assert.equal(pdfjsTextExtractor.id, "pdfjs-text@4");
     assert.equal(PDFJS_EXTRACTOR_ID, pdfjsTextExtractor.id);
   });
 
@@ -77,6 +82,23 @@ describe("pdfjsTextExtractor", () => {
       [1, 2, 3, 4].map(sentence).join(" "),
       "lines of one paragraph are joined by a space",
     );
+  });
+
+  it("writes what is raised after a number or a letter as its exponent, however high it is", async () => {
+    // Helvetica at 10 points: "in 10" is 21.12 wide.
+    for (const raise of [2.5, 4]) {
+      const page: Placed[] = [
+        ...lines(72, 714, 1),
+        { x: 72, y: 700, text: "in 10", size: 10 },
+        { x: 93.2, y: 700 + raise, text: "-12", size: 6.5 },
+        { x: 104, y: 700, text: "of all the joints of the test, as the model says it", size: 10 },
+        ...lines(72, 686, 1, 2),
+      ].map((one) => ({ size: 10, ...one }));
+      const { text } = await read(pdf([page]));
+      assert.match(text, /in 10\^-12 of all the joints/, `raised by ${raise}`);
+      const before = await thirdPdfjsTextExtractor.extract(pdf([page]));
+      assert.ok("text" in before && !before.text.includes("^"));
+    }
   });
 
   it("splits paragraphs by line spacing and keeps the pages apart", async () => {

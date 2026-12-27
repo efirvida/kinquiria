@@ -14,7 +14,7 @@ describe("GROBID TEI full text (#30, #153)", () => {
     const out = extractText(ASSET_MEDIA_TYPE.tei, TEI);
     assert.equal(out.status, "extracted");
     if (out.status !== "extracted") return;
-    assert.equal(out.extractor, "grobid-tei@1");
+    assert.equal(out.extractor, "grobid-tei@2");
     const kinds = out.blocks.map((b) => b.kind);
     for (const k of ["title", "abstract", "heading", "paragraph", "figure", "table", "formula"])
       assert.ok(kinds.includes(k), k);
@@ -38,7 +38,11 @@ describe("GROBID TEI full text (#30, #153)", () => {
     assert.match(figure?.coords ?? "", /^3,72\.00,100\.00/);
     const table = out.blocks.find((b) => b.kind === "table");
     assert.match(table?.text ?? "", /Run\tR\n1\t0\.4/, "cells keep their rows and columns");
-    assert.doesNotMatch(out.text, /A reference/, "the reference list is not body text");
+    assert.equal(
+      out.blocks.find((b) => b.text.includes("A reference"))?.section,
+      "References",
+      "the reference list is not body text",
+    );
     assert.doesNotMatch(out.text, /<ref|<s |<\/s>/, "markup never leaks");
   });
 

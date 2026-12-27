@@ -42,7 +42,7 @@ describe("Elsevier structured full text", () => {
 
   it("extracts the real title, abstract, section headings and nested paragraph with exact ranges", () => {
     const result = extracted();
-    assert.equal(result.extractor, "elsevier-xml@1");
+    assert.equal(result.extractor, "elsevier-xml@2");
     assert.equal(result.textHash, sha256Bytes(Buffer.from(result.text)));
     assert.deepEqual(
       result.blocks.filter((b) => b.kind === "title").map((b) => b.text),
@@ -79,20 +79,30 @@ describe("Elsevier structured full text", () => {
     assert.doesNotMatch(result.text, /References|GROMACS 4\.5: a high-throughput/);
   });
 
-  it("skips bibliography, tables, figures and formulas without dropping surrounding prose", () => {
+  it("keeps the formulas, tables, captions and references apart from the prose around them", () => {
     const source = fixture.toString().replace(
       "</ce:sections>",
       `<ce:section><ce:section-title>Exclusions</ce:section-title>
-      <ce:para>Before <ce:inline-formula>FORMULA</ce:inline-formula> after.</ce:para>
-      <ce:table><ce:para>TABLE</ce:para></ce:table>
-      <ce:figure><ce:para>FIGURE</ce:para></ce:figure>
-      <ce:display><ce:para>DISPLAY</ce:para></ce:display>
-      <ce:bibliography><ce:section-title>References</ce:section-title><ce:para>REFERENCE</ce:para></ce:bibliography>
+      <ce:para>Before 10<ce:sup>−3</ce:sup> after.</ce:para>
+      <ce:table><ce:label>Table 1</ce:label><ce:caption><ce:simple-para>Limits.</ce:simple-para></ce:caption><tgroup><tbody><row><entry>Steel</entry><entry>1.2</entry></row></tbody></tgroup></ce:table>
+      <ce:figure><ce:label>Fig. 1</ce:label><ce:caption><ce:simple-para>Life.</ce:simple-para></ce:caption></ce:figure>
+      <ce:display><ce:formula>a = b</ce:formula></ce:display>
+      <ce:bibliography><ce:section-title>References</ce:section-title><ce:bibliography-sec><ce:bib-reference><ce:label>[1]</ce:label><sb:reference><ce:surname>Doe</ce:surname><sb:maintitle>Joints</sb:maintitle><sb:date>2020</sb:date></sb:reference></ce:bib-reference></ce:bibliography-sec></ce:bibliography>
       </ce:section></ce:sections>`,
     );
     const result = extracted(Buffer.from(source));
-    assert.match(result.text, /Before after\./);
-    assert.doesNotMatch(result.text, /FORMULA|TABLE|FIGURE|DISPLAY|REFERENCE|References/);
+    assert.deepEqual(
+      result.blocks.slice(-7).map(({ kind, text }) => [kind, text]),
+      [
+        ["heading", "Exclusions"],
+        ["paragraph", "Before 10^−3 after."],
+        ["table", "Table 1 Limits.\nSteel\t1.2"],
+        ["figure", "Fig. 1 Life."],
+        ["formula", "a = b"],
+        ["heading", "References"],
+        ["paragraph", "[1] Doe Joints 2020"],
+      ],
+    );
     for (const block of result.blocks)
       assert.equal(result.text.slice(block.start, block.end), block.text);
   });

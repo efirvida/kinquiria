@@ -78,7 +78,7 @@ describe("attachFullText", () => {
     );
     const text = assets[1];
     assert.equal(text?.derivedFrom, original.byteHash);
-    assert.equal(text?.extractor, "jats-text@1");
+    assert.equal(text?.extractor, "jats-text@2");
     assert.match(
       readAsset(root, text?.byteHash as string).toString("utf8"),
       /Adaptive refinement reduces error/,

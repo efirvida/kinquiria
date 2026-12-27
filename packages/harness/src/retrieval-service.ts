@@ -47,6 +47,7 @@ import {
   LibraryCatalog,
   languageCounts,
   loadCatalogState,
+  newerExtractorId,
   openRetrievalIndex,
   type PersistedRetrievalIndex,
   type ReadRequest,
@@ -64,7 +65,7 @@ import {
   type VectorStatus,
   vectorStatus,
 } from "@kinquiria/library";
-import { OLDER_PDF_EXTRACTORS, registerPdfExtractor } from "./acquire-tools.js";
+import { registerPdfExtractor } from "./acquire-tools.js";
 import { appDataHome } from "./app-folders.js";
 import { DEFAULT_EMBEDDING_MODEL, embeddingModel } from "./embedding-models.js";
 import {
@@ -74,7 +75,6 @@ import {
 } from "./embedding-provider.js";
 import { createThreadedEmbedder } from "./embedding-thread.js";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
-import { pdfjsTextExtractor } from "./pdfjs-text.js";
 
 export const RETRIEVAL_DIRECTORY = layoutRelative("retrieval");
 /** Overrides where the embedding model is (`<dir>/<model id>/...`); unset: `<app home>/models/embeddings` if it exists, else lexical retrieval. */
@@ -227,7 +227,7 @@ interface StoredSource {
 
 /**
  * One source: the newest version whose derived text/plain asset can be reproduced from its original, else the newest
- * abstract, else nothing. A text that an older reader of PDFs stored is read again from its PDF with today's: nothing is
+ * abstract, else nothing. A text that an older reader stored is read again from its original with today's: nothing is
  * written in the library, and what the older one gave stays there for the records that quote it. `known` is what an index already holds of it: that text is not read again. The PDF extractor
  * must be registered.
  */
@@ -250,12 +250,13 @@ async function sourceInput(
     );
     const original = state.assets.find((asset) => asset.byteHash === text?.derivedFrom);
     if (text === undefined || original === undefined) continue;
-    const madeFrom = `${text.byteHash} ${pdfjsTextExtractor.id}`;
+    const newer = newerExtractorId(text.extractor);
+    const madeFrom = `${text.byteHash} ${newer ?? text.extractor ?? ""}`;
     if (known !== undefined && known.abstract_only === 0 && known.made_from === madeFrom)
       return { sourceId, extracted: stub(known.text_asset, known.extractor), madeFrom };
     const bytes = readAsset(root, original.byteHash);
-    if (OLDER_PDF_EXTRACTORS.has(text.extractor ?? "")) {
-      const again = await extractTextWithAsync(pdfjsTextExtractor.id, original.mediaType, bytes);
+    if (newer !== undefined) {
+      const again = await extractTextWithAsync(newer, original.mediaType, bytes);
       if (again.status === "extracted" && again.text.trim() !== "")
         return { sourceId, extracted: again, madeFrom };
     }
@@ -281,7 +282,7 @@ export interface SourceText {
   readonly text: string;
   readonly textHash: string;
   readonly abstractOnly: boolean;
-  /** An older reader of PDFs made it, and today's could not: words of the page may be written otherwise in it. */
+  /** An older reader made it, and today's could not: words of the page may be written otherwise in it. */
   readonly older: boolean;
 }
 /** The texts of some sources as the application reads them, by id; one that has none is absent. */
@@ -304,7 +305,7 @@ export async function sourceTexts(
           text: input.extracted.text,
           textHash: input.extracted.textHash,
           abstractOnly: input.abstractOnly === true,
-          older: OLDER_PDF_EXTRACTORS.has(input.extracted.extractor),
+          older: newerExtractorId(input.extracted.extractor) !== undefined,
         });
     }
   } finally {
@@ -814,12 +815,16 @@ export async function sourceTextHolds(
           asset.mediaType === ASSET_MEDIA_TYPE.text &&
           asset.derivedFrom !== undefined,
       );
-      return (
-        OLDER_PDF_EXTRACTORS.has(stored?.extractor ?? "") &&
-        plain(readAsset(root, stored?.byteHash ?? "").toString("utf8")).includes(
-          plain(request.text),
-        )
-      );
+      const restore = registerPdfExtractor();
+      try {
+        return (
+          stored !== undefined &&
+          newerExtractorId(stored.extractor) !== undefined &&
+          plain(readAsset(root, stored.byteHash).toString("utf8")).includes(plain(request.text))
+        );
+      } finally {
+        restore();
+      }
     } finally {
       index.close();
     }

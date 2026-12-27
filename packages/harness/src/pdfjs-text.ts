@@ -10,17 +10,19 @@
  */
 
 import { joinLines, wordsPrinted } from "@kinquiria/formats";
-import type { BlockRegion, TextBlock, TextExtractor } from "@kinquiria/library";
+import { type BlockRegion, raised, type TextBlock, type TextExtractor } from "@kinquiria/library";
 import { PDF_LIMITS } from "./pdf.js";
 import { columnsOf } from "./pdf-columns.js";
 import { itemReader, loadPdfjs, multiply, type PdfjsItem } from "./pdfjs.js";
 
 /**
- * Version 3 finds the columns of a page that has something across them, where the versions before mixed the lines of two
+ * Version 4 writes what is raised after its number or letter as an exponent ("10^−12", "m^0.648"), where the versions
+ * before ran them together ("10−12", "m0.648"). Version 3 finds the columns of a page that has something across them, where the versions before mixed the lines of two
  * columns, and joins a paragraph that a column, a page or a figure cuts. Version 2 gives the signs that the page shows (version 1, those that the PDF names) and does not join a word that a line
  * breaks unless the document has it whole (version 1 always did, and wrote "wellknown").
  */
-export const PDFJS_EXTRACTOR_ID = "pdfjs-text@3";
+export const PDFJS_EXTRACTOR_ID = "pdfjs-text@4";
+const THIRD_ID = "pdfjs-text@3";
 const SECOND_ID = "pdfjs-text@2";
 const FIRST_ID = "pdfjs-text@1";
 
@@ -164,7 +166,54 @@ function order(runs: readonly Run[], gutterAt: number | null): void {
   }
 }
 
-function toLines(runs: readonly Run[]): Line[] {
+/** Of the size that most of the line has. */
+const mainSize = (runs: readonly Run[]): number => {
+  const chars = new Map<number, number>();
+  for (const { size, str } of runs) chars.set(size, (chars.get(size) ?? 0) + str.trim().length);
+  return [...chars].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? 0;
+};
+/** Smaller than this beside its line, a run is above or below it, not in it. */
+const SMALL = 0.85;
+
+/** The small runs that stand over or under a line go into it: their own baseline made a line of them. */
+function withScripts(lines: Run[][]): Run[][] {
+  const taken = new Set<Run>();
+  const found = lines.map((line) => [...line]);
+  const baseline = (line: readonly Run[], size: number) =>
+    line.find((run) => run.size === size)?.baseline ?? 0;
+  lines.forEach((small, at) => {
+    const size = mainSize(small);
+    for (const near of [at + 1, at - 1]) {
+      const line = lines[near];
+      if (line === undefined) continue;
+      const main = mainSize(line);
+      if (size >= SMALL * main) continue;
+      const over = baseline(small, size) - baseline(line, main);
+      if (over > 0.75 * main || over < -0.5 * main) continue;
+      for (const run of small) {
+        if (taken.has(run)) continue;
+        const free = line.every(
+          (one) =>
+            one.size < SMALL * main ||
+            Math.min(one.x + one.width, run.x + run.width) - Math.max(one.x, run.x) <
+              0.3 * run.width,
+        );
+        const beside = line.some((one) => {
+          const gap = run.x - (one.x + one.width);
+          return one.size >= SMALL * main && gap > -0.3 * main && gap < 0.6 * main;
+        });
+        if (!free || !beside) continue;
+        found[near]?.push(run);
+        found[at] = (found[at] ?? []).filter((one) => one !== run);
+        taken.add(run);
+      }
+    }
+  });
+  return found.filter((line) => line.length > 0);
+}
+
+/** `scripts`: what is raised is told apart from what it is raised over (since version 4). */
+function toLines(runs: readonly Run[], scripts = false): Line[] {
   const groups = new Map<string, Run[]>();
   for (const run of runs) {
     const key = run.group ?? "0:0";
@@ -181,24 +230,41 @@ function toLines(runs: readonly Run[]): Line[] {
   const lines: Line[] = [];
   for (const key of keys) {
     const members = (groups.get(key) ?? []).sort((p, q) => q.baseline - p.baseline || p.x - q.x);
-    let current: Run[] = [];
-    const flush = () => {
+    const write = (current: Run[]) => {
       const first = current[0];
       if (first === undefined) return;
+      const main = mainSize(current);
+      const level = current.find((run) => run.size === main)?.baseline ?? first.baseline;
+      const isRaised = (run: Run | undefined) =>
+        scripts &&
+        run !== undefined &&
+        run.size < SMALL * main &&
+        run.baseline - level > 0.15 * main;
       current.sort((p, q) => p.x - q.x);
       let text = "";
       let end: number | undefined;
-      for (const run of current) {
+      current.forEach((run, at) => {
+        const gap = end === undefined ? 0 : run.x - end;
+        end = run.x + run.width;
+        if (isRaised(run)) {
+          // One exponent may come in several runs, "−" and "12": it is written with the first of them.
+          if (isRaised(current[at - 1])) return;
+          let whole = run.str;
+          for (let next = at + 1; isRaised(current[next]); next++) whole += current[next]?.str;
+          text +=
+            text === "" || /\s$/.test(text) || gap > 0.4 * main ? whole : raised(whole) || whole;
+          return;
+        }
+        const after = isRaised(current[at - 1]) && /^[\p{L}\p{N}]/u.test(run.str);
         if (
-          end !== undefined &&
-          run.x - end > 0.15 * run.size &&
+          (gap > 0.15 * run.size || after) &&
+          at > 0 &&
           !text.endsWith(" ") &&
           !run.str.startsWith(" ")
         )
           text += " ";
         text += run.str;
-        end = run.x + run.width;
-      }
+      });
       const clean = text.replace(/\s+/g, " ").trim();
       if (clean !== "")
         lines.push({
@@ -208,23 +274,27 @@ function toLines(runs: readonly Run[]): Line[] {
           text: clean,
           x: Math.min(...current.map((run) => run.x)),
           x1: Math.max(...current.map((run) => run.x + run.width)),
-          baseline: first.baseline,
-          size: median(current.map((run) => run.size)),
+          baseline: scripts ? level : first.baseline,
+          size: scripts ? main : median(current.map((run) => run.size)),
           chars: text.length,
           runs: current,
         });
-      current = [];
     };
+    const found: Run[][] = [];
+    let current: Run[] = [];
     for (const run of members) {
       const head = current[0];
       if (
         head !== undefined &&
         Math.abs(head.baseline - run.baseline) > 0.5 * Math.min(head.size, run.size)
-      )
-        flush();
+      ) {
+        found.push(current);
+        current = [];
+      }
       current.push(run);
     }
-    flush();
+    found.push(current);
+    (scripts ? withScripts(found) : found).forEach(write);
   }
   return lines;
 }
@@ -410,11 +480,11 @@ function assemble(pending: readonly (PageBlock | Block)[]): { text: string; bloc
 }
 
 /** The runs of a page as lines in reading order, column by column. */
-export function linesOf(runs: readonly Run[]): Line[] {
+export function linesOf(runs: readonly Run[], scripts = true): Line[] {
   columnsOf(runs).forEach((column, at) => {
     for (const run of column) run.group = `${at}:0`;
   });
-  return toLines(runs);
+  return toLines(runs, scripts);
 }
 function linesByGutter(runs: readonly Run[], pageWidth: number): Line[] {
   order(runs, gutter(runs, pageWidth));
@@ -436,6 +506,7 @@ async function extractPdfjsText(
 ): Promise<{ text: string; blocks: readonly TextBlock[] } | { reason: string }> {
   if (data.byteLength > PDF_LIMITS.maxPdfBytes) return { reason: "PDF byte limit exceeded" };
   if (data.subarray(0, 5).toString("latin1") !== "%PDF-") return { reason: "not a PDF" };
+  const byColumns = id === PDFJS_EXTRACTOR_ID || id === THIRD_ID;
   const deadline = Date.now() + PDF_LIMITS.timeoutMs * 6;
   const lib = await loadPdfjs();
   // A copy: pdf.js takes ownership of the array it is given. `isEvalSupported` no longer exists in
@@ -461,19 +532,19 @@ async function extractPdfjsText(
       const viewport = page.getViewport({ scale: 1 });
       const { items } = await read(page);
       const runs = runsOf(items, viewport);
-      const lines = id === PDFJS_EXTRACTOR_ID ? linesOf(runs) : linesByGutter(runs, viewport.width);
+      const lines = byColumns
+        ? linesOf(runs, id === PDFJS_EXTRACTOR_ID)
+        : linesByGutter(runs, viewport.width);
       total += lines.reduce((n, line) => n + Buffer.byteLength(line.text), 0);
       if (total > PDF_LIMITS.maxTextBytes) return { reason: "PDF text byte limit exceeded" };
       pages.push({ page: number, width: viewport.width, height: viewport.height, lines });
       page.cleanup();
     }
     const pending =
-      id === FIRST_ID
-        ? blocksOf(pages, firstJoin, false)
-        : textBlocks(pages, id === PDFJS_EXTRACTOR_ID);
+      id === FIRST_ID ? blocksOf(pages, firstJoin, false) : textBlocks(pages, byColumns);
     if (pending.length === 0)
       return { reason: "the PDF has no extractable text (a scan would need OCR)" };
-    return assemble(id === PDFJS_EXTRACTOR_ID ? wholeParagraphs(pending, joinOf(pages)) : pending);
+    return assemble(byColumns ? wholeParagraphs(pending, joinOf(pages)) : pending);
   } catch (error) {
     return { reason: `could not read the PDF: ${(error as Error).message}` };
   } finally {
@@ -488,6 +559,10 @@ export const pdfjsTextExtractor: TextExtractor = {
   extract: (data) => extractPdfjsText(data, PDFJS_EXTRACTOR_ID),
 };
 /** The versions before, to reproduce the texts they made: what points into them counts their characters. */
+export const thirdPdfjsTextExtractor: TextExtractor = {
+  id: THIRD_ID,
+  extract: (data) => extractPdfjsText(data, THIRD_ID),
+};
 export const secondPdfjsTextExtractor: TextExtractor = {
   id: SECOND_ID,
   extract: (data) => extractPdfjsText(data, SECOND_ID),

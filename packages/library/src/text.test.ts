@@ -91,12 +91,13 @@ describe("extractText jats", () => {
         ["paragraph", "Introduction", "Meshes matter [1]."],
         ["heading", "Introduction > Detail", "Detail"],
         ["paragraph", "Introduction > Detail", "Nested text here."],
+        ["heading", "References", "References"],
+        ["paragraph", "References", "Doe 2020, Do not index me."],
       ],
     );
   });
 
-  it("leaves the reference list out of the text and ranges still slice exactly", () => {
-    assert.doesNotMatch(result.text, /Do not index me/);
+  it("gives ranges that slice the text exactly", () => {
     for (const block of result.blocks)
       assert.equal(result.text.slice(block.start, block.end), block.text);
   });

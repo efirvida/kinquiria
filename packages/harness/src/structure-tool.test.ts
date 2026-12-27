@@ -76,7 +76,7 @@ describe("extractStructure (#30, #153)", () => {
     const text = state.assets.find(
       (a) => a.mediaType === ASSET_MEDIA_TYPE.text && a.derivedFrom === tei?.byteHash,
     );
-    assert.equal(text?.extractor, "grobid-tei@1");
+    assert.equal(text?.extractor, "grobid-tei@2");
   });
 
   it("takes the engine from its context: any provider's raw output is stored as an asset derived from the PDF", async () => {

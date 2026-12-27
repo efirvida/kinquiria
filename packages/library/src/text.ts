@@ -11,6 +11,16 @@
  * `not_extracted` with the reason. Nothing is guessed and nothing is dropped.
  */
 
+import {
+  articleBlocks,
+  ELSEVIER_DIALECT,
+  elements,
+  HTML_DIALECT,
+  JATS_DIALECT,
+  proseOf,
+  tableText,
+  type XmlElement,
+} from "./article-text.js";
 import { sha256Bytes } from "./assets.js";
 import { ASSET_MEDIA_TYPE } from "./records.js";
 
@@ -180,9 +190,43 @@ const HTML_BREAK = new Set([
   "h6",
 ]);
 const HTML_HEADING = /^h[1-6]$/;
+/** What means nothing without its marks. */
+const HTML_MARKED = new Set(["sup", "math", "table"]);
 
-const htmlText: TextExtractor = {
-  id: "html-text@1",
+/** The element that opens at `start`, and where it closes; what it never closes, the end of the page closes. */
+function subtree(tokens: readonly Token[], start: number): { node: XmlElement; end: number } {
+  const node: XmlElement = { name: tokens[start]?.name ?? "", children: [] };
+  const open = [node];
+  let at = start + 1;
+  for (; at < tokens.length && open.length > 0; at++) {
+    const token = tokens[at] as Token;
+    if (token.kind === "text") open.at(-1)?.children.push(decodeEntities(token.text));
+    else if (token.kind === "open") {
+      const child: XmlElement = { name: token.name, children: [] };
+      open.at(-1)?.children.push(child);
+      if (!token.selfClosing && !VOID.has(token.name)) open.push(child);
+    } else {
+      const closed = open.findLastIndex(({ name }) => name === token.name);
+      if (closed >= 0) open.length = closed;
+    }
+  }
+  return { node, end: at - 1 };
+}
+const VOID = new Set(["br", "hr", "img", "input", "col", "wbr", "source", "area", "embed"]);
+/** A table that has data: one that only places the parts of a page has sections, or other tables, inside. */
+const hasData = (node: XmlElement): boolean => {
+  const inside = (part: XmlElement): XmlElement[] =>
+    elements(part).flatMap((child) => [child, ...inside(child)]);
+  const names = inside(node).map(({ name }) => name);
+  return (
+    names.filter((name) => name === "tr").length > 1 &&
+    !names.some((name) => name === "table" || HTML_HEADING.test(name))
+  );
+};
+
+/** Version 2 keeps the exponents, the formulas and the cells of tables apart, where version 1 ran them together. */
+const htmlReader = (id: string, marks: boolean): TextExtractor => ({
+  id,
   extract(data) {
     const pending: PendingBlock[] = [];
     let buffer = "";
@@ -191,8 +235,10 @@ const htmlText: TextExtractor = {
     let level = 0;
     let skipping: string | undefined;
     let skipDepth = 0;
+    // Nothing is raised over nothing: the mark of a note that begins a line.
+    const lineOf = (text: string) => (marks ? text.replace(/(^|\s)\^/g, "$1") : text);
     const flush = () => {
-      const text = collapse(decodeEntities(buffer));
+      const text = lineOf(collapse(decodeEntities(buffer)));
       buffer = "";
       if (text === "") return;
       if (level > 0) {
@@ -202,13 +248,35 @@ const htmlText: TextExtractor = {
       const section = under.slice(2).filter(Boolean).join(" > ");
       pending.push({ kind: level > 0 ? "heading" : "paragraph", section, text });
     };
-    for (const token of tokenize(data.toString("utf8"))) {
+    const tokens = [...tokenize(data.toString("utf8"))];
+    let linked = 0;
+    for (let at = 0; at < tokens.length; at++) {
+      const token = tokens[at] as Token;
       if (skipping !== undefined) {
         if (token.name === skipping && !token.selfClosing) {
           if (token.kind === "open") skipDepth++;
           else if (token.kind === "close" && --skipDepth === 0) skipping = undefined;
         }
         continue;
+      }
+      if (marks && token.name === "a") linked += token.kind === "open" ? 1 : linked > 0 ? -1 : 0;
+      if (marks && token.kind === "open" && !token.selfClosing && HTML_MARKED.has(token.name)) {
+        const { node, end } = subtree(tokens, at);
+        if (token.name === "table") {
+          if (hasData(node)) {
+            flush();
+            const text = tableText(node);
+            const section = under.slice(2).filter(Boolean).join(" > ");
+            if (text !== "") pending.push({ kind: "table", section, text });
+            at = end;
+            continue;
+          }
+        } else {
+          // What the marks gave is text, not entities to read again.
+          buffer += proseOf(node, HTML_DIALECT, linked > 0).replaceAll("&", "&amp;");
+          at = end;
+          continue;
+        }
       }
       if (token.kind === "text") buffer += token.text;
       else if (token.kind === "open" && HTML_SKIP.has(token.name) && !token.selfClosing) {
@@ -225,7 +293,8 @@ const htmlText: TextExtractor = {
     if (pending.length === 0) return { reason: "html has no visible text" };
     return assemble(pending);
   },
-};
+});
+const htmlText = htmlReader("html-text@2", true);
 
 const JATS_SKIP = new Set([
   "ref-list",
@@ -240,7 +309,8 @@ const JATS_SKIP = new Set([
 ]);
 const JATS_BLOCK = new Set(["p", "title", "article-title"]);
 
-const jatsText: TextExtractor = {
+/** Version 1 left out the tables, the captions, the formulas and the references, and ran the exponents into their numbers. */
+const firstJatsText: TextExtractor = {
   id: "jats-text@1",
   extract(data) {
     const source = data.toString("utf8");
@@ -301,10 +371,33 @@ const jatsText: TextExtractor = {
   },
 };
 
-interface XmlElement {
-  readonly name: string;
-  readonly children: (XmlElement | string)[];
-}
+const jatsText: TextExtractor = {
+  id: "jats-text@2",
+  extract(data) {
+    // What CDATA holds is text as it is, and the reader of marks passes over it.
+    const source = data
+      .toString("utf8")
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, text: string) =>
+        text.replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
+      );
+    const tokens = [...tokenize(source)];
+    const start = tokens.findIndex(({ kind, name }) => kind === "open" && name === "article");
+    if (start < 0) return { reason: "not a JATS article: no <article> element" };
+    const { node } = subtree(tokens, start);
+    const title = descendant(
+      descendant(node, "front") ?? { name: "", children: [] },
+      "article-title",
+    );
+    const name = title === undefined ? "" : collapse(proseOf(title, JATS_DIALECT));
+    const blocks = articleBlocks(node, JATS_DIALECT);
+    if (name === "" && blocks.length === 0)
+      return { reason: "jats article has no extractable text" };
+    return assemble([
+      ...(name === "" ? [] : [{ kind: "title", section: "", text: name }]),
+      ...blocks,
+    ]);
+  },
+};
 
 /** A small, non-recovering XML reader: no DTDs or external entity resolution. */
 function parseElsevierXml(data: Buffer): XmlElement | undefined {
@@ -345,10 +438,6 @@ function parseElsevierXml(data: Buffer): XmlElement | undefined {
     }
   }
   return stack.length === 0 && root?.name === "full-text-retrieval-response" ? root : undefined;
-}
-
-function elements(node: XmlElement): XmlElement[] {
-  return node.children.filter((child): child is XmlElement => typeof child !== "string");
 }
 
 function descendant(node: XmlElement, name: string): XmlElement | undefined {
@@ -401,6 +490,26 @@ export function inspectElsevierXml(
 }
 
 const elsevierText: TextExtractor = {
+  id: "elsevier-xml@2",
+  extract(data) {
+    const root = parseElsevierXml(data);
+    if (root === undefined) return { reason: "invalid Elsevier full-text XML" };
+    const core = elements(root).find((node) => node.name === "coredata");
+    const title = core === undefined ? undefined : descendant(core, "dc:title");
+    const name = title === undefined ? "" : collapse(proseOf(title, ELSEVIER_DIALECT));
+    const original = elements(root).find((node) => node.name === "originalText");
+    const blocks = original === undefined ? [] : articleBlocks(original, ELSEVIER_DIALECT);
+    if (name === "" && blocks.length === 0)
+      return { reason: "Elsevier response has no extractable text" };
+    return assemble([
+      ...(name === "" ? [] : [{ kind: "title", section: "", text: name }]),
+      ...blocks,
+    ]);
+  },
+};
+
+/** Version 1 left out the same as `jats-text@1`. */
+const firstElsevierText: TextExtractor = {
   id: "elsevier-xml@1",
   extract(data) {
     const root = parseElsevierXml(data);
@@ -492,11 +601,11 @@ const teiText = (fragment: string) => collapse(decodeEntities(fragment.replace(/
 
 /**
  * GROBID's TEI (processFulltextDocument): title, abstract, headed sections with paragraphs and
- * formulas, and figures and tables, each with the PDF pages its coordinates name. The reference
- * list is not body text. A table keeps its rows and columns as tab- and newline-separated text.
+ * formulas, figures and tables, each with the PDF pages its coordinates name, and the list of references (since
+ * version 2). A table keeps its rows and columns as tab- and newline-separated text.
  */
-export const grobidTeiText: TextExtractor = {
-  id: "grobid-tei@1",
+const teiReader = (id: string, references: boolean): TextExtractor => ({
+  id,
   extract(data) {
     const tei = data.toString("utf8");
     const body = /<body\b[^>]*>([\s\S]*?)<\/body>/.exec(tei)?.[1];
@@ -582,9 +691,23 @@ export const grobidTeiText: TextExtractor = {
     }
     if (!pending.some((b) => b.kind !== "title" && b.kind !== "abstract"))
       return { reason: "no body text in the TEI" };
+    const list = references ? /<listBibl\b[^>]*>([\s\S]*?)<\/listBibl>/.exec(tei)?.[1] : undefined;
+    const cited = [
+      ...(list ?? "").matchAll(/<biblStruct\b[^>]*>([\s\S]*?)<\/biblStruct>/g),
+    ].flatMap(([, one = ""], at) => {
+      const raw = /<note\b[^>]*type="raw_reference"[^>]*>([\s\S]*?)<\/note>/.exec(one)?.[1];
+      const text = teiText(raw ?? one);
+      const year = /<date\b[^>]*\bwhen="(\d{4})/.exec(one)?.[1];
+      if (text === "") return [];
+      const said = year === undefined || text.includes(year) ? text : `${text} ${year}`;
+      return [{ kind: "paragraph", section: "References", text: `[${at + 1}] ${said}` }];
+    });
+    if (cited.length > 0)
+      pending.push({ kind: "heading", section: "References", text: "References" }, ...cited);
     return assemble(pending);
   },
-};
+});
+export const grobidTeiText = teiReader("grobid-tei@2", true);
 
 const extractors = new Map<string, TextExtractor>([
   [ASSET_MEDIA_TYPE.text, plainText],
@@ -602,6 +725,21 @@ const extractors = new Map<string, TextExtractor>([
 const byId = new Map<string, { mediaType: string; extractor: TextExtractor }>(
   [...extractors].map(([mediaType, extractor]) => [extractor.id, { mediaType, extractor }]),
 );
+/** The readers before today's, by the kind of document: they only read again what they made. */
+const FORMER: readonly (readonly [string, TextExtractor])[] = [
+  [ASSET_MEDIA_TYPE.html, htmlReader("html-text@1", false)],
+  [ASSET_MEDIA_TYPE.jats, firstJatsText],
+  [ASSET_MEDIA_TYPE.elsevierXml, firstElsevierText],
+  [ASSET_MEDIA_TYPE.tei, teiReader("grobid-tei@1", false)],
+];
+for (const [mediaType, extractor] of FORMER) byId.set(extractor.id, { mediaType, extractor });
+
+/** The reader of today for what an older one read; nothing for one that is still in use, or that is not known. */
+export function newerExtractorId(id: string | undefined): string | undefined {
+  const mediaType = id === undefined ? undefined : byId.get(id)?.mediaType;
+  const current = mediaType === undefined ? undefined : extractors.get(mediaType)?.id;
+  return current === id ? undefined : current;
+}
 
 /**
  * Add or replace the extractor for a media type, for example the PDF one from the harness.

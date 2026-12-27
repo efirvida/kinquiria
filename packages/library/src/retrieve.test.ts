@@ -76,7 +76,7 @@ describe("retrieve", () => {
     const hit = result.hits[0];
     assert.equal(hit?.sourceId, "S-1");
     assert.match(hit?.textAssetId ?? "", /^sha256:[0-9a-f]{64}$/);
-    assert.equal(hit?.extractor, "html-text@1");
+    assert.equal(hit?.extractor, "html-text@2");
     assert.deepEqual(validateLocator(hit?.locator), []);
     assert.match(hit?.text ?? "", /finite element method/);
     assert.deepEqual(hit?.signals, ["lexical"]);
