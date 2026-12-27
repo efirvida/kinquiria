@@ -36,6 +36,7 @@ export {
   readAxis,
   readChart,
   straightener,
+  thirdOf,
   valuesOf,
   written,
 } from "./chart-data.js";

@@ -25,9 +25,9 @@ export interface Placing {
   readonly axis: AxisName | "centre";
   readonly index: number;
 }
-/** The axes a chart has: a map of colour has its scale, and not a second vertical one. */
+/** The axes a chart has: a map of colour has its scale and a ternary chart its third component, and not a second vertical one. */
 export const axisNames = (chart: ChartFile): readonly AxisName[] =>
-  chart.kind === "map"
+  chart.kind === "map" || chart.kind === "ternary"
     ? ["x", "y", "c"]
     : chart.y2 && chart.kind !== "polar"
       ? ["x", "y", "y2"]
@@ -45,9 +45,13 @@ const LETTER: Record<AxisName, string> = { x: "x", y: "y", y2: "z", c: "c" };
 export const knownName = (axis: AxisName, scale: ChartAxis["scale"], index: number): string =>
   scale === "category" ? String(index + 1) : `${LETTER[axis]}${index + 1}`;
 
-/** The rows of known values an axis shows: two at least, because two are needed (one name on an axis of names). */
-export const knownRows = (axis: ChartAxis): readonly KnownValue[] => {
-  const least = axis.scale === "category" ? 1 : 2;
+/** How many known values an axis needs: two, or one name on an axis of names, or the corner of a component. */
+export const leastKnown = (kind: ChartFile["kind"], { scale }: ChartAxis): number =>
+  scale === "category" || kind === "ternary" ? 1 : 2;
+
+/** The rows of known values an axis shows: as many as it needs at least. */
+export const knownRows = (kind: ChartFile["kind"], axis: ChartAxis): readonly KnownValue[] => {
+  const least = leastKnown(kind, axis);
   const missing = Math.max(0, least - axis.known.length);
   return [...axis.known, ...Array.from({ length: missing }, () => ({ value: "" }))];
 };
@@ -65,7 +69,7 @@ export function changeKnown(
   change: Partial<KnownValue>,
 ): ChartFile {
   const axis = chart[name] ?? EMPTY_AXIS;
-  const known = [...knownRows(axis)];
+  const known = [...knownRows(chart.kind, axis)];
   while (known.length <= index) known.push({ value: "" });
   // A place that a person chose is as exact as a person's choice, whatever was said of the one before.
   const { spread, ...before } = known[index] ?? { value: "" };
@@ -82,6 +86,29 @@ export const removeKnown = (chart: ChartFile, name: AxisName, index: number): Ch
     known: (chart[name] ?? EMPTY_AXIS).known.filter((_, i) => i !== index),
   });
 
+/**
+ * The chart as one of another kind. The known values of a ternary chart are its corners and not places along an axis, so they are not
+ * taken for those of another kind, nor the other way.
+ */
+export function withKind(chart: ChartFile, kind: ChartFile["kind"]): ChartFile {
+  const [to, from] = [kind === "ternary", chart.kind === "ternary"];
+  if (to === from) return { ...chart, kind };
+  const axis = ({ label }: ChartAxis): ChartAxis => ({
+    label,
+    scale: "linear",
+    known: to ? [{ value: WHOLE }] : [],
+  });
+  return {
+    ...chart,
+    kind,
+    x: axis(chart.x),
+    y: axis(chart.y),
+    ...((to || chart.c) && { c: axis(chart.c ?? EMPTY_AXIS) }),
+  };
+}
+/** What the three components of a ternary chart are together, until the person says another thing. */
+const WHOLE = "100";
+
 /** Puts a known value, or the centre, at a place of the picture. */
 export const putAt = (chart: ChartFile, { axis, index }: Placing, at: Place): ChartFile =>
   axis === "centre" ? { ...chart, centre: at } : changeKnown(chart, axis, index, { at });
@@ -91,7 +118,7 @@ export function nextToPlace(chart: ChartFile): Placing | undefined {
   if (chart.kind === "polar" && chart.centre === undefined) return { axis: "centre", index: 0 };
   for (const axis of axisNames(chart)) {
     const value = chart[axis] ?? EMPTY_AXIS;
-    const index = knownRows(value).findIndex((known) => known.at === undefined);
+    const index = knownRows(chart.kind, value).findIndex((known) => known.at === undefined);
     if (index >= 0) return { axis, index };
   }
   return undefined;
@@ -334,6 +361,8 @@ export function withDrawnAxis(
 
 /** Inside the lines of the frame, which may be of the colour that is looked for. */
 const INSIDE = 3;
+/** Half of a mark that is on a corner of a ternary chart. */
+const CORNER = 8;
 /**
  * The part of the picture where the points are: the one that was drawn, else what the known values of the axes enclose, else the
  * whole picture.
@@ -352,6 +381,21 @@ export function plotArea(chart: ChartFile): Area {
       top: Math.max(0, cy - reach),
       bottom: Math.min(chart.picture.height, cy + reach),
     };
+  }
+  if (chart.kind === "ternary") {
+    const corners = [chart.x, chart.y, chart.c].flatMap((one) => {
+      const at = one?.known[0]?.at;
+      return at ? [at] : [];
+    });
+    // The marks can be on a side or on a corner.
+    const [across, down] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+    if (corners.length === 3)
+      return {
+        left: Math.max(0, Math.min(...across) - CORNER),
+        right: Math.min(chart.picture.width, Math.max(...across) + CORNER),
+        top: Math.max(0, Math.min(...down) - CORNER),
+        bottom: Math.min(chart.picture.height, Math.max(...down) + CORNER),
+      };
   }
   const span = (axis: ChartAxis, direction: 0 | 1, whole: number): [number, number] => {
     const at = axis.known.flatMap((known) => (known.at ? [known.at[direction]] : []));
@@ -386,13 +430,19 @@ export function takeReading(chart: ChartFile): ChartFile {
             said.from === "" && said.to === "" ? [] : [{ value: said.from }, { value: said.to }],
         }),
   });
+  const own = withKind(chart, reading.kind ?? chart.kind);
   const unnamed = chart.series.every(({ points }) => points.length === 0);
   return {
-    ...chart,
-    kind: reading.kind ?? chart.kind,
-    x: axis(chart.x, reading.x),
-    y: axis(chart.y, reading.y),
-    ...(reading.c && { c: axis(chart.c ?? EMPTY_AXIS, reading.c) }),
+    ...own,
+    // The first and the last angle around a centre are often the same place, so they are not two known ones.
+    x: axis(
+      own.x,
+      own.kind === "polar" && reading.x.scale !== "category"
+        ? { ...reading.x, from: "", to: "" }
+        : reading.x,
+    ),
+    y: axis(own.y, reading.y),
+    ...(reading.c && { c: axis(own.c ?? EMPTY_AXIS, reading.c) }),
     series:
       unnamed && reading.series.length > 0
         ? reading.series.map((name, i) => ({

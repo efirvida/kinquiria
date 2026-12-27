@@ -208,6 +208,24 @@ export const POLAR_AXES = {
 };
 /** The same, with its marks read. */
 export const POLAR = { ...POLAR_AXES, series: [{ name: "Antenna", axis: "y", colour: BLUE, points: GAIN.map(([angle, r]) => ({ at: polarAt(angle, r), made: "found" })) }] };
+/** Soils by their sand, silt and clay (chart-data.html #data-ternary). */
+export const TRIANGLE: [number, number][] = [[150, 370], [510, 370], [330, 58]];
+export const SOILS = [[70, 20], [55, 30], [40, 40], [40, 20], [25, 55], [20, 35], [15, 20], [10, 70]] as const;
+export const ternaryAt = (a: number, b: number) => [0, 1].map((k) => [a, b, 100 - a - b].reduce((sum, part, i) => sum + (part / 100) * TRIANGLE[i]![k]!, 0)) as [number, number];
+export const ternaryPicture = (): Buffer =>
+  png((dot) => {
+    TRIANGLE.forEach(([x, y], i) => {
+      const [to, down] = TRIANGLE[(i + 1) % 3]!;
+      for (let k = 0; k <= 800; k++) dot(Math.floor(x + ((to - x) * k) / 800), Math.floor(y + ((down - y) * k) / 800), BLACK);
+    });
+    for (const [a, b] of SOILS) {
+      const [cx, cy] = ternaryAt(a, b);
+      for (let y = Math.floor(cy) - 6; y <= cy + 6; y++) for (let x = Math.floor(cx) - 6; x <= cx + 6; x++) if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= 5) dot(x, y, BLUE);
+    }
+  });
+const component = (label: string, at: [number, number]) => ({ label, scale: "linear", known: [{ at, value: "100" }] });
+export const TERNARY_AXES = { kind: "ternary", x: component("Sand (%)", TRIANGLE[0]!), y: component("Silt (%)", TRIANGLE[1]!), c: component("Clay (%)", TRIANGLE[2]!), series: [{ name: "Soils", axis: "y", colour: BLUE, points: [] }] };
+export const TERNARY = { ...TERNARY_AXES, series: [{ name: "Soils", axis: "y", colour: BLUE, points: SOILS.map(([a, b]) => ({ at: ternaryAt(a, b), made: "found" })) }] };
 /** A mean with its band (chart-data.html #find-band). */
 export const bandLine = (x: number) => 230 + 60 * Math.sin(x / 90);
 export const bandHalf = (x: number) => 15 + x / 30;

@@ -7527,6 +7527,10 @@ msgstr "Click its colour on the picture, or drag over the part to look in"
 msgid "Click the centre of the chart"
 msgstr "Click the centre of the chart"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click the corner where this component is all there is"
+msgstr "Click the corner where this component is all there is"
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click the top of each bar of {name}. The arrow keys move the last one by a pixel."
 msgstr "Click the top of each bar of {name}. The arrow keys move the last one by a pixel."
@@ -10200,6 +10204,11 @@ msgstr "Finished."
 #: src/renderer/views/settings/models.tsx
 msgid "First"
 msgstr "First"
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "First component"
+msgstr "First component"
 
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "First image of {name}"
@@ -18127,6 +18136,10 @@ msgstr "Place {tag}"
 msgid "Place {tag} again"
 msgstr "Place {tag} again"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place each one at the corner where it is all there is, and say how much that is: 100, or 1."
+msgstr "Place each one at the corner where it is all there is, and say how much that is: 100, or 1."
+
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Place in {name}"
 msgstr "Place in {name}"
@@ -20577,6 +20590,11 @@ msgstr "Searching the literature"
 msgid "Second"
 msgstr "Second"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Second component"
+msgstr "Second component"
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Second look"
 msgstr "Second look"
@@ -22267,6 +22285,10 @@ msgstr "Terms of the search"
 #: src/renderer/views/settings/Library.tsx
 msgid "Terms, publisher rules"
 msgstr "Terms, publisher rules"
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Ternary"
+msgstr "Ternary"
 
 #: src/renderer/views/settings/Library.tsx
 #: src/renderer/views/settings/Notebooks.tsx
@@ -24458,6 +24480,14 @@ msgstr "The theme includes this keyword."
 msgid "The themes"
 msgstr "The themes"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The three components have to say the same amount at their corners."
+msgstr "The three components have to say the same amount at their corners."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The three corners are on one line."
+msgstr "The three corners are on one line."
+
 #: src/renderer/views/files/check/words.ts
 msgid "the title differs"
 msgstr "the title differs"
@@ -25112,6 +25142,11 @@ msgstr "Thinks: {how}"
 #: src/renderer/views/settings/models.tsx
 msgid "Third"
 msgstr "Third"
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Third component"
+msgstr "Third component"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this answer has no citation {n}"

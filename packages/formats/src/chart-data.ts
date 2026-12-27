@@ -5,6 +5,7 @@
 import type { Colour } from "./chart-find.js";
 import { type ReadScale, readScale, scaleWay } from "./chart-map.js";
 import { aboutCentre, readAngles } from "./chart-polar.js";
+import { readTernary } from "./chart-ternary.js";
 import { csvCell } from "./csv.js";
 
 /** A place on the picture, in its pixels, from its top left corner. */
@@ -26,7 +27,7 @@ export interface ChartAxis {
 }
 
 export type ChartKind =
-  "points" | "lines" | "bars" | "stacked" | "histogram" | "boxes" | "polar" | "map";
+  "points" | "lines" | "bars" | "stacked" | "histogram" | "boxes" | "polar" | "ternary" | "map";
 /** A colour that was seen at a place of the picture. */
 export type ColourAt = readonly [x: number, y: number, red: number, green: number, blue: number];
 /** The scale of a map of colour: its values are placed on its bar, and its colours are kept with it. */
@@ -75,7 +76,7 @@ export interface Chart {
   readonly x: ChartAxis;
   readonly y: ChartAxis;
   readonly y2?: ChartAxis;
-  /** The scale of a map of colour. */
+  /** The scale of a map of colour, or the third component of a ternary chart. */
   readonly c?: ColourScale;
   /** The centre of a polar chart: `x` are its angles and `y` the distances from it. */
   readonly centre?: Place;
@@ -147,7 +148,9 @@ export type AxisProblem =
   /** The known angles do not agree with a turn, in degrees or in radians. */
   | "turn"
   /** The known angles are on one line through the centre, so which way they turn is not known. */
-  | "opposite";
+  | "opposite"
+  /** The three components of a ternary chart are not parts of the same whole. */
+  | "whole";
 
 export interface ReadAxis {
   /** The value at a place along the axis; the name, on an axis of categories. */
@@ -371,6 +374,8 @@ export interface ReadChart {
   readonly c?: ReadScale;
   /** The place on the straight picture. */
   straight(place: Place): Place;
+  /** What there is of the third component of a ternary chart at a place, from 0 to 1. */
+  readonly third?: ReadAxis;
   /** What a pixel is along `x` at a place, where it is not the same everywhere: around a centre. */
   grain?(place: Place): number;
 }
@@ -378,6 +383,13 @@ export interface ReadChart {
 export type ChartPart = "x" | "y" | "y2" | "c" | "corners" | "centre";
 type Axes = Pick<Chart, "x" | "y"> &
   Partial<Pick<Chart, "kind" | "y2" | "c" | "corners" | "centre">>;
+
+const ternaryOf = ({ x, y, c }: Axes) =>
+  readTernary([x, y, c ?? { label: "", scale: "linear", known: [] }], CHOOSING.hand);
+
+/** The third number that a chart of this kind has at each point: what a colour is worth, or a third component. */
+export const thirdOf = ({ kind, c }: Pick<Chart, "kind" | "c">): ColourScale | undefined =>
+  kind === "map" || kind === "ternary" ? c : undefined;
 
 /** Each part of a chart by itself: how it is read, or why it cannot be. */
 export function readAxes(chart: Axes): Partial<Record<ChartPart, ReadAxis | AxisProblem>> {
@@ -387,6 +399,12 @@ export function readAxes(chart: Axes): Partial<Record<ChartPart, ReadAxis | Axis
       x: readAngles(chart.x, chart.centre, CHOOSING.hand),
       y: readAxis(chart.y, 1, aboutCentre(chart.centre)),
     };
+  }
+  if (chart.kind === "ternary") {
+    const read = ternaryOf(chart);
+    // What is wrong with one is said of it, and nothing of the others, which wait for it.
+    const [x, y, c] = "axes" in read ? read.axes : read;
+    return { ...(x && { x }), ...(y && { y }), ...(c && { c }) };
   }
   const straight = chart.corners ? straightener(chart.corners) : undefined;
   const axes = {
@@ -417,6 +435,10 @@ export function readChart(chart: Axes): ReadChart | { axis: ChartPart; problem: 
     const straight = aboutCentre(chart.centre);
     const angles = x as ReadAxis & { grain(distance: number): number };
     return { x, y, straight, grain: (place) => angles.grain(straight(place)[1]) };
+  }
+  if (chart.kind === "ternary") {
+    const read = ternaryOf(chart);
+    if ("axes" in read) return { x, y, third: read.axes[2], straight: read.straight };
   }
   const straight = (chart.corners && straightener(chart.corners)) || ((place: Place) => place);
   const scale = c && chart.c && readScale(c, scaleWay(chart.c), chart.c.seen ?? []);
@@ -504,6 +526,16 @@ function colourOf(read: ReadChart, { colour }: ChartPoint): Pick<ChartValue, "z"
   return found ? { z: found.value, zUncertainty: found.uncertainty } : { z: "" };
 }
 
+/** What there is of the third component: what the other two leave of the whole. */
+function restOf(read: ReadChart, { at, made }: ChartPoint): Pick<ChartValue, "z" | "zUncertainty"> {
+  if (read.third === undefined) return {};
+  const [first, second] = read.straight(at);
+  const part = 1 - first - second;
+  const pixels = Math.hypot(made === "drawn" ? 0 : GRID, CHOOSING[made], read.third.placing);
+  const zUncertainty = read.third.uncertainty(part, pixels);
+  return { z: Number(read.third.value(part)), ...(zUncertainty !== undefined && { zUncertainty }) };
+}
+
 /** What a chart of this kind says at a point. */
 export const chartValue = (
   kind: ChartKind,
@@ -515,6 +547,7 @@ export const chartValue = (
   ...(kind === "histogram" ? intervalOf(read, point) : {}),
   ...(kind === "stacked" ? pieceOf(read, series, point) : {}),
   ...(kind === "map" ? colourOf(read, point) : {}),
+  ...(kind === "ternary" ? restOf(read, point) : {}),
 });
 
 /** Every value, each series from left to right. */
@@ -567,7 +600,7 @@ export function chartCsv(chart: Chart, read: ReadChart, from: string): string {
   const intervals = values.some((value) => value.xLow !== undefined);
   const boxes = values.some((value) => value.q1 !== undefined);
   const pieces = values.some((value) => value.yFrom !== undefined);
-  const { c } = chart.kind === "map" ? chart : {};
+  const c = thirdOf(chart);
   const hard = values.some((value) => value.hard);
   const axes = new Map(chart.series.map((series) => [series.name, series.axis]));
   const head = [
@@ -640,7 +673,7 @@ export function chartPaperCsv(chart: Chart, read: ReadChart): string {
     const pieces = own.some(({ yFrom }) => yFrom !== undefined);
     return own.length === 0 ? [] : [{ ...side, bars, boxes, pieces }];
   });
-  const { c } = chart.kind === "map" ? chart : {};
+  const c = thirdOf(chart);
   const unsureX = values.some(({ x }) => typeof x !== "string");
   const intervals = values.some(({ xLow }) => xLow !== undefined);
   const head = [

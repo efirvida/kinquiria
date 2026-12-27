@@ -1,4 +1,4 @@
-import type { ChartFile, ChartValue } from "@kinquiria/formats";
+import { type ChartFile, type ChartValue, thirdOf } from "@kinquiria/formats";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
@@ -39,7 +39,7 @@ export function DataStep({
   const bars = values.some((value) => value.yLow !== undefined || value.yHigh !== undefined);
   const boxes = values.some((value) => value.q1 !== undefined);
   const pieces = values.some((value) => value.yFrom !== undefined);
-  const scale = chart.kind === "map" ? chart.c : undefined;
+  const scale = thirdOf(chart);
   const intervals = values.some((value) => value.xLow !== undefined);
   return (
     <section className="cd-group" aria-labelledby={id}>

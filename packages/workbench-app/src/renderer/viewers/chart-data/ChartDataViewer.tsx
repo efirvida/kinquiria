@@ -31,13 +31,11 @@ import {
   type Place,
   parseChart,
   pointValue,
-  type ReadAxis,
-  readChart,
   readAxes,
-  readScale,
-  scaleWay,
+  readChart,
   serializeChart,
   straightener,
+  thirdOf,
   tighten,
   unrolled,
   valuesOf,
@@ -119,7 +117,7 @@ const TOOL_KEYS: Readonly<Record<string, Tool>> = {
   d: "delete",
 };
 
-/** What there is to do with a map of colour, which is read, and around a centre, where a line is not a function of what is across. */
+/** What there is to do with a map of colour, which is read, and around a centre or in a triangle, where a line is not a function of what is across. */
 const PLACE_TOOLS: readonly Tool[] = ["move", "add", "delete"];
 
 const isAsDrawn = ({ series }: ChartFile) =>
@@ -356,7 +354,13 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     if (next) change(next);
   };
   const stroke = ({ from, to, point }: Stroke) => {
-    if (mode === "axes") {
+    // Around a centre and in a triangle there is no axis to go along: it was a click that slipped.
+    if (mode === "axes" && (polar || ternary)) {
+      if (placing === undefined) return;
+      const next = putAt(chart, placing, to);
+      change(next);
+      setPlacing(nextToPlace(next));
+    } else if (mode === "axes") {
       const { chart: next, axis } = withDrawnAxis(chart, from, to, placing?.axis);
       change(next);
       setTraced(new Set([...traced, axis]));
@@ -392,7 +396,8 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   );
   const mapArea = seenMap?.area ?? area;
   const polar = chart.kind === "polar";
-  const few = map || polar;
+  const ternary = chart.kind === "ternary";
+  const few = map || polar || ternary;
   /** The line around the centre, followed on the chart unrolled. */
   const aroundCentre = (pixels: Pixels, centre: Place, colour: Colour): Found => {
     const flat = unrolled(pixels, centre, (area.right - area.left) / 2);
@@ -852,9 +857,9 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             )}
             change={(next) => {
               change(next);
-              // A map of colour asks for one more axis, and a polar chart for its centre.
+              // A map of colour asks for one more axis, a polar chart for its centre, and a ternary one for its corners.
               if (
-                (next.kind !== chart.kind && ["map", "polar"].includes(next.kind)) ||
+                (next.kind !== chart.kind && ["map", "polar", "ternary"].includes(next.kind)) ||
                 (next.reading?.state === "used" && chart.reading?.state === "waiting")
               )
                 setPlacing(nextToPlace(next));
@@ -964,7 +969,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     void copyText(
       values
         .map((value) =>
-          [value.series, value.x, value.y, ...(map ? [value.z ?? ""] : [])].join("\t"),
+          [value.series, value.x, value.y, ...(thirdOf(chart) ? [value.z ?? ""] : [])].join("\t"),
         )
         .join("\n"),
     );
@@ -1087,6 +1092,8 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       return placing.axis === "x"
         ? t`Click a place whose angle you know`
         : t`Click a place whose distance from the centre you know`;
+    if (step === "axes" && ternary && placing !== undefined)
+      return t`Click the corner where this component is all there is`;
     if (step === "axes" && placing?.axis === "c")
       return t`Click a known value of the colour scale, on its bar`;
     if (step === "axes" && placing !== undefined)
@@ -1104,10 +1111,10 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     const value = pointValue(axes, own, { at, made: "hand" });
     const y = own.axis === "y2" && chart.y2 ? chart.y2 : chart.y;
     const place = `${shownValue(value.x, value.xUncertainty, chart.x.scale)}, ${shownValue(value.y, value.yUncertainty, y.scale)}`;
-    const colour = map && pixels ? axes.c?.value(colourAt(pixels, at)) : undefined;
-    return colour === undefined
-      ? place
-      : `${place}: ${shownValue(colour.value, colour.uncertainty, chart.c?.scale ?? "linear")}`;
+    const colour = map && pixels ? { colour: colourAt(pixels, at) } : {};
+    const { z, zUncertainty } = chartValue(chart.kind, axes, own, { at, made: "hand", ...colour });
+    if (typeof z !== "number") return place;
+    return `${place}${map ? ":" : ","} ${shownValue(z, zUncertainty, chart.c?.scale ?? "linear")}`;
   };
   const tools: readonly (readonly [Tool, string, IconName, string, string])[] = [
     ["move", t`Move`, "cursor", "V", t`Move points and lines`],

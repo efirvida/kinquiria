@@ -7527,6 +7527,10 @@ msgstr ""
 msgid "Click the centre of the chart"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click the corner where this component is all there is"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click the top of each bar of {name}. The arrow keys move the last one by a pixel."
 msgstr ""
@@ -10199,6 +10203,11 @@ msgstr ""
 
 #: src/renderer/views/settings/models.tsx
 msgid "First"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "First component"
 msgstr ""
 
 #: src/renderer/viewers/media/MediaViewer.tsx
@@ -18127,6 +18136,10 @@ msgstr ""
 msgid "Place {tag} again"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place each one at the corner where it is all there is, and say how much that is: 100, or 1."
+msgstr ""
+
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Place in {name}"
 msgstr ""
@@ -20577,6 +20590,11 @@ msgstr ""
 msgid "Second"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Second component"
+msgstr ""
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Second look"
 msgstr ""
@@ -22266,6 +22284,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
 msgid "Terms, publisher rules"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Ternary"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -24458,6 +24480,14 @@ msgstr ""
 msgid "The themes"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The three components have to say the same amount at their corners."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The three corners are on one line."
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "the title differs"
 msgstr ""
@@ -25111,6 +25141,11 @@ msgstr ""
 
 #: src/renderer/views/settings/models.tsx
 msgid "Third"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Third component"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

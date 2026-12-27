@@ -13,8 +13,10 @@ import {
   EMPTY_AXIS,
   knownName,
   knownRows,
+  leastKnown,
   type Placing,
   removeKnown,
+  withKind,
   withoutSecondAxis,
 } from "./chart-edit";
 import { kinds, scales } from "./words";
@@ -44,6 +46,7 @@ export function AxesStep(props: AxesProps) {
   const { t } = useLingui();
   const id = useId();
   const polar = chart.kind === "polar";
+  const ternary = chart.kind === "ternary";
   const nothing = (["x", "y"] as const).every((name) => chart[name].known.length === 0);
   /** The agent said something that nobody has answered: that comes first. */
   const waiting = chart.reading?.state === "waiting";
@@ -55,7 +58,7 @@ export function AxesStep(props: AxesProps) {
           label={t`Kind of chart`}
           value={chart.kind}
           options={kinds()}
-          onPick={(kind) => change({ ...chart, kind })}
+          onPick={(kind) => change(withKind(chart, kind))}
         />
       </section>
       {props.proposed && !props.drawing && (
@@ -104,8 +107,18 @@ export function AxesStep(props: AxesProps) {
           </div>
         </section>
       )}
-      <Axis {...props} name="x" title={polar ? t`Angle` : t`Horizontal axis`} />
-      <Axis {...props} name="y" title={polar ? t`Distance from the centre` : t`Vertical axis`} />
+      <Axis
+        {...props}
+        name="x"
+        title={polar ? t`Angle` : ternary ? t`First component` : t`Horizontal axis`}
+      />
+      <Axis
+        {...props}
+        name="y"
+        title={
+          polar ? t`Distance from the centre` : ternary ? t`Second component` : t`Vertical axis`
+        }
+      />
       {polar && (
         <Line icon="info">
           <Trans>
@@ -113,6 +126,17 @@ export function AxesStep(props: AxesProps) {
             be degrees or radians.
           </Trans>
         </Line>
+      )}
+      {ternary && (
+        <>
+          <Axis {...props} name="c" title={t`Third component`} />
+          <Line icon="info">
+            <Trans>
+              Place each one at the corner where it is all there is, and say how much that is: 100,
+              or 1.
+            </Trans>
+          </Line>
+        </>
       )}
       {chart.kind === "map" && (
         <>
@@ -134,7 +158,7 @@ export function AxesStep(props: AxesProps) {
       )}
       {!waiting && (
         <>
-          {!["boxes", "stacked", "polar", "map"].includes(chart.kind) && (
+          {!["boxes", "stacked", "polar", "ternary", "map"].includes(chart.kind) && (
             <label className="fx-remember">
               <input
                 type="checkbox"
@@ -144,7 +168,7 @@ export function AxesStep(props: AxesProps) {
               {hasBars(chart.kind) ? t`The bars have error bars` : t`The points have error bars`}
             </label>
           )}
-          {chart.kind !== "map" && !polar && (
+          {chart.kind !== "map" && !polar && !ternary && (
             <div className="cd-actions">
               <button
                 className="btn btn-sm btn-ghost"
@@ -179,11 +203,12 @@ function Axis({
   const { t } = useLingui();
   const id = useId();
   const axis = chart[name] ?? EMPTY_AXIS;
-  const rows = knownRows(axis);
+  const ternary = chart.kind === "ternary";
+  const rows = knownRows(chart.kind, axis);
   const state = read[name];
   const worst = typeof state === "object" ? state.worst : 0;
   const far = typeof state === "object" ? Math.round(state.off[worst] ?? 0) : 0;
-  const least = axis.scale === "category" ? 1 : 2;
+  const least = leastKnown(chart.kind, axis);
   const problem =
     state === "value"
       ? axis.scale === "date"
@@ -192,19 +217,23 @@ function Axis({
           ? t`One of the values is not a number.`
           : t`A logarithmic axis has numbers above zero.`
       : state === "same"
-        ? t`Two known values are the same, or on the same place.`
+        ? ternary
+          ? t`The three corners are on one line.`
+          : t`Two known values are the same, or on the same place.`
         : state === "colours"
           ? t`There are no colours there: its values are not on the bar.`
           : state === "turn"
             ? t`These values are not angles of one turn, in degrees or in radians.`
             : state === "opposite"
               ? t`These angles are opposite, so which way they turn is not known. Add another one.`
-              : undefined;
+              : state === "whole"
+                ? t`The three components have to say the same amount at their corners.`
+                : undefined;
   const complete = rows.every((known) => known.at !== undefined && known.value.trim() !== "");
   return (
     <section className="cd-group" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
-      <div className="cd-two">
+      <div className={ternary ? undefined : "cd-two"}>
         <div>
           <label className="field-label" htmlFor={`${id}-label`}>
             <Trans>Name and unit</Trans>
@@ -216,16 +245,18 @@ function Axis({
             onChange={({ target }) => change(changeAxis(chart, name, { label: target.value }))}
           />
         </div>
-        <Pick<ChartScale>
-          label={t`Scale`}
-          value={axis.scale}
-          options={scales().filter(([scale]) =>
-            name === "x"
-              ? chart.kind !== "polar" || scale === "linear" || scale === "category"
-              : scale !== "category",
-          )}
-          onPick={(scale) => change(changeAxis(chart, name, { scale }))}
-        />
+        {!ternary && (
+          <Pick<ChartScale>
+            label={t`Scale`}
+            value={axis.scale}
+            options={scales().filter(([scale]) =>
+              name === "x"
+                ? chart.kind !== "polar" || scale === "linear" || scale === "category"
+                : scale !== "category",
+            )}
+            onPick={(scale) => change(changeAxis(chart, name, { scale }))}
+          />
+        )}
       </div>
       {rows.map((known, index) => {
         const tag = knownName(name, axis.scale, index);
@@ -284,16 +315,18 @@ function Axis({
           </Trans>
         </Line>
       )}
-      <div className="cd-actions">
-        <button
-          className="btn btn-sm btn-ghost"
-          type="button"
-          onClick={() => place({ axis: name, index: rows.length })}
-        >
-          <Icon name="plus" />
-          <Trans>Add a known value</Trans>
-        </button>
-      </div>
+      {!ternary && (
+        <div className="cd-actions">
+          <button
+            className="btn btn-sm btn-ghost"
+            type="button"
+            onClick={() => place({ axis: name, index: rows.length })}
+          >
+            <Icon name="plus" />
+            <Trans>Add a known value</Trans>
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -2,7 +2,7 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, BAND, bandHalf, bandLine, bandPicture, GAIN, POLAR_AXES, POLAR_CENTRE, polarAt, polarPicture, LIFE, MAP_AXES, mapPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, BAND, bandHalf, bandLine, bandPicture, SOILS, TERNARY_AXES, ternaryAt, ternaryPicture, TRIANGLE, GAIN, POLAR_AXES, POLAR_CENTRE, polarAt, polarPicture, LIFE, MAP_AXES, mapPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
 import { drag, HAND, overBox } from "./chart-parity.ts";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
@@ -558,6 +558,34 @@ test("a polar chart is read about its centre: what is placed says the angles, an
     const row = rows.find((one) => Math.abs(((Number(one[at("x")]) - angle + 540) % 360) - 180) < 5)!;
     expect(Math.abs(Number(row[at("y")]) - r), `${angle}`).toBeLessThanOrEqual(Number(row[at("y_uncertainty")]));
   });
+});
+
+test("a ternary chart is read from its three corners, and each point has its three components", async ({ page, app }) => {
+  const { c: _, ...axes } = TERNARY_AXES;
+  writeChart(app, { ...axes, kind: "points", x: { ...axes.x, known: [] }, y: { ...axes.y, known: [] } }, ternaryPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByLabel("Kind of chart", { exact: true }).last().selectOption({ label: "Ternary" });
+  await expect(page.getByText("Click the corner where this component is all there is")).toBeVisible();
+  for (const [x, y] of TRIANGLE) {
+    const box = (await page.locator(".cd-pic").boundingBox())!;
+    await page.mouse.click(box.x + (x * box.width) / 660, box.y + (y * box.height) / 440);
+  }
+  await page.getByLabel("Value at c1").fill("1");
+  await expect(page.getByText("The three components have to say the same amount")).toBeVisible();
+  await page.getByLabel("Value at c1").fill("100");
+  await button(page, "Next: series").click();
+  await button(page, "Find").click();
+  await expect(page.getByRole("status").filter({ hasText: "8 marks found" })).toBeVisible();
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  expect(rows).toHaveLength(SOILS.length);
+  for (const [a, b] of SOILS) {
+    const row = rows.find((one) => Math.hypot(Number(one[at("x")]) - a, Number(one[at("y")]) - b) < 3)!;
+    expect(row, `${a}, ${b} at ${ternaryAt(a, b)}`).toBeDefined();
+    expect(Math.abs(Number(row[at("z")]) - (100 - a - b))).toBeLessThanOrEqual(2 * Number(row[at("z_uncertainty")]));
+  }
 });
 
 test("a band of one colour gives its two edges as the ends of the bars, and the line inside it", async ({ page, app }) => {

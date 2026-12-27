@@ -7527,6 +7527,10 @@ msgstr "Haz clic en su color en la imagen o arrastra sobre la parte en que busca
 msgid "Click the centre of the chart"
 msgstr "Pulsa el centro de la gráfica"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click the corner where this component is all there is"
+msgstr "Pulsa la esquina donde este componente es todo lo que hay"
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click the top of each bar of {name}. The arrow keys move the last one by a pixel."
 msgstr "Haz clic en lo alto de cada barra de {name}. Las flechas mueven la última un píxel."
@@ -10200,6 +10204,11 @@ msgstr "Terminado."
 #: src/renderer/views/settings/models.tsx
 msgid "First"
 msgstr "Primero"
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "First component"
+msgstr "Primer componente"
 
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "First image of {name}"
@@ -18127,6 +18136,10 @@ msgstr "Colocar {tag}"
 msgid "Place {tag} again"
 msgstr "Colocar {tag} de nuevo"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place each one at the corner where it is all there is, and say how much that is: 100, or 1."
+msgstr "Pon cada uno en la esquina donde es todo lo que hay, y di cuánto es: 100 o 1."
+
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Place in {name}"
 msgstr "Posición en {name}"
@@ -20577,6 +20590,11 @@ msgstr "Buscando en la literatura"
 msgid "Second"
 msgstr "Segundo"
 
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Second component"
+msgstr "Segundo componente"
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Second look"
 msgstr "Segunda mirada"
@@ -22267,6 +22285,10 @@ msgstr "Términos de la búsqueda"
 #: src/renderer/views/settings/Library.tsx
 msgid "Terms, publisher rules"
 msgstr "Términos, reglas de editoriales"
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Ternary"
+msgstr "Ternaria"
 
 #: src/renderer/views/settings/Library.tsx
 #: src/renderer/views/settings/Notebooks.tsx
@@ -24458,6 +24480,14 @@ msgstr "El tema incluye esta palabra clave."
 msgid "The themes"
 msgstr "Los temas"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The three components have to say the same amount at their corners."
+msgstr "Los tres componentes tienen que decir la misma cantidad en sus esquinas."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "The three corners are on one line."
+msgstr "Las tres esquinas están en una misma línea."
+
 #: src/renderer/views/files/check/words.ts
 msgid "the title differs"
 msgstr "el título es distinto"
@@ -25112,6 +25142,11 @@ msgstr "Piensa: {how}"
 #: src/renderer/views/settings/models.tsx
 msgid "Third"
 msgstr "Tercero"
+
+#: src/renderer/viewers/chart-data/AgentReading.tsx
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Third component"
+msgstr "Tercer componente"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this answer has no citation {n}"

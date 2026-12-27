@@ -69,11 +69,12 @@ export function Suggestion({
     ]
       .filter(Boolean)
       .join(", ");
+  const ternary = reading.kind === "ternary";
   const facts: readonly (readonly [string, string])[] = [
     [t`Kind`, reading.shows],
-    [t`Horizontal`, axis(reading.x)],
-    [t`Vertical`, axis(reading.y)],
-    [t`Colour`, reading.c ? axis(reading.c) : ""],
+    [ternary ? t`First component` : t`Horizontal`, axis(reading.x)],
+    [ternary ? t`Second component` : t`Vertical`, axis(reading.y)],
+    [ternary ? t`Third component` : t`Colour`, reading.c ? axis(reading.c) : ""],
     [t`Series`, reading.series.join(", ")],
   ];
   return (
