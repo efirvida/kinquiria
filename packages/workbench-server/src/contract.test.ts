@@ -351,7 +351,9 @@ const readCalls: Calls = [
 
 const embedding = fakeEmbedding(false);
 
-test("every method's real response and every emitted event pass the protocol validators", async () => {
+test("every method's real response and every emitted event pass the protocol validators", {
+  skip: process.platform === "win32" && "the stand-in programs it fetches are scripts of the shell",
+}, async () => {
   // The managed Tectonic is fetched from a stand-in release on 127.0.0.1: nothing here reaches a network.
   const zotero = await serveZotero({
     open: true,

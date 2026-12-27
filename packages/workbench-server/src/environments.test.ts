@@ -581,7 +581,9 @@ require("node:readline").createInterface({ input: process.stdin })
 };
 
 describe("a notebook's kernel", () => {
-  it("says no environment exists, and runs nothing, until there is one; then names the environment", async () => {
+  it("says no environment exists, and runs nothing, until there is one; then names the environment", {
+    skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+  }, async () => {
     const fake = fakePixi();
     const root = mkdtempSync(join(dir, "kernel-"));
     writeFileSync(join(root, "pixi"), "");
@@ -658,7 +660,9 @@ describe("a notebook's kernel", () => {
 });
 
 describe("the kernels of other languages, and JupyterLab", () => {
-  it("a notebook runs in its language's kernel, says when there is none, and opens in JupyterLab when it is there", async () => {
+  it("a notebook runs in its language's kernel, says when there is none, and opens in JupyterLab when it is there", {
+    skip: process.platform === "win32" && "the stand-in program is a script of the shell",
+  }, async () => {
     const root = mkdtempSync(join(dir, "languages-"));
     writeFileSync(join(root, "pixi"), "");
     const fixture = await createFixtureProject(join(root, "fx"), { now: () => NOW });

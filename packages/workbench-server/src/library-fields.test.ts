@@ -89,6 +89,7 @@ test("library.source and library.sources carry the kind, added date, citations, 
     assert.deepEqual(first?.affiliations, ["University of Westbrook"]);
     assert.deepEqual(second, { name: "Jonas Reuter" });
   } finally {
+    await server.close();
     await rm(dir, { recursive: true, force: true });
   }
 });

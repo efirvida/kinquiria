@@ -40,7 +40,8 @@ const make = (options: Parameters<typeof createPythonKernel>[0]): DisposableKern
 };
 after(() => {
   for (const kernel of created) kernel.dispose();
-  rmSync(dir, { recursive: true, force: true });
+  // Windows keeps the folder of a process until it has gone.
+  rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 });
 
 const text = (outputs: readonly NbOutput[], name: "stdout" | "stderr"): string =>

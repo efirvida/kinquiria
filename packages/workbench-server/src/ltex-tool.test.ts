@@ -22,6 +22,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
+import { slashed } from "@kinquiria/core/slashes";
 import {
   assetFor,
   createLtexTool,
@@ -272,7 +273,10 @@ describe("the download", () => {
     }
     // The link is a link, with its relative target, and it reads through.
     assert.equal(lstatSync(join(top, "jdk", "legal", "desktop", "LICENSE")).isSymbolicLink(), true);
-    assert.equal(readlinkSync(join(top, "jdk", "legal", "desktop", "LICENSE")), "../base/LICENSE");
+    assert.equal(
+      slashed(readlinkSync(join(top, "jdk", "legal", "desktop", "LICENSE"))),
+      "../base/LICENSE",
+    );
     assert.equal(readFileSync(join(top, "jdk", "legal", "desktop", "LICENSE"), "utf8"), "gpl");
     // Nothing but the install is left in the folder: no partial.
     assert.deepEqual(readdirSync(home), [TOP]);
