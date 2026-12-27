@@ -54,6 +54,7 @@ import { Outline } from "./Outline";
 import { objectAt, objectsOf, type TextObject } from "./objects";
 import { PdfPane } from "./PdfPane";
 import { type PanelTab, ProblemsPanel } from "./ProblemsPanel";
+import { RecordsDialog } from "./RecordsDialog";
 import { Ghost, ReviewPanel } from "./ReviewPanel";
 import { grouped, type RowView } from "./references";
 import { byLine, commentMarks, ownMarks, suggestionMarks, wordsAt } from "./reviewMarks";
@@ -626,7 +627,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   const versions = useVersions(host, document, text);
   const [asked, setAsked] = useState<VersionAsk>();
   /** The text for the journal that the agent is being asked for. */
-  const [drafting, setDrafting] = useState<"letter" | "answer">();
+  const [drafting, setDrafting] = useState<"letter" | "answer" | "methods">();
   const { compared } = versions;
   const cites = useCitedNames(host, compared === undefined ? undefined : text + compared.was);
   const names = useMemo<Names>(
@@ -709,6 +710,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               exportTex: sharing.flatten,
               exportWord: sharing.word,
               check: () => host.openCheck(root ?? path),
+              fromRecords: () => setDrafting("methods"),
               writeLetter: () => setDrafting("letter"),
               answerReviewers: () => setDrafting("answer"),
               suggesting: suggesting.on,
@@ -1206,6 +1208,22 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           path={path}
           onClose={() => setAsked(undefined)}
           say={setSaid}
+        />
+      )}
+      {drafting === "methods" && (
+        <RecordsDialog
+          host={host}
+          path={path}
+          onPut={({ path: file, line, proposalId }) => {
+            if (file !== path) {
+              host.openAt(file, line);
+              return;
+            }
+            host.showDock("review");
+            review.select(proposalId);
+            setSaid(t`The suggestion is in the text`);
+          }}
+          onClose={() => setDrafting(undefined)}
         />
       )}
       {drafting === "letter" && (

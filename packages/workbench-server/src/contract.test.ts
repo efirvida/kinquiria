@@ -1097,6 +1097,7 @@ test("every method's real response and every emitted event pass the protocol val
             },
           ],
         });
+        await exercise("manuscript.records", { path: fixture.manuscript });
         const key = run.keys[0] as string;
         await systematicReview(exercise, fixture.projectDir);
         await exercise("discover.cancel", { searchId: "nothing-running" });
@@ -1181,6 +1182,19 @@ test("every method's real response and every emitted event pass the protocol val
           proposals: { status: string }[];
         };
         assert.deepEqual(listed.proposals.map((p) => p.status).sort(), ["accepted", "rejected"]);
+        recordRun(fixture.projectDir, {
+          ts: "2026-12-03T12:00:00Z",
+          origin: "person",
+          queries: [
+            {
+              query: "joints",
+              providers: ["openalex"],
+              coverage: [{ provider: "openalex", status: "ok", returned: 1, total: 1 }],
+              works: [],
+            },
+          ],
+        });
+        await exercise("manuscript.records.put", { path: fixture.manuscript, parts: ["search"] });
         await exercise("manuscript.undoDecision", {
           proposalId: fixture.freshProposalId,
           confirmed: true,

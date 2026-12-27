@@ -6391,6 +6391,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/viewers/manuscript/SignDialog.tsx
@@ -7306,6 +7307,7 @@ msgstr ""
 #: src/renderer/ui/AskDialog.tsx
 #: src/renderer/ui/Modal.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/KeptAsk.tsx
@@ -11667,6 +11669,11 @@ msgstr ""
 msgid "It gives no points: they are measured on the picture."
 msgstr ""
 
+#. placeholder {0}: records.section
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
+msgid "It goes at the end of the section “{0}”, as a suggestion."
+msgstr ""
+
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it."
 msgstr ""
@@ -11965,6 +11972,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 msgid "It was not saved"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
+msgid "It was not suggested"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
@@ -13783,6 +13794,14 @@ msgstr ""
 
 #: src/renderer/views/settings/Voice.tsx
 msgid "Methods"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
+msgid "Methods from the records"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Methods from the records…"
 msgstr ""
 
 #: src/renderer/views/agent/ModelPick.tsx
@@ -16036,6 +16055,10 @@ msgstr ""
 msgid "Nothing excluded."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
+msgid "Nothing for a section of methods is recorded yet: no search, no kept result of an analysis, no systematic review."
+msgstr ""
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "nothing found"
 msgstr ""
@@ -16154,6 +16177,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Nothing of this colour was found. Pick it again, or put the points by hand."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "nothing of this is in the records now"
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -17289,6 +17316,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Partly."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
+msgid "Parts"
 msgstr ""
 
 #: src/renderer/views/systematic/SystematicPage.tsx
@@ -21144,6 +21175,10 @@ msgstr ""
 msgid "Suggest it again for the text as it is now."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
+msgid "Suggest it in the text"
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "Suggest keywords…"
 msgstr ""
@@ -22392,6 +22427,7 @@ msgid "The file changed outside the application"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "The file changed outside."
 msgstr ""
@@ -23214,6 +23250,10 @@ msgid "The project has no library that can be read."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "the project has no manuscript"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "the project has no project.yaml"
 msgstr ""
 
@@ -23268,6 +23308,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "The recorded text of {id} is back."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
+msgid "The records were not read"
 msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
@@ -23486,6 +23530,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "The subject."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "The suggestion is in the text"
 msgstr ""
 
 #: src/renderer/views/files/CloseAsk.tsx
@@ -24507,6 +24555,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "This manuscript has no PDF yet. Make it first."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
+msgid "This manuscript has no section of methods. The suggestion makes one, before the references."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -26146,6 +26198,10 @@ msgstr ""
 
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "What the graph shows"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/RecordsDialog.tsx
+msgid "What the records of this project show was done. How the data were measured, and why each analysis was chosen, is yours to write."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx

@@ -263,6 +263,7 @@ export const moreRows = (
     exportTex(): void;
     exportWord(): void;
     check(): void;
+    fromRecords(): void;
     writeLetter(): void;
     answerReviewers(): void;
     suggesting: boolean;
@@ -315,6 +316,7 @@ export const moreRows = (
     { label: i18n._(msg`Open a review that came back…`), run: act.openReview },
     "-",
     { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
+    { label: i18n._(msg`Methods from the records…`), run: act.fromRecords },
     {
       label: i18n._(msg`Write the letter to the editor…`),
       icon: "sparkle",

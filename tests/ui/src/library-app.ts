@@ -377,7 +377,7 @@ export const test = base.extend<{
       claudeOnly: /^parity (agent|notebook grounded)/.test(info.title),
       pluginsOnline: info.title.startsWith("Provider plugins"),
       // The Analysis place runs its notebooks in an environment of the fake pixi, whose interpreter is a real process (fake-python.ts).
-      ...(/^parity (environments|notebook|script|Settings notebooks)/.test(info.title) ? { environments: true as const } : {}),
+      ...(/^parity (environments|notebook|script|Settings notebooks|files manuscript methods)/.test(info.title) ? { environments: true as const } : {}),
       ...(agent ? { agent } : {}),
       ...(kernel ? { kernel } : {}),
       ...(python ? { python } : {}),

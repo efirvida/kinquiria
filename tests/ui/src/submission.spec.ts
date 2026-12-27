@@ -115,7 +115,7 @@ test("a person points at the passage of an item, and the check follows the manus
 });
 
 test("the agent looks for the passages of a checklist, and an item is present only when the person says so", async ({ page, app }) => {
-  const server = await modelServer(() => JSON.stringify({ items: [{ item: 1, quote: "48 coupons", part: false, why: "It gives the number." }, { item: 2, quote: "Words that are not in the text.", part: false, why: "" }] }));
+  const server = await modelServer(() => JSON.stringify({ items: [{ item: 1, quote: "48 coupons", why: "It gives the number." }, { item: 2, quote: "Words that are not in the text.", why: "" }] }));
   try {
     await app.call("providers.connect", { id: "ollama", authMethod: "local", baseUrl: server.baseUrl });
     await app.call("routing.set", { scope: "user", kind: "conversation", model: { provider: "ollama", id: "talk", family: "talk" } });

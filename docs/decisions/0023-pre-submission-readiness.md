@@ -141,3 +141,16 @@ Accepted here means the design intent is accepted (README of this folder). By th
 5. **The answer is checked without a model:** each point has to be in its quotations, word for word. The suggestion names the points that are not. This says nothing about whether the answer is good, or whether a link is on the right change.
 6. **A link in a Markdown file to a file of the project opens it**, at the line after `#L`.
 7. **Not built:** taking the comments from a file (they are pasted), and the check of the points after the application was closed between the request and the draft.
+
+## Amendment (2026-12-27): the methods from the records
+
+The statement on the use of AI is written from what is recorded (decision 7). A section of methods has parts that are recorded too, and that a person otherwise writes from memory, months later. "Methods from the records…", in the menu of the manuscript, writes them (`manuscript.records`):
+
+- **The literature search**: the words of each search, the sources that answered, how many of their matches were read of how many there were, the years and the day. A search made again is told once, as it was the last time. Up to twelve are told, first those that gave works to the library, and the others are counted. How many of the searches a language model worded, and which model, is said.
+- **The data and their analysis**: the analyses that made the kept results, the data each one read, the data that are kept as they came, and what the last complete run from the beginning gave, also when it was not the same.
+- **The programs**: the language and the packages that were asked for, with their versions, only when an analysis made a kept result.
+- **Each systematic review** that was searched: the methods of its report (ADR-0019 decision 7), from the same function.
+
+It is in the language of the manuscript. It says what was done and never why, and the window says what it cannot say: how the data were measured and why each analysis was chosen. The person leaves parts out, and the rest goes in as one suggestion of theirs, at the end of the section of methods or in a section that is made before the references. Its words are changed there, as any text.
+
+The agent gets the same parts from `manuscript_have` with the type `methods`, and is told to say nothing of the search, the data, the analyses or the versions that neither they nor the person say.

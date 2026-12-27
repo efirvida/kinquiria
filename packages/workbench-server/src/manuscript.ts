@@ -124,6 +124,10 @@ export interface ManuscriptServiceOptions {
   readonly changed: (path: string, revision: string) => void;
   /** A comment or a suggestion on this manuscript was made, changed or decided. */
   readonly reviewChanged?: (path: string) => void;
+  /** What the records say was done, as the methods of a manuscript, each part with its LaTeX. */
+  readonly fromRecords?: (
+    path: string,
+  ) => Promise<readonly { readonly id: string; readonly title: string; readonly text: string }[]>;
   /** The project's suggestions, on any file. Without them the service makes its own for the manuscripts. */
   readonly suggestions?: SuggestionsService;
   /** Who is at the keyboard, and the names of people. Default: the user of this computer. */
@@ -449,8 +453,16 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
 
   /** What the text can have of the project, each with the exact text that puts it in. */
   const have: ManuscriptPort["have"] = async ({ type, file, query = "" }) => {
+    if (type === "methods" && file === undefined) {
+      const { files, main } = await list();
+      const paper = main ?? files[0]?.path;
+      if (paper === undefined) throw refusal("not_found", "the project has no manuscript");
+      return { rows: (await options.fromRecords?.(paper)) ?? [] };
+    }
     const kept = file === undefined ? undefined : await keepFile({ path: file }, "agent");
-    const rows = insertable(await references({ type: kept?.type ?? type ?? "table" }));
+    const rows = insertable(
+      await references({ type: kept?.type ?? (type === "methods" ? "table" : type) ?? "table" }),
+    );
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const { files, main } = await list();
     const paper = main ?? files[0]?.path;

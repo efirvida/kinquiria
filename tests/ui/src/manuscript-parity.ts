@@ -8,7 +8,7 @@ import { layoutRelative } from "@kinquiria/workbench-server";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { anchorOf } from "../../../packages/formats/dist/index.js";
 import { annotatedPdf } from "../../../packages/harness/dist/pdf-notes-test-support.js";
-import { proposeChange, suggestChange } from "../../../packages/harness/dist/index.js";
+import { attachRun, createSystematic, proposeChange, recordRun, suggestChange } from "../../../packages/harness/dist/index.js";
 import { createHistory } from "../../../packages/workbench-server/dist/history.js";
 import { packReview } from "../../../packages/workbench-server/dist/review-file.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
@@ -576,10 +576,28 @@ export async function chooseJournal(app: LibraryApp): Promise<void> {
   })) as { id: string };
   await app.call("submission.check", { path: "main.tex", rules });
 }
-export async function askFor(page: Page, row: "Write the letter to the editor…" | "Answer the reviewers…"): Promise<Locator> {
+export async function askFor(page: Page, row: "Write the letter to the editor…" | "Answer the reviewers…" | "Methods from the records…"): Promise<Locator> {
   await button(page, "More for this manuscript").click();
   await choose(page, row);
   return page.getByRole("dialog");
+}
+
+/** Two searches, one of a systematic review, an environment and, from the fixture, the analysis that made the kept figure. */
+export async function seedRecords(app: LibraryApp): Promise<void> {
+  const workspace = app.fixture.projectDir;
+  const search = (query: string, ts: string) =>
+    recordRun(workspace, { ts, origin: "person", queries: [{ query, providers: ["openalex"], coverage: [{ provider: "openalex", status: "ok", returned: 200, total: 1214 }], works: [] }] });
+  search("spectrum loading adhesive fatigue", "2026-12-03T12:00:00.000Z");
+  const words = "“variable amplitude” AND “bonded joints”";
+  const made = search(words, "2026-12-09T12:00:00.000Z");
+  const criteria = [{ id: "I1", kind: "include", text: "It tests bonded joints under loads of variable amplitude" }] as const;
+  const review = createSystematic(
+    workspace,
+    { name: "Load order in bonded joints", protocol: { question: "Does the order of the loads change the life?", criteria, fields: [], readers: "one", search: { query: words, providers: ["openalex"] } } } as never,
+    { by: "person:test", now: new Date("2026-12-09T12:00:00.000Z") },
+  );
+  attachRun(workspace, review.id, made.id);
+  await app.call("environments.create", { name: "fatigue-fe", packages: ["numpy"], makeDefault: true });
 }
 
 /** The states of files-manuscript.html the application has, by their address, and how a person reaches each one. */
@@ -795,6 +813,18 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await (await exportWord(page, app)).click();
     await page.getByRole("status").filter({ hasText: "The Word document is" }).waitFor();
   }),
+  ...(["methods", "methods-no-section", "methods-none"] as const).map((name) =>
+    state(name, async (page, app) => {
+      if (name !== "methods-none") await seedRecords(app);
+      if (name === "methods") writeFileSync(join(app.fixture.projectDir, "sections", "methods.tex"), "\\section{Methods}\nWe tested 48 coupons.\n");
+      // Without what was kept of the notebook, no analysis made a result.
+      if (name === "methods-none") await rm(layoutPath(app.fixture.projectDir, "keptOutputRecords"), { recursive: true, force: true });
+      const dialog = await askFor(page, "Methods from the records…");
+      if (name === "methods-none") {
+        await dialog.getByRole("button", { name: "Close", exact: true }).first().waitFor();
+      } else await dialog.getByRole("checkbox", { name: "Programs" }).waitFor();
+    }),
+  ),
   state("letter", async (page, app) => {
     await chooseJournal(app);
     const dialog = await askFor(page, "Write the letter to the editor…");

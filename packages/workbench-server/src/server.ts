@@ -47,6 +47,7 @@ import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { createFigures } from "./figures.js";
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
+import { createFromRecords } from "./from-records.js";
 import { createFullTextService } from "./fulltext.js";
 import { createGrammarStore } from "./grammar-store.js";
 import { createGroundedSources, type GroundedSources } from "./grounded-sources.js";
@@ -577,6 +578,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     libraries: () => library.scopes(),
   });
   const manuscript = createManuscriptService({
+    fromRecords: (path) => fromRecords.rows(path),
     voice,
     suggestions,
     signer,
@@ -884,6 +886,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     emit: (job) => emit({ event: "task.updated", data: { task: jobTask(job) } }),
   });
 
+  const filesOfAnalysis = async (path: string) =>
+    extname(path).toLowerCase() === ".py" ? scripts.lastFiles(path) : notebook.lastFiles(path);
   const resultsCheck = createResultsCheck({
     projectDir: options.projectDir,
     copies: join(dataDir, "checks"),
@@ -893,8 +897,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const { files } = await scanner.scan();
       return [...files.script, ...files.notebook];
     },
-    files: async (path) =>
-      extname(path).toLowerCase() === ".py" ? scripts.lastFiles(path) : notebook.lastFiles(path),
+    files: filesOfAnalysis,
     wasWhole: scripts.wasWhole,
     isOriginal: (path) => originals.of(path) !== undefined,
     now,
@@ -1324,6 +1327,21 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return created.sessionId;
     },
     reading: (id) => [...systematicTasks.values()].includes(id),
+  });
+  const fromRecords = createFromRecords({
+    projectDir: resolve(options.projectDir),
+    now,
+    signer,
+    manuscript,
+    suggestions,
+    reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
+    language: grammarLanguage,
+    results: () => resultsCheck.read(),
+    files: filesOfAnalysis,
+    isOriginal: (path) => originals.of(path) !== undefined,
+    environment: () => environments.defaultEnvironment(),
+    packages: (name) => environments.packages(name),
+    reviews: () => systematic.list().reviews.map(({ id }) => systematic.material(id)),
   });
   const reviewWriter = createReviewWriter({
     workspace: resolve(options.projectDir),
@@ -1799,6 +1817,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         const { value } = await ownValue(options.projectDir, params);
         return saidOf(options.projectDir, value, library.citable());
       }),
+    "manuscript.records": (params) => fromRecords.read(params),
+    "manuscript.records.put": (params) => fromRecords.put(params),
     "manuscript.file.keep": (params) => manuscript.keepFile(params),
     "manuscript.value.keep": (params) =>
       domainAsync(async () => {

@@ -183,5 +183,5 @@ const PROVIDERS: Readonly<Record<string, string>> = {
 export const sourceName = (id: string): string => PROVIDERS[id.toLowerCase()] ?? id;
 
 /** "a, b and c". */
-export const listed = (items: readonly string[], { and }: ReviewWords): string =>
+export const listed = (items: readonly string[], { and }: Pick<ReviewWords, "and">): string =>
   items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`;

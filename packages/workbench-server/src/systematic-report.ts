@@ -29,6 +29,7 @@ import { reviewCsv } from "./systematic-csv.js";
 import { flowPicture, flowRows, flowSteps } from "./systematic-flow.js";
 import { listed, type ReviewWords, reviewWords, sourceName } from "./systematic-words.js";
 import { makeWord, type RunPandoc } from "./word-manuscript.js";
+import { type Block, blocksInLatex, latexItems } from "./written-blocks.js";
 
 /** Values in one table beside the name of the work: more of them make another table. */
 const COLUMNS = 4;
@@ -41,6 +42,88 @@ interface Written {
   readonly cited: ReadonlySet<string>;
   /** Works it names that no library has, so they have no entry in the references. */
   readonly apart: number;
+}
+
+/** How the works were looked for and decided on: the methods of the review, from its protocol and its decisions. */
+export function reviewMethods(
+  { protocol, flow, abstract, full, cells }: ReviewMaterial,
+  words: ReviewWords,
+): Block[] {
+  const out: Block[] = [];
+  const { search } = protocol;
+  if (flow.searched === undefined) out.push({ text: words.notSearched });
+  else
+    out.push(
+      {
+        text: words.searched(
+          listed(search.providers.map(sourceName), words),
+          flow.searched.slice(0, 10),
+        ),
+      },
+      { quote: search.query },
+      ...(search.yearFrom === undefined && search.yearTo === undefined
+        ? []
+        : [{ text: words.years(search.yearFrom, search.yearTo) }]),
+    );
+  const gaps = [
+    ...flow.notRead.map(({ provider, returned, total }) =>
+      words.notRead(sourceName(provider), returned, total),
+    ),
+    ...flow.silent.map(({ provider }) => words.silent(sourceName(provider))),
+  ];
+  if (gaps.length > 0) out.push({ text: gaps.join(" ") });
+  for (const kind of ["include", "exclude"] as const) {
+    const list = protocol.criteria.filter((one) => one.kind === kind);
+    if (list.length === 0) continue;
+    out.push(
+      { text: kind === "include" ? words.includeWhen : words.excludeWhen },
+      { items: list.map(({ text }) => text) },
+    );
+  }
+  const records = [...abstract.values(), ...full.values()];
+  const every = [...cells.values()].flatMap((record) => Object.values(record.cells));
+  const byAgent = every.filter(({ agent }) => agent !== undefined);
+  const models = [
+    ...new Set(
+      [...records.map(({ agent }) => agent?.model), ...byAgent.map(({ agent }) => agent?.model)]
+        .filter((model) => model !== undefined)
+        .sort(),
+    ),
+  ];
+  // The records say whether a model took part, whatever the protocol says now.
+  if (flow.agent.decisions > 0 || byAgent.length > 0 || protocol.readers === "agent")
+    out.push({
+      text: [
+        words.withModel(listed(models, words)),
+        ...(flow.agent.decisions === 0
+          ? []
+          : [words.modelDid(flow.agent.decisions, flow.agent.changed)]),
+        ...(byAgent.length === 0
+          ? []
+          : [
+              words.modelValues(
+                byAgent.length,
+                byAgent.filter(
+                  ({ agent, person }) =>
+                    person !== undefined &&
+                    person.state !== "confirmed" &&
+                    person.state !== agent?.state,
+                ).length,
+              ),
+            ]),
+      ].join(" "),
+    });
+  else out.push({ text: words.onePerson });
+  if (protocol.version > 1)
+    out.push({
+      text: words.versions(
+        protocol.version,
+        records.filter(
+          ({ person }) => person !== undefined && (person.version ?? 1) < protocol.version,
+        ).length,
+      ),
+    });
+  return out;
 }
 
 /** Writes the body. `top`: the command of its first headings; `wide`: whether a table over several pages can be used. */
@@ -85,8 +168,7 @@ export function reportBody(
     ];
     return more.length === 0 ? name : `${name}, ${more.map(texEscape).join(", ")}`;
   };
-  const items = (list: readonly string[]) =>
-    ["\\begin{itemize}", ...list.map((one) => `  \\item ${one}`), "\\end{itemize}"].join("\n");
+  const items = latexItems;
   const some = (keys: readonly string[], write: (key: string) => string) =>
     items([
       ...keys.slice(0, NAMED).map(write),
@@ -100,80 +182,7 @@ export function reportBody(
   if (protocol.question.trim() !== "")
     out.push(heading(top, words.question), texEscape(protocol.question));
   out.push(heading(top, words.methods));
-  const { search } = protocol;
-  if (flow.searched === undefined) out.push(texEscape(words.notSearched));
-  else
-    out.push(
-      texEscape(
-        words.searched(listed(search.providers.map(sourceName), words), flow.searched.slice(0, 10)),
-      ),
-      `\\begin{quote}\n${texEscape(search.query)}\n\\end{quote}`,
-      ...(search.yearFrom === undefined && search.yearTo === undefined
-        ? []
-        : [texEscape(words.years(search.yearFrom, search.yearTo))]),
-    );
-  const gaps = [
-    ...flow.notRead.map(({ provider, returned, total }) =>
-      words.notRead(sourceName(provider), returned, total),
-    ),
-    ...flow.silent.map(({ provider }) => words.silent(sourceName(provider))),
-  ];
-  if (gaps.length > 0) out.push(gaps.map(texEscape).join(" "));
-  for (const kind of ["include", "exclude"] as const) {
-    const list = protocol.criteria.filter((one) => one.kind === kind);
-    if (list.length === 0) continue;
-    out.push(
-      texEscape(kind === "include" ? words.includeWhen : words.excludeWhen),
-      items(list.map(({ text }) => texEscape(text))),
-    );
-  }
-  const records = [...abstract.values(), ...full.values()];
-  const every = [...cells.values()].flatMap((record) => Object.values(record.cells));
-  const byAgent = every.filter(({ agent }) => agent !== undefined);
-  const models = [
-    ...new Set(
-      [...records.map(({ agent }) => agent?.model), ...byAgent.map(({ agent }) => agent?.model)]
-        .filter((model) => model !== undefined)
-        .sort(),
-    ),
-  ];
-  // The records say whether a model took part, whatever the protocol says now.
-  if (flow.agent.decisions > 0 || byAgent.length > 0 || protocol.readers === "agent")
-    out.push(
-      [
-        words.withModel(listed(models, words)),
-        ...(flow.agent.decisions === 0
-          ? []
-          : [words.modelDid(flow.agent.decisions, flow.agent.changed)]),
-        ...(byAgent.length === 0
-          ? []
-          : [
-              words.modelValues(
-                byAgent.length,
-                byAgent.filter(
-                  ({ agent, person }) =>
-                    person !== undefined &&
-                    person.state !== "confirmed" &&
-                    person.state !== agent?.state,
-                ).length,
-              ),
-            ]),
-      ]
-        .map(texEscape)
-        .join(" "),
-    );
-  else out.push(texEscape(words.onePerson));
-  if (protocol.version > 1)
-    out.push(
-      texEscape(
-        words.versions(
-          protocol.version,
-          records.filter(
-            ({ person }) => person !== undefined && (person.version ?? 1) < protocol.version,
-          ).length,
-        ),
-      ),
-    );
+  out.push(...blocksInLatex(reviewMethods(material, words)));
 
   // ---- what was found ----
   const included = readInFull.filter((key) => standing(full.get(key)) === "include");

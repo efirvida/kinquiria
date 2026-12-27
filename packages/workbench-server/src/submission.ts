@@ -31,6 +31,7 @@ import { type AskOnceOptions, askOnce } from "./ask-once.js";
 import type { Citable } from "./bibliography.js";
 import { collectCitations } from "./citations-scan.js";
 import { domainAsync, refusal } from "./errors.js";
+import { AFTER_TEXT } from "./from-records.js";
 import { figureChoices, tableChoices, valueChoices } from "./kq-references.js";
 import { listValues } from "./kq-values.js";
 import type { createManuscriptService } from "./manuscript.js";
@@ -757,10 +758,7 @@ export function createSubmissionService(options: SubmissionOptions) {
           if (words === "") throw refusal("rejected", "there is no statement yet");
           const own = text.texts.get(text.path) as string;
           const { visible } = joinDocument(text.path, new Map([[text.path, own]]));
-          const before =
-            /\\(?:bibliographystyle|bibliography|printbibliography)\b[^\n]*|\\begin\s*\{thebibliography\}[^\n]*|\\end\s*\{document\}/.exec(
-              visible,
-            );
+          const before = AFTER_TEXT.exec(visible);
           if (before === null) throw refusal("rejected", "the end of the manuscript was not found");
           const quote = own.slice(before.index, before.index + before[0].length).trimEnd();
           const { id } = suggestChange(

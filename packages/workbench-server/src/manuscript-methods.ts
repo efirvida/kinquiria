@@ -585,6 +585,29 @@ export const MANUSCRIPT_METHODS = {
       }),
     }),
   },
+  // What the records of the project show was done, as the methods of this manuscript say it and in its language: the searches, the
+  // analyses that made the kept results, the programs, and each systematic review. `section`: its section of methods, when it has one.
+  "manuscript.records": {
+    params: object({ path: nonEmpty() }),
+    result: object(
+      {
+        parts: array(
+          object({
+            id: nonEmpty(),
+            title: nonEmpty(),
+            // Each block is one of the three.
+            blocks: array(object({}, { text: nonEmpty(), quote: str(), items: array(nonEmpty()) })),
+          }),
+        ),
+      },
+      { section: nonEmpty() },
+    ),
+  },
+  // Suggests those parts at the end of that section, or in a section it makes before the references. `path`: the file it is in.
+  "manuscript.records.put": {
+    params: object({ path: nonEmpty(), parts: array(nonEmpty()) }),
+    result: object({ path: nonEmpty(), proposalId: nonEmpty(), line: int() }),
+  },
   // A table or a picture of the project that goes into a manuscript: a copy of it as it is now is kept, and `reference` is the id
   // the text names. The same bytes again are the same id. Refused in words for what a page does not take.
   "manuscript.file.keep": {
