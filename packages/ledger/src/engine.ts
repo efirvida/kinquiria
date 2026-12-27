@@ -66,6 +66,7 @@ import {
   validateCheck,
   validateEvent,
 } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import { touchTree } from "@kinquiria/core/tree-watch";
 import { isClaimDraft } from "./drafts.js";
 import type {
@@ -2174,7 +2175,7 @@ export class FileLedger {
       const dir = join(this.root, dirName);
       if (!existsSync(dir) || dirName === "") continue;
       for (const entry of readdirSync(dir, { recursive: true })) {
-        const rel = `${dirName}/${entry}`;
+        const rel = `${dirName}/${slashed(`${entry}`)}`;
         if (!rel.includes(".") || knownPaths.has(rel)) continue;
         // Intentional candidates are inspectable drafts, not unjournaled entities.
         // Admitted paths were checked above and never receive this exemption.

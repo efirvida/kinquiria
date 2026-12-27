@@ -32,9 +32,11 @@
  * project, on Windows it climbs and is refused by 2. What kind of file the path must be (`.tex`, `.ipynb`, a note)
  * stays with each caller.
  */
+
 import { realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { isKeptFile } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import { workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { domain, InvalidParams, refusal } from "./errors.js";
@@ -68,7 +70,7 @@ export function confineToProject(projectDir: string, path: string, reach: Reach)
   const root = realpathSync(projectDir);
   const lexical = relative(root, resolve(root, path));
   if (outside(lexical)) throw refusal("rejected", "path must remain inside the project");
-  if (reach === "files" || (reach === "read" && !isKeptFile(lexical.split(sep).join("/"))))
+  if (reach === "files" || (reach === "read" && !isKeptFile(slashed(lexical))))
     refuseApplicationFolder(lexical);
   if (reach === "visible" && skippedPath(lexical))
     throw refusal("rejected", "path is in a hidden folder");
@@ -83,5 +85,5 @@ export function confineToProject(projectDir: string, path: string, reach: Reach)
   const rel = relative(root, target);
   // The harness resolves as this function does; asked again so that a change of it cannot widen what is admitted.
   if (outside(rel)) throw refusal("rejected", "path must remain inside the project");
-  return { root, target, rel: rel.split(sep).join("/") };
+  return { root, target, rel: slashed(rel) };
 }

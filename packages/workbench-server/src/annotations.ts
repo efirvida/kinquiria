@@ -7,8 +7,9 @@
 
 import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, stat, unlink } from "node:fs/promises";
-import { basename, extname, join, relative, sep } from "node:path";
+import { basename, extname, join, relative } from "node:path";
 import { layoutPath, layoutRelative } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import { writeWholeAsync } from "@kinquiria/core/write-file";
 import { type NoteLibrary, publicNotesOf, workspacePath } from "@kinquiria/harness";
 import {
@@ -55,7 +56,6 @@ interface Found {
   readonly path: string;
   readonly file: string;
 }
-const posix = (path: string) => path.split(sep).join("/");
 
 export function createAnnotationsService(options: AnnotationsServiceOptions) {
   const notesDir = () => layoutPath(options.projectDir, "notes");
@@ -83,7 +83,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
           if (info.size > MAX_NOTE_BYTES) continue;
           const record = parseAnnotation(await readFile(full, "utf8"));
           if (record !== undefined)
-            found.push({ record, path: posix(relative(options.projectDir, full)), file: full });
+            found.push({ record, path: slashed(relative(options.projectDir, full)), file: full });
         }
       }
     };
@@ -141,7 +141,7 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
     if ((params.qualifiedRef === undefined) === (params.path === undefined))
       throw new InvalidParams("params: give either qualifiedRef or path");
     return params.qualifiedRef === undefined
-      ? { file: posix(params.path as string).replace(/^\.\//, "") }
+      ? { file: slashed(params.path as string).replace(/^\.\//, "") }
       : { ref: params.qualifiedRef };
   };
 

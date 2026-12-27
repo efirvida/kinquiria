@@ -1,6 +1,8 @@
 /** Additive folder admission: same no-confirmation policy as library_import_run. */
+
 import { lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { slashed } from "@kinquiria/core/slashes";
 import {
   budgeted,
   fetchHttp,
@@ -66,7 +68,7 @@ function folderFiles(workspace: string, folder: string, personChosen = false): s
     if (stat.isDirectory()) {
       for (const name of readdirSync(path)) walk(join(relative, name));
     } else {
-      files.push(relative);
+      files.push(slashed(relative));
     }
   }
   if (!lstatSync(folder).isDirectory()) throw new Error("folder must be a directory");

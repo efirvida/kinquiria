@@ -5,10 +5,12 @@
  * the type is the format's, `nosniff` is always set, and a symlink is never followed. Confinement is the harness's
  * `workspacePath` plus the refusals below; an error body never names a path.
  */
+
 import { constants, realpathSync } from "node:fs";
 import { type FileHandle, open } from "node:fs/promises";
-import { isAbsolute, relative, sep } from "node:path";
+import { isAbsolute, relative } from "node:path";
 import { Readable } from "node:stream";
+import { slashed } from "@kinquiria/core/slashes";
 import { mediaTypeOf } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
 import { errno } from "./file-io.js";
@@ -67,7 +69,6 @@ const SAFE_HEADERS = {
   // A file opened by its address alone (a script inside an SVG, say) can run nothing and load nothing.
   "Content-Security-Policy": "default-src 'none'; sandbox",
 } as const;
-const posix = (path: string) => path.split(sep).join("/");
 
 const httpRefusal = (
   status: number,
@@ -100,7 +101,7 @@ export function createFileStreamer(options: { readonly projectDir: string }) {
     try {
       const root = realpathSync(options.projectDir);
       target = workspacePath(options.projectDir, path);
-      const rel = posix(relative(root, target));
+      const rel = slashed(relative(root, target));
       if (rel === "" || rel === ".." || rel.startsWith("../") || isAbsolute(rel))
         return httpRefusal(403, "Forbidden");
     } catch (error) {

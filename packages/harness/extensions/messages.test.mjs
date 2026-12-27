@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { slashed } from "@kinquiria/core/slashes";
 import * as harness from "../dist/index.js";
 
 /** What passes between the agents and the application has one format (ADR-0091): this walks all of it. */
@@ -26,7 +27,7 @@ async function allTools() {
   const tools = new Map();
   const pi = { registerTool: (tool) => tools.set(tool.name, tool), on() {}, getAllTools: () => [], registerCommand() {} };
   for (const file of readdirSync(here).filter((name) => name.endsWith(".js"))) {
-    const { default: extension } = await import(join(here, file));
+    const { default: extension } = await import(pathToFileURL(join(here, file)).href);
     if (typeof extension === "function") extension(pi);
   }
   // The tools of a workplace speak to a port that the application gives.
@@ -64,7 +65,7 @@ const sources = ["core", "harness", "formats", "workbench-server", "driver"].fla
   }),
 );
 const having = (what) =>
-  sources.filter((file) => what.test(readFileSync(file, "utf8"))).map((file) => relative(packages, file)).sort();
+  sources.filter((file) => what.test(readFileSync(file, "utf8"))).map((file) => slashed(relative(packages, file))).sort();
 
 test("what a model writes is read as data in one place, and by who asks through it", () => {
   // Whoever has the text of an answer: each of them hands it to `askForData`, `readAnswer` or `reportIn`.

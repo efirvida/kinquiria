@@ -4,9 +4,11 @@
  * `\verb` are not LaTeX and are skipped. Files are named relative to the manuscript's own folder, as LaTeX reads
  * them from the folder it runs in, and never read from outside the project.
  */
+
 import { realpathSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
-import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { slashed } from "@kinquiria/core/slashes";
 import { type KqUse, type LabelKind, outlineOf, scanLabels, scanLatex } from "@kinquiria/formats";
 
 export interface CiteScan {
@@ -183,7 +185,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
       return;
     }
     const found = scanLatex(text);
-    const shown = relative(root, real).split(sep).join("/");
+    const shown = slashed(relative(root, real));
     files.push(shown);
     for (const { name: label, kind, line } of scanLabels(text).labels)
       labels.push({ name: label, kind, file: shown, line });

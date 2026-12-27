@@ -3,12 +3,14 @@
  * one file, and a debounced change feed. Every path is confined to the project by the harness's
  * `workspacePath` (lexical containment, no symlink anywhere on the path), never by code here.
  */
+
 import { execFile } from "node:child_process";
 import { type FSWatcher, watch as fsWatch, realpathSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
-import { extname, join, relative, sep } from "node:path";
+import { extname, join, relative } from "node:path";
 import { promisify } from "node:util";
 import { isInsideApplicationFolder, isKeptFile, layoutRelative } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import { decodeText, mediaTypeOf, onlyIn, searchLines, searchPattern } from "@kinquiria/formats";
 import { NOTE_SUGGESTIONS_FILE } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
@@ -56,7 +58,6 @@ export interface FilesServiceOptions {
   readonly watchFn?: typeof fsWatch;
 }
 
-const posix = (path: string) => path.split(sep).join("/");
 const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
 /** What views follow in the hidden folder (ADR-0067 d.4 and d.6): the notes, the tags suggested for them, and the kept files. */
 const isFollowed = (path: string) =>
@@ -224,11 +225,12 @@ export function createFilesService(options: FilesServiceOptions) {
         for (const dirent of await readdir(target, { withFileTypes: true })) {
           if (!params.includeHidden && hiddenName(dirent.name)) continue;
           // `includeHidden` shows the person's dot-files; the application's folder is never one of them.
-          if (isInsideApplicationFolder(posix(relative(root, join(target, dirent.name))))) continue;
+          if (isInsideApplicationFolder(slashed(relative(root, join(target, dirent.name)))))
+            continue;
           // Symlinks are not listed: nothing in the view can lead out of the project.
           const kind = dirent.isDirectory() ? "dir" : dirent.isFile() ? "file" : undefined;
           if (kind === undefined) continue;
-          const path = posix(relative(root, join(target, dirent.name)));
+          const path = slashed(relative(root, join(target, dirent.name)));
           const marker = status && markerOf(status, path, kind);
           const size = kind === "file" ? (await lstat(join(target, dirent.name))).size : undefined;
           const generated =
@@ -418,7 +420,7 @@ export function createFilesService(options: FilesServiceOptions) {
         { recursive: true, persistent: false },
         (_event, filename) => {
           if (filename === null || filename === undefined) return;
-          const path = posix(String(filename));
+          const path = slashed(String(filename));
           if (!isFollowed(path) && path.split("/").some(hiddenName)) return;
           pending.add(path);
           clearTimeout(timer);

@@ -7,7 +7,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { normalize, sep } from "node:path";
+import { normalize } from "node:path";
 import {
   formatNote,
   isInsideApplicationFolder,
@@ -15,6 +15,7 @@ import {
   type ProposalRecord,
   parseNote,
 } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import { placeOfReplacement } from "@kinquiria/formats";
 import {
   decideProposal,
@@ -119,7 +120,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     tail = run.catch(() => undefined);
     return run;
   };
-  const pathOf = (view: ProposalView) => normalize(view.proposal.target.path).split(sep).join("/");
+  const pathOf = (view: ProposalView) => slashed(normalize(view.proposal.target.path));
   const textOf = (path: string): string | undefined => {
     try {
       return readFileSync(workspacePath(options.projectDir, path), "utf8");
@@ -341,7 +342,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
 
   /** The last new file suggested for a path, while it waits, and what accepts it for the person who said so. */
   const waitingFile = (path: string) => {
-    const target = normalize(path).split(sep).join("/");
+    const target = slashed(normalize(path));
     const row = rows((one) => one === target).findLast(
       ({ status, change }) => status === "pending" && change.type === "create",
     );
@@ -357,7 +358,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
   /** The door of a conversation with the agent. `session`: the one the note was made in. */
   const portFor = (session: () => string): SuggestionPort => ({
     file: async ({ path, change, why }) => {
-      const target = normalize(path).split(sep).join("/");
+      const target = slashed(normalize(path));
       if (
         isInsideApplicationFolder(target) ||
         target.split("/").some((part) => part.startsWith(".") && part !== ".")
@@ -383,7 +384,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     },
     note: (input) => makeNote(session(), input),
     card: async ({ map, to, label, reference, page, why, ...note }) => {
-      const path = normalize(map).split(sep).join("/");
+      const path = slashed(normalize(map));
       if (options.maps === undefined || !path.endsWith(".canvas"))
         throw new Error("Give the path of a map of the project; it ends in .canvas.");
       const joined = to === undefined ? undefined : await options.maps.cardNamed(path, to);

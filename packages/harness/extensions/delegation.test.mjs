@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { EventEmitter } from "node:events";
 import { DelegationService } from "../dist/delegation/service.js";
@@ -24,7 +25,7 @@ async function scoutHost(services) {
     setActiveTools: names => { active = names.filter(name => tools.has(name)); },
   };
   for (const path of extensions) {
-    const extension = path.endsWith("/discover.js") && services ? createDiscoverExtension(services) : (await import(path)).default;
+    const extension = basename(path) === "discover.js" && services ? createDiscoverExtension(services) : (await import(pathToFileURL(path).href)).default;
     extension(pi);
   }
   pi.setActiveTools(names);

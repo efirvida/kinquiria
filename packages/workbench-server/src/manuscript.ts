@@ -10,9 +10,10 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/promises";
-import { basename, dirname, extname, isAbsolute, join, normalize, relative, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, normalize, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { isReferenceId, layoutRelative, type ProposalRepeat } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import {
   DEFINITIONS_INPUT,
   declaredLanguage,
@@ -115,7 +116,7 @@ type Failed = Extract<Methods["manuscript.build"]["result"], { status: "failed" 
 
 /** What a path of the project is called after `files.rename` moved a file or a folder. */
 export function pathAfter({ from, to }: Methods["files.rename"]["params"]) {
-  const clean = (path: string) => posix(normalize(path)).replace(/\/$/, "");
+  const clean = (path: string) => slashed(normalize(path)).replace(/\/$/, "");
   const [old, next] = [clean(from), clean(to)];
   return (path: string): string =>
     path === old || path.startsWith(`${old}/`) ? next + path.slice(old.length) : path;
@@ -214,7 +215,6 @@ export const DEFAULT_BUILD_ROOT = layoutRelative("build");
 const BUILD_TIMEOUT_MS = 5 * 60 * 1000;
 const BUILD_LOG_BYTES = 256 * 1024;
 
-const posix = (path: string) => path.split(sep).join("/");
 const isTex = (path: string) => extname(path).toLowerCase() === ".tex";
 
 /** The language of a passage, read from its words without its commands and formulas; undefined when it cannot be told. */
@@ -625,7 +625,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
 
   /** Where the build of a manuscript keeps its own files, relative to the project. */
-  const outOf = (rel: string): string => posix(join(buildRoot, rel.replace(/\.tex$/i, "")));
+  const outOf = (rel: string): string => slashed(join(buildRoot, rel.replace(/\.tex$/i, "")));
 
   /** The program that would build this manuscript, and what to say of the choice. */
   async function routeFor(
@@ -913,7 +913,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           }
           return {
             status: "built",
-            pdf: posix(join(dirname(rel), `${stem}.pdf`)),
+            pdf: slashed(join(dirname(rel), `${stem}.pdf`)),
             tool: found.tool,
             durationMs,
             steps: steps.map((step) => ({ ...step })),
@@ -1087,7 +1087,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         return { status: "none", why: "not_there" };
       return {
         status: "found",
-        pdf: posix(join(dirname(rel), `${stem}.pdf`)),
+        pdf: slashed(join(dirname(rel), `${stem}.pdf`)),
         line: found.line,
         rects: found.rects.map((rect) => ({ ...rect })),
       };
@@ -1113,7 +1113,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         : then === undefined
           ? found.file
           : join(dirname(target), relative(dirname(normalize(then)), found.file));
-      const file = posix(relative(root, normalize(whole)));
+      const file = slashed(relative(root, normalize(whole)));
       // A class or a package of the LaTeX of this computer is not a file of the project.
       if (file.startsWith("..") || isAbsolute(file)) return { status: "none", why: "outside" };
       return { status: "found", file, line: found.line };

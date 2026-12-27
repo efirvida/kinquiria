@@ -6,11 +6,13 @@
  * system: the path is resolved the way the tool will (relative to the session's folder, `~`, a leading `@`, and
  * every symlink on the way) before it is compared.
  */
+
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isInsideApplicationFolder, isKeptFile, layoutRelative } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 
 export const APPLICATION_FOLDER_REFUSAL =
   "This folder belongs to the application and is not edited as a file. Notes, the library and the ledger have their own tools.";
@@ -63,7 +65,7 @@ export function namesApplicationFolder(cwd: string, path: string): boolean {
 function opensKeptFile(cwd: string, path: string): boolean {
   const opened = asOpened(cwd, path);
   return [relative(resolve(cwd), opened), relative(realpathSync(cwd), realLocation(opened))].every(
-    (rel) => isKeptFile(rel.split(sep).join("/")),
+    (rel) => isKeptFile(slashed(rel)),
   );
 }
 

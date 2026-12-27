@@ -10,9 +10,10 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, relative } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
+import { slashed } from "@kinquiria/core/slashes";
 import { loadCatalogState } from "@kinquiria/library";
 import { publicNotesOf } from "./note-files.js";
 import { workspacePath } from "./pdf.js";
@@ -98,7 +99,7 @@ function anchorQuote(fields: Record<string, string>): string | undefined {
   }
 }
 
-const slug = (path: string) => path.replace(/\.md$/, "").split(sep).join("/");
+const slug = (path: string) => slashed(path.replace(/\.md$/, ""));
 const wikilinks = (text: string) =>
   [...text.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)].map((m) => {
     const target = (m[1] ?? "").trim();
@@ -172,7 +173,7 @@ function noteItem(root: string, notesDir: string, file: string, address = file):
     id: `note:${slug(rel)}`,
     kind: "note",
     title: fields.title || heading || slug(rel),
-    locator: relative(root, address).split(sep).join("/"),
+    locator: slashed(relative(root, address)),
     revision: contentHash(bytes),
     // The quote is searchable as it was when the file repeated it in the body.
     text:
@@ -194,7 +195,7 @@ function claimItem(root: string, file: string): WorkspaceItem | undefined {
     id: claim.id,
     kind: "claim",
     title: String(claim.text ?? claim.id).slice(0, 200),
-    locator: relative(root, file).split(sep).join("/"),
+    locator: slashed(relative(root, file)),
     revision: contentHash(bytes),
     text: String(claim.text ?? ""),
     links: [],

@@ -10,6 +10,7 @@ import {
   RuntimeSandbox,
   type Sandbox,
 } from "@kinquiria/compute";
+import { slashed } from "@kinquiria/core/slashes";
 import { assertLedgerTree, workspacePath } from "./pdf.js";
 
 /** What a permission is about, for a channel that can remember the answer (ADR-0052); a plain one ignores it. */
@@ -109,7 +110,8 @@ export async function executeCompute(
       ))
     )
       return { status: "declined" as const };
-  const inProject = (paths: readonly string[]) => paths.map((path) => relative(workspace, path));
+  const inProject = (paths: readonly string[]) =>
+    paths.map((path) => slashed(relative(workspace, path)));
   if (
     !(await context.ui.confirm("Grant this sandboxed command?", message, {
       kind: "command",

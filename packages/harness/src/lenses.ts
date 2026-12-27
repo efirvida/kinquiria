@@ -10,6 +10,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { ALL_CHECK_DIMENSIONS, type CheckDimension } from "@kinquiria/core";
 
 export interface ReviewLens {
@@ -20,7 +21,7 @@ export interface ReviewLens {
   readonly questions: readonly string[];
 }
 
-export const LENS_DIRECTORY = new URL("../lenses/", import.meta.url).pathname;
+export const LENS_DIRECTORY = fileURLToPath(new URL("../lenses/", import.meta.url));
 
 /** Load every lens in a directory; an invalid file is reported with its problems and skipped. */
 export function loadLenses(dir: string = LENS_DIRECTORY): {

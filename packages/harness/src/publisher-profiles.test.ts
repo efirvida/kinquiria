@@ -207,7 +207,10 @@ describe("loadPublisherProfiles", () => {
   });
 
   it("the project folder is under the application folder of the layout", () => {
-    assert.match(projectProfilesDir("/p"), /^\/p\/\.(kinquiria|workbench)\/publisher-profiles$/);
+    assert.match(
+      projectProfilesDir("/p"),
+      /^[\\/]p[\\/]\.(kinquiria|workbench)[\\/]publisher-profiles$/,
+    );
   });
 });
 

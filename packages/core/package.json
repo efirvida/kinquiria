@@ -23,6 +23,10 @@
       "types": "./dist/write-file.d.ts",
       "default": "./dist/write-file.js"
     },
+    "./slashes": {
+      "types": "./dist/slashes.d.ts",
+      "default": "./dist/slashes.js"
+    },
     "./tree-watch": {
       "types": "./dist/tree-watch.d.ts",
       "default": "./dist/tree-watch.js"

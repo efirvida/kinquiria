@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { slashed } from "@kinquiria/core/slashes";
 import {
   FOLDER_IMPORT_ACTION_DIRECTORY,
   folderImportActions,
@@ -43,9 +44,9 @@ test("folder import reports every PDF, sorts paths, attaches text and skips hash
     ts,
     deps: {
       listFiles: async () => [...files.keys()],
-      readFile: async (path: string) => {
-        if (path.endsWith("broken.pdf")) throw new Error("unreadable fixture");
-        return Buffer.from(files.get(path.slice("/fixture/".length)) ?? "");
+      readFile: async (named: string) => {
+        if (slashed(named).endsWith("broken.pdf")) throw new Error("unreadable fixture");
+        return Buffer.from(files.get(slashed(named).slice("/fixture/".length)) ?? "");
       },
       pdfText: async (bytes: Uint8Array) => {
         const text = Buffer.from(bytes).toString();
@@ -111,7 +112,7 @@ for (const offline of ["throw", "undefined"] as const) {
         ts,
         deps: {
           listFiles: async () => ["a.pdf", "b.pdf", "c.pdf"],
-          readFile: async (path: string) => Buffer.from(`%PDF-${path}`),
+          readFile: async (named: string) => Buffer.from(`%PDF-${slashed(named)}`),
           // Each file's own DOI: candidates differ by title only, so they stay ambiguous.
           pdfText: async (bytes: Uint8Array) => ({
             firstPagesText: `10.1234/offline-${Buffer.from(bytes).toString().slice(-5, -4)}`,
@@ -143,7 +144,7 @@ for (const offline of ["throw", "undefined"] as const) {
 function progressFixture(names: readonly string[]) {
   return {
     listFiles: async () => names,
-    readFile: async (path: string) => Buffer.from(`%PDF-${path}`),
+    readFile: async (named: string) => Buffer.from(`%PDF-${slashed(named)}`),
     pdfText: async (bytes: Uint8Array) => ({
       firstPagesText: "",
       header: { title: `Title ${Buffer.from(bytes).toString()}`, authors: ["Ada Lovelace"] },
@@ -162,7 +163,7 @@ test("an unresolved PDF keeps the DOI its text holds and the title it read; the 
       ts,
       deps: {
         listFiles: async () => ["doi-only.pdf", "with-header.pdf", "plain.pdf"],
-        readFile: async (path: string) => Buffer.from(`%PDF-${path}`),
+        readFile: async (named: string) => Buffer.from(`%PDF-${slashed(named)}`),
         pdfText: async (bytes: Uint8Array) => {
           const text = Buffer.from(bytes).toString();
           if (text.endsWith("doi-only.pdf"))
@@ -216,7 +217,7 @@ test("two different papers that share a DOI in their text are not merged when th
       ts,
       deps: {
         listFiles: async () => ["paper.pdf", "erratum.pdf"],
-        readFile: async (path: string) => Buffer.from(`%PDF-${path}`),
+        readFile: async (named: string) => Buffer.from(`%PDF-${slashed(named)}`),
         pdfText: async (bytes: Uint8Array) => ({
           firstPagesText: "See doi:10.1234/shared.",
           header: {
@@ -314,9 +315,9 @@ test("an aborted signal stops between files and returns the partial report", asy
       ts,
       deps: {
         ...deps,
-        readFile: async (path: string) => {
-          reads.push(path);
-          return deps.readFile(path);
+        readFile: async (named: string) => {
+          reads.push(slashed(named));
+          return deps.readFile(slashed(named));
         },
       },
       signal: controller.signal,
@@ -417,7 +418,8 @@ async function decisionFixture() {
   const root = mkdtempSync(join(tmpdir(), "folder-decide-"));
   const deps = {
     listFiles: async () => ["a.pdf", "b.pdf", "c.pdf"],
-    readFile: async (path: string) => Buffer.from(`%PDF-${path.slice(path.lastIndexOf("/") + 1)}`),
+    readFile: async (named: string) =>
+      Buffer.from(`%PDF-${slashed(named).slice(slashed(named).lastIndexOf("/") + 1)}`),
     pdfText: async (bytes: Uint8Array) => ({
       firstPagesText: "",
       ...(Buffer.from(bytes).toString().endsWith("c.pdf")
@@ -553,7 +555,8 @@ async function titlelessAmbiguousFixture() {
   const root = mkdtempSync(join(tmpdir(), "folder-titleless-"));
   const deps = {
     listFiles: async () => ["a.pdf", "twin/notes.pdf"],
-    readFile: async (path: string) => Buffer.from(`%PDF-${path.slice(path.lastIndexOf("/") + 1)}`),
+    readFile: async (named: string) =>
+      Buffer.from(`%PDF-${slashed(named).slice(slashed(named).lastIndexOf("/") + 1)}`),
     pdfText: async (bytes: Uint8Array) => ({
       firstPagesText: "",
       ...(Buffer.from(bytes).toString().endsWith("a.pdf")
@@ -664,7 +667,7 @@ test("typing one file does not stop another file from being typed", async () => 
       ts,
       deps: {
         listFiles: async () => ["p.pdf", "q.pdf"],
-        readFile: async (path: string) => Buffer.from(`%PDF-${path}`),
+        readFile: async (named: string) => Buffer.from(`%PDF-${slashed(named)}`),
         pdfText: async () => ({ firstPagesText: "" }),
         resolveDoi: async () => undefined,
       },
@@ -862,8 +865,8 @@ test("a PDF intake takes each file in place of admission: the library gets no so
       },
       deps: {
         listFiles: async () => [...files.keys()],
-        readFile: async (path: string) =>
-          Buffer.from(files.get(path.slice("/fixture/".length)) ?? ""),
+        readFile: async (named: string) =>
+          Buffer.from(files.get(slashed(named).slice("/fixture/".length)) ?? ""),
         pdfText: async (bytes: Uint8Array) => {
           const text = Buffer.from(bytes).toString();
           return text.endsWith("doi")

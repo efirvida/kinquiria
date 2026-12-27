@@ -1,5 +1,7 @@
 /** The YAML boundary for project library selection. The library package owns registry/identity only. */
+
 import { isAbsolute, relative, resolve } from "node:path";
+import { slashed } from "@kinquiria/core/slashes";
 import {
   type LibraryLocation,
   type LibraryPolicy,
@@ -24,7 +26,7 @@ export const PROJECT_LIBRARY_CONFIGURATION = "project-yaml/1" as const;
 
 const projectRoot = (workspace: string, root: string): string => {
   const path = relative(workspace, root);
-  return path !== "" && !path.startsWith("..") && !isAbsolute(path) ? path : root;
+  return path !== "" && !path.startsWith("..") && !isAbsolute(path) ? slashed(path) : root;
 };
 
 /**

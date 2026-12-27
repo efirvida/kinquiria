@@ -34,7 +34,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, posix, relative, resolve } from "node:path";
 import {
   ADOPTED_LAYOUT,
   keptOutside,
@@ -46,6 +46,7 @@ import {
   MIGRATION_JOURNAL,
   VOCABULARY_ARCHIVE_PREFIX,
 } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import { writeWhole } from "@kinquiria/core/write-file";
 import { parseDocument } from "yaml";
 import { readProject } from "./project.js";
@@ -110,7 +111,6 @@ const BACKUP = "backup";
 const RECORD = `${MIGRATION_FOLDER}/record.json`;
 
 const at = (root: string, path: string) => join(root, ...path.split("/"));
-const posixOf = (path: string) => path.split(sep).join("/");
 const look = (path: string): Stats | undefined => {
   try {
     return lstatSync(path);
@@ -196,12 +196,12 @@ function mapStored(
   }
   const absolute = isAbsolute(value) ? resolve(value) : resolve(base.was, value);
   for (const root of roots) {
-    const inside = posixOf(relative(root, absolute));
+    const inside = slashed(relative(root, absolute));
     if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) continue;
     const mapped = context.map(inside);
     if (mapped === inside) return value;
     const target = at(root, mapped);
-    return isAbsolute(value) ? target : posixOf(relative(base.now, target));
+    return isAbsolute(value) ? target : slashed(relative(base.now, target));
   }
   return value;
 }

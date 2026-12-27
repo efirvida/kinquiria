@@ -26,6 +26,7 @@ import {
   validateProposalDecision,
 } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
+import { slashed } from "@kinquiria/core/slashes";
 import { writeWhole } from "@kinquiria/core/write-file";
 import {
   anchorOf,
@@ -88,7 +89,7 @@ function writeOnce(file: string, value: unknown): void {
 
 function checkTarget(location: Location, target: string): string {
   const file = workspacePath(location.workspace, target);
-  const rel = relative(workspacePath(location.workspace, "."), file).split(sep).join("/");
+  const rel = slashed(relative(workspacePath(location.workspace, "."), file));
   const internals = relative(workspacePath(location.workspace, "."), dirs(location).root)
     .split(sep)
     .join("/");

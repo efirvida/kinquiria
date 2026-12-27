@@ -16,9 +16,11 @@
  * `{names}`, with their values, so the page can say them in the person's language (ADR-0076 decision 5) before the person
  * edits and saves them.
  */
+
 import { existsSync, readFileSync } from "node:fs";
-import { extname, relative, resolve, sep } from "node:path";
+import { extname, relative, resolve } from "node:path";
 import type { ProposalRepeat } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { decodeText, maskHidden, proseOf } from "@kinquiria/formats";
 import {
@@ -290,7 +292,7 @@ export function createVoice(options: VoiceOptions) {
     } catch {
       throw refusal("rejected", "{path} is not a file of this project", { path });
     }
-    const rel = relative(workspace, resolve(workspace, path)).split(sep).join("/");
+    const rel = slashed(relative(workspace, resolve(workspace, path)));
     if (rel === "" || rel.startsWith("..")) {
       throw refusal("rejected", "{path} is not a file of this project", { path });
     }
