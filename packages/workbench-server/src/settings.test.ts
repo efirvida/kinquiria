@@ -433,6 +433,14 @@ test("the model of each kind of work reaches the driver and the delegated work; 
     await set("writing", { model: model("anthropic", "pen"), thinking: "high" });
     await set("reviewing", { models: [model("openai", "a"), model("anthropic", "b")] });
     await call("agent.session.create", { kind: "research" });
+    // The independent judges take the model of their own row, not that of another.
+    const judge = (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.judge-model")] as (
+      kind: string,
+    ) => { id: string } | undefined;
+    await set("searching", { model: model("openai", "searcher") });
+    await set("reading", { model: model("anthropic", "reader") });
+    assert.deepEqual([judge("searching")?.id, judge("reading")?.id], ["searcher", "reader"]);
+    for (const kind of ["searching", "reading"]) await set(kind, { reset: true });
     assert.deepEqual(Object.keys(created[0]?.credentials ?? {}).sort(), ["anthropic", "openai"]);
     assert.deepEqual(route("writing"), {
       models: ["anthropic/pen"],

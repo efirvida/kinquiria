@@ -1,10 +1,9 @@
 /** The text a systematic review reads in full: the stored PDF of a work that is in a library, by its pages. */
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { PDF_FRAGMENT_SPEC } from "@kinquiria/core";
+import { countQuoteMatches } from "@kinquiria/core";
 import { assetPath, LibraryCatalog, originalAsset } from "@kinquiria/library";
 import type { StoredWork } from "./discover-store.js";
-import { checkPdfLocator } from "./pdf.js";
 import { readPdfPages } from "./pdfjs-page-text.js";
 
 export interface WorkText {
@@ -83,7 +82,7 @@ export function pagedText(file: string): Promise<PagedText> {
 }
 
 /**
- * Looks for the words on `page`, else on every page, with the same match as a locator check (ADR-0006) and no model.
+ * Looks for the words on `page`, else on every page, compared as a locator check does (ADR-0006) and with no model.
  * `found: false` keeps the page that was said, so that a person can go and look.
  */
 export function locate(
@@ -91,17 +90,9 @@ export function locate(
   quote: string,
   page?: number,
 ): { readonly found: boolean; readonly page?: number } {
+  // Words that are on the page more than once are there: what is asked is whether the text says them, not to point at one place.
   const on = (candidate: number) =>
-    checkPdfLocator(
-      {
-        assetId: text.assetId,
-        selectors: [
-          { type: "FragmentSelector", conformsTo: PDF_FRAGMENT_SPEC, value: `page=${candidate}` },
-          { type: "TextQuoteSelector", exact: quote },
-        ],
-      },
-      { ...text, selected: [], reader: "pdfjs" },
-    ).outcome === "pass";
+    text.pages.some((one) => one.page === candidate && countQuoteMatches(one, quote) > 0);
   const said = page !== undefined && page >= 1 && page <= text.pageCount ? page : undefined;
   if (said !== undefined && on(said)) return { found: true, page: said };
   for (let candidate = 1; candidate <= text.pageCount; candidate++)

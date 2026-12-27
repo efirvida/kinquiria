@@ -30,6 +30,8 @@ export interface DataQuestion<T> {
   readonly format: Format<T>;
   /** What has to be true beyond the shape, in words the model can act on. */
   readonly also?: (said: T) => readonly ValidationProblem[];
+  /** What is good of an answer that `also` still finds wrong when it was asked for again; none when nothing of it is. */
+  readonly keep?: (said: T) => T | undefined;
 }
 
 /** The instruction with the only thing the model returns. */
@@ -54,13 +56,13 @@ export const askedAgain = (
 export function readAnswer<T>(
   question: DataQuestion<T>,
   answer: string,
-): ReturnType<typeof readMessage<T>> {
+): ReturnType<typeof readMessage<T>> & { readonly good?: T | undefined } {
   const value = answeredFields(answer);
   if (value === undefined) return { problems: [{ path: "$", message: "must be one JSON object" }] };
   const read = readMessage(question.format, value);
   if (read.problems !== undefined) return read;
   const problems = question.also?.(read.said) ?? [];
-  return problems.length === 0 ? read : { problems };
+  return problems.length === 0 ? read : { problems, good: question.keep?.(read.said) };
 }
 
 /** The report of a helper, for the checks of its contract; its words as they came when there is no object in them. */

@@ -267,13 +267,10 @@ export function configuredAgent(options: {
         (kind: string): WorkRoute =>
           delegatedWork(options.routing.get({ scope: "project" }), kind, reach.providers),
       );
-      // The model chosen for searching also screens the results, one independent call per work. When this session
-      // cannot reach it, the conversation's does.
-      setPort("kinquiria.screening-model", () => {
-        const { model: chosen } = rowOf(
-          options.routing.get({ scope: "project" }).rows,
-          "searching",
-        );
+      // The independent judges, one call for each work, use the model of their own row: that of searching screens what a
+      // search found, that of reading reads the articles. When this session cannot reach it, the conversation's does.
+      setPort("kinquiria.judge-model", (kind: "searching" | "reading") => {
+        const { model: chosen } = rowOf(options.routing.get({ scope: "project" }).rows, kind);
         return chosen.value !== null && reach.providers.has(chosen.value.provider)
           ? { provider: chosen.value.provider, id: chosen.value.id }
           : undefined;

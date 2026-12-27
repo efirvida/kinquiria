@@ -2,14 +2,14 @@ import { nestedAnswerText, nestedCallOptions, nestedRequest, RateLimited } from 
 
 /**
  * One call to a model that sees only what it is given: what the independent judges of a search and of a systematic
- * review are asked with. The model is the one the person chose for literature work, when the app names one and the
+ * review are asked with. The model is the one the person chose for that kind of work, when the app names one and the
  * session can reach it; otherwise the conversation's. A hundred calls on the conversation's own model are slower and
  * can collide with the conversation's turn (a provider that serves one request at a time).
- * `spentOn` is the kind of work the tokens are counted under in Settings; `named` is how an error names the model.
+ * `spentOn` is the kind of work, whose model is used and under which the tokens are counted in Settings; `named` is how an error names the model.
  */
 export function judgeModel(ctx, spentOn, mostTokens, named) {
   if (!ctx?.model || typeof ctx.modelRegistry?.streamSimple !== "function") throw new Error("a configured Pi model and host modelRegistry.streamSimple are required");
-  const chosen = globalThis[Symbol.for("kinquiria.screening-model")]?.();
+  const chosen = globalThis[Symbol.for("kinquiria.judge-model")]?.(spentOn);
   const model = (chosen && (ctx.modelRegistry.find?.(chosen.provider, chosen.id) ?? ctx.modelRegistry.getModel?.(chosen.provider, chosen.id))) || ctx.model;
   const maxTokens = Math.min(mostTokens, model.maxTokens || mostTokens);
   const complete = async (system, user, nested) => {

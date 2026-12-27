@@ -112,6 +112,12 @@ test("an exclusion names a reason of the protocol and its words; without them, t
       { ...context, complete: asked.complete },
     );
     assert.deepEqual([result.read, result.failed, asked.seen.length], [1, 2, 5]);
+    assert.equal(result.failures?.length, 2);
+    assert.match(result.failures?.[0]?.work ?? "", /^Fatigue of bonded/);
+    assert.match(
+      result.failures?.[0]?.why ?? "",
+      /not in the format: .*\$\.criterion: is required/,
+    );
     assert.match(asked.seen[1] ?? "", /\$\.criterion: is required to exclude/);
     assert.match(asked.seen[3] ?? "", /\$\.criterion: must be one of E1/);
   }));
@@ -144,8 +150,31 @@ test("every value of the protocol is owed: a missing one, or one of another kind
     ["$.values[0] Species is a number.", "$.values[1] A value needs the sentence that shows it."],
   );
   assert.match(wrong([species, { field: "F9" }])?.[0] ?? "", /must be one of F1, F2/);
+  // Asked twice and still wrong, what is good of it is kept: one value does not take the others with it.
+  const good = (values: unknown, more = {}) =>
+    readAnswer(
+      question,
+      JSON.stringify({ outcome: "include", reason: "It is.", values, ...more }),
+    ).good?.values?.map(({ field }) => field);
+  assert.deepEqual(good([species, { field: "F2", value: "basal" }]), ["F1"]);
+  assert.deepEqual(good([{ ...species, value: "many" }, { field: "F2" }]), ["F2"]);
+  assert.equal(good([species], { outcome: "exclude" }), undefined);
   // Nobody reads the values of a work that is left out.
   assert.equal(wrong([], { outcome: "exclude", criterion: "E1", quote: "bolts" }), undefined);
+});
+
+test("with no reason to exclude in the protocol, the judge is not offered to exclude", () => {
+  const { criteria } = protocol("one");
+  const only = {
+    ...protocol("one"),
+    version: 1,
+    criteria: criteria.filter(({ kind }) => kind === "include"),
+  } as never;
+  for (const stage of ["abstract", "full"] as const) {
+    const schema = JSON.stringify(questionOf(only, stage).format.schema);
+    assert.doesNotMatch(schema, /"exclude"|"criterion"/);
+    assert.match(schema, /"include".*"unclear"/);
+  }
 });
 
 test("each work is read alone with the protocol; an exclusion without its words in the abstract is not one", () =>

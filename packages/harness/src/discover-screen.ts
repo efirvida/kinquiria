@@ -14,6 +14,7 @@ import {
   choice,
   type DataQuestion,
   fields,
+  problemLines,
   readAnswer,
   withFormat,
   words,
@@ -202,7 +203,8 @@ export async function judgeEach<Item, Answer>(
     /** What the judge of an item is given to read. */
     readonly ask: (item: Item) => string | Promise<string>;
     readonly answered: (item: Item, answer: Answer) => void | Promise<void>;
-    readonly failed: (item: Item) => void;
+    /** `why`: what was wrong with its last answer, for the person. */
+    readonly failed: (item: Item, why: string) => void;
     /** What is said when the model does not answer. */
     readonly unavailable: string;
   },
@@ -232,6 +234,7 @@ export async function judgeEach<Item, Answer>(
       let answer: Answer | undefined;
       let unreadable = 0;
       let limited = 0;
+      let why = "";
       while (answer === undefined && unreadable < 2) {
         await gate;
         try {
@@ -241,6 +244,9 @@ export async function judgeEach<Item, Answer>(
           if (read.problems === undefined) answer = read.said;
           else {
             unreadable += 1;
+            why = `its answer was not in the format: ${problemLines(read.problems.slice(0, 3)).replaceAll("\n", " ")}`;
+            // One wrong value does not take the others with it, once the model had its second try.
+            if (unreadable === 2) answer = read.good;
             user = askedAgain(user, text, read.problems);
           }
         } catch (error) {
@@ -253,10 +259,11 @@ export async function judgeEach<Item, Answer>(
           }
           if (error instanceof TimedOut && ++silent >= SILENT_LIMIT)
             throw new JudgesUnavailable(options.unavailable);
+          why = error instanceof Error ? error.message : String(error);
           unreadable += 1;
         }
       }
-      if (answer === undefined) options.failed(item);
+      if (answer === undefined) options.failed(item, why);
       else await options.answered(item, answer);
     }
   };

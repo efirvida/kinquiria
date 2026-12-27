@@ -548,7 +548,7 @@ export function createSystematicService(options: {
           `Read the works of the systematic review ${id} (“${found.name}”) that wait at the stage ${stage === "abstract" ? "title and abstract" : "full text"}.`,
           `Call systematic_read once with workspace ${workspace}, review ${id} and stage ${stage}. It reads every work with its own independent judge and records proposals; do not read the works yourself and do not call it again unless it says that works remain.`,
           "This task only proposes: a person accepts, rejects or settles. Do not call any other tool that writes.",
-          "Finally say in one or two sentences how many works were read and what was proposed, with the numbers the tool gave.",
+          "Finally say in one or two sentences how many works were read and what was proposed, with the numbers the tool gave. If a work failed, or values were not read, name it and give the reason that the tool gave.",
         ].join("\n"),
       });
       options.changed(id);
