@@ -5,7 +5,8 @@
  * paragraphs of one section are merged up to about 600 characters, because an extractor that cuts the text into
  * tiny blocks (pdf.js: median 73 characters) would otherwise scatter the evidence of a passage over many chunks;
  * a heading is merged into the paragraph that follows it; a title block is not a chunk; a block under 40 characters is dropped unless it is
- * a table or a formula; a block over about 1,200 characters is cut after sentence ends. The title and the
+ * a table or a formula; a block over about 1,200 characters is cut after sentence ends, and a table after a row: its
+ * later parts carry its first lines (`tableHead`), or their numbers would be of nothing. The title and the
  * section are stored beside the chunk, never added to the indexed text (measured: no gain).
  *
  * The list of references is kept as chunks of the kind `reference`: it is read with the text, and a search leaves it out,
@@ -18,7 +19,7 @@ import { createHash } from "node:crypto";
 import type { IndexInput } from "./retrieve.js";
 import type { BlockRegion, ExtractedText } from "./text.js";
 
-export const CHUNKER_VERSION = "chunks@3";
+export const CHUNKER_VERSION = "chunks@4";
 
 export interface ChunkOptions {
   /** Longest chunk in characters before a block is split. Default 1,200. */
@@ -49,6 +50,8 @@ export interface Chunk {
   readonly regions?: readonly BlockRegion[];
   readonly abstractOnly: boolean;
   readonly text: string;
+  /** Of a part of a table that is not its first: the lines it begins with, which name it and its columns. */
+  readonly tableHead?: string;
 }
 
 /** A heading over the list of references, with or without its number. */
@@ -62,11 +65,19 @@ const KEEP_SHORT = new Set(["table", "formula"]);
 const isSentence = (text: string): boolean =>
   /[.!?]["”)]?$/.test(text.trim()) && (text.match(/\p{L}{2,}/gu) ?? []).length >= 3;
 
+/** The caption of a table and the names of its columns, as a table is written here: its first two lines. */
+const TABLE_HEAD = 400;
+const headOf = (table: string): string =>
+  table.split("\n", 2).join("\n").slice(0, TABLE_HEAD).trim();
+
 /** Pieces of `text` of at most `cap` characters, cut after sentence ends (or lines, or spaces), with their offsets. */
-export function splitText(text: string, cap = 1200): { text: string; offset: number }[] {
+export function splitText(
+  text: string,
+  cap = 1200,
+  boundary = /(?<=[.!?;:])\s+(?=[\p{Lu}\p{N}¿¡"“([])|\n+/gu,
+): { text: string; offset: number }[] {
   if (text.length <= cap) return [{ text, offset: 0 }];
   const units: [number, number][] = [];
-  const boundary = /(?<=[.!?;:])\s+(?=[\p{Lu}\p{N}¿¡"“([])|\n+/gu;
   let last = 0;
   for (let m = boundary.exec(text); m !== null; m = boundary.exec(text)) {
     units.push([last, m.index]);
@@ -134,7 +145,8 @@ export function chunkExtracted(input: IndexInput, opts: ChunkOptions = {}): Chun
     // short between two merged ones stays inside the range).
     const text = item.parts > 1 ? extracted.text.slice(item.start, item.end) : item.text;
     const regions = item.regions.slice(0, MAX_REGIONS);
-    for (const piece of splitText(text, cap)) {
+    const table = item.block.kind === "table";
+    for (const piece of table ? splitText(text, cap, /\n+/g) : splitText(text, cap)) {
       const from = item.start + piece.offset;
       const to = from + piece.text.length;
       out.push({
@@ -149,6 +161,7 @@ export function chunkExtracted(input: IndexInput, opts: ChunkOptions = {}): Chun
         ...(regions.length === 0 ? {} : { regions }),
         abstractOnly: input.abstractOnly === true,
         text: piece.text,
+        ...(table && piece.offset > 0 ? { tableHead: headOf(text) } : {}),
       });
     }
   };

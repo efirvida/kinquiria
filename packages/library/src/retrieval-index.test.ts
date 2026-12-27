@@ -301,7 +301,7 @@ describe("persisted index: rebuild and recovery", () => {
             value: string;
           }
         ).value,
-        "chunks@3",
+        "chunks@4",
       );
     } finally {
       index.close();
@@ -423,6 +423,29 @@ describe("retrieval over the index", () => {
       assert.deepEqual(result.degraded.find((d) => d.reason === "abstract only")?.sourceIds, [
         "A-1",
       ]);
+    } finally {
+      other.close();
+    }
+  });
+
+  it("finds a row in the middle of a long table by what its caption and its columns say", async () => {
+    const other = await openRetrievalIndex(freshPath());
+    try {
+      const rows = Array.from({ length: 90 }, (_, i) => `Species number ${i}\t${i * 3}\t0.7${i}`);
+      const head = "Table 2 Basal metabolism of marsupials.\nSpecies\tBody mass (g)\tExponent";
+      syncRetrievalIndex(other, [
+        inputOf("T-1", [{ kind: "table", text: [head, ...rows].join("\n") }]),
+      ]);
+      const { hits } = await retrieveFromIndex(other, {
+        queries: ["marsupials species number 80"],
+      });
+      assert.match(hits[0]?.text ?? "", /^Species number 80\t/m);
+      assert.equal(hits[0]?.tableHead, head);
+      const read = readFromIndex(other, { sourceId: "T-1" });
+      assert.deepEqual(
+        read.hits.map((hit) => hit.tableHead === undefined),
+        read.hits.map((_, at) => at === 0),
+      );
     } finally {
       other.close();
     }

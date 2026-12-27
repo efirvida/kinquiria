@@ -36,7 +36,7 @@ import {
 import { contentTerms, type DegradedNote, type IndexInput, toMatch } from "./retrieve.js";
 import type { BlockRegion } from "./text.js";
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 /** Of the passages, called `c` in the query, those that a search looks at and that have a vector: not the lists of references. */
 export const SEARCHED = "c.kind != 'reference'";
 /**
@@ -145,7 +145,7 @@ function createSchema(db: SqlDatabase): void {
       section TEXT NOT NULL, kind TEXT NOT NULL, abstract_only INTEGER NOT NULL, regions TEXT
     );
     CREATE INDEX chunks_source ON chunks (source_id);
-    CREATE VIRTUAL TABLE chunk_text USING fts5(text, section, tokenize = '${TOKENIZE}');
+    CREATE VIRTUAL TABLE chunk_text USING fts5(text, section, table_head, tokenize = '${TOKENIZE}');
     CREATE TABLE vectors (
       chunk_id TEXT NOT NULL, model TEXT NOT NULL, dim INTEGER NOT NULL, blob BLOB NOT NULL,
       PRIMARY KEY (chunk_id, model)
@@ -325,7 +325,9 @@ function insertSource(db: SqlDatabase, input: IndexInput, chunks: readonly Chunk
     `INSERT INTO chunks (chunk_id, source_id, text_asset, extractor, start, finish, section, kind, abstract_only, regions)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
-  const insertText = db.prepare("INSERT INTO chunk_text (rowid, text, section) VALUES (?, ?, ?)");
+  const insertText = db.prepare(
+    "INSERT INTO chunk_text (rowid, text, section, table_head) VALUES (?, ?, ?, ?)",
+  );
   for (const chunk of chunks) {
     const result = insertChunk.run(
       chunk.chunkId,
@@ -339,7 +341,12 @@ function insertSource(db: SqlDatabase, input: IndexInput, chunks: readonly Chunk
       chunk.abstractOnly ? 1 : 0,
       chunk.regions === undefined ? null : JSON.stringify(chunk.regions),
     );
-    insertText.run(result.lastInsertRowid, chunk.text, withoutNumbers(chunk.section));
+    insertText.run(
+      result.lastInsertRowid,
+      chunk.text,
+      withoutNumbers(chunk.section),
+      chunk.tableHead ?? "",
+    );
   }
 }
 
@@ -566,6 +573,8 @@ export interface IndexedHit {
   readonly block: { readonly start: number; readonly end: number };
   readonly section: string;
   readonly kind: string;
+  /** Of a part of a table that is not its first: its caption and the names of its columns, which `text` does not have. */
+  readonly tableHead?: string;
   /** The ranking score: reciprocal rank fusion when lexical only, `cosine + rescue` when vectors lead. */
   readonly score: number;
   readonly vectorScore?: number;
@@ -598,6 +607,7 @@ interface ChunkRow {
   finish: number;
   section: string;
   kind: string;
+  table_head: string;
   abstract_only: number;
   regions: string | null;
   text: string;
@@ -645,7 +655,9 @@ function passagesWith(
   const among = JSON.stringify(ids);
   return new Map(
     [...new Set(terms)].map((term) => {
-      const rows = find.all(`{text} : ${toMatch([term], "any")}`, among) as { chunk_id: string }[];
+      const rows = find.all(`{text table_head} : ${toMatch([term], "any")}`, among) as {
+        chunk_id: string;
+      }[];
       return [term, new Set(rows.map((row) => row.chunk_id))];
     }),
   );
@@ -655,7 +667,7 @@ function loadChunks(db: SqlDatabase, ids: readonly string[]): Map<string, ChunkR
   const rows = db
     .prepare(
       `SELECT c.chunk_id, c.source_id, c.text_asset, c.extractor, c.start, c.finish, c.section, c.kind,
-              c.abstract_only, c.regions, t.text AS text
+              c.abstract_only, c.regions, t.text AS text, t.table_head AS table_head
        FROM chunks c JOIN chunk_text t ON t.rowid = c.id
        WHERE c.chunk_id IN (SELECT value FROM json_each(?))`,
     )
@@ -695,7 +707,7 @@ export function readFromIndex(index: PersistedRetrievalIndex, request: ReadReque
   const rows = index.database
     .prepare(
       `SELECT c.chunk_id, c.source_id, c.text_asset, c.extractor, c.start, c.finish, c.section, c.kind,
-              c.abstract_only, c.regions, t.text AS text
+              c.abstract_only, c.regions, t.text AS text, t.table_head AS table_head
        FROM chunks c JOIN chunk_text t ON t.rowid = c.id WHERE c.source_id = ? ORDER BY c.start`,
     )
     .all(request.sourceId) as unknown as ChunkRow[];
@@ -747,6 +759,7 @@ export function readFromIndex(index: PersistedRetrievalIndex, request: ReadReque
       block: { start: row.start, end: row.finish },
       section: row.section,
       kind: row.kind,
+      ...(row.table_head === "" ? {} : { tableHead: row.table_head }),
       score: 1,
       matchedTerms: 0,
       queryTerms: 0,
@@ -976,6 +989,7 @@ export async function retrieveFromIndex(
       block: { start: row.start, end: row.finish },
       section: row.section,
       kind: row.kind,
+      ...(row.table_head === "" ? {} : { tableHead: row.table_head }),
       score: entry.score,
       ...(vectorScore === undefined ? {} : { vectorScore }),
       ...(bm25.has(entry.chunkId) ? { lexicalScore: bm25.get(entry.chunkId) as number } : {}),

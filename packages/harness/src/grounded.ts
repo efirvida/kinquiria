@@ -223,6 +223,7 @@ function passageOf(
     weak?: boolean;
     signals?: readonly string[];
     degraded?: string;
+    tableHead?: string;
     regions?: unknown;
   },
   view: SourceView | undefined,
@@ -238,6 +239,7 @@ function passageOf(
       section: hit.section,
     }),
     text: hit.text,
+    ...(hit.tableHead === undefined ? {} : { tableHead: hit.tableHead }),
     score: hit.score,
     ...(hit.weak ? { weak: true } : {}),
     ...(hit.signals?.includes("vector") ? { meaning: true } : {}),
@@ -518,7 +520,13 @@ const forModel = (toolName: string, result: Record<string, unknown>): string =>
     ...result,
     hits: (result.hits as Record<string, unknown>[]).map((hit) =>
       toolName === READS
-        ? { handle: hit.handle, page: hit.page, section: hit.section, text: hit.text }
+        ? {
+            handle: hit.handle,
+            page: hit.page,
+            section: hit.section,
+            tableHead: hit.tableHead,
+            text: hit.text,
+          }
         : Object.fromEntries(Object.entries(hit).filter(([key]) => !FOR_THE_HOST.has(key))),
     ),
   });

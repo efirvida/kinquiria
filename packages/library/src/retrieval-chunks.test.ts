@@ -118,6 +118,25 @@ describe("chunkExtracted", () => {
     );
   });
 
+  it("cuts a long table after a row, and each later part says which table it is and names its columns", () => {
+    const rows = Array.from({ length: 90 }, (_, i) => `Species ${i}. Group A; B\t${i * 2.5}\t0.75`);
+    const head = "Table 2 Metabolic rate by species.\nSpecies\tMass (g)\tExponent";
+    const extracted = extractedOf([
+      { kind: "table", section: "Results", text: [head, ...rows].join("\n") },
+      { kind: "table", section: "Results", text: "Table 3 Short.\na\tb\n1\t2" },
+    ]);
+    const chunks = chunkExtracted({ sourceId: "S", extracted });
+    const parts = chunks.slice(0, -1);
+    assert.ok(parts.length >= 3);
+    for (const [at, chunk] of parts.entries()) {
+      assert.equal(extracted.text.slice(chunk.start, chunk.end), chunk.text);
+      assert.equal(chunk.tableHead, at === 0 ? undefined : head);
+      for (const line of chunk.text.split("\n").slice(at === 0 ? 2 : 0))
+        assert.match(line, /^Species \d+\. Group A; B\t[\d.]+\t0\.75$/);
+    }
+    assert.equal(chunks.at(-1)?.tableHead, undefined);
+  });
+
   it("cuts a sentence longer than the cap at a space", () => {
     const words = Array.from({ length: 400 }, (_, i) => `word${i}`).join(" ");
     const pieces = splitText(words, 500);
@@ -151,7 +170,7 @@ describe("chunkExtracted", () => {
     const other = chunkExtracted({ sourceId: "T", extracted: extractedOf(specs) });
     assert.notEqual(other[0]?.chunkId, a[0]?.chunkId);
     assert.match(a[0]?.chunkId ?? "", /^chunk:[0-9a-f]{32}$/);
-    assert.equal(CHUNKER_VERSION, "chunks@3");
+    assert.equal(CHUNKER_VERSION, "chunks@4");
   });
 
   it("flags chunks of an abstract-only input and returns nothing without text", () => {

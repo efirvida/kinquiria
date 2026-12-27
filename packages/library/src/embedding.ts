@@ -82,7 +82,8 @@ export async function embedMissing(
   const pending = () =>
     db
       .prepare(
-        `SELECT c.chunk_id AS chunk_id, t.text AS text, s.title AS title, c.section AS section
+        `SELECT c.chunk_id AS chunk_id, t.text AS text, s.title AS title, c.section AS section,
+                t.table_head AS table_head
          FROM chunks c JOIN chunk_text t ON t.rowid = c.id JOIN sources s ON s.source_id = c.source_id
          LEFT JOIN vectors v ON v.chunk_id = c.chunk_id AND v.model = ?
          WHERE v.chunk_id IS NULL AND ${SEARCHED} ORDER BY length(t.text), c.id LIMIT ?`,
@@ -92,6 +93,7 @@ export async function embedMissing(
       text: string;
       title: string;
       section: string;
+      table_head: string;
     }[];
   const total = vectorStatus(index, provider.model).chunks;
   let done = total - remainingCount(index, provider.model);
@@ -111,7 +113,9 @@ export async function embedMissing(
     if (batch.length === 0) break;
     const vectors = await provider.embedPassages(
       batch.map((row) => row.text),
-      batch.map(({ title, section }) => [title, section].filter((part) => part !== "").join(" — ")),
+      batch.map(({ title, section, table_head }) =>
+        [title, section, table_head].filter((part) => part !== "").join(" — "),
+      ),
     );
     if (aborted()) {
       cancelled = true;
