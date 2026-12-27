@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 test("production renderer builds without warnings or Node runtime modules", (t) => {
+  const vite = join(
+    dirname(createRequire(import.meta.url).resolve("vite/package.json")),
+    "bin/vite.js",
+  );
   const output = mkdtempSync(join(tmpdir(), "workbench-vite-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
-  const result = spawnSync("pnpm", ["exec", "vite", "build", "--outDir", output], {
+  const result = spawnSync(process.execPath, [vite, "build", "--outDir", output], {
     cwd: fileURLToPath(new URL("..", import.meta.url)),
     encoding: "utf8",
     timeout: 60_000,

@@ -493,7 +493,8 @@ test("a project that cannot be migrated is left as it is and the answer says why
 });
 
 test("a migration that fails puts the folder back and says so", {
-  skip: process.getuid?.() === 0,
+  // Neither root nor Windows is stopped by the permissions of a folder.
+  skip: process.getuid?.() === 0 || process.platform === "win32",
 }, async (t) => {
   const f = await fixture(t);
   const old = f.plain("Old");
@@ -692,7 +693,7 @@ test("a copy to review becomes a project beside its file, once; one that is no c
       }),
     ),
   );
-  const path = realpathSync(f.root) + "/main-review";
+  const path = join(realpathSync(f.root), "main-review");
   assert.equal((await f.ok("project.openReview", { file })).active.path, path);
   assert.equal(readFileSync(join(path, "main.tex"), "utf8"), "The text.");
   assert.ok(existsSync(layoutPath(path, "projectFile")));

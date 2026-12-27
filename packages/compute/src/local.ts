@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync,
   constants,
+  existsSync,
   fstatSync,
   openSync,
   readdirSync,
@@ -140,7 +141,8 @@ export function localSpec(
         kernel: release(),
         node: process.version,
         sandbox: "@anthropic-ai/sandbox-runtime@0.0.81",
-        shell: fileHash("/bin/bash"),
+        // Windows has none: a command is described there too, and refused when it is asked to run.
+        shell: existsSync("/bin/bash") ? fileHash("/bin/bash") : "none",
         environment: { PATH: "/usr/bin:/bin", LANG: "C", HOME: "/nonexistent" },
       }),
     ),
