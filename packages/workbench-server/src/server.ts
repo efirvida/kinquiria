@@ -690,6 +690,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const hostPython =
     options.pythonKernel !== undefined &&
     (typeof options.pythonKernel.python === "string" || env.KINQUIRIA_PYTHON_KERNEL === "host");
+  let hostAnswer: ReturnType<typeof pythonKernelAvailability> | undefined;
+  /** Whether the host's Python can run a cell. Asked once: it starts the interpreter three times. */
+  const hostAvailability = () => {
+    const python = options.pythonKernel?.python;
+    hostAnswer ??= pythonKernelAvailability(typeof python === "string" ? { python } : {});
+    return hostAnswer;
+  };
   /** Kernels that start in a folder: the project, or a copy of it. */
   const kernelsIn = (cwd: string, onProcess?: (session: string) => void): KernelSessions => {
     const hosted:
@@ -704,11 +711,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ? undefined
         : hostPython
           ? (() => {
-              const availability = pythonKernelAvailability({
-                ...(typeof options.pythonKernel.python === "string"
-                  ? { python: options.pythonKernel.python }
-                  : {}),
-              });
+              const availability = hostAvailability();
               if (!availability.ok)
                 return { reason: availability.reason ?? "the local Python kernel is unavailable" };
               return {

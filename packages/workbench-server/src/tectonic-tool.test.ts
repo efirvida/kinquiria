@@ -209,7 +209,9 @@ describe("the download", () => {
     assert.ok(events.every((e) => e.kind === "managed_tool" && e.tool === "tectonic"));
     const binary = join(home, "bin", "tectonic");
     assert.equal(readFileSync(binary, "utf8"), PROGRAM.toString());
-    assert.ok((statSync(binary).mode & 0o111) !== 0, "executable");
+    // Windows has no such permission: there a program is known by its name.
+    if (process.platform !== "win32")
+      assert.ok((statSync(binary).mode & 0o111) !== 0, "executable");
     // Nothing else is left: no partial download, no archive.
     assert.deepEqual(left(home).sort(), ["bin"]);
     assert.deepEqual(readdirSync(join(home, "bin")), ["tectonic"]);
