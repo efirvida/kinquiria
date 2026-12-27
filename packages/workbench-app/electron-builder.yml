@@ -1,4 +1,5 @@
-# Linux package of the workbench (T2.3). Build: `pnpm --filter @kinquiria/workbench-app package:linux`.
+# Packages of the workbench. Linux (T2.3): `pnpm --filter @kinquiria/workbench-app package:linux`. Those of Windows and macOS are
+# not signed nor published yet (#213): they are made to be tried, each on its own system, with `package:windows` and `package:mac`.
 # productName is PRODUCT_NAME (src/renderer/product.ts); test/package-config.test.ts keeps the two equal.
 appId: io.github.efirvida.kinquiria
 productName: Kinquiria
@@ -21,12 +22,6 @@ files:
   - "!**/node_modules/@kinquiria/*/dist/**/*.test.*"
   - "!**/node_modules/@kinquiria/*/**/*.test.mjs"
   - "!**/node_modules/@kinquiria/*/runs/**"
-  # Linux x64 only: the other platforms' native files are never loaded here.
-  - "!**/node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**"
-  - "!**/node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**"
-  - "!**/node_modules/@earendil-works/pi-tui/native/{darwin,win32}/**"
-  - "!**/node_modules/@earendil-works/pi-tui/native/linux/prebuilds/linux-arm64/**"
-  - "!**/node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/arm64/**"
   # transformers.js's Node build inlines onnxruntime-web and loads onnxruntime-node; the web package is never read.
   - "!**/node_modules/onnxruntime-web/**"
   # Only the build of h5wasm that hdf5.ts loads (ADR-0069, addition of 2026-12-25); its LICENSE.txt stays.
@@ -47,6 +42,13 @@ toolsets:
 # One file for every distribution (owner, 2026-12-24). It cannot ask for bubblewrap, socat and ripgrep, which isolate the
 # agent's commands (ADR-0013 s.13): the application says when they are missing, and does not run those commands.
 linux:
+  # The native files of the other systems are never loaded here.
+  files:
+    - "!**/node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**"
+    - "!**/node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**"
+    - "!**/node_modules/@earendil-works/pi-tui/native/{darwin,win32}/**"
+    - "!**/node_modules/@earendil-works/pi-tui/native/linux/prebuilds/linux-arm64/**"
+    - "!**/node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/arm64/**"
   target:
     - target: AppImage
       arch: [x64]
@@ -56,4 +58,31 @@ linux:
   synopsis: A workplace for scientific research
   description: Literature, notes, data, claims and the manuscript in one place, joined to each other.
   maintainer: Eduardo Firvida
+win:
+  files:
+    - "!**/node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**"
+    - "!**/node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**"
+    - "!**/node_modules/@earendil-works/pi-tui/native/{darwin,linux}/**"
+    - "!**/node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/**"
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: assets/icon.png
+  executableName: kinquiria
+# For the person's account alone: it asks for no administrator.
+nsis:
+  oneClick: true
+  perMachine: false
+mac:
+  files:
+    - "!**/node_modules/onnxruntime-node/bin/napi-v6/{linux,win32}/**"
+    - "!**/node_modules/@earendil-works/pi-tui/native/{linux,win32}/**"
+    - "!**/node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/**"
+  target:
+    - target: dmg
+      arch: [arm64]
+  icon: assets/icon.png
+  category: public.app-category.education
+  # Signed with no identity: Apple's processors start nothing without a signature, and the one of a developer is not here yet.
+  identity: "-"
 artifactName: ${productName}-${version}-${arch}.${ext}

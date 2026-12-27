@@ -1,0 +1,51 @@
+# The application for Windows and macOS, made and started once on each. Not signed and not published (#213): it is run by hand.
+name: Other systems, application
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  application:
+    name: application on ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows-latest
+            package: windows
+            program: win-unpacked/kinquiria.exe
+            installer: "*.exe"
+          - system: macos-latest
+            package: mac
+            program: mac-arm64/Kinquiria.app/Contents/MacOS/Kinquiria
+            installer: "*.dmg"
+    steps:
+      - name: Keep the ends of the lines as they are written
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --build
+      - run: pnpm --filter @kinquiria/workbench-app package:${{ matrix.package }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kinquiria-${{ matrix.package }}
+          path: packages/workbench-app/release/${{ matrix.installer }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Library, text, PDF and notebook, from the package
+        shell: bash
+        run: |
+          export KINQUIRIA_PACKAGED="$PWD/packages/workbench-app/release/${{ matrix.program }}"
+          test -f "$KINQUIRIA_PACKAGED"
+          pnpm --filter @kinquiria/ui-tests exec playwright test src/packaged.spec.ts --project=light

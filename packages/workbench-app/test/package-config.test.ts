@@ -34,9 +34,9 @@ test("the package carries the product name from product.ts, and its pieces are t
 });
 
 test("Linux gets one file for every distribution (owner, 2026-12-24)", () => {
-  const targets = [...read("electron-builder.yml").matchAll(/^ {4}- target: (.+)$/gm)];
+  const linux = /^linux:\n((?: .*\n)+)/m.exec(read("electron-builder.yml"))?.[1] ?? "";
   assert.deepEqual(
-    targets.map(([, name]) => name),
+    [...linux.matchAll(/^ {4}- target: (.+)$/gm)].map(([, name]) => name),
     ["AppImage"],
   );
 });
