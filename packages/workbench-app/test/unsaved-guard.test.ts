@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createGuard, type Kind, type UnsavedDocument } from "../src/renderer/unsaved.ts";
-import { answerClose } from "../src/renderer/views/files/closeAsk.ts";
+import { answerClose } from "../src/renderer/views/files/close-answer.ts";
 
 /** A document of any kind, with a save that writes (or refuses with `reason`) and a discard that records itself. */
 function doc(kind: Kind, path: string, log: string[], reason?: string) {

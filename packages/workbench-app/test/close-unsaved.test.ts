@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { answerClose } from "../src/renderer/views/files/closeAsk.ts";
+import { answerClose } from "../src/renderer/views/files/close-answer.ts";
 import { DocumentStore, type Port } from "../src/renderer/views/files/documents.ts";
 import { filesUnsaved } from "../src/renderer/views/files/unsaved.ts";
 

@@ -14,14 +14,6 @@ import { ProjectCell } from "./ProjectToggle";
 import { inProject, singleItem, themeRef } from "./project-selection";
 import { ThemeEditorModal } from "./ThemeEditorModal";
 import {
-  foldRows,
-  formsOf,
-  type IncludeForm,
-  type TaxonomyView,
-  type ThemeView,
-  treeRows,
-} from "./taxonomy";
-import {
   AddReferences,
   DeleteTheme,
   ReadDialog,
@@ -34,6 +26,14 @@ import {
   useTaxonomyView,
   useUndo,
 } from "./theme-parts";
+import {
+  foldRows,
+  formsOf,
+  type IncludeForm,
+  type TaxonomyView,
+  type ThemeView,
+  treeRows,
+} from "./theme-tree";
 import type { Location } from "./types";
 import type { Vocabulary } from "./useVocabulary";
 import { type VocabularyScope, VocabularyScopeMenu } from "./VocabularyScope";

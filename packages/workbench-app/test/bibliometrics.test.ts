@@ -6,7 +6,7 @@ import { HREF, parseRoute } from "../src/renderer/route.ts";
 type Bridge = Pick<WorkbenchBridge, "request" | "subscribe">;
 /** The fake transports implement only the two methods the helpers call. */
 const asBridge = (fake: object) => fake as unknown as Bridge;
-const helpers = () => import("../src/renderer/views/library/bibliometrics.ts");
+const helpers = () => import("../src/renderer/views/library/bibliometrics-data.ts");
 
 test("Bibliometrics has a distinct route; existing routes and unknown fallback are preserved", () => {
   assert.equal(parseRoute("#/library/bibliometrics"), "bibliometrics");

@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { createContext, type ReactNode, useContext } from "react";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { filtersOn } from "./bibliometrics";
+import { filtersOn } from "./bibliometrics-data";
 import type { BibliometricsState } from "./useBibliometrics";
 
 /** Opens the dialog that asks again for what the works of the library lack. */

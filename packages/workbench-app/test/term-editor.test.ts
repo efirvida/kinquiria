@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ConceptView } from "../src/renderer/views/library/keywords.ts";
+import type { ConceptView } from "../src/renderer/views/library/keyword-index.ts";
 import {
   acceptTerm,
   inLibrary,

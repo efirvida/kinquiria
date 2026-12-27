@@ -13,7 +13,7 @@ import {
   kindLabel,
   type ProjectSummary,
   providerName,
-} from "./bibliometrics";
+} from "./bibliometrics-data";
 import { FullChart } from "./ChartBlock";
 import { FilterField, FilterPanel } from "./FilterPanel";
 import { CompleteLink, Completing } from "./NothingToDraw";

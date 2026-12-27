@@ -2,7 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
 import type { KeywordPickerItem } from "./KeywordPicker";
-import { nameOfPerson, type ThemeView } from "./taxonomy.ts";
+import { nameOfPerson, type ThemeView } from "./theme-tree.ts";
 
 export type AssignmentRow = Methods["taxonomy.theme.assignments"]["result"]["assignments"][number];
 export type ReservedRoute = "none" | "other" | "unclear";

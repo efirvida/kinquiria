@@ -17,7 +17,7 @@ import {
   queueItems,
   titleOf,
 } from "../src/renderer/views/library/review-queue.ts";
-import type { ThemeProposalView } from "../src/renderer/views/library/taxonomy.ts";
+import type { ThemeProposalView } from "../src/renderer/views/library/theme-tree.ts";
 
 const proposal = (overrides: Partial<ProposalView> = {}): ProposalView => ({
   id: "P-0001",

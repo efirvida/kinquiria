@@ -12,7 +12,7 @@ import {
   type ConceptView,
   collectKeywordSources,
   type KeywordIndex,
-} from "./keywords";
+} from "./keyword-index";
 import { inProject, type ProjectItem } from "./project-selection";
 import { isReadOnly, type Location, nameOf, type SourceRow } from "./types";
 import { projectItemsOf } from "./vocabulary-map";

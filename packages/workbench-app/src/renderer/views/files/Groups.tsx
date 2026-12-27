@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type CSSProperties, Fragment, type ReactNode, useRef, useState } from "react";
 import { Divider } from "../../ui/Divider";
-import type { Group, GroupId, Layout } from "./groups";
+import type { Group, GroupId, Layout } from "./file-groups";
 
 /** Neither side is less than this much of the room, in hundredths. */
 const LEAST = 20;

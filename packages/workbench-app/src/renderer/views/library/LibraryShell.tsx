@@ -23,7 +23,7 @@ import { SystematicPage } from "../systematic/SystematicPage";
 import { AddReference } from "./AddReference";
 import { Bibliometrics } from "./Bibliometrics";
 import { BibliometricsDetails } from "./BibliometricsDock";
-import { activeLibrary } from "./bibliometrics";
+import { activeLibrary } from "./bibliometrics-data";
 import { CompleteLibrary } from "./CompleteLibrary";
 import { ImportDetails, ImportMain } from "./FolderImport";
 import { ImportsDock, ImportsMain, useImportsInbox } from "./ImportsInbox";

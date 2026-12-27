@@ -3,7 +3,7 @@ import {
   conceptByForm,
   conceptTotals,
   type KeywordGroupView,
-} from "./keywords.ts";
+} from "./keyword-index.ts";
 import type { ProjectState } from "./project-selection.ts";
 
 /** One keyword of a row: a variant of a preferred term, or the keyword itself. */

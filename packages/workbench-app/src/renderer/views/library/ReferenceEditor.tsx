@@ -10,8 +10,8 @@ import { usePdfSelection } from "../reader/use-selection";
 import { useDoiFill } from "./doi-fill";
 import { KeywordSuggest } from "./KeywordSuggest";
 import { keywordGroupList, type ProvenanceIndex } from "./keyword-group-list";
+import type { ConceptView, KeywordIndex } from "./keyword-index";
 import type { Suggestable } from "./keyword-suggest";
-import type { ConceptView, KeywordIndex } from "./keywords";
 import {
   addedKeywords,
   applySelection,

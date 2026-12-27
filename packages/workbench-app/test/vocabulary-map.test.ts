@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { boundsOf, fitView } from "../src/renderer/ui/graph-layout.ts";
 import { keywordGroupList } from "../src/renderer/views/library/keyword-group-list.ts";
-import { buildKeywordIndex, type ConceptView } from "../src/renderer/views/library/keywords.ts";
+import {
+  buildKeywordIndex,
+  type ConceptView,
+} from "../src/renderer/views/library/keyword-index.ts";
 import type { SourceRow } from "../src/renderer/views/library/types.ts";
 import {
   cooccurrence,

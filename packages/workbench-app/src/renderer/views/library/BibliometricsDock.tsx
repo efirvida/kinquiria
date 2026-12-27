@@ -3,7 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useRequest } from "../../bridge/bridge";
 import { goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
-import { kindLabel } from "./bibliometrics";
+import { kindLabel } from "./bibliometrics-data";
 import { DockScroll } from "./LibraryDock";
 import type { BibliometricsState, Chosen } from "./useBibliometrics";
 

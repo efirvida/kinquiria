@@ -15,7 +15,7 @@ import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { Tree, TreeRow, Twisty } from "../../ui/Tree";
-import { kindLabel } from "./bibliometrics";
+import { kindLabel } from "./bibliometrics-data";
 import { isReadOnly, type Location, nameOf } from "./types";
 
 /** The pages that draw the library tree's selection: those whose mockup has data-current="references". */

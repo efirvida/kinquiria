@@ -8,7 +8,7 @@ import {
   nameOfPerson,
   pathOf,
   treeRows,
-} from "../src/renderer/views/library/taxonomy.ts";
+} from "../src/renderer/views/library/theme-tree.ts";
 
 const counts = (confirmed = 0, proposed = 0) => ({ confirmed, proposed });
 const theme = (id: string, extra: Record<string, unknown> = {}) => ({

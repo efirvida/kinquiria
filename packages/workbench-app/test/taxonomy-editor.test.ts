@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ThemeView } from "../src/renderer/views/library/taxonomy.ts";
 import {
   type AssignmentRow,
   type EditorDraft,
@@ -10,6 +9,7 @@ import {
   validateDraft,
   whyHere,
 } from "../src/renderer/views/library/taxonomy-editor.ts";
+import type { ThemeView } from "../src/renderer/views/library/theme-tree.ts";
 
 const theme = (id: string, label: string, extra: Record<string, unknown> = {}): ThemeView =>
   ({

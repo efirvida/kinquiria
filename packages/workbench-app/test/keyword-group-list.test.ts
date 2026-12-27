@@ -5,7 +5,10 @@ import {
   keywordOptions,
   provenanceIndex,
 } from "../src/renderer/views/library/keyword-group-list.ts";
-import { buildKeywordIndex, type ConceptView } from "../src/renderer/views/library/keywords.ts";
+import {
+  buildKeywordIndex,
+  type ConceptView,
+} from "../src/renderer/views/library/keyword-index.ts";
 import { EMPTY_SELECTION, move, pick, reconcile } from "../src/renderer/views/library/selection.ts";
 import type { SourceRow } from "../src/renderer/views/library/types.ts";
 

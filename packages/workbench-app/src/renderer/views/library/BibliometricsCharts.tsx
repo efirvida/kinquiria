@@ -12,7 +12,7 @@ import {
   type ProjectSummary,
   type ProjectWorkQuery,
   providerName,
-} from "./bibliometrics";
+} from "./bibliometrics-data";
 import { ChartBlock } from "./ChartBlock";
 import { NothingToDraw } from "./NothingToDraw";
 import { Bins, Ranking, type RankRow, ShowAll, TOP, useRankRows } from "./Ranking";

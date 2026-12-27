@@ -1,7 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
-import type { ThemeProposalView } from "./taxonomy";
+import type { ThemeProposalView } from "./theme-tree";
 
 export type ProposalView = Methods["vocabulary.proposals.list"]["result"]["proposals"][number];
 export type InferredView = Methods["keywords.infer.list"]["result"]["proposals"][number];

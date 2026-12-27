@@ -11,7 +11,7 @@ import { BEND, type Point, settle, spiral } from "../../ui/graph-layout.ts";
 import { graphPicture, type PictureColours } from "../../ui/graph-picture.ts";
 import type { KeywordListRow, ProvenanceIndex } from "./keyword-group-list.ts";
 import { keywordItem, type ProjectItem, singleItem } from "./project-selection.ts";
-import type { Change } from "./taxonomy.ts";
+import type { Change } from "./theme-tree.ts";
 
 /** One row of the keyword list as the map needs it: the node, with the sources that carry it. */
 export interface MapKeyword {

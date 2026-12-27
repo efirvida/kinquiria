@@ -2,7 +2,7 @@ import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { msg } from "@lingui/core/runtime-macro";
 import { messageOf } from "../../bridge/refusal.ts";
 import { i18n } from "../../i18n/language.ts";
-import { type ConceptView, conceptByForm } from "./keywords.ts";
+import { type ConceptView, conceptByForm } from "./keyword-index.ts";
 
 /** A keyword of the library the editor can pick: its normal form and the documents that carry it. */
 export interface KeywordOption {

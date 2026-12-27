@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { countryName } from "./bibliometrics";
+import { countryName } from "./bibliometrics-data";
 import { COUNTRY_MAP_SHAPES } from "./country-map-data";
 import type { RankRow } from "./Ranking";
 

@@ -5,7 +5,7 @@ import {
   keywordOptions,
   labelOf,
 } from "../src/renderer/views/library/keyword-group-list.ts";
-import { buildKeywordIndex } from "../src/renderer/views/library/keywords.ts";
+import { buildKeywordIndex } from "../src/renderer/views/library/keyword-index.ts";
 import {
   checkKeyword,
   checkLine,

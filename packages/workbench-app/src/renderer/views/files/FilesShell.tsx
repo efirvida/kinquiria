@@ -29,7 +29,6 @@ import { FileAgent, useFileAgent } from "./FileAgent";
 import { FileDetails } from "./FileDetails";
 import { FileGroup, tabsPrefix, useOpenFile } from "./FileGroup";
 import { FileTree } from "./FileTree";
-import { Groups } from "./Groups";
 import {
   aside,
   besides,
@@ -40,7 +39,8 @@ import {
   opened,
   otherGroup,
   renamed,
-} from "./groups";
+} from "./file-groups";
+import { Groups } from "./Groups";
 import { KeptAsk } from "./KeptAsk";
 import { MANUSCRIPT_NAME, manuscriptText } from "./manuscriptTemplates";
 import {

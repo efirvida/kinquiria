@@ -5,7 +5,7 @@ import {
   pickerEntries,
   proposalDraft,
   type ThemeProposalView,
-} from "../src/renderer/views/library/taxonomy.ts";
+} from "../src/renderer/views/library/theme-tree.ts";
 
 const proposal = (overrides: Partial<ThemeProposalView> = {}): ThemeProposalView => ({
   id: "TP-1",

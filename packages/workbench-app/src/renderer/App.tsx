@@ -42,7 +42,7 @@ import { useAnalysis } from "./views/analysis/useAnalysis";
 import { useJobsAsk } from "./views/analysis/useJobsAsk";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
 import { FilesShell, type Leaving } from "./views/files/FilesShell";
-import { opened } from "./views/files/groups";
+import { opened } from "./views/files/file-groups";
 import { useCloseAsk } from "./views/files/useCloseAsk";
 import { useFilesSession } from "./views/files/useFilesSession";
 import { LedgerShell } from "./views/ledger/LedgerShell";

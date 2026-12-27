@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   buildKeywordIndex,
   collectKeywordSources,
-} from "../src/renderer/views/library/keywords.ts";
+} from "../src/renderer/views/library/keyword-index.ts";
 
 type KeywordRow = Parameters<typeof buildKeywordIndex>[0][number];
 type Bridge = Parameters<typeof collectKeywordSources>[0];

@@ -11,7 +11,7 @@ import {
   opened,
   openIn,
   renamed,
-} from "../src/renderer/views/files/groups.ts";
+} from "../src/renderer/views/files/file-groups.ts";
 
 const open = (...paths: string[]) => paths.reduce(opened, ONE_GROUP);
 const drawn = (layout: Layout) =>

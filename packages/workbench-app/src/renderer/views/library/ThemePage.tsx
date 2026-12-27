@@ -10,9 +10,9 @@ import { Tabs } from "../../ui/Tabs";
 import { buildTermOf } from "./KeywordDetails";
 import { rowOfEntry } from "./keyword-group-list";
 import { type Taxonomy, ThemeDialogs } from "./Taxonomy";
-import type { TaxonomyView, ThemeView } from "./taxonomy";
 import type { AssignmentRow } from "./taxonomy-editor";
 import { ThemeReferences, themeBuildTerm, useAssignments } from "./theme-parts";
+import type { TaxonomyView, ThemeView } from "./theme-tree";
 import type { Vocabulary } from "./useVocabulary";
 import { EmptyList } from "./vocabulary-ui";
 

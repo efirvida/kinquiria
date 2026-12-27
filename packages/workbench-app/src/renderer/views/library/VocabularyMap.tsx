@@ -14,7 +14,7 @@ import { useExpanded } from "../../ui/useExpanded";
 import { GraphCanvas } from "./GraphCanvas";
 import type { KeywordListRow } from "./keyword-group-list";
 import { inProject } from "./project-selection";
-import type { TaxonomyView } from "./taxonomy";
+import type { TaxonomyView } from "./theme-tree";
 import type { SourceRow } from "./types";
 import type { Vocabulary } from "./useVocabulary";
 import {

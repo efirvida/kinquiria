@@ -4,7 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
-import { kindLabel } from "./bibliometrics";
+import { kindLabel } from "./bibliometrics-data";
 import { LibraryDialog } from "./LibraryDialog";
 import { kindOf } from "./library-import";
 import { likeliest } from "./merge";

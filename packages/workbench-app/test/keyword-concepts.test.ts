@@ -7,7 +7,7 @@ import {
   conceptTotals,
   mostFrequentLabel,
   unboundGroups,
-} from "../src/renderer/views/library/keywords.ts";
+} from "../src/renderer/views/library/keyword-index.ts";
 import type { SourceRow } from "../src/renderer/views/library/types.ts";
 
 const row = (ref: string, keywords: string[]) =>

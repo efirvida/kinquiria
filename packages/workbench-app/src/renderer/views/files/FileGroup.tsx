@@ -13,7 +13,7 @@ import { checkedBy } from "./check/check-tab";
 import type { CheckState } from "./check/useCheck";
 import type { DocumentStore } from "./documents";
 import { FileViewer } from "./FileViewer";
-import type { Group, GroupId } from "./groups";
+import type { Group, GroupId } from "./file-groups";
 import {
   hostRows,
   placeName,

@@ -11,6 +11,7 @@ import { ShowMore } from "../../ui/ShowMore";
 import { KeywordPicker, type KeywordPickerItem } from "./KeywordPicker";
 import { rowOfEntry } from "./keyword-group-list";
 import { ReferenceModal } from "./ReferenceModal";
+import { type AssignmentRow, authorYear, whyHere } from "./taxonomy-editor";
 import {
   askThemes,
   type Change,
@@ -18,8 +19,7 @@ import {
   historyLine,
   type TaxonomyView,
   type ThemeView,
-} from "./taxonomy";
-import { type AssignmentRow, authorYear, whyHere } from "./taxonomy-editor";
+} from "./theme-tree";
 import { isReadOnly, type Location, nameOf } from "./types";
 import type { Vocabulary } from "./useVocabulary";
 import { Choice, QueueLink, useSay, VocabularyDialog } from "./vocabulary-ui";

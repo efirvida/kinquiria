@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { KeywordPicker } from "./KeywordPicker";
-import { type ConceptView, conceptByForm } from "./keywords";
+import { type ConceptView, conceptByForm } from "./keyword-index";
 import { type KeywordOption, type TermDraft, termProblem } from "./term-editor";
 
 /**

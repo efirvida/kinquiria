@@ -3,7 +3,7 @@ import { useEvent } from "../../bridge/bridge";
 import { forgetPasts } from "../../ui/editorPast";
 import { unsavedGuard } from "../../unsaved";
 import type { DocumentPlace, DocumentStore } from "./documents";
-import { type Layout, ONE_GROUP, openIn } from "./groups";
+import { type Layout, ONE_GROUP, openIn } from "./file-groups";
 import { filesUnsaved } from "./unsaved";
 import { useDocuments } from "./useFile";
 

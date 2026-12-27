@@ -10,7 +10,7 @@ import {
   type ProjectSummary,
   type ProjectWorkQuery,
   projectSelectionParams,
-} from "./bibliometrics";
+} from "./bibliometrics-data";
 import type { Location } from "./types";
 
 export type BibliometricsView = "charts" | "network" | "missing";

@@ -11,7 +11,7 @@ import { AgentButton } from "../../ui/AgentModel";
 import { ClaimChip } from "../../ui/ClaimChip";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { kindLabel } from "./bibliometrics";
+import { kindLabel } from "./bibliometrics-data";
 import { HowCited } from "./HowCited";
 import { KeywordPicker } from "./KeywordPicker";
 import { Reading } from "./Reading";

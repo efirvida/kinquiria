@@ -2,7 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Ask } from "../../ui/Ask";
 import { FileIcon } from "../../ui/FileIcon";
-import type { Answer, Failure } from "./closeAsk";
+import type { Answer, Failure } from "./close-answer";
 import { baseName } from "./types";
 
 /**

@@ -5,7 +5,7 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { saveFile } from "../../ui/chart-export";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import type { ProjectNetworkQuery, ProjectNetworkResult } from "./bibliometrics";
+import type { ProjectNetworkQuery, ProjectNetworkResult } from "./bibliometrics-data";
 import { networkLayout } from "./bibliometrics-network";
 import { ChartBlock } from "./ChartBlock";
 import { FilterField, FilterPanel } from "./FilterPanel";

@@ -29,9 +29,9 @@ import {
 } from "./review-queue";
 import { TermEditor } from "./TermEditor";
 import { ThemeEditorModal } from "./ThemeEditorModal";
-import { pathOf } from "./taxonomy";
 import { authorYear } from "./taxonomy-editor";
 import { acceptTerm, inLibrary, leadingLabel, termDraft } from "./term-editor";
+import { pathOf } from "./theme-tree";
 import { isReadOnly, type Location, nameOf } from "./types";
 import { libraryOf, type ReviewQueue } from "./useReviewQueue";
 import { useVocabulary, type Vocabulary } from "./useVocabulary";

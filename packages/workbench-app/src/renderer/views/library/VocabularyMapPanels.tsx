@@ -7,8 +7,8 @@ import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
 import { DocumentsList, KeywordDetails } from "./KeywordDetails";
 import type { KeywordListRow } from "./keyword-group-list";
-import { formsOf } from "./taxonomy";
 import { ChangeList } from "./theme-parts";
+import { formsOf } from "./theme-tree";
 import type { VocabularyMapModel } from "./VocabularyMap";
 import {
   hubId,

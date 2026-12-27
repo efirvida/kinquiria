@@ -10,7 +10,7 @@ import { ReviewQueueDetails, ReviewQueueMain, useDecisions, useWordToKeep } from
 import { titleOf } from "./review-queue";
 import { TaxonomyDetails, TaxonomyMain, useTaxonomy } from "./Taxonomy";
 import { ThemePage } from "./ThemePage";
-import type { ThemeView } from "./taxonomy";
+import type { ThemeView } from "./theme-tree";
 import type { Location } from "./types";
 import type { ReviewQueue } from "./useReviewQueue";
 import { useVocabulary, type Vocabulary } from "./useVocabulary";

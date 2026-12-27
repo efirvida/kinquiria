@@ -7,19 +7,19 @@ import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { KeywordPicker } from "./KeywordPicker";
 import {
-  proposalDraft,
-  type TaxonomyView,
-  type ThemeProposalView,
-  type ThemeView,
-  treeRows,
-} from "./taxonomy";
-import {
   type EditorDraft,
   parentChoices,
   pickerItems,
   saveParams,
   validateDraft,
 } from "./taxonomy-editor";
+import {
+  proposalDraft,
+  type TaxonomyView,
+  type ThemeProposalView,
+  type ThemeView,
+  treeRows,
+} from "./theme-tree";
 import type { Vocabulary } from "./useVocabulary";
 
 /**
