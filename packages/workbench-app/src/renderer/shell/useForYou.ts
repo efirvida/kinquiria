@@ -317,7 +317,7 @@ export function useForYou(): ForYou {
   if (shaken.length > 0) {
     const of = (reason: (typeof shaken)[number]["why"][number]) =>
       shaken.filter(({ why }) => why.includes(reason)).length;
-    const [retracted, newer, lost] = [of("retracted"), of("newer"), of("lost")];
+    const [retracted, newer, data, lost] = [of("retracted"), of("newer"), of("data"), of("lost")];
     const [only] = shaken;
     decide.push({
       key: "claims",
@@ -329,6 +329,8 @@ export function useForYou(): ForYou {
           t`${plural(retracted, { one: "# rests on a retracted source", other: "# rest on a retracted source" })}`,
         newer > 0 &&
           t`${plural(newer, { one: "# has a newer result", other: "# have a newer result" })}`,
+        data > 0 &&
+          t`${plural(data, { one: "# rests on data that changed", other: "# rest on data that changed" })}`,
         lost > 0 &&
           t`${plural(lost, { one: "# lost a passage or a file", other: "# lost a passage or a file" })}`,
       ]

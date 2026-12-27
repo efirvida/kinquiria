@@ -15,6 +15,7 @@ import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-l
 import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
 import { importBibliography } from "./bibliography-seed.ts";
 import { button, choose, fileTab, openFiles, seedFilesProject } from "./files-parity.ts";
+import { changeItsData } from "./ledger-parity.ts";
 import { type LibraryApp, openApp } from "./library-app.ts";
 import { type BuildParityState, driveBuild, fakeLatexmk, samplePdf, UNRESOLVED_LINES } from "./manuscript-build-fake.ts";
 import { installFakePandoc } from "../../../packages/workbench-server/dist/pandoc-fake.js";
@@ -107,7 +108,7 @@ export const keepNewerFigure = (app: LibraryApp): void =>
   void keepFigure({ fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0], { id: "R-5e71b0d3", file: "cycles-by-batch-2.png", bytes: png(96, 120), title: "Cycles to failure by batch", createdAt: "2026-12-05T10:00:00.000Z" });
 export async function seedManuscript(
   app: LibraryApp,
-  options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean; translated?: "waits" | "accepted"; chart?: boolean; own?: "kept" | "newer" | "changed" | "estimate" } = {},
+  options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean; translated?: "waits" | "accepted"; chart?: boolean; own?: "kept" | "newer" | "old-data" | "changed" | "estimate" } = {},
 ): Promise<void> {
   const project = app.fixture.projectDir;
   await seedFilesProject(app);
@@ -129,6 +130,7 @@ export async function seedManuscript(
     )) as { entity: string };
     text = text.replace("\\kqvalue{C-004/mean}", `\\kqvalue{${entity}/value}`);
     if (options.own === "changed") await writeFile(fit, FIT.replace("0.081", "0.082"));
+    if (options.own === "old-data") changeItsData(app);
     if (options.own === "newer")
       keepTable(h, { id: "R-7b30e2c9", file: "basquin-fit-2.csv", title: "Basquin fit by batch", csv: FIT.replace("-0.092", "-0.094"), createdAt: "2026-12-05T10:00:00.000Z" });
   }
@@ -720,7 +722,7 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await words(page, "C-004/mean").click();
     await button(page, "Show the claim").waitFor();
   }),
-  ...(["own", "newer", "changed", "estimate"] as const).map((name) =>
+  ...(["own", "newer", "old-data", "changed", "estimate"] as const).map((name) =>
     state(`value-${name}`, async (page) => {
       await words(page, "/value").click();
       await button(page, "Open the result").waitFor();
@@ -760,6 +762,11 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     keepNewerFigure(app);
     await caret(page, 28);
     await rest(page, page.getByRole("tooltip").getByText("There is a newer one"));
+  }),
+  state("hover-old-data", async (page, app) => {
+    changeItsData(app);
+    await caret(page, 28);
+    await rest(page, page.getByRole("tooltip").getByText("Made with an earlier version of data/coupons.csv"));
   }),
   state(
     "first-use",

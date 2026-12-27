@@ -25,7 +25,7 @@ import {
   listArtifacts,
   type ScriptProvenance,
 } from "./notebook-notes.js";
-import { newerResult } from "./own-results.js";
+import { newerResult, oldData } from "./own-results.js";
 import { copyProject } from "./project-copy.js";
 import { skippedPath } from "./project-scan.js";
 import { listReferences } from "./reference-index.js";
@@ -427,11 +427,20 @@ export function createResultsCheck(options: ResultsCheckOptions) {
           ? []
           : inOrder([...new Set(results.map(({ path }) => path))], await filesOf());
       const info = kernel();
+      const kept = { records: listArtifacts(projectDir), references: listReferences(projectDir) };
+      const withData = (analyses: readonly CheckedAnalysis[]): CheckedAnalysis[] =>
+        analyses.map((one) => ({
+          ...one,
+          results: one.results.map((result) => {
+            const old = oldData(projectDir, result.path, kept);
+            return old === undefined ? result : { ...result, oldData: [...old.paths] };
+          }),
+        }));
       return {
-        analyses: waiting(paths, results, info.lockfile),
+        analyses: withData(waiting(paths, results, info.lockfile)),
         left,
         ...(info.available ? {} : { reason: info.reason ?? NO_KERNEL_REASON }),
-        ...(last === undefined ? {} : { last }),
+        ...(last === undefined ? {} : { last: { ...last, analyses: withData(last.analyses) } }),
       };
     },
     stop(): Record<string, never> {

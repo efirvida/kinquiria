@@ -23,6 +23,8 @@ const result = object(
     most: num(),
     /** It was kept with other versions of the packages. */
     otherVersions: lit(true),
+    /** The data it was made with that changed since (ADR-0094). */
+    oldData: array(nonEmpty()),
   },
 );
 

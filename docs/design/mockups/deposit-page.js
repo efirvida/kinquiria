@@ -19,6 +19,7 @@
     ['It has no licence for the data, so nobody may use them again.', ''],
     ['bootstrap.py reads data/seeds.csv, and it does not go in.', ''],
     ['clean_coupons.py has a folder of your computer.', ''],
+    ['Interval of the slope was made with an earlier version of data/coupons.csv.', ''],
     ['2 of your 5 results did not come out the same the last time they ran.', '<a class="cite" href="analysis-results.html">See them</a>'],
   ];
   const PEOPLE = [['Eduardo Firvida', '0000-0002-1825-0097', ['Conceptualization', 'Formal analysis', 'Software', 'Writing – original draft']], ['Ana Marín', '', ['Investigation', 'Resources']]];

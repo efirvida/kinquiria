@@ -89,6 +89,8 @@ const artifactChoiceOptional = {
   keptAt: nonEmpty(),
   /** What was kept since from the same place, when it is not the same. `id`: what the text would name to have it instead. */
   newer: object({ title: nonEmpty() }, { id: nonEmpty() }),
+  /** The data it was made with that changed since (ADR-0094). */
+  oldData: array(nonEmpty()),
   reason: nonEmpty(),
 } as const;
 
@@ -545,6 +547,8 @@ export const MANUSCRIPT_METHODS = {
                   {
                     ...ownValueOptional,
                     newer: object({ title: nonEmpty() }, { value: nonEmpty() }),
+                    /** The data its table was made with that changed since. */
+                    oldData: array(nonEmpty()),
                   },
                 ),
               },

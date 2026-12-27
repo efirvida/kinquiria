@@ -24,6 +24,7 @@ import {
   checkNumbers,
   checkRequirements,
   claimLikeSentences,
+  type NewerResult,
   type SubmissionFinding,
 } from "@kinquiria/writing";
 import type { AgentOptions } from "./agent.js";
@@ -596,13 +597,20 @@ export function createSubmissionService(options: SubmissionOptions) {
                   ...(own?.newer === undefined || !name.endsWith("/value")
                     ? {}
                     : { newer: own.newer }),
+                  ...(own?.oldData === undefined || !name.endsWith("/value")
+                    ? {}
+                    : { oldData: own.oldData }),
                 }),
               ),
               [
                 ...(await figureChoices(options.projectDir)),
                 ...(await tableChoices(options.projectDir)),
-              ].flatMap(({ id, title, newer }) =>
-                newer === undefined ? [] : [{ id, title, newer: newer.title }],
+              ].flatMap(({ id, title, newer, oldData }): NewerResult[] =>
+                newer !== undefined
+                  ? [{ id, title, newer: newer.title }]
+                  : oldData !== undefined
+                    ? [{ id, title, oldData }]
+                    : [],
               ),
             ),
           ),

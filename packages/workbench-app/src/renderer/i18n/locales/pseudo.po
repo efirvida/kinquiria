@@ -809,6 +809,11 @@ msgstr ""
 msgid "{0} cells hold more than one row; the number in brackets says how many."
 msgstr ""
 
+#. placeholder {0}: listOf(result.oldData)
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{0} changed since"
+msgstr ""
+
 #. placeholder {0}: checks.checked
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} checked"
@@ -1199,6 +1204,11 @@ msgstr ""
 #. placeholder {0}: v("key")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} was corrected"
+msgstr ""
+
+#. placeholder {0}: v("title")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} was made with data that changed"
 msgstr ""
 
 #. placeholder {0}: v("key")
@@ -1805,6 +1815,10 @@ msgstr ""
 
 #: src/renderer/ui/Diff.tsx
 msgid "{cut, plural, one {It is too long to show whole: # line is left out.} other {It is too long to show whole: # lines are left out.}}"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "{data, plural, one {# rests on data that changed} other {# rest on data that changed}}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -3235,6 +3249,11 @@ msgstr ""
 
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "{title} · p. {shown}"
+msgstr ""
+
+#. placeholder {0}: listOf(data)
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{title} was made with an earlier version of {0}."
 msgstr ""
 
 #: src/renderer/ui/Unavailable.tsx
@@ -12442,6 +12461,16 @@ msgstr ""
 msgid "Its table was kept again, and the new one does not have this number."
 msgstr ""
 
+#. placeholder {0}: listOf(oldData)
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Its table was made with an earlier version of {0}, so this number may be another now."
+msgstr ""
+
+#. placeholder {0}: v("data")
+#: src/renderer/views/files/check/words.ts
+msgid "Its table was made with an earlier version of {0}."
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "Its titles, years and authors are the ones of the library."
 msgstr ""
@@ -13673,6 +13702,18 @@ msgstr ""
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Made with"
+msgstr ""
+
+#. placeholder {0}: listOf(target.oldData)
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Made with an earlier version of {0}"
+msgstr ""
+
+#. placeholder {0}: listOf(figure.oldData)
+#. placeholder {0}: v("data")
+#: src/renderer/viewers/manuscript/FigureCard.tsx
+#: src/renderer/views/files/check/words.ts
+msgid "Made with an earlier version of {0}."
 msgstr ""
 
 #: src/renderer/views/agent/review/Answers.tsx
@@ -19619,6 +19660,10 @@ msgstr ""
 msgid "Run it and go on"
 msgstr ""
 
+#: src/renderer/views/files/check/words.ts
+msgid "Run its analysis again and keep what comes out, to know whether it is still the same."
+msgstr ""
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Run line {from} of {name}?"
 msgstr ""
@@ -24217,6 +24262,11 @@ msgstr ""
 
 #: src/renderer/views/files/Compare.tsx
 msgid "The two texts say the same."
+msgstr ""
+
+#. placeholder {0}: v("value")
+#: src/renderer/views/files/check/words.ts
+msgid "The value {0} comes from data that changed"
 msgstr ""
 
 #. placeholder {0}: v("value")

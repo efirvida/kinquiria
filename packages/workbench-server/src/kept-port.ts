@@ -5,7 +5,7 @@ import { refusal } from "./errors.js";
 import { readKept } from "./kq-artifacts.js";
 import { readTable } from "./kq-tables.js";
 import { listArtifacts } from "./notebook-notes.js";
-import { type KeptResults, madeIn, newerResult } from "./own-results.js";
+import { type KeptResults, madeIn, newerResult, oldData } from "./own-results.js";
 import { listReferences } from "./reference-index.js";
 
 type Kept = Extract<Reference, { type: "figure" | "table" }>;
@@ -38,6 +38,7 @@ export function createKeptPort(projectDir: string): KeptPort {
     const madeBy = madeIn(record?.source);
     const read = await readKept(projectDir, artifact, hash, Number.POSITIVE_INFINITY);
     const newer = newerResult(projectDir, artifact, kept);
+    const old = oldData(projectDir, artifact, kept);
     return {
       id: reference.id,
       title: reference.title ?? file,
@@ -45,6 +46,7 @@ export function createKeptPort(projectDir: string): KeptPort {
       ...(madeBy === undefined || madeBy === "" ? {} : { madeBy }),
       keptAt: record?.createdAt ?? reference.created,
       ...(read.ok ? {} : { problem: PROBLEMS[read.code] }),
+      ...(old === undefined ? {} : { dataChanged: old.paths }),
       ...(newer === undefined
         ? {}
         : {

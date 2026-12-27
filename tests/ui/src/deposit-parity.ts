@@ -27,6 +27,7 @@ const LACKS = [
   { what: "dataLicence" },
   { what: "reads", path: "bootstrap.py", reads: "data/seeds.csv" },
   { what: "says", path: "clean_coupons.py", says: "folder" },
+  { what: "oldData", title: "Interval of the slope", data: ["data/coupons.csv"] },
   { what: "notSame", count: 2, of: 5 },
 ];
 const WHOLE = "The data, the code and the results of this study are";

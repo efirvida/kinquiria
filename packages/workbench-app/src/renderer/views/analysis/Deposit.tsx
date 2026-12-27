@@ -10,6 +10,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
+import { listOf } from "../../i18n/list";
 import { goFile, HREF, mainManuscript } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { dayOf } from "../../ui/day";
@@ -83,7 +84,7 @@ const SAYS: Record<PartFile["says"][number], ReturnType<typeof msg>> = {
 /** What to look at before it is public. A result that did not come out the same has its page. */
 function LackRow({ lack }: { lack: Lack }) {
   const { t } = useLingui();
-  const { what, path = "", reads = "", says, count = 0, of = 0 } = lack;
+  const { what, path = "", reads = "", says, title = "", data = [], count = 0, of = 0 } = lack;
   const words: Record<Lack["what"], () => string> = {
     title: () => t`It has no title.`,
     description: () => t`It has no description.`,
@@ -96,6 +97,7 @@ function LackRow({ lack }: { lack: Lack }) {
       const found = says === undefined ? "" : t(SAYS[says]);
       return t`${path} ${found}.`;
     },
+    oldData: () => t`${title} was made with an earlier version of ${listOf(data)}.`,
     notSame: () =>
       plural(of, {
         one: "Your result did not come out the same the last time it ran.",

@@ -144,7 +144,14 @@ export function createFileKeeper(place: {
             ...(printed.source.ref === undefined ? {} : { ref: printed.source.ref }),
           }),
     };
-    const artifact = before ?? (await keepFile(projectDir, { kept, source, now: place.now() }));
+    const artifact =
+      before ??
+      (await keepFile(projectDir, {
+        kept,
+        source,
+        data: [{ path, hash: contentHash(bytes), bytes: bytes.length }],
+        now: place.now(),
+      }));
     const reference = `R-${randomBytes(4).toString("hex")}`;
     await writeNote(
       projectDir,

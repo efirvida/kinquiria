@@ -27,6 +27,8 @@ export type NumberKind =
   | "value_lost"
   | "value_newer"
   | "result_newer"
+  | "value_old_data"
+  | "result_old_data"
   | "values_same"
   | "typed_same"
   | "typed_unlinked"
@@ -336,13 +338,14 @@ export interface ClaimValue {
   readonly reason?: string;
   /** Its table was kept again since, and says this in its place; no `value` when it does not have the number. */
   readonly newer?: { readonly title: string; readonly value?: string };
+  /** The files its table was made with that changed since. */
+  readonly oldData?: readonly string[];
 }
-/** A kept figure or table, by the name the text gives it, that has a newer one from the same place. */
-export interface NewerResult {
-  readonly id: string;
-  readonly title: string;
-  readonly newer: string;
-}
+/** A kept figure or table, by the name the text gives it, that has a newer one from the same place, or was made with data that changed. */
+export type NewerResult = { readonly id: string; readonly title: string } & (
+  | { readonly newer: string }
+  | { readonly oldData: readonly string[] }
+);
 const apart = (spans: readonly Span[]): Span[] =>
   spans.filter(({ from }, i) => spans.findIndex((one) => one.from === from) === i);
 function checkValues(document: LatexDocument, values: readonly ClaimValue[]): Found[] {
@@ -362,6 +365,15 @@ function checkValues(document: LatexDocument, values: readonly ClaimValue[]): Fo
             "value_newer",
             "look",
             { value: value.value, title: value.newer.title, now: value.newer.value ?? "" },
+            { key: name, passages: [{ from: span.at, to: span.to + 1 }] },
+          ),
+        );
+      else if (value.oldData !== undefined)
+        out.push(
+          finding(
+            "value_old_data",
+            "look",
+            { value: value.value, data: value.oldData.join(", ") },
             { key: name, passages: [{ from: span.at, to: span.to + 1 }] },
           ),
         );
@@ -408,7 +420,7 @@ function checkValues(document: LatexDocument, values: readonly ClaimValue[]): Fo
   return out;
 }
 
-/** The kept figures and tables of the text that were kept again since: the PDF goes on with the ones it names. */
+/** The kept figures and tables of the text that were kept again since, or whose data changed: the PDF goes on with the ones it names. */
 function checkResults(document: LatexDocument, results: readonly NewerResult[]): Found[] {
   const known = new Map(results.map((one) => [one.id, one]));
   return argumentsOf(document.visible, ["kqfigure", "kqtable"]).flatMap((span) => {
@@ -417,9 +429,12 @@ function checkResults(document: LatexDocument, results: readonly NewerResult[]):
       ? []
       : [
           finding(
-            "result_newer" as const,
+            "newer" in one ? ("result_newer" as const) : ("result_old_data" as const),
             "look",
-            { title: one.title, newer: one.newer },
+            {
+              title: one.title,
+              ...("newer" in one ? { newer: one.newer } : { data: one.oldData.join(", ") }),
+            },
             { key: one.id, passages: [{ from: span.at, to: span.to + 1 }] },
           ),
         ];

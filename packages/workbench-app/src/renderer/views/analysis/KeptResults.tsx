@@ -3,6 +3,7 @@ import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { listOf } from "../../i18n/list";
 import { HREF } from "../../route";
 import { TableCells, TableFoot } from "../../ui/ComparedTable";
 import { dayOf } from "../../ui/day";
@@ -101,6 +102,8 @@ function ResultRow({ result }: { result: Result }) {
   }
   if (outcome !== undefined && outcome !== "same" && result.otherVersions === true)
     said.push(t`kept with other versions`);
+  if (outcome !== undefined && outcome !== "same" && result.oldData !== undefined)
+    said.push(t`${listOf(result.oldData)} changed since`);
   return (
     <li>
       <div className="rc-row">

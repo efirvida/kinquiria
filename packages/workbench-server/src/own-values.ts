@@ -18,6 +18,7 @@ import {
   type KeptResults,
   newerResult,
   type OwnResult,
+  oldData,
   ownResult,
 } from "./own-results.js";
 import { listReferences } from "./reference-index.js";
@@ -156,7 +157,7 @@ export async function saidOf(
   };
 }
 
-type Since = Pick<NonNullable<Listed[number]["own"]>, "state" | "newer">;
+type Since = Pick<NonNullable<Listed[number]["own"]>, "state" | "newer" | "oldData">;
 
 /** What happened to the table of an admitted number since (decision 5): its file is the same or not, and a newer one says another number or not. */
 export async function sinceThen(
@@ -167,7 +168,10 @@ export async function sinceThen(
   const kept = await readKept(projectDir, value.file, value.byteHash, Number.POSITIVE_INFINITY);
   const state = kept.ok ? "kept" : kept.code === "missing" ? "missing" : "changed";
   const newer = newerResult(projectDir, value.file, results);
-  if (newer === undefined) return { state };
+  if (newer === undefined) {
+    const old = oldData(projectDir, value.file, results);
+    return { state, ...(old === undefined ? {} : { oldData: [...old.paths] }) };
+  }
   const now = await readTable(projectDir, newer);
   if (!now.ok) return { state };
   const before = await readTable(projectDir, { artifact: value.file, hash: value.byteHash });

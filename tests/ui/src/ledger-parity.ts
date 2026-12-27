@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
@@ -63,6 +63,17 @@ const PASSAGES = [
   { quote: "Fixture full text number 1 about wave propagation", text: "Holds only for one frequency." },
 ];
 /** Keeps the first output of the fixture's notebook, as a table that says `cycles`, and gives it a title. */
+/** What is kept so far was made with data that somebody changed after that (ADR-0094). */
+export function changeItsData(app: LibraryApp): void {
+  const { projectDir } = app.fixture;
+  mkdirSync(join(projectDir, "data"), { recursive: true });
+  writeFileSync(join(projectDir, "data", "coupons.csv"), "id,cycles\nA,2\n");
+  const records = layoutPath(projectDir, "keptOutputRecords");
+  for (const name of readdirSync(records).filter((one) => one.endsWith(".artifact.json"))) {
+    const record = JSON.parse(readFileSync(join(records, name), "utf8"));
+    writeFileSync(join(records, name), JSON.stringify({ ...record, data: [{ path: "data/coupons.csv", hash: `sha256:${"0".repeat(64)}`, bytes: 1 }] }));
+  }
+}
 export async function keepTable(app: LibraryApp, title: string, cycles: number): Promise<string> {
   const path = app.fixture.notebook;
   const file = join(app.fixture.projectDir, path);
@@ -174,6 +185,14 @@ const STATES: Record<string, State> = {
       const results = await seedResults(app);
       for (const result of results) await app.call("ledger.claim.evidence", { id: "C-015", evidence: { result, relation: "supports" } });
       await keepTable(app, "Fatigue life, all the coupons", 7);
+    },
+  },
+  "old-data": {
+    claim: "C-015",
+    async seed(app) {
+      const result = await keepTable(app, "Fatigue life of the coupons", 5);
+      changeItsData(app);
+      await app.call("ledger.claim.evidence", { id: "C-015", evidence: { result, relation: "supports" } });
     },
   },
   "new-evidence": {

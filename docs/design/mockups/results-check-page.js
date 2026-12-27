@@ -16,7 +16,7 @@
   const RUNS = [
     ['bootstrap.py', 'ran in 9 s', '', [['table', 'Interval of the slope', 'different', '2 of 6 values, by 1 % at most', TABLE]]],
     ['clean_coupons.py', 'ran in 2 s', '', []],
-    ['fatigue-sn-fit.ipynb', 'stopped at cell 6', 'NameError: name \'valid_b2\' is not defined', [['figure', 'S-N curve of the 46 coupons', 'different', 'kept with other versions', FIGURE], ['figure', 'S-N curve of batch B2', 'absent', '', '']]],
+    ['fatigue-sn-fit.ipynb', 'stopped at cell 6', 'NameError: name \'valid_b2\' is not defined', [['figure', 'S-N curve of the 46 coupons', 'different', 'kept with other versions · data/coupons.csv changed since', FIGURE], ['figure', 'S-N curve of batch B2', 'absent', '', '']]],
     ['fit_sn.py', 'ran in 4 s', '', [['table', 'Coefficients of the fit', 'same', '', ''], ['figure', 'Residuals of the fit', 'same', '', '']]],
   ];
   const LEAD = 'Runs from the beginning the 4 analyses behind your 5 kept results, and compares what comes out with what you kept. They run in a copy of the project: your files, notebooks and consoles do not change.';

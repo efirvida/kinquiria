@@ -309,6 +309,26 @@ export function wordsOf(finding: Finding): Words {
           say(msg`The PDF shows the one the text names until you choose the newer one.`),
         ],
       };
+    case "value_old_data":
+      return {
+        title: say(msg`The value ${v("value")} comes from data that changed`),
+        body: [
+          say(msg`Its table was made with an earlier version of ${v("data")}.`),
+          say(
+            msg`Run its analysis again and keep what comes out, to know whether it is still the same.`,
+          ),
+        ],
+      };
+    case "result_old_data":
+      return {
+        title: say(msg`${v("title")} was made with data that changed`),
+        body: [
+          say(msg`Made with an earlier version of ${v("data")}.`),
+          say(
+            msg`Run its analysis again and keep what comes out, to know whether it is still the same.`,
+          ),
+        ],
+      };
     case "values_same":
       return {
         title: plural(n, {

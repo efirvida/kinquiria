@@ -101,7 +101,7 @@ import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { createOriginals } from "./originals.js";
-import { keptAt, newerResult, notebookOf, ownResult } from "./own-results.js";
+import { keptAt, newerResult, notebookOf, oldData, ownResult } from "./own-results.js";
 import { ownValue, saidOf } from "./own-values.js";
 import { createPackageSuggestions } from "./package-suggestions.js";
 import { createPeopleService } from "./people.js";
@@ -1047,6 +1047,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     result: (id) => ownResult(options.projectDir, id),
     kept: (file, hash) => readKept(options.projectDir, file, hash, Number.POSITIVE_INFINITY),
     newerResult: (file) => newerResult(options.projectDir, file),
+    oldData: (file) => oldData(options.projectDir, file),
     notebookOf: (file) => notebookOf(options.projectDir, file),
     keptPlace: (file) => keptPlace(options.projectDir, file),
     sourceName: (ref) => nameOfSource(ref, true),

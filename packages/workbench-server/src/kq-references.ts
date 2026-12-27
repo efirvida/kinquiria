@@ -19,7 +19,7 @@ import { checkTable } from "./kq-tables.js";
 import { listValues } from "./kq-values.js";
 import type { Methods } from "./methods.js";
 import { listArtifacts } from "./notebook-notes.js";
-import { figureOf, type KeptResults, newerResult } from "./own-results.js";
+import { figureOf, type KeptResults, newerResult, oldData } from "./own-results.js";
 import { saidOf, sinceThen } from "./own-values.js";
 import { listReferences } from "./reference-index.js";
 
@@ -45,6 +45,8 @@ export interface FigureChoice {
   readonly file?: string;
   /** What was kept since from the same place, when it is not the same (ADR-0084 decision 5). `id`: it can take its place in a text. */
   readonly newer?: { readonly title: string; readonly id?: string };
+  /** The data it was made with that changed since (ADR-0094). */
+  readonly oldData?: readonly string[];
   readonly reason?: string;
 }
 
@@ -111,11 +113,16 @@ const keptOf = (projectDir: string): KeptResults => ({
   references: listReferences(projectDir),
   records: listArtifacts(projectDir),
 });
-const newerOf = (projectDir: string, artifact: string, kept: KeptResults) => {
+/** What happened to it since: it was kept again and is another, or the data it was made with changed. */
+const sinceOf = (projectDir: string, artifact: string, kept: KeptResults) => {
   const newer = newerResult(projectDir, artifact, kept);
-  return newer === undefined
-    ? {}
-    : { newer: { title: newer.title, ...(newer.id === undefined ? {} : { id: newer.id }) } };
+  const old = oldData(projectDir, artifact, kept);
+  return {
+    ...(newer === undefined
+      ? {}
+      : { newer: { title: newer.title, ...(newer.id === undefined ? {} : { id: newer.id }) } }),
+    ...(old === undefined ? {} : { oldData: [...old.paths] }),
+  };
 };
 
 const format = (artifact: string) => extname(artifact).slice(1).toLowerCase();
@@ -134,7 +141,7 @@ export async function figureChoices(projectDir: string): Promise<FigureChoice[]>
       state: checked.ok ? "kept" : checked.code,
       insertable: checked.ok,
       ...(await where(projectDir, reference, checked.ok ? "kept" : checked.code)),
-      ...newerOf(projectDir, reference.anchor.artifact, kept),
+      ...sinceOf(projectDir, reference.anchor.artifact, kept),
       ...(checked.ok ? {} : { reason: checked.reason }),
     });
   }
@@ -162,7 +169,7 @@ export async function tableChoices(projectDir: string, citable?: Citable): Promi
       state: checked.ok ? "kept" : checked.code,
       insertable: checked.ok,
       ...(await where(projectDir, reference, checked.ok ? "kept" : checked.code)),
-      ...newerOf(projectDir, reference.anchor.artifact, kept),
+      ...sinceOf(projectDir, reference.anchor.artifact, kept),
       ...(checked.rows === undefined ? {} : { rows: checked.rows, columns: checked.columns }),
       ...(checked.ok ? {} : { reason: checked.reason }),
     });

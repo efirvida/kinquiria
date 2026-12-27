@@ -5,7 +5,7 @@
    #pick-passage and #pick-note (choosing evidence), #no-passages (nothing to choose from), #new-evidence (a claim with a
    passage chosen), #edit-evidence (the evidence of a draft), #not-found (a draft with a passage that is not in its text),
    #comments (a comment in each step), #against (what would show it false, and where somebody looked for it), #looked (saying so), #pick-result and #no-results (choosing a figure or a table of your own, ADR-0084),
-   #estimated (a claim on numbers read from a figure, and on a result that has a newer one). */
+   #estimated (a claim on numbers read from a figure, and on a result that has a newer one), #old-data (on a result made with data that changed, ADR-0094). */
 (function () {
   'use strict';
   var DIMS = ['Passage found', 'Source supports it', 'Result repeated', 'Method is sound'];
@@ -13,7 +13,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var icon = AgentUI.icon;
 
-  /* evidence: [for | against | mentions, source, place, quote, why it was not found, { estimate, newer }]; checks: outcome, who and when, reason, limits */
+  /* evidence: [for | against | mentions, source, place, quote, why it was not found, { estimate, newer, oldData }]; checks: outcome, who and when, reason, limits */
   var CLAIMS = [
     { id: 'C-004', text: 'Mean fatigue life of the adhesive joints exceeds the baseline by at least 30 % under variable-amplitude loading', scope: 'Single-lap', more: 'glass-fibre/epoxy, toughened adhesive, 23 °C', ver: 3, last: ['Result', '1 day', 1], checks: 'ppin', used: ['results.tex, 2 places', 'Fatigue models, map'],
       ev: [['for', 'Okonkwo et al. 2019', 'page 7', 'the mean life rose by 34 % with respect to the reference joints'], ['for', 'Your result: life ratio', 'fatigue-sn-fit', 'ratio 1.31, n = 46']],
@@ -122,7 +122,7 @@
       if (!items.length) return rel === 'mentions' ? '' : '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta">' + (rel !== 'against' ? 'none recorded' : c.looked ? 'none found' : 'none, nobody looked for it yet') + '</span></h3>' + (rel === 'against' ? looked(c) : '');
       return '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta tnum">' + items.length + '</span></h3>' + items.map(function (e) {
         var own = e[1].indexOf('Your result') === 0;
-        return '<div class="lg-ev">' + (e[3] ? '<blockquote class="quote">“' + e[3] + '”</blockquote>' : '') + '<a href="' + (own ? 'notebook.html' : 'reader.html') + '">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Retracted</span>' : '') + (e[4] ? '<span class="st st-sm lg-bad" title="' + e[4] + '">' + icon('alert') + 'Not found</span>' : '') + (e[5] && e[5].estimate ? ESTIMATED : '') + (e[5] && e[5].newer ? '<p class="meta">There is a newer one: ' + e[5].newer + '</p>' : '') + '</div>';
+        return '<div class="lg-ev">' + (e[3] ? '<blockquote class="quote">“' + e[3] + '”</blockquote>' : '') + '<a href="' + (own ? 'notebook.html' : 'reader.html') + '">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Retracted</span>' : '') + (e[4] ? '<span class="st st-sm lg-bad" title="' + e[4] + '">' + icon('alert') + 'Not found</span>' : '') + (e[5] && e[5].estimate ? ESTIMATED : '') + (e[5] && e[5].newer ? '<p class="meta">There is a newer one: ' + e[5].newer + '</p>' : '') + (e[5] && e[5].oldData ? '<p class="meta">Made with an earlier version of ' + e[5].oldData + '</p>' : '') + '</div>';
       }).join('') + (rel === 'against' ? looked(c) : '');
     }).join('');
   }
@@ -327,6 +327,11 @@
       var own = CLAIMS.find(function (c) { return c.id === 'C-015'; });
       state.selected = own.id; own.outs[0] = 'p'; own.last = ['Passage', 'now', 0];
       own.ev = [['for', 'Your result: ' + RESULTS[1].name, RESULTS[1].at, '', '', { estimate: true }], ['for', 'Your result: ' + RESULTS[0].name, RESULTS[0].at, '', '', { newer: 'Fatigue life, all the coupons' }]];
+    }
+    if (name === 'old-data') {
+      own = CLAIMS.find(function (c) { return c.id === 'C-015'; });
+      state.selected = own.id; own.outs[0] = 'p'; own.last = ['Passage', 'now', 0];
+      own.ev = [['for', 'Your result: ' + RESULTS[0].name, RESULTS[0].at, '', '', { oldData: 'data/coupons.csv' }]];
     }
     if (name === 'against') { own = CLAIMS.find(function (c) { return c.id === 'C-019'; }); own.falseIf = 'the slope changes by more than 10 % after 1000 h'; own.looked = [['just now', 'OpenAlex, 84 works on ageing of adhesives']]; }
     if (['planned', 'found', 'planned-late', 'edit-planned'].indexOf(name) >= 0) {

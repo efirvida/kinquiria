@@ -6,6 +6,7 @@ import type { Methods } from "./methods.js";
 const CHANGED = {
   retracted: "a source it rests on was retracted",
   newer: "a result it rests on was kept again and is not the same",
+  data: "the data a result it rests on was made with changed since",
   lost: "a passage or a file it rests on was not found",
 } as const;
 

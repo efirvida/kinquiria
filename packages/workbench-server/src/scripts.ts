@@ -11,6 +11,7 @@ import { appendFile, mkdir } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { placeOutput } from "@kinquiria/formats";
+import { dataRead } from "./data-read.js";
 import type { DocumentService } from "./documents.js";
 import { MAX_READ_BYTES } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
@@ -432,6 +433,15 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     records().findLast(
       (past) => past.path === path && past.from === undefined && past.status === "ok",
     )?.files?.entries ?? [];
+  /** The files a run opened; of a run of some lines that read nothing, those of the last one before it that did. */
+  const openedBy = ({ script, run }: { script?: string; run?: number }): readonly RunFile[] => {
+    const until = records().filter((past) => past.path === script && past.run <= (run ?? -1));
+    const own = until.at(-1);
+    const opened = (past: ScriptRunRecord | undefined) => past?.files?.entries ?? [];
+    return own?.from === undefined || opened(own).some(({ role }) => role === "read")
+      ? opened(own)
+      : opened(until.findLast((past) => opened(past).some(({ role }) => role === "read")));
+  };
   /** Whether a run was of the whole file: only then an output's number says which it is. */
   const wasWhole = (run: number): boolean =>
     records().find((past) => past.run === run)?.from === undefined;
@@ -602,7 +612,8 @@ export function createScriptsService(options: ScriptsServiceOptions) {
       ...(info.environment === undefined ? {} : { environment: info.environment }),
       ...(info.lockfile === undefined ? {} : { lockDigest: info.lockfile }),
     };
-    return keepArtifact(projectDir, { output, now: clock(), source });
+    const data = await dataRead(projectDir, openedBy(made), made.script);
+    return keepArtifact(projectDir, { output, now: clock(), source, data });
   }
   const keepOutput = (
     params: Methods["console.keepOutput"]["params"],

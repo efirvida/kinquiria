@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
+import { dataRead } from "./data-read.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
@@ -193,6 +194,15 @@ export interface KernelHost {
   /** Stop this notebook's kernel so its next run starts fresh; false when it has none. Optional. */
   restart?(path: string): boolean;
   dispose(): void;
+}
+
+/** The files a cell opened the last time it ran, as the notebook keeps it. */
+function openedIn(cell: NbCell): readonly RunFile[] {
+  const mark = cell.metadata?.kinquiria as
+    | { run?: { files?: { entries?: RunFile[] } } }
+    | undefined;
+  const entries = mark?.run?.files?.entries;
+  return Array.isArray(entries) ? entries : [];
 }
 
 /** A cell, named by its nbformat `id` or by its index in the document. */
@@ -428,12 +438,30 @@ export function createNotebookService(options: NotebookServiceOptions) {
     ...(record.source.lockDigest === undefined ? {} : { lockDigest: record.source.lockDigest }),
   });
 
+  /**
+   * The files that were opened up to the run of a cell, in the order the cells ran: a table is read in one cell and drawn in
+   * another. A cell with a higher number ran after it, or before the kernel began again: what it read is not in this output.
+   */
+  function openedBy(notebook: Notebook, cell: NbCell): readonly RunFile[] {
+    const ran = (one: NbCell) => (one.cell_type === "code" ? one.execution_count : null);
+    const last = ran(cell);
+    return last === null
+      ? openedIn(cell)
+      : notebook.cells
+          .flatMap((one) => {
+            const at = ran(one);
+            return at === null || at > last ? [] : [{ one, at }];
+          })
+          .sort((a, b) => a.at - b.at)
+          .flatMap(({ one }) => openedIn(one));
+  }
+
   /** Keeps one output of a cell as a file with its hash and where it came from. */
   function keepOutput(
     params: Methods["notebook.keepOutput"]["params"],
   ): Promise<Methods["notebook.keepOutput"]["result"]> {
     return domainAsync(async () => {
-      const { rel, cell, out } = await look(params.path, params.cellIndex, params.output);
+      const { rel, notebook, cell, out } = await look(params.path, params.cellIndex, params.output);
       if (out === undefined) throw refusal("not_found", "no such output");
       const info = sessions.info(rel);
       const source: CellProvenance = {
@@ -454,6 +482,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
         ...(params.name === undefined ? {} : { name: params.name }),
         now: clock(),
         source,
+        data: await dataRead(options.projectDir, openedBy(notebook, cell), rel),
       });
       return { artifact: artifactView({ ...record, source }) };
     });
@@ -687,14 +716,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
 
   /** The files its cells opened the last time each ran, as the notebook keeps it. */
   async function lastFiles(path: string): Promise<readonly RunFile[]> {
-    const { cells } = parseNotebook(decode(await readBytes(confine(path).target)));
-    return cells.flatMap((cell) => {
-      const mark = cell.metadata?.kinquiria as
-        | { run?: { files?: { entries?: RunFile[] } } }
-        | undefined;
-      const entries = mark?.run?.files?.entries;
-      return Array.isArray(entries) ? entries : [];
-    });
+    return parseNotebook(decode(await readBytes(confine(path).target))).cells.flatMap(openedIn);
   }
 
   function cancel(params: Methods["notebook.cancel"]["params"]): Record<string, never> {

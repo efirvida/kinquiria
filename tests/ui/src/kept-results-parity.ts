@@ -5,7 +5,7 @@ import type { LibraryApp } from "./library-app.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 type Outcome = "same" | "different" | "absent";
-type Result = { id: string; title: string; path: string; type: "figure" | "table"; keptAt: string; outcome?: Outcome; values?: number; changed?: number; most?: number; otherVersions?: true };
+type Result = { id: string; title: string; path: string; type: "figure" | "table"; keptAt: string; outcome?: Outcome; values?: number; changed?: number; most?: number; otherVersions?: true; oldData?: string[] };
 type Analysis = { path: string; state: string; results: Result[]; seconds?: number; error?: string; cell?: number };
 
 const KEPT = ".kinquiria/kept-outputs/files";
@@ -22,7 +22,7 @@ const RUN: Analysis[] = [
   { path: "clean_coupons.py", state: "ok", seconds: 2, results: [] },
   {
     path: "fatigue-sn-fit.ipynb", state: "failed", seconds: 2.1, cell: 6, error: "NameError: name 'valid_b2' is not defined",
-    results: [result("curve", "figure", "S-N curve of the 46 coupons", { outcome: "different", otherVersions: true }), result("curve-b2", "figure", "S-N curve of batch B2", { outcome: "absent" })],
+    results: [result("curve", "figure", "S-N curve of the 46 coupons", { outcome: "different", otherVersions: true, oldData: ["data/coupons.csv"] }), result("curve-b2", "figure", "S-N curve of batch B2", { outcome: "absent" })],
   },
   { path: "fit_sn.py", state: "ok", seconds: 4, results: [result("coefficients", "table", "Coefficients of the fit", { outcome: "same" }), result("residuals", "figure", "Residuals of the fit", { outcome: "same" })] },
 ];

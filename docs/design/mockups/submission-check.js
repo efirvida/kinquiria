@@ -28,10 +28,11 @@
       [LOOK, 'Load ratio and frequency: to confirm', 'item 4', q('Tests ran at R = 0.1 and 5 Hz.', 'sections/methods.tex, line 14') + p('Suggested by the agent. It counts as present when you confirm it.'), [button('It answers the item', null, true), button('It answers a part'), button('It does not answer it'), OTHER], true],
       [NA, 'Consent of participants: does not apply', 'item 5', p('Reason: the study has no participants.'), [BACK]],
       [NOT, 'Where the data are: not checked', 'item 6', p('Nobody has looked for it in the text yet.'), [POINT, button('Nothing answers it'), NOT_FOR]]], 'Test reporting list, version 2.1. It does not cover: simulations.'],
-    ['numbers', 'Numbers', '3 to look at, 1 not checked', [
+    ['numbers', 'Numbers', '4 to look at, 1 not checked', [
       [LOOK, 'The abstract says 48, Table 2 says 46', 'line 15', q('Across 48 coupons the mean life to failure rose…', 'main.tex, line 15') + q('n = 46', 'sections/results.tex, line 23') + sum('48 − 46 = 2'), [], true],
       [LOOK, 'The parts of Table 3 add up to 99.1 %', 'results.tex, line 31', q('61.0 27.4 10.7', 'sections/results.tex, line 31') + sum('61.0 + 27.4 + 10.7 = 99.1') + p('Rounding explains at most 0.15.'), [], true],
       [LOOK, 'Cycles to failure by batch has a newer one', 'line 28', q('\\kqfigure[width=.9\\linewidth]{R-3f9a1c72}', 'main.tex, line 28') + p('It was kept again since, and it is not the same.', 'The PDF shows the one the text names until you choose the newer one.'), [], true],
+      [LOOK, 'Basquin fit by batch was made with data that changed', 'line 24', q('\\kqtable{R-6a2fd1b8}', 'main.tex, line 24') + p('Made with an earlier version of data/coupons.csv.', 'Run its analysis again and keep what comes out, to know whether it is still the same.'), [], true],
       [THERE, '12 values are the same as in their claims', '', p('Values written with the claims cannot differ.')],
       [THERE, '3 typed numbers are the same as values of the claims', ''],
       [NOT, 'Table 4 is an image: its numbers were not checked', 'results.tex, line 40', q('\\includegraphics{table-4.png}', 'sections/results.tex, line 40') + p('The check reads text only.'), [], true]], 'A finding is a question, not an error. How often this check is wrong has not been measured yet.'],

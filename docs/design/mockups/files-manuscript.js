@@ -210,6 +210,7 @@
     /* A number of one's own: where it comes from, and what happened to its result since. */
     'value-own': ownValue(),
     'value-newer': ownValue('There is a newer one: −0.094. The text and the PDF keep −0.092 until you choose another.'),
+    'value-old-data': ownValue('Its table was made with an earlier version of data/coupons.csv, so this number may be another now.'),
     'value-changed': ownValue('The file of this result is not the one the number was read from. The PDF still prints −0.092.'),
     'value-estimate': `<p class="meta">Value V-b81d6e05/value</p><p class="fx-title tnum">41.2 ± 0.3</p><p>Stress (MPa) · 100000</p><dl class="fx-facts"><dt>Result</dt><dd>Stress against cycles, reference joints</dd><dt>From</dt><dd>Figure 5, Wang and Li 2022</dd><dt>Kind</dt><dd>An estimate, read from a figure</dd></dl><div class="det-actions"><button class="btn btn-sm" type="button">Open the result</button></div>`,
     cite: `<p class="meta">Reference okonkwo2019</p><p class="fx-title">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</p><p class="meta">Okonkwo et al., 2019 · Composite Structures</p><div class="det-actions"><button class="btn btn-sm" type="button" data-leave="Library|reader.html">Open the PDF</button><button class="btn btn-sm btn-ghost" type="button" data-leave="Library|library.html">Show in Library</button></div><dl class="fx-facts"><dt>Cited here</dt><dd>2 times: lines 20 and 24</dd><dt>Claims</dt><dd>C-004, C-011</dd></dl>`,
@@ -341,8 +342,8 @@
   document.addEventListener('keydown', (event) => { if (!(event.ctrlKey && event.altKey)) return; const k = event.key.toLowerCase(); const run = { m: () => compose(false), n: () => compose(true), c: () => insert('citation'), j: () => say('The PDF goes to this line') }[k]; if (run) { event.preventDefault(); run(); } });
 
   const FIG = '<svg class="fig" viewBox="0 0 200 70" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M18 4v56h176"/><rect x="40" y="26" width="28" height="24"/><rect x="92" y="14" width="28" height="30"/><rect x="144" y="32" width="28" height="18"/><path d="M54 14v12M54 50v6M106 6v8M106 44v10M158 24v8M158 50v6M40 38h28M92 28h28M144 42h28"/></svg>';
-  let newer = false;
-  function hover(lost) { const h = $('#ms-hover'); h.hidden = false; h.innerHTML = lost ? '<b>Residuals against fitted life</b><span class="is-inconclusive">It changed since it was kept, so the PDF shows ?? in its place.</span> Keep it again in the notebook.' : `${FIG}<b>Cycles to failure by batch</b><span class="meta">fatigue-sn-fit.ipynb, cell 5. <i>n</i> = 48</span>${newer ? '<span class="is-inconclusive">There is a newer one. The PDF shows this one until you choose it.</span>' : ''}`; h.closest('.code-line').scrollIntoView({ block: 'center' }); }
+  let newer = false, oldData = false;
+  function hover(lost) { const h = $('#ms-hover'); h.hidden = false; h.innerHTML = lost ? '<b>Residuals against fitted life</b><span class="is-inconclusive">It changed since it was kept, so the PDF shows ?? in its place.</span> Keep it again in the notebook.' : `${FIG}<b>Cycles to failure by batch</b><span class="meta">fatigue-sn-fit.ipynb, cell 5. <i>n</i> = 48</span>${newer ? '<span class="is-inconclusive">There is a newer one. The PDF shows this one until you choose it.</span>' : oldData ? '<span class="is-inconclusive">Made with an earlier version of data/coupons.csv.</span>' : ''}`; h.closest('.code-line').scrollIntoView({ block: 'center' }); }
   const fig = $('#code [data-obj="figure"]'); fig.addEventListener('mouseenter', () => hover()); fig.addEventListener('mouseleave', () => { $('#ms-hover').hidden = true; });
 
   /* ---------- "…" ---------- */
@@ -386,7 +387,7 @@
 
   /* ---------- States by address ---------- */
   const at = (n) => { $$('.code-line', code).forEach((l) => l.classList.toggle('is-cur', l.dataset.ln === String(n))); $('#sb-pos').textContent = `Ln ${n}, Col 38 · LaTeX`; };
-  const own = { review: () => FilesDock('review'), agent: () => FilesDock('agent'), details: () => details(), claim: () => details('claim'), value: () => details('value'), 'value-own': () => details('value-own'), 'value-newer': () => details('value-newer'), 'value-changed': () => details('value-changed'), 'value-estimate': () => details('value-estimate'), citation: () => details('cite') };
+  const own = { review: () => FilesDock('review'), agent: () => FilesDock('agent'), details: () => details(), claim: () => details('claim'), value: () => details('value'), 'value-own': () => details('value-own'), 'value-newer': () => details('value-newer'), 'value-old-data': () => details('value-old-data'), 'value-changed': () => details('value-changed'), 'value-estimate': () => details('value-estimate'), citation: () => details('cite') };
   Object.keys(BUILD).forEach((n) => { own[n] = () => { setBuild(n); if (['failed', 'lacks-package', 'lacks-biber', 'timeout', 'unresolved', 'notes'].includes(n)) openPanel('build'); }; });
   Object.keys(PICK).forEach((n) => { own[`insert-${n}`] = () => insert(n); });
   Object.assign(own, { 'insert-passage-words': () => insert('passage', 0, undefined, true), 'insert-table-file': () => insert('table', 2), 'insert-value-table': () => insert('value', 4), 'insert-value-cell': () => insert('value', 4, [2, 1]), 'insert-value-estimate': () => insert('value', 5, [1, 2]) });
@@ -396,7 +397,7 @@
     'writing-clean': () => lang('clean'), 'writing-checking': () => lang('checking'), 'writing-missing': () => lang('missing'), 'writing-stopped': () => lang('stopped'),
     'no-bar': () => showBar(false),
     'complete-insert': () => { at(25); $('.code-line[data-ln="25"]').scrollIntoView({ block: 'center' }); },
-    complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), 'hover-newer': () => { newer = true; hover(); }, visual: () => visual(true), suggesting: () => suggest(true),
+    complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), 'hover-newer': () => { newer = true; hover(); }, 'hover-old-data': () => { oldData = true; hover(); }, visual: () => visual(true), suggesting: () => suggest(true),
     /* The words the person suggests are in the text they see, and in the file only once they are accepted. */
     suggested: () => { suggest(true); const l = $('.code-line[data-ln="14"] .lc'); l.innerHTML = l.innerHTML.replace('service, yet', 'service, <span data-card="own"><del class="tc by-3">yet</del> <ins class="tc by-3">but</ins></span>'); order.unshift('own'); FilesDock('review'); drawReview('own'); },
     resolved: () => { filter = 'Resolved'; FilesDock('review'); drawReview(null); }, translate, 'agent-writes': rewrite,

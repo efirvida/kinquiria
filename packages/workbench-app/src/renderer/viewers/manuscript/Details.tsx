@@ -1,6 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
+import { listOf } from "../../i18n/list";
 import { passageHash, readerHref } from "../../pdf/target";
 import { goClaim, goReference } from "../../route";
 import { DIMENSIONS, type Outcome, progressOf } from "../../ui/claim-words";
@@ -167,7 +168,7 @@ function ClaimDetails({
 /** A number of a table of one's own (files-manuscript.html #value-own): where it is from, and what happened to its table since. */
 function OwnValueDetails({ own, host }: { own: NonNullable<ValueChoice["own"]>; host: HostApi }) {
   const { t } = useLingui();
-  const { state, newer, notebook, file } = own;
+  const { state, newer, oldData, notebook, file } = own;
   const said = ownNumber(own);
   const since = [
     ...(newer === undefined
@@ -176,6 +177,11 @@ function OwnValueDetails({ own, host }: { own: NonNullable<ValueChoice["own"]>; 
           newer.value === undefined
             ? t`This result was kept again, and the new one does not have this number. The text and the PDF keep ${said}.`
             : t`There is a newer one: ${grouped(newer.value)}. The text and the PDF keep ${grouped(own.value)} until you choose another.`,
+        ]),
+    ...(oldData === undefined
+      ? []
+      : [
+          t`Its table was made with an earlier version of ${listOf(oldData)}, so this number may be another now.`,
         ]),
     ...(state === "changed"
       ? [

@@ -84,7 +84,7 @@ export const LEDGER_METHODS = {
   },
   /**
    * The accepted claims whose basis changed after a person last checked them: a source was `retracted`, the same cell or
-   * chart gave something `newer` and it was kept, or a passage or a file was `lost`. A check of the person takes it out.
+   * chart gave something `newer`, the `data` a result was made with changed and it was kept, or a passage or a file was `lost`. A check of the person takes it out.
    */
   "ledger.waiting": {
     params: object({}),
@@ -92,7 +92,7 @@ export const LEDGER_METHODS = {
       claims: array(
         object({
           id: nonEmpty(),
-          why: array(oneOf(["retracted", "newer", "lost"])),
+          why: array(oneOf(["retracted", "newer", "data", "lost"])),
           since: nonEmpty(),
         }),
       ),
@@ -131,6 +131,8 @@ export const LEDGER_METHODS = {
                   estimate: lit(true),
                   newer: str(),
                   newerFile: str(),
+                  /** The data it was made with that changed since (ADR-0094). */
+                  oldData: array(nonEmpty()),
                 },
               ),
               validity: object({ outcome }, { reason: str() }),

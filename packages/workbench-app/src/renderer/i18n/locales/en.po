@@ -809,6 +809,11 @@ msgstr "{0} attached"
 msgid "{0} cells hold more than one row; the number in brackets says how many."
 msgstr "{0} cells hold more than one row; the number in brackets says how many."
 
+#. placeholder {0}: listOf(result.oldData)
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{0} changed since"
+msgstr "{0} changed since"
+
 #. placeholder {0}: checks.checked
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0} checked"
@@ -1200,6 +1205,11 @@ msgstr "{0} to open yourself"
 #: src/renderer/views/files/check/words.ts
 msgid "{0} was corrected"
 msgstr "{0} was corrected"
+
+#. placeholder {0}: v("title")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} was made with data that changed"
+msgstr "{0} was made with data that changed"
 
 #. placeholder {0}: v("key")
 #: src/renderer/views/files/check/words.ts
@@ -1806,6 +1816,10 @@ msgstr "{counts} references, none has both"
 #: src/renderer/ui/Diff.tsx
 msgid "{cut, plural, one {It is too long to show whole: # line is left out.} other {It is too long to show whole: # lines are left out.}}"
 msgstr "{cut, plural, one {It is too long to show whole: # line is left out.} other {It is too long to show whole: # lines are left out.}}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "{data, plural, one {# rests on data that changed} other {# rest on data that changed}}"
+msgstr "{data, plural, one {# rests on data that changed} other {# rest on data that changed}}"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{dataset} could not be read. It may be packed in a way this viewer does not know."
@@ -3236,6 +3250,11 @@ msgstr "{times, plural, one {Cited # time in this manuscript} other {Cited # tim
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "{title} · p. {shown}"
 msgstr "{title} · p. {shown}"
+
+#. placeholder {0}: listOf(data)
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{title} was made with an earlier version of {0}."
+msgstr "{title} was made with an earlier version of {0}."
 
 #: src/renderer/ui/Unavailable.tsx
 msgid "{title}: not yet available"
@@ -12442,6 +12461,16 @@ msgstr "Its table was kept again, and says {0}."
 msgid "Its table was kept again, and the new one does not have this number."
 msgstr "Its table was kept again, and the new one does not have this number."
 
+#. placeholder {0}: listOf(oldData)
+#: src/renderer/viewers/manuscript/Details.tsx
+msgid "Its table was made with an earlier version of {0}, so this number may be another now."
+msgstr "Its table was made with an earlier version of {0}, so this number may be another now."
+
+#. placeholder {0}: v("data")
+#: src/renderer/views/files/check/words.ts
+msgid "Its table was made with an earlier version of {0}."
+msgstr "Its table was made with an earlier version of {0}."
+
 #: src/renderer/views/files/check/words.ts
 msgid "Its titles, years and authors are the ones of the library."
 msgstr "Its titles, years and authors are the ones of the library."
@@ -13674,6 +13703,18 @@ msgstr "Made on {0}. There is no score: what is ready to send is for the authors
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Made with"
 msgstr "Made with"
+
+#. placeholder {0}: listOf(target.oldData)
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Made with an earlier version of {0}"
+msgstr "Made with an earlier version of {0}"
+
+#. placeholder {0}: listOf(figure.oldData)
+#. placeholder {0}: v("data")
+#: src/renderer/viewers/manuscript/FigureCard.tsx
+#: src/renderer/views/files/check/words.ts
+msgid "Made with an earlier version of {0}."
+msgstr "Made with an earlier version of {0}."
 
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "Major concerns"
@@ -19619,6 +19660,10 @@ msgstr "Run it and add one below"
 msgid "Run it and go on"
 msgstr "Run it and go on"
 
+#: src/renderer/views/files/check/words.ts
+msgid "Run its analysis again and keep what comes out, to know whether it is still the same."
+msgstr "Run its analysis again and keep what comes out, to know whether it is still the same."
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Run line {from} of {name}?"
 msgstr "Run line {from} of {name}?"
@@ -24218,6 +24263,11 @@ msgstr "The two tables do not have the same columns or rows, so their values are
 #: src/renderer/views/files/Compare.tsx
 msgid "The two texts say the same."
 msgstr "The two texts say the same."
+
+#. placeholder {0}: v("value")
+#: src/renderer/views/files/check/words.ts
+msgid "The value {0} comes from data that changed"
+msgstr "The value {0} comes from data that changed"
 
 #. placeholder {0}: v("value")
 #: src/renderer/views/files/check/words.ts

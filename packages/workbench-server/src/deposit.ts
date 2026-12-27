@@ -37,7 +37,7 @@ import type { createManuscriptService } from "./manuscript.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
 import { listArtifacts, slug } from "./notebook-notes.js";
-import { newerResult } from "./own-results.js";
+import { newerResult, oldData } from "./own-results.js";
 import type { Signer } from "./person.js";
 import { skippedName } from "./project-scan.js";
 import { listReferences } from "./reference-index.js";
@@ -143,6 +143,8 @@ interface Result {
   readonly at: string;
   readonly program?: string;
   readonly cell?: number;
+  /** The data it was made with that are others now (ADR-0094). */
+  readonly old: readonly string[];
 }
 interface Looked {
   readonly read: Read;
@@ -269,6 +271,7 @@ export function createDeposit(options: DepositOptions) {
           name: record.file,
           title: named?.title ?? record.name,
           at: record.createdAt,
+          old: oldData(projectDir, path, { records, references })?.paths ?? [],
           ...(program === undefined ? {} : { program }),
           ...("notebook" in source ? { cell: source.cellIndex + 1 } : {}),
         },
@@ -420,6 +423,11 @@ export function createDeposit(options: DepositOptions) {
                 ? file.says.map((says) => ({ what: "says" as const, path: file.path, says }))
                 : [],
             )
+          : [],
+      ),
+      ...results.flatMap(({ path, title, old }) =>
+        old.length > 0 && going.has(path)
+          ? [{ what: "oldData" as const, title, data: [...old] }]
           : [],
       ),
       ...(!has("results") || check.analyses.length === 0
@@ -586,7 +594,10 @@ export function createDeposit(options: DepositOptions) {
           title: one.title,
           program: one.program,
           ...(one.cell === undefined ? {} : { cell: one.cell }),
-          reads: (reads.get(one.program) ?? []).filter((path) => inPackage.has(path)),
+          // The file in the package is not the one it read when that changed since.
+          reads: (reads.get(one.program) ?? []).filter(
+            (path) => inPackage.has(path) && !one.old.includes(path),
+          ),
           at: one.at,
           ...(by < 0 ? {} : { by }),
         },

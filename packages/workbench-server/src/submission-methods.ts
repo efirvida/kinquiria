@@ -86,6 +86,8 @@ export const SUBMISSION_KINDS = [
   "value_lost",
   "value_newer",
   "result_newer",
+  "value_old_data",
+  "result_old_data",
   "values_same",
   "typed_same",
   "typed_unlinked",

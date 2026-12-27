@@ -3,15 +3,18 @@
  * same cell or chart has given a newer one since. The kept file is looked at, never copied and never written.
  */
 
+import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { layoutRelative, type Reference } from "@kinquiria/core";
+import { isKeptFile, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
 import { texEscape } from "@kinquiria/formats";
 import type { OwnResult } from "@kinquiria/ledger";
 import type { Citable } from "./bibliography.js";
+import { changedSince } from "./data-read.js";
 import { recordOf as sidecarOf } from "./kq-artifacts.js";
 import { sourceName } from "./kq-cite.js";
 import { type ArtifactRecord, listArtifacts, type Provenance } from "./notebook-notes.js";
 import { listReferences } from "./reference-index.js";
+import type { ResultsCheck } from "./results-check-methods.js";
 
 export type { OwnResult };
 
@@ -110,6 +113,64 @@ export interface NewerResult {
 export interface KeptResults {
   readonly references: readonly Reference[];
   readonly records: readonly ArtifactRecord[];
+}
+
+/** The files a kept result was made with that are others now, and when the last of them changed. */
+export interface OldData {
+  readonly paths: readonly string[];
+  readonly at: string;
+}
+
+/** The kept results that came out the same from the data of now, in the last check of them all, and when it began. */
+function cameOutSame(projectDir: string): { readonly at: string; has(file: string): boolean } {
+  const none = { at: "", has: () => false };
+  try {
+    const { at, analyses } = JSON.parse(
+      readFileSync(layoutPath(projectDir, "resultsCheck", "check.json"), "utf8"),
+    ) as ResultsCheck;
+    const same = new Set(
+      analyses.flatMap(({ results }) =>
+        results.flatMap(({ outcome, path }) => (outcome === "same" ? [basename(path)] : [])),
+      ),
+    );
+    return { at, has: (file) => same.has(file) };
+  } catch {
+    return none;
+  }
+}
+
+/**
+ * Whether a kept result was made with data that changed since (ADR-0094). One with a newer one has that said instead; one that
+ * was kept again and was the same, or came out the same when it all ran again, is what the data of now give.
+ */
+export function oldData(projectDir: string, file: string, kept?: KeptResults): OldData | undefined {
+  const records = kept?.records ?? listArtifacts(projectDir);
+  const mine = recordOf(records, file);
+  if (mine === undefined || newerResult(projectDir, file, { records, references: [] }))
+    return undefined;
+  const last =
+    records
+      .filter((one) => one.hash === mine.hash && sameOrigin(mine.source, one.source))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .at(-1) ?? mine;
+  const changed = new Map<string, string>();
+  const add = (path: string, at: string | undefined) => {
+    if (at !== undefined) changed.set(path, at);
+  };
+  for (const read of last.data ?? []) add(read.path, changedSince(projectDir, read));
+  if ("composed" in last.source)
+    for (const { path, hash } of last.source.panels)
+      if (isKeptFile(path)) {
+        const behind =
+          "composed" in (recordOf(records, path)?.source ?? {})
+            ? undefined
+            : oldData(projectDir, path, { records, references: [] });
+        for (const one of behind?.paths ?? []) add(one, behind?.at);
+      } else add(path, changedSince(projectDir, { path, hash }));
+  if (changed.size === 0) return undefined;
+  const at = [...changed.values()].sort().at(-1) as string;
+  const again = cameOutSame(projectDir);
+  return again.at > at && again.has(mine.file) ? undefined : { paths: [...changed.keys()], at };
 }
 
 /** What was kept last from the same place after this file, when it is not the same (ADR-0084 decision 5). */

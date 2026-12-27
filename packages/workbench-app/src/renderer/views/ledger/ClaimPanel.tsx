@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type MouseEvent, type ReactNode, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
+import { listOf } from "../../i18n/list";
 import { passageHref } from "../../pdf/target";
 import { goFile, goNotebook, HREF } from "../../route";
 import { Reason } from "../../ui/AgentModel";
@@ -76,6 +77,9 @@ function EvidenceItem({ line }: { line: Evidence }) {
       )}
       {target.newer !== undefined && (
         <p className="meta">{t`There is a newer one: ${target.newer}`}</p>
+      )}
+      {target.oldData !== undefined && (
+        <p className="meta">{t`Made with an earlier version of ${listOf(target.oldData)}`}</p>
       )}
     </div>
   );

@@ -18,6 +18,7 @@ import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquir
 import { contentHash } from "@kinquiria/core/content-hash";
 import { listNotes, projectIdOf } from "@kinquiria/harness";
 import type { NoteOrigin } from "@kinquiria/library";
+import type { DataRead } from "./data-read.js";
 import { refusal } from "./errors.js";
 import type { NbCell, NbOutput } from "./ipynb.js";
 import { sourceText } from "./ipynb.js";
@@ -179,6 +180,8 @@ export interface ArtifactRecord {
   readonly hash: string;
   readonly createdAt: string;
   readonly source: Provenance;
+  /** The files its analysis had read, as they were (ADR-0094); absent in what was kept before that was written down. */
+  readonly data?: readonly DataRead[];
 }
 
 /** The project's kept artifacts, as their sidecars say, in name order. */
@@ -266,6 +269,7 @@ export async function keepArtifact(
     readonly output: NbOutput;
     readonly name?: string;
     readonly source: Provenance;
+    readonly data?: readonly DataRead[];
     readonly now: Date;
   },
 ): Promise<ArtifactRecord> {
@@ -281,6 +285,7 @@ export async function keepFile(
     readonly kept: NonNullable<ReturnType<typeof keepable>>;
     readonly name?: string;
     readonly source: Provenance;
+    readonly data?: readonly DataRead[];
     readonly now: Date;
   },
 ): Promise<ArtifactRecord> {
@@ -317,6 +322,7 @@ export async function keepFile(
       hash: contentHash(kept.bytes),
       createdAt: input.now.toISOString(),
       source: input.source,
+      ...(input.data === undefined || input.data.length === 0 ? {} : { data: input.data }),
     };
     await writeFile(join(recordsDir, side), `${JSON.stringify(record, null, 2)}\n`);
     return record;

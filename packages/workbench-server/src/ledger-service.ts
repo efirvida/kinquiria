@@ -46,6 +46,7 @@ import { MethodError, refusal } from "./errors.js";
 import type { KeptFile } from "./kq-artifacts.js";
 import { themesByRef } from "./library-rows.js";
 import type { Methods } from "./methods.js";
+import type { OldData } from "./own-results.js";
 import { createProblems } from "./problems.js";
 import type { StudyPlan } from "./study-plan.js";
 
@@ -104,6 +105,8 @@ export interface LedgerServiceOptions {
   readonly newerResult: (
     file: string,
   ) => { readonly title: string; readonly artifact: string; readonly keptAt: string } | undefined;
+  /** The data this file was made with that changed since (ADR-0094). */
+  readonly oldData: (file: string) => OldData | undefined;
   /** The notebook this file came out of. */
   readonly notebookOf?: (file: string) => string | undefined;
   /** When a kept file was kept. */
@@ -258,6 +261,10 @@ export function createLedgerService(options: LedgerServiceOptions) {
   const newerOf = (file: string | undefined) => {
     const newer = file === undefined ? undefined : options.newerResult(file);
     return newer === undefined ? {} : { newer: newer.title, newerFile: newer.artifact };
+  };
+  const oldDataOf = (file: string | undefined) => {
+    const old = file === undefined ? undefined : options.oldData(file);
+    return old === undefined ? {} : { oldData: [...old.paths] };
   };
 
   const notebookOf = (file: string | undefined) => {
@@ -558,10 +565,12 @@ export function createLedgerService(options: LedgerServiceOptions) {
           files,
         } of book.changesOfClaims()) {
           const newerAt = files.map((file) => options.newerResult(file)?.keptAt ?? "");
+          const dataAt = files.map((file) => options.oldData(file)?.at ?? "");
           const why = (
             [
               ["retracted", retractedAt],
               ["newer", newerAt.sort().at(-1) ?? ""],
+              ["data", dataAt.sort().at(-1) ?? ""],
               ["lost", lostAt],
             ] as const
           ).filter(([, at]) => at > looked);
@@ -601,6 +610,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
                 ? {}
                 : { file: options.keptPlace(line.target.file) }),
               ...newerOf(line.target.file),
+              ...oldDataOf(line.target.file),
               ...notebookOf(line.target.file),
             },
             ...(line.quote === undefined ? {} : { quote: cut(line.quote) }),

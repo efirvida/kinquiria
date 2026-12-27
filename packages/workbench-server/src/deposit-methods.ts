@@ -103,6 +103,7 @@ export const DEPOSIT_METHODS = {
                 "environment",
                 "reads",
                 "says",
+                "oldData",
                 "notSame",
                 "notRun",
               ] as const),
@@ -111,6 +112,9 @@ export const DEPOSIT_METHODS = {
               path: nonEmpty(),
               /** What `path` reads, and stays out. */
               reads: nonEmpty(),
+              /** A result that was made with data that changed since, by its title, and those data. */
+              title: nonEmpty(),
+              data: array(nonEmpty()),
               says: oneOf(FILE_SAYS),
               count: int(),
               of: int(),

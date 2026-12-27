@@ -15,6 +15,8 @@ export interface KeptResult {
   readonly keptAt: string;
   /** Present when the file is not what was kept. */
   readonly problem?: string;
+  /** The files it was made with that changed since. */
+  readonly dataChanged?: readonly string[];
   /** The result kept later from the same place, when it is not the same. */
   readonly newer?: { readonly id?: string; readonly title: string; readonly keptAt: string };
 }
@@ -45,7 +47,7 @@ export const keptTools = (port: KeptPort): readonly NotebookTool[] => [
     name: "kept_results",
     label: "Read the kept figures and tables",
     description:
-      "Read the figures and tables the person kept from notebooks, scripts and charts: what claims and texts rest on. Each has an id such as R-4645c63a, the one the evidence of a claim names. Without an id, all of them: what made each, when it was kept, and in newer the one kept later from the same place. With an id, that one, and a table with its cells as CSV: read a table and its newer one to say what changed. The person sees the figure or the table itself where you write its show, alone on a line of your answer, and the changed cells where you write its showChange: write that line, exactly as it is given, and never a table with those values. They stay as they were kept: no tool changes or deletes one, so say so when you are asked to.",
+      "Read the figures and tables the person kept from notebooks, scripts and charts: what claims and texts rest on. Each has an id such as R-4645c63a, the one the evidence of a claim names. Without an id, all of them: what made each, when it was kept, in newer the one kept later from the same place, and in dataChanged the files it was made with that are others now: its numbers may not be those of the data any more, so say it when you use it, and that its analysis has to run again and be kept to know. With an id, that one, and a table with its cells as CSV: read a table and its newer one to say what changed. The person sees the figure or the table itself where you write its show, alone on a line of your answer, and the changed cells where you write its showChange: write that line, exactly as it is given, and never a table with those values. They stay as they were kept: no tool changes or deletes one, so say so when you are asked to.",
     parameters: {
       type: "object",
       properties: {
