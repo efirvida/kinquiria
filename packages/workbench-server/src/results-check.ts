@@ -11,7 +11,7 @@ import { basename, extname, join } from "node:path";
 import { isKeptFile, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { compareTables, numberColumns, parseCsv, placeOutput } from "@kinquiria/formats";
-import { safeMessage } from "./errors.js";
+import { MethodError, refusal, safeMessage } from "./errors.js";
 import type { NbOutput } from "./ipynb.js";
 import type { JobCode } from "./jobs.js";
 import { type KernelInfo, type KernelSessions, NO_KERNEL_REASON } from "./kernel-sessions.js";
@@ -398,9 +398,14 @@ export function createResultsCheck(options: ResultsCheckOptions) {
       ending = run(planned, stop.signal)
         .catch((error: unknown): Partial<ResultsCheck> => {
           if (stop.signal.aborted) return { state: closing ? "closed" : "stopped" };
+          const why =
+            error instanceof MethodError
+              ? error
+              : refusal("rejected", "The project could not be copied.");
           return {
             state: "failed",
-            problem: safeMessage(error, "The project could not be copied."),
+            problem: why.message,
+            ...(why.said === undefined ? {} : { said: why.said }),
           };
         })
         .then(async (ended) => {

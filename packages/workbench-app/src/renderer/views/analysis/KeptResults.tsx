@@ -4,6 +4,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { listOf } from "../../i18n/list";
+import { sayHere } from "../../i18n/server-said";
 import { HREF } from "../../route";
 import { TableCells, TableFoot } from "../../ui/ComparedTable";
 import { dayOf } from "../../ui/day";
@@ -212,7 +213,8 @@ function useSaid(last: Check | undefined, analyses: readonly Analysis[]): ReactN
     ({ state }) => state === "ok" || state === "failed" || state === "missing",
   ).length;
   const at = when(last.at);
-  const { environment, problem = "" } = last;
+  const { environment, said } = last;
+  const problem = sayHere(said) ?? last.problem ?? "";
   const time = duration(last.seconds ?? 0);
   switch (last.state) {
     case "running":

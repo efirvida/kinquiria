@@ -24071,6 +24071,10 @@ msgstr "The project"
 msgid "The project brings no environment."
 msgstr "The project brings no environment."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The project could not be copied."
+msgstr "The project could not be copied."
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "The project could not be updated"
 msgstr "The project could not be updated"

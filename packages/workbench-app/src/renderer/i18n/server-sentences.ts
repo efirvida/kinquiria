@@ -127,6 +127,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "The plugin could not be installed.": msg({ message: "The plugin could not be installed." }),
   "The plugin registry did not answer; try again.": msg({ message: "The plugin registry did not answer; try again." }),
   "The project brings no environment.": msg({ message: "The project brings no environment." }),
+  "The project could not be copied.": msg({ message: "The project could not be copied." }),
   "The project dictionary is full.": msg({ message: "The project dictionary is full." }),
   "The project has a file with the name of one of the package: {name}.": msg({ message: "The project has a file with the name of one of the package: {name}." }),
   "The review has already started.": msg({ message: "The review has already started." }),

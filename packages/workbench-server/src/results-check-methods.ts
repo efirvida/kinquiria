@@ -1,6 +1,19 @@
 /** The analyses run from the beginning and what comes out, beside what was kept. Browser-safe: no Node import. */
 import { empty } from "./common-schemas.js";
-import { array, bool, type Infer, int, lit, nonEmpty, num, object, oneOf, str } from "./schema.js";
+import {
+  anything,
+  array,
+  bool,
+  type Infer,
+  int,
+  lit,
+  nonEmpty,
+  num,
+  object,
+  oneOf,
+  record,
+  str,
+} from "./schema.js";
 
 /** `absent`: it did not come out again. */
 export const CHECK_OUTCOMES = ["same", "different", "absent"] as const;
@@ -50,7 +63,14 @@ const check = object(
     state: oneOf(["running", "done", "stopped", "closed", "failed"] as const),
     analyses: array(analysis),
   },
-  { seconds: num(), environment: nonEmpty(), lockfile: nonEmpty(), problem: str() },
+  {
+    seconds: num(),
+    environment: nonEmpty(),
+    lockfile: nonEmpty(),
+    problem: str(),
+    /** The sentence of `problem` and what goes in it, for the page to say it in the person's language. */
+    said: object({ text: nonEmpty() }, { values: record(anything()) }),
+  },
 );
 export type ResultsCheck = Infer<typeof check>;
 export type CheckedAnalysis = ResultsCheck["analyses"][number];
