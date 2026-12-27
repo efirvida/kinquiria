@@ -6,6 +6,7 @@ import {
   type ChartTrace,
   type Colour,
   chartTablePath,
+  chartValue,
   figureOf,
   findBars,
   findBox,
@@ -13,6 +14,8 @@ import {
   findIntervals,
   findLine,
   findMarks,
+  findPieces,
+  footOf,
   hasBars,
   mainColours,
   measure,
@@ -363,7 +366,8 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     }
   };
   const boxes = chart.kind === "boxes";
-  const lookForBars = chart.kind === "histogram" ? findIntervals : findBars;
+  const stacked = chart.kind === "stacked";
+  const lookForBars = chart.kind === "histogram" ? findIntervals : stacked ? findPieces : findBars;
   const likeThese = () => {
     const own = chart.series[series]?.points.filter(({ bar }) => bar) ?? [];
     const [one] = own;
@@ -489,7 +493,8 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   };
   const withErrorBars = (points: readonly ChartPoint[], colour?: Colour): ChartPoint[] =>
     points.map((point) => {
-      if (chart.errorBars !== true || picture === undefined || colour === undefined) return point;
+      if (chart.errorBars !== true || stacked || picture === undefined || colour === undefined)
+        return point;
       const bar =
         hasBars(chart.kind) || point.bar
           ? findErrorBar(picture.pixels, area, DARK, point.at, 1)
@@ -1053,7 +1058,9 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             unsure={[
               ...unsure,
               ...chart.series.flatMap(({ points }) =>
-                points.flatMap(({ at, unseen }) => (unseen ? [at] : [])),
+                points.flatMap((one) =>
+                  one.unseen || (stacked && footOf(one) === undefined) ? [one.at] : [],
+                ),
               ),
             ]}
             area={choosing ? choosing.part : picking ? area : undefined}
@@ -1067,7 +1074,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
             valueOf={({ series: at, point }) => {
               const [own, one] = [chart.series[at], chart.series[at]?.points[point]];
               if (axes === undefined || !own || !one) return "";
-              const value = pointValue(axes, own, one);
+              const value = chartValue(chart.kind, axes, own, one);
               return shownValue(value.y, value.yUncertainty, scalesOf(chart, own.axis).y);
             }}
             onStroke={stroke}

@@ -279,7 +279,7 @@ export function likeBars(drawn: readonly ChartPoint[], found: readonly ChartPoin
   const like = drawn.find(({ bar }) => bar)?.bar;
   return found
     .filter(({ at }) => !drawn.some((one) => one.bar && Math.abs(one.at[0] - at[0]) <= one.bar[0]))
-    .map((one) => ({ ...one, ...(like && { bar: like }) }));
+    .map((one) => ({ ...one, ...(like && { bar: [like[0], one.foot ?? like[1]] as const }) }));
 }
 
 /** An axis drawn from one known value to another: along it is told by the way it goes. */

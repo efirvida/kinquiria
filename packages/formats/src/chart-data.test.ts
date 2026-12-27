@@ -451,3 +451,49 @@ test("a box plot gives the median with its quartiles and whiskers, and no median
   assert.match(rows[2] ?? "", /^All,B,,,,10,20,5,25,/);
   assert.match(chartPaperCsv(plot, axes), /^Batch,Life \(h\),±,Q1,Q3,From,To\n/);
 });
+
+test("a piece of a stacked bar is worth what it measures, with the doubt of both ends; one with a single end has no value", () => {
+  const stacked: Chart = {
+    kind: "stacked",
+    x: { label: "Batch", scale: "category", known: [{ at: [150, 200], value: "A" }] },
+    y: {
+      label: "Share (%)",
+      scale: "linear",
+      known: [
+        { at: [90, 200], value: "0" },
+        { at: [90, 100], value: "50" },
+      ],
+    },
+    series: [
+      { name: "Fibre", axis: "y", points: [{ at: [150, 140], made: "found", foot: 200 }] },
+      // Drawn by a person, from one end to the other.
+      { name: "Resin", axis: "y", points: [{ at: [150, 100], made: "hand", bar: [20, 140] }] },
+      { name: "Loss", axis: "y", points: [{ at: [150, 260], made: "found", foot: 200 }] },
+      { name: "Voids", axis: "y", points: [{ at: [150, 90], made: "hand" }] },
+    ],
+  };
+  const read = readChart(stacked);
+  assert.ok("straight" in read);
+  const values = valuesOf(stacked, read);
+  assert.deepEqual(
+    values.map(({ y, yFrom, yTo }) =>
+      [y, yFrom, yTo].map((v) =>
+        v === undefined || v === "" ? v : Math.round(Number(v) * 1e6) / 1e6,
+      ),
+    ),
+    [
+      [30, 0, 30],
+      [20, 30, 50],
+      [-30, -30, 0],
+      ["", undefined, undefined],
+    ],
+  );
+  const bars = valuesOf({ ...stacked, kind: "bars" }, read);
+  assert.equal(Math.round(Number(bars[1]?.y)), 50);
+  const ratio = (values[0]?.yUncertainty ?? 0) / (bars[0]?.yUncertainty ?? 1);
+  assert.ok(Math.abs(ratio - Math.SQRT2) < 1e-9);
+  const [head, first] = chartCsv(stacked, read, "Figure 2").split("\n");
+  assert.equal(head, "series,x,y,x_uncertainty,y_uncertainty,y_from,y_to,estimated_from");
+  assert.match(first ?? "", /^Fibre,A,30,,[\d.]+,0,30,Figure 2$/);
+  assert.equal(chartPaperCsv(stacked, read).split("\n")[0], "Series,Batch,Share (%),±,From,To");
+});

@@ -90,7 +90,7 @@ export function AxesStep(props: AxesProps) {
       )}
       {!waiting && (
         <>
-          {chart.kind !== "boxes" && (
+          {chart.kind !== "boxes" && chart.kind !== "stacked" && (
             <label className="fx-remember">
               <input
                 type="checkbox"

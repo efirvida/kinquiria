@@ -21,7 +21,14 @@ export interface ChartReading {
   readonly series: readonly string[];
 }
 
-export const CHART_KINDS: readonly ChartKind[] = ["points", "lines", "bars", "histogram", "boxes"];
+export const CHART_KINDS: readonly ChartKind[] = [
+  "points",
+  "lines",
+  "bars",
+  "stacked",
+  "histogram",
+  "boxes",
+];
 export const CHART_SCALES: readonly ChartScale[] = [
   "linear",
   "log10",

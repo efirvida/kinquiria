@@ -130,6 +130,31 @@ export const BOX_PLOT = {
     })),
   }],
 };
+/** How the specimens failed in each environment (chart-data.html #data-stacked): a piece for each way, one over another. */
+export const STACK = [["Dry", 52, 30], ["Humid", 41, 38], ["Salt", 28, 55]] as const;
+export const pieceTop = (value: number) => 380 - value * 3.2;
+export const stackedPicture = (): Buffer =>
+  png((dot) => {
+    STACK.forEach(([, a, b], i) => {
+      for (const [from, to, ink] of [[0, a, BLUE], [a, a + b, ORANGE]] as const)
+        for (let y = Math.round(pieceTop(to)); y < Math.round(pieceTop(from)); y++) for (let x = boxMiddle(i) - 36; x < boxMiddle(i) + 36; x++) dot(x, y, ink);
+    });
+    for (let x = 89; x < 619; x++) dot(x, 380, BLACK);
+  });
+export const STACKED_AXES = {
+  kind: "stacked",
+  x: { label: "Environment", scale: "category", known: STACK.map(([value], i) => ({ at: [boxMiddle(i), 380], value })) },
+  y: { label: "Specimens (%)", scale: "linear", known: [{ at: [90, 380], value: "0" }, { at: [90, 60], value: "100" }] },
+  series: [{ name: "Fibre", axis: "y", colour: BLUE, points: [] }, { name: "Resin", axis: "y", colour: ORANGE, points: [] }],
+};
+/** The same, with its pieces read. */
+export const STACKED = {
+  ...STACKED_AXES,
+  series: STACKED_AXES.series.map((one, k) => ({
+    ...one,
+    points: STACK.map(([, a, b], i) => ({ at: [boxMiddle(i), pieceTop(k === 0 ? a : a + b)], foot: pieceTop(k === 0 ? 0 : a), made: "found", sides: [boxMiddle(i) - 36, boxMiddle(i) + 36] })),
+  })),
+};
 /** Specimens by their life, in intervals of 25 kcycles (chart-data.html #data-histogram): two neighbours have one height. */
 export const COUNTS = [2, 5, 11, 17, 17, 9, 4, 1] as const;
 const countTop = (count: number) => 380 - count * 17;

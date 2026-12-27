@@ -314,7 +314,39 @@ function linesOf(
 
 /** Upright bars: boxes of one width that stand on, or hang from, one height. */
 function barsOf(pieces: readonly Piece[], frame: Area, words: readonly DrawnWord[]): DrawnSeries[] {
-  const boxes = pieces.filter(
+  return alikeOf(uprightBoxes(pieces, frame), (a, b) => near(a.wide, b.wide, 1)).flatMap(
+    (group) => {
+      const heights = group.flatMap(({ box }) => [box.top, box.bottom]);
+      const stands = (y: number) =>
+        group.filter(({ box }) => near(box.top, y) || near(box.bottom, y)).length;
+      const base = heights.toSorted((a, b) => stands(b) - stands(a))[0];
+      if (base === undefined) return [];
+      const bars = group.filter(({ box }) => near(box.top, base) || near(box.bottom, base));
+      const colour = bars[0] && seenIn(bars[0]);
+      if (colour === undefined || bars.length < 2) return [];
+      const name = boxName(pieces, bars, colour, words);
+      return [
+        {
+          ...(name === undefined ? {} : { name }),
+          colour,
+          points: bars
+            .toSorted((a, b) => a.box.left - b.box.left)
+            .map((bar) => ({
+              ...drawnAt([
+                middle(bar)[0],
+                near(bar.box.bottom, base) ? bar.box.top : bar.box.bottom,
+              ]),
+              sides: [bar.box.left, bar.box.right] as const,
+            })),
+        },
+      ];
+    },
+  );
+}
+
+/** The upright boxes of a colour: what bars are made of. */
+const uprightBoxes = (pieces: readonly Piece[], frame: Area) =>
+  pieces.filter(
     (one) =>
       isBox(one) &&
       one.fill !== undefined &&
@@ -323,33 +355,63 @@ function barsOf(pieces: readonly Piece[], frame: Area, words: readonly DrawnWord
       one.wide < (frame.right - frame.left) * 0.5 &&
       inside(frame, middle(one)),
   );
-  return alikeOf(boxes, (a, b) => near(a.wide, b.wide, 1)).flatMap((group) => {
-    const heights = group.flatMap(({ box }) => [box.top, box.bottom]);
-    const stands = (y: number) =>
-      group.filter(({ box }) => near(box.top, y) || near(box.bottom, y)).length;
-    const base = heights.toSorted((a, b) => stands(b) - stands(a))[0];
-    if (base === undefined) return [];
-    const bars = group.filter(({ box }) => near(box.top, base) || near(box.bottom, base));
-    const colour = bars[0] && seenIn(bars[0]);
-    if (colour === undefined || bars.length < 2) return [];
-    const name = pieces
-      .filter((one) => !bars.includes(one) && isBox(one) && one.fill !== undefined)
-      .filter((one) => key(one.fill as Colour) === key(colour))
-      .map((one) => wordAfter(one, words))
-      .find((said) => said !== undefined);
-    return [
-      {
+/** What the legend calls the boxes of this colour: a sample of it that is not one of them has a word beside it. */
+const boxName = (
+  pieces: readonly Piece[],
+  own: readonly Piece[],
+  colour: Colour,
+  words: readonly DrawnWord[],
+) =>
+  pieces
+    .filter((one) => !own.includes(one) && isBox(one) && one.fill !== undefined)
+    .filter((one) => key(one.fill as Colour) === key(colour))
+    .map((one) => wordAfter(one, words))
+    .find((said) => said !== undefined);
+
+/** Stacked bars: boxes of one width, in columns where each begins at the end of another of another colour. */
+function stackedOf(
+  pieces: readonly Piece[],
+  frame: Area,
+  words: readonly DrawnWord[],
+): DrawnSeries[] {
+  const boxes = uprightBoxes(pieces, frame);
+  const over = (one: Piece) =>
+    boxes.filter(
+      (other) =>
+        near(one.box.left, other.box.left, 1) &&
+        near(one.wide, other.wide, 1) &&
+        key(one.fill as Colour) !== key(other.fill as Colour) &&
+        (near(one.box.top, other.box.bottom, 1) || near(one.box.bottom, other.box.top, 1)),
+    );
+  const stacked = boxes.filter((one) => over(one).length > 0);
+  const columns = new Set(stacked.map(({ box }) => Math.round(box.left)));
+  if (columns.size < 2) return [];
+  // A bar can have only one of the pieces: the others are nothing there.
+  const all = boxes.filter(
+    (one) =>
+      stacked.includes(one) ||
+      stacked.some(
+        (other) =>
+          near(one.wide, other.wide, 1) && key(one.fill as Colour) === key(other.fill as Colour),
+      ),
+  );
+  return [...new Map(all.map((one) => [key(one.fill as Colour), one.fill as Colour])).values()].map(
+    (colour) => {
+      const own = all.filter((one) => key(one.fill as Colour) === key(colour));
+      const name = boxName(pieces, own, colour, words);
+      return {
         ...(name === undefined ? {} : { name }),
         colour,
-        points: bars
+        points: own
           .toSorted((a, b) => a.box.left - b.box.left)
-          .map((bar) => ({
-            ...drawnAt([middle(bar)[0], near(bar.box.bottom, base) ? bar.box.top : bar.box.bottom]),
-            sides: [bar.box.left, bar.box.right] as const,
+          .map((one) => ({
+            ...drawnAt([middle(one)[0], one.box.top]),
+            sides: [one.box.left, one.box.right] as const,
+            foot: one.box.bottom,
           })),
-      },
-    ];
-  });
+      };
+    },
+  );
 }
 
 /** Bars that stand side by side with nothing between them count intervals: a histogram. Two that touch can be a group. */
@@ -444,7 +506,9 @@ export function drawnChart(
           points.length * 0.7,
     );
   const lines = linesOf(pieces, area, words).filter((line) => !joins(line));
-  const bars = marks.length + lines.length === 0 ? barsOf(pieces, area, words) : [];
+  const only = marks.length + lines.length === 0;
+  const stacked = only ? stackedOf(pieces, area, words) : [];
+  const bars = stacked.length > 0 ? stacked : only ? barsOf(pieces, area, words) : [];
   const names = new Map<string, number>();
   const series = [...marks, ...lines, ...bars].map((one): DrawnSeries => {
     if (one.name === undefined) return one;
@@ -457,9 +521,11 @@ export function drawnChart(
   return {
     kind:
       bars.length > 0
-        ? areIntervals(bars)
-          ? "histogram"
-          : "bars"
+        ? stacked.length > 0
+          ? "stacked"
+          : areIntervals(bars)
+            ? "histogram"
+            : "bars"
         : marks.length > 0
           ? "points"
           : "lines",

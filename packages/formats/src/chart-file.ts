@@ -112,7 +112,7 @@ function seriesProblem(value: unknown, at: string): string | undefined {
       !isFields(point) ||
       !numbers(point.at, 2) ||
       !MADE.includes(point.made as ChartPoint["made"]) ||
-      ![point.spread, point.low, point.high].every((one) => maybe(one, isNumber)) ||
+      ![point.spread, point.low, point.high, point.foot].every((one) => maybe(one, isNumber)) ||
       !maybe(point.bar, (bar) => numbers(bar, 2)) ||
       !maybe(point.sides, (sides) => numbers(sides, 2)) ||
       !maybe(point.quartiles, (ends) => numbers(ends, 2)) ||

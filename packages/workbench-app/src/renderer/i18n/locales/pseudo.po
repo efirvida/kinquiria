@@ -3158,6 +3158,10 @@ msgstr ""
 msgid "{silent} does not say."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{single, plural, one {One piece has only one end: draw it with the bar tool. Until then the table leaves it empty.} other {# pieces have only one end: draw them with the bar tool. Until then the table leaves them empty.}}"
+msgstr ""
+
 #: src/renderer/views/ledger/Problems.tsx
 msgid "{solved, plural, one {# work says it solves it} other {# works say they solve it}}"
 msgstr ""
@@ -8959,6 +8963,10 @@ msgstr ""
 msgid "Drag over a box, from one corner to the other. Its median and its whiskers are read on the drawing; drag from the median to draw a whisker again."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Drag over each piece of {name}, from one end to the other. What counts is what it measures, and not where it ends."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Drag over one chart"
 msgstr ""
@@ -10068,6 +10076,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Find the ones like these"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Find the pieces of {name} by their colour, or drag over each one with the bar tool."
 msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
@@ -21513,6 +21525,10 @@ msgstr ""
 #. placeholder {0}: libraryName(ref)
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Split. Both records are in {0}."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Stacked bars"
 msgstr ""
 
 #: src/renderer/views/systematic/Screening.tsx

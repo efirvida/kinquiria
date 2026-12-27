@@ -7,6 +7,7 @@ export const kinds = (): readonly (readonly [ChartKind, string])[] => [
   ["points", i18n._(msg`Points`)],
   ["lines", i18n._(msg`Lines`)],
   ["bars", i18n._(msg`Bars`)],
+  ["stacked", i18n._(msg`Stacked bars`)],
   ["histogram", i18n._(msg`Histogram`)],
   ["boxes", i18n._(msg`Box plot`)],
 ];

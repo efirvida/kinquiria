@@ -2,7 +2,7 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
 import { drag, HAND, overBox } from "./chart-parity.ts";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
@@ -453,6 +453,36 @@ test("the bars of a histogram are found with the values each one counts between,
     expect(Math.abs(Number(row[at("x_low")]) - i * 25)).toBeLessThanOrEqual(Number(row[at("x_uncertainty")]));
     expect(Math.abs(Number(row[at("x_high")]) - (i + 1) * 25)).toBeLessThanOrEqual(Number(row[at("x_uncertainty")]));
   });
+});
+
+test("the pieces of stacked bars are found by their colour, each worth what it measures", async ({ page, app }) => {
+  writeChart(app, { ...STACKED_AXES, kind: "bars" }, stackedPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByLabel("Kind of chart", { exact: true }).last().selectOption({ label: "Stacked bars" });
+  await button(page, "Next: series").click();
+  for (const name of ["Fibre", "Resin"]) {
+    await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+    await button(page, "Find").click();
+    await expect(page.getByRole("status").filter({ hasText: "3 points found" })).toBeVisible();
+  }
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  expect(rows).toHaveLength(6);
+  STACK.forEach(([name, a, b], i) => {
+    for (const [k, value, from] of [[0, a, 0], [1, b, a]] as const) {
+      const row = rows[k * STACK.length + i]!;
+      expect(row[at("x")]).toBe(name);
+      expect(Math.abs(Number(row[at("y")]) - value), name).toBeLessThanOrEqual(Number(row[at("y_uncertainty")]));
+      expect(Math.abs(Number(row[at("y_from")]) - from), name).toBeLessThanOrEqual(1);
+    }
+  });
+  // A piece with a single end is said, and has no value until it is drawn.
+  await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series", exact: true }).click();
+  await button(page, "Add points").click();
+  await page.locator(".cd-pic").click({ position: { x: 60, y: 60 } });
+  await expect(page.getByText("One piece has only one end")).toBeVisible();
 });
 
 test("a box plot is read by drawing over its boxes, and a median that is not seen is left empty until it is put", async ({ page, app }) => {

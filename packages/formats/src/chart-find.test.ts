@@ -9,6 +9,7 @@ import {
   findIntervals,
   findLine,
   findMarks,
+  findPieces,
   mainColours,
 } from "./chart-find.js";
 import { chartPicture } from "./chart-picture.test.helper.js";
@@ -254,4 +255,63 @@ test("a point without error bars has none, and the colours of the series are pro
   assert.equal(findErrorBar(p.pixels, area, BLUE, [200, 200], 5), undefined);
   assert.deepEqual(mainColours(p.pixels, area), [ORANGE, BLUE]);
   assert.deepEqual(findMarks(p.pixels, area, [0, 158, 115]).points, []);
+});
+
+test("the pieces of stacked bars: both ends of each, also under an outline, an axis or a number", () => {
+  const GREEN: Colour = [0, 158, 115];
+  // From the axis up: what each colour measures in each bar. The second bar has no green.
+  const bars = [
+    [90, 60, 45],
+    [140, 70, 0],
+    [40.5, 110.25, 80],
+  ];
+  const colours = [BLUE, ORANGE, GREEN];
+  for (const outline of [0, 1.5]) {
+    const p = chartPicture();
+    bars.forEach((sizes, i) => {
+      let foot = 380;
+      sizes.forEach((size, k) => {
+        if (size === 0) return;
+        const [left, top] = [140 + i * 150, foot - size];
+        p.box(left, top, left + 50, foot, colours[k] ?? INK);
+        if (outline > 0)
+          for (const y of [top, foot])
+            p.line(
+              [
+                [left, y],
+                [left + 50, y],
+              ],
+              outline,
+              INK,
+            );
+        // A number that is printed on the piece.
+        p.box(left + 20, foot - size / 2 - 4, left + 30, foot - size / 2 + 4, INK);
+        foot = top;
+      });
+    });
+    p.line(
+      [
+        [90, 380],
+        [618, 380],
+      ],
+      1.5,
+      INK,
+    );
+    colours.forEach((colour, k) => {
+      const wanted = bars.flatMap((sizes, i) =>
+        (sizes[k] ?? 0) === 0 ? [] : [{ i, size: sizes[k] ?? 0 }],
+      );
+      const { points } = findPieces(p.pixels, area, colour);
+      assert.equal(points.length, wanted.length, `${k} ${outline}`);
+      wanted.forEach(({ i, size }, n) => {
+        const point = points[n];
+        const foot = 380 - (bars[i] ?? []).slice(0, k).reduce((sum, one) => sum + one, 0);
+        assert.ok(
+          off(point, [165 + i * 150, foot - size]) < 1.1,
+          `${point?.at} for ${foot - size}`,
+        );
+        assert.ok(Math.abs((point?.foot ?? 0) - foot) < 1.1, `${point?.foot} for ${foot}`);
+      });
+    });
+  }
 });

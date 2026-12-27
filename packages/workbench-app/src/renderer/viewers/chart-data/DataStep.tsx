@@ -38,6 +38,7 @@ export function DataStep({
   );
   const bars = values.some((value) => value.yLow !== undefined || value.yHigh !== undefined);
   const boxes = values.some((value) => value.q1 !== undefined);
+  const pieces = values.some((value) => value.yFrom !== undefined);
   const intervals = values.some((value) => value.xLow !== undefined);
   return (
     <section className="cd-group" aria-labelledby={id}>
@@ -64,6 +65,7 @@ export function DataStep({
                   <th scope="col">Q3</th>
                 </>
               )}
+              {pieces && <Ends />}
               {bars && <Ends />}
             </tr>
           </thead>
@@ -97,6 +99,12 @@ export function DataStep({
                     <>
                       <td>{end(value.q1)}</td>
                       <td>{end(value.q3)}</td>
+                    </>
+                  )}
+                  {pieces && (
+                    <>
+                      <td>{end(value.yFrom)}</td>
+                      <td>{end(value.yTo)}</td>
                     </>
                   )}
                   {bars && (

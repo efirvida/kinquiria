@@ -3158,6 +3158,10 @@ msgstr "{shown} filas de {total}"
 msgid "{silent} does not say."
 msgstr "{silent} no lo dice."
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "{single, plural, one {One piece has only one end: draw it with the bar tool. Until then the table leaves it empty.} other {# pieces have only one end: draw them with the bar tool. Until then the table leaves them empty.}}"
+msgstr "{single, plural, one {Un trozo tiene un solo extremo: dibújalo con la herramienta de barras. Hasta entonces la tabla lo deja vacío.} other {# trozos tienen un solo extremo: dibújalos con la herramienta de barras. Hasta entonces la tabla los deja vacíos.}}"
+
 #: src/renderer/views/ledger/Problems.tsx
 msgid "{solved, plural, one {# work says it solves it} other {# works say they solve it}}"
 msgstr "{solved, plural, one {# trabajo dice que lo resuelve} other {# trabajos dicen que lo resuelven}}"
@@ -8959,6 +8963,10 @@ msgstr "Arrastra de la base de una barra a su extremo. Lo que cuenta es el extre
 msgid "Drag over a box, from one corner to the other. Its median and its whiskers are read on the drawing; drag from the median to draw a whisker again."
 msgstr "Arrastra sobre una caja, de una esquina a la otra. La mediana y los bigotes se leen en el dibujo; arrastra desde la mediana para volver a dibujar un bigote."
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Drag over each piece of {name}, from one end to the other. What counts is what it measures, and not where it ends."
+msgstr "Arrastra sobre cada trozo de {name}, de un extremo al otro. Cuenta lo que mide, y no dónde termina."
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Drag over one chart"
 msgstr "Arrastra sobre un gráfico"
@@ -10069,6 +10077,10 @@ msgstr "Buscar la carpeta…"
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Find the ones like these"
 msgstr "Buscar las que son como estas"
+
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "Find the pieces of {name} by their colour, or drag over each one with the bar tool."
+msgstr "Busca los trozos de {name} por su color, o arrastra sobre cada uno con la herramienta de barras."
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Find the points"
@@ -21514,6 +21526,10 @@ msgstr "Separar en 2 registros…"
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Split. Both records are in {0}."
 msgstr "Separadas. Ambos registros están en {0}."
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Stacked bars"
+msgstr "Barras apiladas"
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Stage"

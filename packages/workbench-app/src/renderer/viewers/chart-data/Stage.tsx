@@ -387,13 +387,17 @@ export function Stage(props: StageProps) {
                   trace.knots.map((at, i) => knot(at, i))}
                 {mode !== "look" &&
                   one.points.map(
-                    ({ at, bar, sides, quartiles }, point) =>
-                      (bar || (sides && quartiles)) && (
+                    ({ at, bar, sides, quartiles, foot }, point) =>
+                      (bar || (sides && (quartiles || foot !== undefined))) && (
                         // biome-ignore lint/suspicious/noArrayIndexKey: a point has no name but its order in its series
                         <g key={point}>
                           {bar
                             ? box([at[0] - bar[0], bar[1]], [at[0] + bar[0], at[1]], "bar")
-                            : box([sides![0], quartiles![0]], [sides![1], quartiles![1]], "bar")}
+                            : box(
+                                [sides![0], quartiles?.[0] ?? at[1]],
+                                [sides![1], quartiles?.[1] ?? foot!],
+                                "bar",
+                              )}
                           {size(
                             [(bar ? at[0] + bar[0] : sides![1]) + 6 * unit, at[1] + 4 * unit],
                             props.valueOf({ series, point }),
@@ -409,7 +413,7 @@ export function Stage(props: StageProps) {
           <g className="cd-over">
             {chart.series.flatMap((one, series) =>
               one.points.flatMap((point, i) => [
-                ...(point.low !== undefined || point.high !== undefined
+                ...(point.low !== undefined || point.high !== undefined || point.foot !== undefined
                   ? [
                       <path
                         // biome-ignore lint/suspicious/noArrayIndexKey: a point has no name but its order in its series
@@ -473,10 +477,10 @@ export function Stage(props: StageProps) {
 }
 
 /** From one end to the other; a box that has only one whisker begins at itself. */
-const whiskers = ({ at, high, low, quartiles }: ChartPoint): string =>
+const whiskers = ({ at, high, low, quartiles, foot }: ChartPoint): string =>
   quartiles
     ? `M${at[0]} ${high ?? quartiles[0]}V${quartiles[0]}M${at[0]} ${quartiles[1]}V${low ?? quartiles[1]}`
-    : `M${at[0]} ${high ?? at[1]}V${low ?? at[1]}`;
+    : `M${at[0]} ${high ?? at[1]}V${low ?? foot ?? at[1]}`;
 
 /** Straight across, or straight up. */
 const squared = (from: Place, to: Place): Place =>

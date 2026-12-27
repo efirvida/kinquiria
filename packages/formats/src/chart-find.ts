@@ -23,6 +23,8 @@ export interface FoundPoint {
   readonly spread?: number;
   /** The sides of the bar whose end it is. */
   readonly sides?: readonly [left: number, right: number];
+  /** The height of the other end of a piece of a stacked bar. */
+  readonly foot?: number;
 }
 export interface Found {
   readonly points: readonly FoundPoint[];
@@ -327,25 +329,31 @@ export function findLine(pixels: Pixels, area: Area, colour: Colour, every = 8):
   return { points, unsure };
 }
 
-/** The tops of the upright bars of one colour, in the middle of each. Bars that touch are told apart by their height. */
-export function findBars(pixels: Pixels, area: Area, colour: Colour): Found {
+type Bar = Area;
+
+/** The upright bars of one colour. Bars that touch are told apart by their height. */
+function barsIn(pixels: Pixels, area: Area, colour: Colour): Bar[] {
   const mask = maskOf(pixels, area, colour);
   const { width, height, on } = mask;
   const least = Math.max(3, width * 0.006);
-  const points: FoundPoint[] = [];
+  const bars: Bar[] = [];
   for (const piece of blobs(mask, 1, false)) {
     if (piece.right - piece.left + 1 < least) continue;
     const tops: number[] = [];
+    const feet: number[] = [];
     for (let x = piece.left; x <= piece.right; x++) {
       let top = height;
+      let foot = 0;
       let count = 0;
       for (let y = piece.top; y <= piece.bottom; y++)
         if (on[y * width + x]) {
           top = Math.min(top, y);
+          foot = y + 1;
           count++;
         }
       // Most of the column is of the colour: a bar, and not a line that passes.
       tops.push(count > (piece.bottom - top) * 0.5 ? top : height);
+      feet.push(foot);
     }
     const flat: { from: number; to: number; top: number }[] = [];
     let from = 0;
@@ -373,12 +381,70 @@ export function findBars(pixels: Pixels, area: Area, colour: Colour): Found {
     }
     for (const bar of flat)
       if (bar.to - bar.from >= least)
-        points.push({
-          at: [mask.left + piece.left + (bar.from + bar.to) / 2, mask.top + bar.top],
-          sides: [mask.left + piece.left + bar.from, mask.left + piece.left + bar.to],
+        bars.push({
+          left: mask.left + piece.left + bar.from,
+          right: mask.left + piece.left + bar.to,
+          top: mask.top + bar.top,
+          bottom: mask.top + median(feet.slice(bar.from, bar.to)),
         });
   }
-  return { points: points.sort((a, b) => a.at[0] - b.at[0]), unsure: [] };
+  return bars.sort((a, b) => a.left + a.right - b.left - b.right);
+}
+const asPoint = ({ left, right, top }: Bar): FoundPoint => ({
+  at: [(left + right) / 2, top],
+  sides: [left, right],
+});
+
+/** The tops of the upright bars of one colour, in the middle of each. */
+export const findBars = (pixels: Pixels, area: Area, colour: Colour): Found => ({
+  points: barsIn(pixels, area, colour).map(asPoint),
+  unsure: [],
+});
+
+/** An outline or the line of an axis is not thicker than this, in pixels. */
+const OUTLINE = 5;
+/** Darker than this, of 255 in each part, is the ink of an outline. */
+const INK = 110;
+
+/**
+ * The pieces of one colour of stacked bars, with both ends of each. Where an outline or the line of the axis is drawn over an end,
+ * the end is in the middle of it: the piece on the other side ends at the same place, and nothing is lost between them.
+ */
+export function findPieces(pixels: Pixels, area: Area, colour: Colour): Found {
+  const like = likeColour(colour);
+  const at = (x: number, y: number): Colour => {
+    const i = (y * pixels.width + x) * 4;
+    return [pixels.data[i] ?? 255, pixels.data[i + 1] ?? 255, pixels.data[i + 2] ?? 255];
+  };
+  /** From an end outwards: over what is left of the piece and past the outline, if there is one. */
+  const edge = (x: number, from: number, step: 1 | -1): number => {
+    const inside = (row: number) => row >= 0 && row < pixels.height;
+    let row = step === 1 ? from : from - 1;
+    // The area that is looked in ends a little before the axis, and the piece does not.
+    for (let i = 0; i < OUTLINE && inside(row) && like(at(x, row)); i++) row += step;
+    const last = row;
+    const dark = (y: number) => inside(y) && Math.max(...at(x, y)) < INK;
+    // Between the piece and its outline there can be one row that is a mixture of both.
+    if (!dark(row) && dark(row + step)) row += step;
+    const first = row;
+    while (dark(row) && Math.abs(row - first) <= OUTLINE) row += step;
+    const thick = Math.abs(row - first);
+    const end = thick === 0 || thick > OUTLINE ? last : first + (step * thick) / 2;
+    return step === 1 ? end : end + 1;
+  };
+  const ends = ({ left, right }: Bar, from: number, step: 1 | -1) =>
+    median(
+      [0.2, 0.35, 0.65, 0.8].map((part) =>
+        edge(Math.floor(left + (right - left) * part), from, step),
+      ),
+    );
+  return {
+    points: barsIn(pixels, area, colour).map((bar) => ({
+      ...asPoint({ ...bar, top: ends(bar, Math.round(bar.top), -1) }),
+      foot: ends(bar, Math.round(bar.bottom), 1),
+    })),
+    unsure: [],
+  };
 }
 
 /** How far from a whole number of intervals a bar can be wide and still be that many side by side. */
@@ -408,9 +474,7 @@ function intervalWidth(widths: readonly number[]): number {
  * last often stand on the frame, where the area that is looked in ends before them: they are as wide as the others.
  */
 export function findIntervals(pixels: Pixels, area: Area, colour: Colour): Found {
-  const bars = findBars(pixels, area, colour).points.flatMap(({ at, sides }) =>
-    sides === undefined ? [] : [{ top: at[1], left: sides[0], right: sides[1] }],
-  );
+  const bars = barsIn(pixels, area, colour).map((bar) => ({ ...bar }));
   const wide = intervalWidth(bars.map(({ left, right }) => right - left));
   const unsure: Place[] = [];
   const cut = bars.flatMap((bar) => {
@@ -433,10 +497,7 @@ export function findIntervals(pixels: Pixels, area: Area, colour: Colour): Found
     bar.right = next.left = (bar.right + next.left) / 2;
   });
   return {
-    points: cut.map(({ top, left, right }) => ({
-      at: [(left + right) / 2, top],
-      sides: [left, right],
-    })),
+    points: cut.map(asPoint),
     unsure,
   };
 }

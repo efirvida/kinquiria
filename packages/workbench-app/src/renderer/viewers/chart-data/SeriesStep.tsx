@@ -1,5 +1,5 @@
 import type { ChartFile, ChartFileSeries, Colour } from "@kinquiria/formats";
-import { hasBars } from "@kinquiria/formats";
+import { footOf, hasBars } from "@kinquiria/formats";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId } from "react";
@@ -69,6 +69,10 @@ export function SeriesStep({
   const series: ChartFileSeries | undefined = chart.series[selected];
   const boxes = chart.kind === "boxes";
   const unseen = series?.points.filter((point) => point.unseen).length ?? 0;
+  const stacked = chart.kind === "stacked";
+  const single = stacked
+    ? (series?.points.filter((one) => footOf(one) === undefined).length ?? 0)
+    : 0;
   const count = ({ points, trace }: ChartFileSeries, open: boolean) =>
     points.length === 0
       ? t`none yet`
@@ -172,13 +176,29 @@ export function SeriesStep({
           })}
         </Line>
       )}
+      {single > 0 && (
+        <Line icon="alert" look="warn">
+          {plural(single, {
+            one: "One piece has only one end: draw it with the bar tool. Until then the table leaves it empty.",
+            other:
+              "# pieces have only one end: draw them with the bar tool. Until then the table leaves them empty.",
+          })}
+        </Line>
+      )}
       {series && !boxes && tool === "bar" && (
         <>
           <Line icon="info">
-            <Trans>
-              Drag from the base of a bar to its end. The end is what counts; drag from the end to
-              draw its error bar.
-            </Trans>
+            {stacked ? (
+              <Trans>
+                Drag over each piece of {{ name: series.name }}, from one end to the other. What
+                counts is what it measures, and not where it ends.
+              </Trans>
+            ) : (
+              <Trans>
+                Drag from the base of a bar to its end. The end is what counts; drag from the end to
+                draw its error bar.
+              </Trans>
+            )}
           </Line>
           <div className="cd-actions">
             <button
@@ -231,6 +251,11 @@ export function SeriesStep({
                   <Trans>
                     Click each point of {{ name: series.name }} that is outside the whiskers. The
                     boxes are drawn with their own tool.
+                  </Trans>
+                ) : stacked ? (
+                  <Trans>
+                    Find the pieces of {{ name: series.name }} by their colour, or drag over each
+                    one with the bar tool.
                   </Trans>
                 ) : hasBars(chart.kind) ? (
                   <Trans>

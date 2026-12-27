@@ -248,3 +248,49 @@ test("the charts of a figure with several, each with the numbers at its left and
   assert.equal(third?.bottom, 440);
   assert.deepEqual(drawnPanels(FRAME, SIZE), []);
 });
+
+test("boxes one over another in the same places are stacked bars, each piece with both ends and its name", () => {
+  const ORANGE = [213, 94, 0] as const;
+  const bars = [
+    [90, 60],
+    [140, 0],
+    [40, 110],
+  ];
+  const drawn = drawnChart(
+    [
+      ...FRAME,
+      ...bars.flatMap(([a = 0, b = 0], i) => [
+        box(150 + i * 120, 380 - a, 60, a, { fill: BLUE }),
+        ...(b === 0 ? [] : [box(150 + i * 120, 380 - a - b, 60, b, { fill: ORANGE })]),
+      ]),
+    ],
+    SIZE,
+  );
+  assert.equal(drawn?.kind, "stacked");
+  assert.deepEqual(
+    drawn?.series.map(({ points }) => points.map(({ at, foot }) => [at[0], at[1], foot])),
+    [
+      [
+        [180, 290, 380],
+        [300, 240, 380],
+        [420, 340, 380],
+      ],
+      [
+        [180, 230, 290],
+        [420, 230, 340],
+      ],
+    ],
+  );
+  // Bars side by side are not.
+  const beside = drawnChart(
+    [
+      ...FRAME,
+      ...bars.flatMap(([a = 0, b = 0], i) => [
+        box(150 + i * 120, 380 - a, 40, a, { fill: BLUE }),
+        box(190 + i * 120, 380 - b - 5, 40, b + 5, { fill: ORANGE }),
+      ]),
+    ],
+    SIZE,
+  );
+  assert.equal(beside?.kind, "bars");
+});

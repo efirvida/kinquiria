@@ -21,6 +21,8 @@ export {
   chartCsv,
   chartDate,
   chartNumber,
+  chartValue,
+  footOf,
   hasBars,
   type KnownValue,
   type Place,
@@ -65,6 +67,7 @@ export {
   findIntervals,
   findLine,
   findMarks,
+  findPieces,
   mainColours,
   type Pixels,
 } from "./chart-find.js";
