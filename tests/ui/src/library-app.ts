@@ -6,9 +6,9 @@ import { fetchProviderNetwork } from "../../../packages/workbench-server/src/pro
 import { serveFakeLtexRelease } from "../../../packages/workbench-server/src/managed-tool-fake.ts";
 import { type FakeMode, type FakeRelease, serveFakeRelease } from "../../../packages/workbench-server/src/tectonic-fake.ts";
 import type { PackagePort } from "../../../packages/workbench-server/src/plugins.ts";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import {
   createFixtureProject,
   type FakeEngram,
@@ -150,6 +150,8 @@ export interface LibraryApp {
   server: WorkbenchServer;
   /** The Zotero of this computer: closed until a test opens it, and never the real one. */
   zotero: ZoteroLibrary;
+  /** The trash of the system: a folder of the test, which can refuse what it is given. */
+  trash: { readonly folder: string; refuses: boolean };
   /** What the stand-in that reads scans does: nothing set, it reads three lines on every page. */
   scan: ScanStandIn;
   /** Where the server reads provider keys from: a file of its own, so no test reads the person's credentials. */
@@ -241,6 +243,7 @@ export async function startLibraryApp(
   const scan: ScanStandIn = {};
   const scanData = await serveScanData();
   const reads = await scanEngine()();
+  const trash = { folder: join(dir, "trash"), refuses: false };
   const server = createWorkbenchServer({
     memory,
     scanEngine: async () => ({
@@ -261,6 +264,11 @@ export async function startLibraryApp(
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),
     ...(options.discoverHttp ? { http: options.discoverHttp } : {}),
     ...(options.browser ? { browser: options.browser } : {}),
+    trash: async (path) => {
+      if (trash.refuses) throw new Error("no trash");
+      await mkdir(trash.folder, { recursive: true });
+      await rename(path, join(trash.folder, basename(path)));
+    },
     ...(fakeOrigin ? { providerNetwork: {
       online: () => true,
       test: (config, key) => network.test({ ...config, id: "compatible", baseUrl: `${fakeOrigin}${config.id === "ollama" ? "/unreachable" : ""}` }, key),
@@ -300,6 +308,7 @@ export async function startLibraryApp(
   const http = await serveHttp(server, { staticDir: rendererDir, token });
   let counter = 0;
   return {
+    trash,
     origin: http.origin,
     fixture,
     server,

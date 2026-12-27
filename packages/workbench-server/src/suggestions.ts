@@ -3,6 +3,7 @@
  * proposals the harness records, as a person sees them, and the person's decision. The manuscripts read theirs from here too.
  * A decision is asked for by the window with the person's confirmation; the agent has no way to give it.
  */
+
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -36,6 +37,7 @@ import type { HistoryService } from "./history-service.js";
 import type { createMapSuggestions } from "./map-suggestions.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, slug } from "./notebook-notes.js";
+import { type Originals, originalData } from "./originals.js";
 import { isGuest, type Signer } from "./person.js";
 import type { SharedSuggestion } from "./review-file.js";
 
@@ -64,6 +66,8 @@ export interface SuggestionsOptions {
   readonly maps?: Pick<ReturnType<typeof createMapSuggestions>, "cardNamed" | "placeOf" | "put">;
   /** Whether this file is not the person's to change: the text of a copy to review (ADR-0086 decision 9). */
   readonly locked?: (path: string) => boolean;
+  /** The files kept as they came: a suggestion to change one cannot be accepted. */
+  readonly originals?: Pick<Originals, "of">;
   /** What a new file leaves out of the comments of reviewers that this conversation was asked to answer in it. */
   readonly quotes?: (
     session: string,
@@ -226,6 +230,8 @@ export function createSuggestionsService(options: SuggestionsOptions) {
         const row = rows(accepts).find((candidate) => candidate.id === params.proposalId);
         if (row === undefined) throw refusal("rejected", "no such proposal");
         if (params.decision === "accept" && options.locked?.(row.path)) throw reviewCopy();
+        if (params.decision === "accept" && options.originals?.of(row.path) !== undefined)
+          throw originalData();
         const card = listProposals(where).proposals.find(
           ({ proposal }) => proposal.id === params.proposalId,
         )?.proposal.card;
@@ -361,6 +367,11 @@ export function createSuggestionsService(options: SuggestionsOptions) {
         );
       if (/\.(ipynb|canvas|tex)$/i.test(target))
         throw new Error("This kind of file has its own tool: use the one for it.");
+      if (options.originals?.of(target) !== undefined)
+        throw refusal(
+          "rejected",
+          "The person keeps this file as it came (original data), so it is not changed. Suggest a script that reads it and writes the corrected data to a new file. Only the person can stop keeping it, in Details.",
+        );
       const quotes =
         change.type === "create" ? options.quotes?.(session(), target, change.content) : undefined;
       return make({

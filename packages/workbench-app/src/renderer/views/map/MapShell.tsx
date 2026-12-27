@@ -26,6 +26,7 @@ import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { type MenuAction, MenuButton, type MenuRow } from "../../ui/Menu";
 import { useDockDefault } from "../../ui/panels";
+import { useTrash } from "../../ui/useTrash";
 import { ClaimDetails } from "../notes/ClaimDetails";
 import { NoteDetails } from "../notes/NoteDetails";
 import { NotesDock } from "../notes/NotesDock";
@@ -92,6 +93,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
   const [from, setFrom] = useState<string>();
   const [editing, setEditing] = useState<string>();
   const [asked, setAsked] = useState<Asked>();
+  const trash = useTrash();
   const [minimap, setMinimap] = useState(false);
   // A folded section stays as the person left it, whichever card is selected.
   const [linksOpen, setLinksOpen] = useState(false);
@@ -677,15 +679,19 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
       ) : asked?.kind === "delete" ? (
         <AskDialog
           title={t`Delete this map?`}
-          action={t`Delete`}
+          action={trash.action}
           danger
           act={async () => {
-            await map.remove();
+            await map.remove(trash.params).catch((failure: unknown) => {
+              trash.failed(failure);
+              throw failure;
+            });
             window.location.hash = HREF.notes;
           }}
           onClose={() => setAsked(undefined)}
         >
           <p>
+            {trash.toTrash && <Trans>It goes to the trash of this computer.</Trans>}{" "}
             <Trans>
               The cards that only hold text go with it. Your notes, references and claims stay.
             </Trans>

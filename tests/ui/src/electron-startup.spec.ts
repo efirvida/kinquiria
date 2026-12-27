@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFixtureProject, layoutPath, layoutRelative } from "@kinquiria/workbench-server";
@@ -271,6 +272,42 @@ test("a copy somebody sent to review opens from the first page, on the manuscrip
     await expect(page.getByRole("status").filter({ hasText: "A review copy of M. Alvarez" })).toContainText("“Please look at the results first.”");
     await expect(page.getByRole("textbox", { name: "main.tex source" })).toBeAttached();
     expect(await readFile(join(dir, "blade-review", "paper", "main.tex"), "utf8")).toContain("The text.");
+  } finally {
+    await app?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a deleted file is in the trash of the system, and a link takes nothing but itself", { tag: "@real" }, async ({}, info) => {
+  test.skip(info.project.name === "dark", "one launch is enough: the question is drawn in both themes by its own tests");
+  test.skip(process.platform !== "linux", "the test reads the trash folder of Linux");
+  const dir = await mkdtemp(join(tmpdir(), "wb-trash-"));
+  let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
+  try {
+    const fixture = await createFixtureProject(join(dir, "populated"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
+    const at = (name: string) => join(fixture.projectDir, name);
+    await writeFile(at("spare.txt"), "words to get back");
+    await writeFile(at("target.txt"), "it stays");
+    await symlink(at("target.txt"), at("link.txt"));
+    app = await launchStartup(dir, fixture.registry);
+    const page = await startupPage(app, info.project.name);
+    await chooseNativeFolder(app, fixture.projectDir);
+    await clickOpenFolder(page);
+    await expect(page.getByTitle("Switch project", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Files", exact: true }).click();
+    await page.getByRole("treeitem", { name: /^spare\.txt/ }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: /^Delete/ }).click();
+    const question = page.getByRole("alertdialog", { name: "Delete spare.txt?" });
+    await expect(question).toContainText("goes to the trash of this computer");
+    await question.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(question).toBeHidden();
+    expect(existsSync(at("spare.txt"))).toBe(false);
+    expect(await readFile(join(dir, "data", "Trash", "files", "spare.txt"), "utf8")).toBe("words to get back");
+    await page.evaluate(async () => {
+      const api = (window as unknown as { workbench: { request(method: string, params: unknown): Promise<unknown> } }).workbench;
+      await api.request("files.delete", { path: "link.txt" }).catch(() => undefined);
+    });
+    expect(await readFile(at("target.txt"), "utf8")).toBe("it stays");
   } finally {
     await app?.close();
     await rm(dir, { recursive: true, force: true });

@@ -108,7 +108,7 @@ export const MAP_METHODS = {
     result: object({ path: nonEmpty(), revision }),
   },
   // The notes, references and claims a map shows stay: it only names them.
-  "map.delete": { params: object({ path: nonEmpty() }), result: empty },
+  "map.delete": { params: object({ path: nonEmpty() }, { forGood: lit(true) }), result: empty },
 } as const;
 
 export const MAP_EVENTS = {

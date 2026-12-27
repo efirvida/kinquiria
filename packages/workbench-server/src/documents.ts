@@ -9,6 +9,7 @@
 
 import { randomUUID } from "node:crypto";
 import {
+  chmod,
   constants,
   copyFile,
   link,
@@ -61,8 +62,10 @@ import {
 } from "./ipynb.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import type { Methods } from "./methods.js";
+import { type Originals, originalData } from "./originals.js";
 import { confineToProject } from "./project-path.js";
 import { skippedPath } from "./project-scan.js";
+import { type Discard, discardTo } from "./trash.js";
 import { readViewerSettings } from "./viewers.js";
 
 /** Text the server reads whole, and so the most `maxBytes` may ask for. */
@@ -98,6 +101,10 @@ export interface DocumentServiceOptions {
   readonly history?: Pick<History, "wrote" | "outside" | "moved">;
   /** Whether this file is not the person's to change: the text of a copy to review (ADR-0086 decision 9). */
   readonly locked?: (path: string) => boolean;
+  /** The files the person keeps as they came: not changed and not deleted. */
+  readonly originals?: Pick<Originals, "of" | "moved">;
+  /** Where what is deleted goes. Default: it is deleted for good. */
+  readonly discard?: Discard;
   /** For tests: the rename that makes a write visible. */
   readonly renameFn?: typeof rename;
 }
@@ -165,6 +172,12 @@ export function createDocumentService(options: DocumentServiceOptions) {
   const unlocked = (rel: string): void => {
     if (options.locked?.(rel)) throw reviewCopy();
   };
+  /** Refuses to change or delete a file that is kept as it came. */
+  const changeable = (rel: string): void => {
+    unlocked(rel);
+    if (options.originals?.of(rel) !== undefined) throw originalData();
+  };
+  const discard = options.discard ?? discardTo(undefined);
 
   // Writes, creations, renames and deletions take one at a time, so a revision check and its write are one step.
   let tail: Promise<unknown> = Promise.resolve();
@@ -243,7 +256,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
 
   /** `commit`, for who has the turn already. */
   async function replaceAt(change: Commit): Promise<{ revision: string }> {
-    unlocked(change.rel);
+    changeable(change.rel);
     if (change.bytes.length > change.limit) throw change.tooLarge();
     const before = await readBytes(change.target, change.limit);
     const current = revisionOf(before);
@@ -373,6 +386,12 @@ export function createDocumentService(options: DocumentServiceOptions) {
           ? "text"
           : chosen.format;
       const mediaType = mediaTypeOf(rel);
+      const original = options.originals?.of(rel);
+      /** What came, and whether these bytes are still that. */
+      const came = (revision: string) =>
+        original === undefined
+          ? {}
+          : { original: { at: original.at, changed: original.revision !== revision } };
       const problems = [...settings.problems, ...chosen.problems];
       const where = {
         path: rel,
@@ -387,7 +406,12 @@ export function createDocumentService(options: DocumentServiceOptions) {
 
       if (!isTextFormat(format)) {
         const revision = await sha256OfFile(target);
-        const base = { ...where, candidates: candidatesOf(format), revision };
+        const base = {
+          ...where,
+          candidates: candidatesOf(format),
+          revision,
+          ...came(revision),
+        };
         return format === "pdf"
           ? { format, ...base, facts: { byteHash: revision } }
           : { format, ...base, facts: {} };
@@ -414,6 +438,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           viewerFrom: "default",
           candidates: [],
           revision,
+          ...came(revision),
           facts: {},
         };
 
@@ -431,12 +456,20 @@ export function createDocumentService(options: DocumentServiceOptions) {
                 reason: `The file is larger than ${limit} bytes, so it is not opened here.`,
               },
             }
-          : {};
+          : original !== undefined
+            ? {
+                limit: {
+                  editable: false as const,
+                  reason: "This file is kept as it came: it is not changed.",
+                },
+              }
+            : {};
       const offered = bytes <= limit && text !== undefined;
       const base = {
         ...where,
         candidates: candidatesOf(format),
         revision,
+        ...came(revision),
         ...(decoded === undefined ? {} : { encoding: decoded.encoding }),
         ...notEdited,
       };
@@ -621,6 +654,8 @@ export function createDocumentService(options: DocumentServiceOptions) {
             if (errno(error) === "EEXIST") continue;
             throw error;
           }
+          // The copy of a file that is read-only on disk is the person's to change.
+          await chmod(to, stat.mode | 0o200);
           const path = `${folder}${name}`;
           const revision = await sha256OfFile(to);
           announce({ [path]: revision });
@@ -804,6 +839,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
             revisions[path.rel] = await sha256OfFile(path.target);
         }
         void options.history?.moved(from.rel, to.rel);
+        options.originals?.moved(from.rel, to.rel);
         announce({ [from.rel]: ABSENT, ...revisions });
         return {};
       }),
@@ -828,7 +864,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { target, rel } = writable(params.path);
-        unlocked(rel);
+        changeable(rel);
         const stat = await lstat(target).catch((error: unknown) => {
           if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
           throw error;
@@ -848,7 +884,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
           throw refusal("conflict", "the file changed since it was read", undefined, {
             revision: current,
           });
-        await unlink(target);
+        await discard(target, params.forGood);
         announce({ [rel]: ABSENT });
         return {};
       }),

@@ -129,8 +129,6 @@ export function FilesShell({
   const [deleting, setDeleting] = useState<{
     entry: Entry;
     unsaved: boolean;
-    refusal?: string;
-    busy: boolean;
   }>();
   const [away, setAway] = useState<{ readonly name: string; go(): void }>();
   const remembered = useRememberedPlaces();
@@ -441,29 +439,18 @@ export function FilesShell({
             (read) => read.revision,
             () => undefined,
           );
-    setDeleting({ entry, unsaved: documents.dirtyPaths([entry.path]).length > 0, busy: false });
+    setDeleting({ entry, unsaved: documents.dirtyPaths([entry.path]).length > 0 });
   };
 
-  const confirmDelete = async () => {
+  const confirmDelete = async (how: { readonly forGood?: true }) => {
     if (deleting === undefined) return;
     const { entry } = deleting;
-    setDeleting({ ...deleting, busy: true });
-    try {
-      const revision = await seen.current;
-      await bridge.request("files.delete", {
-        path: entry.path,
-        ...(revision === undefined ? {} : { revision }),
-      });
-    } catch (failure) {
-      const message = messageOf(failure);
-      const sentence = message.charAt(0).toUpperCase() + message.slice(1);
-      setDeleting({
-        ...deleting,
-        busy: false,
-        refusal: /[.!?]$/.test(sentence) ? sentence : `${sentence}.`,
-      });
-      return;
-    }
+    const revision = await seen.current;
+    await bridge.request("files.delete", {
+      path: entry.path,
+      ...(revision === undefined ? {} : { revision }),
+      ...how,
+    });
     const index = tree.rows.findIndex((row) => row.entry.path === entry.path);
     const neighbour = tree.rows[index + 1] ?? tree.rows[index - 1];
     for (const { id, tabs } of now().groups) if (tabs.includes(entry.path)) dropTab(entry.path, id);
@@ -970,10 +957,8 @@ export function FilesShell({
           name={deleting.entry.name}
           dir={deleting.entry.kind === "dir"}
           unsaved={deleting.unsaved}
-          refusal={deleting.refusal}
-          busy={deleting.busy}
           onCancel={() => setDeleting(undefined)}
-          onConfirm={() => void confirmDelete()}
+          onConfirm={confirmDelete}
         />
       )}
       {deletingKept !== undefined && (

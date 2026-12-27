@@ -7,8 +7,8 @@ import { differences } from "../../ui/diff-rows";
 import { Icon } from "../../ui/Icon";
 import type { DocumentHandle, HostApi } from "../../viewers/types";
 
-/** What the open text is compared with: the file on disk, the last snapshot of the project, or another file. */
-export type Against = "disk" | "snapshot" | { readonly path: string };
+/** What the open text is compared with: the file on disk, the last snapshot of the project, how a table came, or another file. */
+export type Against = "disk" | "snapshot" | "came" | { readonly path: string };
 
 /** The other text; `undefined` when there is none to compare with. */
 async function read(
@@ -17,6 +17,11 @@ async function read(
   against: Against,
 ): Promise<string | undefined> {
   if (against === "snapshot") return (await request("files.snapshot", { path })).text;
+  if (against === "came") {
+    const { named } = await request("history.list", { path });
+    const first = named.find(({ own }) => own === "as-came");
+    return first && (await request("history.read", { path, id: first.id })).text;
+  }
   const other = against === "disk" ? path : against.path;
   const { content } = await request("files.read2", { path: other, as: "text" });
   return content !== undefined && "text" in content ? content.text : undefined;
@@ -51,11 +56,13 @@ export function Compare({
   const name =
     against === "snapshot"
       ? t`the last snapshot`
-      : against !== "disk"
-        ? against.path
-        : document.conflict === undefined
-          ? t`what is saved`
-          : t`the other version`;
+      : against === "came"
+        ? t`the file as it came`
+        : against !== "disk"
+          ? against.path
+          : document.conflict === undefined
+            ? t`what is saved`
+            : t`the other version`;
   return (
     <section className="fx-compare" aria-label={t`Compared with ${name}`}>
       <div className="fx-compare-head">
@@ -69,6 +76,15 @@ export function Compare({
             </span>
           )}
         </p>
+        {against === "came" && places !== undefined && places.length > 0 && (
+          <button
+            className="btn btn-sm"
+            type="button"
+            onClick={() => other?.text !== undefined && document.setText(other.text)}
+          >
+            <Trans>Use all of it</Trans>
+          </button>
+        )}
         <button className="btn btn-sm" type="button" onClick={onBack}>
           <Trans>Back to the file</Trans>
         </button>
@@ -83,6 +99,8 @@ export function Compare({
           <p className="fx-empty">
             {against === "snapshot" ? (
               <Trans>The last snapshot does not have this file.</Trans>
+            ) : against === "came" ? (
+              <Trans>It was not changed here, so it is as it came.</Trans>
             ) : (
               <Trans>That file cannot be read as text here.</Trans>
             )}

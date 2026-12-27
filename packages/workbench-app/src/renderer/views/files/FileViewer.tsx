@@ -12,6 +12,7 @@ import type {
 } from "../../viewers/types";
 import { type Against, Compare } from "./Compare";
 import { extensionOf } from "./menus";
+import { OriginalNotice } from "./Original";
 
 /** Each viewer is loaded once, the first time a file of its format is shown. */
 const loaded = new Map<string, ComponentType<ViewerProps>>();
@@ -146,7 +147,11 @@ export function FileViewer({
             </button>
           </div>
         )}
+        {document?.read.original !== undefined && (
+          <OriginalNotice {...document.read.original} onSaveCopy={onSaveCopy} />
+        )}
         {document?.read.limit !== undefined &&
+          document.read.original === undefined &&
           !document.read.kept &&
           LOCKED.has(viewer?.id ?? "") && (
             <div className="notice is-slim" role="status">

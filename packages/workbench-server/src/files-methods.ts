@@ -78,6 +78,8 @@ const documentOptional = {
   encoding: oneOf(TEXT_ENCODINGS),
   /** A figure or a table the application keeps: it is looked at, and a copy of it is the person's to change. */
   kept: lit(true),
+  /** The person keeps this file as it came: since when, and whether another program changed it after that. */
+  original: object({ at: nonEmpty(), changed: bool() }),
   /** Present when the content is not offered or must not be edited, with the reason in words. */
   limit: object({ editable: lit(false), reason: nonEmpty() }),
 };
@@ -292,9 +294,11 @@ export const FILES_METHODS = {
   "files.rename": { params: object({ from: nonEmpty(), to: nonEmpty() }), result: empty },
   // A file is deleted at the revision the person saw (`conflict` otherwise); a directory only when it is empty.
   "files.delete": {
-    params: object({ path: nonEmpty() }, { revision: nonEmpty() }),
+    params: object({ path: nonEmpty() }, { revision: nonEmpty(), forGood: lit(true) }),
     result: empty,
   },
+  // Original data: the file is kept as it came, with its fingerprint, until the person says otherwise.
+  "files.original": { params: object({ path: nonEmpty(), keep: bool() }), result: empty },
 } as const;
 
 export const FILES_EVENTS = {

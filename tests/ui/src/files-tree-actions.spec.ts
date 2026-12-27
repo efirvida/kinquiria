@@ -171,7 +171,7 @@ test("Del asks first: Cancel keeps the file, Delete removes it from disk and clo
   await page.keyboard.press("Delete");
   const dialog = page.getByRole("alertdialog", { name: "Delete spectrum.csv?" });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("is deleted from the project. This cannot be undone.");
+  await expect(dialog).toContainText("goes to the trash of this computer.");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
@@ -187,6 +187,52 @@ test("Del asks first: Cancel keeps the file, Delete removes it from disk and clo
   await expect(row(page, "spectrum.csv")).toHaveCount(0);
   await expect(fileTab(page, "spectrum.csv")).toHaveCount(0);
   expect(existsSync(join(dir, "data/spectrum.csv"))).toBe(false);
+  expect(existsSync(join(app.trash.folder, "spectrum.csv"))).toBe(true);
+});
+
+test("a trash that does not take a file deletes nothing, and the question then offers to delete it for good", async ({ page, app }) => {
+  const dir = await start(page, app);
+  app.trash.refuses = true;
+  await row(page, "spectrum.csv").focus();
+  await page.keyboard.press("Delete");
+  const dialog = page.getByRole("alertdialog", { name: "Delete spectrum.csv?" });
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(dialog).toContainText("The trash of this computer did not take it, so nothing was deleted.");
+  await expect(dialog).toContainText("This cannot be undone.");
+  expect(existsSync(join(dir, "data/spectrum.csv"))).toBe(true);
+  await dialog.getByRole("button", { name: "Delete for good" }).click();
+  await expect(row(page, "spectrum.csv")).toHaveCount(0);
+  expect(existsSync(join(dir, "data/spectrum.csv"))).toBe(false);
+});
+
+test("original data is kept as it came: nothing changes it here or on disk, a copy is changed, and it can be let go", async ({ page, app }) => {
+  const dir = await start(page, app);
+  const file = join(dir, "data/spectrum.csv");
+  const before = readFileSync(file, "utf8");
+  await row(page, "spectrum.csv").click();
+  await page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: "Details" }).click();
+  const keep = page.getByRole("checkbox", { name: "Keep as it came" });
+  await keep.check();
+  const said = page.getByRole("status").filter({ hasText: "Original data." });
+  await expect(said).toContainText("To change it, work on a copy.");
+  expect(() => writeFileSync(file, "x")).toThrow(/EACCES/);
+  const cell = page.getByRole("gridcell").first();
+  await cell.dblclick();
+  await expect(page.getByRole("grid").getByRole("textbox")).toHaveCount(0);
+
+  await said.getByRole("button", { name: "Save a copy" }).click();
+  await expect(fileTab(page, "spectrum-copy.csv")).toHaveAttribute("aria-selected", "true");
+  await expect(said).toHaveCount(0);
+  await cell.dblclick();
+  await expect(page.getByRole("grid").getByRole("textbox")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+
+  await fileTab(page, "spectrum.csv").click();
+  await keep.uncheck();
+  await expect(said).toHaveCount(0);
+  await cell.dblclick();
+  await expect(page.getByRole("grid").getByRole("textbox")).toHaveCount(1);
+  expect(readFileSync(file, "utf8")).toBe(before);
 });
 
 test("the question says when the open file has text that is not saved, and the delete drops it", async ({ page, app }) => {
@@ -200,7 +246,7 @@ test("the question says when the open file has text that is not saved, and the d
   await row(page, "notes.txt").click({ button: "right" });
   await choose(page, "Delete…");
   const dialog = page.getByRole("alertdialog", { name: "Delete notes.txt?" });
-  await expect(dialog).toContainText("and so are its changes that are not saved");
+  await expect(dialog).toContainText("Its changes that are not saved are lost.");
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(fileTab(page, "notes.txt")).toHaveCount(0);

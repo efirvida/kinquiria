@@ -6,6 +6,7 @@ import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { languageName } from "../../ui/language";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { useTrash } from "../../ui/useTrash";
 import { CommentCard, type CommentCardHandle } from "./CommentCard";
 import { type Commented, Compose } from "./Compose";
 import { type CardActs, Failure } from "./ReviewCard";
@@ -44,6 +45,7 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [menu, setMenu] = useState<{ id: string; at: MenuPoint; opener: HTMLElement }>();
   const [deleting, setDeleting] = useState<{ item: CommentItem; answerId?: string }>();
+  const trash = useTrash();
 
   // A card that was answered or taken away had the focus: the next one takes it, and the keyboard goes on from there.
   const inside = useRef(false);
@@ -358,7 +360,11 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
                 ? t`Delete this note?`
                 : t`Delete this comment?`
           }
-          note={t`It is taken out of the project. This cannot be undone.`}
+          note={
+            deleting.item.comment.note !== undefined && trash.toTrash
+              ? t`It goes to the trash of this computer.`
+              : t`It is taken out of the project. This cannot be undone.`
+          }
           onCancel={() => setDeleting(undefined)}
           actions={[
             { label: t`Cancel`, focus: true, run: () => setDeleting(undefined) },

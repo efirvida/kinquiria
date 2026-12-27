@@ -6,6 +6,7 @@ import { messageOf, type NoteUse, useBridge, useRequest } from "../../bridge/bri
 import { AskDialog, NameDialog } from "../../ui/AskDialog";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
+import { useTrash } from "../../ui/useTrash";
 import { labelsOf, type NoteFields, NoteForm } from "./NoteForm";
 import { UsedList } from "./NoteParts";
 import { useTagSuggestions } from "./useTagSuggestions";
@@ -125,24 +126,37 @@ export function ShareNoteDialog({ path, onClose }: { path: string; onClose(): vo
 
 export function DeleteNoteDialog({
   title,
+  file,
   remove,
   onClose,
 }: {
   title: string;
-  remove(): Promise<unknown>;
+  /** It is a file, which the trash can take; a mark on a page is not. */
+  file: boolean;
+  remove(how: { readonly forGood?: true }): Promise<unknown>;
   onClose(): void;
 }) {
   const { t } = useLingui();
+  const trash = useTrash();
   return (
     <AskDialog
       title={t`Delete this note?`}
-      action={t`Delete`}
+      action={trash.action}
       danger
-      act={remove}
+      act={() =>
+        remove(trash.params).catch((failure: unknown) => {
+          trash.failed(failure);
+          throw failure;
+        })
+      }
       onClose={onClose}
     >
       <p>
-        <Trans>Nothing rests on “{title}”. This cannot be undone.</Trans>
+        {file && trash.toTrash ? (
+          <Trans>Nothing rests on “{title}”. It goes to the trash of this computer.</Trans>
+        ) : (
+          <Trans>Nothing rests on “{title}”. This cannot be undone.</Trans>
+        )}
       </p>
     </AskDialog>
   );

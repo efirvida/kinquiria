@@ -322,7 +322,7 @@ export const MANUSCRIPT_METHODS = {
             { id: nonEmpty(), at: str(), files: int() },
             {
               name: nonEmpty(),
-              own: oneOf(["before-agent", "before-restore", "sent", "submission"]),
+              own: oneOf(["as-came", "before-agent", "before-restore", "sent", "submission"]),
             },
           ),
         ),

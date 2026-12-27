@@ -167,9 +167,9 @@ export function useMapSession(
     return made.path;
   };
   /** Deletes the open map, and closes it. */
-  const remove = async () => {
+  const remove = async (how: { readonly forGood?: true }) => {
     if (path === undefined) return;
-    await bridge.request("map.delete", { path });
+    await bridge.request("map.delete", { path, ...how });
     close();
     reloadList();
   };

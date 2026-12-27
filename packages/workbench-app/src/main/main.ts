@@ -27,6 +27,7 @@ import {
   projectHistoryPath,
 } from "./project-lifecycle.js";
 import { createProjectProcess } from "./project-process.js";
+import { connectTrash } from "./trash.js";
 import { createCloseGate } from "./window-close.js";
 
 // `kq-file:` serves the project's bytes to the window (ADR-0060, Stream): images, media and PDFs without a base64
@@ -528,7 +529,10 @@ function startProjectServer(
   return startServer(
     ["--project", path, ...(agentScript ? ["--agent-script", resolve(agentScript)] : [])],
     signal,
-    (server) => connectBrowser(server, window),
+    (server) => {
+      connectBrowser(server, window);
+      connectTrash(server, path);
+    },
   );
 }
 

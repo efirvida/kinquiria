@@ -3617,12 +3617,20 @@ msgid "<0>{returned}</0> of {0}"
 msgstr "<0>{returned}</0> of {0}"
 
 #: src/renderer/views/files/questions.tsx
+msgid "<0>{shown}</0> goes to the trash of this computer."
+msgstr "<0>{shown}</0> goes to the trash of this computer."
+
+#: src/renderer/views/files/questions.tsx
+msgid "<0>{shown}</0> goes to the trash of this computer. Its changes that are not saved are lost."
+msgstr "<0>{shown}</0> goes to the trash of this computer. Its changes that are not saved are lost."
+
+#: src/renderer/views/files/questions.tsx
 msgid "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
 msgstr "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{shown}</0> is deleted from the project. Only an empty folder can be deleted. This cannot be undone."
-msgstr "<0>{shown}</0> is deleted from the project. Only an empty folder can be deleted. This cannot be undone."
+msgid "<0>{shown}</0> is deleted from the project. Only an empty folder can be deleted."
+msgstr "<0>{shown}</0> is deleted from the project. Only an empty folder can be deleted."
 
 #: src/renderer/views/files/questions.tsx
 msgid "<0>{shown}</0> is deleted from the project. This cannot be undone."
@@ -3655,6 +3663,10 @@ msgstr "<0>Countries.</0> Where the authors work, not their nationality. The bor
 #: src/renderer/views/agent/Remembers.tsx
 msgid "<0>It cannot remember right now.</0> Its memory did not open. It works, and keeps nothing for the next session."
 msgstr "<0>It cannot remember right now.</0> Its memory did not open. It works, and keeps nothing for the next session."
+
+#: src/renderer/views/files/Original.tsx
+msgid "<0>It is not as it came.</0> Another program changed this file after {day}, when you said to keep it."
+msgstr "<0>It is not as it came.</0> Another program changed this file after {day}, when you said to keep it."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "<0>Its folder is not there.</0> It may be on a disk that is not connected. Its references cannot be read until it is found."
@@ -3698,6 +3710,10 @@ msgstr "<0>Not saved.</0> {0} <1>{1}</1> already belongs to <2>{2}</2>, as <3>{3
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "<0>Not saved.</0> The keyword <1>{0}</1> is already held by the library. A keyword is a declared label and cannot be attached to a second reference from here. Nothing was saved, not even the other changes."
 msgstr "<0>Not saved.</0> The keyword <1>{0}</1> is already held by the library. A keyword is a declared label and cannot be attached to a second reference from here. Nothing was saved, not even the other changes."
+
+#: src/renderer/views/files/Original.tsx
+msgid "<0>Original data.</0> It is kept as it came since {day}. To change it, work on a copy."
+msgstr "<0>Original data.</0> It is kept as it came since {day}. To change it, work on a copy."
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "<0>Out of date:</0> line {near} changed after this suggestion, so it cannot be accepted as it is."
@@ -8084,17 +8100,14 @@ msgstr "definition changed"
 msgid "Del"
 msgstr "Del"
 
+#: src/renderer/ui/useTrash.ts
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
-#: src/renderer/views/files/KeptAsk.tsx
-#: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/library-remove.ts
-#: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
-#: src/renderer/views/notes/NoteDialogs.tsx
 #: src/renderer/views/settings/Memory.tsx
 msgid "Delete"
 msgstr "Delete"
@@ -8131,6 +8144,10 @@ msgstr "Delete comment…"
 #: src/renderer/views/settings/Memory.tsx
 msgid "Delete everything the agent remembers?"
 msgstr "Delete everything the agent remembers?"
+
+#: src/renderer/ui/useTrash.ts
+msgid "Delete for good"
+msgstr "Delete for good"
 
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Delete line"
@@ -10002,6 +10019,10 @@ msgstr "For example: thesis"
 msgid "For one work that is in {libraryName} twice. Notes, files and claims of both stay, and you can split them again."
 msgstr "For one work that is in {libraryName} twice. Notes, files and claims of both stay, and you can split them again."
 
+#: src/renderer/views/files/Original.tsx
+msgid "For original data. It cannot be changed here, and a script cannot write on it. You work on a copy."
+msgstr "For original data. It cannot be changed here, and a script cannot write on it. You work on a copy."
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "For somebody with {PRODUCT_NAME}"
 msgstr "For somebody with {PRODUCT_NAME}"
@@ -11564,6 +11585,11 @@ msgstr "It gives no points: they are measured on the picture."
 msgid "It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it."
 msgstr "It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it."
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/views/map/MapShell.tsx
+msgid "It goes to the trash of this computer."
+msgstr "It goes to the trash of this computer."
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It has no references; nothing else changes"
 msgstr "It has no references; nothing else changes"
@@ -11842,6 +11868,10 @@ msgstr "It was kept again since, and it is not the same."
 #: src/renderer/views/files/check/words.ts
 msgid "It was kept again since, as {0}, and it is not the same."
 msgstr "It was kept again since, as {0}, and it is not the same."
+
+#: src/renderer/views/files/Compare.tsx
+msgid "It was not changed here, so it is as it came."
+msgstr "It was not changed here, so it is as it came."
 
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 msgid "It was not saved"
@@ -12136,6 +12166,10 @@ msgstr "Keep and check"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Keep apart, and do not ask again"
 msgstr "Keep apart, and do not ask again"
+
+#: src/renderer/views/files/Original.tsx
+msgid "Keep as it came"
+msgstr "Keep as it came"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Keep columns up to the selected one in view"
@@ -15930,6 +15964,10 @@ msgid "Nothing in the project says what they should be."
 msgstr "Nothing in the project says what they should be."
 
 #: src/renderer/views/files/KeptAsk.tsx
+msgid "Nothing in the project uses <0>{name}</0>. It goes to the trash of this computer with the record of what made it."
+msgstr "Nothing in the project uses <0>{name}</0>. It goes to the trash of this computer with the record of what made it."
+
+#: src/renderer/views/files/KeptAsk.tsx
 msgid "Nothing in the project uses <0>{name}</0>. It is deleted with the record of what made it. This cannot be undone."
 msgstr "Nothing in the project uses <0>{name}</0>. It is deleted with the record of what made it. This cannot be undone."
 
@@ -16016,6 +16054,10 @@ msgid "nothing recorded"
 msgstr "nothing recorded"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Nothing rests on “{title}”. It goes to the trash of this computer."
+msgstr "Nothing rests on “{title}”. It goes to the trash of this computer."
+
+#: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Nothing rests on “{title}”. This cannot be undone."
 msgstr "Nothing rests on “{title}”. This cannot be undone."
 
@@ -16030,6 +16072,10 @@ msgstr "Nothing starts until you say so."
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Nothing that this library can tell."
 msgstr "Nothing that this library can tell."
+
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "Nothing that was looked at uses <0>{name}</0>, but the project has more files than were looked at. It goes to the trash of this computer with the record of what made it."
+msgstr "Nothing that was looked at uses <0>{name}</0>, but the project has more files than were looked at. It goes to the trash of this computer with the record of what made it."
 
 #: src/renderer/views/files/KeptAsk.tsx
 msgid "Nothing that was looked at uses <0>{name}</0>, but the project has more files than were looked at. It is deleted with the record of what made it. This cannot be undone."
@@ -19209,6 +19255,7 @@ msgid "Save (Ctrl+S)"
 msgstr "Save (Ctrl+S)"
 
 #: src/renderer/views/files/FileViewer.tsx
+#: src/renderer/views/files/Original.tsx
 msgid "Save a copy"
 msgstr "Save a copy"
 
@@ -19301,6 +19348,10 @@ msgstr "Save this view…"
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Save version {next}"
 msgstr "Save version {next}"
+
+#: src/renderer/views/files/Original.tsx
+msgid "Save your changes first, or undo them."
+msgstr "Save your changes first, or undo them."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Saved as {name}. It is in the side panel, with your other searches."
@@ -22135,6 +22186,14 @@ msgstr "the figure: it cannot be read"
 msgid "The file"
 msgstr "The file"
 
+#: src/renderer/views/files/Compare.tsx
+msgid "the file as it came"
+msgstr "the file as it came"
+
+#: src/renderer/views/files/FileGroup.tsx
+msgid "The file as it came"
+msgstr "The file as it came"
+
 #: src/renderer/views/map/useMapSession.ts
 #: src/renderer/views/notes/useNotes.ts
 msgid "The file changed on disk after it was opened."
@@ -22512,6 +22571,10 @@ msgid "The line you drew"
 msgstr "The line you drew"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The list of the files kept as they came cannot be read."
+msgstr "The list of the files kept as they came cannot be read."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "the manuscript and its figures are too large for one file"
 msgstr "the manuscript and its figures are too large for one file"
 
@@ -22810,6 +22873,10 @@ msgstr "The PDF was replaced, and this passage was not found in the new one."
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "The PDF…"
 msgstr "The PDF…"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The person keeps this file as it came (original data), so it is not changed. Suggest a script that reads it and writes the corrected data to a new file. Only the person can stop keeping it, in Details."
+msgstr "The person keeps this file as it came (original data), so it is not changed. Suggest a script that reads it and writes the corrected data to a new file. Only the person can stop keeping it, in Details."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The picture cannot be read."
@@ -23327,6 +23394,10 @@ msgstr "The title is alike, not the same."
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The title is kept as you typed it."
 msgstr "The title is kept as you typed it."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The trash of this computer did not take it, so nothing was deleted."
+msgstr "The trash of this computer did not take it, so nothing was deleted."
 
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "The two tables do not have the same columns or rows, so their values are not compared."
@@ -24066,6 +24137,10 @@ msgstr "This file holds no tables."
 #: src/renderer/viewers/manuscript/definitions.tsx
 msgid "This file is a part and has no preamble. The line goes into the main file."
 msgstr "This file is a part and has no preamble. The line goes into the main file."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file is kept as it came, so it is not changed. Work on a copy of it."
+msgstr "This file is kept as it came, so it is not changed. Work on a copy of it."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this file is not a PDF"
@@ -25129,6 +25204,10 @@ msgstr "Use again"
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Use again: {before} as {field}"
 msgstr "Use again: {before} as {field}"
+
+#: src/renderer/views/files/Compare.tsx
+msgid "Use all of it"
+msgstr "Use all of it"
 
 #: src/renderer/views/scripts/menus.ts
 msgid "Use another console"

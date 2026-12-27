@@ -3617,12 +3617,20 @@ msgid "<0>{returned}</0> of {0}"
 msgstr "<0>{returned}</0> de {0}"
 
 #: src/renderer/views/files/questions.tsx
+msgid "<0>{shown}</0> goes to the trash of this computer."
+msgstr "<0>{shown}</0> va a la papelera de este ordenador."
+
+#: src/renderer/views/files/questions.tsx
+msgid "<0>{shown}</0> goes to the trash of this computer. Its changes that are not saved are lost."
+msgstr "<0>{shown}</0> va a la papelera de este ordenador. Sus cambios sin guardar se pierden."
+
+#: src/renderer/views/files/questions.tsx
 msgid "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
 msgstr "<0>{shown}</0> se elimina del proyecto, y también sus cambios sin guardar. No se puede deshacer."
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{shown}</0> is deleted from the project. Only an empty folder can be deleted. This cannot be undone."
-msgstr "<0>{shown}</0> se elimina del proyecto. Solo se puede eliminar una carpeta vacía. No se puede deshacer."
+msgid "<0>{shown}</0> is deleted from the project. Only an empty folder can be deleted."
+msgstr "<0>{shown}</0> se borra del proyecto. Solo se puede borrar una carpeta vacía."
 
 #: src/renderer/views/files/questions.tsx
 msgid "<0>{shown}</0> is deleted from the project. This cannot be undone."
@@ -3655,6 +3663,10 @@ msgstr "<0>Países.</0> Donde trabajan los autores, no su nacionalidad. Las fron
 #: src/renderer/views/agent/Remembers.tsx
 msgid "<0>It cannot remember right now.</0> Its memory did not open. It works, and keeps nothing for the next session."
 msgstr "<0>Ahora mismo no puede recordar.</0> Su memoria no se abrió. Funciona, y no guarda nada para la próxima sesión."
+
+#: src/renderer/views/files/Original.tsx
+msgid "<0>It is not as it came.</0> Another program changed this file after {day}, when you said to keep it."
+msgstr "<0>No está como llegó.</0> Otro programa cambió este archivo después del {day}, cuando dijiste que se conservara."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "<0>Its folder is not there.</0> It may be on a disk that is not connected. Its references cannot be read until it is found."
@@ -3698,6 +3710,10 @@ msgstr "<0>No se guardó.</0> {0} <1>{1}</1> ya es de <2>{2}</2>, como <3>{3}</3
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "<0>Not saved.</0> The keyword <1>{0}</1> is already held by the library. A keyword is a declared label and cannot be attached to a second reference from here. Nothing was saved, not even the other changes."
 msgstr "<0>No se guardó.</0> La biblioteca ya tiene la palabra clave <1>{0}</1>. Es una etiqueta declarada y desde aquí no se puede poner en otra referencia. No se guardó nada, tampoco los otros cambios."
+
+#: src/renderer/views/files/Original.tsx
+msgid "<0>Original data.</0> It is kept as it came since {day}. To change it, work on a copy."
+msgstr "<0>Datos originales.</0> Se conserva como llegó desde el {day}. Para cambiarlo, trabaja en una copia."
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "<0>Out of date:</0> line {near} changed after this suggestion, so it cannot be accepted as it is."
@@ -8084,17 +8100,14 @@ msgstr "definición cambiada"
 msgid "Del"
 msgstr "Supr"
 
+#: src/renderer/ui/useTrash.ts
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
-#: src/renderer/views/files/KeptAsk.tsx
-#: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/library-remove.ts
-#: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
-#: src/renderer/views/notes/NoteDialogs.tsx
 #: src/renderer/views/settings/Memory.tsx
 msgid "Delete"
 msgstr "Eliminar"
@@ -8131,6 +8144,10 @@ msgstr "Borrar comentario…"
 #: src/renderer/views/settings/Memory.tsx
 msgid "Delete everything the agent remembers?"
 msgstr "¿Eliminar todo lo que recuerda el agente?"
+
+#: src/renderer/ui/useTrash.ts
+msgid "Delete for good"
+msgstr "Borrar para siempre"
 
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Delete line"
@@ -10002,6 +10019,10 @@ msgstr "Por ejemplo: tesis"
 msgid "For one work that is in {libraryName} twice. Notes, files and claims of both stay, and you can split them again."
 msgstr "Para una obra que está dos veces en {libraryName}. Se conservan las notas, los archivos y las afirmaciones de ambas, y puedes separarlas de nuevo."
 
+#: src/renderer/views/files/Original.tsx
+msgid "For original data. It cannot be changed here, and a script cannot write on it. You work on a copy."
+msgstr "Para datos originales. Aquí no se puede cambiar y un script no puede escribir en él. Trabajas en una copia."
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "For somebody with {PRODUCT_NAME}"
 msgstr "Para alguien con {PRODUCT_NAME}"
@@ -11564,6 +11585,11 @@ msgstr "No da puntos: se miden sobre la imagen."
 msgid "It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it."
 msgstr "Va a la cola de revisión como palabra clave nueva. Si se acepta allí, todas las notas con esta etiqueta la siguen."
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+#: src/renderer/views/map/MapShell.tsx
+msgid "It goes to the trash of this computer."
+msgstr "Va a la papelera de este ordenador."
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It has no references; nothing else changes"
 msgstr "No tiene referencias; no cambia nada más"
@@ -11842,6 +11868,10 @@ msgstr "Se guardó otra vez después, y no es igual."
 #: src/renderer/views/files/check/words.ts
 msgid "It was kept again since, as {0}, and it is not the same."
 msgstr "Se guardó otra vez después, como {0}, y no es igual."
+
+#: src/renderer/views/files/Compare.tsx
+msgid "It was not changed here, so it is as it came."
+msgstr "Aquí no se ha cambiado, así que está como llegó."
 
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 msgid "It was not saved"
@@ -12136,6 +12166,10 @@ msgstr "Guardar y comprobar"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Keep apart, and do not ask again"
 msgstr "Dejar separadas y no volver a preguntar"
+
+#: src/renderer/views/files/Original.tsx
+msgid "Keep as it came"
+msgstr "Conservar como llegó"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Keep columns up to the selected one in view"
@@ -15930,6 +15964,10 @@ msgid "Nothing in the project says what they should be."
 msgstr "Nada en el proyecto dice cuáles deberían ser."
 
 #: src/renderer/views/files/KeptAsk.tsx
+msgid "Nothing in the project uses <0>{name}</0>. It goes to the trash of this computer with the record of what made it."
+msgstr "Nada del proyecto usa <0>{name}</0>. Va a la papelera de este ordenador con el registro de lo que lo hizo."
+
+#: src/renderer/views/files/KeptAsk.tsx
 msgid "Nothing in the project uses <0>{name}</0>. It is deleted with the record of what made it. This cannot be undone."
 msgstr "Nada del proyecto usa <0>{name}</0>. Se borra junto con el registro de cómo se hizo. No se puede deshacer."
 
@@ -16016,6 +16054,10 @@ msgid "nothing recorded"
 msgstr "nada registrado"
 
 #: src/renderer/views/notes/NoteDialogs.tsx
+msgid "Nothing rests on “{title}”. It goes to the trash of this computer."
+msgstr "Nada se apoya en «{title}». Va a la papelera de este ordenador."
+
+#: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Nothing rests on “{title}”. This cannot be undone."
 msgstr "Nada se apoya en «{title}». Esto no se puede deshacer."
 
@@ -16030,6 +16072,10 @@ msgstr "Nada empieza hasta que tú lo digas."
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Nothing that this library can tell."
 msgstr "Nada que esta biblioteca pueda decir."
+
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "Nothing that was looked at uses <0>{name}</0>, but the project has more files than were looked at. It goes to the trash of this computer with the record of what made it."
+msgstr "Nada de lo que se miró usa <0>{name}</0>, pero el proyecto tiene más archivos de los que se miraron. Va a la papelera de este ordenador con el registro de lo que lo hizo."
 
 #: src/renderer/views/files/KeptAsk.tsx
 msgid "Nothing that was looked at uses <0>{name}</0>, but the project has more files than were looked at. It is deleted with the record of what made it. This cannot be undone."
@@ -19209,6 +19255,7 @@ msgid "Save (Ctrl+S)"
 msgstr "Guardar (Ctrl+S)"
 
 #: src/renderer/views/files/FileViewer.tsx
+#: src/renderer/views/files/Original.tsx
 msgid "Save a copy"
 msgstr "Guardar una copia"
 
@@ -19301,6 +19348,10 @@ msgstr "Guardar esta vista…"
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Save version {next}"
 msgstr "Guardar la versión {next}"
+
+#: src/renderer/views/files/Original.tsx
+msgid "Save your changes first, or undo them."
+msgstr "Guarda antes tus cambios, o deshazlos."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Saved as {name}. It is in the side panel, with your other searches."
@@ -22135,6 +22186,14 @@ msgstr "la figura: no se puede leer"
 msgid "The file"
 msgstr "El archivo"
 
+#: src/renderer/views/files/Compare.tsx
+msgid "the file as it came"
+msgstr "el archivo como llegó"
+
+#: src/renderer/views/files/FileGroup.tsx
+msgid "The file as it came"
+msgstr "El archivo como llegó"
+
 #: src/renderer/views/map/useMapSession.ts
 #: src/renderer/views/notes/useNotes.ts
 msgid "The file changed on disk after it was opened."
@@ -22512,6 +22571,10 @@ msgid "The line you drew"
 msgstr "La línea que dibujaste"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The list of the files kept as they came cannot be read."
+msgstr "No se puede leer la lista de los archivos que se conservan como llegaron."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "the manuscript and its figures are too large for one file"
 msgstr "El manuscrito y sus figuras son demasiado grandes para un solo archivo"
 
@@ -22810,6 +22873,10 @@ msgstr "Se cambió el PDF y este pasaje no se encontró en el nuevo."
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "The PDF…"
 msgstr "El PDF…"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The person keeps this file as it came (original data), so it is not changed. Suggest a script that reads it and writes the corrected data to a new file. Only the person can stop keeping it, in Details."
+msgstr "Esta persona conserva este archivo como llegó (datos originales), así que no se cambia. Propón un script que lo lea y escriba los datos corregidos en un archivo nuevo. Solo la persona puede dejar de conservarlo, en Detalles."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The picture cannot be read."
@@ -23327,6 +23394,10 @@ msgstr "El título se parece, pero no es el mismo."
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The title is kept as you typed it."
 msgstr "El título queda como lo escribiste."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The trash of this computer did not take it, so nothing was deleted."
+msgstr "La papelera de este ordenador no lo aceptó, así que no se ha borrado nada."
 
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "The two tables do not have the same columns or rows, so their values are not compared."
@@ -24066,6 +24137,10 @@ msgstr "Este archivo no tiene tablas."
 #: src/renderer/viewers/manuscript/definitions.tsx
 msgid "This file is a part and has no preamble. The line goes into the main file."
 msgstr "Este archivo es una parte y no tiene preámbulo. La línea va en el archivo principal."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file is kept as it came, so it is not changed. Work on a copy of it."
+msgstr "Este archivo se conserva como llegó, así que no se cambia. Trabaja en una copia."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this file is not a PDF"
@@ -25129,6 +25204,10 @@ msgstr "Usar otra vez"
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Use again: {before} as {field}"
 msgstr "Usar otra vez: {before} en {field}"
+
+#: src/renderer/views/files/Compare.tsx
+msgid "Use all of it"
+msgstr "Usarlo entero"
 
 #: src/renderer/views/scripts/menus.ts
 msgid "Use another console"

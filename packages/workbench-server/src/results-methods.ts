@@ -35,7 +35,7 @@ export const RESULTS_METHODS = {
   },
   /** Deletes a kept figure or table, and its record, at the revision the person saw; refused while something names it. */
   "results.delete": {
-    params: object({ path: nonEmpty(), revision: nonEmpty() }),
+    params: object({ path: nonEmpty(), revision: nonEmpty() }, { forGood: lit(true) }),
     result: object({}),
   },
   /**

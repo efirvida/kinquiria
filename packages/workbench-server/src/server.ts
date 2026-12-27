@@ -95,6 +95,7 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
+import { createOriginals } from "./originals.js";
 import { newerResult, notebookOf, ownResult } from "./own-results.js";
 import { ownValue, saidOf } from "./own-values.js";
 import { createPackageSuggestions } from "./package-suggestions.js";
@@ -131,6 +132,7 @@ import { createSuggestionsService } from "./suggestions.js";
 import { createSystematicService } from "./systematic.js";
 import { createReviewWriter } from "./systematic-report.js";
 import { createThemeProposalsService } from "./theme-proposals.js";
+import { discardTo, type Trash } from "./trash.js";
 import { createViewerSettings } from "./viewers.js";
 import { createVocabularyService } from "./vocabulary.js";
 import { createVocabularyMigrationService } from "./vocabulary-migration.js";
@@ -167,6 +169,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   lookupHttp?: HttpClient;
   /** The workbench's browser, from Electron's main process: a robot check is the person's to pass. */
   browser?: BrowserSession;
+  /** The trash of the system, from Electron's main process. Without it, what is deleted is deleted for good. */
+  trash?: Trash;
   /** Workspace-relative proposals directory. Default `proposals`, the one the harness uses. */
   proposalsRoot?: string;
   /** Reaches the model. Absent means the agent is unavailable (ADR-0013 decision 20). */
@@ -477,7 +481,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     documents: () => documents,
     rootOf,
   });
+  const discard = discardTo(options.trash);
+  const originals = createOriginals({
+    projectDir: options.projectDir,
+    now,
+    changed: (path) => emit({ event: "files.changed", data: { paths: [path] } }),
+  });
   const documents = createDocumentService({
+    originals,
+    discard,
     projectDir: options.projectDir,
     history,
     locked: (path) => reviewCopies.locked(path),
@@ -545,6 +557,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     documents,
     signer,
     locked: (path) => reviewCopies.locked(path),
+    originals,
     usedTags: async () => new Set((await notes.list()).notes.flatMap((note) => note.tags)),
     takenNotes: () => notes.takenNames(),
     bind: (labels) => noteTags.bind(labels),
@@ -609,6 +622,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const map = createMapService({
+    discard,
     libraries: () => library.scopes(),
     documents,
     scanner,
@@ -902,6 +916,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   };
   const sourceName = (qualifiedRef: string) => nameOfSource(qualifiedRef, false);
   const notes = createNotesService({
+    discard,
     projectDir: options.projectDir,
     now,
     documents,
@@ -972,6 +987,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
   });
   const keptUses = createKeptUses({
+    discard,
     projectDir: options.projectDir,
     notes: () => listNotes(options.projectDir, library.scopes()),
     claims: async () => (await ledger.records()).results,
@@ -1360,6 +1376,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       protocol: PROTOCOL_VERSION,
       projectName: descriptorEditor.get().title || basename(options.projectDir),
       serverPid: process.pid,
+      ...(options.trash === undefined ? {} : { trash: true as const }),
       ...(files.watch === "unavailable" ? { watch: "unavailable" as const } : {}),
       ...((main) => (main === undefined ? {} : { reviewCopy: main }))(reviewCopies.main()),
     }),
@@ -1573,6 +1590,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       return renamed;
     },
     "files.delete": (params) => documents.delete(params),
+    "files.original": (params) => domainAsync(() => originals.keep(params)),
     "project.descriptor.get": () => descriptorEditor.get(),
     "project.descriptor.set": async (params) => {
       const answer = await domainAsync(() => descriptorEditor.set(params));
@@ -1597,7 +1615,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notes.create": (params) => domainAsync(() => notes.create(params)),
     "notes.rename": (params) => domainAsync(() => notes.rename(params)),
     "notes.tag": (params) => domainAsync(() => notes.tag(params)),
-    "notes.delete": (params) => domainAsync(() => notes.delete(params.path)),
+    "notes.delete": (params) => domainAsync(() => notes.delete(params)),
     "notes.share": (params) => domainAsync(() => notes.share(params)),
     "notes.shared": (params) => domainAsync(async () => notes.shared(params)),
     "notes.copy": (params) =>
@@ -1771,7 +1789,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "map.save": (params) => map.save(params),
     "map.create": (params) => map.create(params),
     "map.rename": (params) => map.rename(params),
-    "map.delete": (params) => map.delete(params.path),
+    "map.delete": (params) => map.delete(params),
     "notebook.list": () => notebook.list(),
     "notebook.read": (params) => notebook.read(params),
     "notebook.save": (params) => notebook.save(params),

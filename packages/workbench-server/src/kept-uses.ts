@@ -2,17 +2,19 @@
  * Who uses a kept figure or table, and taking one away (ADR-0067 decision 6): it is deleted from the application alone, and
  * only when nothing in the project names it. What names it is said, so the person can go there first.
  */
+
+import { existsSync } from "node:fs";
 import { lstat, readFile, unlink } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { isKeptFile, LEGACY_LAYOUT, layoutPath, layoutRelative } from "@kinquiria/core";
 import { decodeText } from "@kinquiria/formats";
 import { type HeldNote, workspacePath } from "@kinquiria/harness";
-
 import { refusal } from "./errors.js";
 import { sha256OfFile } from "./file-io.js";
 import { isGenerated, projectFiles } from "./files.js";
 import type { Methods } from "./methods.js";
 import { keptId, listArtifacts } from "./notebook-notes.js";
+import { type Discard, discardTo } from "./trash.js";
 
 type Use = Methods["results.uses"]["result"]["uses"][number];
 
@@ -34,12 +36,15 @@ export interface KeptUsesOptions {
   claims(): Promise<readonly { readonly id: string; readonly claims: readonly string[] }[]>;
   /** The file is gone. */
   deleted(path: string): void;
+  /** Where it goes. Default: it is deleted for good. */
+  readonly discard?: Discard;
 }
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export function createKeptUses(options: KeptUsesOptions) {
   const { projectDir } = options;
+  const discard = options.discard ?? discardTo(undefined);
 
   async function uses({
     path,
@@ -111,6 +116,7 @@ export function createKeptUses(options: KeptUsesOptions) {
     async delete({
       path,
       revision,
+      forGood,
     }: Methods["results.delete"]["params"]): Promise<Methods["results.delete"]["result"]> {
       // Asked again: something may have named it while the question was open.
       if ((await uses({ path })).uses.length > 0)
@@ -118,12 +124,10 @@ export function createKeptUses(options: KeptUsesOptions) {
       const target = workspacePath(projectDir, path);
       if ((await sha256OfFile(target)) !== revision)
         throw refusal("conflict", "the file changed since it was read");
-      await unlink(target);
-      await unlink(
-        layoutPath(projectDir, "keptOutputRecords", `${basename(path)}.artifact.json`),
-      ).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT") throw error;
-      });
+      await discard(target, forGood);
+      // Its record goes with it, so that what is brought back from the trash still says what made it.
+      const record = layoutPath(projectDir, "keptOutputRecords", `${basename(path)}.artifact.json`);
+      if (existsSync(record)) await discard(record, forGood).catch(() => unlink(record));
       options.deleted(path);
       return {};
     },

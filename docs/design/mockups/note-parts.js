@@ -138,7 +138,7 @@
       dialog({ title: 'This note is in use', body: '<p>“' + esc(note.title) + '” cannot be deleted while something rests on it. Remove it there first.</p>' + usedList(restsOn(note)), actions: [{ label: 'Close' }] });
       return;
     }
-    dialog({ title: 'Delete this note?', body: '<p>Nothing rests on “' + esc(note.title) + '”. This cannot be undone.</p>', actions: [{ label: 'Cancel' }, { label: 'Delete', kind: 'danger' }] });
+    dialog({ title: 'Delete this note?', body: '<p>Nothing rests on “' + esc(note.title) + '”. It goes to the trash of this computer.</p>', actions: [{ label: 'Cancel' }, { label: 'Delete', kind: 'danger' }] });
   }
   function rename(note) {
     const n = note.used.length;

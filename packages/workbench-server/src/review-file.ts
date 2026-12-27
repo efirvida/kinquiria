@@ -5,7 +5,7 @@
  */
 import { extname } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { isSafeRelativePath, PROPOSAL_LIMITS } from "@kinquiria/core";
+import { isSafeRelativePath, layoutRelative, PROPOSAL_LIMITS } from "@kinquiria/core";
 import type { TextAnchor } from "@kinquiria/formats";
 import { refusal } from "./errors.js";
 import { isName } from "./person.js";
@@ -126,7 +126,9 @@ const person = (value: unknown): string => (isName(value) && value !== "" ? valu
 /** A path of the project: inside it, of a kind a manuscript has, and one every system can write. */
 export function canTravel(value: unknown): value is string {
   if (!isSafeRelativePath(value)) return false;
-  const parts = value.split("/");
+  // A kept figure is in the folder of the application: of all that is there, only the files of that one travel.
+  const kept = `${layoutRelative("keptOutputs")}/`;
+  const parts = (value.startsWith(kept) ? value.slice(kept.length) : value).split("/");
   return (
     parts.length <= 20 &&
     KINDS.has(extname(value).toLowerCase()) &&

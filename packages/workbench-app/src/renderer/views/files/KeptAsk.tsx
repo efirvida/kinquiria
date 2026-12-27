@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Ask } from "../../ui/Ask";
 import { Icon, type IconName } from "../../ui/Icon";
+import { useTrash } from "../../ui/useTrash";
 
 type Use = Methods["results.uses"]["result"]["uses"][number];
 
@@ -35,6 +36,7 @@ export function KeptAsk({
   const [data, setData] = useState<Methods["results.uses"]["result"]>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const trash = useTrash();
   // Looked for each time it is asked: what was true a moment ago is not enough to delete by.
   useEffect(() => {
     let live = true;
@@ -72,10 +74,13 @@ export function KeptAsk({
   const remove = () => {
     if (revision === undefined) return;
     setBusy(true);
-    bridge.request("results.delete", { path, revision }).then(onDeleted, (failure: unknown) => {
-      setBusy(false);
-      setProblem(messageOf(failure));
-    });
+    bridge
+      .request("results.delete", { path, revision, ...trash.params })
+      .then(onDeleted, (failure: unknown) => {
+        setBusy(false);
+        trash.failed(failure);
+        setProblem(messageOf(failure));
+      });
   };
   return (
     <Ask
@@ -83,6 +88,18 @@ export function KeptAsk({
       note={
         data === undefined ? (
           <Trans>Looking for what uses it…</Trans>
+        ) : trash.toTrash ? (
+          data.incomplete ? (
+            <Trans>
+              Nothing that was looked at uses <b>{name}</b>, but the project has more files than
+              were looked at. It goes to the trash of this computer with the record of what made it.
+            </Trans>
+          ) : (
+            <Trans>
+              Nothing in the project uses <b>{name}</b>. It goes to the trash of this computer with
+              the record of what made it.
+            </Trans>
+          )
         ) : data.incomplete ? (
           <Trans>
             Nothing that was looked at uses <b>{name}</b>, but the project has more files than were
@@ -100,7 +117,7 @@ export function KeptAsk({
       actions={[
         { label: t`Cancel`, focus: true, run: onClose },
         {
-          label: t`Delete`,
+          label: trash.action,
           look: "danger",
           icon: "trash",
           busy: busy || data === undefined || revision === undefined,

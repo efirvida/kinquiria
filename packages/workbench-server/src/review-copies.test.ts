@@ -382,6 +382,9 @@ test("nothing in a copy chooses where it is written", async () => {
     ...good,
     files: [...good.files, { path, bytes: "eA==" }],
   });
+  // A figure that was kept lives in the folder of the application, and goes with the text that uses it.
+  const figure = ".kinquiria/kept-outputs/files/cycles.png";
+  assert.equal(readReviewFile(packed(withFile(figure))).kind, "copy");
   for (const path of [
     "../out.tex",
     "/etc/out.tex",
@@ -389,6 +392,10 @@ test("nothing in a copy chooses where it is written", async () => {
     "C:/out.tex",
     "a\\..\\out.tex",
     ".kinquiria/project.tex",
+    ".kinquiria/kept-outputs/x.png",
+    ".kinquiria/kept-outputs/files/../../settings.png",
+    ".kinquiria/kept-outputs/files/.hidden.png",
+    ".kinquiria/kept-outputs/files/run.sh",
     "a/.hidden/x.tex",
     "run.sh",
     "latexmkrc",

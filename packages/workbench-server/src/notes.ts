@@ -5,6 +5,7 @@
  * is ever touched, but the public notes of the project's libraries (`note-files.ts` of the harness). A write is the document service's one `commit` (atomic, at the revision the person read), so a
  * note conflicts like any other file.
  */
+
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, open, unlink, writeFile } from "node:fs/promises";
@@ -44,6 +45,7 @@ import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, writeNote, writeNoteFile } from "./notebook-notes.js";
 import { confineToProject } from "./project-path.js";
+import { type Discard, discardTo } from "./trash.js";
 
 /** The most a note is, read or written: a note is words, and a view holds all of it. */
 export const MAX_NOTE_BYTES = 512 * 1024;
@@ -172,6 +174,8 @@ export function createNotesService(options: {
   projectDir: string;
   now: () => Date;
   documents: DocumentService;
+  /** Where a note that is deleted goes. Default: it is deleted for good. */
+  readonly discard?: Discard;
   /** The files the project's maps put on a canvas, by path: the maps that name each. */
   mapFiles(): Promise<ReadonlyMap<string, readonly string[]>>;
   /** The manuscripts that name each note, by the id of the note. */
@@ -787,11 +791,14 @@ export function createNotesService(options: {
       return {};
     },
 
-    async delete(path: string): Promise<Methods["notes.delete"]["result"]> {
+    async delete({
+      path,
+      forGood,
+    }: Methods["notes.delete"]["params"]): Promise<Methods["notes.delete"]["result"]> {
       const { target, rel } = confine(path);
       await bytesOf(target);
       await assertUnused(rel);
-      await unlink(target);
+      await (options.discard ?? discardTo(undefined))(target, forGood);
       options.documents.announce(rel, "absent");
       return {};
     },

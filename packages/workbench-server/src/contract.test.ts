@@ -802,6 +802,8 @@ test("every method's real response and every emitted event pass the protocol val
         const moved = (await exercise("files.read2", { path: "scratch/moved.md" })) as {
           revision: string;
         };
+        await exercise("files.original", { path: "scratch/moved.md", keep: true });
+        await exercise("files.original", { path: "scratch/moved.md", keep: false });
         await exercise("files.delete", { path: "scratch/moved.md", revision: moved.revision });
         await exercise("files.delete", { path: "scratch" });
         // The data behind a chart: its file, and the table that is written from it.

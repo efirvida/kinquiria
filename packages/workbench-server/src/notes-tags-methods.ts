@@ -3,6 +3,7 @@ import {
   array,
   bool,
   int,
+  lit,
   nonEmpty,
   nullable,
   object,
@@ -226,7 +227,10 @@ export const NOTES_TAG_METHODS = {
    * Deletes a note nothing uses. A note that a map or another note uses is refused (ADR-0056 amendment 1, ADR-0063):
    * `rejected`, with `uses` in the error's data.
    */
-  "notes.delete": { params: object({ path: nonEmpty() }), result: object({}) },
+  "notes.delete": {
+    params: object({ path: nonEmpty() }, { forGood: lit(true) }),
+    result: object({}),
+  },
   /**
    * What a person can tag a note with, for the tag field's completion. `used`: tags already on any
    * note or annotation of the project (count = notes), most used first. `keywords`: the project's

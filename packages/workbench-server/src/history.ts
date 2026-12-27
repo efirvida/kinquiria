@@ -29,7 +29,7 @@ const MAX_BYTES = 8 * 1024 * 1024;
 
 export type HistoryAuthor = "you" | "agent" | "outside";
 /** What made the application give a name by itself. */
-export type OwnName = "before-agent" | "before-restore" | "sent" | "submission";
+export type OwnName = "as-came" | "before-agent" | "before-restore" | "sent" | "submission";
 
 export interface Version {
   readonly id: string;
@@ -76,6 +76,9 @@ export const hasVersions = (path: string): boolean => {
     format === "ipynb" || (isTextFormat(format) && !/\.(csv|tsv|json|jsonl|log|aux)$/i.test(path))
   );
 };
+
+/** Data in rows: its versions are not kept one by one, and the file as it was before the first change here is. */
+const isTable = (path: string): boolean => /\.(csv|tsv)$/i.test(path);
 
 const wordsIn = (text: string): number => text.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
 export function wordsChanged(before: string, after: string): { added: number; removed: number } {
@@ -228,6 +231,23 @@ export function createHistory(options: {
       options.changed(paths);
     });
 
+  /** The table as it was before anything was changed here, once: the later changes do not replace it. */
+  async function keepAsCame(path: string, bytes: Buffer): Promise<void> {
+    const all = await allNamed();
+    if (all.some(({ own, files }) => own === "as-came" && files.some((f) => f.path === path)))
+      return;
+    const content = await keepContent(bytes);
+    await writeNamed([
+      ...all,
+      {
+        id: `N-${randomUUID().slice(0, 8)}`,
+        at: options.now().toISOString(),
+        own: "as-came",
+        files: [{ path, content, bytes: bytes.length }],
+      },
+    ]);
+  }
+
   /** The files that nothing names any more go. */
   async function sweep(): Promise<void> {
     const used = new Set((await allNamed()).flatMap(({ files }) => files.map((f) => f.content)));
@@ -256,6 +276,10 @@ export function createHistory(options: {
      * program, and is kept as such.
      */
     wrote(path: string, before: Buffer | undefined, after: Buffer, by: HistoryAuthor = "you") {
+      if (isTable(path))
+        return before === undefined || before.length === 0
+          ? Promise.resolve()
+          : quietly([path], () => keepAsCame(path, before));
       if (!hasVersions(path) || after.length > MAX_BYTES) return Promise.resolve();
       return quietly([path], async () => {
         let versions = await versionsOf(path);

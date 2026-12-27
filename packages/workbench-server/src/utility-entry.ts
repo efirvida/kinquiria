@@ -13,6 +13,7 @@ import { liveDiscoveryHttp } from "./discover.js";
 import { fetchProviderNetwork } from "./providers.js";
 import { createWorkbenchServer } from "./server.js";
 import { servePort } from "./transport-port.js";
+import { trashOverPort } from "./trash.js";
 
 interface MessagePortMainLike {
   on(event: "message", listener: (event: { data: unknown }) => void): void;
@@ -50,10 +51,13 @@ const agentScript = optionOf("agent-script") ?? process.env.WORKBENCH_AGENT_SCRI
 
 // Main's browser arrives on its own port, after the server is made; requests wait for it.
 const browser = browserOverPort();
+// The trash of the system is main's too.
+const trash = trashOverPort();
 
 const server = projectDir
   ? createWorkbenchServer({
       browser: browser.session,
+      trash: trash.trash,
       projectDir,
       // The app opts in only for explicit user actions. Server constructors/tests keep refusing defaults.
       http: liveDiscoveryHttp(),
@@ -98,7 +102,9 @@ parentPort.on("message", (event) => {
     onMessage: (callback: (message: unknown) => void) =>
       port.on("message", (portEvent) => callback(portEvent.data)),
   };
-  if ((event.data as { kind?: unknown } | null)?.kind === "browser") browser.attach(side);
+  const kind = (event.data as { kind?: unknown } | null)?.kind;
+  if (kind === "browser") browser.attach(side);
+  else if (kind === "trash") trash.attach(side);
   else if (!windowServed) {
     windowServed = true;
     servePort(server, side);

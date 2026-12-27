@@ -128,11 +128,12 @@ export function useNoteActions(
     ) : (
       <DeleteNoteDialog
         title={asked.note.title}
+        file={asked.note.remove === undefined}
         onClose={() => setAsked((now) => (now === asked ? undefined : now))}
-        remove={async () => {
+        remove={async (how) => {
           try {
             await (asked.note.remove?.() ??
-              bridge.request("notes.delete", { path: asked.note.path }));
+              bridge.request("notes.delete", { path: asked.note.path, ...how }));
             onDeleted?.(asked.note.path);
           } catch (error) {
             // Something began to use it since the list was read.

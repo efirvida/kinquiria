@@ -17,6 +17,10 @@
       "types": "./dist/browser.d.ts",
       "default": "./dist/browser.js"
     },
+    "./trash": {
+      "types": "./dist/trash.d.ts",
+      "default": "./dist/trash.js"
+    },
     "./utility-entry": {
       "types": "./dist/utility-entry.d.ts",
       "default": "./dist/utility-entry.js"

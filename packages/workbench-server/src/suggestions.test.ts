@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -9,6 +9,7 @@ import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import { createMapService } from "./map.js";
 import { createMapSuggestions, freePlace } from "./map-suggestions.js";
+import { createOriginals } from "./originals.js";
 import { createSigner } from "./person.js";
 import type { MethodName, Methods, WorkbenchEvent } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";
@@ -48,7 +49,13 @@ async function withProject(
     sourceExists: () => true,
     changed: () => undefined,
   });
+  const originals = createOriginals({
+    projectDir: fixture.projectDir,
+    now: () => NOW,
+    changed: () => undefined,
+  });
   const service = createSuggestionsService({
+    originals,
     projectDir: fixture.projectDir,
     maps: createMapSuggestions({ map: maps, waiting: () => [] }),
     proposalsRoot: fixture.proposalsRoot,
@@ -154,6 +161,32 @@ test("a change shows its lines; when the file moved it is out of date and writes
     const yes = { proposalId, decision: "accept" as const, confirmed: true };
     assert.equal((await call("agent.suggestion.decide", yes)).status, "stale");
     assert.match(await readFile(file, "utf8"), /1e7\nprint\(2\)/);
+  }));
+
+test("a change in original data is refused to the agent, and one that was waiting cannot be accepted", () =>
+  withProject(async ({ dir, offers, call, raw }) => {
+    writeFileSync(join(dir, "runs.csv"), "id,mass\na,1\n");
+    const change = {
+      type: "replace" as const,
+      quote: "a,1",
+      prefix: "",
+      suffix: "",
+      replacement: "a,2",
+    };
+    const { proposalId } = await offers.file({ path: "runs.csv", change, why: "A typing error." });
+    await call("files.original", { path: "runs.csv", keep: true });
+    await assert.rejects(
+      async () => offers.file({ path: "./runs.csv", change, why: "Again." }),
+      /original data.*new file/,
+    );
+    const answer = (await raw("agent.suggestion.decide", {
+      proposalId,
+      decision: "accept",
+      confirmed: true,
+    })) as { ok: boolean; error?: { message: string } };
+    assert.equal(answer.ok, false);
+    assert.match(String(answer.error?.message), /kept as it came/);
+    assert.equal(readFileSync(join(dir, "runs.csv"), "utf8"), "id,mass\na,1\n");
   }));
 
 test("a note is offered as a note of the agent; the application's folder and files with their own tool are refused", () =>

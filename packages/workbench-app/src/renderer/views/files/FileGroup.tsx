@@ -105,6 +105,9 @@ export function FileGroup({
               ...(doc.dirty ? { run: () => compare("disk") } : { reason: t`Everything is saved.` }),
             },
             { label: t`The last snapshot`, run: () => compare("snapshot") },
+            ...(doc.read.format === "csv"
+              ? [{ label: t`The file as it came`, run: () => compare("came") }]
+              : []),
             { label: t`Another file…`, run: () => setPicking(true) },
           ],
         }),

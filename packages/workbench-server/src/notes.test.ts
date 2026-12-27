@@ -381,7 +381,7 @@ test("a note in use is not deleted, and the refusal says what uses it", () =>
     await put(dir, "a.md", "# A\n\n[[Lead]]\n");
     maps.set(path, ["maps/m.canvas"]);
     await assert.rejects(
-      () => notes.delete(path),
+      () => notes.delete({ path }),
       (error: Error & { code?: string; data?: { uses?: unknown } }) => {
         assert.equal(error.code, "rejected");
         assert.deepEqual(error.data?.uses, [
@@ -392,11 +392,11 @@ test("a note in use is not deleted, and the refusal says what uses it", () =>
       },
     );
     maps.clear();
-    await notes.delete(note("a.md"));
-    await notes.delete(path);
+    await notes.delete({ path: note("a.md") });
+    await notes.delete({ path });
     assert.deepEqual(await readdir(layoutPath(dir, "notes")), []);
-    await rejected(() => notes.delete(path), "not_found", "gone");
-    await assert.rejects(() => notes.delete("outside.md"), Error);
+    await rejected(() => notes.delete({ path }), "not_found", "gone");
+    await assert.rejects(() => notes.delete({ path: "outside.md" }), Error);
   }));
 
 test("a note about a file or a page is a reference to it, and says where", () =>

@@ -12,6 +12,7 @@
      Files.say(text)                what an action of the mockup would have done, in the status bar.
      Files.field({...})             the one field a name is typed in, over the tree (set by Files.side).
      Files.compare(main, {...})     another text beside the open one: what differs, in place of the viewer.
+     Files.original(name, on)      in the details of a data file: it is kept as it came.
      Files.split(main, {...})       a second file beside the open one.
      Files.states({ name: fn })     states of a page by #address; the first one is the default. */
 (() => {
@@ -304,16 +305,16 @@
     const rename = (path, bad) => { const p = path.replace(/\/$/, ''), at = p.lastIndexOf('/'); field({ label: `Rename ${p.slice(at + 1)}`, value: p.slice(at + 1), where: at > 0 ? p.slice(0, at) : '', bad, help: 'Enter to rename, Esc to cancel', done: (v) => say(`Renamed to ${v}`) }); };
     const remove = (path, opt = {}) => {
       const folder = path.endsWith('/'), n = path.replace(/\/$/, '').split('/').pop();
-      ask({ title: `Delete ${n}${folder ? '/' : ''}?`, note: folder ? `<b>${n}/</b> is deleted from the project. Only an empty folder can be deleted. This cannot be undone.` : opt.unsaved ? `<b>${n}</b> is deleted from the project, and so are its changes that are not saved. This cannot be undone.` : `<b>${n}</b> is deleted from the project. This cannot be undone.`,
-        error: opt.refused ? ['The folder could not be deleted', 'The folder is not empty.'] : null,
-        actions: [{ label: 'Cancel', focus: true }, { label: 'Delete', kind: 'btn-danger', icon: 'trash', run: () => { if (folder && !opt.refused) remove(path, { refused: true }); else say(`${n} was deleted`); } }] });
+      ask({ title: `Delete ${n}${folder ? '/' : ''}?`, note: folder ? `<b>${n}/</b> is deleted from the project. Only an empty folder can be deleted.` : opt.noTrash ? `<b>${n}</b> is deleted from the project, and so are its changes that are not saved. This cannot be undone.` : opt.unsaved ? `<b>${n}</b> goes to the trash of this computer. Its changes that are not saved are lost.` : `<b>${n}</b> goes to the trash of this computer.`,
+        error: opt.refused ? ['The folder could not be deleted', 'The folder is not empty.'] : opt.noTrash ? ['The file could not be deleted', 'The trash of this computer did not take it, so nothing was deleted.'] : null,
+        actions: [{ label: 'Cancel', focus: true }, { label: opt.noTrash ? 'Delete for good' : 'Delete', kind: 'btn-danger', icon: 'trash', run: () => { if (folder && !opt.refused) remove(path, { refused: true }); else say(`${n} was deleted`); } }] });
     };
     /* A kept result: deleted only when nothing names it. What names it is a list, and there is nothing to delete with. */
     const removeKept = (name, { used } = {}) => ask(used
       ? { title: `${name} is in use`, note: 'It cannot be deleted while something in the project rests on it. Take it out of these first:',
         body: `<ul class="fx-checks">${[['list-checks', 'Claim C-004'], ['note', 'Note: Fit of the coupons'], ['file-text', 'manuscript/main.tex']].map(([i, t]) => `<li>${icon(i)}${t}</li>`).join('')}</ul>`,
         actions: [{ label: 'Close', focus: true }] }
-      : { title: `Delete ${name}?`, note: `Nothing in the project uses <b>${name}</b>. It is deleted with the record of what made it. This cannot be undone.`,
+      : { title: `Delete ${name}?`, note: `Nothing in the project uses <b>${name}</b>. It goes to the trash of this computer with the record of what made it.`,
         actions: [{ label: 'Cancel', focus: true }, { label: 'Delete', kind: 'btn-danger', icon: 'trash', run: () => say(`${name} was deleted`) }] });
     window.Files.removeKept = removeKept;
     /* 8 rows at most: what applies to this kind of file, then the common ones. */
@@ -354,7 +355,7 @@
     SHARED['new-file'] = () => create('file', 'notes-b2.txt'); SHARED['new-folder'] = () => create('folder', 'photos'); SHARED['new-manuscript'] = () => create('manuscript', 'main.tex'); SHARED['new-figure'] = figure; SHARED['new-error'] = () => create('file', '', open.split('/').pop());
     SHARED.rename = () => rename(open); SHARED['rename-refused'] = () => rename('data/coupons.csv', 'spectrum-blocks.csv');
     SHARED['tree-menu'] = () => { const r = rowOf(open); contextAt(r, rowsFor(open), open); };
-    SHARED.delete = () => remove(open); SHARED['delete-unsaved'] = () => remove(open, { unsaved: true }); SHARED['delete-folder'] = () => remove('notebooks/'); SHARED['delete-refused'] = () => remove('notebooks/', { refused: true });
+    SHARED.delete = () => remove(open); SHARED['delete-unsaved'] = () => remove(open, { unsaved: true }); SHARED['delete-no-trash'] = () => remove(open, { noTrash: true }); SHARED['delete-folder'] = () => remove('notebooks/'); SHARED['delete-refused'] = () => remove('notebooks/', { refused: true });
     SHARED['search-files'] = () => { Object.assign(asked, { replace: false, only: false }); search(); }; SHARED['replace-files'] = () => { Object.assign(asked, { replace: true, only: true }); search(); }; SHARED.leave = () => leave('Analysis', 'notebook.html');
   }
   const SHARED = {};
@@ -417,11 +418,18 @@
 
   /* Compare: the open text and another one, in place of the viewer until the person goes back. One block for each place that
      differs, with three lines around it; what the other text has goes into the open one with its button. */
-  function compare(main, { other, places }) {
+  /* The data as it came: in the details of a file that nobody writes here. On, it is read-only, here and on disk. */
+  const WRITTEN = /\.(tex|bib|md|ipynb|canvas|kqfigure|kqchart|py|r|jl|m|sh)$/i;
+  const AS_CAME = 'For original data. It cannot be changed here, and a script cannot write on it. You work on a copy.';
+  const original = (name) => (WRITTEN.test(name) ? '' : `<label class="choice fx-original"><input type="checkbox"><span><b>Keep as it came</b><span class="meta">${AS_CAME}</span></span></label>`);
+  /* Not while the file has changes that are not saved. */
+  const originalWaits = (on) => { const box = $('.fx-original'); if (!box) return; $('input', box).disabled = on; $('.meta', box).textContent = on ? 'Save your changes first, or undo them.' : AS_CAME; };
+
+  function compare(main, { other, places, whole }) {
     const old = $('.fx-compare', main); if (old) old.remove();
     const row = ([sign, line, html]) => `<span class="ctx${sign === ' ' ? '' : ' is-changed'}"><span class="ln">${line}</span><span class="gutter" aria-hidden="true">${sign === '-' ? '\u2212' : sign === '+' ? '+' : ''}</span>${html}</span>`;
     const view = el(`<section class="fx-compare" aria-label="Compared with ${esc(other)}">
-      <div class="fx-compare-head"><p>Compared with <b>${esc(other)}</b> <span class="meta">${places.length} ${places.length === 1 ? 'difference' : 'differences'}</span></p><button class="btn btn-sm" type="button" data-back>Back to the file</button></div>
+      <div class="fx-compare-head"><p>Compared with <b>${esc(other)}</b> <span class="meta">${places.length} ${places.length === 1 ? 'difference' : 'differences'}</span></p>${whole ? '<button class="btn btn-sm" type="button">Use all of it</button>' : ''}<button class="btn btn-sm" type="button" data-back>Back to the file</button></div>
       <p class="meta"><span class="gutter" aria-hidden="true">\u2212</span> the other text <span class="gutter" aria-hidden="true">+</span> the text you have open</p>
       ${places.map((p) => `<div class="fx-place"><div class="fx-place-head"><h3>Line ${p.line}</h3><button class="btn btn-sm btn-ghost" type="button" aria-label="Use the other text at line ${p.line}">Use the other text</button></div><div class="diff" role="group" aria-label="Line ${p.line}">${p.rows.map(row).join('')}</div></div>`).join('')}
     </section>`);
@@ -458,5 +466,5 @@
     if (document.readyState === 'complete') run(); else addEventListener('load', run);
   }
 
-  window.Files = { split, icon, el, esc, chrome, side, tabs, dock, compare, popup, context, contextAt, ask, leave, say, states, openIn, openAs, askAgent, closeMenu };
+  window.Files = { split, icon, el, esc, chrome, side, tabs, dock, compare, original, originalWaits, popup, context, contextAt, ask, leave, say, states, openIn, openAs, askAgent, closeMenu };
 })();

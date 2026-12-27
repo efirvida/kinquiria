@@ -5,6 +5,7 @@
  * `workspacePath`. Revisions are the `sha256:…` of the file's bytes, as for the manuscript. The cards
  * the agent suggests are in `map-suggestions.ts`.
  */
+
 import { realpathSync } from "node:fs";
 import { lstat, readFile, unlink } from "node:fs/promises";
 import { basename, dirname, extname, join, posix as posixPath } from "node:path";
@@ -18,6 +19,7 @@ import { readJson } from "./kq-artifacts.js";
 import type { Methods } from "./methods.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
 import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
+import { type Discard, discardTo } from "./trash.js";
 
 const MAX_CANVAS_BYTES = 8 * 1024 * 1024;
 /** A note is read this far for its title and excerpt; a long note would be wasted work. */
@@ -38,6 +40,8 @@ export interface MapServiceOptions {
   readonly scanner?: ProjectScanner;
   /** The project's document service. Without one the service makes its own and reports saves through `changed`. */
   readonly documents?: DocumentService;
+  /** Where a map that is deleted goes. Default: it is deleted for good. */
+  readonly discard?: Discard;
 }
 
 const isCanvas = (path: string) => extname(path).toLowerCase() === ".canvas";
@@ -355,11 +359,14 @@ export function createMapService(options: MapServiceOptions) {
     );
   }
 
-  function remove(path: string): Promise<Methods["map.delete"]["result"]> {
+  function remove({
+    path,
+    forGood,
+  }: Methods["map.delete"]["params"]): Promise<Methods["map.delete"]["result"]> {
     return serial(() =>
       domainAsync(async () => {
         const { target, rel } = await existing(path);
-        await unlink(target);
+        await (options.discard ?? discardTo(undefined))(target, forGood);
         documents.announce(rel, "absent");
         return {};
       }),

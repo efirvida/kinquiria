@@ -17,11 +17,11 @@
     const doc = $('#doc'), page = `<div class="md-page"><div role="textbox" aria-multiline="true" aria-label="protocol.md as a page" tabindex="0">${PAGE}</div></div>`;
     doc.className = `md-split${key === 'md' && mode === 'split' ? '' : ' is-one'}`; doc.innerHTML = key !== 'md' || mode === 'source' ? editor(f, lock) : mode === 'page' ? page : editor(f) + page;
     $('#sb-pos').textContent = lock ? 'Read only · Plain text' : `Ln ${f[3]}, Col 38 · ${f[4]}`;
-    $('#details').innerHTML = `<p class="fx-title">${f[1]}</p><dl class="fx-facts"><dt>Place</dt><dd>${f[0]}/${f[1]}</dd><dt>Size</dt><dd>${f[5]}</dd><dt>Text</dt><dd>UTF-8, LF</dd><dt>Changed</dt><dd>today, 09:38</dd></dl>`;
+    $('#details').innerHTML = `<p class="fx-title">${f[1]}</p><dl class="fx-facts"><dt>Place</dt><dd>${f[0]}/${f[1]}</dd><dt>Size</dt><dd>${f[5]}</dd><dt>Text</dt><dd>UTF-8, LF</dd><dt>Changed</dt><dd>today, 09:38</dd></dl>${Files.original(f[1])}`; Files.originalWaits(key === 'notes');
     $('.fx-about .trunc').textContent = f[1];
     Files.reveal(`${f[0]}/${f[1]}`, 'file-text');
   }
-  function dirty(on) { $('#save').hidden = !on; const d = $('#tab-open .mod-dot'); if (d) d.hidden = !on; }
+  function dirty(on) { $('#save').hidden = !on; const d = $('#tab-open .mod-dot'); if (d) d.hidden = !on; Files.originalWaits(on); }
   $('#save').addEventListener('click', () => { dirty(false); say('Saved'); });
   document.addEventListener('keydown', (event) => { if (event.ctrlKey && !event.altKey && event.key.toLowerCase() === 's') { event.preventDefault(); if (!$('#save').hidden) $('#save').click(); } });
   $$('[data-mode]').forEach((b) => b.addEventListener('click', () => show('md', b.dataset.mode)));
@@ -43,7 +43,7 @@
   const conflict = () => { $('#notices').innerHTML = `<section class="notice is-warn conflict" role="alert" aria-labelledby="conflict-title">${icon('alert')}<div class="conflict-body"><h2 class="conflict-title" id="conflict-title">The file changed outside the application</h2><p>Your text is still here and has not been saved.</p><div class="card-actions"><button class="btn btn-sm" type="button" data-close>Use the other version</button><button class="btn btn-sm" type="button" data-close>Keep mine</button><button class="btn btn-sm btn-ghost" type="button" data-compare>Compare</button></div></div></section>`; $$('#notices [data-close]').forEach((b) => b.addEventListener('click', () => { $('#notices').innerHTML = ''; })); $('[data-compare]').addEventListener('click', theirs); };
 
   const beside = (down) => { Files.split($('.main'), { name: 'protocol.md', path: 'docs/protocol.md', down, tools: `<div class="seg" role="group" aria-label="Show as"><button type="button" aria-pressed="true">Page</button><button type="button" aria-pressed="false">Source</button><button type="button" aria-pressed="false">Both</button></div>`, body: `<div class="md-split is-one"><div class="md-page"><div role="textbox" aria-multiline="true" aria-label="protocol.md as a page" tabindex="0">${PAGE}</div></div></div>` });
-    $('#sb-pos').textContent = FILE.md[4]; $('#details').innerHTML = $('#details').innerHTML.replaceAll('data/batch-notes.txt', 'docs/protocol.md').replaceAll('batch-notes.txt', 'protocol.md').replace(FILE.notes[5], FILE.md[5]); Files.reveal('docs/protocol.md', 'file-text'); };
+    $('#sb-pos').textContent = FILE.md[4]; $('#details').innerHTML = $('#details').innerHTML.replaceAll('data/batch-notes.txt', 'docs/protocol.md').replaceAll('batch-notes.txt', 'protocol.md').replace(FILE.notes[5], FILE.md[5]); $('#details .fx-original')?.remove(); Files.reveal('docs/protocol.md', 'file-text'); };
 
   Files.states({
     edit: () => {},

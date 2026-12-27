@@ -45,7 +45,7 @@ export function useTableLive({
     },
     menu: {
       name: t`More for this table`,
-      rows: (own) => [...first, ...menus.file, own.openIn, own.copyPath, menus.agent],
+      rows: (own) => [...first, ...menus.file, own.openIn, own.compare, menus.agent],
     },
     status: note === "" ? [] : [{ text: note, title: "", said: true }],
   };

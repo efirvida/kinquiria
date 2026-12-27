@@ -70,6 +70,8 @@ const appInfo = object(
   { protocol: lit(PROTOCOL_VERSION), projectName: str(), serverPid: int() },
   {
     watch: lit("unavailable"),
+    /** What is deleted goes to the trash of the system; without it, it is deleted for good. */
+    trash: lit(true),
     /** The project is a copy to review: its main file (ADR-0086 decision 9). */
     reviewCopy: nonEmpty(),
   },

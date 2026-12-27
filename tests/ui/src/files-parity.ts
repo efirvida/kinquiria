@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
@@ -341,18 +341,21 @@ interface FilesScreen {
 }
 
 /** A kept result is not in the tree: the same table, told as one. The journey of `kept-files.spec.ts` opens a real one. */
-const openKept = async (page: Page) => {
+const openTold = (told: object) => async (page: Page) => {
   await page.route("**/rpc", async (route) => {
     const asked = route.request().postDataJSON();
     if (asked.method !== "files.read2" || asked.params.path !== "data/coupons.csv") return route.fallback();
     const response = await route.fetch();
     const body = await response.json();
-    Object.assign(body.result, { kept: true, limit: { editable: false, reason: "This is a kept result: it stays as it was kept." } });
+    Object.assign(body.result, told);
     return route.fulfill({ response, json: body });
   });
   await openFiles(page, "data/coupons.csv", "figures/setup.png", "data/coupons.csv");
   await orderByCycles(page);
 };
+const openKept = openTold({ kept: true, limit: { editable: false, reason: "This is a kept result: it stays as it was kept." } });
+const openOriginal = (changed: boolean) =>
+  openTold({ original: { at: "2026-12-03T09:00:00.000Z", changed }, limit: { editable: false, reason: "This file is kept as it came: it is not changed." } });
 
 const table = (state: string, act: FilesScreen["open"], more: Partial<FilesScreen> = {}): FilesScreen => ({
   screen: `files table ${state}`,
@@ -464,6 +467,27 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
       });
       await page.getByRole("button", { name: "Delete…" }).click();
       await expect(page.getByRole("alertdialog", { name: uses.length ? "coupons.csv is in use" : "Delete coupons.csv?" })).toBeVisible();
+    },
+  })),
+  table("compare-came", async (page, app) => {
+    const path = "data/coupons.csv";
+    const file = join(app.fixture.projectDir, path);
+    const now = readFileSync(file, "utf8");
+    writeFileSync(file, now.replace("60.5", "61.5"));
+    const { revision } = (await app.call("files.read2", { path })) as { revision: string };
+    await app.call("files.write", { path, text: now, baseRevision: revision });
+    await expect(async () => {
+      await more(page, "More for this table");
+      await choose(page, "Compare with", "The file as it came");
+      await page.getByRole("region", { name: "Compared with the file as it came" }).getByText("1 difference").waitFor({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
+  }),
+  ...(["original", "original-changed"] as const).map((state) => ({
+    ...table(state, async () => {}),
+    open: async (page: Page) => {
+      await openOriginal(state === "original-changed")(page);
+      await page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: "Details" }).click();
+      await page.getByRole("checkbox", { name: "Keep as it came" }).waitFor();
     },
   })),
   table("compare", async (page, app) => {
@@ -609,6 +633,14 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await treeRow(page, "batch-notes.txt").focus();
     await page.keyboard.press("Delete");
     await page.getByRole("alertdialog", { name: "Delete batch-notes.txt?" }).waitFor();
+  }),
+  shell("delete-no-trash", async (page, app) => {
+    app.trash.refuses = true;
+    await treeRow(page, "batch-notes.txt").focus();
+    await page.keyboard.press("Delete");
+    const dialog = page.getByRole("alertdialog", { name: "Delete batch-notes.txt?" });
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await dialog.getByRole("alert").waitFor();
   }),
   shell("delete-folder", async (page) => {
     await treeRow(page, "notebooks").focus();

@@ -45,7 +45,7 @@
   RowMenu.bind(document.getElementById('map-more'), [
     { label: 'Suggest connections', icon: 'sparkle', agent: true, run: () => showDock('panel-agent') }, '-',
     { label: 'Rename map…', icon: 'pencil', run: () => dialog({ title: 'Rename map', body: '<div class="dialog-field"><label class="field-label" for="map-name">Name</label><input class="input" id="map-name" value="' + esc(name) + '"></div>', actions: [{ label: 'Cancel' }, { label: 'Rename', kind: 'primary' }] }) },
-    { label: 'Delete map…', icon: 'trash', run: () => dialog({ title: 'Delete this map?', body: '<p>The cards that only hold text go with it. Your notes, references and claims stay.</p>', actions: [{ label: 'Cancel' }, { label: 'Delete', kind: 'danger' }] }) }
+    { label: 'Delete map…', icon: 'trash', run: () => dialog({ title: 'Delete this map?', body: '<p>It goes to the trash of this computer. The cards that only hold text go with it. Your notes, references and claims stay.</p>', actions: [{ label: 'Cancel' }, { label: 'Delete', kind: 'danger' }] }) }
   ]);
 
   /* ---------- Details ---------- */

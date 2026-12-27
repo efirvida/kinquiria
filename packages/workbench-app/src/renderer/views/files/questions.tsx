@@ -1,6 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
+import { messageOf } from "../../bridge/bridge";
 import { Ask } from "../../ui/Ask";
+import { useTrash } from "../../ui/useTrash";
 import { extensionOf } from "./menus";
 
 /** Asked before a file or a folder is deleted. A refusal of the server stays in the question, in words. */
@@ -8,8 +10,6 @@ export function DeleteAsk({
   name,
   dir,
   unsaved,
-  refusal,
-  busy,
   onCancel,
   onConfirm,
 }: {
@@ -17,22 +17,44 @@ export function DeleteAsk({
   dir: boolean;
   /** The file is open with text that is not saved: it goes too. */
   unsaved: boolean;
-  refusal?: string | undefined;
-  busy: boolean;
   onCancel(): void;
-  onConfirm(): void;
+  /** Deletes it; it throws what the server refused. */
+  onConfirm(how: { readonly forGood?: true }): Promise<void>;
 }) {
   const { t } = useLingui();
+  const trash = useTrash();
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<string>();
   const shown = dir ? `${name}/` : name;
+  const confirm = () => {
+    setBusy(true);
+    onConfirm(trash.params).catch((failure: unknown) => {
+      const message = messageOf(failure);
+      const sentence = message.charAt(0).toUpperCase() + message.slice(1);
+      setRefusal(/[.!?]$/.test(sentence) ? sentence : `${sentence}.`);
+      trash.failed(failure);
+      setBusy(false);
+    });
+  };
   return (
     <Ask
       title={t`Delete ${shown}?`}
       note={
         dir ? (
           <Trans>
-            <b>{shown}</b> is deleted from the project. Only an empty folder can be deleted. This
-            cannot be undone.
+            <b>{shown}</b> is deleted from the project. Only an empty folder can be deleted.
           </Trans>
+        ) : trash.toTrash ? (
+          unsaved ? (
+            <Trans>
+              <b>{shown}</b> goes to the trash of this computer. Its changes that are not saved are
+              lost.
+            </Trans>
+          ) : (
+            <Trans>
+              <b>{shown}</b> goes to the trash of this computer.
+            </Trans>
+          )
         ) : unsaved ? (
           <Trans>
             <b>{shown}</b> is deleted from the project, and so are its changes that are not saved.
@@ -52,7 +74,7 @@ export function DeleteAsk({
       onCancel={onCancel}
       actions={[
         { label: t`Cancel`, focus: true, run: onCancel },
-        { label: t`Delete`, look: "danger", icon: "trash", busy, run: onConfirm },
+        { label: trash.action, look: "danger", icon: "trash", busy, run: confirm },
       ]}
     />
   );

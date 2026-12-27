@@ -33,6 +33,10 @@ Two things were missing, and the help spoke as if they were there.
 12. **Each person has a name** in Settings, asked for the first time they comment or share. Until now the account of the computer was used.
 13. **One writer still.** Two people writing the same text at once stays out, as ADR-0002 says.
 
+## Notes on the implementation
+
+- **2026-12-27: tables, and kept figures in a review copy.** Data in CSV or TSV keeps one version, the file as it was before its first change in the application ([ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md), amendment of the same day). Since the kept figures moved to the folder of the application, a manuscript that used one could not be made into a review copy: a path with a hidden folder was refused. That one folder is now accepted, with only files of the kinds a manuscript has.
+
 ## Alternatives
 
 - **Git under a friendlier surface.** One history for everyone, and good tools. But it has to be installed, a conflict shows its machinery at the worst moment, it knows nothing of a version that covers a manuscript and not the rest, and an existing repository of the person would be filled with commits that are not theirs.

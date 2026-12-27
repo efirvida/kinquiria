@@ -146,3 +146,7 @@
 .fx-search li:has(> input) { display: flex; align-items: center; gap: var(--s-1); }
 .fx-search li > .fx-hit { min-width: 0; }
 .fx-search [role="status"] .btn { margin-left: var(--s-1); }
+
+/* The data as it came: the last thing of the details. */
+.fx-original { margin: var(--s-4) 0 0; }
+.fx-original .meta { display: block; }
