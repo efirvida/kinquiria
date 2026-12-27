@@ -161,7 +161,8 @@ test("Choose another value puts the new name in the place of the old one", async
   await dialog.getByRole("option", { name: /C-004\/n/ }).click();
   await dialog.getByRole("button", { name: "Insert" }).click();
   await caret(page, 15, 50);
-  await expect.poll(() => typed(page)).toMatch(/roseto\\kqvalue\{C-004\/n48\}cycles/);
+  await expect.poll(() => typed(page)).toMatch(/roseto\\kqvalue\{C-004\/n\}cycles/);
+  await expect(page.locator(".view-line").filter({ hasText: "C-004/n" }).locator(".ms-value-number").filter({ hasText: "48" })).not.toHaveCount(0);
 });
 
 const preview = (page: Page) => page.getByRole("dialog").getByRole("region", { name: "Preview" });

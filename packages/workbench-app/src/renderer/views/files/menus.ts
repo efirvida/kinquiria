@@ -40,7 +40,6 @@ const PLACES: Record<string, Workspace> = {
   ipynb: "analysis",
   py: "analysis",
   canvas: "notes",
-  pdf: "reader",
 };
 export const placeOf = (path: string): Workspace | undefined =>
   PLACES[extensionOf(path).toLowerCase()];
@@ -48,7 +47,6 @@ export const placeOf = (path: string): Workspace | undefined =>
 const NAMES = {
   analysis: msg`Analysis`,
   notes: msg`Notes`,
-  reader: msg`The reader`,
   claims: msg`Claims`,
   library: msg`Library`,
 } as const;

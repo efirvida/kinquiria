@@ -176,7 +176,7 @@ export function FileGroup({
                   type="button"
                   onClick={() => actions.leaveTo(workspace, active)}
                 >
-                  {workspace === "reader" ? t`Open in the reader` : t`Open in ${place}`}
+                  {t`Open in ${place}`}
                 </button>
               )}
               {canSave && (

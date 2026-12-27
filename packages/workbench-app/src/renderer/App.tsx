@@ -14,7 +14,6 @@ import {
 import { AppearanceSync } from "./appearance/sync";
 import { BridgeProvider, type Request, useBridge, useEvent, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
-import { readerHref } from "./pdf/target";
 import {
   discoverPlace,
   go,
@@ -183,8 +182,7 @@ function Workbench({
   }, [openNotebook]);
   // A file of Files opened in its place of work (ADR-0060 §4a).
   const leaveFiles = ({ place, path, make }: Leaving) => {
-    if (place === "reader" && path !== undefined) window.location.hash = readerHref({ path });
-    else if (place === "notes") {
+    if (place === "notes") {
       if (path !== undefined) window.location.hash = mapHref(path);
       else go("notes");
     } else {

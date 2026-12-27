@@ -181,6 +181,8 @@
 .rd-card-confirm p { margin: 0 0 var(--s-2); }
 .rd-card-confirm .dialog-actions { margin-top: 0; }
 
+/* The colour of a swatch is given on it; yellow is the colour of a new highlight. */
+:root { --sw: var(--hl-yellow); --sw-rule: var(--hl-yellow-rule); }
 /* ---------- Highlight colours: the toolbar control, the swatches and the dots (ADR-0056 decision 15) ---------- */
 .rd-dot {
   display: inline-block; flex: none; width: 10px; height: 10px; border-radius: var(--radius-full);

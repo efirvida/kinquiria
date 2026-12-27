@@ -248,7 +248,6 @@ function Remembered() {
   const placeWords: Record<Place, string> = {
     analysis: t`Go to Analysis to open a notebook`,
     notes: t`Go to Notes to open a map`,
-    reader: t`Go to the reader to open a PDF`,
     claims: t`Go to Claims from a manuscript`,
     library: t`Go to Library from a manuscript`,
   };

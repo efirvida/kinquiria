@@ -306,9 +306,10 @@ test("each kind of file opens in its own viewer", async ({ page, app }) => {
   // SVG never goes inline: none of the file's own <svg> is in the page.
   await expect(viewer(page).locator('svg[viewBox="0 0 10 10"]')).toHaveCount(0);
 
-  // The fixture's PDF is not a real one: the viewer says so, and the reader is one click away.
+  // A PDF is in the reader of the Library, in the tab of its file.
   await openFile(page, "papers/new-a.pdf");
-  await expect(viewer(page).getByRole("button", { name: "Open in the reader" })).toBeVisible();
+  await expect(viewer(page).getByRole("toolbar", { name: "Reader tools" })).toBeVisible();
+  await expect(viewer(page).getByRole("article", { name: "Page 1 of new-a" })).toBeVisible();
 
   await openFile(page, "bin/blob.bin");
   await expect(panel.getByRole("heading", { name: "This file has no viewer" })).toBeVisible();

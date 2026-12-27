@@ -7,6 +7,8 @@ import { VIEWERS, viewerFor, viewersFor } from "../src/renderer/viewers/index.ts
 
 const root = resolve(import.meta.dirname, "../src/renderer");
 const viewersDir = join(root, "viewers");
+/** The viewers that are a page of the application: Files loads the reader of the Library for a PDF (ADR-0056). */
+const PAGES = ["pdf"];
 
 describe("the viewer registry", () => {
   it("has unique ids", () => {
@@ -22,7 +24,7 @@ describe("the viewer registry", () => {
   it("names the formats of every viewer", () => {
     for (const viewer of VIEWERS) {
       assert.ok(viewer.formats.length > 0, `${viewer.id} names no format`);
-      assert.equal(typeof viewer.load, "function");
+      assert.equal(viewer.load === undefined, PAGES.includes(viewer.id), viewer.id);
       for (const format of viewer.formats) assert.ok(FORMAT_IDS.includes(format));
     }
   });
@@ -80,7 +82,8 @@ describe("the import graph of the viewers", () => {
   );
 
   it("has one folder per viewer, plus shared", () => {
-    for (const viewer of VIEWERS) assert.ok(folders.includes(viewer.id), `no folder ${viewer.id}`);
+    for (const { id } of VIEWERS)
+      assert.equal(folders.includes(id), !PAGES.includes(id), `the folder of ${id}`);
     for (const folder of folders)
       assert.ok(folder === "shared" || VIEWERS.some((viewer) => viewer.id === folder), folder);
   });

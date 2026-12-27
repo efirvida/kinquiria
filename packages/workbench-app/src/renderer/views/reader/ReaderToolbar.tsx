@@ -95,12 +95,10 @@ export function ReaderToolbar({
           <Trans>Contents</Trans>
         </span>
       </button>
-      <label className="sr-only" htmlFor="page-no">
-        <Trans>Page number</Trans>
-      </label>
       <input
         className="input rd-page-no"
         id="page-no"
+        aria-label={t`Page number`}
         type="text"
         inputMode="numeric"
         value={typed}

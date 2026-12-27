@@ -186,3 +186,12 @@ A PDF with no text could only have areas marked on it, and nothing found it by i
 5. **In the reader it is text like any other:** it is selected, found, highlighted, noted and quoted with the same code, which takes the lines that were read as the text of the page.
 
 **Not covered:** a PDF where only some pages are scans, formulas, and tables. A narrow column at the side of the page can come out mixed with the text beside it.
+
+## Amendment: one reader, also in Files (2026-12-27)
+
+A PDF opened from Files was drawn by a viewer of its own, which only showed the pages and had a button to go to the reader. There were two viewers of the same file, and the one a person met first could not mark, find or note. There is one now (`views/reader/Reader.tsx`), and two pages that show it:
+
+- **the Library**, as a tab of its own, for a reference, a document that waits for a library, or a PDF that a link names (`ReaderShell`);
+- **Files**, as the viewer of a PDF, in the tab of the file (`FileReader`). The person stays among their files. *Details* and *Agent* are those of every file, and the notes are a tab more of the dock, which is the one a PDF opens on. *Open in the reader* is gone, because it is already the reader.
+
+The notes are the same in both, since they are kept by the fingerprint of the file. The one exception is the PDF beside a manuscript: it is what the build made, changes with each build, and is there to be seen next to its text. It draws its pages with the same code (`pdf/ReaderPages`) and has no notes.

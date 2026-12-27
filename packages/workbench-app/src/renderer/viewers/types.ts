@@ -104,6 +104,8 @@ export interface LiveContributions {
   };
   /** What waits for a decision of the person in this file: the Review tab, there only while this is. */
   readonly review?: { readonly count: number; readonly panel: ReactNode } | undefined;
+  /** The notes made on this file, in a tab of their own, which is the one it opens on (ADR-0056). */
+  readonly notes?: { readonly panel: ReactNode } | undefined;
   /** The versions of this file (ADR-0086): the last tab of the dock. */
   readonly versions?: { readonly panel: ReactNode } | undefined;
   /** The viewer saves the file after a pause: no Save button. */
@@ -163,7 +165,7 @@ export interface HostApi {
    */
   askWith(send: (sessionId: string) => Promise<unknown>): Promise<void>;
   /** Shows a tab of the dock, also when the dock is hidden. */
-  showDock(tab: "agent" | "details" | "review" | "versions" | "work"): void;
+  showDock(tab: "agent" | "details" | "review" | "notes" | "versions" | "work"): void;
   /** Opens a file of the project at a line. */
   openAt(path: string, line: number): void;
   /** Opens a manuscript and its window to put something of the project in, with this one chosen. */
@@ -215,7 +217,7 @@ export interface ViewerProps {
 }
 
 /** Where a file is worked on when that is not Files (ADR-0060 §4a). */
-export type Workspace = "reader" | "analysis" | "notes";
+export type Workspace = "analysis" | "notes";
 
 export interface ViewerDefinition {
   /** The folder of the viewer under `viewers/`, and the name the server and `project.yaml` know it by. */
@@ -230,5 +232,6 @@ export interface ViewerDefinition {
   /** Its place of work, offered as a button in the row of the tabs. */
   readonly workspace?: Workspace;
   describe(document: DocumentHandle): Description;
-  readonly load: () => Promise<{ default: ComponentType<ViewerProps> }>;
+  /** Absent when the viewer is a page of the application, which Files knows (`PAGES` in FileViewer). */
+  readonly load?: () => Promise<{ default: ComponentType<ViewerProps> }>;
 }

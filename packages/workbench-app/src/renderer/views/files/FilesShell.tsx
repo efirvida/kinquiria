@@ -65,7 +65,7 @@ import { useCloseAsk } from "./useCloseAsk";
 import type { FilesSession } from "./useFilesSession";
 import { useFileTree } from "./useFileTree";
 
-type DockTab = "agent" | "details" | "review" | "versions" | "work";
+type DockTab = "agent" | "details" | "review" | "notes" | "versions" | "work";
 
 /** Only the desktop application can hand a file to another program or to the file manager. */
 const native = window.workbench as unknown as
@@ -521,11 +521,7 @@ export function FilesShell({
   const leave = (to: Leaving) => leaveFor(placeName(to.place), () => onLeave(to));
 
   const actions: TreeActions & TabActions = {
-    leaveTo: (place, path, make) =>
-      // The reader is a tab over the same file: going to it is opening the PDF, and nothing is asked (files-media.js).
-      place === "reader"
-        ? onLeave({ place, path })
-        : leave({ place, path, ...(make === undefined ? {} : { make }) }),
+    leaveTo: (place, path, make) => leave({ place, path, ...(make === undefined ? {} : { make }) }),
     openInSystem:
       native === undefined ? undefined : (path) => void native?.request("shell.openPath", { path }),
     showInSystem:
@@ -613,6 +609,9 @@ export function FilesShell({
     ...(review === undefined
       ? []
       : [{ id: "review", label: t`Review`, icon: "comment", count: review.count } as const]),
+    ...(live?.notes === undefined
+      ? []
+      : [{ id: "notes", label: t`Notes`, icon: "sticky-note" } as const]),
     ...(live?.versions === undefined
       ? []
       : [{ id: "versions", label: t`Versions`, icon: "history" } as const]),
@@ -622,9 +621,11 @@ export function FilesShell({
       ? chosenDock
       : live?.work !== undefined
         ? "work"
-        : review === undefined
-          ? "details"
-          : "review";
+        : review !== undefined
+          ? "review"
+          : live?.notes !== undefined
+            ? "notes"
+            : "details";
 
   // "Ln 13, Col 38 · Plain text": where the caret is, when the text has one, and the kind of file.
   const kind = live?.kind?.text ?? described?.kind;
@@ -935,6 +936,8 @@ export function FilesShell({
               />
             ) : dockTab === "work" ? (
               live?.work?.panel
+            ) : dockTab === "notes" ? (
+              live?.notes?.panel
             ) : dockTab === "details" ? (
               <FileDetails document={doc} viewer={viewer} live={live} />
             ) : (

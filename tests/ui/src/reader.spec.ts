@@ -110,6 +110,43 @@ test("reader: a PDF is a tab of the Library, after its pages: side panel, close 
   await expect(views.getByRole("tab", { name: "Bibliometrics" })).toHaveAttribute("aria-selected", "true");
 });
 
+test("reader: a PDF opened from Files is in the same reader, with its tools, and its notes are a tab of that dock", async ({ page, app }) => {
+  copyFileSync(PDF, join(app.fixture.projectDir, "papers", "second.pdf"));
+  place(app, "papers/okonkwo-2019.pdf");
+  await openApp(page, app, "#/files");
+  const files = page.getByRole("main", { name: "File viewer" });
+  const side = page.getByRole("complementary", { name: "Dock" });
+  await page.getByRole("treeitem", { name: "papers", exact: true }).click();
+  await page.getByRole("treeitem", { name: "okonkwo-2019.pdf", exact: true }).dblclick();
+  await expect(page).toHaveURL(/#\/files/);
+  await expect(files.getByRole("toolbar", { name: "Reader tools" })).toBeVisible();
+  await expect(side.getByRole("tab", { name: "Notes" })).toHaveAttribute("aria-selected", "true");
+  await expect(side.getByText("No notes on this source yet.")).toBeVisible();
+  await expect(pageText(page, 1)).toContainText("Fatigue tests");
+
+  // A passage is marked here and it is the note of the Library's tab over the same file.
+  await tool(page, "Highlight").click();
+  await select(page, "Fatigue tests");
+  await expect(side.getByRole("list", { name: "Notes on this source" }).getByRole("listitem")).toHaveCount(1);
+  await side.getByRole("tab", { name: "Details" }).click();
+  await expect(side).toContainText("papers/okonkwo-2019.pdf");
+  await expect(side).toContainText(/\d+ pages, /);
+
+  // The words chosen go to the agent of the file.
+  await tool(page, "Select").click();
+  await select(page, "Fatigue tests");
+  await files.getByRole("toolbar", { name: "Selected text" }).getByRole("button", { name: "Ask the agent" }).click();
+  await expect(side.getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
+  await expect(side).toContainText("okonkwo-2019.pdf, the selected text");
+
+  // Another PDF starts with nothing of the first one.
+  await page.getByRole("treeitem", { name: "second.pdf", exact: true }).dblclick();
+  await side.getByRole("tab", { name: "Notes" }).click();
+  await expect(side.getByText("No notes on this source yet.")).toBeVisible();
+  await page.evaluate(() => (window.location.hash = `#/reader?path=${encodeURIComponent("papers/okonkwo-2019.pdf")}`));
+  await expect(page.getByRole("list", { name: "Notes on this source" }).getByRole("listitem")).toHaveCount(1);
+});
+
 test("reader: highlight, note, reload, delete", async ({ page, app }) => {
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");

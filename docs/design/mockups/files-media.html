@@ -15,6 +15,10 @@
 <link rel="stylesheet" href="files.css">
 <link rel="stylesheet" href="files-text.css">
 <link rel="stylesheet" href="files-media.css">
+<link rel="stylesheet" href="reader.css">
+<link rel="stylesheet" href="reader-dark-pages.css">
+<link rel="stylesheet" href="note-parts.css">
+<link rel="stylesheet" href="reader-page.css">
 <link rel="stylesheet" href="files-shell.css">
 <link rel="stylesheet" href="files-viewers.css">
 <link rel="stylesheet" href="notifications.css">
@@ -22,10 +26,10 @@
 <script src="palette.js" defer></script>
 </head>
 <!-- Files that are not text or a table, each in its viewer.
-     #video (default) #audio #image #pdf #notebook #map #mesh (scientific format) #dataset #dataset-axes (a table with three axes) #binary #no-viewer
+     #video (default) #audio #image #pdf (the reader of the Library, reader.html, as the viewer of a PDF: there is only one) #notebook #map #mesh (scientific format) #dataset #dataset-axes (a table with three axes) #binary #no-viewer
      #leave-notebook #leave-map #menu-more #menu-image #details #agent       and those of files-shell.js (#tree-menu #new-file #rename #delete #tab-menu #close #search-files…).  -->
 <body>
-<script>Files.chrome();</script>
+<script>Files.chrome(); document.documentElement.dataset.pages = 'theme';</script>
 <div class="app">
   <header class="titlebar">
     <div class="titlebar-start">
@@ -56,9 +60,12 @@
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" data-tab="agent" id="tab-agent" aria-controls="panel-agent" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
         <button class="tab" role="tab" data-tab="details" id="tab-details" aria-controls="panel-details" type="button"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
+        <button class="tab" role="tab" data-tab="notes" id="tab-notes" aria-controls="panel-notes" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-sticky-note"/></svg>Notes</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-panel="agent" data-about="bench-run-01.mp4"><p class="fx-empty"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><br>Ask about this file, or ask for a change. Changes come back as suggestions.</p></div>
       <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details" data-panel="details"><div class="dock-scroll" id="details"></div></div>
+      <!-- #pdf: the notes of the reader, which is the one of the Library (reader.html). -->
+      <div class="dock-body" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" data-panel="notes" hidden><div class="np-dock" style="display:contents"><div class="dock-scroll" id="annotations-view" role="region" aria-label="Notes on this source" tabindex="0"><section class="ref-sec" aria-labelledby="source-notes-label"><div class="np-tagline"><h2 class="ref-label" id="source-notes-label">Notes on this source <span class="count">0</span></h2><button class="btn btn-ghost btn-icon btn-sm" type="button" id="source-note-new" aria-label="Note on the whole source" title="Note on the whole source"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div><p class="note-caption">No notes on this source yet. Select a passage to make one.</p><ul class="rd-hls" id="rd-notes" aria-label="Notes on this source"></ul></section></div></div></div>
     </aside>
   </div>
 

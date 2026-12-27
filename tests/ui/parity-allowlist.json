@@ -2647,7 +2647,14 @@
   },
   {
     "screen": "files media pdf",
-    "item": "heading \"Adhesives\" in main \"File viewer\" {\"level\":2} icons=[]",
+    "item": "heading \"Adhesives\" in main \"File viewer\" > region \"Pages\" {\"level\":2} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
+    "reason": "The heading is the content of the example PDF; the application draws the page of the real one."
+  },
+  {
+    "screen": "files media pdf",
+    "item": "heading \"Test methods for fatigue properties of structural adhesives in tensile shear\" in main \"File viewer\" > region \"Pages\" {\"level\":3} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
     "reason": "The heading is the content of the example PDF; the application draws the page of the real one."

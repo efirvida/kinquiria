@@ -66,6 +66,8 @@
 
 /* The contents, beside the pages; over them when the reader is narrow */
 .rd-main { container: reader / inline-size; }
+/* The same reader as the viewer of a PDF in Files. */
+.rd-in-file { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .rd-body { position: relative; display: flex; flex: 1; min-height: 0; }
 .rd-body > .pdf-gutter { flex: 1; min-width: 0; }
 .rd-toc { flex: none; width: 248px; padding: var(--s-2); overflow: auto; border-right: 1px solid var(--border); background: var(--paper); }

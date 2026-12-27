@@ -213,9 +213,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     formats: ["pdf"],
     priority: 10,
     scrolls: true,
-    workspace: "reader",
     describe: ({ read }) => ({ kind: "PDF", size: formatBytes(read.bytes) }),
-    load: () => import("./pdf/PdfViewer"),
   },
   {
     id: "media",

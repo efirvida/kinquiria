@@ -751,8 +751,10 @@ msgid "{0} · {count, plural, one {# work} other {# works}}"
 msgstr "{0} · {count, plural, one {# work} other {# works}}"
 
 #. placeholder {0}: nameOn(made.page, made.rects)
+#. placeholder {0}: nameOn(part.page, part.rects)
 #. placeholder {1}: made.page
-#: src/renderer/views/reader/ReaderShell.tsx
+#. placeholder {1}: part.page
+#: src/renderer/views/reader/Reader.tsx
 msgid "{0} · p. {1}"
 msgstr "{0} · p. {1}"
 
@@ -1025,7 +1027,7 @@ msgstr "{0} notes selected"
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/LibraryContainer.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
 
@@ -2602,11 +2604,6 @@ msgstr "{name}, lines {from} to {to}"
 msgid "{name}, map"
 msgstr "{name}, map"
 
-#. placeholder {0}: Math.min(page, pages)
-#: src/renderer/viewers/pdf/PdfViewer.tsx
-msgid "{name}, page {0} of {pages}"
-msgstr "{name}, page {0} of {pages}"
-
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "{name}, page {page}"
@@ -2826,7 +2823,7 @@ msgstr "{page} of {pages}"
 msgid "{pages, plural, one {# page.} other {# pages.}}"
 msgstr "{pages, plural, one {# page.} other {# pages.}}"
 
-#: src/renderer/viewers/pdf/PdfViewer.tsx
+#: src/renderer/views/reader/FileReader.tsx
 msgid "{pages, plural, one {# page} other {# pages}}"
 msgstr "{pages, plural, one {# page} other {# pages}}"
 
@@ -3251,7 +3248,7 @@ msgstr "{times, plural, one {asked once} other {asked # times}}"
 msgid "{times, plural, one {Cited # time in this manuscript} other {Cited # times in this manuscript}}"
 msgstr "{times, plural, one {Cited # time in this manuscript} other {Cited # times in this manuscript}}"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "{title} · p. {shown}"
 msgstr "{title} · p. {shown}"
 
@@ -5072,11 +5069,11 @@ msgstr "Add the works you read and cite. What you import waits in Documents to r
 msgid "Add these when you want them"
 msgstr "Add these when you want them"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Add this PDF to a library first: a manuscript cites what a library has."
 msgstr "Add this PDF to a library first: a manuscript cites what a library has."
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Add this PDF to a library first: evidence is a passage of a reference."
 msgstr "Add this PDF to a library first: evidence is a passage of a reference."
 
@@ -5975,7 +5972,7 @@ msgstr "Ask something else…"
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notes/NoteDetails.tsx
 #: src/renderer/views/reader/FigureBar.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/reader/SelectionBar.tsx
 #: src/renderer/views/startup/Start.tsx
 #: src/renderer/views/systematic/Screening.tsx
@@ -6566,7 +6563,7 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/notebook/ReferenceDialog.tsx
 #: src/renderer/views/reader/EvidenceCard.tsx
 #: src/renderer/views/reader/NoteCard.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 #: src/renderer/views/settings/Disk.tsx
 #: src/renderer/views/settings/Library.tsx
@@ -7150,7 +7147,7 @@ msgstr "Choose the packages"
 msgid "Choose the passage"
 msgstr "Choose the passage"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Choose the passage: it could not be placed."
 msgstr "Choose the passage: it could not be placed."
 
@@ -7589,7 +7586,7 @@ msgstr "Collection"
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/notes/NoteForm.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Colour"
 msgstr "Colour"
 
@@ -8001,7 +7998,7 @@ msgstr "Copied."
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/menus.ts
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Copy"
 msgstr "Copy"
 
@@ -8065,7 +8062,7 @@ msgstr "Copy path"
 msgid "Copy the PDFs"
 msgstr "Copy the PDFs"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Copy the picture"
 msgstr "Copy the picture"
 
@@ -8089,7 +8086,7 @@ msgstr "Copy to another library"
 msgid "Copy to this project"
 msgstr "Copy to this project"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Copy with citation"
 msgstr "Copy with citation"
 
@@ -9170,7 +9167,7 @@ msgstr "Edit what the agent remembers"
 #: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/Taxonomy.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/Memory.tsx
 msgid "Edit…"
@@ -9582,11 +9579,11 @@ msgstr "Explain this cell and its output."
 msgid "Explain this link"
 msgstr "Explain this link"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Explain this passage"
 msgstr "Explain this passage"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Explain this passage: what it claims, what it rests on, and anything in it that needs checking."
 msgstr "Explain this passage: what it claims, what it rests on, and anything in it that needs checking."
 
@@ -9648,15 +9645,15 @@ msgid "Extract as"
 msgstr "Extract as"
 
 #: src/renderer/viewers/image/ImageViewer.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Extract data…"
 msgstr "Extract data…"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Extract equation…"
 msgstr "Extract equation…"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Extract table…"
 msgstr "Extract table…"
 
@@ -10134,7 +10131,7 @@ msgstr "Fit a trend to data/sst_monthly.csv and report it with an uncertainty, a
 msgid "Fit a trend to data/sst_monthly.csv and report it with an uncertainty."
 msgstr "Fit a trend to data/sst_monthly.csv and report it with an uncertainty."
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Fit page"
 msgstr "Fit page"
 
@@ -10163,7 +10160,7 @@ msgstr "Fit to view"
 msgid "Fit view"
 msgstr "Fit view"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Fit width"
 msgstr "Fit width"
 
@@ -10789,10 +10786,6 @@ msgstr "Go to Notes to open a map"
 msgid "Go to row"
 msgstr "Go to row"
 
-#: src/renderer/views/settings/Permissions.tsx
-msgid "Go to the reader to open a PDF"
-msgstr "Go to the reader to open a PDF"
-
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Go to where it is defined"
 msgstr "Go to where it is defined"
@@ -11047,7 +11040,7 @@ msgid "Highest thinking level"
 msgstr "Highest thinking level"
 
 #: src/renderer/views/reader/NoteCard.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
 #: src/renderer/views/reader/SelectionBar.tsx
 msgid "Highlight"
@@ -12261,7 +12254,7 @@ msgstr "It says it has"
 msgid "It starts as a draft and keeps the link to this note."
 msgstr "It starts as a draft and keeps the link to this note."
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "It starts as a draft with this passage as its first evidence."
 msgstr "It starts as a draft with this passage as its first evidence."
 
@@ -13977,7 +13970,7 @@ msgstr "Maps · {0}"
 
 #: src/renderer/views/reader/FigureBar.tsx
 #: src/renderer/views/reader/NoteCard.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Mark"
 msgstr "Mark"
 
@@ -13986,7 +13979,7 @@ msgstr "Mark"
 msgid "Mark {0} as retracted?"
 msgstr "Mark {0} as retracted?"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Mark an area"
 msgstr "Mark an area"
@@ -14008,7 +14001,7 @@ msgid "Mark as retracted…"
 msgstr "Mark as retracted…"
 
 #: src/renderer/pdf/useFigureName.ts
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Marked area"
 msgstr "Marked area"
 
@@ -14747,12 +14740,12 @@ msgstr "New claim"
 msgid "New claim from this note"
 msgstr "New claim from this note"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "New claim from this passage"
 msgstr "New claim from this passage"
 
 #: src/renderer/views/reader/EvidenceCard.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "New claim from this passage…"
 msgstr "New claim from this passage…"
 
@@ -14967,7 +14960,7 @@ msgstr "Next change"
 msgid "Next match"
 msgstr "Next match"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Next page"
 msgstr "Next page"
 
@@ -15271,7 +15264,7 @@ msgid "No map, claim, note or conversation uses it."
 msgstr "No map, claim, note or conversation uses it."
 
 #: src/renderer/viewers/csv/FindBar.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "No match"
 msgstr "No match"
 
@@ -16284,7 +16277,7 @@ msgstr "note"
 #: src/renderer/views/notes/NotesTable.tsx
 #: src/renderer/views/reader/FigureBar.tsx
 #: src/renderer/views/reader/NoteCard.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
 #: src/renderer/views/reader/SelectionBar.tsx
 msgid "Note"
@@ -16311,7 +16304,7 @@ msgstr "Note kept"
 msgid "Note mode"
 msgstr "Note mode"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Note on {title}"
 msgstr "Note on {title}"
 
@@ -16360,7 +16353,7 @@ msgid "Note: {used}"
 msgstr "Note: {used}"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Note…"
 msgstr "Note…"
 
@@ -16422,6 +16415,7 @@ msgstr "notes"
 
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/useMentions.ts
+#: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -17314,10 +17308,6 @@ msgstr "Open in References"
 msgid "Open in the file manager"
 msgstr "Open in the file manager"
 
-#: src/renderer/views/files/FileGroup.tsx
-msgid "Open in the reader"
-msgstr "Open in the reader"
-
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Open in Vocabulary"
 msgstr "Open in Vocabulary"
@@ -17512,8 +17502,7 @@ msgid "Opening {name}"
 msgstr "Opening {name}"
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
-#: src/renderer/viewers/pdf/PdfViewer.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Opening the PDF…"
 msgstr "Opening the PDF…"
 
@@ -17654,8 +17643,8 @@ msgstr "Output of this cell"
 #. placeholder {0}: made.page
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/notes/ClaimDetails.tsx
+#: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/reader/ReaderNotes.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
 msgid "p. {0}"
 msgstr "p. {0}"
 
@@ -17693,7 +17682,7 @@ msgid "Packages you can add"
 msgstr "Packages you can add"
 
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Page"
 msgstr "Page"
 
@@ -17732,7 +17721,7 @@ msgstr "Page of cell {cell}"
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Pages"
 msgstr "Pages"
 
@@ -17937,11 +17926,11 @@ msgstr "Period"
 msgid "Permissions"
 msgstr "Permissions"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "PgDn"
 msgstr "PgDn"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "PgUp"
 msgstr "PgUp"
 
@@ -18203,7 +18192,7 @@ msgstr "Previous change"
 msgid "Previous match"
 msgstr "Previous match"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Previous page"
 msgstr "Previous page"
 
@@ -18368,7 +18357,7 @@ msgstr "Put in the manuscript: {title}"
 #: src/renderer/viewers/figure-panels/PictureStep.tsx
 #: src/renderer/viewers/shared/usePutFile.tsx
 #: src/renderer/views/notes/useNoteActions.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Put in the manuscript…"
 msgstr "Put in the manuscript…"
 
@@ -18628,7 +18617,7 @@ msgstr "Reading its text… {done} of {total} pages"
 msgid "Reading of sources"
 msgstr "Reading of sources"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Reading pages… {scanned} of {lastPage}"
 msgstr "Reading pages… {scanned} of {lastPage}"
 
@@ -20640,7 +20629,7 @@ msgstr "Select text first to keep only that part"
 msgid "Select text in the PDF first"
 msgstr "Select text in the PDF first"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Select the new passage for “{subject}”."
 msgstr "Select the new passage for “{subject}”."
 
@@ -20771,7 +20760,7 @@ msgstr "Series {0}"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Series {number}"
 msgstr "Series {number}"
 
@@ -21148,7 +21137,7 @@ msgstr "Show rows where {name}"
 msgid "Show the claim"
 msgstr "Show the claim"
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Show the document’s own colours"
 msgstr "Show the document’s own colours"
 
@@ -23742,7 +23731,7 @@ msgstr "The person keeps this file as it came (original data), so it is not chan
 msgid "The picture cannot be read."
 msgstr "The picture cannot be read."
 
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "The picture could not be copied."
 msgstr "The picture could not be copied."
 
@@ -23940,10 +23929,6 @@ msgstr "The question is about this"
 #: src/renderer/views/settings/Project.tsx
 msgid "The question, what you study and what you want to deliver."
 msgstr "The question, what you study and what you want to deliver."
-
-#: src/renderer/views/files/menus.ts
-msgid "The reader"
-msgstr "The reader"
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "The reason stays with both decisions"
@@ -26202,7 +26187,7 @@ msgid "Use as evidence"
 msgstr "Use as evidence"
 
 #: src/renderer/views/reader/NoteCard.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Use as evidence…"
 msgstr "Use as evidence…"
 
@@ -28222,7 +28207,7 @@ msgstr "Zoom"
 #: src/renderer/views/library/VocabularyMap.tsx
 #: src/renderer/views/map/MapCanvas.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Zoom in"
 msgstr "Zoom in"
 
@@ -28233,7 +28218,7 @@ msgstr "Zoom in (+)"
 #: src/renderer/views/library/VocabularyMap.tsx
 #: src/renderer/views/map/MapCanvas.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
-#: src/renderer/views/reader/ReaderShell.tsx
+#: src/renderer/views/reader/Reader.tsx
 msgid "Zoom out"
 msgstr "Zoom out"
 

@@ -940,12 +940,16 @@ export function seedKeptFigure(app: LibraryApp): { readonly id: string; readonly
   return kept;
 }
 
-/** What the editor shows, without its white space: a long line wraps, and Monaco draws no-break spaces. */
+/** The text in the editor, without its white space (a long line wraps, and Monaco draws no-break spaces) and without the numbers drawn beside their commands. */
 export const typed = async (page: Page): Promise<string> =>
   (
     await page.locator(".monaco-editor .view-lines .view-line").evaluateAll((nodes) =>
       nodes
-        .map((node) => ({ top: Number.parseFloat((node as HTMLElement).style.top), text: node.textContent ?? "" }))
+        .map((node) => {
+          const line = node.cloneNode(true) as HTMLElement;
+          for (const number of line.querySelectorAll(".ms-value-number")) number.remove();
+          return { top: Number.parseFloat((node as HTMLElement).style.top), text: line.textContent ?? "" };
+        })
         .sort((a, b) => a.top - b.top)
         .map((line) => line.text)
         .join(""),

@@ -17,6 +17,9 @@
      Files.states({ name: fn })     states of a page by #address; the first one is the default. */
 (() => {
   const ICONS = {
+    'hand': '<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
+    'text-cursor': '<path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1"/><path d="M7 22h1a4 4 0 0 0 4-4v-1"/><path d="M7 2h1a4 4 0 0 1 4 4v1"/>',
+    'highlighter': '<path d="M14.5 5.5l4 4-7.5 7.5H7v-4z"/><path d="M12.5 7.5l4 4M4 20.5h9"/>',
     'sticky-note': '<path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9l-5 6H7a2 2 0 0 1-2-2z"/><path d="M14 20v-4a2 2 0 0 1 2-2h3M9 8.5h6M9 12h3"/>',
     'text-quote': '<path d="M17 6H3M21 12H8M21 18H8M3 12v6"/>',
     'hash': '<path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/>',
@@ -365,7 +368,7 @@
   function openIn(ext) {
     const go = (label, place, href) => ({ label, run: () => leave(place, href) });
     const system = { label: 'The application of your system' };
-    const sub = { csv: [go('A notebook', 'Analysis', 'notebook.html'), go('A new script', 'Analysis', 'analysis.html'), system], ipynb: [go('Analysis', 'Analysis', 'notebook.html'), { label: 'JupyterLab' }, system], py: [go('Analysis', 'Analysis', 'analysis.html'), system], canvas: [go('Notes', 'Notes', 'map.html'), system], pdf: [go('The reader', 'Library', 'reader.html'), system] }[ext] || [system];
+    const sub = { csv: [go('A notebook', 'Analysis', 'notebook.html'), go('A new script', 'Analysis', 'analysis.html'), system], ipynb: [go('Analysis', 'Analysis', 'notebook.html'), { label: 'JupyterLab' }, system], py: [go('Analysis', 'Analysis', 'analysis.html'), system], canvas: [go('Notes', 'Notes', 'map.html'), system], pdf: [system] }[ext] || [system];
     return { label: 'Open in', sub };
   }
   function openAs(ext) {

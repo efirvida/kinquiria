@@ -14,12 +14,18 @@ import { type Against, Compare } from "./Compare";
 import { extensionOf } from "./menus";
 import { OriginalNotice } from "./Original";
 
+/** The viewers that are a page of the application: there is one reader of PDFs, that of the Library. */
+const PAGES: Readonly<Record<string, NonNullable<ViewerDefinition["load"]>>> = {
+  pdf: () => import("../reader/FileReader"),
+};
+
 /** Each viewer is loaded once, the first time a file of its format is shown. */
 const loaded = new Map<string, ComponentType<ViewerProps>>();
-function componentOf(viewer: ViewerDefinition): ComponentType<ViewerProps> {
+function componentOf(viewer: ViewerDefinition): ComponentType<ViewerProps> | undefined {
   let component = loaded.get(viewer.id);
-  if (component === undefined) {
-    component = lazy(viewer.load);
+  const load = viewer.load ?? PAGES[viewer.id];
+  if (component === undefined && load !== undefined) {
+    component = lazy(load);
     loaded.set(viewer.id, component);
   }
   return component;
