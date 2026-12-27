@@ -209,6 +209,16 @@ describe("python kernel", { skip: availability.ok ? false : availability.reason 
     assert.equal(await kernel.inspect?.("nope"), undefined);
   });
 
+  it("answers two questions asked at once, and calls neither busy", async () => {
+    const kernel = make({ cwd: dir });
+    await collect(kernel, "alpha = 1");
+    const answers = await Promise.all([kernel.complete?.("alp", 3), kernel.complete?.("alph", 4)]);
+    for (const answer of answers) {
+      assert.equal(answer?.busy, undefined);
+      assert.ok((answer?.completions.length ?? 0) > 0);
+    }
+  });
+
   it("does not make a question wait behind a cell that is running", async () => {
     const kernel = make({ cwd: dir });
     await collect(kernel, "x = 1");

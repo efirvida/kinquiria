@@ -807,18 +807,24 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     }
   }
 
+  type Answered =
+    | { readonly state: "busy" | "none" }
+    | { readonly state: "ok"; readonly body: Record<string, unknown> };
+  let lastQuestion: Promise<unknown> = Promise.resolve();
+
   /**
    * One question to the worker (completions, the variables, a look at one): answered only when no cell holds the
-   * kernel, never queued behind one. `start` makes the process if there is none, for completions; the variables of
+   * kernel, never queued behind one. It does wait for another question: Tab, right after a name is typed, comes while the
+   * names for what was typed are still being asked. `start` makes the process if there is none, for completions; the variables of
    * a kernel that never ran have nothing to say and do not start it.
    */
-  async function ask(
-    payload: Record<string, unknown>,
-    mayStart: boolean,
-  ): Promise<
-    | { readonly state: "busy" | "none" }
-    | { readonly state: "ok"; readonly body: Record<string, unknown> }
-  > {
+  function ask(payload: Record<string, unknown>, mayStart: boolean): Promise<Answered> {
+    const answer = lastQuestion.then(() => question(payload, mayStart));
+    lastQuestion = answer.catch(() => undefined);
+    return answer;
+  }
+
+  async function question(payload: Record<string, unknown>, mayStart: boolean): Promise<Answered> {
     const release = gate.tryEnter();
     if (release === undefined) return { state: "busy" };
     disarm();
