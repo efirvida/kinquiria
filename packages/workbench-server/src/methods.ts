@@ -42,6 +42,7 @@ import { type Infer, nonEmpty, object, type Schema } from "./schema.js";
 import { SCRIPTS_EVENTS, SCRIPTS_METHODS } from "./scripts-methods.js";
 import { SETTINGS_METHODS } from "./settings-methods.js";
 import { SHARING_METHODS } from "./sharing-methods.js";
+import { STUDY_PLAN_METHODS } from "./study-plan-methods.js";
 import { SUBMISSION_EVENTS, SUBMISSION_METHODS } from "./submission-methods.js";
 import { SYSTEMATIC_EVENTS, SYSTEMATIC_METHODS } from "./systematic-methods.js";
 import { THEME_PROPOSALS_METHODS } from "./theme-proposals-methods.js";
@@ -121,6 +122,7 @@ export const METHODS = {
   ...NOTES_TAG_METHODS,
   ...LEDGER_METHODS,
   ...PROBLEMS_METHODS,
+  ...STUDY_PLAN_METHODS,
   ...REVIEW_METHODS,
   ...SYSTEMATIC_METHODS,
   ...SUBMISSION_METHODS,

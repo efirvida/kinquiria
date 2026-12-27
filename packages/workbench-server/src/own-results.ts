@@ -82,6 +82,10 @@ export function ownResult(projectDir: string, id: string): OwnResult | undefined
   };
 }
 
+/** When a file was kept. */
+export const keptAt = (projectDir: string, file: string): string | undefined =>
+  recordOf(listArtifacts(projectDir), file)?.createdAt;
+
 /** The same output of the same cell, or the same chart. What a script draws has no place that says it is the same. */
 function sameOrigin(a: Provenance, b: Provenance): boolean {
   if ("chart" in a) return "chart" in b && a.chart === b.chart;

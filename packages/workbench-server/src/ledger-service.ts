@@ -47,6 +47,7 @@ import type { KeptFile } from "./kq-artifacts.js";
 import { themesByRef } from "./library-rows.js";
 import type { Methods } from "./methods.js";
 import { createProblems } from "./problems.js";
+import type { StudyPlan } from "./study-plan.js";
 
 /** A person reads a sentence, not a file: the longest text served for a claim, a reason or a quote. */
 const MAX_TEXT = 2000;
@@ -105,6 +106,10 @@ export interface LedgerServiceOptions {
   ) => { readonly title: string; readonly artifact: string; readonly keptAt: string } | undefined;
   /** The notebook this file came out of. */
   readonly notebookOf?: (file: string) => string | undefined;
+  /** When a kept file was kept. */
+  readonly keptAt: (file: string) => string | undefined;
+  /** What the plan of the study says of a claim (ADR-0092). */
+  readonly plan: Pick<StudyPlan, "standings" | "of" | "assertKnown" | "mark">;
   /** Where a kept file is now: a record made before it moved names its old place. */
   readonly keptPlace?: (file: string) => string;
   /** What a person calls a reference ("Okonkwo 2019"); undefined when no library has it. */
@@ -528,9 +533,13 @@ export function createLedgerService(options: LedgerServiceOptions) {
         for (const [kind, count] of Object.entries(book.kinds()))
           kinds[kind] = (kinds[kind] ?? 0) + count;
       }
+      const standing = options.plan.standings();
       return {
         truncated,
-        claims: rows.map(shortened),
+        claims: rows.map((row) => {
+          const plan = standing(row.id);
+          return { ...shortened(row), ...(plan === undefined ? {} : { plan }) };
+        }),
         counts: countClaims(rows, kinds),
         damaged,
       };
@@ -574,8 +583,15 @@ export function createLedgerService(options: LedgerServiceOptions) {
       for (const { book, library } of await open()) {
         const found: ClaimDetail | undefined = await book.claim(id);
         if (found === undefined) continue;
+        const plan = options.plan.of(
+          id,
+          found.evidence.flatMap(({ target: { file } }) =>
+            file === undefined ? [] : (options.keptAt(file) ?? []),
+          ),
+        );
         return {
           ...shortened(found),
+          ...(plan === undefined ? {} : { plan }),
           evidence: found.evidence.map((line) => ({
             ...line,
             target: {
@@ -665,14 +681,20 @@ export function createLedgerService(options: LedgerServiceOptions) {
       falseIf,
       evidence = [],
       without = [],
+      plan,
     }: Methods["ledger.claim.save"]["params"]): Promise<{ id: string }> {
       if (text.trim() === "") throw refusal("rejected", "a claim needs a sentence");
+      if (plan !== undefined) options.plan.assertKnown(plan);
+      const marked = async (claim: string) => {
+        if (plan !== undefined) await write(() => options.plan.mark(claim, plan));
+      };
       const picked = await evidenceOf(evidence);
       if (id !== undefined) {
         const holder = await holding(id);
         for (const one of without) await write(() => removeEvidence(holder.root, id, one));
         await add(holder, id, picked);
         await write(() => reviseClaim(holder.root, id, { text, scope, falseIf }, by()));
+        await marked(id);
         return { id };
       }
       const libraries = options.libraries();
@@ -695,6 +717,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
         discardDraft(holder.root, next);
         throw error;
       }
+      await marked(next);
       return { id: next };
     },
 

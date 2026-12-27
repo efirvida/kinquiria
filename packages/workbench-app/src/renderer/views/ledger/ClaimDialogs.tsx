@@ -11,15 +11,18 @@ import {
   type Relation,
   type SourceRecord,
 } from "./ledger-model";
+import { expectationsFor, type Plan } from "./study-plan-model";
 import { useRelationNames } from "./useRelationNames";
 
 /** A new claim, or the sentence, the limits and the evidence of one that exists. */
 export function EditClaim({
   claim,
+  plan,
   onDone,
   onCancel,
 }: {
   claim?: ClaimDetail | undefined;
+  plan: Plan | undefined;
   onDone(id: string): void;
   onCancel(): void;
 }) {
@@ -28,6 +31,9 @@ export function EditClaim({
   const [text, setText] = useState(claim?.text ?? "");
   const [scope, setScope] = useState(claim?.scope ?? "");
   const [falseIf, setFalseIf] = useState(claim?.falseIf ?? "");
+  const said = claim?.plan?.is === "found" ? "found" : (claim?.plan?.expectation ?? "");
+  const [planned, setPlanned] = useState(said);
+  const expectations = expectationsFor(plan, claim?.plan);
   const names = useRelationNames();
   const [lines, setLines] = useState<readonly Line<Relation>[]>(
     () =>
@@ -64,6 +70,7 @@ export function EditClaim({
           text,
           ...(scope.trim() === "" ? {} : { scope }),
           ...(falseIf.trim() === "" ? {} : { falseIf }),
+          ...(planned === said ? {} : { plan: planned }),
           evidence: added(lines).flatMap(({ kind, key, relation }) =>
             relation === undefined
               ? []
@@ -115,6 +122,31 @@ export function EditClaim({
           onChange={(event) => setFalseIf(event.target.value)}
         />
       </div>
+      {plan !== undefined && plan.versions.length > 0 && (
+        <div className="dialog-field">
+          <label className="field-label" htmlFor="e-plan">
+            {t`Was it in the plan of the study?`}
+          </label>
+          <select
+            className="select"
+            id="e-plan"
+            value={planned}
+            onChange={(event) => setPlanned(event.target.value)}
+          >
+            <option value="">{t`Not said`}</option>
+            <option value="found">{t`No, it was found on the way`}</option>
+            {expectations.length > 0 && (
+              <optgroup label={t`Yes, it answers`}>
+                {expectations.map(({ id, text }) => (
+                  <option key={id} value={id}>
+                    {text}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </div>
+      )}
       <EvidenceField
         label={t`Evidence`}
         bears={t`How it bears on the claim`}

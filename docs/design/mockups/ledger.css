@@ -113,3 +113,21 @@ summary.lg-check:hover { background: var(--sunken); }
 .lg-read { margin-top: var(--s-3); }
 .lg-ev .tag { margin-left: var(--s-1); }
 .lg-ev .card-actions { margin-top: var(--s-1); }
+
+/* ---------- The plan of the study ---------- */
+.sp-scroll { padding: var(--s-5) var(--s-4) var(--s-6); }
+.sp { display: grid; gap: var(--s-5); max-width: 68ch; margin: 0 auto; }
+.sp-lead { color: var(--ink-muted); }
+.sp h2 { font-size: var(--text-md); font-weight: 600; }
+.sp-q > p { margin-top: var(--s-1); line-height: 1.55; white-space: pre-line; }
+.sp-none { color: var(--ink-muted); }
+.sp-q .textarea { width: 100%; margin-top: var(--s-1); }
+.sp-q .field-help { margin-top: var(--s-1); white-space: normal; }
+.sp-expects { margin-top: var(--s-1); }
+.sp-expects > li { padding: var(--s-2) 0; line-height: 1.5; }
+.sp-expects > li + li { border-top: 1px solid var(--border); }
+.sp-expects .meta { display: block; }
+.sp-acts { display: flex; justify-content: flex-end; gap: var(--s-2); }
+.sp-side > li { padding: var(--s-2) 0; font-size: var(--text-sm); }
+.sp-side > li + li { border-top: 1px solid var(--border); }
+.lg-modal .dialog-note + .notice { margin-top: var(--s-3); }

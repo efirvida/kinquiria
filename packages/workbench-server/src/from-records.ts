@@ -56,6 +56,7 @@ export interface FromRecordsOptions {
   /** The language of a manuscript that does not say its own. */
   readonly language: () => string;
   readonly results: () => Promise<Methods["results.check.read"]["result"]>;
+  readonly plan: () => Pick<Methods["plan.read"]["result"], "versions">;
   /** The files an analysis opened the last time it ran. */
   readonly files: (path: string) => Promise<readonly RunFile[]>;
   readonly isOriginal: (path: string) => boolean;
@@ -218,6 +219,24 @@ export function methodsSection({ visible }: LatexDocument): SectionSpan | undefi
   return end === null ? found : { ...found, to: found.at + end.index };
 }
 
+/** The plan: when it was fixed, against the results; its changes; and what was expected. */
+export function planBlocks(
+  { versions }: Pick<Methods["plan.read"]["result"], "versions">,
+  { words, day }: { readonly words: RecordsWords; readonly day: (at: string) => string },
+): Block[] {
+  const [now] = versions;
+  const first = versions.at(-1);
+  if (now === undefined || first === undefined) return [];
+  const changes = versions.slice(0, -1).reverse();
+  return [
+    { text: words.planFixed(day(first.at), first.results) },
+    ...changes.map(({ at, reason = "" }) => ({ text: words.planChanged(day(at), reason) })),
+    ...(now.expects.length === 0
+      ? []
+      : [{ text: words.expected }, { items: now.expects.map(({ text }) => text) }]),
+  ];
+}
+
 export function createFromRecords(options: FromRecordsOptions) {
   const { projectDir, manuscript } = options;
 
@@ -247,6 +266,7 @@ export function createFromRecords(options: FromRecordsOptions) {
       isOriginal: options.isOriginal,
     });
     const found: Part[] = [
+      { id: "plan", title: words.plan, blocks: planBlocks(options.plan(), { words, day }) },
       {
         id: "search",
         title: words.search,

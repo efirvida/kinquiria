@@ -13,6 +13,7 @@ import {
   MAX_SEARCH_LIMIT,
   readProject,
   readTaxonomy,
+  studyPlanTools,
   writeSessionConstraints,
 } from "@kinquiria/harness";
 import { readLibraryManifest } from "@kinquiria/library";
@@ -92,12 +93,13 @@ import {
   type KernelGate,
   type KernelHost,
 } from "./notebook.js";
+import { listArtifacts } from "./notebook-notes.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { createOriginals } from "./originals.js";
-import { newerResult, notebookOf, ownResult } from "./own-results.js";
+import { keptAt, newerResult, notebookOf, ownResult } from "./own-results.js";
 import { ownValue, saidOf } from "./own-values.js";
 import { createPackageSuggestions } from "./package-suggestions.js";
 import { createPeopleService } from "./people.js";
@@ -131,6 +133,7 @@ import { createSavedWatch } from "./saved-watch.js";
 import { createScanText, type ScanTextOptions } from "./scan-text.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { prefersManagedLatex } from "./settings.js";
+import { createStudyPlan } from "./study-plan.js";
 import { createSubmissionService } from "./submission.js";
 import { createSuggestionsService } from "./suggestions.js";
 import { createSystematicService } from "./systematic.js";
@@ -1024,7 +1027,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       },
     },
   });
+  const studyPlan = createStudyPlan({
+    projectDir: options.projectDir,
+    now,
+    person: personActorId,
+    keptAt: () => listArtifacts(options.projectDir).map(({ createdAt }) => createdAt),
+    changed: () => emit({ event: "ledger.changed", data: {} }),
+  });
   const ledger = createLedgerService({
+    plan: studyPlan,
+    keptAt: (file) => keptAt(options.projectDir, file),
     libraries: () => library.ledgers(),
     actor: personActorId,
     now,
@@ -1041,6 +1053,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
   });
+  const readPlan = async () => studyPlan.read((await ledger.claims()).claims);
   const keptUses = createKeptUses({
     discard,
     projectDir: options.projectDir,
@@ -1121,6 +1134,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ),
         readingTools: [
           ...claimTools(createClaimPort(ledger)),
+          ...studyPlanTools(() => readPlan()),
           ...keptTools(createKeptPort(options.projectDir)),
         ],
         notebookPermissions,
@@ -1337,6 +1351,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     reviewChanged: (path) => emit({ event: "manuscript.review.changed", data: { path } }),
     language: grammarLanguage,
     results: () => resultsCheck.read(),
+    plan: () => studyPlan.read([]),
     files: filesOfAnalysis,
     isOriginal: (path) => originals.of(path) !== undefined,
     environment: () => environments.defaultEnvironment(),
@@ -1725,6 +1740,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.claim.check": (params) => domainAsync(() => ledger.check(params)),
     "ledger.claim.look": (params) => domainAsync(() => ledger.look(params.id)),
     "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
+    "plan.read": () => domainAsync(readPlan),
+    "plan.save": (params) => domainAsync(async () => studyPlan.save(params)),
+    "plan.fix": (params) => domainAsync(async () => studyPlan.fix(params)),
     "problems.list": () =>
       domainAsync(async () => ({
         problems: await ledger.problems.list(),

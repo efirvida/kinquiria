@@ -33,6 +33,8 @@ export interface LayoutTable {
   readonly originals: string;
   /** The last time the analyses ran from the beginning, and what came out other than what was kept. */
   readonly resultsCheck: string;
+  /** The plan of the study, every version as it was fixed, and what each claim says of it (ADR-0092). */
+  readonly studyPlan: string;
   /** The check before submitting: rules of journals, checklists, checks and what the person said of them (ADR-0023). */
   readonly submission: string;
   /** The keyword records: concepts, taxonomy, proposals, assertions. */
@@ -89,6 +91,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   history: ".workbench/history",
   originals: ".workbench/originals.json",
   resultsCheck: ".workbench/results-check",
+  studyPlan: ".workbench/study-plan.json",
   submission: ".workbench/submission",
   vocabulary: "vocabulary",
   librarySelection: "libraries.json",
@@ -134,6 +137,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   history: ".kinquiria/history",
   originals: ".kinquiria/originals.json",
   resultsCheck: ".kinquiria/results-check",
+  studyPlan: ".kinquiria/study-plan.json",
   submission: ".kinquiria/submission",
   vocabulary: ".kinquiria/vocabulary",
   librarySelection: ".kinquiria/libraries-selection.json",

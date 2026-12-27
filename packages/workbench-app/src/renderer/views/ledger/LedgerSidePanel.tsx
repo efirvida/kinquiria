@@ -15,6 +15,7 @@ import {
   type ViewId,
 } from "./ledger-model";
 import type { Problem } from "./problems-model";
+import type { PlanStanding } from "./study-plan-model";
 
 /** The open problems that are kept, or those the agent proposes (problems.html). */
 export type ProblemsShown = "kept" | "proposed";
@@ -24,7 +25,8 @@ export type Shown =
   | { readonly part: ViewId }
   | { readonly saved: string }
   | { readonly records: RecordKind }
-  | { readonly problems: ProblemsShown };
+  | { readonly problems: ProblemsShown }
+  | { readonly plan: true };
 
 const PARTS: Record<ViewId, { icon: IconName; label: ReturnType<typeof msg> }> = {
   all: { icon: "list-checks", label: msg`All claims` },
@@ -42,7 +44,8 @@ interface Row {
   readonly key: string;
   readonly icon: IconName;
   readonly label: string;
-  readonly count: number;
+  /** How many there are, or where the one thing stands. */
+  readonly trail: number | string;
   readonly on: boolean;
   readonly shown: Shown;
 }
@@ -63,7 +66,9 @@ function ShownTree({
           <Icon name={row.icon} />
           <span className="label">{row.label}</span>
           <span className="trail">
-            <span className="badge-count">{row.count}</span>
+            <span className={typeof row.trail === "number" ? "badge-count" : "meta"}>
+              {row.trail}
+            </span>
           </span>
         </TreeRow>
       ))}
@@ -77,6 +82,7 @@ export function LedgerSidePanel({
   records,
   views,
   problems,
+  plan,
   shown,
   onShow,
   onNew,
@@ -86,6 +92,7 @@ export function LedgerSidePanel({
   records: Records | undefined;
   views: readonly SavedView[];
   problems: readonly Problem[];
+  plan: PlanStanding;
   shown: Shown;
   onShow(shown: Shown): void;
   onNew(): void;
@@ -96,11 +103,11 @@ export function LedgerSidePanel({
     key: kind,
     icon: RESTS[kind].icon,
     label: i18n._(RESTS[kind].label),
-    count: records?.[kind].length ?? 0,
+    trail: records?.[kind].length ?? 0,
     on: "records" in shown && shown.records === kind,
     shown: { records: kind },
   }));
-  const total = rests.reduce((sum, { count }) => sum + count, 0);
+  const total = rests.reduce((sum, { trail }) => sum + trail, 0);
   return (
     <aside className="sidepanel" aria-label={t`Claims side panel`}>
       <div className="panel-head">
@@ -124,10 +131,26 @@ export function LedgerSidePanel({
               key: part,
               icon: PARTS[part].icon,
               label: i18n._(PARTS[part].label),
-              count: filtered(claims, { ...NO_FILTERS, view: part }).length,
+              trail: filtered(claims, { ...NO_FILTERS, view: part }).length,
               on: "part" in shown && shown.part === part,
               shown: { part },
             }))}
+          />
+        </div>
+        <div className="panel-section">
+          <ShownTree
+            label={t`Study plan to show`}
+            onShow={onShow}
+            rows={[
+              {
+                key: "plan",
+                icon: "file-text",
+                label: t`Study plan`,
+                trail: { none: t`Not written`, draft: t`Draft`, fixed: t`Fixed` }[plan],
+                on: "plan" in shown,
+                shown: { plan: true },
+              },
+            ]}
           />
         </div>
         <div className="panel-section">
@@ -150,7 +173,7 @@ export function LedgerSidePanel({
               key: part,
               icon: part === "kept" ? "circle-dot" : "sparkle",
               label: part === "kept" ? t`All problems` : t`Proposed by the agent`,
-              count: problems.filter(({ proposed }) => proposed === (part === "proposed")).length,
+              trail: problems.filter(({ proposed }) => proposed === (part === "proposed")).length,
               on: "problems" in shown && shown.problems === part,
               shown: { problems: part },
             }))}
@@ -169,7 +192,7 @@ export function LedgerSidePanel({
                 key: name,
                 icon: "bookmark",
                 label: name,
-                count: filtered(claims, filters).length,
+                trail: filtered(claims, filters).length,
                 on: "saved" in shown && shown.saved === name,
                 shown: { saved: name },
               }))}

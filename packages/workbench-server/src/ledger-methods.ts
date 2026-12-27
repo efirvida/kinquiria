@@ -37,6 +37,8 @@ const claimRowOptional = {
   estimated: lit(true),
   last: object({ dimension, by: nonEmpty(), at: nonEmpty() }),
 };
+/** Whether the plan of the study foresaw it, as the person said (ADR-0092). */
+const planned = oneOf(["planned", "found"]);
 
 const commentStatus = oneOf(["open", "answered", "closed"]);
 /**
@@ -59,7 +61,7 @@ export const LEDGER_METHODS = {
     params: object({}),
     result: object({
       truncated: bool(),
-      claims: array(object(claimRow, claimRowOptional)),
+      claims: array(object(claimRow, { ...claimRowOptional, plan: planned })),
       counts: object({
         claims: int(),
         byStatus: object({ promoted: int(), draft: int() }),
@@ -188,8 +190,20 @@ export const LEDGER_METHODS = {
           ),
         ),
       },
-      /** `falseIf`: what would show that it is false, in the words of the person. */
-      { ...claimRowOptional, stagedAt: nonEmpty(), falseIf: nonEmpty() },
+      /**
+       * `falseIf`: what would show that it is false, in the words of the person. `plan`: what they said of the plan of the
+       * study; of a planned one, the expectation it answers and when that was fixed first. `late`: a result it rests on was
+       * kept before that.
+       */
+      {
+        ...claimRowOptional,
+        stagedAt: nonEmpty(),
+        falseIf: nonEmpty(),
+        plan: object(
+          { is: planned },
+          { expectation: nonEmpty(), expects: str(), since: nonEmpty(), late: lit(true) },
+        ),
+      },
     ),
   },
   /** What claims rest on: the sources, runs and results named by some claim's evidence, with those claims. */
@@ -241,7 +255,8 @@ export const LEDGER_METHODS = {
    * sentence is refused (`rejected`); a read-only library is `read_only_library`, here and in every method below.
    *
    * `evidence` is added as `ledger.claim.evidence` adds it, all of it or none; a new draft goes to the library that has
-   * its references. `without`: evidence, by id, that is taken out of a draft.
+   * its references. `without`: evidence, by id, that is taken out of a draft. `plan`: the expectation of the plan of the study
+   * that it answers, `found` when it was found on the way, or empty; it makes no new version.
    */
   "ledger.claim.save": {
     params: object(
@@ -252,6 +267,7 @@ export const LEDGER_METHODS = {
         falseIf: str(),
         evidence: array(evidenceFrom),
         without: array(nonEmpty()),
+        plan: str(),
       },
     ),
     result: object({ id: nonEmpty() }),

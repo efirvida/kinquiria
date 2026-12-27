@@ -1,0 +1,74 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 9 waiting"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Claims side panel":
+  - heading "Claims" [level=2]
+  - button "New claim"
+  - tree "Claims to show":
+    - treeitem /All claims \d+/
+    - treeitem "Drafts to accept 2"
+    - treeitem "Failed or inconclusive 7"
+    - treeitem "Open comments 1"
+  - tree "Study plan to show":
+    - treeitem "Study plan Draft" [selected]
+  - heading "Open problems" [level=3]
+  - button "New open problem"
+  - tree "Open problems to show":
+    - treeitem "All problems 3"
+    - treeitem "Proposed by the agent 3"
+  - group: Saved views 1
+  - group: /What claims rest on \d+/
+- main "Study plan":
+  - heading "Study plan" [level=1]
+  - toolbar "Study plan actions":
+    - status: Draft, saved
+    - button "Fix the plan…"
+  - region "Study plan":
+    - paragraph: Write it before you look at the data. Later, each claim can say whether you planned to look for it or found it on the way.
+    - text: What do you want to find out?
+    - textbox "What do you want to find out?": Does a thicker bond line shorten the fatigue life of single-lap joints under a variable load?
+    - paragraph: One question that the study can answer.
+    - text: What do you expect to find?
+    - textbox "What do you expect to find?": Fatigue life falls as the bond line gets thicker The order of the loads changes the life less than the thickness does
+    - paragraph: One thing on each line. Each claim can say later which one it answers.
+    - text: What do you measure, and how many?
+    - textbox "What do you measure, and how many?": "/Cycles to failure, in \\d+ joints: six for each of four thicknesses from 0\\.1 to 0\\.5 mm\\./"
+    - paragraph: The outcome, its unit, and how many specimens, people or runs.
+    - text: How will you analyse it?
+    - textbox "How will you analyse it?": /A log-linear fit of life against stress for each thickness, and the slopes compared with \d+ % intervals\./
+    - paragraph: The model or the test, and what is compared with what.
+    - text: What will you leave out, and why?
+    - textbox "What will you leave out, and why?": Joints that break in the adherend and not in the adhesive.
+    - paragraph: The rule to drop a measurement, written before you see it.
+    - text: What would show that you are wrong?
+    - textbox "What would show that you are wrong?": The intervals of the slopes at 0.1 and 0.5 mm overlap.
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - region "About the plan":
+      - paragraph: Fix the plan to see here its versions and the claims that were not in it.
+- contentinfo "Status bar":
+  - button "2 running"

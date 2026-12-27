@@ -78,7 +78,7 @@ test("a broken project.yaml is said in the brief and does not fail the turn", as
 
 test("the grounding rule is the first thing the turn receives, whole, however crowded the brief", async () => {
   const { GROUNDING_RULE } = await import("../dist/delegation/grounding.js");
-  assert.ok(GROUNDING_RULE.length <= 600, `the rule is short (${GROUNDING_RULE.length})`);
+  assert.ok(GROUNDING_RULE.length <= 900, `the rule is short (${GROUNDING_RULE.length})`);
   const { pi, hooks } = host();
   projectExtension(pi);
   const workspace = mkdtempSync(join(tmpdir(), "project-rule-"));

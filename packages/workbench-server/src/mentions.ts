@@ -21,12 +21,13 @@ export interface MentionedItem {
 
 /** A claim as the agent reads it: the sentence, what it rests on, and what speaks against it or was never looked for. */
 export function claimFacts(claim: Result<"ledger.claim">): Record<string, unknown> {
-  const { text, scope, status, states, evidence, findingList, falseIf, searches } = claim;
+  const { text, scope, status, states, evidence, findingList, falseIf, searches, plan } = claim;
   return {
     text,
     scope,
     status,
     wouldBeFalseIf: falseIf,
+    studyPlan: plan,
     lookedForEvidenceAgainst: searches.length === 0 ? undefined : searches,
     // A field with words in the place of a value is read as the value.
     missing: [

@@ -31,6 +31,8 @@ import { EditProblem } from "./ProblemDialogs";
 import { Problems } from "./Problems";
 import type { Problem } from "./problems-model";
 import { RecordsTable } from "./RecordsTable";
+import { StudyPlan } from "./StudyPlan";
+import { type PlanAnswers, planStanding } from "./study-plan-model";
 
 /** The list that what another view asks for is in: a claim, an open problem (`P-001`), or what the agent proposed. */
 const listOf = (opened: string | undefined): Shown =>
@@ -60,6 +62,8 @@ export function LedgerShell() {
   const { data, error, reload } = useRequest("ledger.claims", {});
   const records = useRequest("ledger.records", {});
   const problems = useRequest("problems.list", {});
+  const plan = useRequest("plan.read", {});
+  const [planWritten, setPlanWritten] = useState<PlanAnswers>();
   // A note on a passage leads here with what rests on it: a claim, or an open problem (`P-001`).
   const [opened] = useState(takePendingClaim);
   const [selected, setSelected] = useState(opened);
@@ -73,6 +77,7 @@ export function LedgerShell() {
     reload();
     records.reload();
     problems.reload();
+    plan.reload();
     detail.reload();
   });
   const project = useRequest("app.info", {}).data?.projectName;
@@ -95,6 +100,8 @@ export function LedgerShell() {
   const claim = known && detail.data?.id === selected ? detail.data : undefined;
   useLooking(claim === undefined ? {} : { ids: [claim.id] });
   const close = () => setAsked(undefined);
+  /** The claims are what is on the page, or what they rest on. */
+  const listing = !("problems" in shown || "plan" in shown);
   // Claims may be the page that is open when something of it is asked for.
   useEffect(() => {
     const onClaim = () => {
@@ -146,10 +153,11 @@ export function LedgerShell() {
       {asked?.kind === "edit" && (
         <EditClaim
           claim={asked.claim}
+          plan={plan.data}
           onCancel={close}
           onDone={(id) => {
             setSelected(id);
-            if (asked.claim === undefined || "problems" in shown) clear();
+            if (asked.claim === undefined || !listing) clear();
             close();
           }}
         />
@@ -219,12 +227,31 @@ export function LedgerShell() {
       records={records.data}
       views={views}
       problems={problems.data?.problems ?? []}
+      plan={planStanding(plan.data, planWritten)}
       shown={shown}
       onShow={show}
       onNew={() => setAsked({ kind: "edit" })}
       onNewProblem={() => setAsked({ kind: "problem" })}
     />
   );
+  if ("plan" in shown)
+    return (
+      <>
+        {side}
+        <StudyPlan
+          plan={plan.data}
+          failure={plan.error}
+          written={planWritten}
+          onWritten={setPlanWritten}
+          onOpenClaim={(id) => {
+            setSelected(id);
+            setDock("claim");
+            clear();
+          }}
+        />
+        {windows}
+      </>
+    );
   if ("problems" in shown)
     return (
       <>
@@ -363,6 +390,7 @@ export function LedgerShell() {
             onNote={() => setAsked({ kind: "note", claim })}
             onRetract={(ref) => setAsked({ kind: "retract", ref })}
             onSay={setSaid}
+            onPlan={() => show({ plan: true })}
           />
         ) : (
           !known && (

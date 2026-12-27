@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react/macro";
-import { type ReactNode, useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { type MouseEvent, type ReactNode, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
 import { passageHref } from "../../pdf/target";
@@ -8,7 +8,7 @@ import { goFile, goNotebook, HREF } from "../../route";
 import { Reason } from "../../ui/AgentModel";
 import { DIMENSIONS, type Dimension, OUTCOME_DOT, OUTCOME_NAME } from "../../ui/claim-words";
 import { copyText } from "../../ui/clipboard";
-import { dateText } from "../../ui/day";
+import { dateText, dayOf } from "../../ui/day";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -118,6 +118,43 @@ function EvidenceList({ claim }: { claim: ClaimDetail }) {
       </div>
     );
   });
+}
+
+/** What the plan of the study has to do with a claim, as the person said (ADR-0092). */
+function InPlan({ plan, onPlan }: { plan: NonNullable<ClaimDetail["plan"]>; onPlan(): void }) {
+  const { expects, since = "", late } = plan;
+  const open = (event: MouseEvent) => {
+    event.preventDefault();
+    onPlan();
+  };
+  return (
+    <>
+      <p className="lg-scope">
+        {plan.is === "found" ? (
+          <Trans>
+            <b>Found on the way</b> it was not in the{" "}
+            <a href={HREF.ledger} onClick={open}>
+              plan
+            </a>
+          </Trans>
+        ) : (
+          <Trans>
+            <b>Planned</b> “{expects}”, in the{" "}
+            <a href={HREF.ledger} onClick={open}>
+              plan
+            </a>{" "}
+            since {dayOf(since)}
+          </Trans>
+        )}
+      </p>
+      {late === true && (
+        <p className="st st-sm lg-bad">
+          <Icon name="alert" />
+          <Trans>A result it rests on was kept before that.</Trans>
+        </p>
+      )}
+    </>
+  );
 }
 
 const shortDay = (at: string): string => dateText(new Date(at));
@@ -423,6 +460,7 @@ export function ClaimPanel({
   onNote,
   onRetract,
   onSay,
+  onPlan,
 }: {
   claim: ClaimDetail;
   onEdit(): void;
@@ -434,6 +472,7 @@ export function ClaimPanel({
   onRetract(ref: string): void;
   /** What was done, for the line over the list. */
   onSay(text: string): void;
+  onPlan(): void;
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
@@ -509,6 +548,7 @@ export function ClaimPanel({
             <b>{t`False if`}</b> {claim.falseIf}
           </p>
         )}
+        {claim.plan !== undefined && <InPlan plan={claim.plan} onPlan={onPlan} />}
       </section>
       {failure !== undefined && (
         <p className="notice is-error" role="alert">

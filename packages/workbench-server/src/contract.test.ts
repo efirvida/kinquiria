@@ -1381,6 +1381,20 @@ test("every method's real response and every emitted event pass the protocol val
           ...mine,
           where: "Two libraries, no result against it.",
         });
+        const plan = {
+          question: "Does the method converge?",
+          expects: ["It converges on coarse grids"],
+          measures: "",
+          analysis: "",
+          excludes: "",
+          wrong: "",
+        };
+        await exercise("plan.save", { plan });
+        await exercise("plan.fix", { plan });
+        await exercise("ledger.claim.save", { ...mine, text: "It converges", plan: "E-1" });
+        await exercise("plan.read", {});
+        await exercise("ledger.claims", {});
+        await exercise("ledger.claim", mine);
         await exercise("ledger.claim.discard", mine);
         const problem = (await exercise("problems.save", {
           text: "What is not known",

@@ -98,6 +98,9 @@ export function ClaimsTable({
                   <span className="mono">{row.id}</span>
                   {row.scope !== undefined && <span>{row.scope}</span>}
                   <DraftTag claim={row} />
+                  {row.plan !== undefined && (
+                    <span>{row.plan === "planned" ? t`Planned` : t`Found on the way`}</span>
+                  )}
                   {row.retracted && (
                     <span className="st st-sm lg-bad">
                       <Icon name="minus-circle" />

@@ -16,9 +16,12 @@ export const RETRIEVAL_ADVICE =
 export const GAP_STEPS =
   "The library does not support an answer to this. If it is general knowledge (arithmetic, a textbook definition, how a program is used), just answer. If it is a scientific statement, do not infer it yet: 1. Say which part of the question has no support. 2. Read `cited`, when it is here: works that the library's own sources cite about it; one with `held` is in the library, so read it with library_read. 3. Search the literature for that part with discover_run, in English, with the titles in `cited` among the queries. 4. Read the abstracts of the best results with discover_get, and propose those that would fill the gap with discover_propose: the person sees them under your answer and adds the ones they want. What you say from an abstract, say that it is from an abstract of a work that is not in the library, with its DOI. 5. If you still infer, say that it is an inference and from what. If the person asked for no online search, or it is not possible, say so and stop at step 2.";
 
-/** First line of the orchestrator's system prompt each turn (extensions/project.js), outside the brief's cap. */
+/**
+ * First line of the orchestrator's system prompt each turn (extensions/project.js), outside the brief's cap. The own study comes
+ * first: with the library alone here, a small model answered about the person's results without looking at them.
+ */
 export const GROUNDING_RULE =
-  "GROUNDING RULE: a scientific statement (a finding, a measured value, an effect, a conclusion of this field) rests on the library: call library_retrieve first (question as asked in query, library languages in queries). What the passages do not support is a gap: before you infer, look for it with cited: true, then online with discover_run, and propose with discover_propose the works that would fill it. Name an inference as such. General knowledge (arithmetic, a textbook definition, how a program is used) needs no search.";
+  "OWN STUDY RULE: a question about the person's own work (their results, an analysis, what to write in their manuscript) starts with what the project holds: study_plan, kept_results, then the manuscript and the analyses; the library comes after, to compare. GROUNDING RULE: a scientific statement (a finding, a measured value, an effect, a conclusion of this field) rests on the library: call library_retrieve first (question as asked in query, library languages in queries). What the passages do not support is a gap: before you infer, look for it with cited: true, then online with discover_run, and propose with discover_propose the works that would fill it. Name an inference as such. General knowledge (arithmetic, a textbook definition, how a program is used) needs no search.";
 
 /** Appended to the delegated code process's system prompt. */
 export const GROUNDING_BRIEF = `Project grounding (research harness).

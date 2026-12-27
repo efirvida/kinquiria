@@ -550,6 +550,8 @@ export function plainWords(
     };
   if (tool === "ledger_claims")
     return { tool: "Read your claims", summary: "Read the claims of the project" };
+  if (tool === "study_plan")
+    return { tool: "Read the study plan", summary: "Read the plan of the study" };
   if (tool === "kept_results")
     return { tool: "Read your results", summary: "Read the kept figures and tables" };
   if (tool === "results_check")

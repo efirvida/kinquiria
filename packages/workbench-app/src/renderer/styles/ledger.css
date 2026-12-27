@@ -2,3 +2,6 @@
 #detail .ref-label { color: var(--ink); }
 /* The dialogs of every other page sit at 22 % and are 520 px wide (library.css): these are ledger.html's. */
 .dialog.is-modal.lg-modal { z-index: 30; top: 12vh; width: min(500px, calc(100vw - 48px)); }
+/* study-plan.html spaces its notice and its lists itself, and does not load library.css. */
+.sp .notice { margin: 0; }
+#detail .ref-label:has(+ .sp-side) { min-height: 0; margin-bottom: 0; }

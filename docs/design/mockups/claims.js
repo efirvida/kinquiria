@@ -81,7 +81,7 @@
     var rows = CLAIMS.filter(shown).sort(order);
     $('claims').tBodies[0].innerHTML = rows.map(function (c) {
       var against = count(c, 'against');
-      return '<tr data-id="' + c.id + '" aria-selected="' + (c.id === state.selected) + '" tabindex="' + (c.id === state.selected ? 0 : -1) + '"><td><span class="lg-text">' + c.text + '</span><span class="lg-meta"><span class="mono">' + c.id + '</span><span>' + c.scope + '</span>' + status(c) + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Rests on a retracted source</span>' : '') + (c.ev.some(function (e) { return e[5] && e[5].estimate; }) ? '<span class="st st-sm">' + icon('info') + 'Rests on estimated data</span>' : '') + '</span></td>' +
+      return '<tr data-id="' + c.id + '" aria-selected="' + (c.id === state.selected) + '" tabindex="' + (c.id === state.selected ? 0 : -1) + '"><td><span class="lg-text">' + c.text + '</span><span class="lg-meta"><span class="mono">' + c.id + '</span><span>' + c.scope + '</span>' + status(c) + (c.plan ? '<span>' + (c.plan.found ? 'Found on the way' : 'Planned') + '</span>' : '') + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Rests on a retracted source</span>' : '') + (c.ev.some(function (e) { return e[5] && e[5].estimate; }) ? '<span class="st st-sm">' + icon('info') + 'Rests on estimated data</span>' : '') + '</span></td>' +
         '<td><span>' + count(c, 'for') + ' for</span><br><span class="' + (against ? 'lg-against' : 'muted') + '">' + against + ' against</span></td>' +
         '<td><span role="img" aria-label="' + spoken(c) + '" title="' + spoken(c) + '">' + dots(c) + '</span><span class="lg-prog">' + progress(c) + '</span></td>' +
         '<td data-c="last">' + (c.last ? c.last[0] + ', ' + c.last[1] : 'None yet') + '</td><td data-c="ver" class="tnum">' + c.ver + '</td></tr>';
@@ -108,6 +108,11 @@
   /* ---------- Details ---------- */
   function fold(id, label, meta, body) {
     return '<details class="ref-fold" data-fold="' + id + '"' + (state.open === id ? ' open' : '') + '><summary>' + icon('chevron-right').replace('class="i"', 'class="i i-sm twisty"') + '<span class="label">' + label + '</span><span class="meta">' + meta + '</span></summary>' + body + '</details>';
+  }
+  /* What the plan of the study has to do with it (ADR-0092). */
+  function planned(c) {
+    if (!c.plan) return '';
+    return '<p class="lg-scope">' + (c.plan.found ? '<b>Found on the way</b> it was not in the <a href="study-plan.html#fixed">plan</a>' : '<b>Planned</b> “' + c.plan.expects + '”, in the <a href="study-plan.html#fixed">plan</a> since ' + c.plan.since) + '</p>' + (c.plan.late ? '<p class="st st-sm lg-bad">' + icon('alert') + 'A result it rests on was kept before that.</p>' : '');
   }
   /* "Nothing against" says something only when somebody looked for it, and where. */
   function looked(c) { return (c.looked || []).map(function (l) { return '<p class="meta">Looked for by you, ' + l[0] + ': ' + l[1] + '</p>'; }).join(''); }
@@ -156,7 +161,7 @@
     $('detail').innerHTML =
       '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + c.id + '</span>' + status(c) + '<span class="grow"></span><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Claim options" title="Claim options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Claim options" hidden>' +
       item('pencil', 'Edit…', 'data-edit') + item('quote', 'Add evidence…', 'data-edit') + item('comment', 'Make a note', '') + item('copy', 'Copy the text', '') + (c.ev.length && !c.retracted ? '<div class="menu-sep" role="separator"></div>' + item('minus-circle', 'A source was retracted…', 'data-retract="' + c.ev[0][1] + '"') : '') + '</div></div></div>' +
-      '<h2 class="claim-statement">' + c.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + c.scope + (c.more ? ', ' + c.more : '') + '</p>' + (c.falseIf ? '<p class="lg-scope"><b>False if</b> ' + c.falseIf + '</p>' : '') + '</section>' +
+      '<h2 class="claim-statement">' + c.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + c.scope + (c.more ? ', ' + c.more : '') + '</p>' + (c.falseIf ? '<p class="lg-scope"><b>False if</b> ' + c.falseIf + '</p>' : '') + planned(c) + '</section>' +
       (c.draft ? '<section class="' + (c.draft === 'agent' ? 'proposal' : 'card') + '" aria-label="Draft">' + (c.draft === 'agent' ? '<div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">this claim</span></div>' : '') + '<p class="lg-draft-note">Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are.</p><div class="card-actions"><button class="btn btn-primary" type="button" data-accept' + (c.outs[0] === 'p' ? '' : ' disabled title="' + (c.ev.length ? 'Every passage has to be found in its source first.' : 'It needs a passage that was found in its source first.') + '"') + '>Accept</button><button class="btn" type="button" data-reject>' + (c.draft === 'agent' ? 'Reject' : 'Discard') + '</button></div></section>' : '') +
       '<section aria-label="Evidence"><h2 class="ref-label">Evidence</h2>' + evidence(c) + '</section>' +
       '<section aria-label="Checks"><div class="lg-sec"><h2 class="ref-label">Checks</h2><div class="menu-anchor"><button class="btn btn-sm" type="button" id="do" aria-haspopup="menu" aria-expanded="false" aria-controls="do-menu">Check' + icon('chevron-down').replace('class="i"', 'class="i i-sm"') + '</button><div class="menu" id="do-menu" role="menu" aria-label="Check" hidden>' +
@@ -171,6 +176,7 @@
 
   /* The open problems are the same page with another list. */
   document.querySelectorAll('[data-show="problems"], [data-show="proposed"]').forEach(function (row) { row.addEventListener('click', function (event) { event.stopPropagation(); location.href = 'problems.html' + (row.dataset.show === 'proposed' ? '#proposed' : ''); }, true); });
+  document.querySelector('[data-show="plan"]').addEventListener('click', function (event) { event.stopPropagation(); location.href = 'study-plan.html'; }, true);
   $('problem-new').addEventListener('click', function () { location.href = 'problems.html#new'; });
 
   /* ---------- Acts ---------- */
@@ -214,6 +220,8 @@
     $('e-text').value = c ? c.text : '';
     $('e-scope').value = c ? c.scope + (c.more ? ', ' + c.more : '') : '';
     $('e-false').value = c && c.falseIf || '';
+    $('e-plan-field').hidden = !state.plan;
+    $('e-plan').value = c && c.plan ? (c.plan.found ? 'found' : c.plan.expects) : '';
     $('e-save').textContent = c && !c.draft ? 'Save version ' + (c.ver + 1) : 'Save as a draft';
     edit.open();
   }
@@ -321,12 +329,17 @@
       own.ev = [['for', 'Your result: ' + RESULTS[1].name, RESULTS[1].at, '', '', { estimate: true }], ['for', 'Your result: ' + RESULTS[0].name, RESULTS[0].at, '', '', { newer: 'Fatigue life, all the coupons' }]];
     }
     if (name === 'against') { own = CLAIMS.find(function (c) { return c.id === 'C-019'; }); own.falseIf = 'the slope changes by more than 10 % after 1000 h'; own.looked = [['just now', 'OpenAlex, 84 works on ageing of adhesives']]; }
+    if (['planned', 'found', 'planned-late', 'edit-planned'].indexOf(name) >= 0) {
+      state.plan = true; $('plan-is').textContent = 'Fixed'; own = CLAIMS.find(function (c) { return c.id === 'C-019'; });
+      state.selected = own.id; own.plan = name === 'found' ? { found: true } : { expects: 'The slope does not change with ageing', since: '3 November 2026', late: name === 'planned-late' };
+    }
     if (name === 'sources') { state.view = 'sources'; $('records').open = true; }
     if (name === 'empty') { CLAIMS.length = 0; state.selected = ''; }
     refresh();
     if (name === 'empty') { $('claims').hidden = $('none').hidden = $('summary').hidden = true; $('empty').hidden = false; $('records').hidden = $('saved').closest('details').hidden = true; document.querySelectorAll('[data-show] .badge-count').forEach(function (n) { n.textContent = '0'; }); }
     if (name === 'filters') $('filters').click();
     if (['new', 'pick-passage', 'pick-note', 'pick-result', 'no-passages', 'no-results', 'new-evidence'].indexOf(name) >= 0) openEdit();
+    if (name === 'edit-planned') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));
     if (name === 'edit-evidence') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));
     if (['pick-passage', 'pick-note', 'pick-result'].indexOf(name) >= 0) openPick(name.slice(5));
     if (name === 'no-passages') openPick('passage', true);

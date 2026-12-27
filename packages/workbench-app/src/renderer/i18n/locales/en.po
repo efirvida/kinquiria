@@ -1242,6 +1242,11 @@ msgstr "{0} works: {1} from the title only, {2} with the abstract"
 msgid "{0}, {1, plural, one {# work} other {# works}}, group {group}"
 msgstr "{0}, {1, plural, one {# work} other {# works}}, group {group}"
 
+#. placeholder {0}: dayOf(at)
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "{0}, by {who}"
+msgstr "{0}, by {who}"
+
 #. placeholder {0}: cells[0]
 #. placeholder {1}: column + 1
 #: src/renderer/views/reader/Printed.tsx
@@ -3001,6 +3006,18 @@ msgstr "{requested} asked for: {checked} checked, {cached} known, {skipped} skip
 msgid "{results, plural, one {your kept result} other {your # kept results}}"
 msgstr "{results, plural, one {your kept result} other {your # kept results}}"
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "{results} of your results are already kept. The plan will say so."
+msgstr "{results} of your results are already kept. The plan will say so."
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "{results} of your results were kept before this plan was fixed."
+msgstr "{results} of your results were kept before this plan was fixed."
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "{results} of your results were kept before version {version} was fixed."
+msgstr "{results} of your results were kept before version {version} was fixed."
+
 #: src/renderer/shell/useForYou.ts
 msgid "{retracted, plural, one {# rests on a retracted source} other {# rest on a retracted source}}"
 msgstr "{retracted, plural, one {# rests on a retracted source} other {# rest on a retracted source}}"
@@ -3689,6 +3706,10 @@ msgstr "<0>Citations.</0> How often other works cite a paper, as OpenAlex or Cro
 msgid "<0>Countries.</0> Where the authors work, not their nationality. The borders of the map (Natural Earth) are only for orientation."
 msgstr "<0>Countries.</0> Where the authors work, not their nationality. The borders of the map (Natural Earth) are only for orientation."
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "<0>Found on the way</0> it was not in the <1>plan</1>"
+msgstr "<0>Found on the way</0> it was not in the <1>plan</1>"
+
 #: src/renderer/views/agent/Remembers.tsx
 msgid "<0>It cannot remember right now.</0> Its memory did not open. It works, and keeps nothing for the next session."
 msgstr "<0>It cannot remember right now.</0> Its memory did not open. It works, and keeps nothing for the next session."
@@ -3760,6 +3781,11 @@ msgstr "<0>Out of date:</0> the text changed after this suggestion, so it cannot
 msgid "<0>People.</0> One author on one version of a work counts once, so an author can count twice for one work. Totals can differ from the number of works."
 msgstr "<0>People.</0> One author on one version of a work counts once, so an author can count twice for one work. Totals can differ from the number of works."
 
+#. placeholder {0}: dayOf(since)
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "<0>Planned</0> “{expects}”, in the <1>plan</1> since {0}"
+msgstr "<0>Planned</0> “{expects}”, in the <1>plan</1> since {0}"
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "<0>Read only.</0> Files over 2 MB open for reading. All rows are here; you can order, filter, search and copy."
 msgstr "<0>Read only.</0> Files over 2 MB open for reading. All rows are here; you can order, filter, search and copy."
@@ -3812,6 +3838,18 @@ msgstr "1 day"
 #: src/renderer/outputs/Outputs.tsx
 msgid "1 more line."
 msgstr "1 more line."
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "1 of your results is already kept. The plan will say so."
+msgstr "1 of your results is already kept. The plan will say so."
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "1 of your results was kept before this plan was fixed."
+msgstr "1 of your results was kept before this plan was fixed."
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "1 of your results was kept before version {version} was fixed."
+msgstr "1 of your results was kept before version {version} was fixed."
 
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "1 row"
@@ -4206,6 +4244,10 @@ msgstr "A PDF needs LaTeX, and none is set up on this computer."
 msgid "A PDF, for anybody"
 msgstr "A PDF, for anybody"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "a plan needs its question"
+msgstr "a plan needs its question"
+
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "A plugin adds providers that are not in the list. It is a program: it runs on this computer and sees the keys you give it. Add only those you trust."
 msgstr "A plugin adds providers that are not in the list. It is a program: it runs on this computer and sees the keys you give it. Add only those you trust."
@@ -4280,6 +4322,10 @@ msgstr "A reference with one of these is left out."
 #: src/renderer/views/map/MapShell.tsx
 msgid "A reference…"
 msgstr "A reference…"
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "A result it rests on was kept before that."
+msgstr "A result it rests on was kept before that."
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "A review that came back"
@@ -4466,6 +4512,10 @@ msgstr "About the figure of cell {cell}. The figure is kept with it."
 #: src/renderer/views/notebook/noteWords.ts
 msgid "About the output of cell {cell}."
 msgstr "About the output of cell {cell}."
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "About the plan"
+msgstr "About the plan"
 
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "About the plot of {name}, run at {ranAt}. The plot is kept with it."
@@ -5831,6 +5881,10 @@ msgstr "Ask in your own words. Type @ to name a source, a note or a file."
 msgid "Ask me about this claim: what supports it, what contradicts it, or what is still missing."
 msgstr "Ask me about this claim: what supports it, what contradicts it, or what is still missing."
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Ask me about this plan: what is not said yet, or which claims do not follow from it."
+msgstr "Ask me about this plan: what is not said yet, or which claims do not follow from it."
+
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Ask me about this problem: who worked on it, under which conditions, or what is still missing."
 msgstr "Ask me about this problem: who worked on it, under which conditions, or what is still missing."
@@ -6412,6 +6466,7 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/KeptAsk.tsx
 #: src/renderer/views/files/questions.tsx
+#: src/renderer/views/ledger/StudyPlan.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/LibraryChoice.tsx
@@ -6642,6 +6697,10 @@ msgstr "Change the language…"
 msgid "Change the models for {task}"
 msgstr "Change the models for {task}"
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Change the plan…"
+msgstr "Change the plan…"
+
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Change the protocol…"
 msgstr "Change the protocol…"
@@ -6723,6 +6782,11 @@ msgstr "Changes since"
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Changes, newest first"
 msgstr "Changes, newest first"
+
+#. placeholder {0}: version.version
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Changing version {0}"
+msgstr "Changing version {0}"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Channels for each kind"
@@ -7176,6 +7240,10 @@ msgstr "Claims filters"
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Claims side panel"
 msgstr "Claims side panel"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Claims that do not say it"
+msgstr "Claims that do not say it"
 
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Claims that rest on it"
@@ -8667,6 +8735,8 @@ msgstr "Downloads kept"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+#: src/renderer/views/ledger/StudyPlan.tsx
 msgid "Draft"
 msgstr "Draft"
 
@@ -8685,6 +8755,10 @@ msgstr "Draft by the agent"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "draft, not confirmed"
 msgstr "draft, not confirmed"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Draft, saved"
+msgstr "Draft, saved"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Drafted by the agent"
@@ -9967,6 +10041,35 @@ msgstr "Fix the error of this cell."
 msgid "Fix the error of what I ran in the console."
 msgstr "Fix the error of what I ran in the console."
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Fix the plan"
+msgstr "Fix the plan"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Fix the plan to see here its versions and the claims that were not in it."
+msgstr "Fix the plan to see here its versions and the claims that were not in it."
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Fix the plan?"
+msgstr "Fix the plan?"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Fix the plan…"
+msgstr "Fix the plan…"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Fix version {next}"
+msgstr "Fix version {next}"
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Fixed"
+msgstr "Fixed"
+
+#. placeholder {0}: dayOf(shown.at)
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Fixed on {0}"
+msgstr "Fixed on {0}"
+
 #: src/renderer/views/systematic/Flow.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Flow"
@@ -10184,6 +10287,11 @@ msgstr "Found by title only"
 #: src/renderer/views/library/library-import.ts
 msgid "Found in the sources"
 msgstr "Found in the sources"
+
+#: src/renderer/views/ledger/ClaimsTable.tsx
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Found on the way"
+msgstr "Found on the way"
 
 #: src/renderer/views/settings/Agent.tsx
 msgid "Found on this computer"
@@ -10892,6 +11000,10 @@ msgstr "How to connect"
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "How to look for it"
 msgstr "How to look for it"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "How will you analyse it?"
+msgstr "How will you analyse it?"
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "I reviewed the text and I take responsibility for it"
@@ -11721,6 +11833,10 @@ msgstr "It is built when you change the text, or with Build now."
 #: src/renderer/views/settings/page.tsx
 msgid "It is in an environment variable"
 msgstr "It is in an environment variable"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "It is kept as it is now, with the date and your name. You can still change it later: each version stays, with the reason of the change."
+msgstr "It is kept as it is now, with the date and your name. You can still change it later: each version stays, with the reason of the change."
 
 #: src/renderer/setup/SetupItem.tsx
 msgid "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
@@ -13111,6 +13227,7 @@ msgstr "Loading themes…"
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
 #: src/renderer/views/ledger/Problems.tsx
+#: src/renderer/views/ledger/StudyPlan.tsx
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/VocabularyMap.tsx
@@ -14664,6 +14781,10 @@ msgstr "No claim of the project is used in the text: not checked"
 msgid "no claim rests on {ref}"
 msgstr "no claim rests on {ref}"
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "No claim yet"
+msgstr "No claim yet"
+
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "No claim, manuscript or note of yours."
 msgstr "No claim, manuscript or note of yours."
@@ -15285,6 +15406,10 @@ msgstr "no year"
 msgid "No year"
 msgstr "No year"
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "No, it was found on the way"
+msgstr "No, it was found on the way"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "No."
 msgstr "No."
@@ -15754,6 +15879,14 @@ msgstr "Not restored."
 msgid "not run"
 msgstr "not run"
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Not said"
+msgstr "Not said"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Not said."
+msgstr "Not said."
+
 #: src/renderer/ui/ChangedOutside.tsx
 msgid "Not saved · Ctrl+S"
 msgstr "Not saved · Ctrl+S"
@@ -15815,6 +15948,14 @@ msgstr "not UTF-8 text"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "not whole"
 msgstr "not whole"
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Not written"
+msgstr "Not written"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Not written yet"
+msgstr "Not written yet"
 
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Not yet"
@@ -16175,6 +16316,10 @@ msgstr "Nothing near this place is in the PDF of the last build"
 msgid "Nothing of it is kept. It writes data that another one reads."
 msgstr "Nothing of it is kept. It writes data that another one reads."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "nothing of the plan changed"
+msgstr "nothing of the plan changed"
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Nothing of this colour was found. Pick it again, or put the points by hand."
 msgstr "Nothing of this colour was found. Pick it again, or put the points by hand."
@@ -16510,6 +16655,10 @@ msgstr "One on each line."
 msgid "One on each line. “Discussion: 800” also limits its words."
 msgstr "One on each line. “Discussion: 800” also limits its words."
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "One question that the study can answer."
+msgstr "One question that the study can answer."
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "One reviewer, a model. It is one opinion."
 msgstr "One reviewer, a model. It is one opinion."
@@ -16533,6 +16682,10 @@ msgstr "One sentence that evidence can support or contradict."
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "One theme is part of the other."
 msgstr "One theme is part of the other."
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "One thing on each line. Each claim can say later which one it answers."
+msgstr "One thing on each line. Each claim can say later which one it answers."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "only a CSV, a TSV, a PNG, a JPEG or an SVG can go into a manuscript"
@@ -17576,6 +17729,10 @@ msgstr "Plain text cell"
 #: src/renderer/views/notebook/menus.ts
 msgid "Plain text, never run"
 msgstr "Plain text, never run"
+
+#: src/renderer/views/ledger/ClaimsTable.tsx
+msgid "Planned"
+msgstr "Planned"
 
 #: src/renderer/viewers/media/MediaViewer.tsx
 msgid "Play (Space)"
@@ -19604,6 +19761,10 @@ msgstr "Say what to change. The agent answers with a new suggestion."
 msgid "say why it is not marked"
 msgstr "say why it is not marked"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "say why the plan changes"
+msgstr "say why the plan changes"
+
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "Says it is not known"
 msgstr "Says it is not known"
@@ -19934,6 +20095,10 @@ msgstr "Section, {place}line {line}"
 msgid "Sections it asks for"
 msgstr "Sections it asks for"
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "See"
+msgstr "See"
+
 #: src/renderer/views/discover/Results.tsx
 msgid "See and edit the {many} searches"
 msgstr "See and edit the {many} searches"
@@ -19963,6 +20128,10 @@ msgstr "See its work"
 msgid "See the change"
 msgstr "See the change"
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "See the current plan"
+msgstr "See the current plan"
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "See the documents so far"
 msgstr "See the documents so far"
@@ -19974,6 +20143,10 @@ msgstr "See the words…"
 #: src/renderer/views/library/ThemePage.tsx
 msgid "See them"
 msgstr "See them"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "See version {version}"
+msgstr "See version {version}"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "See what rests on it"
@@ -21138,6 +21311,19 @@ msgstr "Strength"
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 msgid "Struck out"
 msgstr "Struck out"
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Study plan"
+msgstr "Study plan"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Study plan actions"
+msgstr "Study plan actions"
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Study plan to show"
+msgstr "Study plan to show"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Subject"
@@ -22493,6 +22679,10 @@ msgstr "the file is too large to go into a manuscript"
 msgid "The file of the project cannot be read, so nothing here can be changed."
 msgstr "The file of the project cannot be read, so nothing here can be changed."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file of the study plan cannot be read."
+msgstr "The file of the study plan cannot be read."
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The file of this result is missing. The PDF still prints {said}."
 msgstr "The file of this result is missing. The PDF still prints {said}."
@@ -22871,6 +23061,10 @@ msgstr "the model is not a Word document (.docx)"
 msgid "The model is still being loaded."
 msgstr "The model is still being loaded."
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "The model or the test, and what is compared with what."
+msgstr "The model or the test, and what is compared with what."
+
 #: src/renderer/views/agent/work-words.ts
 msgid "The model took too long to answer."
 msgstr "The model took too long to answer."
@@ -23012,6 +23206,10 @@ msgstr "the other text"
 #: src/renderer/views/files/Compare.tsx
 msgid "the other version"
 msgstr "the other version"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "The outcome, its unit, and how many specimens, people or runs."
+msgstr "The outcome, its unit, and how many specimens, people or runs."
 
 #: src/renderer/outputs/Outputs.tsx
 msgid "The output changed since you kept it."
@@ -23179,6 +23377,18 @@ msgstr "The pictures of the figure are larger than {most} MB together."
 #: src/renderer/views/settings/Disk.tsx
 msgid "The pixi of this computer keeps its own downloads in another folder. They are not counted here."
 msgstr "The pixi of this computer keeps its own downloads in another folder. They are not counted here."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the plan has no expectation {id}"
+msgstr "the plan has no expectation {id}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "the plan of the study is not fixed"
+msgstr "the plan of the study is not fixed"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The plan was fixed: it changes with a new version."
+msgstr "The plan was fixed: it changes with a new version."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the plot is no longer in the console"
@@ -23390,6 +23600,10 @@ msgstr "The reviewers disagree: {0} of {1} hold that it stands."
 msgid "The reviewers read it without seeing each other. Those that are models can share the same mistakes. They do not say accept or reject."
 msgstr "The reviewers read it without seeing each other. Those that are models can share the same mistakes. They do not say accept or reject."
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "The rule to drop a measurement, written before you see it."
+msgstr "The rule to drop a measurement, written before you see it."
+
 #: src/renderer/views/files/questions.tsx
 msgid "The rule was not saved"
 msgstr "The rule was not saved"
@@ -23518,6 +23732,10 @@ msgstr "The sources that answered have nothing with this search."
 #: src/renderer/i18n/server-sentences.ts
 msgid "the stored PDF no longer matches its hash"
 msgstr "the stored PDF no longer matches its hash"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "the study plan"
+msgstr "the study plan"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "The styles of Word"
@@ -25683,16 +25901,24 @@ msgstr "Version"
 msgid "version {0}"
 msgstr "version {0}"
 
+#. placeholder {0}: shown.version
+#. placeholder {1}: dayOf(shown.at)
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Version {0}, fixed on {1}"
+msgstr "Version {0}, fixed on {1}"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Version {revision}: the text or its limits changed, {when}"
 msgstr "Version {revision}: the text or its limits changed, {when}"
 
+#: src/renderer/views/ledger/StudyPlan.tsx
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Version {version}"
 msgstr "Version {version}"
 
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/views/files/FilesShell.tsx
+#: src/renderer/views/ledger/StudyPlan.tsx
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Versions"
 msgstr "Versions"
@@ -25812,6 +26038,10 @@ msgstr "Warning"
 msgid "Was empty"
 msgstr "Was empty"
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Was it in the plan of the study?"
+msgstr "Was it in the plan of the study?"
+
 #. placeholder {0}: pending[name]
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Was: {0}"
@@ -25922,7 +26152,16 @@ msgstr "What differs"
 msgid "What do you claim?"
 msgstr "What do you claim?"
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "What do you expect to find?"
+msgstr "What do you expect to find?"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "What do you measure, and how many?"
+msgstr "What do you measure, and how many?"
+
 #: src/renderer/views/agent/StartPage.tsx
+#: src/renderer/views/ledger/StudyPlan.tsx
 #: src/renderer/views/startup/Start.tsx
 msgid "What do you want to find out?"
 msgstr "What do you want to find out?"
@@ -26241,6 +26480,10 @@ msgstr "What was read"
 msgid "What was read stays. Going on starts at file {0}, and nothing is added twice."
 msgstr "What was read stays. Going on starts at file {0}, and nothing is added twice."
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "What will you leave out, and why?"
+msgstr "What will you leave out, and why?"
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "What would run"
 msgstr "What would run"
@@ -26253,6 +26496,10 @@ msgstr "What would settle it: {0}"
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "What would show that it is false? (optional)"
 msgstr "What would show that it is false? (optional)"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "What would show that you are wrong?"
+msgstr "What would show that you are wrong?"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "What you ask of them"
@@ -26438,6 +26685,10 @@ msgstr "Whole words"
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Why"
 msgstr "Why"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Why does the plan change?"
+msgstr "Why does the plan change?"
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Why does this item not apply?"
@@ -26789,6 +27040,10 @@ msgstr "Write in your own words. [[ links to another note."
 msgid "Write it as text"
 msgstr "Write it as text"
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Write it before you look at the data. Later, each claim can say whether you planned to look for it or found it on the way."
+msgstr "Write it before you look at the data. Later, each claim can say whether you planned to look for it or found it on the way."
+
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "Write it over the changed picture"
 msgstr "Write it over the changed picture"
@@ -26943,6 +27198,10 @@ msgstr "Yes, different result"
 msgid "Yes, inconclusive"
 msgstr "Yes, inconclusive"
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Yes, it answers"
+msgstr "Yes, it answers"
+
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Yes, same result"
 msgstr "Yes, same result"
@@ -26971,6 +27230,7 @@ msgstr "yesterday, {time}"
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/StudyPlan.tsx
 #: src/renderer/views/library/library-import.ts
 msgid "you"
 msgstr "you"

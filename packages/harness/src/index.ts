@@ -350,6 +350,7 @@ export { pausableLimit, SiteGate } from "./site-gate.js";
 export { snapshotStore } from "./snapshot-store.js";
 export type { StructureResult } from "./structure-tool.js";
 export { extractStructure } from "./structure-tool.js";
+export { type StudyPlanRead, studyPlanTools } from "./study-plan-tools.js";
 export {
   type SuggestedCard,
   type SuggestedFile,

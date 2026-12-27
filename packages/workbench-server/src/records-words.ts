@@ -6,6 +6,12 @@ import { listed } from "./systematic-words.js";
 
 const EN = {
   and: "and",
+  plan: "Study plan",
+  planFixed: (day: string, results: number) =>
+    `The plan of the study was fixed on ${day}, ${results === 0 ? "before any result was kept" : results === 1 ? "when 1 result had been kept already" : `when ${results} results had been kept already`}.`,
+  planChanged: (day: string, reason: string) =>
+    `It was changed on ${day}. The reason given: ${reason}`,
+  expected: "It expected:",
   search: "Literature search",
   analysis: "Data and analysis",
   programs: "Programs",
@@ -49,6 +55,11 @@ export type RecordsWords = typeof EN;
 
 const ES: RecordsWords = {
   and: "y",
+  plan: "Plan del estudio",
+  planFixed: (day, results) =>
+    `El plan del estudio se fijó el ${day}, ${results === 0 ? "antes de guardar ningún resultado" : results === 1 ? "cuando ya se había guardado 1 resultado" : `cuando ya se habían guardado ${results} resultados`}.`,
+  planChanged: (day, reason) => `Se cambió el ${day}. El motivo que se dio: ${reason}`,
+  expected: "Se esperaba:",
   search: "Búsqueda bibliográfica",
   analysis: "Datos y análisis",
   programs: "Programas",

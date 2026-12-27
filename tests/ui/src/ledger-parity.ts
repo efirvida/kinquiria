@@ -5,6 +5,7 @@ import { expect, type Page } from "@playwright/test";
 import { LEDGER_CLAIMS, seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { CHART_PATH, writeChart } from "./chart-fixture.ts";
 import type { LibraryApp } from "./library-app.ts";
+import { seedPlan } from "./study-plan-parity.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
@@ -93,6 +94,8 @@ const choose = (kind: "passage" | "note" | "result") => async (page: Page) => {
   await expect(page.getByRole("dialog", { name: `Add a ${kind}` })).toBeVisible();
 };
 
+const AGEING = ["The slope does not change with ageing", "The order of the loads changes the life less than the thickness does"];
+
 interface State {
   /** The claim the mockup shows in this state; C-019 when it is not said, `null` when there is none. */
   readonly claim?: string | null;
@@ -124,6 +127,17 @@ const STATES: Record<string, State> = {
       const { text, scope } = (await app.call("ledger.claim", { id: "C-019" })) as { text: string; scope: string };
       await app.call("ledger.claim.save", { id: "C-019", text, scope, falseIf: "the slope changes by more than 10 % after 1000 h" });
       await app.call("ledger.claim.searched", { id: "C-019", where: "OpenAlex, 84 works on ageing of adhesives" });
+    },
+  },
+  // What the plan of the study has to do with a claim (ADR-0092).
+  planned: { seed: (app) => seedPlan(app, { expects: AGEING, marks: { "C-019": "E-1" } }) },
+  found: { seed: (app) => seedPlan(app, { expects: AGEING, marks: { "C-019": "found" } }) },
+  "edit-planned": {
+    seed: (app) => seedPlan(app, { expects: AGEING, marks: { "C-019": "E-1" } }),
+    async drive(page) {
+      await menu(page, "Claim options");
+      await page.getByRole("menuitem", { name: "Edit…" }).click();
+      await expect(page.getByRole("combobox", { name: "Was it in the plan of the study?" })).toBeVisible();
     },
   },
   looked: {
