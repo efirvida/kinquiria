@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { layoutRelative } from "@kinquiria/workbench-server";
 import { judge, recordRun } from "../../../packages/harness/dist/index.js";
+import { keepFigure, keepTable } from "../../../packages/workbench-server/dist/kq-test-support.js";
 import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 import { GROUNDED_TITLE, mainScript as groundedParityScript, seedGrounded, selectFirstStatement, turn } from "./agent-grounded.ts";
 import { seedInboxParity } from "./inbox-parity.ts";
@@ -48,6 +49,24 @@ const analysisScript = script(
   ...offered("P-fit"),
   end,
 );
+const WHAT_CHANGED = "I kept the table of the fit twice. What changed, and what rests on it?";
+/** The conversation of the fit, and a later question whose answer names a claim and what was kept. */
+const resultsScript = script(
+  ...analysisScript.steps.filter((step) => !JSON.stringify(step).includes("P-fit")),
+  ...begin,
+  ...used("k1", "kept_results", "Read the kept table “Fit of the S–N curve”."),
+  ...used("k2", "ledger_claims", "Read claim C-004 and its checks."),
+  said("Two values moved, and the number of coupons did not:\n\n[[R-0000f171 -> R-0000f172]]\n\nOne claim rests on it. C-004 still names the older table, so its result has to be checked again:\n\n[[C-004]]\n\nThe curve you kept with the newer table:\n\n[[R-0000f173]]"),
+  end,
+);
+function seedResults(app: LibraryApp): void {
+  const h = { fixture: app.fixture } as never;
+  const title = "Fit of the S–N curve";
+  const csv = (strength: number, slope: string) => `Parameter,Value,Coupons\nσ′f (MPa),${strength},48\nb,${slope},48\nR²,0.94,48\n`;
+  keepTable(h, { id: "R-0000f171", file: "fit-1.csv", title, csv: csv(548, "-0.092"), createdAt: "2026-10-12T10:00:00.000Z" });
+  keepTable(h, { id: "R-0000f172", file: "fit-2.csv", title, csv: csv(541, "-0.090"), createdAt: "2026-10-24T10:00:00.000Z" });
+  keepFigure(h, { id: "R-0000f173", file: "sn.png", title: "S–N curve of the coupons", createdAt: "2026-10-24T10:00:00.000Z" });
+}
 const LIMIT_NOTE = "No source reports the fatigue limit of the GFRP laminate";
 const QC = `import pandas as pd
 
@@ -137,6 +156,15 @@ const unsourced = script(...turn({ search: false, text: "For glass/epoxy the Bas
 const STATES: Record<string, State> = {
   "": { session: FIT, hash: "" },
   note: { session: FIT, fit: offers("P-note") },
+  results: {
+    session: FIT,
+    fit: resultsScript,
+    async drive(page) {
+      await page.getByRole("textbox", { name: "Message the agent" }).fill(WHAT_CHANGED);
+      await press(page, "Send message");
+      await expect(page.getByRole("region", { name: "Figure, S–N curve of the coupons" }).getByRole("img", { name: "S–N curve of the coupons" })).toBeVisible();
+    },
+  },
   change: { session: LIMIT, last: [LIMIT, offers("P-change")], hash: "#change" },
   question: research,
   command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
@@ -218,6 +246,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
     await seedReviewers(app);
     await seedReview(app, "finished", "C-011");
     await seedReview(app, "answers");
+    if (name === "results") seedResults(app);
     seedSuggestion(app, "P-fit", "analysis/sn_fit.py", { type: "create", content: FIT_FILE }, "The fit above.");
     seedSuggestion(app, "P-note", `${NOTES}/no-source-reports-the-fatigue-limit.md`, { type: "create", content: noteText(LIMIT_NOTE, "Found while writing `analysis/sn_fit.py`: 49 sources searched, none gives a value at 10⁷ cycles.", ["fatigue", "gfrp"]) });
     seedSuggestion(app, "P-change", "analysis/qc.py", { type: "replace", quote: "1e7", prefix: ">= ", suffix: "", replacement: "5e6" }, "Counts run-outs from 5 × 10⁶ cycles, as ASTM E739 does.", QC);

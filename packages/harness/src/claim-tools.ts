@@ -27,7 +27,7 @@ export function claimTools(port: ClaimPort): readonly NotebookTool[] {
       name: "ledger_claims",
       label: "Read the claims of the project",
       description:
-        "Read the claims of this project: the sentences the person holds, each with an id such as C-001. Without an id, every claim with its state and, in lookAgain, what changed under it since a person last checked it (a retracted source, a newer result, a lost passage). With an id, that claim whole: its evidence with the words and the page, its checks, what would show that it is false and where anybody looked for that. A figure or a table it rests on has an id R-…: kept_results reads it, and the newer one when it was kept again. Read the claim before you speak of it or write it in a text, and say what stands against it.",
+        "Read the claims of this project: the sentences the person holds, each with an id such as C-001. Without an id, every claim with its state and, in lookAgain, what changed under it since a person last checked it (a retracted source, a newer result, a lost passage). With an id, that claim whole: its evidence with the words and the page, its checks, what would show that it is false and where anybody looked for that. A figure or a table it rests on has an id R-…: kept_results reads it, and the newer one when it was kept again. The person sees the claim itself with its checks where you write its show, alone on a line of your answer: write that line instead of copying its sentence. Read the claim before you speak of it or write it in a text, and say what stands against it.",
       parameters: {
         type: "object",
         properties: {
@@ -38,8 +38,14 @@ export function claimTools(port: ClaimPort): readonly NotebookTool[] {
       execute: async (params) =>
         toolResult(
           params.id === undefined
-            ? { claims: await port.list() }
-            : { id: String(params.id), ...(await port.read(String(params.id))) },
+            ? {
+                claims: (await port.list()).map((claim) => ({ ...claim, show: `[[${claim.id}]]` })),
+              }
+            : {
+                id: String(params.id),
+                show: `[[${String(params.id)}]]`,
+                ...(await port.read(String(params.id))),
+              },
         ),
     },
   ];

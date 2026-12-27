@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Icon } from "../../ui/Icon";
 import { CITE_PREFIX, MarkdownText } from "../../ui/Markdown";
 import { sourceHref } from "./passage-href";
+import { ClaimName, RecordCard } from "./RecordCard";
 import type { AnswerText } from "./types";
 
 type Origin = NonNullable<AnswerText["origins"]>[number];
@@ -42,11 +43,25 @@ function OriginLine({ origin }: { origin: Origin }) {
   );
 }
 
-/** The text between two places, with each source it names as the link `cite` draws. */
-function withCites(item: AnswerText, from: number, to: number): string {
+/** What the text names inside its sentences, in order: the sources it cites and the claims. */
+const namedIn = (item: AnswerText) =>
+  [
+    ...(item.cites ?? []).map((cite) => ({ at: cite.at, end: cite.end, cite, claim: undefined })),
+    ...(item.records ?? [])
+      .filter(({ card }) => card !== true)
+      .map(({ at, end, id }) => ({ at, end, cite: undefined, claim: id })),
+  ].sort((a, b) => a.at - b.at);
+
+/** The text between two places, with each thing it names as the link that `cite` draws. */
+function withNames(
+  item: AnswerText,
+  named: ReturnType<typeof namedIn>,
+  from: number,
+  to: number,
+): string {
   let text = "";
   let at = from;
-  item.cites?.forEach((found, n) => {
+  named.forEach((found, n) => {
     if (found.at < from || found.end > to) return;
     text += `${item.text.slice(at, found.at)}[c](${CITE_PREFIX}${n})`;
     at = found.end;
@@ -56,7 +71,7 @@ function withCites(item: AnswerText, from: number, to: number): string {
 
 /**
  * What the agent says in a session that is not tied to chosen sources. Under a paragraph that does not rest on the
- * project, the page says where it comes from (ADR-0035).
+ * project, the page says where it comes from (ADR-0035); a record it names on a line of its own is drawn there (ADR-0091).
  */
 export function OwnText({ item }: { item: AnswerText }) {
   const parts: ReactNode[] = [];
@@ -70,8 +85,11 @@ export function OwnText({ item }: { item: AnswerText }) {
       );
     body = [];
   };
+  const named = namedIn(item);
   const cite = (n: number | undefined): ReactNode => {
-    const found = n === undefined ? undefined : item.cites?.[n];
+    const place = n === undefined ? undefined : named[n];
+    if (place?.claim !== undefined) return <ClaimName id={place.claim} />;
+    const found = place?.cite;
     if (found === undefined) return null;
     const name = item.text.slice(found.at, found.end);
     return found.ref === undefined ? (
@@ -84,12 +102,30 @@ export function OwnText({ item }: { item: AnswerText }) {
   };
   let from = 0;
   const say = (to: number) => {
-    const text = withCites(item, from, to).trim();
+    const text = withNames(item, named, from, to).trim();
     if (text !== "") body.push(<MarkdownText key={from} text={text} cite={cite} />);
     from = to;
   };
+  const cards = (item.records ?? []).filter(({ card }) => card === true);
+  /** The text up to a place, with the cards that come before it. */
+  const sayWithCards = (to: number, all = false) => {
+    for (let card = cards[0]; card !== undefined && (all || card.at < to); card = cards[0]) {
+      cards.shift();
+      say(card.at);
+      flush();
+      parts.push(
+        <RecordCard
+          key={`card-${card.at}`}
+          named={card}
+          name={item.text.slice(card.at, card.end)}
+        />,
+      );
+      from = card.end;
+    }
+    say(to);
+  };
   for (const origin of item.origins ?? []) {
-    say(origin.at);
+    sayWithCards(origin.at);
     const line = <OriginLine key={`${origin.at}-${body.length}`} origin={origin} />;
     if (origin.from === "web" || origin.from === "own") body.push(line);
     else {
@@ -97,7 +133,7 @@ export function OwnText({ item }: { item: AnswerText }) {
       parts.push(<OriginLine key={`gap-${parts.length}`} origin={origin} />);
     }
   }
-  say(item.text.length);
+  sayWithCards(item.text.length, true);
   flush();
   return parts;
 }

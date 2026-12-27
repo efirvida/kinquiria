@@ -829,6 +829,7 @@ test("every method's real response and every emitted event pass the protocol val
           path: chart.path,
           title: "Stress against Cycles",
         })) as { reference: string };
+        await exercise("results.card", { id: kept.reference });
         const number = { result: kept.reference, row: 0, column: 2, decimals: 0 };
         await exercise("manuscript.value.look", number);
         await exercise("manuscript.value.keep", number);

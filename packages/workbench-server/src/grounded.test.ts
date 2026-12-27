@@ -252,3 +252,66 @@ test("outside a grounded session a handle becomes the source's name, with its pl
   assert.equal(text.slice(0, marks[0]?.at).endsWith("p. 7)."), true);
   assert.equal(nameSources("Said [[h:", registry, []).text, "Said ");
 });
+
+test("a record named in an answer becomes its name, and is drawn when it is alone on its line", () => {
+  const known: Record<
+    string,
+    { name: string; type: "claim" | "figure" | "table"; newer?: string }
+  > = {
+    "C-004": { name: "C-004", type: "claim" },
+    "R-0000000a": { name: "Fit, first", type: "table", newer: "R-0000000b" },
+    "R-0000000b": { name: "Fit", type: "table" },
+    "R-0000000c": { name: "The curve", type: "figure" },
+  };
+  const said = (raw: string) => {
+    const { text, records } = nameSources(raw, new HitRegistry(), [], (id) => known[id]);
+    return [text, records.map(({ at, end, ...rest }) => [text.slice(at, end), rest])];
+  };
+  assert.deepEqual(
+    said("It changed:\n\n[[R-0000000a -> R-0000000b]]\n\nC-004 rests on [[R-0000000b]]."),
+    [
+      "It changed:\n\nFit\n\nC-004 rests on Fit.",
+      [
+        ["Fit", { id: "R-0000000a", newer: "R-0000000b", card: true }],
+        ["C-004", { id: "C-004" }],
+      ],
+    ],
+  );
+  // Only two tables are compared: anything else is drawn one after the other.
+  assert.deepEqual(said("[[R-0000000a → R-0000000c]]"), [
+    "Fit, first\n\nThe curve",
+    [
+      ["Fit, first", { id: "R-0000000a", card: true }],
+      ["The curve", { id: "R-0000000c", card: true }],
+    ],
+  ]);
+  // Named and not drawn: the page draws them after the text, and the two versions as what changed.
+  assert.deepEqual(said("From R-0000000a to R-0000000b, as R-0000000c shows."), [
+    "From Fit, first to Fit, as The curve shows.",
+    [
+      ["", { id: "R-0000000a", newer: "R-0000000b", card: true }],
+      ["", { id: "R-0000000c", card: true }],
+    ],
+  ]);
+  // Between code marks it is the same name; an id nobody knows stays as it was written.
+  assert.deepEqual(said("See `C-004`, not `R-00000009`."), [
+    "See C-004, not `R-00000009`.",
+    [["C-004", { id: "C-004" }]],
+  ]);
+  // An id nobody knows, one inside a line of code and one inside another name stay words.
+  assert.deepEqual(said("[[R-ffffffff]] `x = C-004` C-004/mean AC-0041"), [
+    "R-ffffffff `x = C-004` C-004/mean AC-0041",
+    [],
+  ]);
+  // One being typed is not shown.
+  assert.deepEqual(said("Look: [[R-0000000a -> R-00"), ["Look: ", []]);
+});
+
+test("what an answer says of itself keeps its place when a record is named before it", () => {
+  const raw = "[[R-0000000b]] holds.\n\nMine.";
+  const { text, marks } = nameSources(raw, new HitRegistry(), [{ at: raw.length }], () => ({
+    name: "A long title of a table",
+    type: "table",
+  }));
+  assert.equal(marks[0]?.at, text.length);
+});

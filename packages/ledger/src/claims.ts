@@ -321,9 +321,11 @@ export class ClaimBook {
     return this.staleClaims;
   }
 
-  /** The claims whose file was changed or lost outside the application. */
+  private damagedOnes: Promise<readonly DamagedClaim[]> | undefined;
+  /** The claims whose file was changed or lost outside the application: looked for once, as it reads the whole record. */
   damaged(): Promise<readonly DamagedClaim[]> {
-    return damagedClaims(this.ledger);
+    this.damagedOnes ??= damagedClaims(this.ledger);
+    return this.damagedOnes;
   }
 
   /** The text of an admitted entity as the ledger admitted it. A file that drifted is not read; of a claim, what was recorded is. */

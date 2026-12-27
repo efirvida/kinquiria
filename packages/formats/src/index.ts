@@ -286,6 +286,13 @@ export {
   withOpenTexts,
 } from "./search.js";
 export {
+  type ComparedCell,
+  type ComparedRow,
+  type ComparedTable,
+  compareTables,
+  numberColumns,
+} from "./table-compare.js";
+export {
   serializeTable,
   TABLE_SUFFIX,
   type TableFile,

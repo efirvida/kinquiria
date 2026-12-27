@@ -58,6 +58,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "Only a PNG, a JPEG or an SVG can be a panel.": msg({ message: "Only a PNG, a JPEG or an SVG can be a panel." }),
   "Only a note on a source of a library can be shared.": msg({ message: "Only a note on a source of a library can be shared." }),
   "Only a passage of a library source can be a note's anchor.": msg({ message: "Only a passage of a library source can be a note's anchor." }),
+  "Only two tables are compared.": msg({ message: "Only two tables are compared." }),
   "Open or create a project first": msg({ message: "Open or create a project first" }),
   "Pandoc is not on this computer yet: download it first": msg({ message: "Pandoc is not on this computer yet: download it first" }),
   "Panel {letter} is the picture this figure writes.": msg({ message: "Panel {letter} is the picture this figure writes." }),

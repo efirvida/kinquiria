@@ -1031,6 +1031,12 @@ msgstr "{0} de {1} en el mapa"
 msgid "{0} of {1} reviewers."
 msgstr "{0} de {1} revisores."
 
+#. placeholder {0}: compared.changed
+#. placeholder {1}: compared.values
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "{0} of {1} values changed"
+msgstr "Cambiaron {0} de {1} valores"
+
 #. placeholder {0}: readable.read
 #. placeholder {1}: readable.total
 #: src/renderer/views/ledger/Problems.tsx
@@ -1835,6 +1841,7 @@ msgid "{done} of 4"
 msgstr "{done} de 4"
 
 #: src/renderer/ui/ClaimChip.tsx
+#: src/renderer/views/agent/RecordCard.tsx
 msgid "{done} of 4 checks done"
 msgstr "{done} de 4 comprobaciones hechas"
 
@@ -3010,6 +3017,10 @@ msgstr "No se preguntó por {seedsDropped} de tus obras: eran demasiadas a la ve
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "{settled, plural, one {One was settled with your answers.} =2 {Two were settled with your answers.} =3 {Three were settled with your answers.} other {# were settled with your answers.}}"
 msgstr "{settled, plural, one {Una se resolvió con tus respuestas.} =2 {Dos se resolvieron con tus respuestas.} =3 {Tres se resolvieron con tus respuestas.} other {# se resolvieron con tus respuestas.}}"
+
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "{shown} of {total} rows are shown"
+msgstr "Se muestran {shown} de {total} filas"
 
 #: src/renderer/views/systematic/Flow.tsx
 #: src/renderer/views/systematic/Screening.tsx
@@ -6986,6 +6997,7 @@ msgid "claim {claim}"
 msgstr "afirmación {claim}"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/agent/RecordCard.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "Claim {id}"
@@ -9386,6 +9398,10 @@ msgstr "Figura, {count, plural, one {# panel} other {# paneles}}"
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Figure, {place}line {line}"
 msgstr "Figura, {place}línea {line}"
+
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "Figure, {title}"
+msgstr "Figura, {title}"
 
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "Figure, no panels"
@@ -11804,6 +11820,14 @@ msgstr "Su descripción, {DESCRIPTION}, tiene un error: {detail}. No se cambió 
 msgid "Its document was discarded"
 msgstr "Su documento se descartó"
 
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "Its file cannot be read as a table."
+msgstr "Su archivo no se puede leer como tabla."
+
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "Its file changed since it was kept, so it is not shown."
+msgstr "Su archivo cambió desde que se guardó, así que no se muestra."
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "its file is missing"
 msgstr "falta su archivo"
@@ -11812,6 +11836,14 @@ msgstr "falta su archivo"
 #: src/renderer/viewers/manuscript/references.ts
 msgid "Its file is missing"
 msgstr "Falta su archivo"
+
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "Its file is missing."
+msgstr "Falta su archivo."
+
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "Its file is too large to show here."
+msgstr "Su archivo es demasiado grande para mostrarlo aquí."
 
 #: src/renderer/views/settings/Project.tsx
 msgid "Its folder keeps its own name."
@@ -12070,6 +12102,14 @@ msgstr "Conservar también esta"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Kept"
 msgstr "Conservada"
+
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "kept {first}"
+msgstr "guardada el {first}"
+
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "kept {first}, again {second}"
+msgstr "guardada el {first} y otra vez el {second}"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Kept apart"
@@ -16313,6 +16353,10 @@ msgstr "Solo este proyecto"
 msgid "only two references of one library can be merged; copy one of them into the library of the other first"
 msgstr "Solo se pueden unir dos referencias de la misma biblioteca; copia antes una de ellas a la biblioteca de la otra"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only two tables are compared."
+msgstr "Solo se comparan dos tablas."
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Only what the file says is known: no source had answered yet."
 msgstr "Solo se conoce lo que dice el archivo: aún no había respondido ninguna fuente."
@@ -16346,6 +16390,7 @@ msgid "Only you change these. The agent cannot."
 msgstr "Solo tú los cambias. El agente no puede."
 
 #: src/renderer/shell/Toasts.tsx
+#: src/renderer/views/agent/RecordCard.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -18426,6 +18471,10 @@ msgstr "Resultado"
 #: src/renderer/ui/claim-words.ts
 msgid "Result repeated"
 msgstr "Resultado repetido"
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "results"
+msgstr "resultados"
 
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/views/analysis/Dock.tsx
@@ -20956,6 +21005,10 @@ msgstr "Tabla de la celda {cell}"
 msgid "Table, {place}line {line}"
 msgstr "Tabla, {place}línea {line}"
 
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "Table, {title}"
+msgstr "Tabla, {title}"
+
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Table…"
 msgstr "Tabla…"
@@ -23114,6 +23167,10 @@ msgstr "El título se parece, pero no es el mismo."
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The title is kept as you typed it."
 msgstr "El título queda como lo escribiste."
+
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "The two tables do not have the same columns or rows, so their values are not compared."
+msgstr "Las dos tablas no tienen las mismas columnas o filas, así que sus valores no se comparan."
 
 #: src/renderer/views/files/Compare.tsx
 msgid "The two texts say the same."
@@ -25278,6 +25335,10 @@ msgstr "Qué hace aceptar"
 #: src/renderer/views/settings/sections.ts
 msgid "What always asks"
 msgstr "Lo que siempre pregunta"
+
+#: src/renderer/views/agent/RecordCard.tsx
+msgid "What changed in {title}"
+msgstr "Qué cambió en {title}"
 
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 msgid "What changed since <0>{title}</0>"

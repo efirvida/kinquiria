@@ -125,8 +125,8 @@ const GAP_LINE = new RegExp(
   `^\\s*(?:[-*]\\s+)?${GAP_MARKER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*(.*)$`,
   "i",
 );
-// A handle still being typed at the end of streamed text: `[`, `[[`, `[[h`, `[[h:`, `[[h:3`, `[[h:3]`.
-const PARTIAL_HANDLE = /\[(?:\[(?:[hn](?::\d*\]?)?)?)?$/;
+// A handle or a record still being typed at the end of streamed text: `[`, `[[`, `[[h:3]`, `[[R-4645c63a -> R-9`.
+const PARTIAL_HANDLE = /\[(?:\[[^\][\n]{0,40}\]?)?$/;
 
 export interface ResolvedText {
   /** The text with each citation as `[n]` (`[?]` when unresolved), gap lines kept out. */
@@ -202,7 +202,43 @@ export function resolveText(
 
 /** A source named in the words of an answer: its characters in the text, and the passage they open. */
 export type NamedSource = NonNullable<Extract<AgentItem, { kind: "agent_text" }>["cites"]>[number];
-const HANDLE_GROUP = /[ \t]*\[\[[hn]:\d+\]\](?:[ \t]*[,;]?[ \t]*\[\[[hn]:\d+\]\])*/g;
+const HANDLE_GROUP = /[ \t]*\[\[[hn]:\d+\]\](?:[ \t]*[,;]?[ \t]*\[\[[hn]:\d+\]\])*/;
+
+/**
+ * A record of the project named in the words of an answer (ADR-0091 decision 5): a claim, or a figure or a table that was
+ * kept. The characters `at` to `end` are its name; what is drawn there is read from the record and never from the answer.
+ */
+export type NamedRecord = NonNullable<
+  Extract<AgentItem, { kind: "agent_text" }>["records"]
+>[number];
+export interface RecordName {
+  readonly name: string;
+  readonly type: "claim" | "figure" | "table";
+  /** The table kept later from the same place. */
+  readonly newer?: string;
+}
+/** The most results drawn after an answer that names them and draws none of them itself. */
+const MOST_AFTER = 3;
+// `[[C-004]]`, `[[R-4645c63a]]`, `[[R-4645c63a -> R-9b01c2d3]]`, or the id alone in a sentence, also between code marks.
+const RECORD_ID = "(?:C-\\d{3,}|R-[0-9a-f]{8})";
+const RECORD = `\\[\\[[ \\t]*(${RECORD_ID})(?:[ \\t]*(?:->|→)[ \\t]*(${RECORD_ID}))?[ \\t]*\\]\\]|(?<![\\w/[-])(${RECORD_ID})(?![\\w/-])|(?<!\`)\`(${RECORD_ID})\`(?!\`)`;
+const NAMED = new RegExp(`${HANDLE_GROUP.source}|${RECORD}`, "g");
+
+/** Whether a place of a text is inside code, where an id is only its characters. */
+const inCode = (source: string, at: number): boolean => {
+  const before = source.slice(0, at);
+  if ((before.match(/^[ \t]*```/gm)?.length ?? 0) % 2 === 1) return true;
+  const line = before.slice(before.lastIndexOf("\n") + 1);
+  return (line.match(/`/g)?.length ?? 0) % 2 === 1;
+};
+/** Whether a match is all its line holds: then the record is drawn there, and not only named. */
+const aloneOnLine = (source: string, from: number, to: number): boolean => {
+  const end = source.indexOf("\n", to);
+  return (
+    source.slice(source.lastIndexOf("\n", from - 1) + 1, from).trim() === "" &&
+    source.slice(to, end < 0 ? undefined : end).trim() === ""
+  );
+};
 /** "Okonkwo et al. 2019 · p. 7 · §4.1" as a person writes it in a sentence. */
 const inWords = (label: string): string => {
   const [who = label, ...where] = label.split(" · ");
@@ -212,21 +248,65 @@ const inWords = (label: string): string => {
 
 /**
  * The text of an answer that is not tied to chosen sources: each handle becomes the source's name in parentheses
- * (agent.html, `a.cite`), and a handle no search gave is left out. `marks` are places in the text, moved with it.
+ * (agent.html, `a.cite`), and a handle no search gave is left out. A record that `nameOf` knows becomes its name; one it
+ * does not know stays as the words it was. A kept result that is named and not drawn is drawn after the text: the person
+ * sees it whether or not the model asked for it, and an older table with its newer one is what changed. `marks` are places in the text, moved with it.
  */
 export function nameSources<M extends { readonly at: number }>(
   raw: string,
   registry: HitRegistry,
   marks: readonly M[],
-): { text: string; cites: NamedSource[]; marks: M[] } {
+  nameOf: (id: string) => RecordName | undefined = () => undefined,
+): { text: string; cites: NamedSource[]; records: NamedRecord[]; marks: M[] } {
   const source = raw.replace(PARTIAL_HANDLE, "");
   const cites: NamedSource[] = [];
+  const records: NamedRecord[] = [];
   const moved: { from: number; by: number }[] = [];
   let text = "";
   let at = 0;
-  for (const match of source.matchAll(HANDLE_GROUP)) {
+  const mentioned = new Set<string>();
+  /** Writes the names of what the match says, each marked, or its words when a record is not known. */
+  const name = (from: number, to: number, ids: readonly string[]): void => {
+    const known = ids.flatMap((id) => {
+      const found = nameOf(id);
+      return found === undefined ? [] : [{ id, ...found }];
+    });
+    const [first, second] = known;
+    if (first === undefined || known.length < ids.length) {
+      text += ids.join(" → ");
+      return;
+    }
+    for (const { id, type } of known) if (type !== "claim") mentioned.add(id);
+    const card = aloneOnLine(source, from, to) ? { card: true as const } : {};
+    if (second !== undefined && first.type === "table" && second.type === "table") {
+      const start = text.length;
+      text += second.name;
+      if (card.card)
+        records.push({ at: start, end: text.length, id: first.id, newer: second.id, ...card });
+      return;
+    }
+    known.forEach((one, index) => {
+      if (index > 0) text += card.card ? "\n\n" : " → ";
+      const start = text.length;
+      text += one.name;
+      // In a sentence the title of a result is its name; a claim is drawn with its checks.
+      if (card.card || one.type === "claim")
+        records.push({ at: start, end: text.length, id: one.id, ...card });
+    });
+  };
+  for (const match of source.matchAll(NAMED)) {
+    const id = match[1] ?? match[3] ?? match[4];
+    if (id !== undefined && match[1] === undefined) {
+      if (inCode(source, match.index)) continue;
+      if (match[4] !== undefined && nameOf(id) === undefined) continue;
+    }
     text += source.slice(at, match.index);
     at = match.index + match[0].length;
+    if (id !== undefined) {
+      name(match.index, at, match[2] === undefined ? [id] : [id, match[2]]);
+      moved.push({ from: at, by: text.length - at });
+      continue;
+    }
     const hits = new Map<string, GroundedHit>();
     for (const [handle] of match[0].matchAll(HANDLES)) {
       const hit = registry.get(handle);
@@ -256,9 +336,21 @@ export function nameSources<M extends { readonly at: number }>(
     moved.push({ from: at, by: text.length - at });
   }
   text += source.slice(at);
+  const drawn = new Set(records.flatMap(({ id, newer, card }) => (card ? [id, newer] : [])));
+  const left = [...mentioned].filter((id) => !drawn.has(id));
+  const pairs = left.flatMap((id) => {
+    const newer = nameOf(id)?.newer;
+    return newer !== undefined && left.includes(newer) ? [{ id, newer }] : [];
+  });
+  const alone = left
+    .filter((one) => !pairs.some(({ id, newer }) => one === id || one === newer))
+    .map((id) => ({ id }));
+  for (const one of [...pairs, ...alone].slice(0, MOST_AFTER))
+    records.push({ at: text.length, end: text.length, ...one, card: true });
   return {
     text,
     cites,
+    records,
     marks: marks.map((mark) => ({
       ...mark,
       at: Math.min(text.length, mark.at + (moved.findLast(({ from }) => from <= mark.at)?.by ?? 0)),

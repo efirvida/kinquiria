@@ -35,6 +35,7 @@ import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { PROBLEMS_METHODS } from "./problems-methods.js";
 import { PROVIDERS_EVENTS, PROVIDERS_METHODS } from "./providers-methods.js";
 import { READER_METHODS, scanReading } from "./reader-methods.js";
+import { RESULTS_METHODS } from "./results-methods.js";
 import { REVIEW_EVENTS, REVIEW_METHODS } from "./review-methods.js";
 import { type Infer, nonEmpty, object, type Schema } from "./schema.js";
 import { SCRIPTS_EVENTS, SCRIPTS_METHODS } from "./scripts-methods.js";
@@ -83,6 +84,7 @@ export const METHODS = {
   ...DISCOVER_METHODS,
   ...ENVIRONMENTS_METHODS,
   ...FIGURES_METHODS,
+  ...RESULTS_METHODS,
   ...FILES_METHODS,
   ...IMPORTS_METHODS,
   ...LIBRARY_METHODS,

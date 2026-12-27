@@ -114,6 +114,25 @@ a.claim-chip { text-decoration: none; }
 .tk-str { color: var(--syn-math); }
 .tk-cite { color: var(--ink); background: color-mix(in srgb, var(--ink) 9%, transparent); border-radius: 2px; }
 
+/* What an answer names on a line of its own, drawn from the record itself: a claim, a kept table or figure, or two versions of one table */
+.ag-turn { display: flex; flex-direction: column; gap: var(--s-4); }
+.ag-turn[hidden] { display: none; }
+.ag-card { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); overflow: hidden; }
+.ag-card-head { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 0 var(--s-2) 0 var(--s-3); }
+.ag-card-head > .i { flex: none; color: var(--ink-muted); }
+.ag-card-head .meta { flex: none; }
+.ag-card-title { min-width: 0; font-size: var(--text-md); font-weight: 600; }
+.ag-card .table-scroll { max-height: 260px; border-top: 1px solid var(--border); }
+.ag-card .table tbody tr:last-child td { border-bottom: 0; }
+.ag-card .is-changed { background: var(--primary-soft); }
+.ag-card .is-changed del { color: var(--ink-muted); }
+.ag-card .is-changed ins { font-weight: 600; text-decoration: none; }
+.ag-card-foot { padding: 6px var(--s-3); border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--ink-muted); }
+.ag-card-text { padding: 0 var(--s-3) var(--s-3); }
+.ag-card-pic { padding: var(--s-3); border-top: 1px solid var(--border); text-align: center; }
+.ag-card-pic svg, .ag-card-pic img { width: 100%; max-width: 480px; max-height: 320px; object-fit: contain; }
+.ag-card-pic text { font-size: 12px; fill: var(--ink-muted); }
+
 /* What the agent asks, at the end of the conversation: a question, a permission or a suggestion, one at a time */
 /* What the search model would add, under an answer that was looked for by its words only: the row of Settings. */
 .ag-offer { margin: var(--s-4) 0; padding: 0; list-style: none; }

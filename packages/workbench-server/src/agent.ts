@@ -49,6 +49,7 @@ import {
   type Places,
   plainWords,
   RETRIEVAL_TOOLS,
+  type RecordName,
   resolveText,
   searchOutcome,
   summarize,
@@ -670,7 +671,16 @@ export function createAgentService(options: {
   sites?: { allowsSite(site: string): boolean; grantSite(site: string): unknown };
   /** The libraries and notes a grounded session can answer from. Absent: no session can be grounded. */
   sources?: GroundedSources;
+  /** The name of a kept figure or table, for an answer that names it. A claim is named by its id. */
+  resultName?(id: string): RecordName | undefined;
 }): AgentService {
+  // An answer arrives in many pieces, and each is read whole again.
+  const names = new Map<string, RecordName | undefined>();
+  const nameOf = (id: string): RecordName | undefined => {
+    if (id.startsWith("C-")) return { name: id, type: "claim" };
+    if (!names.has(id)) names.set(id, options.resultName?.(id));
+    return names.get(id);
+  };
   const sessions = new Map<string, Session>();
   let created = 0;
   let closed = false;
@@ -1050,7 +1060,10 @@ export function createAgentService(options: {
           id: `a${++session.counter}`,
           text: "",
         };
-        if (!session.text) session.rawText = "";
+        if (!session.text) {
+          session.rawText = "";
+          names.clear();
+        }
         session.rawText += event.text;
         session.text = { ...text, text: clean(session.rawText) };
         if (session.grounded && session.turn) {
@@ -1060,12 +1073,14 @@ export function createAgentService(options: {
           session.text = { ...text, text: resolved.text, segments: resolved.segments };
         } else {
           const said = readOrigins(session.text.text, session.asked);
-          const named = nameSources(said.text, session.registry, said.origins);
+          const named = nameSources(said.text, session.registry, said.origins, nameOf);
           session.text = {
-            ...text,
+            kind: text.kind,
+            id: text.id,
             text: named.text,
             ...(named.marks.length === 0 ? {} : { origins: named.marks }),
             ...(named.cites.length === 0 ? {} : { cites: named.cites }),
+            ...(named.records.length === 0 ? {} : { records: named.records }),
           };
         }
         put(session, session.text);

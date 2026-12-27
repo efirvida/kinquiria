@@ -122,7 +122,37 @@
                   <div class="code-line"><span class="ln">10</span><span class="lc"><span class="tk-str">    """</span></span></div>
                   <div class="code-line"><span class="ln">11</span><span class="lc">    <span class="tk-kw">return</span> <span class="tk-math">0.5</span> * (np.asarray(stress_amp) / sigma_f) ** (<span class="tk-math">1.0</span> / b)</span></div>
                 </div>
-              </figure></div><div class="ag-flow" data-flow="analysis"><section class="dialog is-inline" role="group" aria-labelledby="command-title" data-card="command" hidden>
+              </figure></div><div class="ag-turn" data-turn="results" hidden>
+<div class="msg msg-user"><div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>You<span class="when">11:31</span></div><div class="msg-body"><p>I kept the table of the fit twice. What changed, and what rests on it?</p></div></div>
+<div class="msg msg-agent"><div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent<span class="when">11:31</span></div>
+              <details class="trace"><summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-book-open"/></svg><span class="trunc">Looked in your claims and results</span><span class="end tnum">2 steps</span></summary><ul class="detail steps"><li>Read the kept table “Fit of the S–N curve”.</li><li>Read claim C-004 and its checks.</li></ul></details>
+              <div class="msg-body"><p>Two values moved, and the number of coupons did not:</p></div>
+              <section class="ag-card" aria-label="What changed in Fit of the S–N curve">
+                <div class="ag-card-head"><svg class="i" aria-hidden="true"><use href="#i-table"/></svg><h2 class="ag-card-title trunc">Fit of the S–N curve</h2><span class="meta">kept Oct 12, again Oct 24</span><span class="grow"></span><a class="btn btn-ghost btn-sm" href="files.html#table">Open</a></div>
+                <div class="table-scroll" role="region" aria-label="Table, Fit of the S–N curve" tabindex="0"><table class="table"><thead><tr><th scope="col">Parameter</th><th class="r" scope="col">Value</th><th class="r" scope="col">Coupons</th></tr></thead><tbody>
+                  <tr><td>σ′f (MPa)</td><td class="r is-changed"><del>548</del> <ins>541</ins></td><td class="r">48</td></tr>
+                  <tr><td>b</td><td class="r is-changed"><del>−0.092</del> <ins>−0.090</ins></td><td class="r">48</td></tr>
+                  <tr><td>R²</td><td class="r">0.94</td><td class="r">48</td></tr>
+                </tbody></table></div>
+                <p class="ag-card-foot" data-foot="results">2 of 6 values changed</p>
+                <p class="ag-card-foot" data-foot="results=long" hidden>12 of 640 values changed · 9 of 320 rows are shown</p>
+                <p class="ag-card-foot" data-foot="results=apart" hidden>The two tables do not have the same columns or rows, so their values are not compared.</p>
+                <p class="ag-card-foot" data-foot="results=missing" hidden>Its file is missing.</p>
+                <p class="ag-card-foot" data-foot="results=changed" hidden>Its file changed since it was kept, so it is not shown.</p>
+                <p class="ag-card-foot" data-foot="results=large" hidden>Its file is too large to show here.</p>
+                <p class="ag-card-foot" data-foot="results=unreadable" hidden>Its file cannot be read as a table.</p>
+              </section>
+              <div class="msg-body"><p>One claim rests on it. <button class="claim-chip" type="button" aria-label="Claim C-004, 3 of 4 checks done, 1 inconclusive" title="3 of 4 checks done, 1 inconclusive">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button> still names the older table, so its result has to be checked again:</p></div>
+              <section class="ag-card" aria-label="Claim C-004">
+                <div class="ag-card-head"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg><button class="claim-chip" type="button" aria-label="Claim C-004, 3 of 4 checks done, 1 inconclusive" title="3 of 4 checks done, 1 inconclusive">C-004 <span class="dots" aria-hidden="true"><span class="dot s-supported"></span><span class="dot s-supported"></span><span class="dot s-inconclusive"></span><span class="dot s-notrun"></span></span></button><span class="meta">3 of 4 checks done</span><span class="grow"></span><a class="btn btn-ghost btn-sm" href="ledger.html">Open</a></div>
+                <p class="ag-card-text">Mean fatigue life of the adhesive joints exceeds the baseline by at least 30 % under variable-amplitude loading</p>
+              </section>
+              <div class="msg-body"><p>The curve you kept with the newer table:</p></div>
+              <section class="ag-card" aria-label="Figure, S–N curve of the coupons">
+                <div class="ag-card-head"><svg class="i" aria-hidden="true"><use href="#i-bar-chart"/></svg><h2 class="ag-card-title trunc">S–N curve of the coupons</h2><span class="meta">kept Oct 24</span><span class="grow"></span><a class="btn btn-ghost btn-sm" href="files.html#table">Open</a></div>
+                <div class="ag-card-pic"><svg role="img" aria-label="S–N curve of the coupons" viewBox="0 0 420 200"><path d="M46 14v150h360" fill="none" stroke="currentColor"/><path d="M60 34 390 148" fill="none" stroke="var(--primary)" stroke-width="2"/><g fill="var(--ink)"><circle cx="84" cy="46" r="3.5"/><circle cx="128" cy="53" r="3.5"/><circle cx="176" cy="78" r="3.5"/><circle cx="230" cy="88" r="3.5"/><circle cx="286" cy="117" r="3.5"/><circle cx="344" cy="129" r="3.5"/></g><text x="226" y="190" text-anchor="middle">Cycles to failure</text><text x="18" y="90" text-anchor="middle" transform="rotate(-90 18 90)">Stress</text></svg></div>
+              </section>
+</div></div><div class="ag-flow" data-flow="analysis"><section class="dialog is-inline" role="group" aria-labelledby="command-title" data-card="command" hidden>
               <div class="dialog-head"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div><h2 class="dialog-title" id="command-title">May the agent run this calculation?</h2><p class="dialog-note">It runs closed off from the rest of the computer, for 10 minutes at most. It reads table3.csv. It changes none of your files. No network.</p></div></div><pre class="ag-command"><code>python analysis/sn_fit.py --compare table3.csv</code></pre><div class="dialog-field ag-remember"><label class="field-label" for="command-next">Next time</label><select class="select" id="command-next"><option>Ask every time</option><option>Allow this command in this session</option></select></div>
               <div class="dialog-actions"><button class="btn" type="button" data-said="Not allowed. Nothing ran.">Deny</button><button class="btn btn-primary" type="button" data-said="Allowed: <code>python analysis/sn_fit.py --compare table3.csv</code>">Allow</button></div>
             </section><section class="proposal" aria-labelledby="file-title" data-card="file" hidden>
@@ -350,12 +380,12 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
 <script src="setup-items.js"></script>
 <script>
 /* Mockup only. One page, one session at a time: #analysis (the default), #research, #literature, #grounded, #review, #start.
-   States: #command, #file and #note (analysis); #question, #import, #change, #permission (research); #repeat (literature);
+   States: #command, #file, #note and #results (analysis: a later answer, with what it names drawn as cards; #results=long, =apart, =missing, =changed, =large, =unreadable say what a card cannot show); #question, #import, #change, #permission (research); #repeat (literature);
    #unsourced, #make-note, #retracted (a source it cites) and #meaning (grounded; #meaning=confirm, #meaning=downloading, #meaning=failed, #meaning=ready…); #checks (review); #empty (a project with no sessions); #about, #mention, #attached (files that go with the message). */
 (function () {
   var TITLES = { analysis: 'Research session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session', review: 'Independent review', start: 'New session' };
   var STATES = {
-    analysis: ['analysis', 'file'], file: ['analysis', 'file'], note: ['analysis', 'note'], command: ['analysis', 'command'],
+    analysis: ['analysis', 'file'], file: ['analysis', 'file'], note: ['analysis', 'note'], command: ['analysis', 'command'], results: ['analysis', ''],
     research: ['research', 'import'], question: ['research', 'question'], 'import': ['research', 'import'], change: ['research', 'change'], permission: ['research', 'permission'],
     literature: ['literature', ''], repeat: ['literature', 'repeat'], grounded: ['grounded'], unsourced: ['grounded'], retracted: ['grounded'], 'make-note': ['grounded'], meaning: ['grounded'],
     review: ['review', 'checks'], checks: ['review', 'checks'], start: ['start'], empty: ['start'], about: ['analysis', 'file'], mention: ['grounded'], attached: ['analysis', 'file']
@@ -384,6 +414,12 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
     AgentPanel.empty(name === 'empty');
     if (flows[view]) flows[view](state[1]);
     answer(name === 'unsourced' ? 'unsourced' : 'sourced');
+    document.querySelectorAll('[data-turn]').forEach(function (turn) { turn.hidden = turn.dataset.turn !== name; });
+    document.querySelectorAll('[data-foot]').forEach(function (foot) {
+      foot.hidden = foot.dataset.foot !== location.hash.slice(1);
+      if (!foot.hidden) foot.parentElement.querySelector('.table-scroll').hidden = /missing|changed|large|unreadable/.test(foot.dataset.foot);
+    });
+    if (name === 'results') document.querySelector('[data-turn="results"]').scrollIntoView({ block: 'start' });
     noteForm(name === 'make-note');
     if (name === 'retracted') document.querySelector('.source-list .src-main').insertAdjacentHTML('afterend', '<span class="chip chip-refuted lb-mark" title="You marked it as retracted."><svg class="i" aria-hidden="true"><use href="#i-x-circle"/></svg>Retracted</span>');
     $('offer').hidden = name !== 'meaning';

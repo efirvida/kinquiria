@@ -1,0 +1,40 @@
+/** The kept figures and tables as they are drawn where something names them. Browser-safe: no Node import. */
+import { array, bool, int, lit, nonEmpty, object, oneOf, str } from "./schema.js";
+
+const kept = object({ id: nonEmpty(), title: nonEmpty(), path: nonEmpty(), keptAt: str() });
+
+export const RESULTS_METHODS = {
+  /**
+   * A kept figure or table to be drawn in the answer that names it (ADR-0091 decision 5). With `newer`, both are tables and
+   * the rows are those of the newer one, each value with what the older one had. A long table is given in part: at most 200
+   * rows, those with a change when two are compared.
+   */
+  "results.card": {
+    params: object({ id: nonEmpty() }, { newer: nonEmpty() }),
+    result: object(
+      { type: oneOf(["figure", "table"] as const), result: kept },
+      {
+        newer: kept,
+        table: object(
+          {
+            header: array(str()),
+            /** Which columns hold numbers. */
+            numbers: array(bool()),
+            rows: array(
+              object(
+                { cells: array(object({ text: str() }, { was: str() })) },
+                { only: oneOf(["newer", "older"] as const) },
+              ),
+            ),
+            total: int(),
+          },
+          { compared: object({ values: int(), changed: int() }) },
+        ),
+        /** Two tables that cannot be compared: the columns or the rows are not the same. `table` is the newer one. */
+        apart: lit(true),
+        /** The file is not what was kept, or cannot be read as a table. */
+        problem: oneOf(["missing", "changed", "too_large", "unsupported"] as const),
+      },
+    ),
+  },
+} as const;

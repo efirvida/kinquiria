@@ -182,6 +182,14 @@ const agentItem = tagged("kind", {
         object({ at: int(), end: int(), quote: str() }, { ref: nonEmpty(), page: int() }),
       ),
       /**
+       * The records of the project named in `text`, in order: the characters `at` to `end` are its name. `card`: a claim or a
+       * kept figure or table alone on its line, drawn there; `newer`: what changed from `id` to it. A result named and
+       * not drawn is drawn after the text. Without `card`, a claim in a sentence.
+       */
+      records: array(
+        object({ at: int(), end: int(), id: nonEmpty() }, { newer: nonEmpty(), card: lit(true) }),
+      ),
+      /**
        * Where the statements before the character `at` come from, when it is not the project: a database of the web, or the
        * agent's `own` knowledge; and what it looked for and is `missing`, or names and has `unread`.
        */

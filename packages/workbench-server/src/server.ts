@@ -116,6 +116,7 @@ import {
   passagesCiting,
 } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
+import { resultCard } from "./result-card.js";
 import { createRetractionService } from "./retractions.js";
 import { createReviewCopies } from "./review-copies.js";
 import { createReviewsService } from "./reviews.js";
@@ -1042,6 +1043,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   // The calls that judge the works of a search are made by the harness itself, in this process.
   (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.spent")] = application.usage.spent;
   const agent = createAgentService({
+    resultName(id) {
+      const result = ownResult(options.projectDir, id);
+      if (result === undefined) return undefined;
+      const newer =
+        result.type === "table" ? newerResult(options.projectDir, result.file)?.id : undefined;
+      return {
+        name: result.title,
+        type: result.type,
+        ...(newer === undefined ? {} : { newer }),
+      };
+    },
     sessionRun: discover.sessionRun,
     sources:
       options.groundedSources ??
@@ -1765,6 +1777,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.variable": (params) => notebook.variable(params),
     "notebook.keepOutput": (params) => notebook.keepOutput(params),
     "notebook.artifacts": (params) => notebook.artifacts(params),
+    "results.card": (params) => domainAsync(() => resultCard(options.projectDir, params)),
     "references.create": (params) =>
       references.create(
         "tags" in params && params.tags !== undefined
