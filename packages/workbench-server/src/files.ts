@@ -172,6 +172,8 @@ export async function isGenerated(root: string, path: string, absolute: string):
 /** The most entries one search looks at: a project folder can hold a whole data set. */
 const FIND_BUDGET = 50_000;
 const FIND_SKIPS = new Set(["node_modules", "__pycache__"]);
+/** How many folders are read at once: a library has thousands of small ones. */
+const FOLDERS_AT_ONCE = 64;
 
 /**
  * Every file the tree would list, nearest folders first, so a file at the top comes before its namesake in a deep one.
@@ -182,17 +184,26 @@ export async function* projectFiles(
 ): AsyncGenerator<{ path: string; name: string } | undefined> {
   const folders = ["."];
   let seen = 0;
-  for (let at = 0; at < folders.length; at++) {
-    const folder = join(root, folders[at] ?? ".");
-    const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
-    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-    for (const entry of entries) {
-      if (++seen > FIND_BUDGET) return void (yield undefined);
-      if (hiddenName(entry.name) || FIND_SKIPS.has(entry.name)) continue;
-      const path = posix(relative(root, join(folder, entry.name)));
-      if (isInsideApplicationFolder(path)) continue;
-      if (entry.isDirectory()) folders.push(path);
-      else if (entry.isFile()) yield { path, name: entry.name };
+  for (let at = 0; at < folders.length; ) {
+    const some = folders.slice(at, at + FOLDERS_AT_ONCE);
+    // Those that are found in these are read after them.
+    at += some.length;
+    const read = await Promise.all(
+      some.map(async (folder) => ({
+        folder,
+        entries: await readdir(join(root, folder), { withFileTypes: true }).catch(() => []),
+      })),
+    );
+    for (const { folder, entries } of read) {
+      entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      for (const entry of entries) {
+        if (++seen > FIND_BUDGET) return void (yield undefined);
+        if (hiddenName(entry.name) || FIND_SKIPS.has(entry.name)) continue;
+        const path = folder === "." ? entry.name : `${folder}/${entry.name}`;
+        if (isInsideApplicationFolder(path)) continue;
+        if (entry.isDirectory()) folders.push(path);
+        else if (entry.isFile()) yield { path, name: entry.name };
+      }
     }
   }
 }

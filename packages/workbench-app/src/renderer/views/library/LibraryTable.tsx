@@ -4,6 +4,7 @@ import { readerHref } from "../../pdf/target";
 import { Menu, type MenuRow } from "../../ui/Menu";
 import { RetractionMark } from "../../ui/RetractionMark";
 import { StatusLabel } from "../../ui/StatusLabel";
+import { useEndInSight } from "../../ui/useEndInSight";
 import { ReferenceModal } from "./ReferenceModal";
 import {
   COLUMNS,
@@ -81,7 +82,6 @@ export function LibraryTable({
   const labels = useColumnLabels();
   const scroller = useRef<HTMLElement>(null);
   const body = useRef<HTMLTableSectionElement>(null);
-  const end = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<{ ref: string; x: number; y: number }>();
   // The reference opened without a PDF to read: its details, larger.
   const [details, setDetails] = useState<string>();
@@ -90,23 +90,7 @@ export function LibraryTable({
     ? selected
     : rows[0]?.qualifiedRef;
 
-  // The next rows are read before the person reaches the last one.
-  const more = useRef(onMore);
-  useEffect(() => {
-    more.current = onMore;
-  });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: with more rows the end may still be in sight
-  useEffect(() => {
-    if (!end.current || !scroller.current) return;
-    const watch = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) more.current?.();
-      },
-      { root: scroller.current, rootMargin: "600px" },
-    );
-    watch.observe(end.current);
-    return () => watch.disconnect();
-  }, [rows.length]);
+  const end = useEndInSight(scroller, rows.length, onMore);
 
   const open = (row: SourceRow) => {
     if (row.attachments.some((file) => file.kind === "pdf"))

@@ -181,8 +181,8 @@ test("the downloads run with no project open: progress, cancel, ready, remove", 
     await tex.getByRole("button", { name: "Download Tectonic…" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Download", exact: true }).click();
     // It moves to what is ready.
-    await expect(page.locator("#done .row-title")).toContainText(["PDF of your manuscripts"]);
     await page.locator("#done > summary").click();
+    await expect(page.locator("#done .row-title")).toContainText(["PDF of your manuscripts"]);
     await expect(tex).toContainText("in the application’s folder");
     await tex.getByRole("button", { name: "Remove Tectonic" }).click();
     await expect(page.locator("#missing").getByRole("button", { name: "Download Tectonic…" })).toBeVisible();

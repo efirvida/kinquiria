@@ -47,12 +47,14 @@ test("keywords choices import gate, keyboard, persistence and cross-work recogni
   await app.call("discover.import", { keys: [run.keys[3]], libraryId: "thesis" });
   await rows.nth(3).click();
   await expect(rows.nth(3)).toContainText("In your library");
+  await openKeywords(page);
   await expect(list.locator("span.chip-selected")).toHaveCount(2);
   await expect(list.getByText("fatigue", { exact: true })).toHaveAttribute("title", "In the project’s keywords");
   const stored = await app.call("keywords.selection.list", { libraryId: "thesis" }) as { items: { kind: string; id: string; addedBy: string }[] };
   expect(stored.items.map((item) => item.id).sort()).toEqual(["fatigue", normalizeKeyword("C++")].sort());
   expect(stored.items.every((item) => item.kind === "keyword" && item.addedBy === "person")).toBe(true);
   await rows.nth(1).click();
+  await openKeywords(page);
   await expect(inDock).toContainText("The sources give no keywords of this work.");
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);

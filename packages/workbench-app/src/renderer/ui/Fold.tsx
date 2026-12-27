@@ -1,9 +1,10 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 
 /**
  * A section that opens and closes under its title: a part of the side panel (`panel-section is-folded`) or of the dock
- * (`ref-fold`). What it holds is said beside the title, so nothing has to be opened to know there is something.
+ * (`ref-fold`). What it holds is said beside the title, so nothing has to be opened to know there is something. It is drawn when
+ * it opens for the first time, and stays: a list of thousands costs nothing while it is closed.
  */
 export function Fold({
   label,
@@ -31,6 +32,8 @@ export function Fold({
   useEffect(() => {
     if (opened) setOpen(true);
   }, [opened]);
+  const drawn = useRef(false);
+  drawn.current ||= open || opened;
   return (
     <details
       className={className}
@@ -46,7 +49,7 @@ export function Fold({
         <span className="label">{label}</span>
         {end}
       </summary>
-      {children}
+      {drawn.current && children}
     </details>
   );
 }

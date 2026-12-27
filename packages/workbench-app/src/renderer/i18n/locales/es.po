@@ -3588,7 +3588,7 @@ msgstr "{x} en {0} grupos, cada uno de {1}"
 msgid "{x} in 1 group, {0} wide"
 msgstr "{x} en 1 grupo de {0}"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useChartTable.ts
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "{y} against {x}"
 msgstr "{y} frente a {x}"
@@ -6554,7 +6554,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/ui/AskDialog.tsx
 #: src/renderer/ui/Asking.tsx
 #: src/renderer/ui/NoteDialog.tsx
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/ChartFoot.tsx
 #: src/renderer/viewers/manuscript/Compose.tsx
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
@@ -7479,7 +7479,7 @@ msgstr "Se borra al guardar"
 msgid "Cleared."
 msgstr "Borrado."
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Click a colour, or drag over the part to look in"
 msgstr "Haz clic en un color o arrastra sobre la parte en que buscar"
 
@@ -7487,23 +7487,23 @@ msgstr "Haz clic en un color o arrastra sobre la parte en que buscar"
 msgid "Click a figure, a table or an equation, or drag a box around one"
 msgstr "Pulsa una figura, una tabla o una ecuación, o arrastra un recuadro alrededor de una"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Click a known value of the colour scale, on its bar"
 msgstr "Pulsa un valor conocido de la escala de color, sobre su barra"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Click a known value of the horizontal axis"
 msgstr "Haz clic en un valor conocido del eje horizontal"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Click a known value of the vertical axis"
 msgstr "Haz clic en un valor conocido del eje vertical"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Click a place whose angle you know"
 msgstr "Pulsa un sitio cuyo ángulo conoces"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Click a place whose distance from the centre you know"
 msgstr "Pulsa un sitio cuya distancia al centro conoces"
 
@@ -7523,11 +7523,11 @@ msgstr "Haz clic en cada punto de {name}. Las flechas mueven el último un píxe
 msgid "Click its colour on the picture, or drag over the part to look in"
 msgstr "Haz clic en su color en la imagen o arrastra sobre la parte en que buscar"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Click the centre of the chart"
 msgstr "Pulsa el centro de la gráfica"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Click the corner where this component is all there is"
 msgstr "Pulsa la esquina donde este componente es todo lo que hay"
 
@@ -8997,11 +8997,11 @@ msgstr "Borradores por aceptar"
 msgid "Drag along a straight line of {name}, or click its corners. Enter ends it. It is tightened to the drawing after, if you want."
 msgstr "Arrastra a lo largo de una recta de {name}, o haz clic en sus esquinas. Intro la termina. Después, si quieres, se ajusta al dibujo."
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Drag along the horizontal axis"
 msgstr "Arrastra a lo largo del eje horizontal"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Drag along the vertical axis"
 msgstr "Arrastra a lo largo del eje vertical"
 
@@ -9021,7 +9021,7 @@ msgstr "Arrastra sobre una caja, de una esquina a la otra. La mediana y los bigo
 msgid "Drag over each piece of {name}, from one end to the other. What counts is what it measures, and not where it ends."
 msgstr "Arrastra sobre cada trozo de {name}, de un extremo al otro. Cuenta lo que mide, y no dónde termina."
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Drag over one chart"
 msgstr "Arrastra sobre un gráfico"
 
@@ -9037,7 +9037,7 @@ msgstr "Arrastra sobre el texto"
 msgid "Drag over text to note it"
 msgstr "Arrastra sobre el texto para anotarlo"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Drag over the map"
 msgstr "Arrastra sobre el mapa"
 
@@ -9045,7 +9045,7 @@ msgstr "Arrastra sobre el mapa"
 msgid "Drag over the map on the picture, without its axes"
 msgstr "Arrastra sobre el mapa en la imagen, sin sus ejes"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Drag the corners"
 msgstr "Arrastra las esquinas"
 
@@ -9351,11 +9351,11 @@ msgstr "Enriquecida"
 msgid "Enter"
 msgstr "Intro"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Enter ends the curve"
 msgstr "Intro termina la curva"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/useWhere.ts
 msgid "Enter ends the line"
 msgstr "Intro termina la línea"
 
@@ -15088,7 +15088,7 @@ msgstr "Gráfica siguiente"
 msgid "Next time"
 msgstr "La próxima vez"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/ChartFoot.tsx
 msgid "Next: axes"
 msgstr "Siguiente: ejes"
 
@@ -15096,7 +15096,7 @@ msgstr "Siguiente: ejes"
 msgid "Next: caption"
 msgstr "Siguiente: pie"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/ChartFoot.tsx
 msgid "Next: data"
 msgstr "Siguiente: datos"
 
@@ -15104,7 +15104,7 @@ msgstr "Siguiente: datos"
 msgid "Next: picture"
 msgstr "Siguiente: imagen"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/ChartFoot.tsx
 msgid "Next: series"
 msgstr "Siguiente: series"
 
@@ -20134,7 +20134,7 @@ msgstr "Guardar como un mapa que puedes editar"
 msgid "Save as a map you can edit…"
 msgstr "Guardar como un mapa que puedes editar…"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/ChartFoot.tsx
 #: src/renderer/views/reader/Printed.tsx
 msgid "Save as CSV"
 msgstr "Guardar como CSV"
@@ -20919,8 +20919,8 @@ msgstr "Series"
 msgid "Series {0}"
 msgstr "Serie {0}"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
+#: src/renderer/viewers/chart-data/useChartPart.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "Series {number}"
 msgstr "Serie {number}"
@@ -21845,7 +21845,7 @@ msgstr "Detiene lo que hace el agente"
 msgid "Straight line"
 msgstr "Recta"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/ChartFoot.tsx
 msgid "Straighten"
 msgstr "Enderezar"
 
@@ -27793,7 +27793,7 @@ msgstr "Escríbelo antes de mirar los datos. Después, cada afirmación podrá d
 msgid "Write it over the changed picture"
 msgstr "Escribirla sobre la imagen cambiada"
 
-#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/chart-data/ChartFoot.tsx
 msgid "Write it over the changed table"
 msgstr "Escribir sobre la tabla cambiada"
 

@@ -3,6 +3,7 @@ import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
 import { noteHref } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { useEndInSight } from "../../ui/useEndInSight";
 import { TagChips } from "./NoteParts";
 import { KIND } from "./note-kind";
 import { kindOfNote, type NoteEntry, type SortKey } from "./note-list";
@@ -18,6 +19,8 @@ const WIDTH: Record<Column, string> = {
   by: "92px",
   when: "112px",
 };
+/** The rows that are drawn first, and how many more each time the end is near. */
+const ROWS = 80;
 /** The tags a row shows; the rest are a number, and its title. */
 const TAGS = 2;
 
@@ -71,10 +74,19 @@ export function NotesTable({
   const { t, i18n } = useLingui();
   const names = useColumnNames();
   const body = useRef<HTMLTableSectionElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [asked, setAsked] = useState(ROWS);
   const [menu, setMenu] = useState<{ note: NoteEntry; at: MenuPoint; from: HTMLElement }>();
   const shown = COLUMNS.filter((column) => columns.has(column));
   const paths = notes.map(({ path }) => path);
   const entry = anchor !== undefined && paths.includes(anchor) ? anchor : paths[0];
+  // The row the keys go on from is always there, however far it is.
+  const drawn = Math.max(asked, entry === undefined ? 0 : paths.indexOf(entry) + 1);
+  const end = useEndInSight(
+    scroller,
+    drawn,
+    drawn < notes.length ? () => setAsked(drawn + ROWS) : undefined,
+  );
   const open = (path: string) => {
     window.location.hash = noteHref(path);
   };
@@ -166,7 +178,7 @@ export function NotesTable({
     }
   };
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" ref={scroller}>
       <table
         className="table is-two-line notes-table"
         // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: rows are chosen with the keys, so the table is a grid (docs/design/mockups/notes.html)
@@ -187,7 +199,7 @@ export function NotesTable({
           </tr>
         </thead>
         <tbody ref={body}>
-          {notes.map((note) => {
+          {notes.slice(0, drawn).map((note) => {
             const kind = KIND[kindOfNote(note)];
             const under = [note.place?.label, note.by === "agent" ? t`by the agent` : undefined]
               .filter((part) => part !== undefined)
@@ -230,6 +242,7 @@ export function NotesTable({
           })}
         </tbody>
       </table>
+      <div ref={end} />
       {notes.length === 0 && (
         <p className="notes-none">
           <Trans>No note matches.</Trans>{" "}

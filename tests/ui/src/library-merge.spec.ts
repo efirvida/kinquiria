@@ -62,6 +62,7 @@ test("two references are merged and split, and what was made on each keeps worki
   await expect(dock(page)).toContainText("2 joined · by you,");
   // Each of its files opens.
   for (const name of ["PDF 1", "PDF 2"]) await expect(dock(page).getByRole("link", { name, exact: true })).toHaveAttribute("href", /&file=sha256/);
+  await fold(page, "Notes 1").locator("summary").click();
   await expect(fold(page, "Notes 1").locator(`a[href*="${encodeURIComponent(byteHash)}"]`)).toHaveCount(1);
   await act(page, "History…");
   await expect(dialog(page).getByRole("row", { name: /^Records 1 2 joined You/ })).toBeVisible();
