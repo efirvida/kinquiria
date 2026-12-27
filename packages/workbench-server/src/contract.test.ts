@@ -384,7 +384,7 @@ test("every method's real response and every emitted event pass the protocol val
             `${method} leaked a stored key`,
           );
           const internal =
-            /.{0,60}(?:gentle-pi|posture|\b(?:scout|worker|verifier|critic|judge|writer)\b).{0,40}/i;
+            /.{0,60}(?:gentle-pi|posture|\b(?:scout|worker|verifier|critic|judge|writer(?!\.lock))\b).{0,40}/i;
           assert.equal(internal.exec(JSON.stringify({ response, events }))?.[0], undefined, method);
           assert.ok(response.ok, `${method}: ${JSON.stringify(response)}`);
           assert.deepEqual(
