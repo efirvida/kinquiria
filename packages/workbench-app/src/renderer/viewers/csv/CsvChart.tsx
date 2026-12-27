@@ -40,7 +40,7 @@ export function CsvChart({
   document: DocumentHandle;
   host: HostApi;
   sheet: Sheet;
-  facts: Pick<LiveContributions, "size" | "facts">;
+  facts: Pick<LiveContributions, "size" | "facts" | "columns">;
   modes: LiveContributions["modes"];
   /** "Put in the manuscript…". */
   put: MenuAction;

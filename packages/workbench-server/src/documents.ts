@@ -103,6 +103,7 @@ export interface DocumentServiceOptions {
   readonly locked?: (path: string) => boolean;
   /** The files the person keeps as they came: not changed and not deleted. */
   readonly originals?: Pick<Originals, "of" | "moved">;
+  readonly columns?: { moved(from: string, to: string): void };
   /** Where what is deleted goes. Default: it is deleted for good. */
   readonly discard?: Discard;
   /** For tests: the rename that makes a write visible. */
@@ -840,6 +841,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         }
         void options.history?.moved(from.rel, to.rel);
         options.originals?.moved(from.rel, to.rel);
+        options.columns?.moved(from.rel, to.rel);
         announce({ [from.rel]: ABSENT, ...revisions });
         return {};
       }),

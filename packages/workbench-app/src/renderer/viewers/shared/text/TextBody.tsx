@@ -28,7 +28,7 @@ export function TextBody({
   menuName?: string;
   /** What the status bar calls it, and what Details says of it, when that is not the editor's language and its lines. */
   kind?: string;
-  facts?: Pick<LiveContributions, "size" | "facts">;
+  facts?: Pick<LiveContributions, "size" | "facts" | "columns">;
   /** What a text that runs adds to its editor (a script of Analysis): keys, names from the kernel, its blocks, and a card over it. */
   code?: Pick<TextEditorProps, "onKey" | "complete" | "lines"> & {
     readonly handle: RefObject<TextEditorHandle | null>;

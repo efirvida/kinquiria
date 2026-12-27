@@ -47,7 +47,7 @@ export function useTextTools({
   modes?: LiveContributions["modes"] | undefined;
   menuName?: string | undefined;
   kindName?: string | undefined;
-  facts?: Pick<LiveContributions, "size" | "facts"> | undefined;
+  facts?: Pick<LiveContributions, "size" | "facts" | "columns"> | undefined;
   goTo?: GoTo | undefined;
   /** Whether long lines start wrapped, as prose is written: Markdown and a manuscript do. */
   wrap?: boolean;

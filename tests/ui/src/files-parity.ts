@@ -256,6 +256,17 @@ export const treeOf = (page: Page) => page.getByRole("tree", { name: "Project fi
 export const treeRow = (page: Page, name: string) =>
   treeOf(page).getByRole("treeitem", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: |$)`) });
 /** Opens files from the tree, unfolding their folders; the last one is the one being read. */
+/** What the mockup says of the columns of the table. */
+const describeCoupons = (app: LibraryApp) =>
+  app.call("columns.save", {
+    path: "data/coupons.csv",
+    columns: [
+      { name: "coupon_id", what: "Name of the coupon: batch and number", unit: "" },
+      { name: "stress_max_mpa", what: "Peak stress of each cycle over the bonded area", unit: "MPa" },
+      { name: "cycles", what: "Cycles to failure; 0 is a coupon that broke in the grips", unit: "" },
+      { name: "temp_c", what: "Temperature of the room when the test began", unit: "°C" },
+    ],
+  });
 export async function openFiles(page: Page, ...paths: string[]): Promise<void> {
   for (const path of paths) {
     const parts = path.split("/");
@@ -436,6 +447,17 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await box.getByRole("button", { name: "Filter", exact: true }).click();
     await head(page, "r_ratio").click({ button: "right" });
     await choose(page, "Hide column");
+  }),
+  table("columns", async (page, app) => {
+    await describeCoupons(app);
+    await page.locator("#fx-columns > summary").click();
+    await expect(page.locator("#fx-columns")).toContainText("4 of 7 described");
+  }),
+  table("columns-describe", async (page, app) => {
+    await describeCoupons(app);
+    await page.locator("#fx-columns > summary").click();
+    await expect(page.locator("#fx-columns")).toContainText("4 of 7 described");
+    await page.getByRole("button", { name: "Describe the columns…" }).click();
   }),
   table("find", async (page) => {
     await page.keyboard.press("Control+f");

@@ -552,6 +552,10 @@ export function plainWords(
     return { tool: "Checked a claim", summary: "Recorded a check of a claim" };
   if (tool === "ledger_claims")
     return { tool: "Read your claims", summary: "Read the claims of the project" };
+  if (tool === "table_columns")
+    return { tool: "Read the columns of a table", summary: "Read what the columns are" };
+  if (tool === "table_describe")
+    return { tool: "Described the columns of a table", summary: "Wrote what the columns are" };
   if (tool === "reading_list")
     return { tool: "Read your reading list", summary: "Read what you marked to read and as read" };
   if (tool === "study_plan")

@@ -282,6 +282,11 @@ const readCalls: Calls = [
   ["library.source.uses", { qualifiedRef: "thesis:S-0001" }],
   ["reading.set", { qualifiedRef: "thesis:S-0001", state: "read", takeaway: "It converges" }],
   ["reading.list", {}],
+  [
+    "columns.save",
+    { path: "data/x.csv", columns: [{ name: "cycles", what: "Cycles to failure", unit: "" }] },
+  ],
+  ["columns.read", { path: "data/x.csv" }],
   ["library.source.citing", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.citing.read", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.citation", { qualifiedRef: "thesis:S-0001" }],

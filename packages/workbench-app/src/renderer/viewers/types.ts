@@ -91,6 +91,8 @@ export interface LiveContributions {
   readonly size?: string;
   readonly text?: string;
   readonly facts?: readonly (readonly [string, string])[];
+  /** The names of the columns of a table, for the Details to say what each is (ADR-0097). */
+  readonly columns?: readonly string[];
   /** What is selected in the file, in the Details above what is said of the file itself. */
   readonly details?: ReactNode;
   /** The work of this viewer, in a tab of the dock that it draws whole: the steps of a chart that is read, in the place of the Details, or the columns of a chart that is drawn, beside them. */

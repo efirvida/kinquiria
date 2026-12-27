@@ -1780,6 +1780,10 @@ msgstr ""
 msgid "{count} more lines."
 msgstr ""
 
+#: src/renderer/views/files/Columns.tsx
+msgid "{count} of {total} described"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "{count} points, estimated"
 msgstr ""
@@ -7602,6 +7606,7 @@ msgid "Colours repeat after 8 themes."
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/views/files/Columns.tsx
 msgid "Column"
 msgstr ""
 
@@ -7622,6 +7627,7 @@ msgstr ""
 msgid "Column to the right"
 msgstr ""
 
+#: src/renderer/views/files/Columns.tsx
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Columns"
@@ -8493,6 +8499,10 @@ msgstr ""
 
 #: src/renderer/viewers/shared/fileMenu.ts
 msgid "Describe it"
+msgstr ""
+
+#: src/renderer/views/files/Columns.tsx
+msgid "Describe the columns…"
 msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
@@ -15987,6 +15997,10 @@ msgstr ""
 msgid "Not deleted."
 msgstr ""
 
+#: src/renderer/views/files/Columns.tsx
+msgid "not described"
+msgstr ""
+
 #: src/renderer/views/library/library-remove.ts
 msgid "Not discarded."
 msgstr ""
@@ -19916,6 +19930,7 @@ msgstr ""
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/CloseAsk.tsx
+#: src/renderer/views/files/Columns.tsx
 #: src/renderer/views/files/FileGroup.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
@@ -23072,6 +23087,10 @@ msgstr ""
 msgid "The file of what is to read cannot be read."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file that says what the columns are cannot be read."
+msgstr ""
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file was not attached."
@@ -24155,6 +24174,10 @@ msgstr ""
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
 msgstr ""
 
+#: src/renderer/views/files/Columns.tsx
+msgid "The table does not change. The agent, the numbers you put in a manuscript and the package to deposit use what you write here."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/CellPicker.tsx
 msgid "The table does not say how sure this number is."
 msgstr ""
@@ -25054,6 +25077,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this file is not a PDF"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "this file is not a table"
 msgstr ""
 
 #: src/renderer/views/files/FileGroup.tsx
@@ -25962,7 +25989,12 @@ msgid "unit"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CellPicker.tsx
+#: src/renderer/views/files/Columns.tsx
 msgid "Unit"
+msgstr ""
+
+#: src/renderer/views/files/Columns.tsx
+msgid "Unit of {name}"
 msgstr ""
 
 #: src/renderer/views/settings/Usage.tsx
@@ -26535,6 +26567,10 @@ msgstr ""
 msgid "What"
 msgstr ""
 
+#: src/renderer/views/files/Columns.tsx
+msgid "What {name} is"
+msgstr ""
+
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "What a project brings is not installed from other places. Choose the packages yourself."
 msgstr ""
@@ -26768,6 +26804,7 @@ msgid "What it had printed is kept. From 10 s to 24 h."
 msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/files/Columns.tsx
 msgid "What it is"
 msgstr ""
 
@@ -26889,6 +26926,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "What the chart says and the number of rows are always written in the file."
+msgstr ""
+
+#: src/renderer/views/files/Columns.tsx
+msgid "What the columns are"
 msgstr ""
 
 #: src/renderer/views/notes/NotesGraph.tsx

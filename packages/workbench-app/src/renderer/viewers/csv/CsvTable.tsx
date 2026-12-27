@@ -35,7 +35,7 @@ export function CsvTable({
   document: DocumentHandle;
   host: HostApi;
   sheet: Sheet;
-  facts: Pick<LiveContributions, "size" | "facts">;
+  facts: Pick<LiveContributions, "size" | "facts" | "columns">;
   modes: LiveContributions["modes"];
   /** "Put in the manuscript…". */
   put: MenuAction;
@@ -48,7 +48,20 @@ export function CsvTable({
     const timer = setTimeout(() => setNote(""), SAID);
     return () => clearTimeout(timer);
   }, [note]);
-  const commands = useCommands(sheet, setNote);
+  // A column renamed here keeps what was said of it. The old name keeps it too, for an undo.
+  const commands = useCommands(sheet, setNote, (from, to) => {
+    const { path } = document;
+    void host
+      .request("columns.read", { path })
+      .then(({ columns: said }) => {
+        const was = said.find(({ name: one }) => one === from);
+        if (was === undefined || said.some(({ name: one }) => one === to)) return undefined;
+        const { what = "", unit = "" } = was;
+        return host.request("columns.save", { path, columns: [{ name: to, what, unit }] });
+      })
+      // The Details say why it cannot be read; the name of the column was changed all the same.
+      .catch(() => {});
+  });
   const grid = useRef<GridHandle>(null);
   const [editing, setEditing] = useState<Editing>();
   const [menu, setMenu] = useState<{ label: string; rows: readonly MenuRow[]; at: MenuPoint }>();

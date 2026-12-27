@@ -35,6 +35,8 @@ export interface LayoutTable {
   readonly resultsCheck: string;
   /** The plan of the study, every version as it was fixed, and what each claim says of it (ADR-0092). */
   readonly studyPlan: string;
+  /** What each column of a table is, and its unit (ADR-0097). */
+  readonly columns: string;
   /** What the person marked to read or as read, and what they take from each work (ADR-0096). */
   readonly reading: string;
   /** What the person said of the package to deposit, and the last one that was made (ADR-0093). */
@@ -97,6 +99,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   resultsCheck: ".workbench/results-check",
   studyPlan: ".workbench/study-plan.json",
   reading: ".workbench/reading.json",
+  columns: ".workbench/columns.json",
   deposit: ".workbench/deposit",
   submission: ".workbench/submission",
   vocabulary: "vocabulary",
@@ -145,6 +148,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   resultsCheck: ".kinquiria/results-check",
   studyPlan: ".kinquiria/study-plan.json",
   reading: ".kinquiria/reading.json",
+  columns: ".kinquiria/columns.json",
   deposit: ".kinquiria/deposit",
   submission: ".kinquiria/submission",
   vocabulary: ".kinquiria/vocabulary",

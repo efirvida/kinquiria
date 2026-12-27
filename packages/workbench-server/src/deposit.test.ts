@@ -220,8 +220,33 @@ test("the package is read back whole, by its folder and by its .zip", async () =
     assert.equal((await call("deposit.read", {})).made?.changed, undefined);
     await put(harness, { "fit.py": "print(22)\n" });
     assert.equal((await call("deposit.read", {})).made?.changed, true);
+    await call("columns.save", {
+      path: "data/coupons ñ.csv",
+      columns: [
+        { name: "cycles", what: "Cycles to failure", unit: "" },
+        { name: "gone", what: "Not in the table now", unit: "" },
+      ],
+    });
     await call("deposit.save", { title: "Other" });
     const second = await made(harness);
+    const other = join(projectDir, second.made?.folder ?? "");
+    assert.match(
+      readFileSync(join(other, "README.md"), "utf8"),
+      /`data\/coupons ñ.csv`\n\n- `id`: not described\n- `cycles`: Cycles to failure\n/,
+    );
+    const beside = JSON.parse(
+      readFileSync(join(other, "data/coupons ñ.csv-metadata.json"), "utf8"),
+    );
+    assert.deepEqual(beside.tableSchema.columns, [
+      { titles: "id" },
+      { titles: "cycles", "dc:description": "Cycles to failure" },
+    ]);
+    assert.equal((await call("deposit.read", {})).made?.changed, undefined);
+    await call("columns.save", {
+      path: "data/coupons ñ.csv",
+      columns: [{ name: "id", what: "The coupon", unit: "" }],
+    });
+    assert.equal((await call("deposit.read", {})).made?.changed, true);
     assert.equal(second.made?.folder, ".kinquiria/deposit/other");
     assert.equal(existsSync(folder), false);
     assert.equal(existsSync(`${folder}.zip`), false);

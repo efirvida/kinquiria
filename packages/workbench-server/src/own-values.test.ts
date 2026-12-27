@@ -67,6 +67,14 @@ test("the server reads the cell, says what will be printed, and writes nothing u
     assert.notEqual(look.entity, whole.entity, "another number is another record");
     assert.deepEqual(admitted(h.fixture.thesisRoot), []);
 
+    // What the person wrote of the column goes with the number, and it is another record.
+    const path = ".kinquiria/kept-outputs/files/scaling.csv";
+    await h.call("columns.save", { path, columns: [{ name: "b", what: "Slope", unit: "W/kg" }] });
+    const described = await h.call("manuscript.value.look", { ...cell, decimals: 3 });
+    assert.equal(described.unit, "W/kg");
+    assert.notEqual(described.entity, look.entity);
+    await h.call("columns.save", { path, columns: [{ name: "b", what: "", unit: "" }] });
+
     // The number and the table it is of, each its own record; the same again is the same record.
     assert.deepEqual(await h.call("manuscript.value.keep", { ...cell, decimals: 3 }), look);
     assert.deepEqual(await h.call("manuscript.value.keep", { ...cell, decimals: 3 }), look);

@@ -87,6 +87,8 @@ function sameCell(value: OwnValue, now: Records, before: Records | undefined): s
 export async function ownValue(
   projectDir: string,
   { result: id, row, column, decimals }: CellAsked,
+  /** What the person said of the columns of a table of the project. */
+  saidOfColumns: (path: string) => ReadonlyMap<string, { readonly unit?: string }>,
 ): Promise<{ readonly result: OwnResult; readonly value: OwnValue }> {
   for (const [name, at] of Object.entries({ row, column, decimals }))
     if (at !== undefined && at < 0) throw new InvalidParams(`params.${name}: must not be negative`);
@@ -99,7 +101,12 @@ export async function ownValue(
   const exact = (records[row + 1]?.[column] ?? "").trim();
   if (!isTableNumber(exact)) throw refusal("rejected", "that cell does not hold a number");
   const value = decimals === undefined ? exact : withDecimals(exact, decimals);
-  const beside = besideOf(records, row, column, decimals);
+  // What the person wrote of the column goes before what its name says.
+  const { unit = undefined } = saidOfColumns(file).get((records[0]?.[column] ?? "").trim()) ?? {};
+  const beside = {
+    ...besideOf(records, row, column, decimals),
+    ...(unit === undefined ? {} : { unit }),
+  };
   const names = { row: rowName(records, row, column), column: columnName(records, column) };
   // What the table says beside it is part of what the number is; one that says nothing keeps the name it always had.
   const { uncertainty = "", spread, ...more } = beside;

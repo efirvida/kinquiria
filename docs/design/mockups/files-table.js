@@ -90,6 +90,23 @@
   popup($('#more'), () => [...ofChart(), { label: 'Undo', key: 'Ctrl+Z', run: undoIt }, ...(mode === 'chart' ? [] : [{ label: 'Find and replace', key: 'Ctrl+F', run: () => find() }]), '-', clean, view(), sep, '-', { label: 'Put in the manuscript…', icon: 'file-text', href: 'files-manuscript.html#insert-table-file' }, Files.openIn('csv'), { label: 'Compare with', sub: [{ label: 'What is saved' }, { label: 'The last snapshot' }, { label: 'The file as it came', run: () => came() }, { label: 'Another file…' }] }, agent], 'More for this table');
   popup($('#sb-pos'), [{ label: 'Encoding', sub: ['UTF-8', 'Latin 1'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }, { label: 'Line endings', sub: ['LF', 'CRLF'].map((l, i) => ({ label: l, radio: true, checked: i === 0 })) }, sep], 'This file');
 
+  /* ---------- What each column is, and its unit (ADR-0097) ---------- */
+  const SAID = { coupon_id: ['Name of the coupon: batch and number', ''], stress_max_mpa: ['Peak stress of each cycle over the bonded area', 'MPa'], cycles: ['Cycles to failure; 0 is a coupon that broke in the grips', ''], temp_c: ['Temperature of the room when the test began', '°C'] };
+  const saidOf = (name) => SAID[name] || ['', ''];
+  function drawColumns(open) {
+    const said = COLS.filter((name) => saidOf(name).some(Boolean));
+    $('#fx-columns').open = !!open;
+    $('#fx-columns').innerHTML = `<summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Columns</span><span class="meta">${said.length === 0 ? 'not described' : `${said.length} of ${COLS.length} described`}</span></summary>
+      ${said.length === 0 ? '' : `<dl class="fx-columns">${said.map((name) => `<div><dt>${esc(name)}${saidOf(name)[1] ? `<span class="meta">${esc(saidOf(name)[1])}</span>` : ''}</dt><dd>${esc(saidOf(name)[0])}</dd></div>`).join('')}</dl>`}
+      <button class="btn btn-sm" type="button" id="describe">Describe the columns…</button>`;
+    $('#describe').addEventListener('click', describe);
+  }
+  function describe() {
+    NoteParts.dialog({ title: 'What the columns are', wide: true, body: `<p class="dialog-note">The table does not change. The agent, the numbers you put in a manuscript and the package to deposit use what you write here.</p>
+      <table class="fx-describe"><thead><tr><th scope="col">Column</th><th scope="col">What it is</th><th scope="col">Unit</th></tr></thead><tbody>${COLS.map((name) => `<tr><th scope="row">${esc(name)}</th><td><input class="input" type="text" maxlength="400" aria-label="What ${esc(name)} is" value="${esc(saidOf(name)[0])}"></td><td><input class="input" type="text" maxlength="40" aria-label="Unit of ${esc(name)}" value="${esc(saidOf(name)[1])}"></td></tr>`).join('')}</tbody></table>`,
+      actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', run: () => { $$('.fx-describe tbody tr').forEach((tr, i) => { SAID[COLS[i]] = $$('input', tr).map((input) => input.value.trim()); }); drawColumns(true); } }] });
+  }
+
   /* ---------- Filter of a column ---------- */
   function openFilter(c, preset) {
     closeFilter(); const th = $(`th[data-col="${c}"]`, grid), r = th.getBoundingClientRect(), values = [...new Set(rows.map((x) => x[c]))].sort();
@@ -212,7 +229,8 @@
     $('button', review).addEventListener('click', () => { reset(); drawReview(); });
   }
   $('#details').innerHTML = `<p class="fx-title">coupons.csv</p><dl class="fx-facts"><dt>Place</dt><dd>data/coupons.csv</dd><dt>Size</dt><dd>48 rows, 7 columns, 2.9 kB</dd><dt>Text</dt><dd>UTF-8, comma, LF</dd><dt>Changed</dt><dd>today, 09:40</dd><dt>Empty cells</dt><dd>4, shown as NA</dd></dl>
-    <details class="ref-fold"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Where is this used?</span><span class="meta">3 places</span></summary><ul class="fx-checks"><li>${icon('notebook')}fatigue-sn-fit.ipynb, cell 1</li><li>${icon('list-checks')}Claim C-004</li><li>${icon('image')}Figure: Cycles to failure by batch</li></ul></details>${Files.original('coupons.csv')}`;
+    <details class="ref-fold"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Where is this used?</span><span class="meta">3 places</span></summary><ul class="fx-checks"><li>${icon('notebook')}fatigue-sn-fit.ipynb, cell 1</li><li>${icon('list-checks')}Claim C-004</li><li>${icon('image')}Figure: Cycles to failure by batch</li></ul></details><details class="ref-fold" id="fx-columns"></details>${Files.original('coupons.csv')}`;
+  drawColumns();
   Files.dock($('.dock'), 'review');
 
   function reset() { COLS.length = 7; COLS.splice(0, 7, 'coupon_id', 'batch', 'stress_max_mpa', 'r_ratio', 'cycles', 'failure_mode', 'temp_c'); NUM.length = 7; rows = START.map((r) => [...r]); sort = { col: 4 }; filter = null; hidden = []; sel = [2, 2]; range = null; found = null; undo = null; flagged = true; loading = false; numbers = false; pick = { ...DEFAULT.points }; $('#rv-count').hidden = false; $('#notices').innerHTML = ''; $('.fx-original').hidden = false; $('.fx-original input').checked = false; $('#find').hidden = true; closeFilter(); Files.closeMenu(false); dirty(true); $$('.fx-ask').forEach((d) => d.remove()); setMode('table'); drawReview(); FilesDock('review'); }
@@ -234,6 +252,6 @@
     kept, 'kept-delete': () => { kept(); Files.removeKept('coupons.csv'); }, 'kept-used': () => { kept(); Files.removeKept('coupons.csv', { used: true }); },
     text: () => setMode('text'), chart: chart('points'), 'chart-line': chart('line'), 'chart-bars': chart('bars'), 'chart-histogram': chart('histogram'), 'chart-heat': chart('heat'), 'chart-3d': chart('points', { x: 2, y: 6, z: 4 }), 'chart-surface': chart('surface'), 'chart-numbers': () => { numbers = true; chart('points')(); }, 'chart-menu': () => { chart('points')(); $('#more').click(); }, 'chart-empty': chart('points', { y: null }),
     'menu-cell': () => at('td.is-selected'), 'menu-row': () => at('tr[data-row="4"] > th'), 'menu-column': () => at('th[data-col="4"]'), 'menu-corner': () => at('[data-corner]'), 'menu-more': () => $('#more').click(),
-    accepted: () => decide(true), review: () => FilesDock('review'), details: () => FilesDock('details'), agent: () => FilesDock('agent'),
+    accepted: () => decide(true), review: () => FilesDock('review'), details: () => FilesDock('details'), columns: () => { FilesDock('details'); drawColumns(true); }, 'columns-describe': () => { FilesDock('details'); drawColumns(true); describe(); }, agent: () => FilesDock('agent'),
   }, reset);
 })();

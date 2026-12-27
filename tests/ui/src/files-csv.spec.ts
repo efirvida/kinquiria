@@ -488,3 +488,26 @@ test("one row for each pair of X and Y is drawn as a surface", async ({ page, ap
   await expect(page.locator("figure.ch path.m")).toHaveCount(12);
   await expect(page.locator("figure.ch figcaption")).toHaveText("z against x and y. n = 20. All 20 rows are drawn.");
 });
+
+test("the columns are described beside the table: its bytes stay, and a column renamed here keeps what was said of it", async ({ page, app }) => {
+  const file = await openSheet(page, app);
+  const columns = page.locator("#fx-columns");
+  await page.getByRole("tab", { name: "Details" }).click();
+  await expect(columns).toContainText("not described");
+  await columns.locator("summary").click();
+  await columns.getByRole("button", { name: "Describe the columns…" }).click();
+  const dialog = page.getByRole("dialog", { name: "What the columns are" });
+  await dialog.getByLabel("What score is").fill("Points of the test");
+  await dialog.getByLabel("Unit of score").fill("points");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(columns).toContainText("1 of 3 described");
+  await expect(columns.locator("dt")).toHaveText("scorepoints");
+  expect(readFileSync(file, "utf8")).toBe(SHEET);
+
+  await head(page, "score").dblclick();
+  await page.getByRole("textbox", { name: "Name of the column" }).fill("result");
+  await page.keyboard.press("Enter");
+  await expect(columns.locator("dt")).toHaveText("resultpoints");
+  await expect(columns.locator("dd")).toHaveText("Points of the test");
+});

@@ -4,6 +4,7 @@
  * the application's folder and nothing sends it anywhere: the person deposits it. What the records do not say is left out,
  * and what to look at before it is public is said beside it, without stopping anything.
  */
+
 import { constants, existsSync, readFileSync } from "node:fs";
 import {
   copyFile,
@@ -20,6 +21,7 @@ import { basename, dirname, extname, join } from "node:path";
 import { isKeptFile, layoutPath, layoutRelative } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { readProjectEnvironment } from "@kinquiria/harness";
+import { type DescribedTable, tableMetadata } from "./columns.js";
 import { isRecord } from "./common-schemas.js";
 import { DEPOSIT_PARTS, isOrcid } from "./deposit-methods.js";
 import {
@@ -116,6 +118,8 @@ const GOES: Readonly<Record<PartId, boolean>> = {
 };
 
 export interface DepositOptions {
+  /** A table of the project with what was said of its columns; nothing when nothing was. */
+  readonly describedTable: (path: string) => Promise<DescribedTable | undefined>;
   readonly projectDir: string;
   readonly now: () => Date;
   readonly signer: Pick<Signer, "person" | "signed">;
@@ -387,10 +391,17 @@ export function createDeposit(options: DepositOptions) {
       place: kept.place,
       reason: kept.reason,
     };
+    // Only of the tables that go: what is said of another does not change the package.
+    const described = (
+      await Promise.all(
+        [...going].sort().map(async (path) => [path, await options.describedTable(path)] as const),
+      )
+    ).filter(([, table]) => table !== undefined);
     // Where it is comes after it was made, and the package does not change for it.
     const { place: _place, reason: _reason, way: _way, ...inPackage } = said;
     const stamp = JSON.stringify([
       inPackage,
+      described,
       people,
       stamps.sort(),
       has("environment") ? usable?.digest : "",
@@ -540,6 +551,7 @@ export function createDeposit(options: DepositOptions) {
       });
     };
 
+    const tables: { from: PartId; to: string; table: DescribedTable }[] = [];
     let told = 0;
     for (const file of chosen) {
       const to = file.part === "results" ? `${resultsFolder}/${basename(file.path)}` : file.path;
@@ -549,6 +561,8 @@ export function createDeposit(options: DepositOptions) {
         ...(file.title === undefined ? {} : { name: file.title }),
         ...(given === undefined ? {} : { licence: given }),
       });
+      const table = await options.describedTable(file.path);
+      if (table !== undefined) tables.push({ from: file.part, to, table });
       if (live !== undefined) live.done += 1;
       if (performance.now() - told > 500) {
         told = performance.now();
@@ -584,6 +598,17 @@ export function createDeposit(options: DepositOptions) {
       });
 
     const inPackage = new Set(files.map(({ path }) => path));
+    for (const { from, to, table } of tables) {
+      const beside = `${to}-metadata.json`;
+      // One that the person put there says what they wanted it to say.
+      if (inPackage.has(beside)) continue;
+      const given = licence(from);
+      await write(beside, jsonText(tableMetadata(basename(to), table, options.language())), {
+        name: words.columnsOf(to),
+        ...(given === undefined ? {} : { licence: given }),
+      });
+      inPackage.add(beside);
+    }
     const by = read.people.findIndex(({ name }) => name === options.signer.signed());
     const runs = results.flatMap((one): CrateRun[] => {
       const result = `${resultsFolder}/${one.name}`;
@@ -621,6 +646,7 @@ export function createDeposit(options: DepositOptions) {
         day: day(at),
         language: options.language(),
         runs,
+        tables,
         count: (id) => chosen.filter(({ part }) => part === id).length,
         resultsFolder,
         ...(goes("environment") ? { environmentFolder } : {}),
@@ -797,6 +823,7 @@ function readmeText({
   day,
   language,
   runs,
+  tables,
   count,
   resultsFolder,
   environmentFolder,
@@ -806,6 +833,7 @@ function readmeText({
   readonly day: string;
   readonly language: string;
   readonly runs: readonly CrateRun[];
+  readonly tables: readonly { readonly to: string; readonly table: DescribedTable }[];
   readonly count: (part: PartId) => number;
   readonly resultsFolder: string;
   readonly environmentFolder?: string;
@@ -845,6 +873,20 @@ function readmeText({
                 `- ${file(run.result)}, ${run.title}: ${words.by(file(run.program), run.cell)}${run.reads.length === 0 ? "" : `, ${words.reads(run.reads.map(file).join(", "))}`}`,
             )
             .join("\n"),
+        ]),
+    ...(tables.length === 0
+      ? []
+      : [
+          `## ${words.columns}`,
+          ...tables.flatMap(({ to, table }) => [
+            file(to),
+            table.columns
+              .map(
+                ({ name, what, unit }) =>
+                  `- ${file(name)}${unit === undefined ? "" : ` (${unit})`}: ${what ?? words.unsaid}`,
+              )
+              .join("\n"),
+          ]),
         ]),
     ...(environmentFolder === undefined
       ? []

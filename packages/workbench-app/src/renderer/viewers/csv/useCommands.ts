@@ -28,7 +28,12 @@ const span = (from: number, to: number): number[] =>
  * What can be done to a table, for its menus and its keys. Every change is one operation of `@kinquiria/formats` on the
  * file's text, which rewrites only the bytes it touches; how the table is looked at never reaches the file.
  */
-export function useCommands(sheet: Sheet, say: (text: string) => void) {
+export function useCommands(
+  sheet: Sheet,
+  say: (text: string) => void,
+  /** A column took another name. */
+  renamed: (from: string, to: string) => void = () => {},
+) {
   const { t } = useLingui();
   const { edit, view, setView, write, order, cols, columns, rows, cell, selection, setSelection } =
     sheet;
@@ -124,6 +129,8 @@ export function useCommands(sheet: Sheet, say: (text: string) => void) {
       const column = cols[col];
       if (edit !== undefined && file !== undefined && column !== undefined)
         write(setCells(edit.text, edit.delimiter, [{ row: file, col: column, value }]));
+      if (row === -1 && edit !== undefined && column !== undefined)
+        renamed((columns[column] ?? "").trim(), value.trim());
     },
     text,
     copy: () => void copyText(text()),

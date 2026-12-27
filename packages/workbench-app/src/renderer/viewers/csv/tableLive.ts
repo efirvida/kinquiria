@@ -19,7 +19,7 @@ export function useTableLive({
 }: {
   document: DocumentHandle;
   sheet: Sheet;
-  facts: Pick<LiveContributions, "size" | "facts">;
+  facts: Pick<LiveContributions, "size" | "facts" | "columns">;
   modes: LiveContributions["modes"];
   /** "CSV", "TSV". */
   kind: string;

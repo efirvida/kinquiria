@@ -34,6 +34,9 @@ const EN = {
   by: (program: string, cell: number | undefined) =>
     cell === undefined ? program : `${program}, cell ${cell}`,
   reads: (files: string) => `reads ${files}`,
+  columns: "What the columns are",
+  columnsOf: (table: string) => `What the columns of ${table} are`,
+  unsaid: "not described",
   again: "How to run it again",
   againWith: (folder: string) =>
     `The exact version of every program is in \`${folder}/pixi.lock\`. With pixi (https://pixi.sh), from this folder: \`pixi install --frozen --manifest-path ${folder}/pixi.toml\`, and then \`pixi run --manifest-path ${folder}/pixi.toml python <script>\`. The scripts look for their files from this folder.`,
@@ -81,6 +84,9 @@ const ES: DepositWords = {
   results: "De dónde sale cada resultado",
   by: (program, cell) => (cell === undefined ? program : `${program}, celda ${cell}`),
   reads: (files) => `lee ${files}`,
+  columns: "Qué es cada columna",
+  columnsOf: (table) => `Qué es cada columna de ${table}`,
+  unsaid: "sin describir",
   again: "Cómo volver a ejecutarlo",
   againWith: (folder) =>
     `La versión exacta de cada programa está en \`${folder}/pixi.lock\`. Con pixi (https://pixi.sh), desde esta carpeta: \`pixi install --frozen --manifest-path ${folder}/pixi.toml\`, y después \`pixi run --manifest-path ${folder}/pixi.toml python <script>\`. Los scripts buscan sus archivos desde esta carpeta.`,

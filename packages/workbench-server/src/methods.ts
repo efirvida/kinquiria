@@ -10,6 +10,7 @@ import { APP_EVENTS, APP_METHODS } from "./app-methods.js";
 import { BIBLIOMETRIC_METHODS } from "./bibliometrics-schemas.js";
 import { citationsMethods } from "./citations-methods.js";
 import { CITING_METHODS } from "./citing-methods.js";
+import { COLUMNS_EVENTS, COLUMNS_METHODS } from "./columns-methods.js";
 import { DEPOSIT_EVENTS, DEPOSIT_METHODS } from "./deposit-methods.js";
 import { DISCOVER_EVENTS, DISCOVER_METHODS, discoverWork } from "./discover-methods.js";
 import { ENVIRONMENTS_EVENTS, ENVIRONMENTS_METHODS } from "./environments-methods.js";
@@ -126,6 +127,7 @@ export const METHODS = {
   ...PROBLEMS_METHODS,
   ...STUDY_PLAN_METHODS,
   ...READING_METHODS,
+  ...COLUMNS_METHODS,
   ...DEPOSIT_METHODS,
   ...REVIEW_METHODS,
   ...SYSTEMATIC_METHODS,
@@ -155,6 +157,7 @@ export const EVENTS = {
   ...SUBMISSION_EVENTS,
   ...DEPOSIT_EVENTS,
   ...READING_EVENTS,
+  ...COLUMNS_EVENTS,
   "vocabulary.changed": object({}),
   "vocabulary.proposals.changed": object({}),
   "taxonomy.changed": object({}),

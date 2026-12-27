@@ -21,6 +21,7 @@ export type { AcceptContext, AcceptRequest, Candidate } from "./candidates-tool.
 export { acceptCandidate, listCandidates } from "./candidates-tool.js";
 export * from "./citing-tool.js";
 export { type ClaimCheck, type ClaimPort, claimTools } from "./claim-tools.js";
+export { type ColumnSaid, type ColumnsPort, columnTools } from "./column-tools.js";
 export * from "./compute-tools.js";
 export {
   addAuthorOrcidAliases,

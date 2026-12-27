@@ -9,7 +9,7 @@ import type { Sheet } from "./useSheet";
 export function useTableFacts(
   { rows, columns }: Sheet,
   bytes: number,
-): Pick<LiveContributions, "size" | "facts"> {
+): Pick<LiveContributions, "size" | "facts" | "columns"> {
   const { t, i18n } = useLingui();
   // Undefined while some rows are still on the server: a count of part of the file would be taken for the whole.
   const empty = useMemo(() => {
@@ -23,6 +23,7 @@ export function useTableFacts(
   }, [rows]);
   const cells = i18n.number(empty ?? 0);
   return {
+    columns,
     size: tableAndSize(rows.length, columns.length, bytes),
     ...(empty !== undefined && {
       facts: [[t`Empty cells`, empty === 0 ? "0" : t`${cells}, shown as NA`]] as const,

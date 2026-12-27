@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Icon } from "../../ui/Icon";
 import { formatBytes } from "../../ui/paths";
 import type { DocumentHandle, LiveContributions, ViewerDefinition } from "../../viewers/types";
+import { Columns } from "./Columns";
 import { KeepAsItCame } from "./Original";
 import { baseName } from "./types";
 import { changedAt } from "./when";
@@ -46,6 +47,9 @@ export function FileDetails({
         <>
           <p className="fx-title">{baseName(document.path)}</p>
           {list}
+          {live?.columns !== undefined && (
+            <Columns key={document.path} path={document.path} names={live.columns} />
+          )}
           <KeepAsItCame document={document} />
         </>
       ) : (

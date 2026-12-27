@@ -5,6 +5,7 @@ import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import {
   claimTools,
+  columnTools,
   currentThemes,
   depositTools,
   keptTools,
@@ -33,6 +34,7 @@ import { createCitationsService } from "./citations.js";
 import { citedWho, familyName } from "./cite-name.js";
 import { createCitingService } from "./citing.js";
 import { createClaimPort } from "./claim-port.js";
+import { createColumns, type DescribedTable } from "./columns.js";
 import { createDeposit, type Deposit } from "./deposit.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
@@ -493,6 +495,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     rootOf,
   });
   const discard = discardTo(options.trash);
+  const columns = createColumns({
+    projectDir: options.projectDir,
+    changed: (path) => emit({ event: "columns.changed", data: { path } }),
+  });
   const originals = createOriginals({
     projectDir: options.projectDir,
     now,
@@ -500,6 +506,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
   const documents = createDocumentService({
     originals,
+    columns,
     discard,
     projectDir: options.projectDir,
     history,
@@ -1031,6 +1038,19 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       },
     },
   });
+  /** The columns a table has now, with what was said of each. */
+  const describedTable = async (path: string): Promise<DescribedTable> => {
+    const read = await documents.read({ path });
+    if (read.format !== "csv") throw refusal("rejected", "this file is not a table");
+    const said = columns.of(path);
+    return {
+      delimiter: read.facts.delimiter,
+      columns: read.facts.columns
+        .map((name) => name.trim())
+        .filter(Boolean)
+        .map((name) => ({ name, ...said.get(name) })),
+    };
+  };
   const reading = createReading({
     projectDir: options.projectDir,
     now,
@@ -1162,6 +1182,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
             }),
           ),
           ...studyPlanTools(() => readPlan()),
+          ...columnTools({
+            read: async (path) => (await describedTable(path)).columns,
+            describe: async (path, said) => columns.save({ path, columns: said }),
+          }),
           ...readingListTools(async () =>
             reading.marks().map(({ qualifiedRef, state, takeaway }) => ({
               ref: qualifiedRef,
@@ -1396,6 +1420,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     reviews: () => systematic.list().reviews.map(({ id }) => systematic.material(id)),
   });
   const deposit: Deposit = createDeposit({
+    describedTable: async (path) => {
+      if (!/\.(csv|tsv)$/i.test(path) || columns.of(path).size === 0) return undefined;
+      const table = await describedTable(path);
+      return table.columns.some(({ what, unit }) => (what ?? unit) !== undefined)
+        ? table
+        : undefined;
+    },
     projectDir: resolve(options.projectDir),
     now,
     signer,
@@ -1800,6 +1831,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.claim.check": (params) => domainAsync(() => ledger.check(params)),
     "ledger.claim.look": (params) => domainAsync(() => ledger.look(params.id)),
     "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
+    "columns.read": (params) => domainAsync(async () => columns.read(params)),
+    "columns.save": (params) =>
+      domainAsync(async () => {
+        columns.save(params);
+        return {};
+      }),
     "reading.list": () => domainAsync(async () => ({ marks: reading.marks() })),
     "reading.set": (params) =>
       domainAsync(async () => {
@@ -1903,7 +1940,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.references": (params) => manuscript.references(params),
     "manuscript.value.look": (params) =>
       domainAsync(async () => {
-        const { value } = await ownValue(options.projectDir, params);
+        const { value } = await ownValue(options.projectDir, params, columns.of);
         return saidOf(options.projectDir, value, library.citable());
       }),
     "manuscript.records": (params) => fromRecords.read(params),
@@ -1911,7 +1948,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.file.keep": (params) => manuscript.keepFile(params),
     "manuscript.value.keep": (params) =>
       domainAsync(async () => {
-        const { result, value } = await ownValue(options.projectDir, params);
+        const { result, value } = await ownValue(options.projectDir, params, columns.of);
         await ledger.keepValue(result, value);
         return saidOf(options.projectDir, value, library.citable());
       }),
