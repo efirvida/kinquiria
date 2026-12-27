@@ -2443,6 +2443,10 @@ msgstr ""
 msgid "{name} is in this project."
 msgstr ""
 
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "{name} is in use"
+msgstr ""
+
 #: src/renderer/views/analysis/Variables.tsx
 msgid "{name} is not in the kernel any more."
 msgstr ""
@@ -6322,6 +6326,7 @@ msgstr ""
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/CloseAsk.tsx
+#: src/renderer/views/files/KeptAsk.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -7034,6 +7039,10 @@ msgstr ""
 msgid "Claim {id}, {words}"
 msgstr ""
 
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "Claim {used}"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Claim options"
 msgstr ""
@@ -7212,6 +7221,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
+#: src/renderer/views/files/KeptAsk.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/AddReference.tsx
@@ -8060,6 +8070,7 @@ msgstr ""
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
+#: src/renderer/views/files/KeptAsk.tsx
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/map/MapShell.tsx
@@ -8073,6 +8084,10 @@ msgstr ""
 #. placeholder {0}: theme.label
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Delete {0}?"
+msgstr ""
+
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "Delete {name}?"
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
@@ -8161,6 +8176,7 @@ msgid "Delete your last answer?"
 msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
+#: src/renderer/views/files/FileViewer.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/useReferenceActions.tsx
 #: src/renderer/views/notes/useNoteActions.tsx
@@ -11383,6 +11399,10 @@ msgstr ""
 msgid "It cannot be accepted"
 msgstr ""
 
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "It cannot be deleted while something in the project rests on it. Take it out of these first:"
+msgstr ""
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "it cannot be told whether the analysis supports the conclusion"
 msgstr ""
@@ -13064,6 +13084,10 @@ msgstr ""
 
 #: src/renderer/shell/useForYou.ts
 msgid "Looking for new works was not complete"
+msgstr ""
+
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "Looking for what uses it…"
 msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
@@ -15681,6 +15705,10 @@ msgstr ""
 msgid "note, not cited"
 msgstr ""
 
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "Note: {used}"
+msgstr ""
+
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Note…"
 msgstr ""
@@ -15862,6 +15890,10 @@ msgstr ""
 msgid "Nothing in the project says what they should be."
 msgstr ""
 
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "Nothing in the project uses <0>{name}</0>. It is deleted with the record of what made it. This cannot be undone."
+msgstr ""
+
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Nothing in this project cites it."
 msgstr ""
@@ -15954,6 +15986,10 @@ msgstr ""
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Nothing that this library can tell."
+msgstr ""
+
+#: src/renderer/views/files/KeptAsk.tsx
+msgid "Nothing that was looked at uses <0>{name}</0>, but the project has more files than were looked at. It is deleted with the record of what made it. This cannot be undone."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -19969,6 +20005,7 @@ msgstr ""
 msgid "Set when you asked. It applies to every run of this search and cannot be changed here."
 msgstr ""
 
+#: src/renderer/App.tsx
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/settings/SettingsShell.tsx
@@ -20455,6 +20492,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Something failed"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Something in the project uses this result now."
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -22087,6 +22128,7 @@ msgstr ""
 msgid "The file changes only if you accept."
 msgstr ""
 
+#: src/renderer/views/files/KeptAsk.tsx
 #: src/renderer/views/files/questions.tsx
 msgid "The file could not be deleted"
 msgstr ""
@@ -24039,6 +24081,10 @@ msgstr ""
 
 #: src/renderer/views/library/folder-import.ts
 msgid "This is not a full DOI. A DOI looks like 10.1234/abcd."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This is not a kept result."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

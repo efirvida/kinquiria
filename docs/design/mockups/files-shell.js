@@ -308,6 +308,14 @@
         error: opt.refused ? ['The folder could not be deleted', 'The folder is not empty.'] : null,
         actions: [{ label: 'Cancel', focus: true }, { label: 'Delete', kind: 'btn-danger', icon: 'trash', run: () => { if (folder && !opt.refused) remove(path, { refused: true }); else say(`${n} was deleted`); } }] });
     };
+    /* A kept result: deleted only when nothing names it. What names it is a list, and there is nothing to delete with. */
+    const removeKept = (name, { used } = {}) => ask(used
+      ? { title: `${name} is in use`, note: 'It cannot be deleted while something in the project rests on it. Take it out of these first:',
+        body: `<ul class="fx-checks">${[['list-checks', 'Claim C-004'], ['note', 'Note: Fit of the coupons'], ['file-text', 'manuscript/main.tex']].map(([i, t]) => `<li>${icon(i)}${t}</li>`).join('')}</ul>`,
+        actions: [{ label: 'Close', focus: true }] }
+      : { title: `Delete ${name}?`, note: `Nothing in the project uses <b>${name}</b>. It is deleted with the record of what made it. This cannot be undone.`,
+        actions: [{ label: 'Cancel', focus: true }, { label: 'Delete', kind: 'btn-danger', icon: 'trash', run: () => say(`${name} was deleted`) }] });
+    window.Files.removeKept = removeKept;
     /* 8 rows at most: what applies to this kind of file, then the common ones. */
     const rowsFor = (path) => {
       const folder = path.endsWith('/'), ext = path.split('.').pop();

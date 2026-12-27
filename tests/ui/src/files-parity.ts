@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, TINY_PNG } from "./library-app.ts";
 import { samplePdf } from "./manuscript-build-fake.ts";
 
@@ -340,6 +340,20 @@ interface FilesScreen {
   open(page: Page, app: LibraryApp): Promise<void>;
 }
 
+/** A kept result is not in the tree: the same table, told as one. The journey of `kept-files.spec.ts` opens a real one. */
+const openKept = async (page: Page) => {
+  await page.route("**/rpc", async (route) => {
+    const asked = route.request().postDataJSON();
+    if (asked.method !== "files.read2" || asked.params.path !== "data/coupons.csv") return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json();
+    Object.assign(body.result, { kept: true, limit: { editable: false, reason: "This is a kept result: it stays as it was kept." } });
+    return route.fulfill({ response, json: body });
+  });
+  await openFiles(page, "data/coupons.csv", "figures/setup.png", "data/coupons.csv");
+  await orderByCycles(page);
+};
+
 const table = (state: string, act: FilesScreen["open"], more: Partial<FilesScreen> = {}): FilesScreen => ({
   screen: `files table ${state}`,
   mockup: "files.html",
@@ -435,22 +449,23 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
       await orderByCycles(page);
     },
   },
-  {
-    ...table("kept", async () => {}),
-    open: async (page) => {
-      // A kept result is not in the tree: the same table, told as one. The journey of `kept-files.spec.ts` opens a real one.
-      await page.route("**/rpc", async (route) => {
+  { ...table("kept", async () => {}), open: openKept },
+  ...(["kept-delete", "kept-used"] as const).map((state) => ({
+    ...table(state, async () => {}),
+    open: async (page: Page) => {
+      await openKept(page);
+      const uses = state === "kept-delete" ? [] : [
+        { kind: "claim", name: "C-004" }, { kind: "note", name: "Fit of the coupons" },
+        { kind: "manuscript", name: "manuscript/main.tex", path: "manuscript/main.tex" },
+      ];
+      await page.route("**/rpc", (route) => {
         const asked = route.request().postDataJSON();
-        if (asked.method !== "files.read2" || asked.params.path !== "data/coupons.csv") return route.fallback();
-        const response = await route.fetch();
-        const body = await response.json();
-        Object.assign(body.result, { kept: true, limit: { editable: false, reason: "This is a kept result: it stays as it was kept." } });
-        return route.fulfill({ response, json: body });
+        return asked.method === "results.uses" ? route.fulfill({ json: { id: asked.id, ok: true, result: { uses } } }) : route.fallback();
       });
-      await openFiles(page, "data/coupons.csv", "figures/setup.png", "data/coupons.csv");
-      await orderByCycles(page);
+      await page.getByRole("button", { name: "Delete…" }).click();
+      await expect(page.getByRole("alertdialog", { name: uses.length ? "coupons.csv is in use" : "Delete coupons.csv?" })).toBeVisible();
     },
-  },
+  })),
   table("compare", async (page, app) => {
     appendFileSync(join(app.fixture.projectDir, "data/coupons.csv"), "BJ-B3-17,B3,40.0,0.1,1400000,interface,23.2\n");
     await changedOutside(page);

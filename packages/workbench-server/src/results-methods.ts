@@ -5,6 +5,40 @@ const kept = object({ id: nonEmpty(), title: nonEmpty(), path: nonEmpty(), keptA
 
 export const RESULTS_METHODS = {
   /**
+   * What names a kept figure or table, by its file: claims and drafts, notes, and files of the project. `incomplete`: the
+   * project has more files than are looked at, or one too large to read.
+   */
+  "results.uses": {
+    params: object({ path: nonEmpty() }),
+    result: object(
+      {
+        uses: array(
+          object(
+            {
+              kind: oneOf([
+                "claim",
+                "note",
+                "manuscript",
+                "map",
+                "figure",
+                "notebook",
+                "file",
+              ] as const),
+              name: nonEmpty(),
+            },
+            { path: nonEmpty() },
+          ),
+        ),
+      },
+      { incomplete: lit(true) },
+    ),
+  },
+  /** Deletes a kept figure or table, and its record, at the revision the person saw; refused while something names it. */
+  "results.delete": {
+    params: object({ path: nonEmpty(), revision: nonEmpty() }),
+    result: object({}),
+  },
+  /**
    * A kept figure or table to be drawn in the answer that names it (ADR-0091 decision 5). With `newer`, both are tables and
    * the rows are those of the newer one, each value with what the older one had. A long table is given in part: at most 200
    * rows, those with a change when two are compared.

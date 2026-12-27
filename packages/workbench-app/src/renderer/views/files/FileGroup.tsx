@@ -233,6 +233,7 @@ export function FileGroup({
             ruleSeen={rulesSeen.has(active)}
             onRule={() => actions.always(active)}
             onSaveCopy={() => actions.saveCopy(active)}
+            onDeleteKept={() => actions.removeKept(active)}
             onRuleSeen={() => setRulesSeen(new Set([...rulesSeen, active]))}
           />
         )}

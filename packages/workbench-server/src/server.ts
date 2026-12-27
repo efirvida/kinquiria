@@ -9,6 +9,7 @@ import {
   keptTools,
   LIBRARY_REGISTRY_ENV,
   listConcepts,
+  listNotes,
   MAX_SEARCH_LIMIT,
   readProject,
   readTaxonomy,
@@ -57,6 +58,7 @@ import { createJobsService, isJobSession } from "./jobs.js";
 import type { Job } from "./jobs-methods.js";
 import { createJupyterLab } from "./jupyterlab.js";
 import { createKeptPort } from "./kept-port.js";
+import { createKeptUses } from "./kept-uses.js";
 import {
   createPythonKernelHost,
   type PythonKernelRequest,
@@ -969,6 +971,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     ...(options.watch === undefined ? {} : { watch: options.watch }),
     ...(options.watchFn === undefined ? {} : { watchFn: options.watchFn }),
   });
+  const keptUses = createKeptUses({
+    projectDir: options.projectDir,
+    notes: () => listNotes(options.projectDir, library.scopes()),
+    claims: async () => (await ledger.records()).results,
+    deleted: (path) => documents.announce(path, "absent"),
+  });
   const merges = createMergeService({
     projectDir: options.projectDir,
     libraries: { target: library.importTarget, writable: library.writableTargets },
@@ -1779,6 +1787,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.variable": (params) => notebook.variable(params),
     "notebook.keepOutput": (params) => notebook.keepOutput(params),
     "notebook.artifacts": (params) => notebook.artifacts(params),
+    "results.uses": (params) => domainAsync(() => keptUses.uses(params)),
+    "results.delete": (params) => domainAsync(() => keptUses.delete(params)),
     "results.card": (params) => domainAsync(() => resultCard(options.projectDir, params)),
     "references.create": (params) =>
       references.create(

@@ -41,6 +41,7 @@ import {
   otherGroup,
   renamed,
 } from "./groups";
+import { KeptAsk } from "./KeptAsk";
 import { MANUSCRIPT_NAME, manuscriptText } from "./manuscriptTemplates";
 import {
   extensionOf,
@@ -124,6 +125,7 @@ export function FilesShell({
   /** A name the open viewer asks for (the label of a manuscript). */
   const [naming, setNaming] = useState<Naming>();
   const [focusTo, setFocusTo] = useState<{ path: string }>();
+  const [deletingKept, setDeletingKept] = useState<string>();
   const [deleting, setDeleting] = useState<{
     entry: Entry;
     unsaved: boolean;
@@ -554,6 +556,7 @@ export function FilesShell({
     rename: startRename,
     duplicate: (path) => void duplicate(path),
     saveCopy: (path) => void duplicate(path).then((made) => made && openPath(made)),
+    removeKept: setDeletingKept,
     remove: (path) => {
       const entry = entryOf(path);
       if (entry !== undefined) startDelete(entry);
@@ -971,6 +974,18 @@ export function FilesShell({
           busy={deleting.busy}
           onCancel={() => setDeleting(undefined)}
           onConfirm={() => void confirmDelete()}
+        />
+      )}
+      {deletingKept !== undefined && (
+        <KeptAsk
+          path={deletingKept}
+          revision={documents.state(deletingKept).document?.read.revision}
+          onClose={() => setDeletingKept(undefined)}
+          onDeleted={() => {
+            for (const { id, tabs } of now().groups)
+              if (tabs.includes(deletingKept)) dropTab(deletingKept, id);
+            setDeletingKept(undefined);
+          }}
         />
       )}
       {away && (

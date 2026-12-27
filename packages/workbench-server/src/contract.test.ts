@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { formatNote, type Reference } from "@kinquiria/core";
+import { formatNote, layoutRelative, type Reference } from "@kinquiria/core";
 import type { AgentScript } from "@kinquiria/driver";
 import {
   attachRun,
@@ -36,6 +36,7 @@ import { seedLedger } from "./ledger-test-fixture.js";
 import { serveFakeLtexRelease, serveFakePixiRelease } from "./managed-tool-fake.js";
 import { EVENTS, METHODS } from "./methods.js";
 import type { Kernel } from "./notebook.js";
+import { keepFile } from "./notebook-notes.js";
 import { servePandoc } from "./pandoc-fake.js";
 import {
   type MethodName,
@@ -831,6 +832,14 @@ test("every method's real response and every emitted event pass the protocol val
           title: "Stress against Cycles",
         })) as { reference: string };
         await exercise("results.card", { id: kept.reference });
+        const alone = await keepFile(fixture.projectDir, {
+          kept: { extension: "csv", mime: "text/csv", kind: "table", bytes: Buffer.from("a\n1\n") },
+          source: { script: "fit.py", output: 0 },
+          now: new Date(),
+        });
+        const alonePath = layoutRelative("keptOutputs", alone.file);
+        assert.deepEqual(await exercise("results.uses", { path: alonePath }), { uses: [] });
+        await exercise("results.delete", { path: alonePath, revision: alone.hash });
         const number = { result: kept.reference, row: 0, column: 2, decimals: 0 };
         await exercise("manuscript.value.look", number);
         await exercise("manuscript.value.keep", number);

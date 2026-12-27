@@ -1,6 +1,7 @@
 import type { AppInfo, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
+  type ComponentProps,
   lazy,
   Suspense,
   useCallback,
@@ -52,7 +53,6 @@ import { useMapSession } from "./views/map/useMapSession";
 import { NotesShell } from "./views/notes/NotesShell";
 import { useNotes } from "./views/notes/useNotes";
 import { forgetOpenPdfs } from "./views/reader/openPdfs";
-import { SettingsShell } from "./views/settings/SettingsShell";
 import { createStartup, type Project } from "./views/startup/controller";
 import { Start } from "./views/startup/Start";
 import { StartupDialog } from "./views/startup/StartupDialog";
@@ -67,6 +67,29 @@ const MapShell = lazy(() =>
 const AnalysisShell = lazy(() =>
   import("./views/analysis/AnalysisShell").then((module) => ({ default: module.AnalysisShell })),
 );
+
+// Settings are ten pages that most visits do not open.
+const SettingsShell = lazy(() =>
+  import("./views/settings/SettingsShell").then((module) => ({ default: module.SettingsShell })),
+);
+
+/** Settings, with their place kept while they load. */
+function Settings(props: ComponentProps<typeof SettingsShell>) {
+  const { t } = useLingui();
+  return (
+    <Suspense
+      fallback={
+        <main className="main" aria-label={t`Settings`}>
+          <p className="empty">
+            <Trans>Loading…</Trans>
+          </p>
+        </main>
+      }
+    >
+      <SettingsShell {...props} />
+    </Suspense>
+  );
+}
 
 /**
  * The Manuscripts entry of the activity bar (ADR-0060, S8): the manuscript is a viewer inside Files, so `#/manuscript` hands
@@ -243,9 +266,7 @@ function Workbench({
         {view === "start" && project && (
           <Start project={project} name={info.data?.projectName ?? project.name} home={home} />
         )}
-        {view === "settings" && (
-          <SettingsShell route={route} projectName={info.data?.projectName} />
-        )}
+        {view === "settings" && <Settings route={route} projectName={info.data?.projectName} />}
         {view === "agent" && <AgentShell />}
         {view === "files" && <FilesShell session={filesSession} onLeave={leaveFiles} />}
         {view === "manuscript" && <ManuscriptRedirect />}
@@ -331,7 +352,7 @@ function SettingsAlone() {
         <ActivityBar route={route} closed />
         <PanelToggles hasDock={false} />
         <Splitter panel="side" />
-        <SettingsShell route={route} closed />
+        <Settings route={route} closed />
       </div>
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: a footer of the app is the page's contentinfo landmark, which takes a name. */}
       <footer className="statusbar" aria-label={t`Status bar`} />

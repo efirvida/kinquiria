@@ -220,6 +220,8 @@ export interface TabActions extends FileActions {
   reveal(path: string): void;
   /** Saves a copy of a kept result in the folder of the project, and opens it. */
   saveCopy(path: string): void;
+  /** Asks to delete a kept result, or says what uses it. */
+  removeKept(path: string): void;
 }
 
 /** What the tab of a file and that of a check share: closing it, and showing it on both sides. */

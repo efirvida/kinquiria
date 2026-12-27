@@ -48,6 +48,7 @@ export function FileViewer({
   onRule,
   onRuleSeen,
   onSaveCopy,
+  onDeleteKept,
 }: {
   document: DocumentHandle | undefined;
   viewer: ViewerDefinition | undefined;
@@ -63,6 +64,8 @@ export function FileViewer({
   onRuleSeen(): void;
   /** Saves a copy of a kept result where the person can change it, and opens it. */
   onSaveCopy(): void;
+  /** Asks to delete a kept result, or says what uses it. */
+  onDeleteKept(): void;
 }) {
   const { t } = useLingui();
   const Body = viewer === undefined ? undefined : componentOf(viewer);
@@ -137,6 +140,9 @@ export function FileViewer({
             </p>
             <button className="btn btn-sm" type="button" onClick={onSaveCopy}>
               <Trans>Save a copy</Trans>
+            </button>
+            <button className="btn btn-sm btn-ghost" type="button" onClick={onDeleteKept}>
+              <Trans>Delete…</Trans>
             </button>
           </div>
         )}

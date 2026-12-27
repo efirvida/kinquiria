@@ -91,6 +91,7 @@
 .fx-checks { display: flex; flex-direction: column; gap: 6px; }
 .fx-checks li { display: flex; align-items: center; gap: var(--s-2); }
 .fx-checks .meta { margin-left: auto; }
+.dialog .fx-checks { margin-top: var(--s-3); }
 
 /* Review: one card open at a time; the others show their buttons when they are pointed at or have the focus */
 .rv-head { display: flex; align-items: center; gap: var(--s-2); }
