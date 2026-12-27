@@ -2,8 +2,9 @@
  * Reads one box of a box plot where a person drew it (ADR-0082): its sides, the line of its median and the ends of its whiskers.
  * What is not seen is not given.
  */
+import { likeColour } from "./chart-colours.js";
 import type { Place } from "./chart-data.js";
-import { type Area, type Colour, likeColour, type Pixels } from "./chart-find.js";
+import type { Area, Colour, Pixels } from "./chart-find.js";
 
 export interface FoundBox {
   /** The two sides of the box, across the picture. */

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { mainColours } from "./chart-colours.js";
 import { type Chart, type Place, readChart, valuesOf } from "./chart-data.js";
 import {
   type Colour,
@@ -11,7 +12,7 @@ import {
   findLine,
   findMarks,
   findPieces,
-  mainColours,
+  type Pixels,
 } from "./chart-find.js";
 import { chartPicture } from "./chart-picture.test.helper.js";
 
@@ -348,4 +349,51 @@ test("a band: its two edges, with a point on the line inside it, and what is und
   assert.ok(findBand(p.pixels, area, BAND, 10).unsure.length >= 3);
   p.box(400, 45, 440, 375, ORANGE);
   assert.ok(findBand(p.pixels, area, BAND, 10).unsure.some(([x]) => Math.abs(x - 420) < 2));
+});
+
+/** The same picture as a scan gives it: a paper that is not white, and grain. */
+function scanned({ width, height, data }: Pixels, grain: number): Pixels {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 48271) % 2147483647;
+    return seed / 2147483647 - 0.5;
+  };
+  const out = new Uint8ClampedArray(data);
+  for (let i = 0; i < out.length; i += 4) {
+    const all = (random() + random()) * grain;
+    for (const [k, part] of [0.94, 0.93, 0.88].entries())
+      out[i + k] = (data[i + k] ?? 0) * part + all + (random() * grain) / 3;
+  }
+  return { width, height, data: out };
+}
+
+test("a scan: its series is the first colour that is offered, and the marks and bars in black ink are found", () => {
+  const p = chartPicture();
+  for (let i = 0; i < 8; i++) p.disc([130 + i * 60, 300 - i * 25], 5, BLUE);
+  const marks = scanned(p.pixels, 40);
+  const [first] = mainColours(marks, area);
+  assert.ok(first && Math.hypot(...first.map((v, i) => v - (BLUE[i] ?? 0))) < 30, `${first}`);
+  const { points } = findMarks(marks, area, first);
+  assert.equal(points.length, 8);
+  points.forEach(({ at }, i) => {
+    assert.ok(Math.hypot(at[0] - 130 - i * 60, at[1] - 300 + i * 25) < 1, `${at}`);
+  });
+  const bars = chartPicture();
+  for (let i = 0; i < 6; i++) bars.box(130 + i * 75, 300 - i * 30, 170 + i * 75, 380, [0, 0, 0]);
+  const found = findBars(scanned(bars.pixels, 40), area, [4, 3, 6]).points;
+  assert.equal(found.length, 6);
+  found.forEach(({ at }, i) => {
+    assert.ok(Math.abs(at[1] - 300 + i * 30) < 1.6, `${at}`);
+  });
+});
+
+test("a scan of a band: the paper is what the picture has most, and not white", () => {
+  const p = chartPicture();
+  const band: Colour = [160, 205, 230];
+  for (let y = 90; y < 380; y += 45) p.box(90, y, 618, y + 1, [176, 176, 176]);
+  p.box(120, 180, 580, 250, band);
+  const { points } = findBand(scanned(p.pixels, 20), area, [150, 191, 202], 20);
+  assert.ok(points.length > 20);
+  for (const { high, low } of points)
+    assert.ok(Math.abs((high ?? 0) - 180) < 1.6 && Math.abs((low ?? 0) - 250) < 1.6);
 });

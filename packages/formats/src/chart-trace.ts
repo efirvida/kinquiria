@@ -1,3 +1,4 @@
+import { likeColour } from "./chart-colours.js";
 import {
   type ChartPoint,
   type ChartScale,
@@ -7,7 +8,7 @@ import {
   type ReadChart,
   solve,
 } from "./chart-data.js";
-import { type Area, type Colour, likeColour, type Pixels } from "./chart-find.js";
+import type { Area, Colour, Pixels } from "./chart-find.js";
 
 /**
  * What a person draws over a chart, and what comes of it (ADR-0082, amendment of 2026-12-25): the line through the places they

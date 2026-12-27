@@ -2,8 +2,9 @@
  * Maps of colour (ADR-0082 decision 4): the value of a place is the one its colour has on the scale that is printed beside the map.
  * A colour that is not on the scale has no value, and one that two parts of the scale share says so in its uncertainty. Pure.
  */
+import { seen } from "./chart-colours.js";
 import type { ChartAxis, ColourAt, Place, ReadAxis } from "./chart-data.js";
-import { type Area, type Colour, type Pixels, seen } from "./chart-find.js";
+import type { Area, Colour, Pixels } from "./chart-find.js";
 
 /** A colour farther than this from every one of the scale is not on it: the paper, a letter, a cell without data. */
 const OFF_SCALE = 0.05;

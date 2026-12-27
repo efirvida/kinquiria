@@ -2,6 +2,7 @@
  * Finds what is drawn in one colour on the picture of a chart (ADR-0082): marks, a line or bars. It says where something could
  * not be told apart; it never fills a gap.
  */
+import { inked, likeColour, paperOf, SAME_COLOUR, seen } from "./chart-colours.js";
 import type { Place } from "./chart-data.js";
 
 /** The pixels of a picture, four bytes each: what a canvas gives. */
@@ -35,38 +36,6 @@ export interface Found {
   readonly unsure: readonly Place[];
 }
 
-const linear = Array.from({ length: 256 }, (_, i) => {
-  const c = i / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-});
-/** A colour where equal distances look equal (Oklab). */
-export function seen(red: number, green: number, blue: number): readonly [number, number, number] {
-  const [r, g, b] = [linear[red] ?? 0, linear[green] ?? 0, linear[blue] ?? 0];
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [
-    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-  ];
-}
-
-/** White, the paper of a chart, as it is seen. */
-const PAPER = [1, 0, 0];
-
-/** Colours nearer than this are the same one. The edge of a mark, mixed with the paper, stays out. */
-export const SAME_COLOUR = 0.11;
-
-/** Whether a colour is the same as this one, to the eye. */
-export function likeColour(colour: Colour, near = SAME_COLOUR): (other: Colour) => boolean {
-  const [l, a, b] = seen(...colour);
-  return (other) => {
-    const [m, c, d] = seen(...other);
-    return Math.hypot(m - l, c - a, d - b) <= near;
-  };
-}
-
 interface Mask {
   readonly width: number;
   readonly height: number;
@@ -80,7 +49,7 @@ function maskOf(pixels: Pixels, area: Area, colour: Colour, near = SAME_COLOUR):
   const top = Math.max(0, Math.round(area.top));
   const width = Math.max(0, Math.min(pixels.width, Math.round(area.right)) - left);
   const height = Math.max(0, Math.min(pixels.height, Math.round(area.bottom)) - top);
-  const [l, a, b] = seen(...colour);
+  const [l, a, b] = inked(...colour);
   const on = new Uint8Array(width * height);
   const known = new Map<number, number>();
   for (let y = 0; y < height; y++)
@@ -94,7 +63,7 @@ function maskOf(pixels: Pixels, area: Area, colour: Colour, near = SAME_COLOUR):
       const key = (red << 16) | (green << 8) | blue;
       let same = known.get(key);
       if (same === undefined) {
-        const other = seen(red, green, blue);
+        const other = inked(red, green, blue);
         same = Math.hypot(other[0] - l, other[1] - a, other[2] - b) <= near ? 1 : 0;
         known.set(key, same);
       }
@@ -350,10 +319,11 @@ export function findBand(pixels: Pixels, area: Area, colour: Colour, every = 8):
     const [red = 255, green = 255, blue = 255] = pixels.data.subarray(i, i + 3);
     return Math.hypot(...seen(red, green, blue).map((part, k) => part - (from[k] ?? 0)));
   };
-  const isPaper = (x: number, y: number) => away(x, y, PAPER) <= BAND_COLOUR;
+  const paper = seen(...paperOf(pixels, area));
+  const isPaper = (x: number, y: number) => away(x, y, paper) <= BAND_COLOUR;
   /** Something else is drawn there: not the paper, the band, or the soft edge from one to the other. */
   const isOther = (x: number, y: number) =>
-    y >= 0 && y < height && away(x, y, own) > SAME_COLOUR && away(x, y, PAPER) > SAME_COLOUR;
+    y >= 0 && y < height && away(x, y, own) > SAME_COLOUR && away(x, y, paper) > SAME_COLOUR;
   /** The part of a column that is the band: the longest that the paper does not cut. */
   const bandAt = (x: number) => {
     let best = { from: 0, to: 0, count: 0 };
@@ -602,49 +572,4 @@ export function findErrorBar(
   const [high, low] = [end(-1), end(1)];
   if (y - high <= half + 1 && low - y <= half + 1) return undefined;
   return { high: mask.top + high + 0.5, low: mask.top + low + 0.5 };
-}
-
-/** The colours that are not of the paper nor of the ink, most used first: what a series may be drawn in. */
-export function mainColours(pixels: Pixels, area: Area, most = 6): Colour[] {
-  const [left, top] = [Math.max(0, Math.round(area.left)), Math.max(0, Math.round(area.top))];
-  const [right, bottom] = [
-    Math.min(pixels.width, area.right),
-    Math.min(pixels.height, area.bottom),
-  ];
-  const keyAt = (x: number, y: number) => {
-    const i = (y * pixels.width + x) * 4;
-    return (
-      ((pixels.data[i] ?? 0) << 16) | ((pixels.data[i + 1] ?? 0) << 8) | (pixels.data[i + 2] ?? 0)
-    );
-  };
-  const counts = new Map<number, { all: number; solid: number }>();
-  for (let y = top; y < bottom; y++)
-    for (let x = left; x < right; x++) {
-      const key = keyAt(x, y);
-      const count = counts.get(key) ?? { all: 0, solid: 0 };
-      count.all++;
-      if (x > left && y > top && keyAt(x - 1, y) === key && keyAt(x, y - 1) === key) count.solid++;
-      counts.set(key, count);
-    }
-  const paper = 0xffffff;
-  const chosen: { colour: Colour; look: readonly [number, number, number] }[] = [];
-  const same = (a: readonly number[], b: readonly number[]) =>
-    Math.hypot(...a.map((value, i) => value - (b[i] ?? 0))) < SAME_COLOUR;
-  for (const [key, count] of [...counts].sort((a, b) => b[1].all - a[1].all)) {
-    if (count.all < 6 || key === paper) continue;
-    const colour: Colour = [key >> 16, (key >> 8) & 255, key & 255];
-    const look = seen(...colour);
-    if (Math.hypot(look[1], look[2]) < 0.04 || chosen.some((one) => same(one.look, look))) continue;
-    // The soft edge of a mark is its colour mixed with the paper. A light series is not: it has whole places of one colour.
-    const edge = chosen.some((one) => {
-      const [r, g, b] = one.colour;
-      const part = (765 - colour[0] - colour[1] - colour[2]) / Math.max(1, 765 - r - g - b);
-      const mixed = [r, g, b].map((c, i) => 255 - (255 - c) * part - (colour[i] ?? 0));
-      return part < 1 && Math.hypot(...mixed) < 12;
-    });
-    if (edge && count.solid < 12) continue;
-    chosen.push({ colour, look });
-    if (chosen.length === most) break;
-  }
-  return chosen.map((one) => one.colour);
 }

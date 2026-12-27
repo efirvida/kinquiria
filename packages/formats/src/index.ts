@@ -9,6 +9,7 @@ export {
 } from "./associations.js";
 export { type PrintedWord, proposeAxes } from "./chart-axes.js";
 export { type FoundBox, findBox } from "./chart-box.js";
+export { mainColours } from "./chart-colours.js";
 export {
   type AxisProblem,
   type Chart,
@@ -74,7 +75,6 @@ export {
   findLine,
   findMarks,
   findPieces,
-  mainColours,
   type Pixels,
 } from "./chart-find.js";
 export {
