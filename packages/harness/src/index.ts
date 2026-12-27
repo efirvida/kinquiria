@@ -20,7 +20,7 @@ export { appConfigHome, appDataHome, credentialsFile } from "./app-folders.js";
 export type { AcceptContext, AcceptRequest, Candidate } from "./candidates-tool.js";
 export { acceptCandidate, listCandidates } from "./candidates-tool.js";
 export * from "./citing-tool.js";
-export { type ClaimPort, claimExtension, claimTools } from "./claim-tools.js";
+export { type ClaimPort, claimTools } from "./claim-tools.js";
 export type { ComputeConfirmUi, ComputePermission, ExecuteRequest } from "./compute-tools.js";
 export { executeCompute } from "./compute-tools.js";
 export {
@@ -98,6 +98,7 @@ export { capabilityExtension } from "./exposure.js";
 export type { ImportFolderContext, ImportFolderRequest } from "./folder-import-tool.js";
 export { importFolder, listImportFolder } from "./folder-import-tool.js";
 export * from "./grounded.js";
+export { type KeptPort, type KeptResult, keptTools } from "./kept-tools.js";
 export * from "./keyword-assertions.js";
 export * from "./keyword-groupings.js";
 export * from "./keyword-inference.js";
@@ -294,6 +295,7 @@ export {
   userProfilesDir,
   validateProfile,
 } from "./publisher-profiles.js";
+export { readingExtension } from "./reading-extension.js";
 export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";
 export { buildRecordHandoff, buildRecordManuscript, HANDOFF_TEXT_LIMIT } from "./record-tools.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";

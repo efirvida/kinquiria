@@ -3,7 +3,7 @@
  * the person since they last checked them. The workbench knows where they are kept; the call names no folder. It only reads:
  * a claim is written, checked and accepted by a person.
  */
-import { answer, type NotebookExtensionHost, type NotebookTool } from "./notebook-tools.js";
+import { answer, type NotebookTool } from "./notebook-tools.js";
 
 export interface ClaimPort {
   /** Every claim of the project, the drafts too, in one line each. */
@@ -26,7 +26,7 @@ export function claimTools(port: ClaimPort): readonly NotebookTool[] {
       name: "ledger_claims",
       label: "Read the claims of the project",
       description:
-        "Read the claims of this project: the sentences the person holds, each with an id such as C-001. Without an id, every claim with its state and, in lookAgain, what changed under it since a person last checked it (a retracted source, a newer result, a lost passage). With an id, that claim whole: its evidence with the words and the page, its checks, what would show that it is false and where anybody looked for that. A figure or a table it rests on names its file, and newerFile when it was kept again: read both with the read tool to say what changed. Read the claim before you speak of it or write it in a text, and say what stands against it.",
+        "Read the claims of this project: the sentences the person holds, each with an id such as C-001. Without an id, every claim with its state and, in lookAgain, what changed under it since a person last checked it (a retracted source, a newer result, a lost passage). With an id, that claim whole: its evidence with the words and the page, its checks, what would show that it is false and where anybody looked for that. A figure or a table it rests on has an id R-…: kept_results reads it, and the newer one when it was kept again. Read the claim before you speak of it or write it in a text, and say what stands against it.",
       parameters: {
         type: "object",
         properties: {
@@ -42,31 +42,4 @@ export function claimTools(port: ClaimPort): readonly NotebookTool[] {
         ),
     },
   ];
-}
-
-export function claimExtension(
-  port: ClaimPort,
-): (pi: Pick<NotebookExtensionHost, "registerTool">) => void {
-  return (pi) => {
-    for (const { name, label, description, parameters, execute } of claimTools(port))
-      pi.registerTool({
-        name,
-        label,
-        description,
-        parameters,
-        executionMode: "sequential",
-        defaultActive: true,
-        exposure: "direct",
-        annotations: {
-          readOnlyHint: true,
-          destructiveHint: false,
-          idempotentHint: true,
-          openWorldHint: false,
-        },
-        async execute(_id, params, signal) {
-          signal?.throwIfAborted();
-          return execute(params);
-        },
-      });
-  };
 }

@@ -22,9 +22,7 @@ import type {
 } from "@kinquiria/driver";
 import type { AskModel, ModelRegistryLike, WorkRoute } from "@kinquiria/harness";
 import {
-  type ClaimPort,
   citedExtension,
-  claimExtension,
   type GroundedPort,
   type GroundedScope,
   groundedExtension,
@@ -33,7 +31,9 @@ import {
   modelCaller,
   type NotebookPermissions,
   type NotebookPort,
+  type NotebookTool,
   notebookExtension,
+  readingExtension,
   type ScriptPort,
   type SuggestionPort,
   suggestionExtension,
@@ -215,8 +215,8 @@ export function configuredAgent(options: {
     said: () => readonly string[],
     model: () => string | undefined,
   ) => ManuscriptPort;
-  /** The claims of the project, to read. */
-  claimPort?: ClaimPort;
+  /** What the application keeps and the agent only reads: the claims, the kept figures and tables. */
+  readingTools?: readonly NotebookTool[];
   /** The door through which the agent offers a file or a note to accept, from the conversation of that id. */
   suggestionPort?: (session: () => string) => SuggestionPort;
 }): AgentOptions {
@@ -286,7 +286,7 @@ export function configuredAgent(options: {
         ...(options.notebookPort === undefined &&
         options.manuscriptPort === undefined &&
         options.suggestionPort === undefined &&
-        options.claimPort === undefined &&
+        options.readingTools === undefined &&
         grounded === undefined &&
         tools === undefined
           ? {}
@@ -300,7 +300,7 @@ export function configuredAgent(options: {
                   ? {
                       manuscript: options.manuscriptPort?.(conversation.said, conversation.model),
                       suggestions: options.suggestionPort?.(() => conversation.id),
-                      claims: options.claimPort,
+                      reading: options.readingTools,
                       cites: conversation.cites,
                     }
                   : {}),
@@ -391,7 +391,7 @@ function piExtension(ports: {
   cites?: GroundedPort | undefined;
   manuscript?: ManuscriptPort | undefined;
   suggestions?: SuggestionPort | undefined;
-  claims?: ClaimPort | undefined;
+  reading?: readonly NotebookTool[] | undefined;
   tools?: readonly string[] | undefined;
 }): NonNullable<SdkDriverOptions["extensionFactory"]> {
   const {
@@ -402,7 +402,7 @@ function piExtension(ports: {
     cites,
     manuscript,
     suggestions,
-    claims,
+    reading,
     tools,
   } = ports;
   const parts = [
@@ -412,7 +412,7 @@ function piExtension(ports: {
     cites && citedExtension(cites),
     manuscript && manuscriptExtension(manuscript),
     suggestions && suggestionExtension(suggestions),
-    claims && claimExtension(claims),
+    reading && readingExtension(reading),
     tools && readyTools(tools),
   ];
   return ((pi: never) => {

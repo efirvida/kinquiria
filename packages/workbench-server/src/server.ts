@@ -4,7 +4,9 @@ import { keptPlace, layoutPath, projectState } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import {
+  claimTools,
   currentThemes,
+  keptTools,
   LIBRARY_REGISTRY_ENV,
   listConcepts,
   MAX_SEARCH_LIMIT,
@@ -54,6 +56,7 @@ import { createImportTasks } from "./import-tasks.js";
 import { createJobsService, isJobSession } from "./jobs.js";
 import type { Job } from "./jobs-methods.js";
 import { createJupyterLab } from "./jupyterlab.js";
+import { createKeptPort } from "./kept-port.js";
 import {
   createPythonKernelHost,
   type PythonKernelRequest,
@@ -1029,7 +1032,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         manuscriptPort: manuscript.portFor,
         suggestionPort: suggestions.portFor,
         scriptPort: createScriptPort(scripts, documents, sessions.info),
-        claimPort: createClaimPort(ledger),
+        readingTools: [
+          ...claimTools(createClaimPort(ledger)),
+          ...keptTools(createKeptPort(options.projectDir)),
+        ],
         notebookPermissions,
       }),
   );
