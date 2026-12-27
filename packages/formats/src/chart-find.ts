@@ -25,6 +25,9 @@ export interface FoundPoint {
   readonly sides?: readonly [left: number, right: number];
   /** The height of the other end of a piece of a stacked bar. */
   readonly foot?: number;
+  /** The two edges of a band. */
+  readonly low?: number;
+  readonly high?: number;
 }
 export interface Found {
   readonly points: readonly FoundPoint[];
@@ -48,6 +51,9 @@ export function seen(red: number, green: number, blue: number): readonly [number
     0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
   ];
 }
+
+/** White, the paper of a chart, as it is seen. */
+const PAPER = [1, 0, 0];
 
 /** Colours nearer than this are the same one. The edge of a mark, mixed with the paper, stays out. */
 export const SAME_COLOUR = 0.11;
@@ -325,6 +331,73 @@ export function findLine(pixels: Pixels, area: Area, colour: Colour, every = 8):
     if (before === undefined || x - before <= width * GAP) return;
     const height = ((traced.get(before)?.middle ?? 0) + (traced.get(x)?.middle ?? 0)) / 2;
     unsure.push([mask.left + (before + x) / 2, mask.top + height]);
+  });
+  return { points, unsure };
+}
+
+/** A band is one flat colour, so what is only near it (a line of the grid over the paper) is not of it. */
+const BAND_COLOUR = 0.05;
+
+/**
+ * The band of one colour around a line, from left to right: its two edges, with a point between them, on the line that goes inside it
+ * when there is one. Where another colour begins at an edge the band can go on under it, and the place is said.
+ */
+export function findBand(pixels: Pixels, area: Area, colour: Colour, every = 8): Found {
+  const { width, height, left, top, on } = maskOf(pixels, area, colour, BAND_COLOUR);
+  const own = seen(...colour);
+  const away = (x: number, y: number, from: readonly number[]) => {
+    const i = ((y + top) * pixels.width + x + left) * 4;
+    const [red = 255, green = 255, blue = 255] = pixels.data.subarray(i, i + 3);
+    return Math.hypot(...seen(red, green, blue).map((part, k) => part - (from[k] ?? 0)));
+  };
+  const isPaper = (x: number, y: number) => away(x, y, PAPER) <= BAND_COLOUR;
+  /** Something else is drawn there: not the paper, the band, or the soft edge from one to the other. */
+  const isOther = (x: number, y: number) =>
+    y >= 0 && y < height && away(x, y, own) > SAME_COLOUR && away(x, y, PAPER) > SAME_COLOUR;
+  /** The part of a column that is the band: the longest that the paper does not cut. */
+  const bandAt = (x: number) => {
+    let best = { from: 0, to: 0, count: 0 };
+    let run = best;
+    for (let y = 0; y < height; y++) {
+      if (on[y * width + x])
+        run = run.count ? { ...run, to: y, count: run.count + 1 } : { from: y, to: y, count: 1 };
+      else if (run.count === 0 || isPaper(x, y)) run = { from: 0, to: 0, count: 0 };
+      if (run.count > best.count) best = run;
+    }
+    return best.count < 3 ? undefined : best;
+  };
+  const columns = Array.from({ length: width }, (_, x) => ({ x, band: bandAt(x) })).flatMap(
+    ({ x, band }) => (band ? [{ x, ...band }] : []),
+  );
+  const points: FoundPoint[] = [];
+  const unsure: Place[] = [];
+  const step = Math.max(1, Math.round(every));
+  let next = columns[1]?.x ?? 0;
+  const end = columns.at(-2)?.x;
+  for (const { x, from, to } of columns) {
+    if (x < next && x !== end) continue;
+    if (end === undefined || x > end) break;
+    next = x + step;
+    // The line inside it is the thickest thing there: one of the grid is thinner.
+    let line = { from: 0, long: 0 };
+    let long = 0;
+    for (let y = from; y <= to; y++) {
+      long = isOther(x, y) ? long + 1 : 0;
+      if (long > line.long) line = { from: y - long + 1, long };
+    }
+    const [high, low] = [top + from, top + to + 1];
+    const place: Place = [
+      left + x + 0.5,
+      line.long === 0 ? (high + low) / 2 : top + line.from + line.long / 2,
+    ];
+    points.push({ at: place, high, low });
+    if ([from - 3, to + 3].some((y) => isOther(x, y))) unsure.push(place);
+  }
+  // Where it is not seen for long there is a gap, as in a line.
+  columns.forEach(({ x, from, to }, i) => {
+    const before = columns[i - 1]?.x;
+    if (before !== undefined && x - before > width * GAP)
+      unsure.push([left + (before + x) / 2, top + (from + to) / 2]);
   });
   return { points, unsure };
 }

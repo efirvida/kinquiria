@@ -3988,6 +3988,10 @@ msgstr "Un archivo {format} no se puede escribir como texto"
 msgid "A {sign} is missing"
 msgstr "Falta un {sign}"
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "A band of one colour"
+msgstr "Una banda de un color"
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "A blocked suggestion of the agent"
 msgstr "Una sugerencia bloqueada del agente"
@@ -5710,6 +5714,10 @@ msgstr "Y"
 msgid "and {more} more values"
 msgstr "y {more} valores más"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Angle"
+msgstr "Ángulo"
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Another chart of this figure"
 msgstr "Otro gráfico de esta figura"
@@ -6758,6 +6766,14 @@ msgstr "Celda descartada."
 msgid "Cells are running"
 msgstr "Hay celdas en ejecución"
 
+#: src/renderer/viewers/chart-data/Stage.tsx
+msgid "centre"
+msgstr "centro"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Centre"
+msgstr "Centro"
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Change"
 msgstr "Cambiar"
@@ -7483,6 +7499,14 @@ msgstr "Haz clic en un valor conocido del eje horizontal"
 msgid "Click a known value of the vertical axis"
 msgstr "Haz clic en un valor conocido del eje vertical"
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click a place whose angle you know"
+msgstr "Pulsa un sitio cuyo ángulo conoces"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click a place whose distance from the centre you know"
+msgstr "Pulsa un sitio cuya distancia al centro conoces"
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click along the curve of {name}, from one end to the other, where it bends. Enter ends it. It is tightened to the drawing after, if you want."
 msgstr "Haz clic a lo largo de la curva de {name}, de un extremo al otro, donde se dobla. Intro la termina. Después, si quieres, se ajusta al dibujo."
@@ -7498,6 +7522,10 @@ msgstr "Haz clic en cada punto de {name}. Las flechas mueven el último un píxe
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click its colour on the picture, or drag over the part to look in"
 msgstr "Haz clic en su color en la imagen o arrastra sobre la parte en que buscar"
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click the centre of the chart"
+msgstr "Pulsa el centro de la gráfica"
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click the top of each bar of {name}. The arrow keys move the last one by a pixel."
@@ -8693,6 +8721,10 @@ msgstr "Discuten una solución"
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "Disputes a solution"
 msgstr "Discute una solución"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Distance from the centre"
+msgstr "Distancia al centro"
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Divided between two libraries"
@@ -18115,6 +18147,14 @@ msgstr "Colocarlo en la imagen"
 msgid "Place its values on the bar of colours itself, and not on the numbers beside it."
 msgstr "Pon sus valores sobre la propia barra de colores, y no sobre los números de al lado."
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place the centre"
+msgstr "Poner el centro"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place the centre again"
+msgstr "Volver a poner el centro"
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Places in the side bar"
 msgstr "Lugares de la barra lateral"
@@ -18202,6 +18242,10 @@ msgstr "Puntos a lo largo"
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "Points need it."
 msgstr "Los puntos la necesitan."
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Polar"
+msgstr "Polar"
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Polynomial"
@@ -24847,6 +24891,10 @@ msgstr "Aquí no hay nada todavía. Puedes escribir igualmente en la búsqueda."
 msgid "There is nothing to keep, or it is kept already"
 msgstr "No hay nada que conservar, o ya está conservado"
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "These angles are opposite, so which way they turn is not known. Add another one."
+msgstr "Estos ángulos son opuestos, así que no se sabe hacia dónde giran. Añade otro."
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "These are not in it: {gone}."
 msgstr "Esto no está en él: {gone}."
@@ -24874,6 +24922,10 @@ msgstr "Estas normas ya no están"
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "These settings are the same in all your projects."
 msgstr "Estos ajustes son iguales en todos tus proyectos."
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "These values are not angles of one turn, in degrees or in radians."
+msgstr "Estos valores no son ángulos de una vuelta, ni en grados ni en radianes."
 
 #: src/renderer/views/library/term-editor.ts
 msgid "These variants belong to several preferred terms. Edit one of them to join the others to it."
@@ -25985,6 +26037,10 @@ msgstr "Mar"
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Turn it into"
 msgstr "Convertir en"
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Two angles that are not opposite say where they begin and which way they turn. They can be degrees or radians."
+msgstr "Dos ángulos que no sean opuestos dicen dónde empiezan y hacia dónde giran. Pueden ser grados o radianes."
 
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
 msgid "Two columns, {mm} mm"

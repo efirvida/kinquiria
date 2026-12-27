@@ -7,6 +7,7 @@ import {
   type Chart,
   type ChartAxis,
   type ChartKind,
+  type ChartPart,
   type ChartPoint,
   type ChartScale,
   type ChartSeries,
@@ -177,6 +178,7 @@ export function validateChart(value: unknown): string[] {
     const seen = pictureProblem(picture);
     if (seen !== undefined) return seen;
     if (!maybe(area, isArea)) return "area: expected four numbers";
+    if (!maybe(value.centre, (centre) => numbers(centre, 2))) return "centre: expected a place";
     if (!maybe(value.figure, isFigure)) return "figure: expected a picture and its parts";
     if (!maybe(value.errorBars, (one) => typeof one === "boolean"))
       return "errorBars: expected yes or no";
@@ -226,6 +228,7 @@ const shortAxis = (axis: ChartAxis): ChartAxis => ({
 export function serializeChart(chart: ChartFile): string {
   const whole: ChartFile = {
     ...chart,
+    ...(chart.centre && { centre: short(chart.centre) }),
     x: shortAxis(chart.x),
     y: shortAxis(chart.y),
     ...(chart.y2 ? { y2: shortAxis(chart.y2) } : {}),
@@ -268,7 +271,7 @@ export function chartTable(
   chart: ChartFile,
 ):
   | { readonly csv: string; readonly paper: string }
-  | { readonly axis: "x" | "y" | "y2" | "c" | "corners"; readonly problem: AxisProblem } {
+  | { readonly axis: ChartPart; readonly problem: AxisProblem } {
   const read = readChart(chart);
   return "problem" in read
     ? read

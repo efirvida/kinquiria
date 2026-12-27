@@ -2,7 +2,7 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, LIFE, MAP_AXES, mapPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, BAND, bandHalf, bandLine, bandPicture, GAIN, POLAR_AXES, POLAR_CENTRE, polarAt, polarPicture, LIFE, MAP_AXES, mapPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
 import { drag, HAND, overBox } from "./chart-parity.ts";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
@@ -524,6 +524,60 @@ test("a map of colour is read by its scale: the values are placed on the bar, an
   for (const row of rows.slice(0, 20)) {
     const [i, j] = [Math.round(Number(row[at("x")]) / 5) - 1, Math.round((80 - Number(row[at("y")])) / 20)];
     expect(Math.abs(Number(row[at("z")]) - LIFE[j]![i]!), `${i} ${j}`).toBeLessThanOrEqual(Number(row[at("z_uncertainty")]));
+  }
+});
+
+test("a polar chart is read about its centre: what is placed says the angles, and each mark has its angle and its distance", async ({ page, app }) => {
+  const { centre: _, ...axes } = POLAR_AXES;
+  const none = (axis: { label: string; scale: string }) => ({ ...axis, known: [] });
+  writeChart(app, { ...axes, kind: "points", x: none(axes.x), y: none(axes.y) }, polarPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByLabel("Kind of chart", { exact: true }).last().selectOption({ label: "Polar" });
+  const place = async ([x, y]: [number, number]) => {
+    const box = (await page.locator(".cd-pic").boundingBox())!;
+    await page.mouse.click(box.x + (x * box.width) / 660, box.y + (y * box.height) / 440);
+  };
+  // The centre, then two angles and two distances, one after the other.
+  await expect(page.getByText("Click the centre of the chart")).toBeVisible();
+  for (const at of [POLAR_CENTRE, polarAt(0, 10), polarAt(180, 10), polarAt(45, 5), polarAt(45, 10)]) await place(at);
+  for (const [name, value] of [["x1", "0"], ["x2", "180"], ["y1", "5"], ["y2", "10"]] as const) await page.getByLabel(`Value at ${name}`).fill(value);
+  await expect(page.getByText("These angles are opposite")).toBeVisible();
+  await button(page, "Place x2 again").click();
+  await place(polarAt(90, 10));
+  await page.getByLabel("Value at x2").fill("90");
+  await button(page, "Next: series").click();
+  await expect(page.getByRole("group", { name: "Tool" }).getByRole("button")).toHaveCount(3);
+  await button(page, "Find").click();
+  await expect(page.getByRole("status").filter({ hasText: "12 marks found" })).toBeVisible();
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  expect(rows).toHaveLength(12);
+  GAIN.forEach(([angle, r]) => {
+    const row = rows.find((one) => Math.abs(((Number(one[at("x")]) - angle + 540) % 360) - 180) < 5)!;
+    expect(Math.abs(Number(row[at("y")]) - r), `${angle}`).toBeLessThanOrEqual(Number(row[at("y_uncertainty")]));
+  });
+});
+
+test("a band of one colour gives its two edges as the ends of the bars, and the line inside it", async ({ page, app }) => {
+  const [one] = SERIES(0, 0);
+  writeChart(app, { x: { ...POLAR_AXES.x, known: [{ at: [90, 380], value: "0" }, { at: [618, 380], value: "528" }] }, series: [{ ...one, colour: BAND }] }, bandPicture());
+  await openApp(page, app, "#/files");
+  await openFiles(page, CHART_PATH);
+  await page.getByRole("group", { name: "Steps" }).getByRole("button", { name: "Series", exact: true }).click();
+  await page.getByLabel("Look for").selectOption({ label: "A band of one colour" });
+  await button(page, "Find").click();
+  await expect(page.getByRole("status").filter({ hasText: "points found" })).toBeVisible();
+  await save(page);
+  const [head, ...rows] = table(app);
+  const at = (name: string) => head!.indexOf(name);
+  const stress = (y: number) => 100 + (380 - y) / 0.85;
+  expect(rows.length).toBeGreaterThan(40);
+  for (const row of rows) {
+    const x = Number(row[at("x")]) + 90;
+    for (const [name, y] of [["y", bandLine(x)], ["y_low", bandLine(x) + bandHalf(x)], ["y_high", bandLine(x) - bandHalf(x)]] as const)
+      expect(Math.abs(Number(row[at(name)]) - stress(y)), `${name} at ${x}`).toBeLessThanOrEqual(2.5);
   }
 });
 

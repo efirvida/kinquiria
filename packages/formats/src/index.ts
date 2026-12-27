@@ -14,6 +14,7 @@ export {
   type Chart,
   type ChartAxis,
   type ChartKind,
+  type ChartPart,
   type ChartPoint,
   type ChartScale,
   type ChartSeries,
@@ -31,6 +32,7 @@ export {
   pointValue,
   type ReadAxis,
   type ReadChart,
+  readAxes,
   readAxis,
   readChart,
   straightener,
@@ -64,6 +66,7 @@ export {
   type Colour,
   type Found,
   type FoundPoint,
+  findBand,
   findBars,
   findErrorBar,
   findIntervals,
@@ -84,6 +87,7 @@ export {
   scaleColours,
   scaleWay,
 } from "./chart-map.js";
+export { unrolled } from "./chart-polar.js";
 export {
   CHART_KINDS,
   CHART_SCALES,

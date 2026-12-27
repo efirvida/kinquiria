@@ -21,6 +21,9 @@ export interface Outcome {
   readonly unsure: number;
 }
 
+/** What is looked for by its colour. */
+export type Look = "marks" | "line" | "band";
+
 /** The second step: the series and their points, by hand or found by their colour (chart-data.html #by-hand, #found). */
 export function SeriesStep({
   chart,
@@ -44,7 +47,7 @@ export function SeriesStep({
 }: {
   chart: ChartFile;
   selected: number;
-  look: "marks" | "line";
+  look: Look;
   /** The colours the series may be drawn in. */
   colours: readonly Colour[];
   picking: boolean;
@@ -56,7 +59,7 @@ export function SeriesStep({
   measured: ReactNode;
   change(chart: ChartFile): void;
   onSelect(series: number): void;
-  onLook(look: "marks" | "line"): void;
+  onLook(look: Look): void;
   onPick(): void;
   onColour(colour: Colour): void;
   onFind(): void;
@@ -297,6 +300,9 @@ export function SeriesStep({
                     options={[
                       ["marks", t`Marks of one colour`],
                       ["line", t`A line of one colour`],
+                      ...(chart.kind === "polar"
+                        ? []
+                        : [["band", t`A band of one colour`] as const]),
                     ]}
                     onPick={onLook}
                   />

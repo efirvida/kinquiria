@@ -3988,6 +3988,10 @@ msgstr ""
 msgid "A {sign} is missing"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/SeriesStep.tsx
+msgid "A band of one colour"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "A blocked suggestion of the agent"
 msgstr ""
@@ -5710,6 +5714,10 @@ msgstr ""
 msgid "and {more} more values"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Angle"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Another chart of this figure"
 msgstr ""
@@ -6758,6 +6766,14 @@ msgstr ""
 msgid "Cells are running"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/Stage.tsx
+msgid "centre"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Centre"
+msgstr ""
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Change"
 msgstr ""
@@ -7483,6 +7499,14 @@ msgstr ""
 msgid "Click a known value of the vertical axis"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click a place whose angle you know"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click a place whose distance from the centre you know"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click along the curve of {name}, from one end to the other, where it bends. Enter ends it. It is tightened to the drawing after, if you want."
 msgstr ""
@@ -7497,6 +7521,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Click its colour on the picture, or drag over the part to look in"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+msgid "Click the centre of the chart"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
@@ -8692,6 +8720,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "Disputes a solution"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Distance from the centre"
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
@@ -18115,6 +18147,14 @@ msgstr ""
 msgid "Place its values on the bar of colours itself, and not on the numbers beside it."
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place the centre"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Place the centre again"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Places in the side bar"
 msgstr ""
@@ -18201,6 +18241,10 @@ msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "Points need it."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/words.ts
+msgid "Polar"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
@@ -24847,6 +24891,10 @@ msgstr ""
 msgid "There is nothing to keep, or it is kept already"
 msgstr ""
 
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "These angles are opposite, so which way they turn is not known. Add another one."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "These are not in it: {gone}."
 msgstr ""
@@ -24873,6 +24921,10 @@ msgstr ""
 
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "These settings are the same in all your projects."
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "These values are not angles of one turn, in degrees or in radians."
 msgstr ""
 
 #: src/renderer/views/library/term-editor.ts
@@ -25984,6 +26036,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Turn it into"
+msgstr ""
+
+#: src/renderer/viewers/chart-data/AxesStep.tsx
+msgid "Two angles that are not opposite say where they begin and which way they turn. They can be degrees or radians."
 msgstr ""
 
 #: src/renderer/viewers/figure-panels/SizesStep.tsx

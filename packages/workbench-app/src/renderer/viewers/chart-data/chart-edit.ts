@@ -20,9 +20,18 @@ import { colourAt, scaleColours, tracePoints } from "@kinquiria/formats";
 /** What a person does to the data of a chart, as changes of its file. Pure. */
 
 export type AxisName = "x" | "y" | "y2" | "c";
+/** What is placed on the picture: a known value of an axis, or the centre of a polar chart. */
+export interface Placing {
+  readonly axis: AxisName | "centre";
+  readonly index: number;
+}
 /** The axes a chart has: a map of colour has its scale, and not a second vertical one. */
 export const axisNames = (chart: ChartFile): readonly AxisName[] =>
-  chart.kind === "map" ? ["x", "y", "c"] : chart.y2 ? ["x", "y", "y2"] : ["x", "y"];
+  chart.kind === "map"
+    ? ["x", "y", "c"]
+    : chart.y2 && chart.kind !== "polar"
+      ? ["x", "y", "y2"]
+      : ["x", "y"];
 /** One point: its series and its place in it. */
 export interface PointAt {
   readonly series: number;
@@ -73,8 +82,13 @@ export const removeKnown = (chart: ChartFile, name: AxisName, index: number): Ch
     known: (chart[name] ?? EMPTY_AXIS).known.filter((_, i) => i !== index),
   });
 
+/** Puts a known value, or the centre, at a place of the picture. */
+export const putAt = (chart: ChartFile, { axis, index }: Placing, at: Place): ChartFile =>
+  axis === "centre" ? { ...chart, centre: at } : changeKnown(chart, axis, index, { at });
+
 /** The next known value without a place, after the one that was put. */
-export function nextToPlace(chart: ChartFile): { axis: AxisName; index: number } | undefined {
+export function nextToPlace(chart: ChartFile): Placing | undefined {
+  if (chart.kind === "polar" && chart.centre === undefined) return { axis: "centre", index: 0 };
   for (const axis of axisNames(chart)) {
     const value = chart[axis] ?? EMPTY_AXIS;
     const index = knownRows(value).findIndex((known) => known.at === undefined);
@@ -308,7 +322,7 @@ export function withDrawnAxis(
   chart: ChartFile,
   from: Place,
   to: Place,
-  other: AxisName | undefined,
+  other: Placing["axis"] | undefined,
 ): { chart: ChartFile; axis: AxisName } {
   const across = Math.abs(to[0] - from[0]) >= Math.abs(to[1] - from[1]);
   const axis = other === "c" ? "c" : across ? "x" : other === "y2" && chart.y2 ? "y2" : "y";
@@ -326,6 +340,19 @@ const INSIDE = 3;
  */
 export function plotArea(chart: ChartFile): Area {
   if (chart.area) return chart.area;
+  if (chart.kind === "polar" && chart.centre) {
+    const [cx, cy] = chart.centre;
+    const known = [...chart.x.known, ...chart.y.known].flatMap(({ at }) =>
+      at ? [Math.hypot(at[0] - cx, at[1] - cy)] : [],
+    );
+    const reach = Math.max(...known, 10) - INSIDE;
+    return {
+      left: Math.max(0, cx - reach),
+      right: Math.min(chart.picture.width, cx + reach),
+      top: Math.max(0, cy - reach),
+      bottom: Math.min(chart.picture.height, cy + reach),
+    };
+  }
   const span = (axis: ChartAxis, direction: 0 | 1, whole: number): [number, number] => {
     const at = axis.known.flatMap((known) => (known.at ? [known.at[direction]] : []));
     const [from, to] = [Math.min(...at), Math.max(...at)];

@@ -1,4 +1,4 @@
-import type { AxisProblem, ChartFile, ChartScale, ReadAxis } from "@kinquiria/formats";
+import type { AxisProblem, ChartFile, ChartPart, ChartScale, ReadAxis } from "@kinquiria/formats";
 import { hasBars } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useId } from "react";
@@ -7,11 +7,13 @@ import { Line, Pick } from "../shared/parts";
 import { Suggestion } from "./AgentReading";
 import {
   type AxisName,
+  axisNames,
   changeAxis,
   changeKnown,
   EMPTY_AXIS,
   knownName,
   knownRows,
+  type Placing,
   removeKnown,
   withoutSecondAxis,
 } from "./chart-edit";
@@ -23,12 +25,12 @@ const OFF = 4;
 export interface AxesProps {
   chart: ChartFile;
   /** How far each known value is from where the others put it, by axis; or why the axis cannot be read. */
-  read: Readonly<Partial<Record<AxisName, ReadAxis | AxisProblem>>>;
-  placing: { readonly axis: AxisName; readonly index: number } | undefined;
+  read: Readonly<Partial<Record<ChartPart, ReadAxis | AxisProblem>>>;
+  placing: Placing | undefined;
   /** A known value is where it was read from the page, and nobody has placed it again. */
   proposed: boolean;
   change(chart: ChartFile): void;
-  place(at: { axis: AxisName; index: number } | undefined): void;
+  place(at: Placing | undefined): void;
   straighten(): void;
   /** An axis was drawn in one drag. */
   drawing: boolean;
@@ -40,6 +42,8 @@ export interface AxesProps {
 export function AxesStep(props: AxesProps) {
   const { chart, change } = props;
   const { t } = useLingui();
+  const id = useId();
+  const polar = chart.kind === "polar";
   const nothing = (["x", "y"] as const).every((name) => chart[name].known.length === 0);
   /** The agent said something that nobody has answered: that comes first. */
   const waiting = chart.reading?.state === "waiting";
@@ -78,8 +82,38 @@ export function AxesStep(props: AxesProps) {
           </Trans>
         </Line>
       )}
-      <Axis {...props} name="x" title={t`Horizontal axis`} />
-      <Axis {...props} name="y" title={t`Vertical axis`} />
+      {polar && (
+        <section className="cd-group" aria-labelledby={`${id}-centre`}>
+          <h2 id={`${id}-centre`}>
+            <Trans>Centre</Trans>
+          </h2>
+          <div className="cd-actions">
+            <button
+              className="btn btn-sm"
+              type="button"
+              aria-pressed={props.placing?.axis === "centre"}
+              onClick={() =>
+                props.place(
+                  props.placing?.axis === "centre" ? undefined : { axis: "centre", index: 0 },
+                )
+              }
+            >
+              <Icon name="target" />
+              {chart.centre ? t`Place the centre again` : t`Place the centre`}
+            </button>
+          </div>
+        </section>
+      )}
+      <Axis {...props} name="x" title={polar ? t`Angle` : t`Horizontal axis`} />
+      <Axis {...props} name="y" title={polar ? t`Distance from the centre` : t`Vertical axis`} />
+      {polar && (
+        <Line icon="info">
+          <Trans>
+            Two angles that are not opposite say where they begin and which way they turn. They can
+            be degrees or radians.
+          </Trans>
+        </Line>
+      )}
       {chart.kind === "map" && (
         <>
           <Axis {...props} name="c" title={t`Colour scale`} />
@@ -90,7 +124,7 @@ export function AxesStep(props: AxesProps) {
           </Line>
         </>
       )}
-      {chart.kind !== "map" && chart.y2 && (
+      {axisNames(chart).includes("y2") && (
         <>
           <Axis {...props} name="y2" title={t`Second vertical axis`} />
           <Line icon="info">
@@ -100,7 +134,7 @@ export function AxesStep(props: AxesProps) {
       )}
       {!waiting && (
         <>
-          {!["boxes", "stacked", "map"].includes(chart.kind) && (
+          {!["boxes", "stacked", "polar", "map"].includes(chart.kind) && (
             <label className="fx-remember">
               <input
                 type="checkbox"
@@ -110,7 +144,7 @@ export function AxesStep(props: AxesProps) {
               {hasBars(chart.kind) ? t`The bars have error bars` : t`The points have error bars`}
             </label>
           )}
-          {chart.kind !== "map" && (
+          {chart.kind !== "map" && !polar && (
             <div className="cd-actions">
               <button
                 className="btn btn-sm btn-ghost"
@@ -161,7 +195,11 @@ function Axis({
         ? t`Two known values are the same, or on the same place.`
         : state === "colours"
           ? t`There are no colours there: its values are not on the bar.`
-          : undefined;
+          : state === "turn"
+            ? t`These values are not angles of one turn, in degrees or in radians.`
+            : state === "opposite"
+              ? t`These angles are opposite, so which way they turn is not known. Add another one.`
+              : undefined;
   const complete = rows.every((known) => known.at !== undefined && known.value.trim() !== "");
   return (
     <section className="cd-group" aria-labelledby={id}>
@@ -181,7 +219,11 @@ function Axis({
         <Pick<ChartScale>
           label={t`Scale`}
           value={axis.scale}
-          options={scales().filter(([scale]) => name === "x" || scale !== "category")}
+          options={scales().filter(([scale]) =>
+            name === "x"
+              ? chart.kind !== "polar" || scale === "linear" || scale === "category"
+              : scale !== "category",
+          )}
           onPick={(scale) => change(changeAxis(chart, name, { scale }))}
         />
       </div>

@@ -187,6 +187,38 @@ export const MAP = {
   ...MAP_AXES,
   series: [{ name: "Life", axis: "y", points: LIFE.flatMap((row, j) => row.map((value, i) => ({ at: [130 + i * 80, 80 + j * 80], colour: shade(value / 200), made: "found" }))) }],
 };
+/** The gain in each direction (chart-data.html #data-polar): zero up and with the clock. */
+export const POLAR_CENTRE: [number, number] = [330, 210];
+export const polarAt = (degrees: number, r: number): [number, number] => [330 + Math.sin((degrees * Math.PI) / 180) * r * 17, 210 - Math.cos((degrees * Math.PI) / 180) * r * 17];
+export const GAIN = Array.from({ length: 12 }, (_, i) => [i * 30, 6 + 3 * Math.cos((i * Math.PI) / 3)] as const);
+export const polarPicture = (): Buffer =>
+  png((dot) => {
+    for (const r of [2.5, 5, 7.5, 10]) for (let i = 0; i < 1440; i++) dot(...(polarAt(i / 4, r).map(Math.floor) as [number, number]), BLACK);
+    for (const [angle, r] of GAIN) {
+      const [cx, cy] = polarAt(angle, r);
+      for (let y = Math.floor(cy) - 6; y <= cy + 6; y++) for (let x = Math.floor(cx) - 6; x <= cx + 6; x++) if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= 5) dot(x, y, BLUE);
+    }
+  });
+export const POLAR_AXES = {
+  kind: "polar",
+  centre: POLAR_CENTRE,
+  x: { label: "Direction (°)", scale: "linear", known: [{ at: polarAt(0, 10), value: "0" }, { at: polarAt(90, 10), value: "90" }] },
+  y: { label: "Gain", scale: "linear", known: [{ at: POLAR_CENTRE, value: "0" }, { at: polarAt(45, 10), value: "10" }] },
+  series: [{ name: "Antenna", axis: "y", colour: BLUE, points: [] }],
+};
+/** The same, with its marks read. */
+export const POLAR = { ...POLAR_AXES, series: [{ name: "Antenna", axis: "y", colour: BLUE, points: GAIN.map(([angle, r]) => ({ at: polarAt(angle, r), made: "found" })) }] };
+/** A mean with its band (chart-data.html #find-band). */
+export const bandLine = (x: number) => 230 + 60 * Math.sin(x / 90);
+export const bandHalf = (x: number) => 15 + x / 30;
+export const BAND = [128, 184, 216] as [number, number, number];
+export const bandPicture = (): Buffer =>
+  png((dot) => {
+    for (let x = 120; x < 580; x++) {
+      for (let y = Math.round(bandLine(x) - bandHalf(x)); y < Math.round(bandLine(x) + bandHalf(x)); y++) dot(x, y, BAND);
+      for (let y = Math.round(bandLine(x)) - 1; y < Math.round(bandLine(x)) + 1; y++) dot(x, y, BLUE);
+    }
+  });
 /** Specimens by their life, in intervals of 25 kcycles (chart-data.html #data-histogram): two neighbours have one height. */
 export const COUNTS = [2, 5, 11, 17, 17, 9, 4, 1] as const;
 const countTop = (count: number) => 380 - count * 17;

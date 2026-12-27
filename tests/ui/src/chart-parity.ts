@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { BOX_AXES, BOX_PLOT, BOXES, boxesPicture, boxMiddle, boxTop, BAR_AXES, barsPicture, LIFE, MAP, MAP_AXES, mapPicture, pieceTop, STACK, STACKED, STACKED_AXES, stackedPicture, HISTOGRAM, histogramPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
+import { BOX_AXES, BOX_PLOT, BOXES, boxesPicture, boxMiddle, boxTop, BAR_AXES, barsPicture, BAND, bandPicture, POLAR, POLAR_AXES, polarPicture, LIFE, MAP, MAP_AXES, mapPicture, pieceTop, STACK, STACKED, STACKED_AXES, stackedPicture, HISTOGRAM, histogramPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, writeChart, Y } from "./chart-fixture.ts";
 import { button, openFiles } from "./files-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 
@@ -178,6 +178,14 @@ export const CHART_SCREENS: readonly ChartScreen[] = [
     await button(page, "Read the cells").click();
     await page.getByText(`${LIFE.length * LIFE[0].length} points found.`).waitFor();
   }, mapPicture())),
+  state("kind-polar", POLAR_AXES, (page) => step(page, "Axes"), polarPicture()),
+  state("data-polar", POLAR, async () => {}, polarPicture()),
+  withModel(state("find-band", { series: SERIES(0, 0).map((one, i) => (i === 0 ? { ...one, colour: BAND } : one)) }, async (page) => {
+    await step(page, "Series");
+    await page.getByLabel("Look for").selectOption({ label: "A band of one colour" });
+    await button(page, "Find").click();
+    await page.getByRole("status").filter({ hasText: "points found" }).waitFor();
+  }, bandPicture())),
   state("data-map", MAP, async () => {}, mapPicture()),
   state("draw-box", BOX_AXES, async (page) => {
     await step(page, "Series");

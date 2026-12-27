@@ -4,6 +4,7 @@
  */
 import type { Colour } from "./chart-find.js";
 import { type ReadScale, readScale, scaleWay } from "./chart-map.js";
+import { aboutCentre, readAngles } from "./chart-polar.js";
 import { csvCell } from "./csv.js";
 
 /** A place on the picture, in its pixels, from its top left corner. */
@@ -24,7 +25,8 @@ export interface ChartAxis {
   readonly known: readonly KnownValue[];
 }
 
-export type ChartKind = "points" | "lines" | "bars" | "stacked" | "histogram" | "boxes" | "map";
+export type ChartKind =
+  "points" | "lines" | "bars" | "stacked" | "histogram" | "boxes" | "polar" | "map";
 /** A colour that was seen at a place of the picture. */
 export type ColourAt = readonly [x: number, y: number, red: number, green: number, blue: number];
 /** The scale of a map of colour: its values are placed on its bar, and its colours are kept with it. */
@@ -75,6 +77,8 @@ export interface Chart {
   readonly y2?: ChartAxis;
   /** The scale of a map of colour. */
   readonly c?: ColourScale;
+  /** The centre of a polar chart: `x` are its angles and `y` the distances from it. */
+  readonly centre?: Place;
   /** The corners of the chart on a turned or skewed picture: top left, top right, bottom right, bottom left. */
   readonly corners?: readonly [Place, Place, Place, Place];
   readonly series: readonly ChartSeries[];
@@ -139,7 +143,11 @@ export type AxisProblem =
   /** Two known values on the same place, or the same value twice. */
   | "same"
   /** The colours of a scale do not change where its values are: they are not on its bar. */
-  | "colours";
+  | "colours"
+  /** The known angles do not agree with a turn, in degrees or in radians. */
+  | "turn"
+  /** The known angles are on one line through the centre, so which way they turn is not known. */
+  | "opposite";
 
 export interface ReadAxis {
   /** The value at a place along the axis; the name, on an axis of categories. */
@@ -363,30 +371,56 @@ export interface ReadChart {
   readonly c?: ReadScale;
   /** The place on the straight picture. */
   straight(place: Place): Place;
+  /** What a pixel is along `x` at a place, where it is not the same everywhere: around a centre. */
+  grain?(place: Place): number;
+}
+/** What of a chart can be read, by name: the axes, its scale, its centre. */
+export type ChartPart = "x" | "y" | "y2" | "c" | "corners" | "centre";
+type Axes = Pick<Chart, "x" | "y"> &
+  Partial<Pick<Chart, "kind" | "y2" | "c" | "corners" | "centre">>;
+
+/** Each part of a chart by itself: how it is read, or why it cannot be. */
+export function readAxes(chart: Axes): Partial<Record<ChartPart, ReadAxis | AxisProblem>> {
+  if (chart.kind === "polar") {
+    if (chart.centre === undefined) return { x: "few", y: "few", centre: "few" };
+    return {
+      x: readAngles(chart.x, chart.centre, CHOOSING.hand),
+      y: readAxis(chart.y, 1, aboutCentre(chart.centre)),
+    };
+  }
+  const straight = chart.corners ? straightener(chart.corners) : undefined;
+  const axes = {
+    ...(chart.corners && !straight ? { corners: "same" as const } : {}),
+    x: readAxis(chart.x, 0, straight),
+    y: readAxis(chart.y, 1, straight),
+  };
+  if (chart.kind !== "map")
+    return chart.y2 ? { ...axes, y2: readAxis(chart.y2, 1, straight) } : axes;
+  const scale = chart.c ?? { label: "", scale: "linear" as const, known: [] };
+  const way = scaleWay(scale);
+  const axis = readAxis(scale, way);
+  return {
+    ...axes,
+    c: typeof axis === "string" || readScale(axis, way, scale.seen ?? []) ? axis : "colours",
+  };
 }
 
 /** The axes of a chart, or what is wrong with the first that cannot be read. */
-export function readChart(
-  chart: Pick<Chart, "x" | "y"> & Partial<Pick<Chart, "kind" | "y2" | "c" | "corners">>,
-): ReadChart | { axis: "x" | "y" | "y2" | "c" | "corners"; problem: AxisProblem } {
-  const straight = chart.corners ? straightener(chart.corners) : (place: Place) => place;
-  if (!straight) return { axis: "corners", problem: "same" };
-  const x = readAxis(chart.x, 0, straight);
-  if (typeof x === "string") return { axis: "x", problem: x };
-  const y = readAxis(chart.y, 1, straight);
-  if (typeof y === "string") return { axis: "y", problem: y };
-  if (chart.kind === "map") {
-    const scale = chart.c ?? { label: "", scale: "linear" as const, known: [] };
-    const way = scaleWay(scale);
-    const axis = readAxis(scale, way);
-    if (typeof axis === "string") return { axis: "c", problem: axis };
-    const c = readScale(axis, way, scale.seen ?? []);
-    return c === undefined ? { axis: "c", problem: "colours" } : { x, y, c, straight };
+export function readChart(chart: Axes): ReadChart | { axis: ChartPart; problem: AxisProblem } {
+  const parts = readAxes(chart);
+  for (const axis of ["corners", "centre", "x", "y", "y2", "c"] as const) {
+    const problem = parts[axis];
+    if (typeof problem === "string") return { axis, problem };
   }
-  if (!chart.y2) return { x, y, straight };
-  const y2 = readAxis(chart.y2, 1, straight);
-  if (typeof y2 === "string") return { axis: "y2", problem: y2 };
-  return { x, y, y2, straight };
+  const { x, y, y2, c } = parts as { x: ReadAxis; y: ReadAxis; y2?: ReadAxis; c?: ReadAxis };
+  if (chart.kind === "polar" && chart.centre) {
+    const straight = aboutCentre(chart.centre);
+    const angles = x as ReadAxis & { grain(distance: number): number };
+    return { x, y, straight, grain: (place) => angles.grain(straight(place)[1]) };
+  }
+  const straight = (chart.corners && straightener(chart.corners)) || ((place: Place) => place);
+  const scale = c && chart.c && readScale(c, scaleWay(chart.c), chart.c.seen ?? []);
+  return { x, y, ...(y2 && { y2 }), ...(scale && { c: scale }), straight };
 }
 
 /** The value of one point, with its uncertainty: the grid, the choosing, the axis and the drawing, as independent errors. */
@@ -405,7 +439,7 @@ export function pointValue(read: ReadChart, series: ChartSeries, point: ChartPoi
     series: series.name,
     x: read.x.value(across),
     y: point.unseen ? "" : axis.value(down),
-    xUncertainty: read.x.uncertainty(across, pixels(read.x)),
+    xUncertainty: read.x.uncertainty(across, pixels(read.x) * (read.grain?.(point.at) ?? 1)),
     yUncertainty: point.unseen ? undefined : axis.uncertainty(down, pixels(axis, point.spread)),
     ...quartilesOf(point.quartiles?.map(end)),
     yLow: end(point.low),
@@ -486,9 +520,14 @@ export const chartValue = (
 /** Every value, each series from left to right. */
 export function valuesOf(chart: Chart, read: ReadChart): ChartValue[] {
   return chart.series.flatMap((series) =>
-    [...series.points]
-      .sort((a, b) => read.straight(a.at)[0] - read.straight(b.at)[0])
-      .map((point) => chartValue(chart.kind, read, series, point)),
+    chart.kind === "polar"
+      ? // Around a centre there is no left: they go by their angle.
+        series.points
+          .map((point) => chartValue(chart.kind, read, series, point))
+          .sort((a, b) => (Number(a.x) || 0) - (Number(b.x) || 0))
+      : [...series.points]
+          .sort((a, b) => read.straight(a.at)[0] - read.straight(b.at)[0])
+          .map((point) => chartValue(chart.kind, read, series, point)),
   );
 }
 

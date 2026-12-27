@@ -11,7 +11,9 @@ import {
   chartTablePath,
   chartValue,
   colourAt,
+  type Found,
   figureOf,
+  findBand,
   findBars,
   findBox,
   findErrorBar,
@@ -25,17 +27,19 @@ import {
   mainColours,
   mapColours,
   measure,
+  type Pixels,
   type Place,
   parseChart,
   pointValue,
   type ReadAxis,
-  readAxis,
   readChart,
+  readAxes,
   readScale,
   scaleWay,
   serializeChart,
   straightener,
   tighten,
+  unrolled,
   valuesOf,
 } from "@kinquiria/formats";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -69,8 +73,10 @@ import {
   moveKnots,
   movePoint,
   nextToPlace,
+  type Placing,
   type PointAt,
   plotArea,
+  putAt,
   removePoint,
   toSeries,
   withColours,
@@ -85,7 +91,7 @@ import { DrawnLine, MeasureGroup, useMeasured } from "./Drawn";
 import { MeasureNote } from "./MeasureNote";
 import { isPart, PartStep } from "./PartStep";
 import { ReadMap } from "./ReadMap";
-import { type Outcome, SeriesStep, type Tool } from "./SeriesStep";
+import { type Look, type Outcome, SeriesStep, type Tool } from "./SeriesStep";
 import { type Held, Stage, type StageMode, type Stroke } from "./Stage";
 import { type ChartPicture, useChartPicture } from "./useChartPicture";
 import { shownValue } from "./words";
@@ -113,8 +119,8 @@ const TOOL_KEYS: Readonly<Record<string, Tool>> = {
   d: "delete",
 };
 
-/** What there is to do with a map of colour: it is read, and nothing is drawn over it. */
-const MAP_TOOLS: readonly Tool[] = ["move", "add", "delete"];
+/** What there is to do with a map of colour, which is read, and around a centre, where a line is not a function of what is across. */
+const PLACE_TOOLS: readonly Tool[] = ["move", "add", "delete"];
 
 const isAsDrawn = ({ series }: ChartFile) =>
   series.every(({ points }) => points.every(({ made }) => made === "drawn"));
@@ -123,24 +129,6 @@ const scalesOf = (chart: ChartFile, axis: "y" | "y2") => ({
   x: chart.x.scale,
   y: (axis === "y2" && chart.y2 ? chart.y2 : chart.y).scale,
 });
-
-/** The scale of a map of colour: as an axis, and that its colours are there. */
-function readColours(scale: ColourScale): ReadAxis | AxisProblem {
-  const way = scaleWay(scale);
-  const axis = readAxis(scale, way);
-  if (typeof axis === "string") return axis;
-  return readScale(axis, way, scale.seen ?? []) ? axis : "colours";
-}
-
-function axesOf(chart: ChartFile) {
-  const straight = chart.corners ? straightener(chart.corners) : undefined;
-  return {
-    x: readAxis(chart.x, 0, straight),
-    y: readAxis(chart.y, 1, straight),
-    ...(chart.y2 ? { y2: readAxis(chart.y2, 1, straight) } : {}),
-    ...(chart.kind === "map" ? { c: readColours(chart.c ?? EMPTY_AXIS) } : {}),
-  };
-}
 
 /** The data behind a chart (chart-data.html, ADR-0082): the picture with what is read on it, and three steps in the dock. */
 export default function ChartDataViewer({ document, host }: ViewerProps) {
@@ -200,11 +188,11 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const [tool, setTool] = useState<Tool>(() => (count > 0 && isAsDrawn(chart) ? "move" : "add"));
   const [selected, setSelected] = useState(0);
   const [current, setCurrent] = useState<PointAt>();
-  const [placing, setPlacing] = useState<{ axis: AxisName; index: number } | undefined>(() =>
+  const [placing, setPlacing] = useState<Placing | undefined>(() =>
     axes === undefined ? nextToPlace(chart) : undefined,
   );
   const [picking, setPicking] = useState(false);
-  const [look, setLook] = useState<"marks" | "line">(chart.kind === "lines" ? "line" : "marks");
+  const [look, setLook] = useState<Look>(chart.kind === "lines" ? "line" : "marks");
   const [outcome, setOutcome] = useState<Outcome>();
   const [unsure, setUnsure] = useState<readonly Place[]>([]);
   const [corners, setCorners] = useState<Corners>();
@@ -403,6 +391,26 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     [map, pixels, chart.c?.seen, chart.area],
   );
   const mapArea = seenMap?.area ?? area;
+  const polar = chart.kind === "polar";
+  const few = map || polar;
+  /** The line around the centre, followed on the chart unrolled. */
+  const aroundCentre = (pixels: Pixels, centre: Place, colour: Colour): Found => {
+    const flat = unrolled(pixels, centre, (area.right - area.left) / 2);
+    const { width, height } = flat.pixels;
+    const found = findLine(
+      flat.pixels,
+      { left: 0, top: 0, right: width, bottom: height },
+      colour,
+      width / LINE_POINTS,
+    );
+    return {
+      points: found.points.map(({ at, spread }) => ({
+        at: flat.back(at),
+        ...(spread && { spread }),
+      })),
+      unsure: found.unsure.map(flat.back),
+    };
+  };
   const readMap = (columns: number, rows: number) => {
     if (pixels === undefined) return;
     const points = mapColours(pixels, mapArea, columns, rows).map((one) => ({
@@ -444,7 +452,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     if (mode === "axes") {
       const place = placing;
       if (place === undefined) return;
-      const next = changeKnown(chart, place.axis, place.index, { at });
+      const next = putAt(chart, place, at);
       change(next);
       const following = nextToPlace(next);
       setPlacing(following);
@@ -480,7 +488,9 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       const line = chart.series[held.kind === "knot" ? held.series : -1]?.trace;
       const before =
         held.kind === "known"
-          ? chart[held.axis]?.known[held.index]?.at
+          ? held.axis === "centre"
+            ? chart.centre
+            : chart[held.axis]?.known[held.index]?.at
           : held.kind === "knot"
             ? line?.knots[held.index]
             : chart.series[held.series]?.points[held.point]?.at;
@@ -493,7 +503,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
         if (!dragging.current) wasTight.current = line?.tight !== undefined;
         const moved =
           held.kind === "known"
-            ? changeKnown(chart, held.axis, held.index, { at })
+            ? putAt(chart, held, at)
             : held.kind === "point"
               ? movePoint(chart, held, at)
               : line
@@ -556,10 +566,18 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     const { pixels } = picture;
     const found = hasBars(chart.kind)
       ? lookForBars(pixels, area, colour)
-      : look === "line"
-        ? findLine(pixels, area, colour, (area.right - area.left) / LINE_POINTS)
-        : findMarks(pixels, area, colour);
-    const points = withErrorBars(asFound(found), colour);
+      : look === "marks"
+        ? findMarks(pixels, area, colour)
+        : polar
+          ? aroundCentre(pixels, chart.centre ?? [0, 0], colour)
+          : (look === "band" ? findBand : findLine)(
+              pixels,
+              area,
+              colour,
+              (area.right - area.left) / LINE_POINTS,
+            );
+    // A band has its two edges already.
+    const points = look === "band" ? asFound(found) : withErrorBars(asFound(found), colour);
     change(withFound(chart, series, points, colour));
     setCurrent(undefined);
     setUnsure(found.unsure);
@@ -619,7 +637,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
       return endLine();
     }
     const chosen = TOOL_KEYS[key];
-    if (chosen && (!map || MAP_TOOLS.includes(chosen))) {
+    if (chosen && (!few || PLACE_TOOLS.includes(chosen))) {
       done();
       return pickTool(chosen);
     }
@@ -701,7 +719,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
   const go = (to: Step) => {
     setStep(to);
     // What there is to do first with a box plot is to draw over its boxes.
-    if (to === "series" && map && !MAP_TOOLS.includes(tool)) setTool("move");
+    if (to === "series" && few && !PLACE_TOOLS.includes(tool)) setTool("move");
     if (to === "series" && boxes && tool === "add" && count === 0) setTool("bar");
     setPicking(false);
     setCorners(undefined);
@@ -827,16 +845,16 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
         ) : step === "axes" ? (
           <AxesStep
             chart={chart}
-            read={axesOf(chart)}
+            read={readAxes(chart)}
             placing={placing}
             proposed={[...chart.x.known, ...chart.y.known].some(
               ({ spread }) => spread !== undefined,
             )}
             change={(next) => {
               change(next);
-              // A map of colour asks for one more axis.
+              // A map of colour asks for one more axis, and a polar chart for its centre.
               if (
-                (next.kind === "map" && chart.kind !== "map") ||
+                (next.kind !== chart.kind && ["map", "polar"].includes(next.kind)) ||
                 (next.reading?.state === "used" && chart.reading?.state === "waiting")
               )
                 setPlacing(nextToPlace(next));
@@ -1064,6 +1082,11 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
     if (corners !== undefined) return t`Drag the corners`;
     if (picking && map) return t`Drag over the map`;
     if (picking) return t`Click a colour, or drag over the part to look in`;
+    if (step === "axes" && placing?.axis === "centre") return t`Click the centre of the chart`;
+    if (step === "axes" && polar && placing !== undefined)
+      return placing.axis === "x"
+        ? t`Click a place whose angle you know`
+        : t`Click a place whose distance from the centre you know`;
     if (step === "axes" && placing?.axis === "c")
       return t`Click a known value of the colour scale, on its bar`;
     if (step === "axes" && placing !== undefined)
@@ -1106,7 +1129,7 @@ function Chart({ chart, document, host }: ViewerProps & { chart: ChartFile }) {
           // biome-ignore lint/a11y/useSemanticElements: the mockup draws the tools as a div with role="group"
           <div className="seg" role="group" aria-label={t`Tool`}>
             {tools
-              .filter(([id]) => !map || MAP_TOOLS.includes(id))
+              .filter(([id]) => !few || PLACE_TOOLS.includes(id))
               .map(([id, label, icon, key, what]) => (
                 <button
                   key={id}

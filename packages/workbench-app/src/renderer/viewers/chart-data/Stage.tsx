@@ -7,7 +7,7 @@ import {
 } from "@kinquiria/formats";
 import { useLingui } from "@lingui/react/macro";
 import { type PointerEvent as Pointer, type RefObject, useEffect, useMemo, useState } from "react";
-import { type AxisName, axisNames, knownName, type PointAt } from "./chart-edit";
+import { type AxisName, axisNames, knownName, type Placing, type PointAt } from "./chart-edit";
 import type { ChartPicture } from "./useChartPicture";
 
 export type StageMode =
@@ -30,7 +30,7 @@ export type StageMode =
   | "look";
 
 export type Held =
-  | { readonly kind: "known"; readonly axis: AxisName; readonly index: number }
+  | ({ readonly kind: "known" } & Placing)
   | { readonly kind: "corner"; readonly index: number }
   | ({ readonly kind: "point" } & PointAt)
   /** A place that a person chose for a line, and the line itself. */
@@ -121,6 +121,7 @@ export function Stage(props: StageProps) {
       known.at ? [{ axis, index, at: known.at, scale: chart[axis]?.scale ?? "linear" }] : [],
     ),
   );
+  const centre = chart.kind === "polar" ? chart.centre : undefined;
   const lines = useMemo(
     () => chart.series.map(({ trace }) => trace && (trace.tight ?? curveOf(trace))),
     [chart.series],
@@ -139,7 +140,12 @@ export function Stage(props: StageProps) {
         offer(at, { kind: "corner", index });
       });
     else if (mode === "axes")
-      for (const { axis, index, at } of axes) offer(at, { kind: "known", axis, index });
+      for (const { axis, index, at } of [
+        // The centre is under the value that is on it, so that this one can be taken away from it.
+        ...(centre ? [{ axis: "centre" as const, index: 0, at: centre }] : []),
+        ...axes,
+      ])
+        offer(at, { kind: "known", axis, index });
     else if (mode !== "look" && mode !== "part")
       chart.series.forEach((one, series) => {
         one.points.forEach(({ at, traced }, point) => {
@@ -332,6 +338,14 @@ export function Stage(props: StageProps) {
             </g>
           </>
         )}
+        {mode === "axes" && centre && (
+          <g className="cd-axis" transform={`translate(${centre[0]} ${centre[1]}) scale(${unit})`}>
+            <path className="cd-edge" d="M-12 0h24" />
+            <path d="M-12 0h24" />
+            <circle r="4" />
+            <text x={16} y={-7}>{t`centre`}</text>
+          </g>
+        )}
         {mode === "axes" &&
           axes.map(({ axis, index, at, scale }) => {
             if (index < 2 && props.traced.has(axis)) {
@@ -367,7 +381,9 @@ export function Stage(props: StageProps) {
                   y={axis === "x" ? 35 : -7}
                   textAnchor={axis === "x" ? "middle" : "start"}
                 >
-                  {knownName(axis, scale, index)}
+                  {centre && at[0] === centre[0] && at[1] === centre[1]
+                    ? ""
+                    : knownName(axis, scale, index)}
                 </text>
               </g>
             );

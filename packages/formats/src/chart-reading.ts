@@ -30,6 +30,7 @@ export const CHART_KINDS: readonly ChartKind[] = [
   "stacked",
   "histogram",
   "boxes",
+  "polar",
   "map",
 ];
 export const CHART_SCALES: readonly ChartScale[] = [

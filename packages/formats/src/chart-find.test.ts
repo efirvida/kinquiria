@@ -4,6 +4,7 @@ import { type Chart, type Place, readChart, valuesOf } from "./chart-data.js";
 import {
   type Colour,
   type FoundPoint,
+  findBand,
   findBars,
   findErrorBar,
   findIntervals,
@@ -314,4 +315,37 @@ test("the pieces of stacked bars: both ends of each, also under an outline, an a
       });
     });
   }
+});
+
+test("a band: its two edges, with a point on the line inside it, and what is under another colour is said", () => {
+  const BAND: Colour = [160, 205, 230];
+  const line = (x: number) => 220 + 60 * Math.sin(x / 90);
+  const half = (x: number) => 15 + x / 30;
+  const p = chartPicture();
+  for (let x = 120; x < 580; x++) p.box(x, line(x) - half(x), x + 1, line(x) + half(x), BAND);
+  // A grid over all of it, in a grey that is near the colour of the band.
+  for (let y = 90; y < 380; y += 45) p.box(90, y, 618, y + 1, [176, 176, 176]);
+  const alone = findBand(p.pixels, area, BAND, 20);
+  p.line(
+    Array.from({ length: 47 }, (_, i): Place => [120 + i * 10, line(120 + i * 10) + 4]),
+    2,
+    BLUE,
+  );
+  const within = findBand(p.pixels, area, BAND, 20);
+  for (const [found, off] of [
+    [alone, 0],
+    [within, 4],
+  ] as const) {
+    assert.ok(found.points.length >= 23);
+    assert.equal(found.unsure.length, 0);
+    for (const { at, high, low } of found.points) {
+      assert.ok(Math.abs((high ?? 0) - (line(at[0]) - half(at[0]))) < 1.6, `high at ${at[0]}`);
+      assert.ok(Math.abs((low ?? 0) - (line(at[0]) + half(at[0]))) < 1.6, `low at ${at[0]}`);
+      assert.ok(Math.abs(at[1] - line(at[0]) - off) < 1.6, `${at[1]} at ${at[0]}`);
+    }
+  }
+  p.box(300, 100, 340, 200, ORANGE);
+  assert.ok(findBand(p.pixels, area, BAND, 10).unsure.length >= 3);
+  p.box(400, 45, 440, 375, ORANGE);
+  assert.ok(findBand(p.pixels, area, BAND, 10).unsure.some(([x]) => Math.abs(x - 420) < 2));
 });
