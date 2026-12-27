@@ -299,6 +299,11 @@ const NOTICES: Readonly<Record<string, WorkNotice["kind"] | "retraction">> = {
   clarification: "correction",
 };
 
+/** Publishers also write it before the title, and some send no other word of it: 13 of the 40 that had no notice (ADR-0020). */
+const SAID_IN_TITLE = /^\W*(?:retracted|withdrawn)(?: article)?\s*:/i;
+const saidInTitle = ({ title }: Record<string, unknown>): boolean =>
+  SAID_IN_TITLE.test(`${(Array.isArray(title) ? title[0] : title) ?? ""}`);
+
 /**
  * What Crossref and OpenAlex say about the retraction of one DOI (ADR-0020). Both are asked, since they can disagree and
  * the person sees who says what. Crossref names the notice in `updated-by`, with its type and its day, beside the
@@ -328,7 +333,7 @@ export async function checkRetraction(doi: string, http: HttpClient): Promise<Re
     );
     answers.push({
       provider: "crossref",
-      reported: notice !== undefined,
+      reported: notice !== undefined || saidInTitle(crossref.work),
       ...(on === undefined ? {} : { on }),
       ...(notice?.doi === undefined ? {} : { notice: notice.doi }),
       ...(notices.length === 0 ? {} : { notices }),

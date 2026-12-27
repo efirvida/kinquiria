@@ -3,6 +3,7 @@ import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { HttpClient } from "@kinquiria/discovery";
+import { checkRetraction } from "./doi-lookup.js";
 import { seedLedger } from "./ledger-test-fixture.js";
 import type { RetractionTask } from "./methods.js";
 import { errorOf, withHarness } from "./test-support.js";
@@ -248,3 +249,25 @@ test("library.source.uses says the lines of each manuscript that cite the refere
       passages.map(({ path }) => path),
     );
   }));
+
+test("a work whose title says that it was retracted is reported, with no notice to name", async () => {
+  const titled = (title: string): HttpClient => ({
+    get: async (url) =>
+      url.startsWith("https://api.crossref.org/")
+        ? { status: 200, headers: {}, body: JSON.stringify({ message: { title: [title] } }) }
+        : { status: 404, headers: {}, body: "" },
+  });
+  for (const [title, reported] of [
+    ["RETRACTED: A model of crack growth", true],
+    ["Retracted Article: A model of crack growth", true],
+    ["WITHDRAWN: A model of crack growth", true],
+    ["Retraction: A model of crack growth", false],
+    ["Retracted articles: a survey", false],
+    ["Withdrawn patients in trials", false],
+  ] as const)
+    assert.deepEqual(
+      await checkRetraction("10.5555/titled.1", titled(title)),
+      { status: "answered", answers: [{ provider: "crossref", reported }] },
+      title,
+    );
+});
