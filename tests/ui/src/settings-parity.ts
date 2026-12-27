@@ -155,6 +155,11 @@ export async function seedDisk(app: LibraryApp, ownPixi = false): Promise<void> 
   app.server.handle = async (request, ...rest) => {
     const answer = await handle(request, ...rest);
     if ((request as { method: string }).method.startsWith("disk.") && answer.ok) (answer.result as { ownPixi: boolean }).ownPixi = ownPixi;
+    // The mockup has pixi installed; the one of this computer, or its absence, is not the page's.
+    if ((request as { method: string }).method === "startup.readiness" && answer.ok) {
+      const { pixi } = answer.result as { pixi: { found: boolean; version?: string } };
+      Object.assign(pixi, { found: true, version: pixi.version ?? "0.59.0" });
+    }
     return answer;
   };
 }

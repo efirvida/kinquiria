@@ -88,7 +88,8 @@ export function recordWorks(app: LibraryApp, id: string, search: { readonly quer
         { provider: "openalex", status: "ok", returned: half, total: half, kept: half },
         { provider: "semanticscholar", status: "ok", returned: names.length - half, total: 1204, kept: names.length - half },
       ],
-      works: names.map((name, at) => found(WORKS[name], at < half ? "openalex" : "semanticscholar")),
+      // One database: the works of several are read in turns, and the order of the mockup is the one of its list.
+      works: names.map((name) => found(WORKS[name], "openalex")),
     }],
   } as unknown as Parameters<typeof recordRun>[1]);
   attachRun(app.fixture.projectDir, id, stored.id);

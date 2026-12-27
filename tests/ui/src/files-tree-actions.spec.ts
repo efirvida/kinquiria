@@ -206,6 +206,7 @@ test("a trash that does not take a file deletes nothing, and the question then o
 });
 
 test("original data is kept as it came: nothing changes it here or on disk, a copy is changed, and it can be let go", async ({ page, app }) => {
+  test.skip(process.getuid?.() === 0, "the administrator can write anywhere: nothing is refused");
   const dir = await start(page, app);
   const file = join(dir, "data/spectrum.csv");
   const before = readFileSync(file, "utf8");

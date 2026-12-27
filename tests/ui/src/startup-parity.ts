@@ -13,7 +13,7 @@ import { captureWindow, chooseNativeFolder, connectModels, gatePreparation, laun
 export const STARTUP_PARITY_STATES = ["guide-agent", "guide-pdf", "guide-notebooks", "guide-optional", "selector", "welcome", "form", "loading", "failed", "start", "start-asks", "migrate", "migrating", "migrate-failed", "migrate-blocked"] as const;
 
 // These are additional mapped states, not a weaker startup-specific comparator.
-test("parity startup welcome selector form loading and start in real Electron", async ({ browser }, info) => {
+test("parity startup welcome selector form loading and start in real Electron @real", async ({ browser }, info) => {
   const dir = await mkdtemp(join(tmpdir(), "wb-startup-parity-"));
   const theme = info.project.name;
   const server = await startServer();

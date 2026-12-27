@@ -167,7 +167,11 @@ async function openCiting(page: Page, app?: LibraryApp, doi?: string): Promise<v
     const { rows } = (await app.call("library.sources", {})) as { rows: { qualifiedRef: string; title: string }[] };
     const qualifiedRef = rows.find(({ title }) => title.startsWith("Reduced order models"))?.qualifiedRef;
     await app.call("library.source.edit", { qualifiedRef, fields: { doi } });
-    await expect(dock(page).locator("#ref-details")).toContainText(doi);
+    // What a closed section holds is not drawn: it is opened to see that the DOI is there, and closed as the mockup has it.
+    const details = dock(page).locator("#ref-details");
+    await details.locator("> summary").click();
+    await expect(details).toContainText(doi);
+    await details.locator("> summary").click();
   }
   await dock(page).getByText("How it is cited", { exact: true }).click();
 }

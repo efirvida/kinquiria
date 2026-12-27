@@ -142,6 +142,7 @@ test("Ctrl+W on a dirty tab: Don’t save closes it and drops the text", async (
 });
 
 test("a save that fails keeps the tab and its text, says the real reason, and Save again works once it can (#save-failed)", async ({ page, app }) => {
+  test.skip(process.getuid?.() === 0, "the administrator can write anywhere: nothing is refused");
   const { beta, dir } = seed(app);
   await openApp(page, app, "#/files");
   await open(page, "beta-notes.txt");

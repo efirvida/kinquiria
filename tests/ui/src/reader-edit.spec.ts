@@ -107,7 +107,8 @@ test("reader edit: the editor is a column of the dock beside the PDF; the select
   await expect(editor(page)).toBeHidden();
   // The tab is back on the summary with the new values and the Typed by you marks.
   await expect(dock(page).getByRole("heading", { level: 2 })).toHaveText("Fatigue tests");
-  await expect(dock(page).locator(".note-caption").first()).toHaveText(/^Typed by .* on \d{4}-\d{2}-\d{2}\. Nothing was looked up\./);
+  await dock(page).locator("#ref-details > summary").click();
+  await expect(dock(page).locator("#ref-details .note-caption").first()).toHaveText(/^Typed by .* on \d{4}-\d{2}-\d{2}\. Nothing was looked up\./);
   const stored = await detailOf(app.call, row.qualifiedRef);
   expect(stored.metadata.title).toBe("Fatigue tests");
   expect(stored.metadata.volume).toBe("218");
