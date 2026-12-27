@@ -122,7 +122,7 @@ test("capability_call reaches exactly the read-only tools registered deferred, a
   const capabilityTools = new Set(Object.entries(entries).filter(([k, v]) => /_CAPABILITIES$/.test(k) && Array.isArray(v)).flatMap(([, v]) => v.map((e) => e.tool)));
   for (const t of deferred) assert.ok(capabilityTools.has(t.name), `${t.name} is deferred but is not a capability, so nothing can name it`);
 });
-test("no write is reachable through capability_call: every tool that is not a deferred read-only one is refused before it runs", async () => {
+test("no write is reachable through capability_call before it is described: every tool that is not a deferred read-only one is refused", async () => {
   const { tools, pi, ctx, executed } = await everyExtension();
   const entries = await import("../dist/index.js");
   const all = Object.entries(entries).filter(([k, v]) => /_CAPABILITIES$/.test(k) && Array.isArray(v)).flatMap(([, v]) => v);
@@ -138,17 +138,20 @@ test("no write is reachable through capability_call: every tool that is not a de
       const outcome = await call.execute("t", params, undefined, undefined, ctx).then((r) => ({ r }), (error) => ({ error }));
       const readOnly = tool?.annotations?.readOnlyHint === true;
       if (REACHABLE_READ_ONLY.includes(entry.tool)) { assert.ok(outcome.r, `${entry.tool}: ${outcome.error?.message}`); ran++; }
-      else if (!readOnly) { assert.ok(outcome.error, `${entry.tool} can write and must not be reachable`); assert.match(outcome.error.message, /not read-only/, entry.tool); refused++; }
+      // One that is on from the start is in the list of the model already.
+      else if (!readOnly && pi.getActiveTools().includes(entry.tool)) assert.doesNotMatch(outcome.error?.message ?? "", /not read-only/, entry.tool);
+      else if (!readOnly) { assert.ok(outcome.error, `${entry.tool} can write and must be described first`); assert.match(outcome.error.message, /not read-only/, entry.tool); refused++; }
       // A read-only tool that Pi does not let ctx.executeTool call (inactive and not deferred) is refused by Pi: "not found".
       else if (outcome.error) assert.match(outcome.error.message, /not found/, entry.tool);
     }
     // The fake ctx never calls a tool's own execute; a tool running here would mean capability_call bypassed Pi.
     assert.equal(executed.filter((n) => n !== "capability_call").length, before, entry.tool);
   }
-  assert.ok(ran > 0 && refused > 0, `${ran} reachable, ${refused} refused`);
+  assert.ok(ran > 0 && refused > 50, `${ran} reachable, ${refused} refused`);
   const writes = all.filter((e) => tools.get(e.tool)?.annotations?.readOnlyHint !== true);
   assert.ok(writes.length > 25, `${writes.length} tools that are not read-only were all refused`);
-  // Not even once capability_describe has activated a write tool (Pi then lets ctx.executeTool call it).
+  // Once described it goes through Pi, where its schema, its hooks and its own question to the person are.
   await tools.get("capability_describe").execute("d", { capability: "lit.accept" });
-  await assert.rejects(call.execute("t", { tool: "library_accept_candidate", arguments: {} }, undefined, undefined, ctx), /not read-only/);
+  await call.execute("t", { tool: "library_accept_candidate", arguments: {} }, undefined, undefined, ctx);
+  await assert.rejects(call.execute("t", { tool: "library_approve_taxonomy", arguments: {} }, undefined, undefined, ctx), /not read-only/);
 });

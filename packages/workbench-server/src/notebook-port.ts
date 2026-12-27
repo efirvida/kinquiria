@@ -240,8 +240,10 @@ export function createScriptPort(
   scripts: ScriptsService,
   documents: DocumentService,
   kernel: () => KernelInfo,
+  waiting: NonNullable<ScriptPort["waiting"]> = () => undefined,
 ): ScriptPort {
   return {
+    waiting,
     list: async () => (await scripts.list()).scripts.map((script) => script.path),
     read: (path) => domainAsync(async () => ({ path, ...(await scripts.readScript(path)) })),
     save: ({ path, text, baseRevision }) =>

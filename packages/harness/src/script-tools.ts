@@ -41,6 +41,8 @@ export interface ScriptPort {
     readonly text: string;
     readonly baseRevision: string;
   }): Promise<{ readonly revision: string }>;
+  /** A new script the agent suggested, which waits for the person: its text, and what adds it to the project. */
+  waiting?(path: string): { readonly text: string; accept(): Promise<void> } | undefined;
   /** Why nothing can run now; nothing when it can. */
   unavailable(): string | undefined;
   /** Runs the file, or some of its lines, in the script's console and waits for the end. */
@@ -234,7 +236,7 @@ export function scriptTools(
       name: "run_script",
       label: "Run a script",
       description:
-        "Run one script in its console, or only lines `from` to `to`, and wait for it to end. The answer says how it ended and what it printed (capped); the person sees the whole in the console. When there is no kernel the answer says `kernel_unavailable` and why.",
+        "Run one script in its console, or only lines `from` to `to`, and wait for it to end. It can be a new script you suggested with file_suggest and that still waits: the person is asked once, to add it and run it. The answer says how it ended and what it printed (capped); the person sees the whole in the console. When there is no kernel the answer says `kernel_unavailable` and why.",
       parameters: {
         type: "object",
         properties: {
@@ -248,8 +250,10 @@ export function scriptTools(
       execute: async (params, context) => {
         if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         const file = String(params.path);
+        const suggested = port.waiting?.(file);
         const at = async () => {
-          const { text } = await port.read(file);
+          // Accepted in the meantime, it is a file like any other.
+          const { text } = port.waiting?.(file) ?? (await port.read(file));
           const lines = text.replace(/\n$/, "").split("\n");
           const range = rangeOf(params, lines.length);
           const code =
@@ -272,11 +276,15 @@ export function scriptTools(
             ask(context, {
               kind: "run",
               path: file,
-              title: `Run ${what}?`,
+              title: suggested === undefined ? `Run ${what}?` : `Add ${nameOf(file)} and run it?`,
               message: capped(code),
               name: range === undefined ? nameOf(file) : placeOf(range),
               after: code,
-              script: { ...(range ?? {}), lines: count },
+              script: {
+                ...(range ?? {}),
+                lines: count,
+                ...(suggested === undefined ? {} : { fresh: true }),
+              },
               moved,
             }),
           async (asked) => {
@@ -291,6 +299,7 @@ export function scriptTools(
             problem: "those lines are no longer in the file",
           });
         if (settled.status === "declined") return toolResult({ status: "declined" });
+        await port.waiting?.(file)?.accept();
         return toolResult(
           await port.run({ path: file, ...(range === undefined ? {} : { lines: range }) }),
         );

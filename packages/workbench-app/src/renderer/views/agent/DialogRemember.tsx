@@ -24,6 +24,7 @@ function questionOf(offer: Offer): string {
     return run ? say`Run ${cell} of ${name}?` : say`Change ${cell} of ${name}?`;
   }
   const { from, to } = offer.script;
+  if (offer.script.fresh === true) return say`Add ${name} and run it?`;
   if (from === undefined || to === undefined) return run ? say`Run ${name}?` : say`Change ${name}?`;
   if (from === to)
     return run ? say`Run line ${from} of ${name}?` : say`Change line ${from} of ${name}?`;
@@ -103,8 +104,11 @@ export function DialogRemember({
   const rows = run ? codeRows(offer.after) : changeRows(offer.before ?? "", offer.after);
   const script = offer.script !== undefined;
   const name = documentOf(offer);
-  /** The whole file is in the editor: its name and its length say what would run. */
-  const file = run && script && offer.script?.from === undefined ? offer.script : undefined;
+  /** The whole file is in the editor: its name and its length say what would run. A new one is shown. */
+  const file =
+    run && script && offer.script?.from === undefined && offer.script?.fresh !== true
+      ? offer.script
+      : undefined;
   const count = file?.lines ?? 0;
   const environment = environments.data?.default;
   const changed = Math.max(

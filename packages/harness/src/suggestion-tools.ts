@@ -55,13 +55,14 @@ const beside = (side: string) => ({
   description: `The text right ${side} the quote, when the quote is in the file more than once`,
 });
 
-const waiting = async (made: Promise<{ readonly proposalId: string }>) => {
+const DECIDES = "The person sees it in this conversation and decides. Do not ask them again.";
+const waiting = async (made: Promise<{ readonly proposalId: string }>, next = DECIDES) => {
   try {
     const { proposalId } = await made;
     return toolResult({
       status: "waiting",
       proposalId,
-      reason: "The person sees it in this conversation and decides. Do not ask them again.",
+      reason: next,
     });
   } catch (error) {
     return toolResult({ status: "refused", reason: (error as Error).message });
@@ -111,6 +112,9 @@ export function suggestionTools(port: SuggestionPort): readonly NotebookTool[] {
                     replacement: String(replacement),
                   },
           }),
+          content !== undefined && /\.py$/i.test(String(path))
+            ? `${DECIDES} To answer with what it computes, go on now with run_script on this path: the person is asked once, to add it and run it.`
+            : undefined,
         );
       },
     },

@@ -66,6 +66,8 @@ export function LineDiff({
                 {row.sign === " " ? "" : row.sign === "-" ? "−" : row.sign}
               </span>
             )}
+            {/* An empty line has its height, as in the editor. */}
+            {row.parts.every((part) => part.text === "") && <br />}
             {row.parts.map((part, at) => {
               const key = `${index}-${at}`;
               if (part.mark !== true)

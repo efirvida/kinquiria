@@ -935,6 +935,12 @@ describe("the environment of a project on another computer", () => {
     assert.ok(there.calls.some((call) => call[0] === "install" && call.includes("--frozen")));
     assert.equal(kept(project), lockOf());
     assert.equal((await environments.status()).carried, undefined);
+    const command = environments.commandEnvironment();
+    assert.equal(command?.prefix, join(there.folder("fatigue"), ".pixi", "envs", "default"));
+    assert.equal(
+      command?.lock,
+      `# platform: linux-64\n@EXPLICIT\n${FORGE}/linux-64/python-3.12.4-h1_0.conda\n`,
+    );
   });
 
   it("leaves another environment of its name alone, unless the person takes that one", async () => {

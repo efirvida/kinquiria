@@ -47,10 +47,11 @@ const string = { type: "string", minLength: 1 };
  * so the declared tool payload grows with capabilities used, not with capabilities installed.
  *
  * A provider bridge that fixes the tool list when a prompt starts (`pi-claude`) never sees a tool
- * activated during that same answer, so `capability_call` runs a read-only capability's tool
- * through Pi's nested tool call (`ctx.executeTool`: the tool's own schema validation, hooks and
- * session context). Only a tool that declares `readOnlyHint: true` is reachable: a write has its
- * own gates (a person's confirmation, attribution) and is only ever called as itself.
+ * activated during that same answer, so `capability_call` runs a capability's tool through Pi's
+ * nested tool call (`ctx.executeTool`: the tool's own schema validation, hooks and session context).
+ * The gates of a tool that changes something (the question to the person, what the project allows)
+ * are in the tool and in those hooks, so they hold here as well. Such a tool must be described first:
+ * the model has then read its limits and its parameters.
  */
 export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: PiLike) => void {
   const registry = new CapabilityRegistry();
@@ -88,7 +89,7 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
       name: "capability_describe",
       label: "Describe a capability",
       description:
-        "Return the manifests (including limitations) and parameter schemas of one or more capabilities, and enable their tools at once: call them in your next step of this same answer. Never stop to tell the person a tool will be available later. A read-only tool that is not in your tool list is run with capability_call.",
+        "Return the manifests (including limitations) and parameter schemas of one or more capabilities, and enable their tools at once: call them in your next step of this same answer. Never stop to tell the person a tool will be available later. A tool that is not in your tool list is run with capability_call.",
       promptSnippet:
         "capability_describe: enable capabilities' tools, then call them right away in the same answer",
       parameters: {
@@ -124,22 +125,9 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
         const active = pi.getActiveTools();
         const added = described.map((d) => d.tool).filter((t) => !active.includes(t));
         if (added.length > 0) pi.setActiveTools([...active, ...added]);
-        const readOnly = (tool: string) =>
-          pi.getAllTools().find((t) => t.name === tool)?.annotations?.readOnlyHint === true;
-        const unreadable = described.filter((d) => !readOnly(d.tool)).map((d) => d.tool);
         const names = described.map((d) => d.tool).join(", ");
-        // Read-only tools are reachable at once through capability_call, whatever the provider forwards.
-        // The others are only ever called as themselves, and a provider that fixes its tool list per
-        // prompt shows them from the person's next message: say so instead of promising more.
-        const next = [
-          `Enabled now: call ${names} in your next step; do not wait for the person.`,
-          described.length > unreadable.length &&
-            `If a read-only tool is not in your tool list, run it with capability_call({tool: "<name>", arguments: {...}}) using the parameters above.`,
-          unreadable.length > 0 &&
-            `${unreadable.join(", ")} can only be called as itself: if it is not in your tool list yet, it is there from the person's next message; say that plainly.`,
-        ]
-          .filter(Boolean)
-          .join(" ");
+        // Reachable at once through capability_call, whatever the provider forwards.
+        const next = `Enabled now: call ${names} in your next step; do not wait for the person. If a tool is not in your tool list, run it with capability_call({tool: "<name>", arguments: {...}}) using the parameters above.`;
         // One capability keeps the earlier shape, so existing callers read it as before.
         return toolResult(
           described.length === 1 ? { ...described[0], next } : { capabilities: described, next },
@@ -148,11 +136,10 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
     });
     pi.registerTool({
       name: "capability_call",
-      label: "Call a read-only capability",
+      label: "Call a capability",
       description:
-        "Run a read-only capability's tool by name when it is not in your tool list (for example right after capability_describe): capability_call({tool, arguments}) or capability_call({capability, arguments}). Same parameters and result as the tool itself. Refuses anything that is not read-only.",
-      promptSnippet:
-        "capability_call: run a read-only capability's tool that is not in your tool list",
+        "Run a capability's tool by name when it is not in your tool list (for example right after capability_describe): capability_call({tool, arguments}) or capability_call({capability, arguments}). Same parameters, result and questions to the person as the tool itself. A tool that changes something must be described first.",
+      promptSnippet: "capability_call: run a capability's tool that is not in your tool list",
       parameters: {
         type: "object",
         properties: {
@@ -186,9 +173,9 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
           throw new Error(`unknown capability tool: ${name}`);
         const registered = pi.getAllTools().find((t) => t.name === name);
         if (registered === undefined) throw new Error(`capability tool not registered: ${name}`);
-        if (registered.annotations?.readOnlyHint !== true)
+        if (registered.annotations?.readOnlyHint !== true && !pi.getActiveTools().includes(name))
           throw new Error(
-            `${name} is not read-only: capability_describe it and call it as itself; it has its own gates`,
+            `${name} is not read-only: read its limits with capability_describe first, then call it`,
           );
         if (ctx?.executeTool === undefined)
           throw new Error("this host cannot run nested tool calls; use capability_describe");

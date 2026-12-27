@@ -18,6 +18,8 @@ test("a remember offer is read from the confirm options; anything malformed is n
   assert.equal(rememberOffer({}), undefined);
   assert.equal(rememberOffer({ remember: { ...offer, kind: "delete" } }), undefined);
   assert.equal(rememberOffer({ remember: { ...offer, after: 3 } }), undefined);
+  const script = { lines: 5, fresh: true };
+  assert.deepEqual(rememberOffer({ remember: { ...offer, script } })?.script, script);
   assert.equal(rememberOffer({ remember: { ...offer, before: 3 } }), undefined);
 });
 

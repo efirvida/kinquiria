@@ -225,7 +225,8 @@ export async function withHarness(
     for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
   } finally {
     await server.close();
-    await rm(dir, { recursive: true, force: true });
+    // Something may still end a write as the server closes, and the folder is then not empty for a moment.
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 }
 

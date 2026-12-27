@@ -48,3 +48,7 @@ The kernel, completion, variables, plots, keeping and permissions of the noteboo
 - The kernel service is written for a notebook's path and cells; it has to accept a console.
 - A shared console can hold variables of an earlier run, so a script can work by accident. *Run the file from a clean start* is the answer, and the record of a run must say whether it was clean.
 - Everyone who knows *Notebooks* has to find it under *Analysis*.
+
+## Amendment of 2026-12-27: a script the agent wrote is added and run with one answer
+
+Asked for a number that had to be computed, three models did the same: they suggested a script and stopped. The person had to accept the file and then write "go on". `run_script` now also takes a new script that the agent suggested and that still waits. The question is *Add interval.py and run it?*, it shows the whole code, and allowing accepts the suggestion, with its history and its author, and runs the file. Denying leaves the suggestion waiting. An earlier *Don't ask again to run scripts* does not cover it, because nobody has seen that file yet.

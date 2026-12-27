@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { executeCompute } from "../dist/index.js";
+import { commandEnvironmentExtension, executeCompute } from "../dist/index.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -56,4 +56,27 @@ test("confirmed per-run grants use the actual inputs after confirmation; unavail
   await assert.rejects(executeCompute({ ...request, runsRoot: "unavailable" }, { ui, sandbox: { ...sandbox, available: async () => false } }), /sandbox unavailable; execution refused/);
   assert.equal(existsSync(join(workspace, "unavailable")), false);
   assert.equal(executions, 1);
+});
+
+test("a command runs in the environment of the project, which the application names and the model cannot", async t => {
+  const workspace = mkdtempSync(join(tmpdir(), "compute-environment-"));
+  t.after(() => rmSync(workspace, { recursive: true, force: true }));
+  const hooks = [];
+  const environment = { name: "fatigue-fe", prefix: "/envs/fatigue-fe", lock: "# platform: linux-64\n@EXPLICIT\nnumpy\n" };
+  commandEnvironmentExtension(() => environment)({ on: (_event, handler) => hooks.push(handler) });
+  const input = { workspace, runsRoot: "runs", command: "python3 a.py", wallSeconds: 1 };
+  const other = {};
+  hooks[0]({ toolName: "file_suggest", input: other });
+  assert.deepEqual(other, {});
+  hooks[0]({ toolName: "compute_execute", input });
+  const sandbox = { available: async () => true, execute: async () => ({ exitCode: 0, stdout: "", stderr: "", isolation: { layers: ["bwrap"], status: "enforced" } }) };
+  const said = [];
+  const { run } = await executeCompute(input, { ui: { hasUI: true, confirm: async (_title, message) => { said.push(message); return true; } }, sandbox, clock: () => 0 });
+  assert.match(said[0], /Environment: fatigue-fe, the one of the project/);
+  assert.equal(run.environmentSnapshot.kind, "conda");
+  assert.equal(run.environment.lock, environment.lock);
+  let schema;
+  compute({ registerTool: tool => { schema = tool.parameters; } });
+  assert.equal(schema.additionalProperties, false);
+  assert.equal("environment" in schema.properties, false);
 });

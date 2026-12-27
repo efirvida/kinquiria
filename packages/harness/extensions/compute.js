@@ -9,7 +9,7 @@ export default function compute(pi) {
   pi.registerTool({
     name: "compute_execute",
     label: "Run a sandboxed command",
-    description: "Run a bounded local analysis after a person confirms its exact file and network grants. Network is off by default. Read and write paths must be existing regular files of at most 64 MiB. Paths are workspace-relative. Stores a Run with hashes, environment digest and logs, not a reproduction check. Refuses without a sandbox or interactive person.",
+    description: "Run a bounded local command after a person confirms its exact file and network grants, with the programs of the project's environment when it has one. For a result the person keeps, write a script with file_suggest and run it with run_script instead. Network is off by default. Read and write paths must be existing regular files of at most 64 MiB. Paths are workspace-relative. Stores a Run with hashes, environment digest and logs, not a reproduction check. Refuses without a sandbox or interactive person.",
     executionMode: "sequential",
     defaultActive: false,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },

@@ -17,6 +17,8 @@ import { condaPlatform, pythonPath } from "@kinquiria/compute";
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWholeAsync } from "@kinquiria/core/write-file";
 import {
+  type CommandEnvironment,
+  explicitPackages,
   keepProjectEnvironment,
   manifestFor,
   ENVIRONMENT_NAME as NAME,
@@ -523,6 +525,23 @@ export function createEnvironments(options: EnvironmentsOptions) {
     if (chosen === undefined) return undefined;
     const found = summary(chosen, false);
     return found.ready ? found : undefined;
+  }
+
+  /** What the commands of the agent run with: the environment of the project, and its exact packages. */
+  function commandEnvironment(): CommandEnvironment | undefined {
+    const found = defaultEnvironment();
+    if (found === undefined) return undefined;
+    try {
+      const lock = explicitPackages(
+        readFileSync(join(dirOf(found.name), "pixi.lock"), "utf8"),
+        system(),
+      );
+      return lock === undefined
+        ? undefined
+        : { name: found.name, prefix: prefixOf(found.name), lock };
+    } catch {
+      return undefined;
+    }
   }
 
   async function setDefault(name: string): Promise<void> {
@@ -1065,6 +1084,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
     status,
     list,
     defaultEnvironment,
+    commandEnvironment,
     setDefault,
     create,
     restore,

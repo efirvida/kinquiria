@@ -19,8 +19,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 function scriptLines(value: unknown): RememberOffer["script"] {
   if (!isRecord(value) || typeof value.lines !== "number") return undefined;
-  const { lines, from, to } = value;
-  return typeof from === "number" && typeof to === "number" ? { lines, from, to } : { lines };
+  const { lines, from, to, fresh } = value;
+  return {
+    lines,
+    ...(typeof from === "number" && typeof to === "number" ? { from, to } : {}),
+    ...(fresh === true ? { fresh } : {}),
+  };
 }
 
 /** The offer a tool put in the confirm options, or `undefined` when there is none or it is malformed. */

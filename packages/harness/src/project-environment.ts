@@ -123,6 +123,22 @@ export function readProjectEnvironment(
   return { ...asked, digest: lockDigest(lock), lock, platforms };
 }
 
+/** The exact packages of a lock for one system, as `conda list --explicit` says them; nothing when it has none for it. */
+export function explicitPackages(lock: string, platform: string): string | undefined {
+  const lines = lock.split(/\r?\n/);
+  const start = lines.findIndex((line) => line === `      ${platform}:`);
+  if (start < 0) return undefined;
+  const found: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    const address = /^ {6}- conda: (\S+)$/.exec(line)?.[1];
+    if (address === undefined) break;
+    found.push(address);
+  }
+  return found.length === 0
+    ? undefined
+    : `# platform: ${platform}\n@EXPLICIT\n${found.join("\n")}\n`;
+}
+
 /** The digest of the lock kept in a project, without reading what it says. */
 export function projectLockDigest(projectDir: string): string | undefined {
   const lock = read(projectDir, LOCK);

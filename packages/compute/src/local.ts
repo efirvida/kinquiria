@@ -225,6 +225,8 @@ let tail: Promise<unknown> = Promise.resolve();
 export class RuntimeSandbox implements Sandbox {
   private posturePromise?: Promise<IsolationPosture>;
   private works = false;
+  /** `prefix`: a conda environment whose programs a command finds first. It is only read. */
+  constructor(private readonly prefix?: string) {}
   /**
    * Whether a command really runs isolated here, tried once with one that does nothing. Having the programs is not
    * enough: Ubuntu 24.04 has them and forbids what they need. A failure is tried again, since the person may fix it.
@@ -296,6 +298,7 @@ export class RuntimeSandbox implements Sandbox {
             "/etc/ld.so.cache",
             "/etc/ssl/certs",
             seccompTools,
+            ...(this.prefix === undefined ? [] : [this.prefix]),
             ...request.reads,
             ...request.writes,
           ].map(literal),
@@ -313,7 +316,12 @@ export class RuntimeSandbox implements Sandbox {
           cwd: request.cwd,
           detached: true,
           stdio: ["ignore", "pipe", "pipe"],
-          env: { PATH: "/usr/bin:/bin", LANG: "C", HOME: "/nonexistent" },
+          env: {
+            PATH: `${this.prefix === undefined ? "" : `${join(this.prefix, "bin")}:`}/usr/bin:/bin`,
+            LANG: "C",
+            HOME: "/nonexistent",
+            ...(this.prefix === undefined ? {} : { CONDA_PREFIX: this.prefix }),
+          },
         });
         let stdout = "";
         let stderr = "";

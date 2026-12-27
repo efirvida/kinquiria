@@ -4645,6 +4645,10 @@ msgstr "Add {missing} to {environment}…"
 msgid "Add {missing} to project"
 msgstr "Add {missing} to project"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Add {name} and run it?"
+msgstr "Add {name} and run it?"
+
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Add {name} to the project"
 msgstr "Add {name} to the project"

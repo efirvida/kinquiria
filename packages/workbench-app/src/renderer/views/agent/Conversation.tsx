@@ -5,6 +5,7 @@ import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { AttachedList } from "./Attach";
 import type { NoteDraft } from "./answer-notes";
+import { AskedFiles, askedFiles } from "./asked-files";
 import { DialogCard } from "./DialogCard";
 import {
   AnswerActions,
@@ -311,20 +312,22 @@ export function Conversation({
       ref={log}
     >
       <div className="col">
-        {turns.map((turn, at) =>
-          turn.kind === "user" ? (
-            <UserMessage key={turn.item.id} item={turn.item} />
-          ) : (
-            <AgentTurn
-              key={turn.pieces[0]?.id}
-              pieces={turn.pieces}
-              grounded={context}
-              lines
-              onCancel={onCancel}
-              after={at === turns.length - 1 && !working ? after : undefined}
-            />
-          ),
-        )}
+        <AskedFiles value={askedFiles(dialogs)}>
+          {turns.map((turn, at) =>
+            turn.kind === "user" ? (
+              <UserMessage key={turn.item.id} item={turn.item} />
+            ) : (
+              <AgentTurn
+                key={turn.pieces[0]?.id}
+                pieces={turn.pieces}
+                grounded={context}
+                lines
+                onCancel={onCancel}
+                after={at === turns.length - 1 && !working ? after : undefined}
+              />
+            ),
+          )}
+        </AskedFiles>
         {byWords && <MeaningOffer />}
         {working && !running && (
           <WorkLine

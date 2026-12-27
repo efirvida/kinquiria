@@ -1040,7 +1040,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         notebookPort: (conversation) => createNotebookPort(notebook, conversation),
         manuscriptPort: manuscript.portFor,
         suggestionPort: suggestions.portFor,
-        scriptPort: createScriptPort(scripts, documents, sessions.info),
+        commandEnvironment: () => environments.commandEnvironment(),
+        scriptPort: createScriptPort(scripts, documents, sessions.info, suggestions.waitingFile),
         readingTools: [
           ...claimTools(createClaimPort(ledger)),
           ...keptTools(createKeptPort(options.projectDir)),

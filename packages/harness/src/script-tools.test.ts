@@ -70,3 +70,53 @@ test("a script that changed before it runs is asked about again", async () => {
     ],
   );
 });
+
+test("a suggested script that waits is added and run with one question, which no earlier answer covers", async () => {
+  for (const approved of [true, false]) {
+    const done: string[] = [];
+    let waits = true;
+    const tools = scriptTools(
+      {
+        list: async () => [],
+        read: async (path) => {
+          if (waits) throw new Error("no such file");
+          return { path, revision: "1", text: "print(1)\n" };
+        },
+        save: async () => ({ revision: "1" }),
+        waiting: () =>
+          waits
+            ? {
+                text: "print(1)\n",
+                accept: async () => {
+                  waits = false;
+                  done.push("added");
+                },
+              }
+            : undefined,
+        unavailable: () => undefined,
+        run: async () => {
+          done.push("run");
+          return { runId: "R-1", status: "ok", outputs: "1" };
+        },
+      },
+      // The person said "don't ask again to run scripts": they had not seen this one.
+      { permissions: { allows: () => true, grant: () => undefined } },
+    );
+    const asked: unknown[] = [];
+    const ui = {
+      hasUI: true,
+      confirm: async (title: string, _message: string, offer?: NotebookChangeOffer) => {
+        asked.push([title, offer?.after, offer?.script]);
+        return approved;
+      },
+    };
+    const run = tools.find((one) => one.name === "run_script");
+    assert.ok(run);
+    const { status } = (await run.execute({ path: "analysis/new.py" }, { ui })).details as {
+      status: string;
+    };
+    assert.equal(status, approved ? "ok" : "declined");
+    assert.deepEqual(done, approved ? ["added", "run"] : []);
+    assert.deepEqual(asked, [["Add new.py and run it?", "print(1)\n", { lines: 1, fresh: true }]]);
+  }
+});

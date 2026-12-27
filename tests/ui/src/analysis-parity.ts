@@ -13,7 +13,7 @@ export const NOTEBOOK_STATES = [
   "menu-new", "menu-run", "menu-add", "menu-where", "menu-more", "menu-cell",
 ] as const;
 /** The states of analysis.html that the application can reach. */
-export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "job", "jobs", "note", "variables", "agent", "ask", "ask-edit", "ask-moved"] as const;
+export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "job", "jobs", "note", "variables", "agent", "ask", "ask-edit", "ask-moved", "ask-new"] as const;
 /** The states of environments.html that the application can reach. */
 export const ENVIRONMENT_STATES = ["details", "add", "adding", "new", "installing", "offline", "failed", "no-pixi"] as const;
 
@@ -46,10 +46,18 @@ export const ASK_EDIT_SCRIPT = {
   script: { lines: 21, from: 13, to: 13 },
 } as const;
 
+/** A script the agent suggested, which is not in the project. */
+export const ASK_NEW_SCRIPT = {
+  kind: "run",
+  notebook: "analysis/interval.py",
+  cell: "interval.py",
+  after: 'import numpy as np\nimport pandas as pd\n\ncoupons = pd.read_csv("data/coupons.csv")\nprint(np.log10(coupons["cycles"]).describe())',
+  script: { lines: 5, fresh: true },
+} as const;
 export const ASK_MOVED_SCRIPT = { ...ASK_EDIT_SCRIPT, moved: true } as const;
 
 /** One turn of the notebook's agent: a question, an answer and, with `offer`, the confirmation it asks for (ADR-0052). */
-export const notebookAgent = (offer?: typeof ASK_RUN | typeof ASK_EDIT | typeof ASK_RUN_SCRIPT | typeof ASK_EDIT_SCRIPT | typeof ASK_MOVED_SCRIPT, answer: unknown = { ok: true }): AgentScript =>
+export const notebookAgent = (offer?: typeof ASK_RUN | typeof ASK_EDIT | typeof ASK_RUN_SCRIPT | typeof ASK_EDIT_SCRIPT | typeof ASK_MOVED_SCRIPT | typeof ASK_NEW_SCRIPT, answer: unknown = { ok: true }): AgentScript =>
   ({
     version: 1,
     steps: [
@@ -216,7 +224,7 @@ export async function driveScript(page: Page, state: string): Promise<void> {
   await expect(page.locator(".an-is-cell").first()).toBeVisible();
   if (state === "agent" || state.startsWith("ask")) {
     await askInDock(page, "What does line 13 do?");
-    await expect(state === "agent" ? dock(page).getByText("It has not run.") : dock(page).getByRole("group", { name: /^(Run|Change) / })).toBeVisible();
+    await expect(state === "agent" ? dock(page).getByText("It has not run.") : dock(page).getByRole("group", { name: /^(Run|Change|Add) / })).toBeVisible();
   } else if (state === "variables") {
     await dock(page).getByRole("row", { name: /^coupons/ }).click();
     await expect(dock(page).getByRole("table", { name: "First rows of coupons" })).toBeVisible();

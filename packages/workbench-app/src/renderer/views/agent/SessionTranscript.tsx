@@ -6,6 +6,7 @@ import { useOnScreen } from "../../shell/on-screen";
 import { chooseSession } from "../../shell/useForYou";
 import { Reason, useAgentConnected } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
+import { AskedFiles, askedFiles } from "./asked-files";
 import { Composer } from "./Composer";
 import { DockTurns } from "./Conversation";
 import { DialogCard } from "./DialogCard";
@@ -173,7 +174,9 @@ export function SessionTranscript({
         aria-label={(grounded ? undefined : label) ?? t`Agent conversation`}
       >
         {children}
-        <DockTurns items={conversation.items} grounded={grounded ? IN_DOCK : undefined} />
+        <AskedFiles value={askedFiles(conversation.dialogs)}>
+          <DockTurns items={conversation.items} grounded={grounded ? IN_DOCK : undefined} />
+        </AskedFiles>
         {conversation.dialogs.map((dialog) => (
           <DialogCard
             key={dialog.dialogId}

@@ -47,6 +47,8 @@ export interface ScriptLines {
   readonly lines: number;
   readonly from?: number;
   readonly to?: number;
+  /** The agent suggested it and it is not in the project yet: allowing adds it, and then it runs. */
+  readonly fresh?: boolean;
 }
 
 /** A confirmation channel that may answer with a boolean (every existing caller) or a `ConfirmAnswer`. */
@@ -148,7 +150,12 @@ export async function allowNotebookChange(input: {
   const remembered: NotebookPermissionKind =
     input.script === undefined ? input.kind : `${input.kind}-script`;
   const thing = input.script === undefined ? "a notebook cell" : "a script";
-  if (input.permissions?.allows(remembered, input.notebook) === true) return true;
+  // Nobody has seen a file that is not in the project: an answer given before does not cover it.
+  if (
+    input.script?.fresh !== true &&
+    input.permissions?.allows(remembered, input.notebook) === true
+  )
+    return true;
   if (input.ui === undefined || !input.ui.hasUI)
     throw new Error(
       `${input.kind === "run" ? "running" : "editing"} ${thing} needs a person to confirm it; this session has no interactive user`,

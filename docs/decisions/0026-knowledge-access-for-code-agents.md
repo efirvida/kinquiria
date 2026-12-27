@@ -60,6 +60,8 @@ Update 2026-10-28 (issue #242): the bridge builds its tool list once per user pr
 
 The rest of the project brief (libraries, order of sources, descriptions) is now also sent as a hidden message once per session (`extensions/project.js`, issue #245): resent only when it changes, not duplicated in a resumed session; in the live check (`tests/live/retrieval-agent.mjs --reach`, 3 repetitions) the model quoted the brief, the `Libraries` line and the grounding rule back verbatim. Not covered: a compaction that drops the brief message is not detected, and the project `field` could not be checked because the demo project has none.
 
+Update 2026-12-27: `capability_call` also runs a tool that is not read-only, once the model has described it in the session. The limit above left the agent unable to run code in the answer that found out how: with a real agent (`claude-haiku-5-5`), asked to fit a slope from a data file, it answered that the tool "will be there with your next message". It protected nothing, because the gates of a write are not in how it is called: the question to the person is asked by the tool itself, and what the project allows is checked by Pi's `tool_call` hooks, which run on nested calls too.
+
 ## Corrections (2026-12-10)
 
 Found by the audit of this date against the code and the later records. The text above is kept as history.

@@ -22,7 +22,9 @@ import type {
 } from "@kinquiria/driver";
 import type { AskModel, ModelRegistryLike, WorkRoute } from "@kinquiria/harness";
 import {
+  type CommandEnvironment,
   citedExtension,
+  commandEnvironmentExtension,
   type GroundedPort,
   type GroundedScope,
   groundedExtension,
@@ -209,6 +211,8 @@ export function configuredAgent(options: {
   notebookPort?: (conversation?: ConversationFacts) => NotebookPort;
   /** The same for the scripts of Analysis (ADR-0073); offered with the notebooks. */
   scriptPort?: ScriptPort;
+  /** What a command of the agent runs with. */
+  commandEnvironment?: () => CommandEnvironment | undefined;
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
   notebookPermissions?: NotebookPermissions;
   /** The project's manuscripts, for a conversation in which the person said this. */
@@ -277,6 +281,7 @@ export function configuredAgent(options: {
       const workplaces = {
         notebook: options.notebookPort?.(conversation),
         scripts: options.scriptPort,
+        commands: options.commandEnvironment,
         permissions: options.notebookPermissions,
       };
       return SdkDriver.create({
@@ -387,6 +392,7 @@ const readyTools =
 function piExtension(ports: {
   notebook?: NotebookPort | undefined;
   scripts?: ScriptPort | undefined;
+  commands?: (() => CommandEnvironment | undefined) | undefined;
   permissions?: NotebookPermissions | undefined;
   grounded?: GroundedPort | undefined;
   cites?: GroundedPort | undefined;
@@ -398,6 +404,7 @@ function piExtension(ports: {
   const {
     notebook,
     scripts,
+    commands,
     permissions,
     grounded,
     cites,
@@ -409,6 +416,7 @@ function piExtension(ports: {
   const parts = [
     notebook &&
       notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
+    commands && commandEnvironmentExtension(commands),
     grounded && groundedExtension(grounded),
     cites && citedExtension(cites),
     manuscript && manuscriptExtension(manuscript),

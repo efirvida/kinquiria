@@ -37,7 +37,32 @@ export interface ExecuteRequest {
   readonly writes?: readonly string[];
   readonly networkHosts?: readonly string[];
   readonly wallSeconds: number;
+  /** The host's own programs without it. */
+  readonly environment?: CommandEnvironment;
 }
+/** The environment of the project, where a command finds its programs. */
+export interface CommandEnvironment {
+  readonly name: string;
+  readonly prefix: string;
+  /** Its exact packages, as `conda list --explicit` says them. */
+  readonly lock: string;
+}
+
+/** `tool_call`: the application says which environment a command runs in; the model does not choose it. */
+export const commandEnvironmentExtension =
+  (environment: () => CommandEnvironment | undefined) =>
+  (pi: {
+    on(
+      event: "tool_call",
+      handler: (event: { toolName: string; input: Record<string, unknown> }) => void,
+    ): void;
+  }): void =>
+    pi.on("tool_call", ({ toolName, input }) => {
+      if (toolName !== "compute_execute") return;
+      const chosen = environment();
+      if (chosen !== undefined) input.environment = chosen;
+    });
+
 /** One person-approved grant per command, never a reusable agent-created permission. */
 export async function executeCompute(
   request: ExecuteRequest,
@@ -61,6 +86,7 @@ export async function executeCompute(
       throw new Error("Run records cannot be granted to a command");
   }
   const networkHosts = [...(request.networkHosts ?? [])];
+  const { environment } = request;
   const message = [
     request.command,
     `Working directory: ${workspace}`,
@@ -68,7 +94,9 @@ export async function executeCompute(
     `Write: ${writes.join(", ") || "none"}`,
     `Network: ${networkHosts.join(", ") || "off"}`,
     `Timeout: ${request.wallSeconds} seconds`,
-    "Environment: host toolchain only (no pinned scientific environment)",
+    environment === undefined
+      ? "Environment: host toolchain only (no pinned scientific environment)"
+      : `Environment: ${environment.name}, the one of the project`,
     "Read-only toolchain baseline: /usr, /bin, /lib, /lib64, loader cache, CA certificates and sandbox seccomp helpers. Logs are retained. This does not check reproduction.",
   ].join("\n");
   // Each site is its own question: the person may let the agent reach one from now on without allowing every command.
@@ -94,7 +122,7 @@ export async function executeCompute(
   )
     return { status: "declined" as const };
   const clock = context.clock ?? Date.now;
-  const sandbox = context.sandbox ?? new RuntimeSandbox();
+  const sandbox = context.sandbox ?? new RuntimeSandbox(environment?.prefix);
   // Refuse before creating a store or reading input bytes without an approved grant.
   if (!(await sandbox.available())) throw new Error("sandbox unavailable; execution refused");
   const spec = localSpec({
@@ -104,7 +132,10 @@ export async function executeCompute(
     writes,
     networkHosts,
     wallSeconds: request.wallSeconds,
-    environment: { kind: "none" },
+    environment:
+      environment === undefined
+        ? { kind: "none" }
+        : { kind: "conda", name: environment.name, lock: environment.lock },
   });
   const grant: Grant = {
     id: `G-${randomUUID()}`,

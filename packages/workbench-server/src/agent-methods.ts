@@ -275,7 +275,8 @@ const rememberOffer = object(
   // `leftOut`: lines too many to show. `moved`: the file changed since the same question was asked (ADR-0046).
   {
     before: str(),
-    script: object({ lines: int() }, { from: int(), to: int() }),
+    // `fresh`: the agent suggested it, and allowing adds it to the project before it runs.
+    script: object({ lines: int() }, { from: int(), to: int(), fresh: bool() }),
     leftOut: int(),
     moved: bool(),
   },

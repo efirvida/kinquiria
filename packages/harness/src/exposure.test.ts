@@ -372,7 +372,7 @@ describe("capabilityExtension", () => {
       assert.equal(calls.length, 0);
     });
 
-    it("refuses a tool that is not declared read-only, active or not, and never executes it", async () => {
+    it("runs a tool that is not declared read-only through Pi, once it was described and not before", async () => {
       for (const annotations of [{ readOnlyHint: false }, {}, undefined]) {
         const pi = fakePi();
         const executed = lazy(pi, "lit_write", { annotations: annotations as never });
@@ -382,14 +382,13 @@ describe("capabilityExtension", () => {
           call(pi, { tool: "lit_write", arguments: { input: "x" } }, ctx),
           /not read-only/,
         );
-        // Activated by capability_describe, it is callable in Pi, and still refused here.
-        await run(pi, "capability_describe", { capability: "lit.write" });
-        await assert.rejects(
-          call(pi, { capability: "lit.write", arguments: { input: "x" } }, ctx),
-          /not read-only/,
-        );
         assert.equal(calls.length, 0);
         assert.equal(executed.length, 0);
+        // Pi runs it as any call: its schema, its hooks and its question to the person.
+        await run(pi, "capability_describe", { capability: "lit.write" });
+        await call(pi, { capability: "lit.write", arguments: { input: "x" } }, ctx);
+        assert.deepEqual(calls, [{ name: "lit_write", args: { input: "x" } }]);
+        assert.equal(executed.length, 1);
       }
     });
 
@@ -424,7 +423,7 @@ describe("capabilityExtension", () => {
       assert.equal(calls.length, 0);
     });
 
-    it("is declared with a bounded payload and capability_describe points to it for read-only tools", async () => {
+    it("is declared with a bounded payload and capability_describe points to it", async () => {
       const pi = fakePi();
       lazy(pi, "lit_search");
       lazy(pi, "lit_write", { annotations: { readOnlyHint: false } });
@@ -434,8 +433,8 @@ describe("capabilityExtension", () => {
       const read = await run(pi, "capability_describe", { capability: "lit.search" });
       assert.match(String(read.details.next), /capability_call/);
       const write = await run(pi, "capability_describe", { capability: "lit.write" });
-      assert.doesNotMatch(String(write.details.next), /capability_call/);
-      assert.match(String(write.details.next), /from the person's next message/);
+      assert.match(String(write.details.next), /capability_call/);
+      assert.doesNotMatch(String(write.details.next), /next message/);
     });
   });
 });

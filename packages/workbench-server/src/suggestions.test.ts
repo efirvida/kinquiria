@@ -34,6 +34,7 @@ async function withProject(
   run: (h: {
     dir: string;
     offers: ReturnType<ReturnType<typeof createSuggestionsService>["portFor"]>;
+    waitingFile: ReturnType<typeof createSuggestionsService>["waitingFile"];
     call<M extends MethodName>(m: M, p: Methods[M]["params"]): Promise<Methods[M]["result"]>;
     raw(method: string, params: unknown): Promise<unknown>;
     events: WorkbenchEvent[];
@@ -47,7 +48,7 @@ async function withProject(
     sourceExists: () => true,
     changed: () => undefined,
   });
-  const offers = createSuggestionsService({
+  const service = createSuggestionsService({
     projectDir: fixture.projectDir,
     maps: createMapSuggestions({ map: maps, waiting: () => [] }),
     proposalsRoot: fixture.proposalsRoot,
@@ -59,7 +60,8 @@ async function withProject(
       session === "s7" && path === "answer.md"
         ? { points: 2, missing: [{ by: "Reviewer 1", point: 2 }] }
         : undefined,
-  }).portFor(() => "s7");
+  });
+  const offers = service.portFor(() => "s7");
   const server = createWorkbenchServer({
     projectDir: fixture.projectDir,
     proposalsRoot: fixture.proposalsRoot,
@@ -80,6 +82,7 @@ async function withProject(
     await run({
       dir: fixture.projectDir,
       offers,
+      waitingFile: service.waitingFile,
       events,
       raw,
       async call(method, params) {
@@ -311,3 +314,19 @@ test("a card suggested for a map is on it only once the person accepts, joined w
     assert.equal((await call("map.read", { path: map })).canvas.nodes?.length, 3);
   });
 });
+
+test("a new file that waits is accepted by who runs it, and then waits no more", () =>
+  withProject(async ({ dir, offers, waitingFile, call }) => {
+    const path = "analysis/interval.py";
+    const change = { type: "create" as const, content: "print(1)\n" };
+    const { proposalId } = await offers.file({ path, change, why: "The interval." });
+    assert.equal(waitingFile("analysis/other.py"), undefined);
+    const waiting = waitingFile("./analysis/interval.py");
+    assert.equal(waiting?.text, "print(1)\n");
+    assert.equal(existsSync(join(dir, path)), false);
+    await waiting?.accept();
+    assert.equal(await readFile(join(dir, path), "utf8"), "print(1)\n");
+    assert.equal(waitingFile(path), undefined);
+    const [kept] = (await call("agent.suggestions", { ids: [proposalId] })).suggestions;
+    assert.equal(kept?.status, "accepted");
+  }));

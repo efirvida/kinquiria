@@ -333,6 +333,21 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     }
   };
 
+  /** The last new file suggested for a path, while it waits, and what accepts it for the person who said so. */
+  const waitingFile = (path: string) => {
+    const target = normalize(path).split(sep).join("/");
+    const row = rows((one) => one === target).findLast(
+      ({ status, change }) => status === "pending" && change.type === "create",
+    );
+    if (row === undefined || row.change.type !== "create") return undefined;
+    return {
+      text: row.change.content,
+      accept: async () => {
+        await decide({ proposalId: row.id, decision: "accept", confirmed: true });
+      },
+    };
+  };
+
   /** The door of a conversation with the agent. `session`: the one the note was made in. */
   const portFor = (session: () => string): SuggestionPort => ({
     file: async ({ path, change, why }) => {
@@ -408,6 +423,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     decide,
     undo,
     portFor,
+    waitingFile,
     /** Those of somebody else that came in a file (ADR-0086): how many were not here, or say another thing now. */
     receive: (all: readonly SharedSuggestion[], author: string): Promise<number> =>
       serial(async () => {

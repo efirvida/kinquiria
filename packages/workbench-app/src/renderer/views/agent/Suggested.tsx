@@ -1,7 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useContext, useId, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { goFile, goNotebook, HREF, mapHref, noteHref } from "../../route";
 import { LineDiff, ProposalHead, SuggestionCheck, WordDiff } from "../../ui/Diff";
@@ -12,6 +12,7 @@ import { MarkdownText } from "../../ui/Markdown";
 import { SuggestionChecks } from "../../viewers/manuscript/SuggestionCard";
 import { differenceOf, isStale } from "../../viewers/manuscript/suggestion";
 import { mapName } from "../notes/note-text";
+import { AskedFiles } from "./asked-files";
 import { clock } from "./when";
 
 type Suggestion = Methods["agent.suggestions"]["result"]["suggestions"][number];
@@ -227,6 +228,7 @@ export function Suggested({ proposalId }: { proposalId: string }) {
   const { data, error, reload } = useRequest("agent.suggestions", { ids: [proposalId] });
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
+  const asked = useContext(AskedFiles);
   useEvent("suggestions.changed", reload);
   useEvent("files.changed", reload);
   const suggestion = data?.suggestions[0];
@@ -239,6 +241,7 @@ export function Suggested({ proposalId }: { proposalId: string }) {
     );
   if (suggestion.status === "accepted" || suggestion.status === "rejected")
     return <Decided suggestion={suggestion} />;
+  if (asked.has(suggestion.path)) return null;
   const stale = isStale(suggestion);
   const decide = async (decision: "accept" | "reject") => {
     setBusy(true);
