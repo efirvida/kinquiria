@@ -13,6 +13,8 @@ files:
   - dist/main/**/*.js
   - dist/preload/**/*.cjs
   - dist/renderer/**
+  # The made-up language is only for the tests.
+  - "!dist/renderer/assets/pseudo-*.js"
   # Workspace packages: compiled code and data, never sources, tests, type declarations or maps.
   - "!**/*.map"
   - "!**/*.d.ts"
