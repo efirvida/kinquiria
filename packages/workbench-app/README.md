@@ -55,7 +55,8 @@ pnpm --filter @kinquiria/workbench-app package:linux    # build an AppImage into
 
 The tests of the interface itself are in [`tests/ui`](../../tests/ui/README.md).
 
-Packaging is set up for Linux only (an AppImage). No release has been published.
+Only the Linux AppImage is meant for people. `package:windows` and `package:mac` make unsigned packages to try, each on its
+own system (`.github/workflows/other-packages.yml` does it). No release has been published.
 
 ### Size and memory
 

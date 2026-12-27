@@ -55,7 +55,9 @@ The interface is in English and Spanish, with light and dark themes.
 Kinquiria is a pre-release. Know this before you trust it with your thesis:
 
 - There is no published release. It runs from source on **Linux**; a workflow also builds a Linux AppImage
-  (`.github/workflows/package.yml`). It has not been tried on Windows or macOS.
+  (`.github/workflows/package.yml`). Two more, run by hand, pass the tests on
+  Windows and macOS and build the application there; those packages are not signed and not published, and commands
+  the agent asks for run isolated on Linux only, so elsewhere they are refused.
 - It has a large automatic test suite, but few people have used it for a real investigation. Keep a copy of
   your work.
 - Programming interfaces and file layouts may still change.

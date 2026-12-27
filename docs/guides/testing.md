@@ -11,7 +11,8 @@ There are three kinds of automatic test. None of them calls a model or reaches t
 
 CI (`.github/workflows/`) runs type check, unit tests and lint on Node 22 and 24, and the mockup checks, on
 every pull request. The whole application suite takes hours and is started by hand from the Actions page. A
-third workflow builds the Linux AppImage and drives the packaged application.
+third workflow builds the Linux AppImage and drives the packaged application. Two are run by hand: `other-systems.yml`
+(the package tests on Windows and macOS) and `other-packages.yml` (the application built and driven on both, unsigned).
 
 ## Unit tests
 

@@ -31,7 +31,7 @@ pnpm --filter @kinquiria/<name> test          # compile, then node --test
 ```
 
 `workbench-app` adds `build`, `start`, `setup:electron`, `i18n:extract`, `i18n:check`, `package:linux` and
-`package:linux:dir`. `tests/ui` has `test:ui`, `fixtures:check` and `fixtures:download`.
+`package:linux:dir`, `package:windows` and `package:mac` (each made on its own system). `tests/ui` has `test:ui`, `fixtures:check` and `fixtures:download`.
 
 ## Build output
 
