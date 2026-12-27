@@ -202,7 +202,8 @@ export async function judgeEach<Item, Answer>(
     readonly question: DataQuestion<Answer>;
     /** What the judge of an item is given to read. */
     readonly ask: (item: Item) => string | Promise<string>;
-    readonly answered: (item: Item, answer: Answer) => void | Promise<void>;
+    /** `why`: what was wrong with the parts of the answer that are not kept, when only some are. */
+    readonly answered: (item: Item, answer: Answer, why?: string) => void | Promise<void>;
     /** `why`: what was wrong with its last answer, for the person. */
     readonly failed: (item: Item, why: string) => void;
     /** What is said when the model does not answer. */
@@ -235,6 +236,7 @@ export async function judgeEach<Item, Answer>(
       let unreadable = 0;
       let limited = 0;
       let why = "";
+      let partial = false;
       while (answer === undefined && unreadable < 2) {
         await gate;
         try {
@@ -247,6 +249,7 @@ export async function judgeEach<Item, Answer>(
             why = `its answer was not in the format: ${problemLines(read.problems.slice(0, 3)).replaceAll("\n", " ")}`;
             // One wrong value does not take the others with it, once the model had its second try.
             if (unreadable === 2) answer = read.good;
+            partial = answer !== undefined;
             user = askedAgain(user, text, read.problems);
           }
         } catch (error) {
@@ -264,7 +267,7 @@ export async function judgeEach<Item, Answer>(
         }
       }
       if (answer === undefined) options.failed(item, why);
-      else await options.answered(item, answer);
+      else await options.answered(item, answer, partial ? why : undefined);
     }
   };
   await Promise.all(Array.from({ length: Math.min(options.concurrency, items.length) }, worker));

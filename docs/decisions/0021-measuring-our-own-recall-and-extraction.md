@@ -123,3 +123,32 @@ The agent was asked one question for each of the three reviews and nothing else,
 - **What the agent called relevant.** For Viguié, 7 of its 13 are in the review; in the run of 2026-12-25, 2 of 14. For Cozim-Melges none is: its question asks for more than the field studies that the review kept.
 - **Limits.** One run for each cell, and the changes were chosen on these same reviews. The search written by hand from the article still finds more: it has the words of the authors, and up to 500 records for each source.
 - **Cost.** Seven turns of the agent for a search and its refinement: about 3,500 to 4,000 tokens written and 50,000 to 80,000 new ones read, without the 40 judges, each of which reads one abstract.
+
+## The values read from articles, measured on 2026-12-27
+
+Thirty randomised trials with a free PDF, taken in a random order that was fixed first, from the open data set of [Yun et al.](https://github.com/hyesunyun/llm-meta-analysis), whose annotators read the numbers for a meta-analysis; the direction of each effect comes from [Evidence Inference](https://github.com/jayded/evidence-inference). Each trial was a systematic review of its own in the application, with up to three comparisons: 537 values in all. One run for each model, the same prompts.
+
+| Kind of value | Asked | Haiku 5.5: right / wrong / "not reported", though the reference has it | Sonnet 5.6: the same |
+| --- | --- | --- | --- |
+| Direction of the effect | 83 | 71 / 5 / 7 | 71 / 5 / 7 |
+| Participants analysed | 148 | 105 / 24 / 15 | 99 / 19 / 26 |
+| Mean | 110 | 46 / 14 / 14 | 48 / 16 / 10 |
+| Standard deviation | 86 | 29 / 7 / 8 | 33 / 7 / 4 |
+| Participants with the outcome | 32 | 22 / 0 / 4 | 22 / 2 / 2 |
+
+The other values of each row are blank in the reference. In them the model said "not reported", as it should, in 78 (Haiku) and 84 (Sonnet), and gave a value in 6 and 4. In 4, Haiku gave no answer. 78 values are left out of the table: the annotators computed them (from a standard error, an interval or a percentage), or left them blank with a note that says where the article has them.
+
+- **The place, apart from the value.** The words given are on the page for all but 3 (Haiku) and 2 (Sonnet) of the values. Of the 71 right directions, 57 and 47 rest on the passage that the annotators marked, and the others on another one.
+- **Why an answer is not the one of the reference.** All were read one by one against the article, those left out of the table too. Of about 165 for each model: in 36 to 47 the reference is wrong or empty and the article says what was answered; in 34 to 40 the question does not say which time or which count is asked, and the article has several (randomised or analysed, one month or four); 36 are not in the article as they were asked (computed, or a median); 32 to 34 are silences, where the article does say it; and about 10 are errors of the reader, a value that is not the one asked for. This reading was done by one reader, who was not blind to which answer was whose.
+- **What a protocol should say.** The time of the measure and which count of participants: it is the largest cause that the person can avoid.
+
+What the measure found wrong in the application, and was corrected before the table was made:
+
+- **Articles lost whole.** 3 of 30 for each model gave nothing, and all that was said was "failed: 1". A judge was given too little room for its answer, one wrong value lost all the others, and it could answer "exclude" when the protocol has no reason to exclude. Now the good values are kept and why the others are not is told.
+- **Tables set sideways were not read** (3 of the 30 articles), nor was it said. They are read now, after the rest of their page.
+- **Signs without a name.** In 10 of the 30 PDFs a sign, a minus among them, comes as a control character: "−38.2%" was read as "38.2%". Its shape is read now, and one that is not known is written `�`.
+- **Two columns read as one.** The pages given to the judges, and those a quote is checked against, had their own finder of columns, an older one. There is one now. Quotes that were not found went from 19 to 2 (Haiku).
+- **The wrong arm.** "−15.58 and −14.88 for 300 and 600 mg/day, respectively" was given to the wrong dose. The judges are told to find first which number belongs to what is asked for.
+
+- **Limits.** The corrections were chosen on these same thirty articles, and no other set confirms them. One run for each model: between runs some values change, mostly from a value to "not reported". The trials are all of medicine, in English.
+- **Cost.** One call for each article, two when its answer was not in the format; about 40,000 characters of text each. Three at once took about 2 minutes for each article with Sonnet and 3 with Haiku, with the turn of the agent that asked for it.

@@ -64,7 +64,7 @@ export interface SystematicReadResult {
   readonly notFound?: number;
   /** In full: values the protocol asks for that the answer about a work did not give as asked, twice. Their cells are empty. */
   readonly notRead?: number;
-  /** Why each work that failed did, the first ones. */
+  /** Why each work that failed did, and why some of its values were not read, the first ones. */
   readonly failures?: readonly { readonly work: string; readonly why: string }[];
 }
 
@@ -83,7 +83,8 @@ const READ = [
   "You read ONE scientific work in full for a systematic review: you decide whether it stays, and you read the values the protocol asks for.",
   "The text comes by pages, each under a line [page N].",
   "include: no reason to exclude applies. exclude: one clearly applies. unclear: the text does not let you tell.",
-  "Give one entry in values for every value the protocol asks for. A number is written with digits. A value that is one of a list is written as the list writes it. Never guess: when the text does not say, leave value, quote and page out of the entry.",
+  "When a text or a table gives several groups, doses, outcomes or times, first find which number belongs to the ones asked for: in a list that ends in respectively, count the places; in a table, read the names of its row and of its column.",
+  "Give one entry in values for every value the protocol asks for, also for those the text does not say. A number is written with digits. A value that is one of a list is written as the list writes it. Never guess: when the text does not say, leave value, quote and page out of the entry.",
   ...RULES,
 ].join(" ");
 const QUOTE = "The words that show it, copied";
@@ -349,7 +350,7 @@ export async function readForReview(
       out.failed += 1;
       if (failures.length < MOST_FAILURES) failures.push({ work: workOf(key)?.title ?? key, why });
     },
-    answered(key, said) {
+    answered(key, said, why) {
       const work = workOf(key) as StoredWork;
       const paged = texts.get(key);
       // Where the words are: in the title or abstract, or on a page of the text.
@@ -384,6 +385,8 @@ export async function readForReview(
       const had = readCells(workspace, id, key).cells;
       const given = new Set(said.values?.map(({ field }) => field));
       out.notRead += protocol.fields.filter(({ id: field }) => !given.has(field)).length;
+      if (why !== undefined && failures.length < MOST_FAILURES)
+        failures.push({ work: work.title ?? key, why });
       for (const one of said.values ?? []) {
         if (had[one.field]?.person !== undefined) continue;
         try {

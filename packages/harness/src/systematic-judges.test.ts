@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { readAnswer } from "@kinquiria/core";
 import { hashText } from "@kinquiria/library";
+import { judgeEach } from "./discover-screen.js";
 import { type NewRun, recordRun } from "./discover-store.js";
 import { questionOf, readForReview } from "./systematic-judges.js";
 import {
@@ -161,6 +162,38 @@ test("every value of the protocol is owed: a missing one, or one of another kind
   assert.equal(good([species], { outcome: "exclude" }), undefined);
   // Nobody reads the values of a work that is left out.
   assert.equal(wrong([], { outcome: "exclude", criterion: "E1", quote: "bolts" }), undefined);
+});
+
+test("what is wrong with some values, twice, is told with the work, and the others are kept", async () => {
+  const asked: string[] = [];
+  const kept: unknown[] = [];
+  const question = questionOf(
+    {
+      ...protocol("one"),
+      version: 1,
+      fields: [
+        { id: "F1", name: "Species", kind: "number" },
+        { id: "F2", name: "Rate", kind: "number" },
+      ],
+    } as never,
+    "full",
+  );
+  await judgeEach(["a work"], {
+    concurrency: 1,
+    signal: new AbortController().signal,
+    question,
+    ask: (item) => item,
+    complete: async (_system, user) => {
+      asked.push(user);
+      return JSON.stringify({ outcome: "include", reason: "It is.", values: [{ field: "F1" }] });
+    },
+    answered: (_item, said, why) => void kept.push(said.values, why),
+    failed: () => assert.fail("one missing value does not lose the work"),
+    unavailable: "",
+  });
+  assert.equal(asked.length, 2);
+  assert.deepEqual(kept[0], [{ field: "F1" }]);
+  assert.match(String(kept[1]), /has no entry for F2/);
 });
 
 test("with no reason to exclude in the protocol, the judge is not offered to exclude", () => {
