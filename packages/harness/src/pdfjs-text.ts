@@ -1,6 +1,6 @@
 /**
  * The PDF text extractor that needs no binary: `pdfjs-dist` in Node (ADR-0032 decision 6). pdf.js reports text items, not structure, so everything here is a heuristic
- * on top of them: lines by baseline, columns by a gap in the page's horizontal coverage, paragraphs by
+ * on top of them: lines by baseline, columns where the page is empty (`pdf-columns.ts`), paragraphs by
  * line spacing, headings by font size against the document's body size and by short numbered lines.
  *
  * Every block carries the page it lies on and its `BlockRegion` (PDF points, origin at the top-left of
@@ -12,13 +12,16 @@
 import { joinLines, wordsPrinted } from "@kinquiria/formats";
 import type { BlockRegion, TextBlock, TextExtractor } from "@kinquiria/library";
 import { PDF_LIMITS } from "./pdf.js";
+import { columnsOf } from "./pdf-columns.js";
 import { itemReader, loadPdfjs, multiply, type PdfjsItem } from "./pdfjs.js";
 
 /**
- * Version 2 gives the signs that the page shows (version 1, those that the PDF names) and does not join a word that a line
+ * Version 3 finds the columns of a page that has something across them, where the versions before mixed the lines of two
+ * columns, and joins a paragraph that a column, a page or a figure cuts. Version 2 gives the signs that the page shows (version 1, those that the PDF names) and does not join a word that a line
  * breaks unless the document has it whole (version 1 always did, and wrote "wellknown").
  */
-export const PDFJS_EXTRACTOR_ID = "pdfjs-text@2";
+export const PDFJS_EXTRACTOR_ID = "pdfjs-text@3";
+const SECOND_ID = "pdfjs-text@2";
 const FIRST_ID = "pdfjs-text@1";
 
 const SEPARATOR = "\n\n";
@@ -87,7 +90,7 @@ function runsOf(
   return runs;
 }
 
-/** A gutter between two columns, if the narrow runs leave a clear vertical gap near the middle of the page. */
+/** Before version 3: a gutter between two columns, if the narrow runs leave a clear vertical gap near the middle of the page. */
 function gutter(runs: readonly Run[], pageWidth: number): number | null {
   const narrow = runs.filter((run) => run.width < 0.5 * pageWidth);
   const cover = new Uint16Array(Math.ceil(pageWidth) + 1);
@@ -313,12 +316,51 @@ function blocksOf(pages: readonly TextPage[], join: Join): PageBlock[] {
   return pending;
 }
 
-function assemble(pending: readonly PageBlock[]): { text: string; blocks: TextBlock[] } {
+/** The most blocks (a figure's caption, the words inside it) that can stand between the two parts of a paragraph. */
+const MOST_BETWEEN = 4;
+const ENDS = /[.!?:;]["'’”)\]]*$/;
+/** The words inside a figure: a few, that end no sentence and are not the middle of one. */
+const isLabel = (kind: string, text: string): boolean =>
+  text.length < 5 ||
+  (kind === "paragraph" && text.length < 60 && !ENDS.test(text) && !GOES_ON.test(text));
+/** How the middle of a sentence begins. */
+const GOES_ON = /^[\p{Ll}([,;)]/u;
+
+/** A block and the places of the page that the rest of it is in. */
+interface Block extends PageBlock {
+  readonly more: readonly PageBlock[];
+}
+
+/** Each paragraph that a column, a page or a figure cuts, with the rest of it: it stops with no full stop and goes on in lower case. */
+function wholeParagraphs(pending: readonly PageBlock[], join: Join): Block[] {
+  const left = [...pending];
+  const blocks: Block[] = [];
+  for (let block = left.shift(); block !== undefined; block = left.shift()) {
+    const more: PageBlock[] = [];
+    let text = block.text;
+    while (block.kind === "paragraph" && text.length >= 60 && !ENDS.test(text)) {
+      const between = left.findIndex(
+        ({ kind, text }) => kind !== "caption" && !isLabel(kind, text),
+      );
+      const next = left[between];
+      if (next === undefined || between > MOST_BETWEEN) break;
+      if (next.kind !== "paragraph" || !GOES_ON.test(next.text)) break;
+      text = join(text, next.text);
+      more.push(next);
+      left.splice(between, 1);
+    }
+    blocks.push({ ...block, text, more });
+  }
+  return blocks;
+}
+
+function assemble(pending: readonly (PageBlock | Block)[]): { text: string; blocks: TextBlock[] } {
   const blocks: TextBlock[] = [];
   let text = "";
   for (const block of pending) {
     if (text !== "") text += SEPARATOR;
     const start = text.length;
+    const places = "more" in block ? [block, ...block.more] : [block];
     text += block.text;
     blocks.push({
       kind: block.kind,
@@ -326,23 +368,32 @@ function assemble(pending: readonly PageBlock[]): { text: string; blocks: TextBl
       text: block.text,
       start,
       end: text.length,
-      pages: [block.page],
-      regions: [block.region],
+      pages: [...new Set(places.map(({ page }) => page))],
+      regions: places.map(({ region }) => region),
     });
   }
   return { text, blocks };
 }
 
 /** The runs of a page as lines in reading order, column by column. */
-export function linesOf(runs: readonly Run[], pageWidth: number): Line[] {
+export function linesOf(runs: readonly Run[]): Line[] {
+  columnsOf(runs).forEach((column, at) => {
+    for (const run of column) run.group = `${at}:0`;
+  });
+  return toLines(runs);
+}
+function linesByGutter(runs: readonly Run[], pageWidth: number): Line[] {
   order(runs, gutter(runs, pageWidth));
   return toLines(runs);
 }
 
 /** The headings, paragraphs and captions that the lines of a document make. */
 export function textBlocks(pages: readonly TextPage[]): PageBlock[] {
+  return blocksOf(pages, joinOf(pages));
+}
+function joinOf(pages: readonly TextPage[]): Join {
   const printed = wordsPrinted(pages.flatMap(({ lines }) => lines.map(({ text }) => text)));
-  return blocksOf(pages, (before, after) => joinLines(before, after, printed));
+  return (before, after) => joinLines(before, after, printed);
 }
 
 async function extractPdfjsText(
@@ -376,7 +427,7 @@ async function extractPdfjsText(
       const viewport = page.getViewport({ scale: 1 });
       const { items } = await read(page);
       const runs = runsOf(items, viewport);
-      const lines = linesOf(runs, viewport.width);
+      const lines = id === PDFJS_EXTRACTOR_ID ? linesOf(runs) : linesByGutter(runs, viewport.width);
       total += lines.reduce((n, line) => n + Buffer.byteLength(line.text), 0);
       if (total > PDF_LIMITS.maxTextBytes) return { reason: "PDF text byte limit exceeded" };
       pages.push({ page: number, width: viewport.width, height: viewport.height, lines });
@@ -385,7 +436,7 @@ async function extractPdfjsText(
     const pending = id === FIRST_ID ? blocksOf(pages, firstJoin) : textBlocks(pages);
     if (pending.length === 0)
       return { reason: "the PDF has no extractable text (a scan would need OCR)" };
-    return assemble(pending);
+    return assemble(id === PDFJS_EXTRACTOR_ID ? wholeParagraphs(pending, joinOf(pages)) : pending);
   } catch (error) {
     return { reason: `could not read the PDF: ${(error as Error).message}` };
   } finally {
@@ -399,7 +450,11 @@ export const pdfjsTextExtractor: TextExtractor = {
   id: PDFJS_EXTRACTOR_ID,
   extract: (data) => extractPdfjsText(data, PDFJS_EXTRACTOR_ID),
 };
-/** The version before, to reproduce the texts it made: what points into them counts their characters. */
+/** The versions before, to reproduce the texts they made: what points into them counts their characters. */
+export const secondPdfjsTextExtractor: TextExtractor = {
+  id: SECOND_ID,
+  extract: (data) => extractPdfjsText(data, SECOND_ID),
+};
 export const firstPdfjsTextExtractor: TextExtractor = {
   id: FIRST_ID,
   extract: (data) => extractPdfjsText(data, FIRST_ID),

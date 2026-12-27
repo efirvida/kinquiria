@@ -178,7 +178,7 @@ export function ocrPages(recognised: readonly RecognisedPage[]): OcrPage[] {
       page: page.pageNum,
       width: page.width,
       height: page.height,
-      lines: linesOf(runsOf(page), page.width),
+      lines: linesOf(runsOf(page)),
     }));
   const blocks = textBlocks(pages);
   return pages.map(({ page, width, height, lines }) => ({

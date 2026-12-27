@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { TextBlock } from "@kinquiria/library";
-import { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
+import { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor, secondPdfjsTextExtractor } from "./pdfjs-text.js";
 
 interface Placed {
   readonly x: number;
@@ -63,7 +63,7 @@ const lines = (x: number, top: number, count: number, from = 1): Placed[] =>
 
 describe("pdfjsTextExtractor", () => {
   it("has the id stored with the text assets it makes", () => {
-    assert.equal(pdfjsTextExtractor.id, "pdfjs-text@2");
+    assert.equal(pdfjsTextExtractor.id, "pdfjs-text@3");
     assert.equal(PDFJS_EXTRACTOR_ID, pdfjsTextExtractor.id);
   });
 
@@ -103,6 +103,56 @@ describe("pdfjsTextExtractor", () => {
     for (let n = 1; n <= 5; n++) assert.ok(first(n) < first(n + 1), `line ${n} before ${n + 1}`);
     assert.ok(first(6) < first(7), "the left column ends before the right one starts");
     for (let n = 7; n <= 11; n++) assert.ok(first(n) < first(n + 1), `line ${n} before ${n + 1}`);
+  });
+
+  it("reads the columns of a page with something across them, and joins the paragraph that a column cuts", async () => {
+    const left = Array.from({ length: 14 }, (_, i) => `The left column says in line ${i} what`);
+    const right = Array.from({ length: 14 }, (_, i) => `the right column goes on with ${i} now`);
+    const page: Placed[] = [
+      { x: 60, y: 740, text: "A title that runs over both columns of the page", size: 18 },
+      // The words of a figure, in the middle of the page.
+      ...["Input layer", "Hidden layer", "Output layer"].map((text, i) => ({
+        x: 275,
+        y: 722 - i * 9,
+        text,
+        size: 8,
+      })),
+      ...left.map((text, i) => ({ x: 60, y: 690 - i * 14, text })),
+      ...right.map((text, i) => ({ x: 310, y: 690 - i * 14, text })),
+      // An equation that reaches almost to the other column, at the foot, and a line across both in the middle of them.
+      { x: 60, y: 215, text: "F = a + b + c + d + e + f + g + h + i + j + k (1)" },
+      {
+        x: 60,
+        y: 460,
+        text: "Figure 1: A caption set across the two columns of the page, which hides the strip between them",
+      },
+      ...left.map((text, i) => ({ x: 60, y: 430 - i * 14, text: `Lower. ${text.slice(4)}` })),
+      ...right.map((text, i) => ({ x: 310, y: 430 - i * 14, text: `Under. ${text.slice(4)}` })),
+    ];
+    const { text, blocks } = await read(pdf([page]));
+    for (const lines of [left, right]) assert.ok(text.includes(lines.slice(0, 13).join(" ")), text);
+    const whole = blocks.find((block) => block.text.startsWith("The left column says in line 0"));
+    assert.match(whole?.text ?? "", /line 13 what the right column goes on with 0 now/);
+    assert.deepEqual(
+      whole?.regions?.map(({ x }) => Math.round(x)),
+      [60, 310],
+    );
+    assert.ok(text.indexOf("Lower. left column says in line 13") < text.indexOf("Under. right"));
+    // The version before mixed them; it stays as it was, to reproduce the texts it made.
+    const before = await secondPdfjsTextExtractor.extract(pdf([page]));
+    assert.ok("text" in before && !before.text.includes(left.slice(0, 3).join(" ")));
+  });
+
+  it("reads a table by its rows", async () => {
+    const names = ["Birds", "Mammals", "Reptiles", "Fish", "Insects", "Plants"];
+    const rows = names.flatMap((name, i): Placed[] => [
+      { x: 60, y: 600 - i * 16, text: name },
+      { x: 220, y: 600 - i * 16, text: `0.6${i}` },
+      { x: 330, y: 600 - i * 16, text: `${100 + i} species` },
+      { x: 460, y: 600 - i * 16, text: `r = 0.9${i}` },
+    ]);
+    const { text } = await read(pdf([rows]));
+    assert.match(text, /Mammals 0\.61 101 species r = 0\.91/);
   });
 
   it("finds a numbered heading and a heading set in a larger font, and gives the section path", async () => {

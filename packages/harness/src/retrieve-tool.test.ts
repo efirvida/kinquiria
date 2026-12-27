@@ -211,18 +211,18 @@ describe("retrieveFromLibrary and the PDF readers", () => {
         a.extractor !== "jats-text@1",
     )?.extractor;
 
-  it("reads a new PDF with pdfjs-text@2, and the hits point into that text with their regions", async () => {
+  it("reads a new PDF with pdfjs-text@3, and the hits point into that text with their regions", async () => {
     const restore = registerPdfExtractor();
     try {
       const done = await attachPdf();
-      assert.equal(done.text.status === "extracted" && done.text.extractor, "pdfjs-text@2");
+      assert.equal(done.text.status === "extracted" && done.text.extractor, "pdfjs-text@3");
     } finally {
       restore();
     }
-    assert.equal(textExtractorOf(), "pdfjs-text@2");
+    assert.equal(textExtractorOf(), "pdfjs-text@3");
     const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
     assert.equal(result.status, "ok", JSON.stringify(result));
-    assert.equal(result.hits[0]?.extractor, "pdfjs-text@2");
+    assert.equal(result.hits[0]?.extractor, "pdfjs-text@3");
     assert.ok((result.hits[0]?.regions?.length ?? 0) > 0);
   });
 
@@ -251,7 +251,7 @@ describe("retrieveFromLibrary and the PDF readers", () => {
     } finally {
       restore();
     }
-    // retrieveFromLibrary registers pdfjs-text@2 as the default; the stored text names poppler.
+    // retrieveFromLibrary registers pdfjs-text@3 as the default; the stored text names poppler.
     const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
     assert.equal(result.status, "ok", JSON.stringify(result));
     assert.equal(result.hits[0]?.extractor, "pdf-poppler@1");
