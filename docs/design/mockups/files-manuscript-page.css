@@ -60,6 +60,15 @@ html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #inser
 .pick b { display: block; font-weight: 500; } .pick .meta { display: block; }
 .pick[aria-selected="true"] { background: var(--primary-soft); } .pick[aria-selected="true"] b { color: var(--primary); }
 .pick[aria-disabled="true"] { cursor: default; } .pick[aria-disabled="true"] b { color: var(--ink-muted); }
+/* Several go in together: a box in each row, and what is chosen over the list, in its order. */
+.pick:has(> .pick-tick), .pick:has(> span:empty) { grid-template-columns: 16px 20px minmax(0, 1fr) auto; }
+.pick-tick { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); color: transparent; }
+.pick[aria-checked="true"] .pick-tick { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.pick-tick .i { color: inherit; }
+.pick-chosen { display: flex; flex-wrap: wrap; gap: var(--s-1); max-height: 60px; overflow: auto; margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.pick-chosen[hidden] { display: none; }
+.pick-chosen .chip { gap: 2px; max-width: 260px; } .pick-chosen .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-chosen .btn { width: 20px; height: 20px; min-height: 0; margin-right: -4px; padding: 0; }
 .pick .val { font-variant-numeric: tabular-nums; font-weight: 600; }
 .pick-out { margin-top: var(--s-3); } .pick-out summary { cursor: pointer; font-size: var(--text-sm); color: var(--ink-muted); }
 .pick-out pre { margin: var(--s-2) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); font: 400 12px / 18px var(--font-mono); white-space: pre-wrap; }

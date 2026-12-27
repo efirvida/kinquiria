@@ -318,3 +318,38 @@ export const grouped = (value: string): string =>
     /^(−?)(\d{5,})(?=(?:\.\d+)?$)/,
     (_, sign: string, digits: string) => `${sign}${digits.replace(/\B(?=(\d{3})+$)/g, "\u202f")}`,
   );
+
+/** What stands between two things put in at once, when it is not a list in words. */
+const BETWEEN: Partial<Record<InsertedKind, string>> = {
+  figure: "\n\n",
+  table: "\n\n",
+  passage: " ",
+  note: " ",
+};
+type InsertedKind = PickerKind | "citation" | "label";
+
+/**
+ * Several things of one kind as one: a citation names all its sources, references and numbers are a list in the
+ * language of the manuscript, and the rest go one after the other.
+ */
+export function together(
+  kind: InsertedKind,
+  rows: readonly RowView[],
+  language?: string,
+): RowView | undefined {
+  const [first] = rows;
+  if (first === undefined || rows.length === 1) return first;
+  const name = rows.map((row) => row.name).join(",");
+  const parts = rows.map((row) => row.insertion ?? "");
+  const between = BETWEEN[kind];
+  return {
+    ...first,
+    name,
+    insertion:
+      kind === "citation"
+        ? `\\cite{${name}}`
+        : between === undefined
+          ? new Intl.ListFormat(language ?? "en").format(parts)
+          : parts.join(between),
+  };
+}

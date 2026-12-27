@@ -396,3 +396,45 @@ test("with the LaTeX of this computer a figure that was inserted is in the PDF, 
   await expect(page.getByRole("region", { name: "PDF preview" }).locator(".rd-text").first()).toContainText("Cycles to failure by batch, B1–B3", { timeout: 30_000 });
   await expect(dock(page)).toBeVisible();
 });
+
+test("several sources go in as one citation, in the order they were chosen, whatever was searched in between", async ({ page, app }) => {
+  await open(page, app);
+  await newLine(page);
+  const dialog = await insert(page, "Citation…");
+  const rows = dialog.getByRole("option");
+  const search = dialog.getByRole("combobox");
+  await expect(rows.nth(1)).toBeVisible();
+  const second = (await rows.nth(1).locator(".meta").textContent()) ?? "";
+  await rows.nth(1).locator(".pick-tick").click();
+  await expect(rows.nth(1)).toHaveAttribute("aria-checked", "true");
+  await expect(search).toBeFocused();
+  await search.fill("no source is called this");
+  await expect(rows).toHaveCount(0);
+  await search.fill("");
+  await expect(rows.nth(0)).toBeVisible();
+  await rows.nth(0).click();
+  await search.press("Shift+Enter");
+  const chosen = dialog.getByRole("list", { name: "They go in, in this order" }).getByRole("listitem");
+  await expect(chosen).toHaveCount(2);
+  expect(second).not.toBe("");
+  const keys = await chosen.allTextContents();
+  await dialog.getByText("What goes into the text").click();
+  await expect(dialog.locator("pre")).toHaveText(`\\cite{${keys.join(",")}}`);
+  await dialog.getByRole("button", { name: `Leave out ${keys[0]}` }).click();
+  await expect(chosen).toHaveCount(1);
+  await rows.nth(1).locator(".pick-tick").click();
+  await dialog.getByRole("button", { name: "Insert 2" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => disk(app)).toContain(`\\cite{${keys[1]},${keys[0]}}`);
+});
+
+test("a figure and another go in one after the other, and two references are a list in words", async ({ page, app }) => {
+  await open(page, app);
+  await newLine(page);
+  const figures = await insert(page, "Figure…");
+  for (const name of ["S–N curve", "Cycles to failure"]) await figures.getByRole("option").filter({ hasText: name }).locator(".pick-tick").click();
+  await figures.getByRole("button", { name: "Insert 2" }).click();
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => disk(app)).toMatch(/kqfigure[^]*R-1d77f0a4[^]*end\{figure\}\s+\\begin\{figure\}[^]*R-3f9a1c72/);
+});

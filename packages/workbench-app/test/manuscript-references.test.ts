@@ -7,6 +7,7 @@ import {
   ownNumber,
   placeOf,
   step,
+  together,
   valueRows,
 } from "../src/renderer/viewers/manuscript/references.ts";
 
@@ -274,5 +275,38 @@ describe("the numbers of one's own tables", () => {
   });
   it("offer no table when there is no library to keep the number in", () => {
     assert.equal(valueRows({ ...values, closed: "no_library" }, tables).length, 1);
+  });
+});
+
+describe("several put in at once", () => {
+  const row = (name: string, insertion: string) => ({
+    key: name,
+    name,
+    icon: "quote" as const,
+    title: name,
+    meta: "",
+    insertion,
+  });
+  it("one citation names all its sources, in their order", () => {
+    const both = together("citation", [
+      row("b2020", "\\cite{b2020}"),
+      row("a2019", "\\cite{a2019}"),
+    ]);
+    assert.equal(both?.insertion, "\\cite{b2020,a2019}");
+    assert.equal(both?.name, "b2020,a2019");
+  });
+  it("references and numbers are a list in the language of the manuscript", () => {
+    const refs = ["a", "b", "c"].map((name) => row(name, `\\ref{${name}}`));
+    assert.equal(together("label", refs)?.insertion, "\\ref{a}, \\ref{b}, and \\ref{c}");
+    assert.equal(together("label", refs, "es")?.insertion, "\\ref{a}, \\ref{b} y \\ref{c}");
+  });
+  it("figures go one after the other, and one alone stays as it is", () => {
+    const one = row("R-1", "\\kqfigure{R-1}");
+    assert.equal(together("figure", [one]), one);
+    assert.equal(
+      together("figure", [one, row("R-2", "\\kqfigure{R-2}")])?.insertion,
+      "\\kqfigure{R-1}\n\n\\kqfigure{R-2}",
+    );
+    assert.equal(together("figure", []), undefined);
   });
 });

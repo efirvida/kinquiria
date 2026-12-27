@@ -5006,6 +5006,10 @@ msgstr ""
 msgid "Add from a folder…"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Add it and choose another"
+msgstr ""
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "Add it to my vocabulary…"
 msgstr ""
@@ -11478,6 +11482,11 @@ msgstr ""
 msgid "Insert"
 msgstr ""
 
+#. placeholder {0}: going.length
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Insert {0}"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Insert a citation"
 msgstr ""
@@ -13058,6 +13067,10 @@ msgstr ""
 #: src/renderer/views/discover/Builder.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Leave out"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Leave out {label}"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
@@ -18365,6 +18378,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Put it in the manuscript"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Put it in with the others (Shift+Enter)"
 msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
@@ -24815,6 +24832,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "They comment and suggest on the text, and give you a file back"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "They go in, in this order"
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts

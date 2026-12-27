@@ -867,6 +867,12 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
       ["table", "Table…"],
     ] as const
   ).map(([kind, label]) => state(`insert-${kind}`, async (page) => (await caret(page, 24), await insertBy(page, label)), kind === "value" ? { seed: { chart: true } } : {})),
+  state("insert-citations", async (page) => {
+    await caret(page, 24);
+    await insertBy(page, "Citation…");
+    const rows = page.getByRole("dialog").getByRole("option");
+    for (const n of [0, 1]) await rows.nth(n).locator(".pick-tick").click();
+  }),
   state("insert-note", async (page, app) => {
     await app.call("notes.create", { title: "Crack initiation sites", text: "In 41 of 48 coupons the crack starts at the interface, within 2 mm of the edge of the overlap." });
     await caret(page, 24);

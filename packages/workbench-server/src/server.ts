@@ -622,6 +622,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     translates: () =>
       settings.get({ scope: "project" }).values["manuscript.translate"]?.value !== false,
     citable: () => library.citable(),
+    sources: () => library.sources({}).rows,
     libraries: () => library.scopes(),
     ledgerRoots: () => library.ledgerRoots(),
     ledgers: () => library.ledgers(),

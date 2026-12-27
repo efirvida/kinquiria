@@ -238,3 +238,16 @@ Until now the way in was the Insert window of the text, and only for what was ke
 - **A note** goes in as what it is on: the passage, the figure or the table. A free note and a quoted answer go in by `\kqnote`, which has its own window now. A note on a cell, a file or a web page cannot be shown, and its row says so.
 
 The agent has the same way by `manuscript_have`: it lists what the text can have, each with the exact LaTeX that puts it in, or keeps a file and answers with that one. It never needs to copy the numbers of a table. What it puts in is still a suggestion that the person decides (ADR-0034).
+
+## Amendment (2026-12-27): several at once
+
+A sentence often rests on more than one source, and until now each one was a new trip to the window. The Insert window takes several things of its kind: a box in each row (Shift+Enter from the search box), what is chosen over the list in the order it goes in, and the search can change in between. What is written depends on the kind:
+
+- **sources**: one citation, `\cite{a,b}`;
+- **references to labels and numbers**: a list in the language of the manuscript ("a, b and c"). A number of a table is added once it is chosen in the table, with what goes beside it (ADR-0095), and each number is kept with the result it comes from when the list goes in;
+- **figures and tables**: one after the other, each in its own environment;
+- **passages and notes**: one after the other, each with its own place in its source.
+
+With nothing in the list the window does what it did: the row that is chosen goes in. Where a name takes the place of another (another value, another figure), or is written inside a command that has room for one, only one is chosen. A citation always has room for more.
+
+The agent is told the same rule: a sentence that rests on several sources cites them all in one citation, and it cites only those that say it. The passes with three models showed that the agent never saw the key of a source and wrote it from the author and the year, which names another work when there are two. `manuscript_have` now has the type `source`, which gives the citation of each source by its id, and a suggestion whose new citation names no source of the libraries and no entry of the manuscript's own bibliographies is refused with the key and the way to get the right one.

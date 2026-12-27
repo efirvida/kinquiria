@@ -24,6 +24,8 @@ export interface ManuscriptPort {
     readonly type?: HaveType;
     readonly file?: string;
     readonly query?: string;
+    /** With the type `source`: only these, by their ids in the libraries. */
+    readonly sources?: readonly string[];
   }): Promise<{
     readonly rows: readonly {
       readonly id: string;
@@ -56,7 +58,7 @@ export interface ManuscriptPort {
   }>;
 }
 
-const HAVE_TYPES = ["figure", "table", "passage", "note", "methods"] as const;
+const HAVE_TYPES = ["source", "figure", "table", "passage", "note", "methods"] as const;
 export type HaveType = (typeof HAVE_TYPES)[number];
 /** The most things of the project one answer lists. */
 const MOST_ROWS = 40;
@@ -123,7 +125,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
       name: "manuscript_have",
       label: "Find what a manuscript can have",
       description:
-        "What the text of a manuscript can have from the project, each with the exact LaTeX that puts it in: a table, a figure, a passage of a source, a note or the methods. Use it before you suggest a table or a figure, and never copy the numbers of a table into the text: what is put in this way keeps where it is from, and a change of it is noticed. For a CSV or a picture that is a file of the project give file: a copy of it as it is now is kept, and the answer is that one. Then suggest the text, unchanged but for its caption, with manuscript_suggest, and with the person's words that ask for it in asked: without them it is blocked. The type methods is what the records show was done, in the language of the manuscript: the searches, the analyses, the programs and each systematic review. When you are asked for the methods, start from it, and say nothing of the search, the data, the analyses or the versions that it or the person does not say. When the answer has definitions, suggest that line too, right before \\begin{document} of that file: without it nothing of this is printed.",
+        "What the text of a manuscript can have from the project, each with the exact LaTeX that puts it in: a source with its citation, a table, a figure, a passage of a source, a note or the methods. Use it before you suggest a table or a figure, and never copy the numbers of a table into the text: what is put in this way keeps where it is from, and a change of it is noticed. For a citation take the type source, with the ids of the sources in sources: it gives the key of each, which is never to be guessed from the author and the year. Several can go in together, each with its own LaTeX. For a CSV or a picture that is a file of the project give file: a copy of it as it is now is kept, and the answer is that one. Then suggest the text, unchanged but for its caption, with manuscript_suggest, and with the person's words that ask for it in asked: without them it is blocked. The type methods is what the records show was done, in the language of the manuscript: the searches, the analyses, the programs and each systematic review. When you are asked for the methods, start from it, and say nothing of the search, the data, the analyses or the versions that it or the person does not say. When the answer has definitions, suggest that line too, right before \\begin{document} of that file: without it nothing of this is printed.",
       parameters: {
         type: "object",
         properties: {
@@ -135,6 +137,12 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
               "Project path of a CSV, TSV, PNG, JPEG or SVG to put in, for example data/life.csv",
           },
           query: { type: "string", description: "Words of its title or of where it is from" },
+          sources: {
+            type: "array",
+            items: { type: "string", minLength: 1 },
+            maxItems: MOST_ROWS,
+            description: "With the type source: the ids of the sources to cite, for example S-0012",
+          },
         },
         additionalProperties: false,
       },
@@ -147,6 +155,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
             ...(type === undefined ? {} : { type }),
             ...(params.file === undefined ? {} : { file: String(params.file) }),
             ...(params.query === undefined ? {} : { query: String(params.query) }),
+            ...(Array.isArray(params.sources) ? { sources: params.sources.map(String) } : {}),
           });
           return toolResult({
             rows: rows.slice(0, MOST_ROWS),
@@ -162,7 +171,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
       name: "manuscript_suggest",
       label: "Suggest a change to a manuscript",
       description:
-        "Suggest a change to a LaTeX file of the project. It changes nothing: the person sees the suggestion beside the text and accepts or rejects it. This is the only way to change a manuscript. Make one call for each passage, with the shortest quote that holds the change. A rewording keeps every citation, reference, label, \\kq macro, formula and number as it is; a suggestion that changes one is blocked and cannot be accepted. When reading the manuscript gave a voice, write in that manner for the section: it is manner only, and what is said and how strongly it is said stay as they are. A replacement that repeats eight words in a row of a source of the library, outside a quotation, is blocked too: it comes back with that source, to be said in other words or quoted. Only when the person asked for that very change, put their exact words from this conversation in asked.",
+        "Suggest a change to a LaTeX file of the project. It changes nothing: the person sees the suggestion beside the text and accepts or rejects it. This is the only way to change a manuscript. Make one call for each passage, with the shortest quote that holds the change. A sentence that rests on several sources cites them all, in one citation: \\cite{key1,key2}, and a key that is already there stays; what is of the same place and kind (several values, references or passages) goes in one suggestion too, not one each. Cite only the sources that say it. A rewording keeps every citation, reference, label, \\kq macro, formula and number as it is; a suggestion that changes one is blocked and cannot be accepted. When reading the manuscript gave a voice, write in that manner for the section: it is manner only, and what is said and how strongly it is said stay as they are. A replacement that repeats eight words in a row of a source of the library, outside a quotation, is blocked too: it comes back with that source, to be said in other words or quoted. Only when the person asked for that very change, put their exact words from this conversation in asked.",
       parameters: {
         type: "object",
         properties: {

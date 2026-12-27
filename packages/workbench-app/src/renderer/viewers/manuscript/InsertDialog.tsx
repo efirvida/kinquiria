@@ -19,15 +19,26 @@ import {
   ownRow,
   type PickerKind,
   PUT_ALL,
+  type Put,
   quotation,
   type RowView,
   step,
+  together,
   valueRows,
 } from "./references";
 import type { Structure } from "./useManuscript";
 import { useReferenceList } from "./useReferenceList";
 
 export type InsertKind = "citation" | "label" | PickerKind;
+
+/** One of several that go in together: the text it had when it was added, and the number to keep when it is of a table. */
+interface Chosen {
+  readonly key: string;
+  readonly label: string;
+  readonly row: RowView;
+  readonly cell?: Cell | undefined;
+  readonly put: Put;
+}
 
 const keyOf = ({ file, name }: { file: string; name: string }): string => `${file}:${name}`;
 
@@ -94,6 +105,7 @@ export function InsertDialog({
   const { t } = useLingui();
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
   const beside = useRef<HTMLElement>(null);
   const [query, setQuery] = useState(typed);
   const [picked, setPicked] = useState(asked);
@@ -108,6 +120,7 @@ export function InsertDialog({
   const tables = useReferenceList(host, "table", kind === "value").result;
   const [cell, setCell] = useState<Cell>();
   const [put, setPut] = useState(PUT_ALL);
+  const [basket, setBasket] = useState<readonly Chosen[]>([]);
   const [keeping, setKeeping] = useState<{ busy?: boolean; error?: string }>({});
   const [sources, setSources] = useState<{
     rows?: readonly RowView[];
@@ -257,23 +270,69 @@ export function InsertDialog({
     },
   }[kind];
   const closed = kept.result?.type === "value" ? kept.result.closed : undefined;
-  const insert = () => {
-    if (written === undefined || keeping.busy) {
+  /** Inside a command that is there already only a citation has room for more than one name. */
+  const several = !nameOnly || kind === "citation";
+  const now: Chosen | undefined =
+    written === undefined || chosen === undefined
+      ? undefined
+      : {
+          key: taken ? `${taken.result}:${taken.row}:${taken.column}` : chosen.key,
+          label:
+            taken && look
+              ? `${grouped(look.value)}, ${chosen.title}`
+              : kind === "citation"
+                ? chosen.key
+                : chosen.title,
+          row: written,
+          cell: taken,
+          put,
+        };
+  const isIn = (key: string) => basket.some((one) => one.key === key);
+  const drop = (key: string) => setBasket(basket.filter((one) => one.key !== key));
+  const toggle = (one: Chosen | undefined) => {
+    if (one === undefined || !several) return;
+    if (isIn(one.key)) drop(one.key);
+    else setBasket([...basket, one]);
+  };
+  const tickRow = (row: RowView) => {
+    setPicked(row.key);
+    toggle(
+      row.key === chosen?.key
+        ? now
+        : { key: row.key, label: kind === "citation" ? row.key : row.title, row, put: PUT_ALL },
+    );
+  };
+  /** A number of a table is added beside the table, once it is chosen. */
+  const ticks = (row: RowView) => several && row.insertion !== undefined;
+  const going = basket.length > 0 ? basket : now ? [now] : [];
+  const out = together(
+    kind,
+    going.map(({ row }) => row),
+    structure.language,
+  );
+  const insert = async () => {
+    if (going.length === 0 || keeping.busy) {
       // Enter in the search box, on a table: the next thing to do is to choose a number of it.
       if (from !== undefined)
         beside.current?.querySelector<HTMLElement>(".pick-cell[tabindex='0']")?.focus();
       return;
     }
-    const done = (row: RowView) => {
-      onClose();
-      onInsert(row);
-    };
-    if (taken === undefined) return done(written);
     setKeeping({ busy: true });
-    host.request("manuscript.value.keep", taken).then(
-      (own) => done(ownRow(own, besideOwn(own, put, structure.language))),
-      (reason: unknown) => setKeeping({ error: messageOf(reason) }),
-    );
+    try {
+      const rows: RowView[] = [];
+      for (const { row, cell, put } of going) {
+        if (cell === undefined) rows.push(row);
+        else {
+          const own = await host.request("manuscript.value.keep", cell);
+          rows.push(ownRow(own, besideOwn(own, put, structure.language)));
+        }
+      }
+      const row = together(kind, rows, structure.language);
+      onClose();
+      if (row) onInsert(row);
+    } catch (reason) {
+      setKeeping({ error: messageOf(reason) });
+    }
   };
   return (
     <Ask
@@ -287,14 +346,15 @@ export function InsertDialog({
       actions={[
         { label: t`Cancel`, run: onClose },
         {
-          label: t`Insert`,
+          label: going.length > 1 ? t`Insert ${going.length}` : t`Insert`,
           look: "primary",
-          busy: written === undefined || keeping.busy === true,
-          run: insert,
+          busy: going.length === 0 || keeping.busy === true,
+          run: () => void insert(),
         },
       ]}
     >
       <input
+        ref={search}
         className="input"
         type="search"
         style={{ width: "100%", marginTop: "var(--s-3)" }}
@@ -315,10 +375,31 @@ export function InsertDialog({
             setPicked(rows?.[step(rows, at, way)]?.key);
           } else if (event.key === "Enter") {
             event.preventDefault();
-            insert();
+            if (event.shiftKey) toggle(now);
+            else void insert();
           }
         }}
       />
+      {basket.length > 0 && (
+        <ul className="pick-chosen" aria-label={t`They go in, in this order`}>
+          {basket.map(({ key, label }) => (
+            <li className="chip" key={key}>
+              <span>{label}</span>
+              <button
+                className="btn btn-ghost btn-icon btn-sm"
+                type="button"
+                aria-label={t`Leave out ${label}`}
+                onClick={() => {
+                  drop(key);
+                  search.current?.focus();
+                }}
+              >
+                <Icon name="x" size="sm" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="pick-two">
         <div
           className="pick-list"
@@ -337,8 +418,27 @@ export function InsertDialog({
               id={`${id}-${index}`}
               aria-selected={index === at}
               {...(canChoose(row) ? {} : { "aria-disabled": true })}
+              {...(ticks(row) ? { "aria-checked": isIn(row.key) } : {})}
               onClick={() => canChoose(row) && setPicked(row.key)}
             >
+              {several &&
+                (ticks(row) ? (
+                  // biome-ignore lint/a11y/useKeyWithClickEvents: Shift+Enter does it from the search box.
+                  // biome-ignore lint/a11y/noStaticElementInteractions: the option says whether it is checked.
+                  <span
+                    className="pick-tick"
+                    title={t`Put it in with the others (Shift+Enter)`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      tickRow(row);
+                      search.current?.focus();
+                    }}
+                  >
+                    <Icon name="check" size="sm" />
+                  </span>
+                ) : (
+                  <span />
+                ))}
               <Icon name={canChoose(row) ? row.icon : "alert"} />
               <span>
                 <b>{row.title}</b>
@@ -400,6 +500,20 @@ export function InsertDialog({
                     language={structure.language}
                     onPut={setPut}
                   />
+                  {several && now !== undefined && !isIn(now.key) && (
+                    <div className="det-actions">
+                      <button
+                        className="btn btn-sm"
+                        type="button"
+                        onClick={() => {
+                          toggle(now);
+                          search.current?.focus();
+                        }}
+                      >
+                        <Trans>Add it and choose another</Trans>
+                      </button>
+                    </div>
+                  )}
                   {unread !== undefined && <p role="alert">{unread}</p>}
                 </div>
               )}
@@ -425,12 +539,12 @@ export function InsertDialog({
                   <Trans>With its words, between quotation marks</Trans>
                 </label>
               )}
-              {written !== undefined && (
+              {out !== undefined && (
                 <details className="pick-out">
                   <summary>
                     <Trans>What goes into the text</Trans>
                   </summary>
-                  <pre>{nameOnly ? written.name : written.insertion}</pre>
+                  <pre>{nameOnly ? out.name : out.insertion}</pre>
                 </details>
               )}
             </>

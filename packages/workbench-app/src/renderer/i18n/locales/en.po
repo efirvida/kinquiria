@@ -5006,6 +5006,10 @@ msgstr "Add evidence…"
 msgid "Add from a folder…"
 msgstr "Add from a folder…"
 
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Add it and choose another"
+msgstr "Add it and choose another"
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "Add it to my vocabulary…"
 msgstr "Add it to my vocabulary…"
@@ -11478,6 +11482,11 @@ msgstr "Input:"
 msgid "Insert"
 msgstr "Insert"
 
+#. placeholder {0}: going.length
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Insert {0}"
+msgstr "Insert {0}"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Insert a citation"
 msgstr "Insert a citation"
@@ -13059,6 +13068,10 @@ msgstr "Leave it out"
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Leave out"
 msgstr "Leave out"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Leave out {label}"
+msgstr "Leave out {label}"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Leave out the % comments"
@@ -18366,6 +18379,10 @@ msgstr "Put it in English"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Put it in the manuscript"
 msgstr "Put it in the manuscript"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "Put it in with the others (Shift+Enter)"
+msgstr "Put it in with the others (Shift+Enter)"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Put the cursor in the cell first"
@@ -24816,6 +24833,10 @@ msgstr "They cannot be shared"
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "They comment and suggest on the text, and give you a file back"
 msgstr "They comment and suggest on the text, and give you a file back"
+
+#: src/renderer/viewers/manuscript/InsertDialog.tsx
+msgid "They go in, in this order"
+msgstr "They go in, in this order"
 
 #: src/renderer/views/files/check/words.ts
 msgid "They have no DOI, so they could not be looked up."

@@ -281,17 +281,36 @@
     };
   }
   const look = (kind, row) => LOOK[row[2]] || (/R-3f9a1c72/.test(row[2]) && kind === 'figure' ? LOOK.figure : /R-6a2fd1b8/.test(row[2]) ? LOOK.table : `<b>${esc(row[0])}</b><p class="meta">${esc(row[1])}</p>`);
-  function insert(kind, first = 0, cell, words = false) {
-    const p = PICK[kind]; let at = 0;
+  /* Several of one kind go in together: one citation, a list in the words of the manuscript, or one after the other. */
+  const listed = (all) => (all.length < 3 ? all.join(' and ') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
+  const together = (kind, all) => kind === 'citation' ? `\\cite{${all.map((out) => out.slice(6, -1)).join(',')}}` : kind === 'figure' || kind === 'table' ? all.join('\n\n') : kind === 'label' || kind === 'value' ? listed(all) : all.join(' ');
+  const tick = (none) => (none ? '<span></span>' : `<span class="pick-tick" title="Put it in with the others (Shift+Enter)">${icon('check', 'i-sm')}</span>`);
+  function insert(kind, first = 0, cell, words = false, ticked = []) {
+    const p = PICK[kind]; let at = 0; const chosen = []; const many = kind !== 'claim';
     const root = ask({ title: p.title, wide: true, body: `<input class="input" type="search" style="width:100%;margin-top:var(--s-3)" role="combobox" aria-expanded="true" aria-controls="pick-list" aria-autocomplete="list" ${p.rows.length ? 'aria-activedescendant="pick-0" ' : ''}aria-label="Search in ${p.from}" placeholder="Search in ${p.from}">
-      <div class="pick-two"><div class="pick-list" id="pick-list" role="listbox" aria-label="${p.title}">${p.rows.map(([b, m, , v, off], i) => `<div class="pick" id="pick-${i}" role="option" aria-selected="${i === 0}"${off ? ' aria-disabled="true"' : ''}>${icon(off ? 'alert' : /^cells:/.test(p.rows[i][2]) ? 'table' : p.ico)}<span><b>${esc(b)}</b><span class="meta">${esc(m)}</span></span>${v ? `<span class="val">${v}</span>` : ''}</div>`).join('')}${p.empty ? `<p class="empty">${p.empty}</p>` : ''}</div>
+      ${many ? '<ul class="pick-chosen" aria-label="They go in, in this order" hidden></ul>' : ''}
+      <div class="pick-two"><div class="pick-list" id="pick-list" role="listbox" aria-label="${p.title}">${p.rows.map(([b, m, , v, off], i) => `<div class="pick" id="pick-${i}" role="option" aria-selected="${i === 0}"${off ? ' aria-disabled="true"' : ''}${many && !off && !/^cells:/.test(p.rows[i][2]) ? ' aria-checked="false"' : ''}>${many ? tick(off || /^cells:/.test(p.rows[i][2])) : ''}${icon(off ? 'alert' : /^cells:/.test(p.rows[i][2]) ? 'table' : p.ico)}<span><b>${esc(b)}</b><span class="meta">${esc(m)}</span></span>${v ? `<span class="val">${v}</span>` : ''}</div>`).join('')}${p.empty ? `<p class="empty">${p.empty}</p>` : ''}</div>
       <section class="pick-look" aria-label="Preview" tabindex="0">${p.rows.length ? '<div class="pick-what"></div><details class="pick-out"><summary>What goes into the text</summary><pre></pre></details>' : ''}</section></div>`, actions: [{ label: 'Cancel' }, { label: 'Insert', kind: 'btn-primary', run: () => say('Inserted at the cursor') }] });
     $('.close-ask', root).classList.add('is-look');
     const input = $('input', root), rows = $$('.pick', root);
     const button = $('.btn-primary', root); button.disabled = p.rows.length === 0;
-    const show = (html, out) => { $('.pick-what', root).innerHTML = html; $('.pick-out pre', root).textContent = out; $('.pick-out', root).hidden = out === ''; button.disabled = out === ''; };
+    let now = '', name = '';
+    /* What is chosen stands over the list, in the order it goes in, and the list can be searched again. */
+    const drawChosen = () => {
+      const list = $('.pick-chosen', root); if (!list) return;
+      list.hidden = chosen.length === 0;
+      list.innerHTML = chosen.map(({ name }, i) => `<li class="chip"><span>${esc(name)}</span><button class="btn btn-ghost btn-icon btn-sm" type="button" data-drop="${i}" aria-label="Leave out ${esc(name)}">${icon('x', 'i-sm')}</button></li>`).join('');
+      $$('[data-drop]', list).forEach((b) => b.addEventListener('click', () => { chosen.splice(Number(b.dataset.drop), 1); drawChosen(); input.focus(); }));
+      rows.forEach((r, i) => r.hasAttribute('aria-checked') && r.setAttribute('aria-checked', String(chosen.some((c) => c.row === i))));
+      button.textContent = chosen.length > 1 ? `Insert ${chosen.length}` : 'Insert'; button.disabled = chosen.length === 0 && now === '';
+      if (chosen.length) { $('.pick-out', root).hidden = false; $('.pick-out pre', root).textContent = together(kind, chosen.map(({ out }) => out)); } else $('.pick-out pre', root).textContent = now;
+    };
+    const toggle = () => { if (now === '' || !many) return; const own = /^cells:/.test(p.rows[at][2]), i = own ? chosen.findIndex((c) => c.out === now) : chosen.findIndex((c) => c.row === at); if (i >= 0) chosen.splice(i, 1); else chosen.push({ row: at, name, out: now }); drawChosen(); };
+    const show = (html, out) => { now = out; $('.pick-what', root).innerHTML = html; $('.pick-out pre', root).textContent = out; $('.pick-out', root).hidden = out === ''; button.disabled = out === ''; if (chosen.length) drawChosen(); };
     const showCells = (t, chosen, digits, put = {}) => {
-      const { html, out } = cells(t, chosen, digits, put); show(html, out);
+      const { html, out } = cells(t, chosen, digits, put); if (chosen) name = `${t.rows[chosen[0]][chosen[1]]}, ${t.name}`;
+      show(chosen ? `${html}<div class="det-actions"><button class="btn btn-sm" type="button" data-add>Add it and choose another</button></div>` : html, out);
+      $('[data-add]', root)?.addEventListener('click', () => { toggle(); input.focus(); });
       $$('.pick-cell', root).forEach((b, n) => { b.tabIndex = chosen ? (b.getAttribute('aria-pressed') === 'true' ? 0 : -1) : n === 0 ? 0 : -1; b.addEventListener('click', () => { const to = b.dataset.cell.split(',').map(Number); showCells(t, to); $(`[data-cell="${to}"]`, root).focus(); }); });
       $('#pick-places', root)?.addEventListener('change', (event) => { showCells(t, chosen, Number(event.target.value), put); $('#pick-places', root).focus(); });
       $('#pick-unit', root)?.addEventListener('change', (event) => showCells(t, chosen, digits, { ...put, unit: event.target.value }));
@@ -301,13 +320,14 @@
     const quote = ([said, , out]) => {
       const text = () => (words ? `\`\`${said.slice(1, -1)}''~${out}` : out);
       show(`${look(kind, [said, '', out])}<label class="pick-quote"><input type="checkbox"${words ? ' checked' : ''}>With its words, between quotation marks</label>`, text());
-      $('.pick-quote input', root).addEventListener('change', (event) => { words = event.target.checked; $('.pick-out pre', root).textContent = text(); });
+      $('.pick-quote input', root).addEventListener('change', (event) => { words = event.target.checked; now = text(); if (chosen.length === 0) $('.pick-out pre', root).textContent = now; });
     };
-    const pick = (i, chosen) => { if (rows[i].hidden || p.rows[i][4]) return; at = i; rows.forEach((r, n) => r.setAttribute('aria-selected', String(n === i))); input.setAttribute('aria-activedescendant', `pick-${i}`); const own = /^cells:(.*)/.exec(p.rows[i][2]); if (own) showCells(CELLS[own[1]], chosen); else if (kind === 'passage') quote(p.rows[i]); else show(look(kind, p.rows[i]), p.rows[i][2]); rows[i].scrollIntoView({ block: 'nearest' }); };
+    const pick = (i, chosen) => { if (rows[i].hidden || p.rows[i][4]) return; at = i; name = kind === 'citation' ? p.rows[i][2].slice(6, -1) : p.rows[i][0]; rows.forEach((r, n) => r.setAttribute('aria-selected', String(n === i))); input.setAttribute('aria-activedescendant', `pick-${i}`); const own = /^cells:(.*)/.exec(p.rows[i][2]); if (own) showCells(CELLS[own[1]], chosen); else if (kind === 'passage') quote(p.rows[i]); else show(look(kind, p.rows[i]), p.rows[i][2]); rows[i].scrollIntoView({ block: 'nearest' }); };
+    ticked.forEach((i) => { pick(i); toggle(); });
     if (rows.length) pick(first, cell); input.focus();
-    rows.forEach((r, i) => r.addEventListener('click', () => pick(i)));
+    rows.forEach((r, i) => r.addEventListener('click', (event) => { pick(i); if (event.target.closest('.pick-tick')) { toggle(); input.focus(); } }));
     input.addEventListener('input', () => rows.forEach((r) => { r.hidden = !r.textContent.toLowerCase().includes(input.value.toLowerCase()); }));
-    input.addEventListener('keydown', (event) => { const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0; if (step) { event.preventDefault(); let i = at + step; while (rows[i] && (rows[i].hidden || p.rows[i][4])) i += step; if (rows[i]) pick(i); } if (event.key === 'Enter') $('.btn-primary', root).click(); });
+    input.addEventListener('keydown', (event) => { const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0; if (step) { event.preventDefault(); let i = at + step; while (rows[i] && (rows[i].hidden || p.rows[i][4])) i += step; if (rows[i]) pick(i); } if (event.key === 'Enter' && event.shiftKey) { event.preventDefault(); toggle(); } else if (event.key === 'Enter') $('.btn-primary', root).click(); });
   }
 
   /* ---------- Menus of the text: 8 rows at most ---------- */
@@ -406,7 +426,7 @@
   const own = { review: () => FilesDock('review'), agent: () => FilesDock('agent'), details: () => details(), claim: () => details('claim'), value: () => details('value'), 'value-own': () => details('value-own'), 'value-newer': () => details('value-newer'), 'value-old-data': () => details('value-old-data'), 'value-changed': () => details('value-changed'), 'value-estimate': () => details('value-estimate'), citation: () => details('cite') };
   Object.keys(BUILD).forEach((n) => { own[n] = () => { setBuild(n); if (['failed', 'lacks-package', 'lacks-biber', 'timeout', 'unresolved', 'notes'].includes(n)) openPanel('build'); }; });
   Object.keys(PICK).forEach((n) => { own[`insert-${n}`] = () => insert(n); });
-  Object.assign(own, { 'insert-passage-words': () => insert('passage', 0, undefined, true), 'insert-table-file': () => insert('table', 2), 'insert-value-table': () => insert('value', 4), 'insert-value-cell': () => insert('value', 4, [2, 1]), 'insert-value-estimate': () => insert('value', 5, [1, 2]), 'insert-value-unit': () => insert('value', 6, [2, 1]), 'insert-value-interval': () => insert('value', 7, [1, 1]) });
+  Object.assign(own, { 'insert-citations': () => insert('citation', 1, undefined, false, [0, 1]), 'insert-passage-words': () => insert('passage', 0, undefined, true), 'insert-table-file': () => insert('table', 2), 'insert-value-table': () => insert('value', 4), 'insert-value-cell': () => insert('value', 4, [2, 1]), 'insert-value-estimate': () => insert('value', 5, [1, 2]), 'insert-value-unit': () => insert('value', 6, [2, 1]), 'insert-value-interval': () => insert('value', 7, [1, 1]) });
   Object.assign(own, {
     compare: () => { setBuild('conflict'); theirs(); },
     log: () => { setBuild('failed'); openPanel('log'); }, writing: () => openPanel('writing'),

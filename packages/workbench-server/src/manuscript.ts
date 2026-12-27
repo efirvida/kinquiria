@@ -36,8 +36,13 @@ import {
   withdrawSuggestion,
 } from "@kinquiria/harness";
 import { detectLanguage, UNDETERMINED } from "@kinquiria/library";
-import { type BibliographyOutcome, type Citable, writeBibliography } from "./bibliography.js";
-import { type Collected, collectCitations } from "./citations-scan.js";
+import {
+  type BibliographyOutcome,
+  type Citable,
+  unknownKeys,
+  writeBibliography,
+} from "./bibliography.js";
+import { type Collected, collectCitations, scanCitations } from "./citations-scan.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
@@ -116,6 +121,11 @@ export function pathAfter({ from, to }: Methods["files.rename"]["params"]) {
     path === old || path.startsWith(`${old}/`) ? next + path.slice(old.length) : path;
 }
 
+export type CitedSource = Pick<
+  Methods["library.sources"]["result"]["rows"][number],
+  "qualifiedRef" | "sourceId" | "title" | "citeKey"
+> & { readonly firstAuthor?: string | undefined; readonly year?: number | undefined };
+
 export interface ManuscriptServiceOptions {
   readonly projectDir: string;
   /** Workspace-relative proposals directory. Default `proposals`, the harness's. */
@@ -128,6 +138,8 @@ export interface ManuscriptServiceOptions {
   readonly fromRecords?: (
     path: string,
   ) => Promise<readonly { readonly id: string; readonly title: string; readonly text: string }[]>;
+  /** Every source of the project's libraries with the key it is cited by. */
+  readonly sources?: () => readonly CitedSource[];
   /** The project's suggestions, on any file. Without them the service makes its own for the manuscripts. */
   readonly suggestions?: SuggestionsService;
   /** Who is at the keyboard, and the names of people. Default: the user of this computer. */
@@ -459,7 +471,25 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   });
 
   /** What the text can have of the project, each with the exact text that puts it in. */
-  const have: ManuscriptPort["have"] = async ({ type, file, query = "" }) => {
+  const have: ManuscriptPort["have"] = async ({ type, file, query = "", sources }) => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const says = (text: string) => words.every((word) => text.toLowerCase().includes(word));
+    if (type === "source" && file === undefined)
+      return {
+        rows: (options.sources?.() ?? [])
+          .filter(({ qualifiedRef, sourceId }) =>
+            sources === undefined
+              ? true
+              : sources.some((one) => one === qualifiedRef || one === sourceId),
+          )
+          .map(({ qualifiedRef, title, citeKey, firstAuthor, year }) => ({
+            id: qualifiedRef,
+            title,
+            from: [firstAuthor, year].filter(Boolean).join(", "),
+            text: `\\cite{${citeKey}}`,
+          }))
+          .filter((row) => says(`${row.title} ${row.from} ${row.text}`)),
+      };
     if (type === "methods" && file === undefined) {
       const { files, main } = await list();
       const paper = main ?? files[0]?.path;
@@ -467,10 +497,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       return { rows: (await options.fromRecords?.(paper)) ?? [] };
     }
     const kept = file === undefined ? undefined : await keepFile({ path: file }, "agent");
-    const rows = insertable(
-      await references({ type: kept?.type ?? (type === "methods" ? "table" : type) ?? "table" }),
-    );
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const listed = type === "methods" || type === "source" ? undefined : type;
+    const rows = insertable(await references({ type: kept?.type ?? listed ?? "table" }));
     const { files, main } = await list();
     const paper = main ?? files[0]?.path;
     const defined =
@@ -478,13 +506,30 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       (await definitionsState(options.projectDir, confine(paper).target)).inputs;
     return {
       rows: rows.filter((row) =>
-        kept === undefined
-          ? words.every((word) => `${row.title} ${row.from ?? ""}`.toLowerCase().includes(word))
-          : row.id === kept.reference,
+        kept === undefined ? says(`${row.title} ${row.from ?? ""}`) : row.id === kept.reference,
       ),
       ...(defined ? {} : { definitions: { path: paper, line: DEFINITIONS_INPUT } }),
     };
   };
+
+  /** A citation the text would have and nothing answers for: it would be printed as a question mark. */
+  async function refuseUnknownKeys(rel: string, quote: string, replacement: string) {
+    const { citable } = options;
+    if (citable === undefined) return;
+    const had = scanCitations(quote).keys;
+    const added = scanCitations(replacement).keys.filter((key) => !had.includes(key));
+    if (added.length === 0) return;
+    const { root } = await structure({ path: rel });
+    const unknown = await unknownKeys(added, {
+      projectDir: options.projectDir,
+      manuscript: confine(root).target,
+      citable,
+    });
+    if (unknown.length > 0)
+      throw new Error(
+        `no source of the libraries and no bibliography of this manuscript has the citation key ${unknown.join(", ")}: take the key of each source from manuscript_have, with the type source`,
+      );
+  }
 
   /** The door of a conversation with the agent; `said`: what the person wrote in it, as they wrote it; `model`: who answers. */
   const portFor = (
@@ -513,6 +558,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             "asked must be the phrase the person wrote in this conversation, exactly as they wrote it",
           );
         const { rel } = confine(path);
+        await refuseUnknownKeys(rel, quote, replacement);
         if (options.translates?.() === false && (language ?? otherLanguage(quote, replacement)))
           throw new Error(
             "the person turned translation off for this project, in Settings > Writing: suggest nothing in another language, and tell them so",

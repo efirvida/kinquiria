@@ -53,6 +53,28 @@ async function keysOfOthers(folder: string, files: readonly string[]): Promise<S
   return keys;
 }
 
+/** The keys of `keys` that name no source of the libraries and no entry of the manuscript's own bibliographies. */
+export async function unknownKeys(
+  keys: readonly string[],
+  options: {
+    readonly projectDir: string;
+    /** The `.tex` the manuscript is built from, absolute and confined to the project. */
+    readonly manuscript: string;
+    readonly citable: () => Citable;
+  },
+): Promise<string[]> {
+  if (keys.length === 0) return [];
+  const { keys: held, where } = options.citable();
+  const missing = keys.filter((key) => {
+    const ref = resolveKey(held, key);
+    return ref === undefined || !where.has(ref);
+  });
+  if (missing.length === 0) return [];
+  const { bibliographies } = await collectCitations(options.projectDir, options.manuscript);
+  const own = await keysOfOthers(dirname(options.manuscript), bibliographies);
+  return missing.filter((key) => !own.has(key.toLowerCase()));
+}
+
 const isGenerated = (text: string): boolean => text.split(/\r?\n/, 1)[0] === GENERATED_MARK;
 
 export async function writeBibliography(options: {

@@ -127,3 +127,47 @@ test("the agent gets the exact text that puts a file in, and the line the manusc
     const { notes } = await h.call("notes.list", {});
     assert.equal(notes.find(({ insert }) => insert?.id === rows[0]?.id)?.by, "agent");
   }));
+
+test("the agent gets the key each source is cited by, and a citation of a key that nothing has is refused", () =>
+  withHarness(async (h) => {
+    const { projectDir } = h.fixture;
+    const { rows: held } = await h.call("library.sources", {});
+    const [one, two] = held;
+    assert.ok(one && two);
+    const port = createManuscriptService({
+      projectDir,
+      now: () => new Date("2026-12-27T10:00:00Z"),
+      changed: () => {},
+      sources: () => held,
+      citable: () => ({
+        keys: Object.fromEntries(
+          held.map((row) => [row.qualifiedRef, { key: row.citeKey, aliases: [] }]),
+        ),
+        where: new Map(
+          held.map((row) => [row.qualifiedRef, { libraryRoot: "", sourceId: row.sourceId }]),
+        ),
+      }),
+    }).portFor(() => ["add a citation of both works here"]);
+    const asked = [one.qualifiedRef, two.qualifiedRef];
+    const { rows } = await port.have({ type: "source", sources: asked });
+    assert.deepEqual(
+      rows.map(({ text }) => text).sort(),
+      [`\\cite{${one.citeKey}}`, `\\cite{${two.citeKey}}`].sort(),
+    );
+    const line = "Joints fail by cumulative damage";
+    const suggest = (keys: string) =>
+      port.suggest({
+        path: MANUSCRIPT,
+        quote: line,
+        prefix: "",
+        suffix: "",
+        replacement: `Joints~\\cite{${keys}} fail by cumulative damage`,
+        why: "It rests on both.",
+        asked: "add a citation of both works here",
+      });
+    await assert.rejects(
+      suggest(`${one.citeKey},nobody1999`),
+      /citation key nobody1999: take the key/,
+    );
+    assert.equal((await suggest(`${one.citeKey},${two.citeKey}`)).blocked, false);
+  }));
