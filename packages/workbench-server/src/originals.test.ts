@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { mkdtemp, rm, unlink } from "node:fs/promises";
+import { mkdtemp, realpath, rm, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -17,7 +17,7 @@ async function withProject(
   run: (h: Awaited<ReturnType<typeof made>>) => Promise<void>,
   trash?: Trash,
 ) {
-  const dir = await mkdtemp(join(tmpdir(), "wb-originals-"));
+  const dir = await realpath(await mkdtemp(join(tmpdir(), "wb-originals-")));
   const project = await made(dir, trash);
   try {
     await run(project);

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { commandEnvironmentExtension, executeCompute } from "../dist/index.js";
 import { tmpdir } from "node:os";
@@ -19,7 +19,7 @@ test("compute is lazy, discovered under compute, and cannot execute without a pe
   assert.ok(search.details.capabilities.some(x => x.capability === "compute.execute"));
   await tools.get("capability_describe").execute("d", { capability: "compute.execute" });
   assert.ok(active.includes("compute_execute"));
-  const root = mkdtempSync(join(tmpdir(), "compute-tool-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "compute-tool-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const request = { workspace: root, runsRoot: "runs", command: "echo ok", reads: [], writes: [], networkHosts: [], wallSeconds: 1 };
   await assert.rejects(tools.get("compute_execute").execute("e", request, undefined, undefined, { hasUI: false }), /needs a person/);
@@ -29,7 +29,7 @@ test("compute is lazy, discovered under compute, and cannot execute without a pe
 });
 
 test("confirmed per-run grants use the actual inputs after confirmation; unavailability writes nothing", async t => {
-  const workspace = mkdtempSync(join(tmpdir(), "compute-confirm-"));
+  const workspace = realpathSync(mkdtempSync(join(tmpdir(), "compute-confirm-")));
   t.after(() => rmSync(workspace, { recursive: true, force: true }));
   writeFileSync(join(workspace, "input"), "before");
   writeFileSync(join(workspace, "output"), "");
@@ -59,7 +59,7 @@ test("confirmed per-run grants use the actual inputs after confirmation; unavail
 });
 
 test("a command runs in the environment of the project, which the application names and the model cannot", async t => {
-  const workspace = mkdtempSync(join(tmpdir(), "compute-environment-"));
+  const workspace = realpathSync(mkdtempSync(join(tmpdir(), "compute-environment-")));
   t.after(() => rmSync(workspace, { recursive: true, force: true }));
   const hooks = [];
   const environment = { name: "fatigue-fe", prefix: "/envs/fatigue-fe", lock: "# platform: linux-64\n@EXPLICIT\nnumpy\n" };

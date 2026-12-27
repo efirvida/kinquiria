@@ -6,7 +6,7 @@
  */
 import { realpathSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
-import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { type KqUse, type LabelKind, outlineOf, scanLabels, scanLatex } from "@kinquiria/formats";
 
 export interface CiteScan {
@@ -119,7 +119,10 @@ const inside = (root: string, target: string): boolean => {
  */
 export async function collectCitations(projectDir: string, entry: string): Promise<Collected> {
   const root = realpathSync(projectDir);
-  const folder = dirname(entry);
+  // The project may be reached through a link; what is read is named by its real place.
+  const named = relative(resolve(projectDir), resolve(entry));
+  const main = inside(resolve(projectDir), resolve(entry)) ? join(root, named) : entry;
+  const folder = dirname(main);
   const keys: string[] = [];
   const cites: CitedAt[] = [];
   const places: CitedAt[] = [];
@@ -236,7 +239,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     upTo(Number.POSITIVE_INFINITY);
   }
 
-  await visit(entry, undefined);
+  await visit(main, undefined);
   return {
     keys,
     cites,

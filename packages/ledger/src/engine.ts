@@ -53,7 +53,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { hostname } from "node:os";
-import { basename, isAbsolute, join, normalize, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, sep } from "node:path";
 import {
   ALL_CHECK_OUTCOMES,
   ALL_ENTITY_KINDS,
@@ -278,7 +278,7 @@ export class FileLedger {
   }
 
   private fsyncDirOf(path: string): void {
-    const dir = openSync(path.slice(0, path.lastIndexOf("/")) || ".", "r");
+    const dir = openSync(dirname(path), "r");
     try {
       fsyncSync(dir);
     } finally {
@@ -673,7 +673,7 @@ export class FileLedger {
     for (const [path, bytes] of Object.entries(staged)) {
       const hash = sha256Hex(bytes).slice("sha256:".length);
       const revisionFile = join(this.root, "ledger/revisions", hash.slice(0, 2), `${hash}.json`);
-      mkdirSync(revisionFile.slice(0, revisionFile.lastIndexOf("/")), { recursive: true });
+      mkdirSync(dirname(revisionFile), { recursive: true });
       if (!existsSync(revisionFile)) {
         copyFileSync(this.entityPath(path), revisionFile);
       }
@@ -745,7 +745,7 @@ export class FileLedger {
         problems.push(`cannot publish ${change.path}: the base file disappeared`);
         continue;
       }
-      mkdirSync(livePath.slice(0, livePath.lastIndexOf("/")), { recursive: true });
+      mkdirSync(dirname(livePath), { recursive: true });
       renameSync(join(this.stagingDir(txId), basename(change.path)), livePath);
     }
   }
@@ -801,7 +801,7 @@ export class FileLedger {
     for (const [_path, bytes] of Object.entries(prepared.staged)) {
       const hash = sha256Hex(bytes).slice("sha256:".length);
       const revisionFile = join(this.root, "ledger/revisions", hash.slice(0, 2), `${hash}.json`);
-      mkdirSync(revisionFile.slice(0, revisionFile.lastIndexOf("/")), { recursive: true });
+      mkdirSync(dirname(revisionFile), { recursive: true });
       if (!existsSync(revisionFile)) {
         this.writeDurable(revisionFile, bytes);
       }
@@ -967,7 +967,7 @@ export class FileLedger {
         }
         const bytes = readFileSync(snapshotFile, "utf8");
         const livePath = this.entityPath(path);
-        mkdirSync(livePath.slice(0, livePath.lastIndexOf("/")), { recursive: true });
+        mkdirSync(dirname(livePath), { recursive: true });
         this.writeDurable(livePath, bytes);
         return { restored: true, from: target, problems: [] };
       }

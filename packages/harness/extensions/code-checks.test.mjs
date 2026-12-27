@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -8,7 +8,7 @@ import { codeDelegate } from "../dist/delegation/code.js";
 import { recordChecks } from "../dist/write-tools.js";
 
 test("code delegation rejects the research repo and ancestors before spawn; uses separate pi, timeout and handoff", async () => {
-  const root = mkdtempSync(join(tmpdir(), "gs-code-test-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-code-test-")));
   try {
     const research = join(root, "research"); const repo = join(root, "code"); mkdirSync(research); mkdirSync(repo);
     let spawned = 0; const calls = [];
@@ -31,7 +31,7 @@ test("code delegation rejects the research repo and ancestors before spawn; uses
 });
 
 test("code subprocess explicitly selects configurable model and capped thinking", async () => {
-  const root = mkdtempSync(join(tmpdir(), "gs-code-model-test-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-code-model-test-")));
   const saved = Object.fromEntries(["KINQUIRIA_CODE_MODEL", "KINQUIRIA_CODE_THINKING", "KINQUIRIA_MAX_THINKING"].map(k => [k, process.env[k]]));
   try {
     const research = join(root, "research"); const repo = join(root, "code"); mkdirSync(research); mkdirSync(repo);
@@ -56,7 +56,7 @@ test("code subprocess explicitly selects configurable model and capped thinking"
 });
 
 test("code delegation reports changed paths in a new repository without HEAD", async () => {
-  const root = mkdtempSync(join(tmpdir(), "gs-code-unborn-test-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-code-unborn-test-")));
   try {
     const research = join(root, "research"); const repo = join(root, "code"); mkdirSync(research); mkdirSync(repo);
     const deps = {
@@ -76,7 +76,7 @@ test("code delegation reports changed paths in a new repository without HEAD", a
 });
 
 test("batch checks require one person confirmation, reject invalid batches without writes, retain separate checks", async () => {
-  const root = mkdtempSync(join(tmpdir(), "gs-checks-test-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-checks-test-")));
   try {
     const ledger = new FileLedger(join(root, "research"));
     const bytes = JSON.stringify({ kind: "claim", id: "C-1", text: "bounded", questionIds: [] });

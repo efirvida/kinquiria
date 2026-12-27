@@ -46,8 +46,8 @@ export const PDF_LIMITS: PdfLimits = Object.freeze({
 export interface PdfPage {
   readonly page: number;
   readonly text: string;
-  /** The text with its signs as the PDF names them, when the page shows others. Only to look for an older quote. */
-  readonly named?: string;
+  /** The page as it was read before, where that is not the same: only to look for an older quote. */
+  readonly before?: readonly string[];
 }
 /**
  * Who read the page text: pdf.js (no binary, `pdfjs-page-text.ts`, the default of the locator check) or
@@ -59,11 +59,12 @@ export type PdfReaderId = "poppler" | "pdfjs";
  * The recorded procedure of the locator check for each reader (ADR-0001: a check is bound to a versioned
  * procedure, and another way to verify a locator is another id, never an edit of an old one). The version is
  * raised with the comparison (`QUOTE_MATCH_VERSION`): version 2 is `quote-match@2`, on a text with its signs corrected when
- * pdf.js reads it. A result of version 1 stays in the ledger as it was, and is told to be of an older procedure.
+ * pdf.js reads it, and version 3 is `quote-match@3`, on a text with what is raised in its place. A result of an older version
+ * stays in the ledger as it was, and is told to be of an older procedure.
  */
 export const LOCATOR_PROCEDURES = Object.freeze({
-  poppler: Object.freeze({ id: "poppler-page-text-nfkc-whitespace", version: "2" }),
-  pdfjs: Object.freeze({ id: "pdfjs-page-text-nfkc-whitespace", version: "2" }),
+  poppler: Object.freeze({ id: "poppler-page-text-nfkc-whitespace", version: "3" }),
+  pdfjs: Object.freeze({ id: "pdfjs-page-text-nfkc-whitespace", version: "3" }),
 } as const);
 export interface PdfText {
   /** Absent means Poppler. */
@@ -125,15 +126,26 @@ function walked(root: string, target: string): string {
   }
   return target;
 }
+/**
+ * Where `path` is in `folder`, by the real place of the folder, or nothing when it is outside. The folder may be reached through
+ * a link (`/tmp` of macOS is one), and then a path in it may be named by the link or by the real place.
+ */
+function placeIn(folder: string, path: string): { root: string; target: string } | undefined {
+  const given = resolve(folder);
+  // The folder of the first library may not exist yet.
+  const root = existsSync(given) ? realpathSync(given) : given;
+  const named = resolve(given, path);
+  const target = inside(given, named) ? resolve(root, relative(given, named)) : resolve(root, path);
+  return inside(root, target) ? { root, target } : undefined;
+}
 /** Validate lexical containment and every existing component before any file read/write. */
 export function workspacePath(workspace: string, path: string): string {
-  const root = realpathSync(workspace);
-  const target = resolve(root, path);
-  if (inside(root, target)) return walked(root, target);
+  if (!existsSync(workspace)) realpathSync(workspace);
+  const own = placeIn(workspace, path);
+  if (own !== undefined) return walked(own.root, own.target);
   for (const trusted of trustedRoots()) {
-    // The folder of the first library may not exist yet.
-    const home = existsSync(trusted) ? realpathSync(trusted) : resolve(trusted);
-    if (inside(home, target)) return walked(home, target);
+    const kept = placeIn(trusted, resolve(workspace, path));
+    if (kept !== undefined) return walked(kept.root, kept.target);
   }
   throw new Error("path must remain inside caller workspace");
 }

@@ -8,7 +8,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -43,7 +43,7 @@ async function fixture(
   }) => Promise<void>,
   options: Partial<WorkbenchServerOptions> = {},
 ) {
-  const root = await mkdtemp(join(tmpdir(), "wb-settings-"));
+  const root = await realpath(await mkdtemp(join(tmpdir(), "wb-settings-")));
   const server = createWorkbenchServer({
     projectDir: join(root, "project"),
     registry: join(root, "user", "libraries.json"),

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +8,7 @@ import { ComputeService, describeEnvironment, RunStore, SimulatedBackend } from 
 import { LocalBackend, localSpec, RuntimeSandbox } from "./dist/local.js";
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), "compute-local-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "compute-local-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   writeFileSync(join(root, "in.csv"), "1,2\n");
   return root;

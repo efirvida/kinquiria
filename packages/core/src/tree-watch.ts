@@ -1,4 +1,4 @@
-import { existsSync, type FSWatcher, watch } from "node:fs";
+import { existsSync, type FSWatcher, realpathSync, watch } from "node:fs";
 import { resolve } from "node:path";
 
 /**
@@ -20,6 +20,15 @@ interface Watched {
 }
 const watched = new Map<string, Watched>();
 
+/** A folder reached through a link is the same folder: a write by one of its names is seen by who reads by the other. */
+function placeOf(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path);
+  }
+}
+
 export interface TreeMark {
   readonly root: string;
   readonly version: number;
@@ -28,7 +37,7 @@ export interface TreeMark {
 
 /** The mark of a folder now, starting to watch it if it is not yet. `undefined`: it cannot be watched. */
 export function treeMark(rootPath: string): TreeMark | undefined {
-  const root = resolve(rootPath);
+  const root = placeOf(rootPath);
   let entry = watched.get(root);
   if (entry === undefined) {
     // A folder that is not there cannot be watched (the platform may only report that later).
@@ -64,7 +73,7 @@ export function unchanged(mark: TreeMark | undefined): boolean {
 
 /** A change this process just made under the folder; counts immediately. */
 export function touchTree(rootPath: string): void {
-  const entry = watched.get(resolve(rootPath));
+  const entry = watched.get(placeOf(rootPath));
   if (entry !== undefined) entry.version++;
 }
 

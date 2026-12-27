@@ -197,7 +197,8 @@ export function createMapService(options: MapServiceOptions) {
           "keptOutputRecords",
           `${basename(target)}.artifact.json`,
         );
-        const mine = dirname(target) === layoutPath(options.projectDir, "keptOutputs");
+        const mine =
+          dirname(target) === layoutPath(realpathSync(options.projectDir), "keptOutputs");
         const kept = (mine ? await readJson(record) : undefined)?.source as
           | { notebook?: unknown }
           | undefined;

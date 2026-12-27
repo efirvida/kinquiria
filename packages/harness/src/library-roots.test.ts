@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, test } from "node:test";
 import { LIBRARY_ROOTS_ENV, workspacePath } from "./pdf.js";
 
-const made = () => mkdtempSync(join(tmpdir(), "roots-"));
+const made = () => realpathSync(mkdtempSync(join(tmpdir(), "roots-")));
 afterEach(() => {
   delete process.env[LIBRARY_ROOTS_ENV];
 });

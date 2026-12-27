@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -36,7 +36,7 @@ test("the grounding brief makes the code process take methods from the sources a
 });
 
 test("with a project.yaml, gentle-pi gets the project's brief and the project's memory (ADR-0024, ADR-0025)", async () => {
-  const root = mkdtempSync(join(tmpdir(), "gs-grounding-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-grounding-")));
   try {
     const research = join(root, "research"); const repo = join(root, "code"); mkdirSync(research); mkdirSync(repo);
     const descriptor = syncProject({ workspace: research, title: "Fatigue" });
@@ -52,7 +52,7 @@ test("with a project.yaml, gentle-pi gets the project's brief and the project's 
 });
 
 test("code_delegate loads the grounding pack into gentle-pi, bound to the research workspace, with the brief appended", async () => {
-  const root = mkdtempSync(join(tmpdir(), "gs-grounding-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "gs-grounding-")));
   try {
     const research = join(root, "research"); const repo = join(root, "code"); mkdirSync(research); mkdirSync(repo);
     const calls = [];
@@ -68,7 +68,7 @@ test("code_delegate loads the grounding pack into gentle-pi, bound to the resear
 });
 
 test("the grounding pack is exactly the read-only tools plus propose_change and the project memory, bound to the research workspace", async () => {
-  const research = mkdtempSync(join(tmpdir(), "gs-grounding-ws-"));
+  const research = realpathSync(mkdtempSync(join(tmpdir(), "gs-grounding-ws-")));
   try {
     mkdirSync(layoutPath(research, "notes"), { recursive: true });
     writeFileSync(layoutPath(research, "notes", "method.md"), "# Paris law\nda/dN = C (dK)^m with m = 3.\n");
@@ -100,7 +100,7 @@ test("without a bound research workspace the grounding pack registers nothing", 
 
 
 test("the grounding pack still binds through the names the variables had before the rename", () => {
-  const research = mkdtempSync(join(tmpdir(), "gs-grounding-old-"));
+  const research = realpathSync(mkdtempSync(join(tmpdir(), "gs-grounding-old-")));
   try {
     withEnv({ KINQUIRIA_GROUNDING_WORKSPACE: undefined, GS_GROUNDING_WORKSPACE: research }, () => {
       const { pi, tools } = host();

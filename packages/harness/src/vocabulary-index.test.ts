@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -53,7 +54,7 @@ const fakeScanner: CitationScanner = {
 };
 
 async function project(t: { after(fn: () => void): void }) {
-  const dir = mkdtempSync(join(tmpdir(), "vocab-index-"));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "vocab-index-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const root = join(dir, "libs", "thesis");
   mkdirSync(root, { recursive: true });
