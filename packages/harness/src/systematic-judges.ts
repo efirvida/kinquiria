@@ -74,9 +74,9 @@ const RULES = [
   "Copy every quote exactly as it is printed, a sentence or a part of one, from one place. Never rewrite it.",
 ];
 const SCREEN = [
-  "You screen ONE scientific work for a systematic review, by its title and abstract alone.",
+  "You screen ONE scientific work for a systematic review, by its title and abstract alone. When its abstract is not known you may get the beginning of its text instead, where its abstract usually is.",
   "include: nothing in the text you were given excludes it. exclude: one reason to exclude clearly applies. unclear: the text is not enough to tell.",
-  "An exclusion needs the id of one reason to exclude and a quote. Without an abstract, answer unclear unless the title alone decides.",
+  "An exclusion needs the id of one reason to exclude and a quote. With the title alone, answer unclear unless it decides.",
   ...RULES,
 ].join(" ");
 const READ = [
@@ -201,6 +201,8 @@ export function answerRoom(workspace: string, review: string, stage: Stage): num
 }
 
 const MAX_ABSTRACT = 4000;
+/** Room for the names, the places of work and the abstract of an article, and for a first page that is only a cover. */
+const MAX_BEGINNING = 7000;
 /** Most of a text given to a judge. A longer one is cut, and the judge is told. */
 export const MAX_TEXT = 160_000;
 
@@ -306,6 +308,20 @@ export async function readForReview(
     promptVersion: SYSTEMATIC_PROMPT_VERSION,
   } as const;
   const texts = new Map<string, PagedText>();
+  /** The texts of the works screened by their beginning, since nothing said their abstract. */
+  const begun = new Map<string, PagedText>();
+  const beginning = async (key: string, work: StoredWork): Promise<string | undefined> => {
+    const place = places.text(work);
+    // A file that cannot be read leaves the work as if it had none: its title is still there to screen it by.
+    const paged = place && (await pagedText(place.file).catch(() => undefined));
+    const words = paged?.pages
+      .map(({ text }) => text)
+      .join("\n")
+      .slice(0, MAX_BEGINNING);
+    if (paged === undefined || words === undefined || words.trim() === "") return undefined;
+    begun.set(key, paged);
+    return words;
+  };
   await judgeEach(batch, {
     question: questionOf(protocol, stage),
     concurrency,
@@ -319,13 +335,16 @@ export async function readForReview(
       const work = workOf(key) as StoredWork;
       if (stage === "abstract") {
         const abstract = work.abstract?.trim();
+        const begins = abstract ? undefined : await beginning(key, work);
         return [
           ...protocolLines(protocol, false),
           "",
           ...head(work),
           abstract
             ? `Abstract: ${abstract.slice(0, MAX_ABSTRACT)}`
-            : "Abstract: not available (title only).",
+            : begins === undefined
+              ? "Abstract: not available (title only)."
+              : `Abstract: not known. The beginning of its text:\n${begins}`,
         ].join("\n");
       }
       const paged = await pagedText((places.text(work) as { file: string }).file);
@@ -358,7 +377,9 @@ export async function readForReview(
         quote === undefined
           ? undefined
           : paged === undefined
-            ? { found: inPacket(work, quote) }
+            ? inPacket(work, quote) || !begun.has(key)
+              ? { found: inPacket(work, quote) }
+              : locate(begun.get(key) as PagedText, quote)
             : locate(paged, quote, on);
       const where = placed(said.quote, said.page);
       // An exclusion rests on a reason of the protocol and on words that are there. Without them it is not one.
@@ -376,7 +397,14 @@ export async function readForReview(
           ...(where?.found === true && "page" in where ? { page: where.page } : {}),
           reason: sound ? said.reason : "It said to exclude, with words that are not in the text.",
         },
-        { ...reader, packet: work.abstract?.trim() ? "with_abstract" : "titles_only" },
+        {
+          ...reader,
+          packet: work.abstract?.trim()
+            ? "with_abstract"
+            : begun.has(key)
+              ? "with_beginning"
+              : "titles_only",
+        },
         now(),
       );
       out.read += 1;

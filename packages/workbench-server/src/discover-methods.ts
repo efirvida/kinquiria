@@ -65,7 +65,7 @@ const verdict = oneOf(["relevant", "not_relevant", "unclear"]);
 
 const judgmentFields = {
   reason: str(),
-  packet: oneOf(["titles_only", "with_abstract"]),
+  packet: oneOf(["titles_only", "with_abstract", "with_beginning"]),
   model: str(),
   ts: str(),
 };

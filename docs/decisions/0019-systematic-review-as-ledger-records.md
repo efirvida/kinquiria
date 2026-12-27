@@ -132,3 +132,9 @@ Accepted here means the design intent is accepted (README of this folder). By th
 - **Wassenaar 2017** ([doi 10.1289/ehp1233](https://doi.org/10.1289/ehp1233)). Its text gives 2,535 different works, 122 read in full and 47 included, **and 14 more from the references of the included works and of other reviews: 61 in all**. The flow of the application had no place for those 14: a work could only come from a search. PRISMA 2020 counts them apart too.
 - **So a person adds works from the library to a review**, several at once, and says where they were heard of: the references of other works, somebody, or another place. They are screened like the others. The flow, its figure and the report count them apart, and a work that a later search finds is counted as found by it. The agent does not add works to a review.
 - **What still differs from a published flow:** the reports of one study are not joined as one study, and the authors who were asked for data are not recorded.
+
+## Note 2026-12-27: a work whose abstract is not known
+
+A reference added from a library often has no abstract, though its article is stored. The agent then saw only its title. **When nothing says the abstract and the text is there, it is given the beginning of the text**, where the abstract usually is: in 11 of 30 stored articles no heading says "Abstract", so cutting it out would miss a third. What it quotes is looked for in that text and keeps its page, and a person can quote from it too. The record says which it was given (`with_beginning`).
+
+Real pass with Claude Haiku 5.5, Sonnet 5.6 and Opus 5.6: a review with 8 works of a PubMed search and 6 added by hand. With the title alone, Haiku was unsure of one of the two trials that belonged and Opus of the other. With the beginning of the text the three said the same of the six: two included, three excluded with their words found, and one unclear because its text says that it was not randomised.

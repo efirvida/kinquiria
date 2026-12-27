@@ -27,7 +27,7 @@ export const DISCOVER_DIRECTORY = layoutRelative("discover");
 
 export const VERDICTS = ["relevant", "not_relevant", "unclear"] as const;
 export type Verdict = (typeof VERDICTS)[number];
-export type Packet = "titles_only" | "with_abstract";
+export type Packet = "titles_only" | "with_abstract" | "with_beginning";
 
 export interface Judgment {
   readonly verdict: Verdict;

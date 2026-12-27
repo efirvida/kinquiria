@@ -4,7 +4,14 @@ import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { attachRun, decide, type NewRun, recordRun, setCell } from "@kinquiria/harness";
+import {
+  attachRun,
+  decide,
+  type NewRun,
+  readForReview,
+  recordRun,
+  setCell,
+} from "@kinquiria/harness";
 import { hashText, recordRetractionCheck } from "@kinquiria/library";
 import type { Methods } from "./protocol.js";
 import { errorOf, type Harness, withHarness } from "./test-support.js";
@@ -479,4 +486,49 @@ test("references of the library that no search found join the review, and the fl
       readFileSync(join(fixture.projectDir, path), "utf8"),
       /2 works that the search did not find were added: 2 from the references of other works\./,
     );
+  }));
+
+test("a work of the library with no abstract is screened by the beginning of its text, and its words are looked for there", () =>
+  withReview(async ({ call, raw, fixture }, id) => {
+    await call("systematic.add", { id, refs: ["thesis:S-0002"], from: "references" });
+    const waiting = async () =>
+      (await call("systematic.works", { id, stage: "abstract", show: "todo" })).rows.find(
+        ({ ref }) => ref === "thesis:S-0002",
+      );
+    const key = (await waiting())?.key ?? "";
+    const inIts = "Fixture full text number 2 about";
+    const asked: string[] = [];
+    await readForReview(
+      { workspace: fixture.projectDir, review: id, stage: "abstract" },
+      {
+        model: "claude-haiku-5-5",
+        places: [{ id: "thesis", root: fixture.thesisRoot }],
+        now: () => at,
+        complete: async (_system, user) => {
+          asked.push(user);
+          return JSON.stringify({
+            outcome: "exclude",
+            criterion: "E1",
+            quote: inIts,
+            reason: "It is not about waves.",
+          });
+        },
+      },
+    );
+    assert.equal(
+      asked.filter((user) => /Abstract: not known\. The beginning/.test(user)).length,
+      1,
+    );
+    const read = await waiting();
+    assert.deepEqual(
+      [read?.agent?.outcome, read?.agent?.quote, read?.agent?.page, read?.agent?.found],
+      ["exclude", inIts, 1, true],
+    );
+    const excluded = { id, stage: "abstract", key, outcome: "exclude", criterion: "E1" } as const;
+    assert.match(
+      errorOf(await raw("systematic.decide", { ...excluded, quote: "about cheese" })).message,
+      /not in the text of the work/,
+    );
+    await call("systematic.decide", { ...excluded, quote: inIts });
+    assert.equal(await waiting(), undefined);
   }));

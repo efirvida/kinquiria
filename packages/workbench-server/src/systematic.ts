@@ -159,12 +159,14 @@ export function createSystematicService(options: {
   ): Promise<{ found: true; page?: number }> => {
     if (stage === "abstract") {
       const work = look.workOf(key);
-      if (!flat(`${work?.title ?? ""}\n${work?.abstract ?? ""}`).includes(flat(quote)))
+      if (flat(`${work?.title ?? ""}\n${work?.abstract ?? ""}`).includes(flat(quote)))
+        return { found: true };
+      // A work whose abstract nothing says is screened by its text, when it is here.
+      if (work?.abstract?.trim() || look.textOf(key) === undefined)
         throw refusal(
           "rejected",
           "That sentence is not in the title or the abstract. Copy it as it is written there.",
         );
-      return { found: true };
     }
     const text = look.textOf(key);
     if (text === undefined)
