@@ -6,7 +6,16 @@ import { messageOf } from "../../bridge/refusal";
 import type { HostApi } from "../types";
 import { Facts, useAnswer } from "./Details";
 import { PickTable } from "./PickTable";
-import { type KeptChoice, type OwnValue, ownFacts, ownNumber, placeOf } from "./references";
+import {
+  besideOwn,
+  type KeptChoice,
+  type OwnValue,
+  ownFacts,
+  ownNumber,
+  type Put,
+  partsOf,
+  placeOf,
+} from "./references";
 
 /** One number of a kept table: which cell, and how it is printed. What is in it is read by the server. */
 export type Cell = Methods["manuscript.value.look"]["params"];
@@ -40,16 +49,24 @@ export function CellPicker({
   host,
   cell,
   look,
+  put,
+  language,
   onCell,
+  onPut,
 }: {
   table: KeptChoice;
   host: HostApi;
   cell: Cell | undefined;
   look: OwnValue | undefined;
+  /** What of the table goes beside the number, and the language it is written in. */
+  put: Put;
+  language: string | undefined;
   onCell(cell: Cell): void;
+  onPut(put: Put): void;
 }) {
   const { t } = useLingui();
   const id = useId();
+  const unit = useId();
   const node = useRef<HTMLDivElement>(null);
   const { artifact } = table;
   const read = useAnswer(artifact, () =>
@@ -118,7 +135,7 @@ export function CellPicker({
       ) : (
         look && (
           <>
-            <p className="fx-title tnum">{ownNumber(look)}</p>
+            <p className="fx-title tnum">{ownNumber(look, besideOwn(look, put, language))}</p>
             <p>
               {placeOf(look)}, {look.resultTitle}
             </p>
@@ -140,6 +157,41 @@ export function CellPicker({
                   ))}
                 </select>
               </div>
+            )}
+            <div className="pick-places">
+              <label className="field-label" htmlFor={unit}>
+                <Trans>Unit</Trans>
+              </label>
+              <input
+                className="input"
+                id={unit}
+                type="text"
+                value={put.unit ?? look.unit ?? ""}
+                onChange={(event) => onPut({ ...put, unit: event.target.value })}
+              />
+            </div>
+            {partsOf(look, language).map(({ part, words }) => (
+              <label className="pick-quote" key={part}>
+                <input
+                  type="checkbox"
+                  checked={!put.without.includes(part)}
+                  onChange={(event) => {
+                    const others = put.without.filter((one) => one !== part);
+                    onPut({ ...put, without: event.target.checked ? others : [...others, part] });
+                  }}
+                />
+                {words}
+              </label>
+            ))}
+            {look.low !== undefined && look.level === undefined && (
+              <p className="meta">
+                <Trans>The table does not say of what level the interval is.</Trans>
+              </p>
+            )}
+            {look.uncertainty === undefined && look.low === undefined && (
+              <p className="meta">
+                <Trans>The table does not say how sure this number is.</Trans>
+              </p>
             )}
             <Facts facts={ownFacts(look)} />
           </>

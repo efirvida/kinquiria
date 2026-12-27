@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
+import { recordCheck } from "@kinquiria/ledger";
 import { createClaimPort } from "./claim-port.js";
 import { writeReference } from "./kq-test-support.js";
 import { seedLedger } from "./ledger-test-fixture.js";
@@ -210,6 +211,30 @@ test("a person writes a claim, accepts a draft with its passage found, and a new
     assert.equal(next.states["methodological-assessment"], "not_run");
     assert.equal(next.states["locator-validity"], "pass");
     assert.equal(next.findingList[0]?.status, "addressed");
+  }));
+
+test("a check the agent made is kept with its name, on the claim as it is now", () =>
+  withHarness(async ({ call, fixture }) => {
+    await seedLedger(fixture.thesisRoot);
+    await recordCheck(
+      fixture.thesisRoot,
+      "C-007",
+      {
+        dimension: "methodological-assessment",
+        outcome: "inconclusive",
+        reason: "The slopes were not compared.",
+        limitations: ["Coupons only."],
+        model: "a-model",
+      },
+      { actor: "person", now: new Date("2026-12-27T10:00:00.000Z") },
+    );
+    const { checks, revision, states } = await call("ledger.claim", { id: "C-007" });
+    const made = checks.find(({ reason }) => reason === "The slopes were not compared.");
+    assert.deepEqual(
+      [made?.by, made?.byAgent, made?.byYou, made?.current, made?.revision],
+      ["a-model", true, undefined, true, revision],
+    );
+    assert.equal(states["methodological-assessment"], "inconclusive");
   }));
 
 test("a source is marked as retracted, and its claims say so", () =>

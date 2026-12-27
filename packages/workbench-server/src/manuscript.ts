@@ -420,7 +420,14 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
 
   /** The language a manuscript says it is in: that of its preamble, which may be in another of its files. */
   async function manuscriptLanguage(path: string): Promise<string | undefined> {
-    const { root, files } = await structure({ path });
+    return languageIn(await structure({ path }));
+  }
+  async function languageIn({
+    root,
+    files,
+  }: Pick<Methods["manuscript.structure"]["result"], "root" | "files">): Promise<
+    string | undefined
+  > {
     for (const file of new Set([root, ...files])) {
       const text = await readTex(confine(file).target).then(decode, () => "");
       const language = declaredLanguage(text);
@@ -1146,7 +1153,12 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     portFor,
     followed,
     moved,
-    structure,
+    structure: (params: Methods["manuscript.structure"]["params"]) =>
+      domainAsync(async () => {
+        const found = await structure(params);
+        const language = await languageIn(found).catch(() => undefined);
+        return { ...found, ...(language === undefined ? {} : { language }) };
+      }),
     build,
     flatten: flattened,
     word: asWord,

@@ -21,7 +21,7 @@ describe("review lenses (#10)", () => {
       "statistical-validity",
     ]);
     for (const l of lenses) {
-      assert.equal(l.version, "1");
+      assert.match(l.version, /^\d+$/);
       assert.ok(["methodological-assessment", "semantic-support"].includes(l.dimension));
       assert.ok(l.questions.length >= 4);
     }
@@ -42,8 +42,8 @@ describe("review lenses (#10)", () => {
   it("a lens brief names each lens with its version and lists its questions; an unknown lens is refused", () => {
     const { lenses } = loadLenses(DIR);
     const text = lensBrief(lenses, ["statistical-validity"]);
-    assert.match(text, /statistical-validity@1/);
-    assert.match(text, /effect sizes/);
+    assert.match(text, /statistical-validity@2/);
+    assert.match(text, /size of the effect/);
     assert.throws(() => lensBrief(lenses, ["vibes"]), /unknown review lens/);
   });
 

@@ -24135,6 +24135,14 @@ msgstr "La sugerencia está en el texto"
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
 msgstr "La pestaña sigue abierta con tus cambios. No se ha perdido nada."
 
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "The table does not say how sure this number is."
+msgstr "La tabla no dice cómo de seguro es este número."
+
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "The table does not say of what level the interval is."
+msgstr "La tabla no dice de qué nivel es el intervalo."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the table has {columns} columns, and {most} is the most a page takes: it is not cut, so it cannot go into a manuscript"
 msgstr "la tabla tiene {columns} columnas, y {most} es lo máximo que admite una página: no se corta, así que no puede ir en un manuscrito"
@@ -25927,6 +25935,10 @@ msgstr "Desplegar esta sección"
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "unit"
 msgstr "unidad"
+
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "Unit"
+msgstr "Unidad"
 
 #: src/renderer/views/settings/Usage.tsx
 msgctxt "cost"

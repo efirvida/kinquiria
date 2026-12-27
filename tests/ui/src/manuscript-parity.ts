@@ -103,6 +103,11 @@ export function keepChartTable(h: Parameters<typeof keepTable>[0]): void {
     chart: { chart: "data/charts/wang2022-figure-5.chart.json", figure: "Figure 5", work: "Wang and Li 2022" },
   });
 }
+/** Tables that say what stands beside their numbers: a unit, an error and the cases; an interval of a level nobody wrote. */
+export function keepSaidTables(h: Parameters<typeof keepTable>[0]): void {
+  keepTable(h, { id: "R-90be2d17", file: "strength-by-batch.csv", title: "Strength by batch", csv: "batch,Strength (MPa),SE,n\nB1,40.1,0.9,16\nB2,41.7,0.8,16\nB3,39.8,1.1,14\n" });
+  keepTable(h, { id: "R-2f6a81c3", file: "slope-of-the-fit.csv", title: "Slope of the fit", csv: "term,estimate,low,high\nslope,-0.090,-0.097,-0.083\nintercept,125.5,118.9,132.1\n" });
+}
 /** The cell that made the figure of the page gives another one, and the person keeps it. */
 export const keepNewerFigure = (app: LibraryApp): void =>
   void keepFigure({ fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0], { id: "R-5e71b0d3", file: "cycles-by-batch-2.png", bytes: png(96, 120), title: "Cycles to failure by batch", createdAt: "2026-12-05T10:00:00.000Z" });
@@ -122,6 +127,7 @@ export async function seedManuscript(
   const h = { fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0];
   const { path: fit } = keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit by batch", csv: FIT });
   if (options.chart || options.own === "estimate") keepChartTable(h);
+  if (options.chart) keepSaidTables(h);
   // A number of a table in the text, where the paper has one of a claim.
   if (options.own !== undefined) {
     const { entity } = (await app.call(
@@ -876,6 +882,8 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
       ["table", "Basquin fit by batch"],
       ["cell", "Basquin fit by batch", "-0.092"],
       ["estimate", "Stress against cycles", "41.2"],
+      ["unit", "Strength by batch", "41.7"],
+      ["interval", "Slope of the fit", "-0.090"],
     ] as const
   ).map(([name, table, number]) =>
     state(`insert-value-${name}`, async (page) => {
@@ -886,7 +894,7 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
       await dialog.getByRole("table").waitFor();
       if (number === undefined) return;
       await dialog.getByRole("button", { name: number, exact: true }).click();
-      await dialog.getByRole("combobox", { name: "Decimals" }).waitFor();
+      await dialog.getByRole("textbox", { name: "Unit" }).waitFor();
     }, { seed: { chart: true } }),
   ),
   state("insert-value-none", async (page, app) => {

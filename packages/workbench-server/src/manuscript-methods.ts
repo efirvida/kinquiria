@@ -59,7 +59,14 @@ const ownValue = {
 const ownValueOptional = {
   from: nonEmpty(),
   estimate: lit(true),
+  /** What the table says beside it (ADR-0095): "95" is the level of the interval `low` to `high`, in per cent. */
+  unit: nonEmpty(),
   uncertainty: nonEmpty(),
+  spread: oneOf(["±", "se", "sd"]),
+  low: nonEmpty(),
+  high: nonEmpty(),
+  level: nonEmpty(),
+  n: nonEmpty(),
   /** The TeX that says an estimate was read from a figure, and cites it. */
   credit: nonEmpty(),
   notebook: nonEmpty(),
@@ -620,7 +627,7 @@ export const MANUSCRIPT_METHODS = {
   },
   // One number of a table the person kept (ADR-0084 decision 7): `row` counts from 0 under the header, `column` from 0. The server
   // reads the cell from the kept file; `look` says what would be printed and writes nothing, `keep` admits it in a library, once,
-  // and gives the same answer. The text is `\\kqvalue{<entity>/value}`, and `/uncertainty` of an estimate that has one.
+  // and gives the same answer. The text is `\\kqvalue{<entity>/value}`, and `/uncertainty`, `/low`, `/high` and `/n` for what its table says beside it.
   "manuscript.value.look": {
     params: object(cellAsked, { decimals: int() }),
     result: object(ownValue, ownValueOptional),
@@ -640,28 +647,32 @@ export const MANUSCRIPT_METHODS = {
   // `labels` every `\\label` in them with what it names. Read from the disk, by the scan of the build.
   "manuscript.structure": {
     params: object({ path: nonEmpty() }),
-    result: object({
-      root: nonEmpty(),
-      files: array(nonEmpty()),
-      // The sections in reading order: those of a file that is brought in are where it is brought in. `number` as LaTeX gives it.
-      outline: array(
-        object(
-          { level: int(), title: str(), file: nonEmpty(), line: int() },
-          { number: nonEmpty() },
+    result: object(
+      {
+        root: nonEmpty(),
+        files: array(nonEmpty()),
+        // The sections in reading order: those of a file that is brought in are where it is brought in. `number` as LaTeX gives it.
+        outline: array(
+          object(
+            { level: int(), title: str(), file: nonEmpty(), line: int() },
+            { number: nonEmpty() },
+          ),
         ),
-      ),
-      // Where a source, a reference or a value of the project is written: `argument` is what is between the braces of the macro.
-      // A citation is `cite`, whatever its command, once for each key.
-      uses: array(object({ macro: nonEmpty(), argument: str(), file: nonEmpty(), line: int() })),
-      labels: array(
-        object({
-          name: nonEmpty(),
-          kind: oneOf(["equation", "figure", "table", "section"]),
-          file: nonEmpty(),
-          line: int(),
-        }),
-      ),
-    }),
+        // Where a source, a reference or a value of the project is written: `argument` is what is between the braces of the macro.
+        // A citation is `cite`, whatever its command, once for each key.
+        uses: array(object({ macro: nonEmpty(), argument: str(), file: nonEmpty(), line: int() })),
+        labels: array(
+          object({
+            name: nonEmpty(),
+            kind: oneOf(["equation", "figure", "table", "section"]),
+            file: nonEmpty(),
+            line: int(),
+          }),
+        ),
+      },
+      // The language its preamble says it is written in ("es").
+      { language: nonEmpty() },
+    ),
   },
   // What LaTeX is on this computer's PATH and which way a build would take (M0 of Phase M). Read-only; looked at once for the
   // life of the server, `refresh` looks again. A version is the first line the tool prints for `--version`, absent when it

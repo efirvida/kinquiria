@@ -221,7 +221,7 @@ export function configuredAgent(options: {
     model: () => string | undefined,
   ) => ManuscriptPort;
   /** What the application keeps and the agent only reads: the claims, the kept figures and tables. */
-  readingTools?: readonly NotebookTool[];
+  readingTools?: (conversation?: ConversationFacts) => readonly NotebookTool[];
   /** The door through which the agent offers a file or a note to accept, from the conversation of that id. */
   suggestionPort?: (session: () => string) => SuggestionPort;
 }): AgentOptions {
@@ -306,7 +306,7 @@ export function configuredAgent(options: {
                   ? {
                       manuscript: options.manuscriptPort?.(conversation.said, conversation.model),
                       suggestions: options.suggestionPort?.(() => conversation.id),
-                      reading: options.readingTools,
+                      reading: options.readingTools?.(conversation),
                       cites: conversation.cites,
                     }
                   : {}),

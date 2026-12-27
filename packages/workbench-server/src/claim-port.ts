@@ -1,5 +1,5 @@
 /** What the agent reads of the claims of the project: the same list and the same page the person sees. */
-import type { ClaimPort } from "@kinquiria/harness";
+import type { ClaimCheck, ClaimPort } from "@kinquiria/harness";
 import { claimFacts } from "./mentions.js";
 import type { Methods } from "./methods.js";
 
@@ -14,8 +14,11 @@ export function createClaimPort(ledger: {
   claims(): Promise<Methods["ledger.claims"]["result"]>;
   claim(id: string): Promise<Methods["ledger.claim"]["result"]>;
   waiting(): Promise<Methods["ledger.waiting"]["result"]>;
+  checked?(check: ClaimCheck): Promise<void>;
 }): ClaimPort {
+  const { checked } = ledger;
   return {
+    ...(checked === undefined ? {} : { check: checked }),
     async list() {
       const [{ claims }, waiting] = await Promise.all([ledger.claims(), ledger.waiting()]);
       const changed = new Map(waiting.claims.map(({ id, why }) => [id, why]));

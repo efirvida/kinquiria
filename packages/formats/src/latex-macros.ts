@@ -7,6 +7,8 @@
  * macro read the text through this module, so that what the editor inserts is what the build resolves. Positions
  * are offsets into the text as given, with 1-based lines and columns. No Node I/O.
  */
+import { besideWords, type Spread, texUnit } from "./table-beside.js";
+import { shownNumber } from "./table-number.js";
 
 /** The macros that name a reference of the project, and the shape of their arguments (ADR-0068 decision 3). */
 export const KQ_MACROS = {
@@ -374,6 +376,59 @@ function balanced(text: string): boolean {
   return depth === 0;
 }
 
+export interface ValueBeside {
+  /** As the person writes it: "MPa". */
+  readonly unit?: string;
+  readonly spread?: Spread;
+  /** There is an interval, `low` to `high`; its level when the table says it. */
+  readonly interval?: { readonly level?: string };
+  readonly n?: true;
+  /** The language of the manuscript. */
+  readonly language?: string | undefined;
+}
+
+/** How the same words are written in TeX, and in a window that shows them. */
+const TEX = { space: "~", plusMinus: "$\\pm$", percent: "\\%", n: "$n$", unit: texUnit };
+const SHOWN: typeof TEX = {
+  space: " ",
+  plusMinus: "±",
+  percent: "%",
+  n: "n",
+  unit: (unit) => unit.trim(),
+};
+
+/** "41.7~MPa (SE~0.9, $n$~=~16)": what comes after a number. `number` writes each of the others. */
+function besideText(
+  { unit = "", spread, interval, n, language }: ValueBeside,
+  number: (field: "uncertainty" | "low" | "high" | "n") => string,
+  style: typeof TEX,
+): string {
+  const words = besideWords(language);
+  const { space } = style;
+  const inside = [
+    ...(spread === "se" || spread === "sd"
+      ? [`${words[spread]}${space}${number("uncertainty")}`]
+      : []),
+    ...(interval === undefined
+      ? []
+      : [
+          `${words.interval(interval.level, style.percent)} ${number("low")} ${words.to} ${number("high")}`,
+        ]),
+    ...(n === undefined ? [] : [`${style.n}${space}=${space}${number("n")}`]),
+  ];
+  return [
+    spread === "±" ? `${space}${style.plusMinus}${space}${number("uncertainty")}` : "",
+    unit.trim() === "" ? "" : `${space}${style.unit(unit)}`,
+    inside.length === 0 ? "" : ` (${inside.join(", ")})`,
+  ].join("");
+}
+
+/** What comes after a number, as a window shows it. */
+export const shownBeside = (
+  beside: ValueBeside,
+  numbers: Partial<Readonly<Record<"uncertainty" | "low" | "high" | "n", string>>>,
+): string => besideText(beside, (field) => shownNumber(numbers[field] ?? ""), SHOWN);
+
 /** What a picker inserts at the cursor, by the kind of reference. */
 export type Insertion =
   | { readonly kind: "figure"; readonly id: string; readonly width?: string }
@@ -387,8 +442,8 @@ export type Insertion =
       readonly kind: "value";
       readonly entity: string;
       readonly field: string;
-      /** The field that says how sure the number is, written after a ±. */
-      readonly uncertainty?: string;
+      /** What its table says of it, after the number: each is a field of the same record (ADR-0095). */
+      readonly beside?: ValueBeside;
       /** TeX after the number: whose it is, when it was read from a figure (ADR-0084 decision 7). */
       readonly credit?: string;
     }
@@ -421,9 +476,13 @@ export function writeInsertion(what: Insertion): string {
         throw new RangeError("\\kqvalue: an entity and a field are needed");
       return [
         writeMacro("kqvalue", `${what.entity}/${what.field}`),
-        what.uncertainty === undefined
+        what.beside === undefined
           ? ""
-          : `~$\\pm$~${writeMacro("kqvalue", `${what.entity}/${what.uncertainty}`)}`,
+          : besideText(
+              what.beside,
+              (field) => writeMacro("kqvalue", `${what.entity}/${field}`),
+              TEX,
+            ),
         what.credit === undefined ? "" : ` (${what.credit})`,
       ].join("");
     case "passage":

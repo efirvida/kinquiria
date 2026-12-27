@@ -20,7 +20,7 @@ export { appConfigHome, appDataHome, credentialsFile } from "./app-folders.js";
 export type { AcceptContext, AcceptRequest, Candidate } from "./candidates-tool.js";
 export { acceptCandidate, listCandidates } from "./candidates-tool.js";
 export * from "./citing-tool.js";
-export { type ClaimPort, claimTools } from "./claim-tools.js";
+export { type ClaimCheck, type ClaimPort, claimTools } from "./claim-tools.js";
 export * from "./compute-tools.js";
 export {
   addAuthorOrcidAliases,

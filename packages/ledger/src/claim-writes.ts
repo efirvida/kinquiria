@@ -160,8 +160,14 @@ export interface OwnValue {
   readonly byteHash: string;
   readonly from?: string;
   readonly estimate?: true;
-  /** How sure an estimate is, as its table says it: "0.3", "2.1 %". */
+  /** What its table says beside it (ADR-0095): the unit, how sure it is ("0.3", "2.1 %") and in what sense, and the cases. */
+  readonly unit?: string;
   readonly uncertainty?: string;
+  readonly spread?: "±" | "se" | "sd";
+  readonly low?: string;
+  readonly high?: string;
+  readonly level?: string;
+  readonly n?: string;
   /** The reference an estimate was read from, with its library ("thesis:S-0001"). */
   readonly source?: string;
 }
@@ -416,7 +422,7 @@ export function discardDraft(root: string, id: string): void {
   removeComments(root, id);
 }
 
-/** The check a person made themselves, on the claim as it is now. */
+/** The check a person made themselves, on the claim as it is now; or the one a model made and the person let in, with its name. */
 export async function recordCheck(
   root: string,
   id: string,
@@ -425,6 +431,7 @@ export async function recordCheck(
     readonly outcome: CheckOutcome;
     readonly reason: string;
     readonly limitations: readonly string[];
+    readonly model?: string;
   },
   by: ClaimActor,
 ): Promise<void> {
@@ -439,8 +446,14 @@ export async function recordCheck(
     dimension: check.dimension,
     subject: { kind: "claim", id, revision: entity.byteHash },
     inputs: [],
-    procedure: { id: "person-judgment", version: "1" },
-    performedBy: { id: by.actor, exposure: "exposed" },
+    procedure: {
+      id: check.model === undefined ? "person-judgment" : "agent-judgment",
+      version: "1",
+    },
+    performedBy:
+      check.model === undefined
+        ? { id: by.actor, exposure: "exposed" }
+        : { id: check.model, model: check.model, exposure: "exposed" },
     outcome: check.outcome,
     reason: check.reason,
     limitations: check.limitations,

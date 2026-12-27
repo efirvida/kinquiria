@@ -41,6 +41,10 @@ export const valueReason = (code: keyof typeof WORDS, detail: string): string =>
 /** A scalar of the ledger as the PDF prints it, before TeX escaping. */
 export const printed = (value: string | number | boolean | null): string => String(value);
 
+/** The same digits in TeX; a negative number begins with a minus, which outside a formula TeX would print as a hyphen. */
+const texNumber = (value: string): string =>
+  /^[-−][\d.]/.test(value) ? `$-$${texEscape(value.slice(1))}` : texEscape(value);
+
 /** What every ledger record carries for its own bookkeeping: not values of the study. */
 const BOOKKEEPING = new Set(["schemaVersion", "kind", "id", "canonicalHash"]);
 const MAX_VALUES = 500;
@@ -57,13 +61,16 @@ function scalarPaths(content: unknown, prefix: string, depth: number, out: strin
 }
 
 /**
- * What there is to print of a record: every scalar of a claim or a run; of a number of a kept table, the number and how sure it is;
+ * What there is to print of a record: every scalar of a claim or a run; of a number of a kept table, the number and what its table says beside it;
  * of a kept figure or table, nothing, since its title and its hash are not values (ADR-0084).
  */
 function fieldsOf(kind: string, content: unknown): string[] {
-  const { type, uncertainty } = content as Partial<OwnValue>;
+  const { type } = content as Partial<OwnValue>;
   if (kind === "artifact" && type !== undefined) {
-    if (type === "value") return uncertainty === undefined ? ["value"] : ["value", "uncertainty"];
+    if (type === "value")
+      return ["value", "uncertainty", "low", "high", "n"].filter(
+        (name) => name in (content as object),
+      );
     if (["figure", "table"].includes(type)) return [];
   }
   const fields: string[] = [];
@@ -167,7 +174,7 @@ export function valueResolvers(roots: () => readonly string[]): Resolvers {
       return {
         ok: true,
         comment: `${entity}/${field}: ${resolved.entity.kind} ${resolved.entity.id}, revision ${resolved.canonicalHash}`,
-        body: texEscape(printed(resolved.value)),
+        body: texNumber(printed(resolved.value)),
       };
     },
   };

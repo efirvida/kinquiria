@@ -15,6 +15,9 @@ const partsOf = (text: string) => {
 
 export const isTableNumber = (cell: string): boolean => partsOf(cell) !== undefined;
 
+/** A number as people read it: a negative one begins with a minus and not with a hyphen. */
+export const shownNumber = (cell: string): string => cell.replace(/^-(?=[\d.])/, "−");
+
 /** How many decimals a number is written with; those before the power, when it has one. */
 export const decimalsOf = (cell: string): number => partsOf(cell)?.fraction.length ?? 0;
 

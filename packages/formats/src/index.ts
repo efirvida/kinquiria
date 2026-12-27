@@ -227,6 +227,8 @@ export {
   openCitation,
   openKqMacro,
   scanLatex,
+  shownBeside,
+  type ValueBeside,
   withoutComments,
   writeInsertion,
   writeMacro,
@@ -286,6 +288,14 @@ export {
   withOpenTexts,
 } from "./search.js";
 export {
+  type Beside,
+  besideOf,
+  besideWords,
+  type Spread,
+  texUnit,
+  unitOf,
+} from "./table-beside.js";
+export {
   type ComparedCell,
   type ComparedRow,
   type ComparedTable,
@@ -301,7 +311,7 @@ export {
   tableCsv,
   tableProblem,
 } from "./table-file.js";
-export { decimalsOf, isTableNumber, withDecimals } from "./table-number.js";
+export { decimalsOf, isTableNumber, shownNumber, withDecimals } from "./table-number.js";
 export { texEscape } from "./tex-text.js";
 export {
   anchorOf,

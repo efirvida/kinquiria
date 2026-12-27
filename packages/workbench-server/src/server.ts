@@ -1135,8 +1135,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
           suggestions.waitingFile,
           createResultsCheckPort(resultsCheck),
         ),
-        readingTools: [
-          ...claimTools(createClaimPort(ledger)),
+        readingTools: (conversation) => [
+          ...claimTools(
+            createClaimPort({
+              claims: () => ledger.claims(),
+              claim: (id) => ledger.claim(id),
+              waiting: () => ledger.waiting(),
+              checked: (check) =>
+                ledger.checked(check, conversation?.model() ?? "a model that was not named"),
+            }),
+          ),
           ...studyPlanTools(() => readPlan()),
           ...depositTools(() => deposit.read()),
           ...keptTools(createKeptPort(options.projectDir)),

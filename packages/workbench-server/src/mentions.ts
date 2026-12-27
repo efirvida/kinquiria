@@ -35,6 +35,16 @@ export function claimFacts(claim: Result<"ledger.claim">): Record<string, unknow
       ...(searches.length === 0 ? ["a search for evidence against the claim"] : []),
     ],
     checks: states,
+    // What each check of the claim as it is now looked at, but for the passages: those are with the evidence.
+    checked: claim.checks
+      .filter(({ current, dimension }) => current && dimension !== "locator-validity")
+      .map(({ dimension, outcome, reason, limitations, byAgent }) => ({
+        dimension,
+        outcome,
+        reason,
+        limitations,
+        by: byAgent ? "the agent" : "a person",
+      })),
     evidence: evidence.map(({ relation, target, page, quote, validity }) => ({
       relation,
       on: target,

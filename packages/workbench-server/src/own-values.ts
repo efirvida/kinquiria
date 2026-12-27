@@ -6,7 +6,7 @@
 
 import type { Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
-import { decimalsOf, isTableNumber, withDecimals } from "@kinquiria/formats";
+import { besideOf, decimalsOf, isTableNumber, withDecimals } from "@kinquiria/formats";
 import type { OwnValue } from "@kinquiria/ledger";
 import type { Citable } from "./bibliography.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
@@ -29,6 +29,7 @@ type Listed = Extract<Methods["manuscript.references"]["result"], { type: "value
 
 /** What a table read from a figure calls the column that says how sure the one before it is (`chartPaperCsv`). */
 const UNSURE = "±";
+const BESIDE = ["unit", "uncertainty", "spread", "low", "high", "level", "n"] as const;
 const MAX_LABEL = 120;
 
 /**
@@ -98,12 +99,14 @@ export async function ownValue(
   const exact = (records[row + 1]?.[column] ?? "").trim();
   if (!isTableNumber(exact)) throw refusal("rejected", "that cell does not hold a number");
   const value = decimals === undefined ? exact : withDecimals(exact, decimals);
-  const beside =
-    estimate !== undefined && columnName(records, column + 1) === UNSURE
-      ? (records[row + 1]?.[column + 1] ?? "").trim()
-      : "";
+  const beside = besideOf(records, row, column, decimals);
   const names = { row: rowName(records, row, column), column: columnName(records, column) };
-  const what = JSON.stringify([id, byteHash, row, column, value, beside]);
+  // What the table says beside it is part of what the number is; one that says nothing keeps the name it always had.
+  const { uncertainty = "", spread, ...more } = beside;
+  const what = JSON.stringify([
+    ...[id, byteHash, row, column, value, uncertainty],
+    ...(Object.keys(more).length === 0 && (spread ?? "±") === "±" ? [] : [spread ?? "", more]),
+  ]);
   return {
     result,
     value: {
@@ -121,7 +124,7 @@ export async function ownValue(
       byteHash,
       ...(from === undefined ? {} : { from }),
       ...(estimate === undefined ? {} : { estimate }),
-      ...(beside === "" ? {} : { uncertainty: beside }),
+      ...beside,
       ...(source === undefined ? {} : { source }),
     },
   };
@@ -134,7 +137,7 @@ export async function saidOf(
   citable: Citable | undefined,
   references: readonly Reference[] = listReferences(projectDir),
 ): Promise<Methods["manuscript.value.look"]["result"]> {
-  const { result, from, estimate, uncertainty } = value;
+  const { result, from, estimate } = value;
   const table = references.find((one) => one.id === result);
   const notebook = table?.type === "table" ? table.anchor.notebook : undefined;
   const printed = await figureOf(projectDir, value.file, citable);
@@ -152,7 +155,9 @@ export async function saidOf(
     ...(from === undefined ? {} : { from }),
     ...(estimate === undefined ? {} : { estimate }),
     ...(printed === undefined ? {} : { credit: printed.credit }),
-    ...(uncertainty === undefined ? {} : { uncertainty }),
+    ...Object.fromEntries(
+      BESIDE.flatMap((name) => (value[name] === undefined ? [] : [[name, value[name]]])),
+    ),
     ...(notebook === undefined ? {} : { notebook }),
   };
 }

@@ -61,6 +61,7 @@ test("the server reads the cell, says what will be printed, and writes nothing u
       file: ".kinquiria/kept-outputs/files/scaling.csv",
       from: "coupons.ipynb, cell 4",
       notebook: "analysis/coupons.ipynb",
+      n: "48",
     });
     assert.match(look.entity, /^V-[0-9a-f]{8}$/);
     assert.notEqual(look.entity, whole.entity, "another number is another record");
@@ -77,14 +78,17 @@ test("the server reads the cell, says what will be printed, and writes nothing u
       [record.kind, record.type, record.title, record.value, record.exact, record.byteHash],
       ["artifact", "value", "b · Mammalia", "0.709", "0.7094", contentHash(Buffer.from(CSV))],
     );
-    // Only the number is a value of the study: not the title of its table, nor its hash.
+    // The number and what stands beside it are values of the study: not the title of its table, nor its hash.
     const listed = await values(h);
     assert.equal(listed.closed, undefined);
     assert.deepEqual(
       listed.values
         .filter(({ kind }) => kind === "artifact")
         .map(({ name, value }) => [name, value]),
-      [[`${look.entity}/value`, "0.709"]],
+      [
+        [`${look.entity}/value`, "0.709"],
+        [`${look.entity}/n`, "48"],
+      ],
     );
     assert.deepEqual(listed.values.find(({ entity }) => entity === look.entity)?.own, {
       ...look,

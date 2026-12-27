@@ -12,6 +12,7 @@ import {
   openCitation,
   openKqMacro,
   scanLatex,
+  shownBeside,
   withoutComments,
   writeInsertion,
   writeMacro,
@@ -247,7 +248,7 @@ describe("what the editor writes, the scanner reads back", () => {
       kind: "value",
       entity: "V-1a2b3c4d",
       field: "value",
-      uncertainty: "uncertainty",
+      beside: { spread: "±" },
       credit: "read from Figure 5 of~\\cite{wang2022}",
     });
     assert.equal(
@@ -255,6 +256,19 @@ describe("what the editor writes, the scanner reads back", () => {
       "\\kqvalue{V-1a2b3c4d/value}~$\\pm$~\\kqvalue{V-1a2b3c4d/uncertainty} (read from Figure 5 of~\\cite{wang2022})",
     );
     assert.equal(scanLatex(estimate).macros.length, 2);
+    const beside = { unit: "m s^-1", spread: "se", interval: { level: "95" }, n: true } as const;
+    assert.equal(
+      writeInsertion({ kind: "value", entity: "V-1", field: "value", beside }),
+      "\\kqvalue{V-1/value}~m~s$^{-1}$ (SE~\\kqvalue{V-1/uncertainty}, 95\\% CI \\kqvalue{V-1/low} to \\kqvalue{V-1/high}, $n$~=~\\kqvalue{V-1/n})",
+    );
+    assert.equal(
+      shownBeside(
+        { ...beside, language: "es" },
+        { uncertainty: "0.9", low: "1", high: "3", n: "16" },
+      ),
+      " m s^-1 (EE 0.9, IC del 95% 1 a 3, n = 16)",
+    );
+    assert.equal(shownBeside({ interval: {} }, { low: "1", high: "3" }), " (interval 1 to 3)");
   });
   it("a passage is \\kqcite{id}, with the note as the optional argument when there is one", () => {
     assert.equal(writeInsertion({ kind: "passage", id: "R-b7d2e905" }), "\\kqcite{R-b7d2e905}");

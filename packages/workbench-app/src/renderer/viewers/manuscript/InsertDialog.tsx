@@ -11,12 +11,14 @@ import { type Cell, CellPicker, useLook } from "./CellPicker";
 import { authorOf } from "./citations";
 import { Preview, type Shown, type SourceRow } from "./Preview";
 import {
+  besideOwn,
   canChoose,
   choicesOf,
   filtered,
   grouped,
   ownRow,
   type PickerKind,
+  PUT_ALL,
   quotation,
   type RowView,
   step,
@@ -105,6 +107,7 @@ export function InsertDialog({
   /** A number can be taken from the tables too. */
   const tables = useReferenceList(host, "table", kind === "value").result;
   const [cell, setCell] = useState<Cell>();
+  const [put, setPut] = useState(PUT_ALL);
   const [keeping, setKeeping] = useState<{ busy?: boolean; error?: string }>({});
   const [sources, setSources] = useState<{
     rows?: readonly RowView[];
@@ -152,7 +155,7 @@ export function InsertDialog({
               section: (place, line) => t`Section, ${place}line ${line}`,
             })
           : kept.result?.type === "value"
-            ? tables && valueRows(kept.result, tables)
+            ? tables && valueRows(kept.result, tables, structure.language)
             : kept.result && choicesOf(kept.result),
     [kind, sources.rows, labels, structure, path, kept.result, tables, t],
   );
@@ -210,7 +213,7 @@ export function InsertDialog({
   const quote = shown?.kind === "passage" && !nameOnly ? shown.passage.quote : undefined;
   /** What goes into the text: a table has nothing until one of its numbers is chosen. */
   const written = ((): RowView | undefined => {
-    if (from !== undefined) return look && ownRow(look);
+    if (from !== undefined) return look && ownRow(look, besideOwn(look, put, structure.language));
     return quoted && quote !== undefined && chosen?.insertion !== undefined
       ? { ...chosen, insertion: quotation(quote, chosen.insertion) }
       : chosen;
@@ -268,7 +271,7 @@ export function InsertDialog({
     if (taken === undefined) return done(written);
     setKeeping({ busy: true });
     host.request("manuscript.value.keep", taken).then(
-      (own) => done(ownRow(own)),
+      (own) => done(ownRow(own, besideOwn(own, put, structure.language))),
       (reason: unknown) => setKeeping({ error: messageOf(reason) }),
     );
   };
@@ -389,8 +392,13 @@ export function InsertDialog({
                     look={look}
                     onCell={(next) => {
                       setKeeping({});
+                      // Another number has other things beside it.
+                      if (next.row !== taken?.row || next.column !== taken.column) setPut(PUT_ALL);
                       setCell(next);
                     }}
+                    put={put}
+                    language={structure.language}
+                    onPut={setPut}
                   />
                   {unread !== undefined && <p role="alert">{unread}</p>}
                 </div>

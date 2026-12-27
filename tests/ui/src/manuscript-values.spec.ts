@@ -5,7 +5,7 @@ import { keepTable } from "../../../packages/workbench-server/dist/kq-test-suppo
 import { button, choose } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { fakeLatexmk } from "./manuscript-build-fake.ts";
-import { caret, dock, keepChartTable, source, typed, words } from "./manuscript-parity.ts";
+import { caret, dock, keepChartTable, keepSaidTables, source, typed, words } from "./manuscript-parity.ts";
 
 /**
  * One value in the text (files-manuscript.html #insert-value-cell, #value-own, #value-newer; ADR-0084 decision 7): a number of a
@@ -51,10 +51,10 @@ test("a number of a kept table goes into the text, is printed, and Details tells
   await page.keyboard.press("Enter");
   await expect(dialog.getByText(`b · Mammalia, ${TITLE}`)).toBeVisible();
   await dialog.getByRole("combobox", { name: "Decimals" }).selectOption("3");
-  await expect(dialog.locator(".fx-title")).toHaveText("0.709");
+  await expect(dialog.locator(".fx-title")).toHaveText("0.709 (n = 48)");
   await insert.click();
   await expect(dialog).toHaveCount(0);
-  await expect.poll(() => typed(page)).toMatch(/\\kqvalue\{V-[0-9a-f]{8}\/value\}/);
+  await expect.poll(() => typed(page)).toMatch(/\\kqvalue\{V-[0-9a-f]{8}\/value.*\(\$n\$~=~/);
   await page.keyboard.press("Control+s");
   await expect.poll(() => disk(app)).toMatch(/\\kqvalue\{V-/);
   const name = /V-[0-9a-f]{8}/.exec(disk(app))?.[0] as string;
@@ -88,11 +88,31 @@ test("a number read from a figure goes in with how sure it is, and with the work
   const dialog = await insertValue(page, 3);
   await dialog.getByRole("option", { name: /Stress against cycles/ }).click();
   await dialog.getByRole("button", { name: "41.2" }).click();
-  await expect(dialog.locator(".fx-title")).toHaveText("41.2 ± 0.3");
+  await expect(dialog.locator(".fx-title")).toHaveText("41.2 ± 0.3 MPa");
   await expect(dialog).toContainText("An estimate, read from a figure");
   await dialog.getByRole("button", { name: "Insert", exact: true }).click();
-  await expect.poll(() => typed(page)).toMatch(/\\kqvalue\{(V-[0-9a-f]{8})\/value\}~\$\\pm\$~\\kqvalue\{\1\/uncertainty\}\s*\(read\s*from\s*Figure\s*5/);
+  await expect.poll(() => typed(page)).toMatch(/\\kqvalue\{(V-[0-9a-f]{8})\/value\}~\$\\pm\$~\\kqvalue\{\1\/uncertainty\}~MPa\s*\(read\s*from\s*Figure\s*5/);
   // The number is one row of the window from now on, with its uncertainty inside.
   const again = await insertValue(page, 3);
   await expect(again.getByRole("option", { name: /Stress \(MPa\) · 100000/ })).toHaveCount(1);
+});
+
+test("what the table says beside a number goes in with it, less what the person leaves out", async ({ page, app }) => {
+  keepSaidTables(harness(app));
+  await open(page, app);
+  const dialog = await insertValue(page, 3);
+  await dialog.getByRole("option", { name: /Strength by batch/ }).click();
+  await dialog.getByRole("button", { name: "41.7" }).click();
+  await expect(dialog.locator(".fx-title")).toHaveText("41.7 MPa (SE 0.8, n = 16)");
+  await dialog.getByRole("textbox", { name: "Unit" }).fill("N/mm^2");
+  await dialog.getByRole("checkbox", { name: "n = 16" }).uncheck();
+  await expect(dialog.locator(".fx-title")).toHaveText("41.7 N/mm^2 (SE 0.8)");
+  // Another number begins from what the table says of it.
+  await dialog.getByRole("button", { name: "40.1" }).click();
+  await expect(dialog.locator(".fx-title")).toHaveText("40.1 MPa (SE 0.9, n = 16)");
+  await dialog.getByRole("button", { name: "Insert", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.keyboard.press("Control+s");
+  // The numbers are shown over their names in the editor: the file is what counts.
+  await expect.poll(() => disk(app)).toMatch(/\\kqvalue\{(V-[0-9a-f]{8})\/value\}~MPa\s*\(SE~\\kqvalue\{\1\/uncertainty\},\s*\$n\$~=~\\kqvalue\{\1\/n\}\)/);
 });

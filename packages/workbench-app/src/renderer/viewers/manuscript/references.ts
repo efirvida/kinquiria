@@ -1,4 +1,12 @@
-import { type Insertion, texEscape, writeInsertion, writeMacro } from "@kinquiria/formats";
+import {
+  type Insertion,
+  shownBeside,
+  shownNumber,
+  texEscape,
+  type ValueBeside,
+  writeInsertion,
+  writeMacro,
+} from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
@@ -65,9 +73,45 @@ export function placeOf({ row, column, rowAt, columnAt }: OwnValue): string {
   ].join(" · ");
 }
 
-/** The number as the text prints it, with how sure it is when it is an estimate that says it. */
-export const ownNumber = ({ value, uncertainty }: OwnValue): string =>
-  uncertainty === undefined ? grouped(value) : `${grouped(value)} ± ${uncertainty}`;
+/** What the person leaves out of what a table says beside a number, and the unit when they write another. */
+export interface Put {
+  readonly unit?: string;
+  readonly without: readonly Part[];
+}
+export type Part = "spread" | "interval" | "n";
+export const PUT_ALL: Put = { without: [] };
+
+/** What goes after the number in the text (ADR-0095); `language` is that of the manuscript. */
+export function besideOwn(own: OwnValue, put = PUT_ALL, language?: string): ValueBeside {
+  const { spread, uncertainty, low, high, level, n } = own;
+  const unit = put.unit ?? own.unit;
+  const has = (part: Part) => !put.without.includes(part);
+  return {
+    ...(unit === undefined ? {} : { unit }),
+    // A record of before says how sure it is and not in what sense: it was written after a ±.
+    ...(uncertainty === undefined || !has("spread") ? {} : { spread: spread ?? "±" }),
+    ...(low === undefined || high === undefined || !has("interval")
+      ? {}
+      : { interval: level === undefined ? {} : { level } }),
+    ...(n === undefined || !has("n") ? {} : { n: true }),
+    language,
+  };
+}
+
+/** The number as the text prints it, with what goes beside it. */
+export const ownNumber = (own: OwnValue, beside = besideOwn(own, PUT_ALL, i18n.locale)): string =>
+  `${grouped(own.value)}${shownBeside(beside, own)}`;
+
+const PARTS: readonly Part[] = ["spread", "interval", "n"];
+/** Each thing that can go between the brackets, with its words: "SE 0.8", "n = 16". A ± goes with its number always. */
+export function partsOf(own: OwnValue, language?: string): { part: Part; words: string }[] {
+  return PARTS.flatMap((part) => {
+    if (part === "spread" && (own.spread ?? "±") === "±") return [];
+    const without = PARTS.filter((one) => one !== part);
+    const words = shownBeside(besideOwn(own, { unit: "", without }, language), own);
+    return words === "" ? [] : [{ part, words: words.slice(2, -1) }];
+  });
+}
 
 /** Where a number comes from, for the window and for the Details. */
 export const ownFacts = ({ from, estimate }: OwnValue): [string, string][] => [
@@ -78,8 +122,8 @@ export const ownFacts = ({ from, estimate }: OwnValue): [string, string][] => [
 ];
 
 /** The row of a number that is in the text already, or that is chosen now. */
-export const ownRow = (own: OwnValue): RowView => {
-  const { entity, uncertainty, credit } = own;
+export const ownRow = (own: OwnValue, beside = besideOwn(own)): RowView => {
+  const { entity, credit } = own;
   return {
     key: `${entity}/value`,
     name: `${entity}/value`,
@@ -91,7 +135,7 @@ export const ownRow = (own: OwnValue): RowView => {
       kind: "value",
       entity,
       field: "value",
-      ...(uncertainty === undefined ? {} : { uncertainty: "uncertainty" }),
+      beside,
       ...(credit === undefined ? {} : { credit }),
     }),
   };
@@ -164,9 +208,10 @@ const offered = (rows: readonly RowView[]): readonly RowView[] => [
 export const valueRows = (
   values: Extract<Result, { type: "value" }>,
   tables: Extract<Result, { type: "table" }> | undefined,
+  language?: string,
 ): readonly RowView[] =>
   offered([
-    ...choicesOf(values),
+    ...choicesOf(values, language),
     ...(values.closed === undefined ? (tables?.tables ?? []) : []).map((table) => {
       const { insertion: _, reason, ...row } = keptRow("table", table);
       return table.insertable || (table.state === "too_large" && table.rows !== undefined)
@@ -176,7 +221,7 @@ export const valueRows = (
   ]);
 
 /** The rows of one type, the ones that can go in first. */
-export function choicesOf(result: Result): readonly RowView[] {
+export function choicesOf(result: Result, language?: string): readonly RowView[] {
   const rows = ((): RowView[] => {
     switch (result.type) {
       case "figure":
@@ -186,7 +231,10 @@ export function choicesOf(result: Result): readonly RowView[] {
       case "value":
         return result.values.flatMap((row) => {
           // How sure a number is goes in with it.
-          if (row.own !== undefined) return row.field === "value" ? [ownRow(row.own)] : [];
+          if (row.own !== undefined) {
+            const { own } = row;
+            return row.field === "value" ? [ownRow(own, besideOwn(own, PUT_ALL, language))] : [];
+          }
           return {
             key: row.name,
             name: row.name,
@@ -266,10 +314,7 @@ export function step(rows: readonly RowView[], from: number, direction: 1 | -1):
 
 /** A number with its thousands apart, as it is read; what is not a plain number stays as it is. */
 export const grouped = (value: string): string =>
-  /^-?\d{5,}(\.\d+)?$/.test(value)
-    ? value.replace(
-        /^(-?)(\d+)/,
-        (_, sign: string, digits: string) =>
-          `${sign}${digits.replace(/\B(?=(\d{3})+$)/g, "\u202f")}`,
-      )
-    : value;
+  shownNumber(value).replace(
+    /^(−?)(\d{5,})(?=(?:\.\d+)?$)/,
+    (_, sign: string, digits: string) => `${sign}${digits.replace(/\B(?=(\d{3})+$)/g, "\u202f")}`,
+  );

@@ -132,6 +132,8 @@ export interface NotebookTool {
   readonly label: string;
   readonly description: string;
   readonly parameters: Readonly<Record<string, unknown>>;
+  /** It changes a record of the project, and asks the person first. */
+  readonly writes?: true;
   readonly execute: (
     params: Readonly<Record<string, unknown>>,
     context?: NotebookToolContext,
@@ -510,6 +512,31 @@ export interface NotebookExtensionHost {
   }): void;
 }
 
+/** Who a tool asks, over the dialogs of Pi. */
+export function askingWith(
+  context: PiToolContext | undefined,
+  signal: AbortSignal | undefined,
+): NotebookToolContext {
+  const dialog = context?.ui;
+  if (dialog === undefined) return {};
+  return {
+    ...(signal === undefined ? {} : { signal }),
+    ui: {
+      hasUI: Boolean(context?.hasUI),
+      permit: async (title, message, permission) =>
+        (await dialog.confirm(title, message, { signal, permission })) === true,
+      // Pi's own dialogs answer a boolean. The workbench's UI context hands our options on and returns what it was
+      // given, so the offer rides in the options and a richer answer (`ConfirmAnswer`) comes back; a context that
+      // ignores the offer answers a boolean.
+      confirm: async (title, message, offer) =>
+        (await dialog.confirm(title, message, {
+          signal,
+          ...(offer === undefined ? {} : { remember: offer }),
+        })) as boolean | ConfirmAnswer,
+    },
+  };
+}
+
 export function notebookExtension(
   port: NotebookPort | undefined,
   options: NotebookToolOptions = {},
@@ -541,28 +568,7 @@ export function notebookExtension(
         },
         async execute(_id, params, signal, _onUpdate, context) {
           signal?.throwIfAborted();
-          const dialog = context?.ui;
-          return tool.execute(
-            params,
-            dialog === undefined
-              ? {}
-              : {
-                  ...(signal === undefined ? {} : { signal }),
-                  ui: {
-                    permit: async (title, message, permission) =>
-                      (await dialog.confirm(title, message, { signal, permission })) === true,
-                    hasUI: Boolean(context?.hasUI),
-                    // Pi's own dialogs answer a boolean. The workbench's UI context hands our options on and
-                    // returns what it was given, so the offer rides in the options and a richer answer
-                    // (`ConfirmAnswer`) comes back; a context that ignores the offer answers a boolean.
-                    confirm: async (title, message, offer) =>
-                      (await dialog.confirm(title, message, {
-                        signal,
-                        ...(offer === undefined ? {} : { remember: offer }),
-                      })) as boolean | ConfirmAnswer,
-                  },
-                },
-          );
+          return tool.execute(params, askingWith(context, signal));
         },
       });
     }

@@ -9,7 +9,7 @@ import { existsSync, type FSWatcher, watch as fsWatch } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { type CheckRecord, type Locator, PDF_FRAGMENT_SPEC } from "@kinquiria/core";
-import { checkPassage, LOCATOR_PROCEDURES } from "@kinquiria/harness";
+import { type ClaimCheck, checkPassage, LOCATOR_PROCEDURES } from "@kinquiria/harness";
 import {
   acceptDraft,
   addComment,
@@ -798,6 +798,12 @@ export function createLedgerService(options: LedgerServiceOptions) {
         ),
       );
       return {};
+    },
+
+    /** What a model found when it checked a claim, let in by the person who was asked. */
+    async checked({ id, ...found }: ClaimCheck, model: string): Promise<void> {
+      const { root } = await holding(id);
+      await write(() => recordCheck(root, id, { ...found, model }, by()));
     },
 
     async look(id: string): Promise<Methods["ledger.claim.look"]["result"]> {

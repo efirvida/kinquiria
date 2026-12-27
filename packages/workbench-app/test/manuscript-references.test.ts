@@ -164,7 +164,7 @@ describe("the values, the passages and the tables to choose from", () => {
 
 it("a long number has its thousands apart, and what is not a number is left as it is", () => {
   assert.equal(grouped("231400"), "231\u202f400");
-  assert.equal(grouped("-1234567.891"), "-1\u202f234\u202f567.891");
+  assert.equal(grouped("-1234567.891"), "−1\u202f234\u202f567.891");
   assert.equal(grouped("2019"), "2019");
   assert.equal(grouped("B2, lap joint"), "B2, lap joint");
 });
@@ -201,6 +201,7 @@ describe("the numbers of one's own tables", () => {
     file: "artifacts/s.csv",
     estimate: true,
     uncertainty: "0.3",
+    unit: "MPa",
     credit: "read from Figure 5 of~\\cite{wang2022}",
     state: "kept",
   } as const;
@@ -252,9 +253,9 @@ describe("the numbers of one's own tables", () => {
     assert.equal(rows[0]?.title, "Stress (MPa) · row 3");
     assert.equal(
       rows[0]?.insertion,
-      "\\kqvalue{V-1a2b3c4d/value}~$\\pm$~\\kqvalue{V-1a2b3c4d/uncertainty} (read from Figure 5 of~\\cite{wang2022})",
+      "\\kqvalue{V-1a2b3c4d/value}~$\\pm$~\\kqvalue{V-1a2b3c4d/uncertainty}~MPa (read from Figure 5 of~\\cite{wang2022})",
     );
-    assert.equal(ownNumber(own), "41.2 ± 0.3");
+    assert.equal(ownNumber(own), "41.2 ± 0.3 MPa");
     assert.equal(placeOf({ ...own, row: "B2", column: "" }), "column 3 · B2");
   });
   it("can be taken from a table, also from one too long for a page, and the arrows stop at it", () => {

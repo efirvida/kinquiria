@@ -24135,6 +24135,14 @@ msgstr ""
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "The table does not say how sure this number is."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "The table does not say of what level the interval is."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the table has {columns} columns, and {most} is the most a page takes: it is not cut, so it cannot go into a manuscript"
 msgstr ""
@@ -25926,6 +25934,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "unit"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/CellPicker.tsx
+msgid "Unit"
 msgstr ""
 
 #: src/renderer/views/settings/Usage.tsx

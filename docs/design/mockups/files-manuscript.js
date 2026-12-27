@@ -212,7 +212,7 @@
     'value-newer': ownValue('There is a newer one: −0.094. The text and the PDF keep −0.092 until you choose another.'),
     'value-old-data': ownValue('Its table was made with an earlier version of data/coupons.csv, so this number may be another now.'),
     'value-changed': ownValue('The file of this result is not the one the number was read from. The PDF still prints −0.092.'),
-    'value-estimate': `<p class="meta">Value V-b81d6e05/value</p><p class="fx-title tnum">41.2 ± 0.3</p><p>Stress (MPa) · 100000</p><dl class="fx-facts"><dt>Result</dt><dd>Stress against cycles, reference joints</dd><dt>From</dt><dd>Figure 5, Wang and Li 2022</dd><dt>Kind</dt><dd>An estimate, read from a figure</dd></dl><div class="det-actions"><button class="btn btn-sm" type="button">Open the result</button></div>`,
+    'value-estimate': `<p class="meta">Value V-b81d6e05/value</p><p class="fx-title tnum">41.2 ± 0.3 MPa</p><p>Stress (MPa) · 100000</p><dl class="fx-facts"><dt>Result</dt><dd>Stress against cycles, reference joints</dd><dt>From</dt><dd>Figure 5, Wang and Li 2022</dd><dt>Kind</dt><dd>An estimate, read from a figure</dd></dl><div class="det-actions"><button class="btn btn-sm" type="button">Open the result</button></div>`,
     cite: `<p class="meta">Reference okonkwo2019</p><p class="fx-title">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</p><p class="meta">Okonkwo et al., 2019 · Composite Structures</p><div class="det-actions"><button class="btn btn-sm" type="button" data-leave="Library|reader.html">Open the PDF</button><button class="btn btn-sm btn-ghost" type="button" data-leave="Library|library.html">Show in Library</button></div><dl class="fx-facts"><dt>Cited here</dt><dd>2 times: lines 20 and 24</dd><dt>Claims</dt><dd>C-004, C-011</dd></dl>`,
   };
   function details(kind = '') { FilesDock('details'); const d = $('#details'); d.innerHTML = DET[kind]; $$('[data-leave]', d).forEach((b) => b.addEventListener('click', () => Files.leave(...b.dataset.leave.split('|')))); $$('[data-show]', d).forEach((b) => b.addEventListener('click', () => details(b.dataset.show))); }
@@ -222,7 +222,7 @@
     citation: { title: 'Insert a citation', from: 'your library', ico: 'quote', rows: [['A stiffness-degradation model for glass-fibre adhesive joints', 'Okonkwo et al., 2019', '\\cite{okonkwo2019}'], ['Rainflow counting versus cycle-block approaches', 'Haverkamp et al., 2018', '\\cite{haverkamp2018}'], ['Mesh sensitivity of cohesive elements', 'Nakamura et al., 2020', '\\cite{nakamura2020}'], ['Group “spectrum loading”', '12 sources of the library, cited together', '\\cite{[[kw:spectrum loading]]}']] },
     passage: { title: 'Insert a passage from a source', from: 'the passages you noted', ico: 'text-quote', rows: [['“Stiffness loss is fitted per load block, not per cycle”', 'Okonkwo 2019, p. 3', '\\kqcite{P-51c0}'], ['“Glass/epoxy coupons only, R = 0.1 throughout”', 'Okonkwo 2019, p. 7', '\\kqcite{P-51d2}']] },
     label: { title: 'Insert a reference to a label', from: 'the labels of this manuscript', ico: 'hash', rows: [['eq:miner', 'Equation, line 21', '\\eqref{eq:miner}'], ['fig:life', 'Figure, line 29', '\\ref{fig:life}'], ['tab:batches', 'Table, results.tex line 23', '\\ref{tab:batches}']] },
-    value: { title: 'Insert a value', from: 'your claims and tables', ico: 'list-checks', rows: [['Mean life to failure, 48 coupons', 'C-004/mean · cycles', '\\kqvalue{C-004/mean}', '231 400'], ['Coupons in the fit', 'C-004/n', '\\kqvalue{C-004/n}', '48'], ['Standard deviation of life', 'C-004/sd · cycles', '\\kqvalue{C-004/sd}', '58 900'], ['b · B1', 'Fit parameters by batch', '\\kqvalue{V-7c20e4d9/value}', '−0.081'], ['Fit parameters by batch', 'fatigue-sn-fit.ipynb, cell 2. 3 rows, 4 columns', 'cells:fit'], ['Stress against cycles, reference joints', 'Figure 5, Wang and Li 2022. 3 rows, 4 columns', 'cells:chart'], ['Coupons that failed at the interface', 'C-007 was changed by hand and is no longer the accepted one', '', '', true]] },
+    value: { title: 'Insert a value', from: 'your claims and tables', ico: 'list-checks', rows: [['Mean life to failure, 48 coupons', 'C-004/mean · cycles', '\\kqvalue{C-004/mean}', '231 400'], ['Coupons in the fit', 'C-004/n', '\\kqvalue{C-004/n}', '48'], ['Standard deviation of life', 'C-004/sd · cycles', '\\kqvalue{C-004/sd}', '58 900'], ['b · B1', 'Fit parameters by batch', '\\kqvalue{V-7c20e4d9/value}', '−0.081'], ['Fit parameters by batch', 'fatigue-sn-fit.ipynb, cell 2. 3 rows, 4 columns', 'cells:fit'], ['Stress against cycles, reference joints', 'Figure 5, Wang and Li 2022. 3 rows, 4 columns', 'cells:chart'], ['Strength by batch', 'fatigue-sn-fit.ipynb, cell 3. 3 rows, 4 columns', 'cells:strength'], ['Slope of the fit', 'fatigue-sn-fit.ipynb, cell 4. 2 rows, 4 columns', 'cells:slope'], ['Coupons that failed at the interface', 'C-007 was changed by hand and is no longer the accepted one', '', '', true]] },
     /* A number is kept in a library: with none, the window says so and offers no table. */
     'value-none': { title: 'Insert a value', from: 'your claims and tables', ico: 'list-checks', rows: [], empty: 'A number is kept in a library with the result it comes from, and this project has no library. Add or create one in Libraries.' },
     figure: { title: 'Insert a figure', from: 'the figures you kept', ico: 'image', rows: [['Cycles to failure by batch', 'fatigue-sn-fit.ipynb, cell 5', '\\begin{figure}[t]\n  \\centering\n  \\kqfigure[width=.9\\linewidth]{R-3f9a1c72}\n  \\caption{\\kqcaption{R-3f9a1c72}}\\label{fig:R-3f9a1c72}\n\\end{figure}'], ['S–N curve of 46 coupons', 'fatigue-sn-fit.ipynb, cell 2. An SVG file: the build makes an image of it at 300 ppi', '\\kqfigure{R-1d77f0a4}'], ['Residuals against fitted life', 'It changed since it was kept. Keep it again in the notebook', '', '', true], ['Coupon thickness before and after cleaning', 'Its file is missing', '', '', true]] },
@@ -252,18 +252,32 @@
   /* A table of one's own: the numbers in it can be pressed, and the one pressed is what goes into the text. */
   const CELLS = {
     fit: { id: 'V-3f1a09c2', name: 'Fit parameters by batch', from: 'fatigue-sn-fit.ipynb, cell 2', open: 'notebook', rows: [['batch', 'b', 'A', 'R²'], ['B1', '−0.081', '118.2', '0.87'], ['B2', '−0.092', '131.0', '0.90'], ['B3', '−0.090', '127.4', '0.88']] },
-    chart: { id: 'V-b81d6e05', name: 'Stress against cycles, reference joints', from: 'Figure 5, Wang and Li 2022', estimate: ' (read from Figure 5 of~\\cite{wang2022})', rows: [['Cycles', '±', 'Stress (MPa)', '±'], ['100000', '2.1 %', '41.2', '0.3'], ['1000000', '2.1 %', '33.5', '0.3'], ['10000000', '2.2 %', '27.9', '0.3']] },
+    chart: { id: 'V-b81d6e05', name: 'Stress against cycles, reference joints', from: 'Figure 5, Wang and Li 2022', estimate: ' (read from Figure 5 of~\\cite{wang2022})', rows: [['Cycles', '±', 'Stress (MPa)', '±'], ['100000', '2.1 %', '41.2', '0.3'], ['1000000', '2.1 %', '33.5', '0.3'], ['10000000', '2.2 %', '27.9', '0.3']], beside: { 2: { unit: 'MPa' } } },
+    /* What a table says beside a number, by the names of its columns: its unit, how sure it is, how many cases. */
+    strength: { id: 'V-90be2d17', name: 'Strength by batch', from: 'fatigue-sn-fit.ipynb, cell 3', rows: [['batch', 'Strength (MPa)', 'SE', 'n'], ['B1', '40.1', '0.9', '16'], ['B2', '41.7', '0.8', '16'], ['B3', '39.8', '1.1', '14']], beside: { 1: { unit: 'MPa', sure: ['SE', 2], n: 3 } } },
+    slope: { id: 'V-2f6a81c3', name: 'Slope of the fit', from: 'fatigue-sn-fit.ipynb, cell 4', rows: [['term', 'estimate', 'low', 'high'], ['slope', '−0.090', '−0.097', '−0.083'], ['intercept', '125.5', '118.9', '132.1']], beside: { 1: { interval: [2, 3] } } },
   };
   const NUMBER = /^[+−-]?\d+(\.\d+)?$/;
-  function cells(t, at, digits) {
+  function cells(t, at, digits, put = {}) {
     const [r, c] = at ?? [], cell = at && t.rows[r][c], held = cell ? (cell.split('.')[1] ?? '').length : 0, n = digits ?? held;
-    const said = cell && (n === held ? cell : (cell[0] === '−' ? '−' : '') + Number(cell.replace('−', '')).toFixed(n)), unsure = t.estimate && cell && t.rows[r][c + 1];
+    const said = cell && (n === held ? cell : (cell[0] === '−' ? '−' : '') + Number(cell.replace('−', '')).toFixed(n)), unsure = t.estimate && cell && t.rows[r][c + 1], { unit: known = '', sure, interval, n: many } = (cell && t.beside?.[c]) || {}, unit = put.unit ?? known;
     const table = `<div class="pick-table is-cells"><table class="table"><thead><tr>${t.rows[0].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${t.rows.slice(1).map((row, i) => `<tr>${row.map((v, j) => `<td>${NUMBER.test(v) && t.rows[0][j] !== '±' ? `<button class="pick-cell" type="button" data-cell="${i + 1},${j}" aria-pressed="${i + 1 === r && j === c}">${v}</button>` : v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     if (!cell) return { html: `${table}<p class="meta">Choose a number of the table.</p>`, out: '' };
     const places = held ? `<div class="pick-places"><label class="field-label" for="pick-places">Decimals</label><select class="select" id="pick-places">${Array.from({ length: held + 1 }, (_, k) => held - k).map((k) => `<option value="${k}"${k === n ? ' selected' : ''}>${k === held ? `${k}, as in the table` : k}</option>`).join('')}</select></div>` : '';
+    const value = (field) => `\\kqvalue{${t.id}/${field}}`;
+    /* Each thing the table says is one box: its words, and the same words in TeX. */
+    const boxes = [
+      ...(sure ? [['sure', `${sure[0]} ${t.rows[r][sure[1]]}`, `${sure[0]}~${value('uncertainty')}`]] : []),
+      ...(interval ? [['interval', `interval ${t.rows[r][interval[0]]} to ${t.rows[r][interval[1]]}`, `interval ${value('low')} to ${value('high')}`]] : []),
+      ...(many ? [['n', `n = ${t.rows[r][many]}`, `$n$~=~${value('n')}`]] : []),
+    ];
+    const inside = (of) => { const kept = boxes.filter(([id]) => put[id] !== false).map((box) => box[of]); return kept.length ? ` (${kept.join(', ')})` : ''; };
+    const unitField = `<div class="pick-places"><label class="field-label" for="pick-unit">Unit</label><input class="input" id="pick-unit" type="text" value="${unit}"></div>`;
+    const ticks = boxes.map(([id, words]) => `<label class="pick-quote"><input type="checkbox" data-put="${id}"${put[id] === false ? '' : ' checked'}>${words}</label>`).join('');
+    const lacks = interval ? 'The table does not say of what level the interval is.' : !sure && !unsure ? 'The table does not say how sure this number is.' : '';
     return {
-      html: `${table}<p class="fx-title tnum">${said}${unsure ? ` ± ${unsure}` : ''}</p><p>${t.rows[0][c]} · ${t.rows[r][0]}, ${t.name}</p>${places}${facts([['From', t.from], ...(t.estimate ? [['Kind', 'An estimate, read from a figure']] : [])])}`,
-      out: `\\kqvalue{${t.id}/value}${unsure ? `~$\\pm$~\\kqvalue{${t.id}/uncertainty}` : ''}${t.estimate ?? ''}`,
+      html: `${table}<p class="fx-title tnum">${said}${unsure ? ` ± ${unsure}` : ''}${unit ? ` ${unit}` : ''}${inside(1)}</p><p>${t.rows[0][c]} · ${t.rows[r][0]}, ${t.name}</p>${places}${unitField}${ticks}${lacks ? `<p class="meta">${lacks}</p>` : ''}${facts([['From', t.from], ...(t.estimate ? [['Kind', 'An estimate, read from a figure']] : [])])}`,
+      out: `\\kqvalue{${t.id}/value}${unsure ? `~$\\pm$~\\kqvalue{${t.id}/uncertainty}` : ''}${unit ? `~${unit}` : ''}${inside(2)}${t.estimate ?? ''}`,
     };
   }
   const look = (kind, row) => LOOK[row[2]] || (/R-3f9a1c72/.test(row[2]) && kind === 'figure' ? LOOK.figure : /R-6a2fd1b8/.test(row[2]) ? LOOK.table : `<b>${esc(row[0])}</b><p class="meta">${esc(row[1])}</p>`);
@@ -276,10 +290,12 @@
     const input = $('input', root), rows = $$('.pick', root);
     const button = $('.btn-primary', root); button.disabled = p.rows.length === 0;
     const show = (html, out) => { $('.pick-what', root).innerHTML = html; $('.pick-out pre', root).textContent = out; $('.pick-out', root).hidden = out === ''; button.disabled = out === ''; };
-    const showCells = (t, chosen, digits) => {
-      const { html, out } = cells(t, chosen, digits); show(html, out);
+    const showCells = (t, chosen, digits, put = {}) => {
+      const { html, out } = cells(t, chosen, digits, put); show(html, out);
       $$('.pick-cell', root).forEach((b, n) => { b.tabIndex = chosen ? (b.getAttribute('aria-pressed') === 'true' ? 0 : -1) : n === 0 ? 0 : -1; b.addEventListener('click', () => { const to = b.dataset.cell.split(',').map(Number); showCells(t, to); $(`[data-cell="${to}"]`, root).focus(); }); });
-      $('#pick-places', root)?.addEventListener('change', (event) => { showCells(t, chosen, Number(event.target.value)); $('#pick-places', root).focus(); });
+      $('#pick-places', root)?.addEventListener('change', (event) => { showCells(t, chosen, Number(event.target.value), put); $('#pick-places', root).focus(); });
+      $('#pick-unit', root)?.addEventListener('change', (event) => showCells(t, chosen, digits, { ...put, unit: event.target.value }));
+      $$('[data-put]', root).forEach((box) => box.addEventListener('change', () => { showCells(t, chosen, digits, { ...put, [box.dataset.put]: box.checked }); $(`[data-put="${box.dataset.put}"]`, root).focus(); }));
     };
     /* A passage goes in as a citation, or with its words before it. */
     const quote = ([said, , out]) => {
@@ -390,7 +406,7 @@
   const own = { review: () => FilesDock('review'), agent: () => FilesDock('agent'), details: () => details(), claim: () => details('claim'), value: () => details('value'), 'value-own': () => details('value-own'), 'value-newer': () => details('value-newer'), 'value-old-data': () => details('value-old-data'), 'value-changed': () => details('value-changed'), 'value-estimate': () => details('value-estimate'), citation: () => details('cite') };
   Object.keys(BUILD).forEach((n) => { own[n] = () => { setBuild(n); if (['failed', 'lacks-package', 'lacks-biber', 'timeout', 'unresolved', 'notes'].includes(n)) openPanel('build'); }; });
   Object.keys(PICK).forEach((n) => { own[`insert-${n}`] = () => insert(n); });
-  Object.assign(own, { 'insert-passage-words': () => insert('passage', 0, undefined, true), 'insert-table-file': () => insert('table', 2), 'insert-value-table': () => insert('value', 4), 'insert-value-cell': () => insert('value', 4, [2, 1]), 'insert-value-estimate': () => insert('value', 5, [1, 2]) });
+  Object.assign(own, { 'insert-passage-words': () => insert('passage', 0, undefined, true), 'insert-table-file': () => insert('table', 2), 'insert-value-table': () => insert('value', 4), 'insert-value-cell': () => insert('value', 4, [2, 1]), 'insert-value-estimate': () => insert('value', 5, [1, 2]), 'insert-value-unit': () => insert('value', 6, [2, 1]), 'insert-value-interval': () => insert('value', 7, [1, 1]) });
   Object.assign(own, {
     compare: () => { setBuild('conflict'); theirs(); },
     log: () => { setBuild('failed'); openPanel('log'); }, writing: () => openPanel('writing'),

@@ -548,6 +548,8 @@ export function plainWords(
       tool: "Looked through your libraries",
       summary: "Looked through the records of your libraries",
     };
+  if (tool === "claim_check")
+    return { tool: "Checked a claim", summary: "Recorded a check of a claim" };
   if (tool === "ledger_claims")
     return { tool: "Read your claims", summary: "Read the claims of the project" };
   if (tool === "study_plan")
