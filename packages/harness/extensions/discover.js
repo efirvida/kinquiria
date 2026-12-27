@@ -2,7 +2,7 @@ import { fetchHttp } from "@kinquiria/discovery";
 import {
   DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary, libraryLookup,
   expandFromSeeds, getDiscover, importDiscover, judgeDiscover, proposeWorks,
-  readWork, runDiscover, screenRun,
+  MAX_RUN_QUERIES, MAX_RUN_REQUESTS, checkSource, readWork, runDiscover, screenRun,
   credentialsFile,
 } from "../dist/index.js";
 import { judgeModel } from "./judge-model.js";
@@ -46,16 +46,16 @@ export function createDiscoverExtension(services = {}) {
         ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
       };
     };
-    register("discover_run", "Run a literature search", "Run 1–5 typed queries with one shared request budget (1–50), retain one agent run and provider coverage, ask each provider for `limit` records (default 25, at most 500: every hit costs screening, so this is not the 100 a person's search asks by default), keep all of them, record per provider what was requested, returned, kept, omitted and the total the provider states, and return at most 100 work summaries, never abstracts. Check DOI existence against the DOI registry for OpenAlex works only; a matching Crossref hit proves registration without a registry request. Other providers are not checked by default. Hide only registry-confirmed missing DOIs; keep unverified works. Return hiddenDoiNotFound and doiUnverified counts. When the person set constraints for this session (years, providers) they replace what a query says and the result lists them under `constraints`; a summary with `inLibrary` is already in a library of the project (library id and source id). This checks registration, not landing-page availability or paper relevance. Up to 200 DOI checks outside the provider request budget (doiChecks reports requested, cached, checked, skipped and unverified; a work whose check was skipped is kept as unverified); cached valid answers last 90 days, missing answers 3 days.", {
+    register("discover_run", "Run a literature search", `Run 1–${MAX_RUN_QUERIES} typed queries with one shared request budget (1–${MAX_RUN_REQUESTS}), retain one agent run and provider coverage, ask each provider for \`limit\` records (default 25, at most 500: every hit costs screening, so this is not the 100 a person's search asks by default), keep all of them, record per provider what was requested, returned, kept, omitted and the total the provider states, and return at most 100 work summaries, never abstracts. \`cut\` lists the queries with more records than were read, and the most that one provider has: the rest was not seen, so write narrower queries that cover it part by part. Check DOI existence against the DOI registry for OpenAlex works only; a matching Crossref hit proves registration without a registry request. Other providers are not checked by default. Hide only registry-confirmed missing DOIs; keep unverified works. Return hiddenDoiNotFound and doiUnverified counts. When the person set constraints for this session (years, providers) they replace what a query says and the result lists them under \`constraints\`; a summary with \`inLibrary\` is already in a library of the project (library id and source id). This checks registration, not landing-page availability or paper relevance. Up to 200 DOI checks outside the provider request budget (doiChecks reports requested, cached, checked, skipped and unverified; a work whose check was skipped is kept as unverified); cached valid answers last 90 days, missing answers 3 days.`, {
       sessionId: { ...string, pattern: "^s\\d+$", description: "App session label supplied in the task, for display only; grants no authority" },
       question: string,
-      queries: { type: "array", minItems: 1, maxItems: 5, items: {
+      queries: { type: "array", minItems: 1, maxItems: MAX_RUN_QUERIES, items: {
         type: "object", properties: {
           query: string, providers: { type: "array", items: { type: "string", enum: DISCOVERY_PROVIDERS }, uniqueItems: true },
           yearFrom: { type: "integer", minimum: 1500, maximum: 2200 }, yearTo: { type: "integer", minimum: 1500, maximum: 2200 },
         }, required: ["query"], additionalProperties: false,
       } },
-      requestBudget: { type: "integer", minimum: 1, maximum: 50 }, limit: { type: "integer", minimum: 1, maximum: 500, default: 25 },
+      requestBudget: { type: "integer", minimum: 1, maximum: MAX_RUN_REQUESTS }, limit: { type: "integer", minimum: 1, maximum: 500, default: 25 },
     }, ["question", "queries", "requestBudget"], false, true, (params, signal, ctx) => runDiscover(params, context(signal, ctx)));
     register("discover_get", "Read works for screening", "Read up to 25 stored works from keys, a run or an expansion, with current person judgments and agent proposals. Abstracts are truncated to 1500 characters and keywords are listed. verdict keeps only the works judged that way (for example `relevant`). offset and limit page the packet; raw provider entries are never returned.", {
       keys, runId: string, expansionId: string, verdict: { type: "string", enum: [...VERDICTS] },
@@ -82,14 +82,14 @@ export function createDiscoverExtension(services = {}) {
     }, ["gap", "works"], false, false, (params, _signal, ctx) => proposeWorks(params, {
       ...(services.now ? { now: services.now } : {}), ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
     }));
-    register("discover_screen", "Screen a run with independent judges", "Judge every work of a run (runId) or every candidate of an expansion (expansionId; give exactly one), each by its own independent and blind model call: the judge sees only the research question and that one work (title, venue, year, abstract when there is one), never another work and never any verdict, so judges cannot influence each other. Records agent proposals with the packet actually sent (titles_only without an abstract). A person's judgment is never replaced; works an agent already judged are skipped unless redo is true. limit caps how many works are judged in this call (omit it to judge all); concurrency 1–8 judges at once. Use this instead of reading abstracts yourself and proposing with discover_judge. With sessionId, the person's inclusion and exclusion criteria are given to every judge and the session's screen limit cannot be exceeded (the result lists sessionLimit). A run of a session judges only works no earlier run of that session found; the others are counted in seenEarlier and cost none of the screen limit. Returns counts, not the judgments.", {
+    register("discover_screen", "Screen a run with independent judges", "Judge every work of a run (runId), every candidate of an expansion (expansionId), or everything the session found (only sessionId, when it searched more than once: the works that several searches give come first), each by its own independent and blind model call: the judge sees only the research question and that one work (title, venue, year, abstract when there is one), never another work and never any verdict, so judges cannot influence each other. Records agent proposals with the packet actually sent (titles_only without an abstract). A person's judgment is never replaced; works an agent already judged are skipped unless redo is true. limit caps how many works are judged in this call (omit it to judge all); concurrency 1–8 judges at once. Use this instead of reading abstracts yourself and proposing with discover_judge. With sessionId, the person's inclusion and exclusion criteria are given to every judge and the session's screen limit cannot be exceeded (the result lists sessionLimit). A run of a session judges only works no earlier run of that session found; the others are counted in seenEarlier and cost none of the screen limit. Returns counts, not the judgments.", {
       sessionId: { ...string, pattern: "^s\\d+$", description: "App session label supplied in the task; the person's criteria and screen limit for that session apply. A label, not authorization" },
-      runId: { ...string, description: "The run to screen. Give exactly one of runId or expansionId" },
-      expansionId: { ...string, pattern: "^E-\\d{4,}$", description: "The expansion whose candidates to screen. Give exactly one of runId or expansionId" },
+      runId: { ...string, description: "The run to screen. Not with expansionId" },
+      expansionId: { ...string, pattern: "^E-\\d{4,}$", description: "The expansion whose candidates to screen. Not with runId" },
       question: { ...string, maxLength: 2000 },
       limit: { type: "integer", minimum: 0, maximum: 5000 }, concurrency: { type: "integer", minimum: 1, maximum: 8 }, redo: { type: "boolean" },
     }, ["question"], false, true, (params, signal, ctx) => {
-      if ((params.runId === undefined) === (params.expansionId === undefined)) throw new Error("give exactly one of runId or expansionId");
+      checkSource(params);
       const { complete, model } = judgeModel(ctx, "searching", 400, "the screening model");
       return screenRun(params, { complete, model: model.id, signal, ...(services.now ? { now: services.now } : {}) });
     });

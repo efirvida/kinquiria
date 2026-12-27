@@ -458,13 +458,13 @@ test("expand tool returns only the top 25 summaries and get reads its screening 
   assert.deepEqual(held.inLibrary, { libraryId: "other", sourceId: kept.imported[0].sourceId });
 });
 
-test("run validates every query and bound before network; five queries share a budget and remain visible", async t => {
+test("run validates every query and bound before network; ten queries share a budget and remain visible", async t => {
   const workspace = scratch(t); let requests = 0;
   const registered = await tools(workspace, { get: async () => { requests++; return ok([]); } });
   const query = { query: "mesh", providers: ["openalex"] };
   const base = { workspace, question: "Question", queries: [query], requestBudget: 1 };
   for (const extra of [
-    { queries: [] }, { queries: Array(6).fill(query) }, { requestBudget: 0 }, { requestBudget: 51 },
+    { queries: [] }, { queries: Array(11).fill(query) }, { requestBudget: 0 }, { requestBudget: 101 },
     { limit: 501 }, { limit: 0 }, { question: " " },
     { queries: [query, { query: "(mesh" }] },
     { queries: [query, { query: "mesh", providers: ["unknown"] }] },
@@ -472,9 +472,9 @@ test("run validates every query and bound before network; five queries share a b
   ]) await assert.rejects(execute(registered, "discover_run", { ...base, ...extra }), /queries|requestBudget|limit|question|query|provider|year/);
   assert.equal(requests, 0);
   assert.deepEqual(h.listRuns(workspace), []);
-  const result = await execute(registered, "discover_run", { ...base, requestBudget: 50, limit: 100, queries: Array(5).fill(query) });
-  assert.equal(requests, 5);
-  assert.equal(result.queries.length, 5);
+  const result = await execute(registered, "discover_run", { ...base, requestBudget: 50, limit: 100, queries: Array(10).fill(query) });
+  assert.equal(requests, 10);
+  assert.equal(result.queries.length, 10);
   assert.equal(result.merged, 0);
   assert.equal(result.duplicates, 0);
   assert.equal(h.readRun(workspace, result.runId).model, undefined);
@@ -584,6 +584,22 @@ test("discover_screen takes an expansion id and exactly one of run or expansion"
   assert.equal(out.expansionId, expansion.id);
   assert.equal(prompts.length, 1);
   assert.ok(prompts[0].includes("Paper 2"));
-  await assert.rejects(execute(registered, "discover_screen", { workspace, question: "q" }, ctx), /exactly one/);
-  await assert.rejects(execute(registered, "discover_screen", { workspace, runId: run.id, expansionId: expansion.id, question: "q" }, ctx), /exactly one/);
+  await assert.rejects(execute(registered, "discover_screen", { workspace, question: "q" }, ctx), /give one of/);
+  await assert.rejects(execute(registered, "discover_screen", { workspace, runId: run.id, expansionId: expansion.id, question: "q" }, ctx), /give one of/);
+});
+
+test("discover_run says which queries were cut, and what a provider counts by any word is not one", async t => {
+  const workspace = scratch(t);
+  const work = { id: "https://openalex.org/W1", display_name: "Bees in farmland", ids: {} };
+  const registered = await tools(workspace, { get: async url => {
+    const wide = decodeURIComponent(url).includes("farming");
+    return { status: 200, headers: {}, body: JSON.stringify(url.includes("crossref")
+      ? { message: { items: [{ DOI: "10.5555/a", title: ["Bees"] }], "total-results": 9000 } }
+      : { results: [work], meta: { count: wide ? 5000 : 1 } }) };
+  } });
+  const run = queries => execute(registered, "discover_run", { workspace, question: "Q?", requestBudget: 20, limit: 1, queries });
+  const providers = ["openalex", "crossref"];
+  const wide = await run([{ query: "farming", providers }, { query: "bee", providers }]);
+  assert.deepEqual(wide.cut, [{ n: 1, query: "farming", provider: "openalex", read: 1, total: 5000 }]);
+  assert.equal((await run([{ query: "bee", providers }])).cut, undefined);
 });

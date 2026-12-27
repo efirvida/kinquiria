@@ -52,7 +52,7 @@ test("Ask prompt declares workspace, options, lazy capabilities and the person-o
 
 test("screening has no limit unless the person sets one", () => {
   const free = buildAskPrompt("/p", { question: "q" }, "s1");
-  assert.match(free, /screen EVERY work of the run/);
+  assert.match(free, /screen EVERY work found/);
   assert.ok(!/limit \d/.test(free));
   assert.ok(!free.includes("at most 40"));
   const zero = buildAskPrompt("/p", { question: "q", screenLimit: 0 }, "s1");

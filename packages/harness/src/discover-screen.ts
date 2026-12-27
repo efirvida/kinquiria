@@ -19,6 +19,7 @@ import {
   words,
 } from "@kinquiria/core";
 import {
+  joinedOrder,
   judge,
   listRuns,
   readExpansion,
@@ -55,7 +56,7 @@ const SILENT_LIMIT = 4;
 
 export interface ScreenRequest {
   readonly workspace: string;
-  /** Exactly one of `runId` and `expansionId`: the works are a run's, or an expansion's candidates. */
+  /** One of `runId` and `expansionId`, or neither with a `sessionId`: then the works are those of all its runs. */
   readonly runId?: string;
   readonly expansionId?: string;
   readonly question: string;
@@ -73,7 +74,7 @@ export interface ScreenRequest {
 }
 
 export interface ScreenResult {
-  /** The run screened; absent when an expansion's candidates were. */
+  /** The run screened; absent for an expansion's candidates and for the whole session. */
   readonly runId?: string;
   /** The expansion whose candidates were screened; absent for a run. */
   readonly expansionId?: string;
@@ -262,6 +263,16 @@ export async function judgeEach<Item, Answer>(
   await Promise.all(Array.from({ length: Math.min(options.concurrency, items.length) }, worker));
 }
 
+/** What is screened is said once: a run, an expansion, or everything a session found. */
+export function checkSource(
+  request: Pick<ScreenRequest, "runId" | "expansionId" | "sessionId">,
+): void {
+  const both = request.runId !== undefined && request.expansionId !== undefined;
+  const none = request.runId === undefined && request.expansionId === undefined;
+  if (both || (none && request.sessionId === undefined))
+    throw new Error("give one of runId or expansionId, or only the sessionId for all its runs");
+}
+
 export async function screenRun(
   request: ScreenRequest,
   context: {
@@ -275,9 +286,8 @@ export async function screenRun(
   },
 ): Promise<ScreenResult> {
   checkDiscoverWorkspace(request.workspace);
-  if ((request.runId === undefined) === (request.expansionId === undefined))
-    throw new Error("give exactly one of runId or expansionId");
-  let source: { readonly id: string; readonly keys: readonly string[] };
+  checkSource(request);
+  let source: { readonly keys: readonly string[] };
   let earlier = new Set<string>();
   if (request.runId !== undefined) {
     const run = readRun(request.workspace, request.runId);
@@ -286,10 +296,14 @@ export async function screenRun(
     const session = run.sessionId ?? request.sessionId;
     if (session !== undefined)
       earlier = keysFoundEarlier(listRuns(request.workspace), run.id, session);
-  } else {
-    const expansion = readExpansion(request.workspace, request.expansionId as string);
+  } else if (request.expansionId !== undefined) {
+    const expansion = readExpansion(request.workspace, request.expansionId);
     if (expansion === undefined) throw new Error(`unknown expansion: ${request.expansionId}`);
-    source = { id: expansion.id, keys: expansion.candidates.map((candidate) => candidate.key) };
+    source = { keys: expansion.candidates.map((candidate) => candidate.key) };
+  } else {
+    const runs = listRuns(request.workspace).filter((run) => run.sessionId === request.sessionId);
+    if (runs.length === 0) throw new Error(`the session has no runs: ${request.sessionId}`);
+    source = { keys: joinedOrder(runs.reverse()) };
   }
   const concurrency = request.concurrency ?? 4;
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8)
@@ -404,7 +418,8 @@ export async function screenRun(
     },
   });
   return {
-    ...(request.runId === undefined ? { expansionId: source.id } : { runId: source.id }),
+    ...(request.runId === undefined ? {} : { runId: request.runId }),
+    ...(request.expansionId === undefined ? {} : { expansionId: request.expansionId }),
     ...out,
     skipped,
     seenEarlier,

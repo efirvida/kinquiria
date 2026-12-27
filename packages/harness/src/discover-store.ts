@@ -631,6 +631,32 @@ export function readSessionConstraints(
 }
 
 /** Record a run and its works. Works found by several providers or queries are merged. */
+/** How much the first places of a list weigh over the next ones, as the method was published (Cormack et al., 2009). */
+const RANK_WEIGHT = 60;
+
+/**
+ * Crossref gives the records with any of the words and not with all of them, so a place in its list says less. With half
+ * the weight, the first 100 works of an agent's search held 33 studies of a published review and not 25 (ADR-0021).
+ */
+const LIST_WEIGHT: Readonly<Record<string, number>> = { crossref: 0.5 };
+
+/**
+ * One order for the works of several answers, by reciprocal rank fusion: first what many searches and databases give, and
+ * give early. One answer after another would leave the last ones unread, since a person or an agent reads from the top.
+ */
+export function joinedOrder(
+  lists: readonly { readonly provider?: string; readonly keys: readonly string[] }[],
+): string[] {
+  const weight = new Map<string, number>();
+  for (const { provider = "", keys } of lists)
+    for (const [at, key] of keys.entries())
+      weight.set(
+        key,
+        (weight.get(key) ?? 0) + (LIST_WEIGHT[provider] ?? 1) / (RANK_WEIGHT + at + 1),
+      );
+  return [...weight].sort((a, b) => b[1] - a[1]).map(([key]) => key);
+}
+
 export const recordRun = (workspace: string, input: NewRun): RunRecord =>
   inStore(workspace, () => recordInStore(workspace, input));
 
@@ -638,10 +664,11 @@ function recordInStore(workspace: string, input: NewRun): RunRecord {
   validateRunSessionId(input.sessionId);
   const directory = join(root(workspace), "runs");
   const id = nextId(directory, "D");
-  const unique: string[] = [];
+  const lists: { provider: string; keys: string[] }[] = [];
   let hits = 0;
   const queries: RunQuery[] = input.queries.map((query, index) => {
     const keys: string[] = [];
+    const byProvider = new Map<string, string[]>();
     for (const found of query.works) {
       hits += 1;
       const { key } = saveWork(workspace, {
@@ -650,8 +677,11 @@ function recordInStore(workspace: string, input: NewRun): RunRecord {
         foundBy: [{ runId: id, query: index + 1, provider: found.provider }],
       });
       if (!keys.includes(key)) keys.push(key);
-      if (!unique.includes(key)) unique.push(key);
+      const list = byProvider.get(found.provider) ?? [];
+      byProvider.set(found.provider, list);
+      if (!list.includes(key)) list.push(key);
     }
+    for (const [provider, own] of byProvider) lists.push({ provider, keys: own });
     const { works: _works, ...rest } = query;
     return { ...rest, keys };
   });
@@ -663,7 +693,7 @@ function recordInStore(workspace: string, input: NewRun): RunRecord {
     ...(input.sessionId === undefined ? {} : { sessionId: input.sessionId }),
     ...(input.question === undefined ? {} : { question: input.question }),
     queries,
-    keys: unique,
+    keys: joinedOrder(lists),
     hits,
     ...(input.model === undefined ? {} : { model: input.model }),
     ...(input.expansion === undefined ? {} : { expansion: input.expansion }),

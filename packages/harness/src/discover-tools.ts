@@ -202,6 +202,24 @@ function appliedConstraints(
     },
   };
 }
+export const MAX_RUN_QUERIES = 10;
+export const MAX_RUN_REQUESTS = 100;
+
+/** What Crossref counts are the records with any of the words, so its total says nothing of a search being too wide. */
+const COUNTS_ANY_WORD = new Set(["crossref"]);
+
+/** The searches that have more than was read of them: what is left was not seen by anybody. */
+function cutQueries(queries: NewRun["queries"]) {
+  return queries.flatMap(({ query, coverage }, index) => {
+    const most = coverage
+      .filter((one) => !COUNTS_ANY_WORD.has(one.provider))
+      .map((one) => ({ provider: one.provider, read: one.returned ?? 0, total: one.total ?? 0 }))
+      .filter((one) => one.read > 0 && one.total > one.read)
+      .sort((a, b) => b.total - a.total)[0];
+    return most === undefined ? [] : [{ n: index + 1, query, ...most }];
+  });
+}
+
 export interface DiscoverRunRequest {
   readonly sessionId?: string;
   readonly workspace: string;
@@ -223,8 +241,8 @@ export async function runDiscover(
 ) {
   checkDiscoverWorkspace(request.workspace);
   validateRunSessionId(request.sessionId);
-  bound(request.requestBudget, "requestBudget", 1, 50);
-  bound(request.queries.length, "queries", 1, 5);
+  bound(request.requestBudget, "requestBudget", 1, MAX_RUN_REQUESTS);
+  bound(request.queries.length, "queries", 1, MAX_RUN_QUERIES);
   if (typeof request.question !== "string" || !request.question.trim())
     throw new Error("question is required");
   if (request.limit !== undefined) bound(request.limit, "limit", 1, MAX_SEARCH_LIMIT);
@@ -290,6 +308,7 @@ export async function runDiscover(
     doiChecks: verified.doiChecks,
   });
   const inLibrary = libraryLookup(request.workspace);
+  const cut = cutQueries(queries);
   return {
     runId: run.id,
     ...(enforced.report === undefined ? {} : { constraints: enforced.report }),
@@ -302,6 +321,7 @@ export async function runDiscover(
       query: query.query,
       coverage: query.coverage,
     })),
+    ...(cut.length === 0 ? {} : { cut }),
     doiChecks: verified.doiChecks,
     merged: run.keys.length,
     duplicates: run.hits - run.keys.length,

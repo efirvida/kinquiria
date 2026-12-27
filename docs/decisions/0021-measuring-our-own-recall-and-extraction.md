@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-26
 **Status:** Accepted (intent, 2026-12-10, acceptance review; built in part). History: Proposed (no spike run)
-**Implementation:** decisions 1 and 4, for searches written by hand, measured on three published reviews on 2026-12-25 (figures under "Measured on 2026-12-25"). Not built: searches made by the agent (one trial only), extraction (decision 2), model cost (decision 3), three reviews of the maintainer's field (decision 7).
+**Implementation:** decisions 1 and 4, for searches written by hand, measured on three published reviews on 2026-12-25 (figures under "Measured on 2026-12-25"). Searches made by the agent were measured on the three reviews on 2026-12-27. Not built: extraction (decision 2), model cost (decision 3), three reviews of the maintainer's field (decision 7).
 **Supersedes:** —
 **Related:** [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0018](0018-semantic-retrieval-accelerator.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); epic #162
 
@@ -107,3 +107,19 @@ Three published systematic reviews, with their included studies from the open da
 - **What changed because of it.** The application asks OpenAlex in title and abstract, and asks Semantic Scholar for the order of citations: in one review its first 500 records held 6 included studies in the order of its ids and 36 in the order of citations.
 - **One search written by the agent** (Viguié, one run): seven searches found 68 of 295 in 983 records, against 132 in 1,564 by hand. It was allowed 100 records for each source and search, not 500, so the two are not the same amount of work.
 - **Limits.** The configuration was chosen on these same three reviews, and no other set confirms it. A search cannot find the studies that a review took from reference lists. A study can be missed by the matching itself.
+
+## The agent's searches, measured on 2026-12-27
+
+The agent was asked one question for each of the three reviews and nothing else, up to the year of the review's search, 100 records for each source and search, 40 works read by its judges (Claude Sonnet 5.6, one run each).
+
+| Review | By hand: found / records | Agent, before: found / records | Agent, after: found / records |
+| --- | --- | --- | --- |
+| Wassenaar 2017 (44 can be matched) | 32 / 777 | 33 / 889 | not repeated |
+| Viguié 2020 (295) | 132 / 1,564 | 68 / 983 | 78 / 1,308 |
+| Cozim-Melges 2024 (310) | 136 / 3,009 | 11 / 1,517 | 39 / 3,223 |
+
+- **A wide search was cut and nobody said so.** "Farming practices and biodiversity" has 3,264 records in OpenAlex and 100 were read. Now `discover_run` answers with `cut`: the searches that have more than was read. The agent writes narrower ones for each part, once, before the works are screened. One call takes up to ten searches.
+- **The works read were those of the first search.** The answers were put one after another, so the last ones waited behind hundreds. Now a run has one order, by reciprocal rank fusion (Cormack et al., 2009): first what several searches and databases give, and give early. On the same stored answers for Wassenaar, the first 100 works held 18 included studies and not 7. Crossref has half the weight, because it answers with the records that have any of the words: for Viguié the first 100 held 33 and not 25.
+- **What the agent called relevant.** For Viguié, 7 of its 13 are in the review; in the run of 2026-12-25, 2 of 14. For Cozim-Melges none is: its question asks for more than the field studies that the review kept.
+- **Limits.** One run for each cell, and the changes were chosen on these same reviews. The search written by hand from the article still finds more: it has the words of the authors, and up to 500 records for each source.
+- **Cost.** Seven turns of the agent for a search and its refinement: about 3,500 to 4,000 tokens written and 50,000 to 80,000 new ones read, without the 40 judges, each of which reads one abstract.

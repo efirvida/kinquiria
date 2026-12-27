@@ -316,20 +316,20 @@ test("an expansion's candidates are screened, each by its own judge, and a run i
   assert.equal(readJudgment(dir, run.keys[2] as string), undefined);
 });
 
-test("exactly one of runId and expansionId is required, and an unknown expansion is an error", async () => {
+test("a run, an expansion or a session is required, never two of them, and an unknown expansion is an error", async () => {
   const dir = await workspace();
   const run = seed(dir, [{ title: "A" }]);
   const complete: Complete = async () => answer("relevant");
   await assert.rejects(
     screenRun({ workspace: dir, question: "q" }, { complete }),
-    /exactly one of runId or expansionId/,
+    /give one of runId or expansionId/,
   );
   await assert.rejects(
     screenRun(
       { workspace: dir, runId: run.id, expansionId: "E-0001", question: "q" },
       { complete },
     ),
-    /exactly one of runId or expansionId/,
+    /give one of runId or expansionId/,
   );
   await assert.rejects(
     screenRun({ workspace: dir, expansionId: "E-0009", question: "q" }, { complete }),
@@ -364,6 +364,26 @@ test("a refinement run of a session judges only works no earlier run of the sess
   assert.equal(asked.length, 1);
   assert.match(asked[0] as string, /B3/);
   assert.equal(second.sessionLimit?.left, 1);
+});
+
+test("with only the session, what several of its searches give is judged first, whichever run found it", async () => {
+  const dir = await workspace();
+  seed(dir, [{ title: "A0" }, { title: "A1" }, { title: "Shared" }], "s8");
+  seed(dir, [{ title: "Shared" }, { title: "B3" }], "s8", 2);
+  seed(dir, [{ title: "Of another session" }], "s9", 9);
+  const asked: string[] = [];
+  const complete: Complete = async (_s, user) => {
+    asked.push(user);
+    return answer("relevant");
+  };
+  const request = { workspace: dir, question: "Q?", sessionId: "s8" };
+  const first = await screenRun({ ...request, limit: 1 }, { complete });
+  assert.match(asked[0] as string, /Shared/);
+  assert.equal(first.runId, undefined);
+  assert.equal(first.remaining, 3);
+  assert.equal((await screenRun(request, { complete })).judged, 3);
+  assert.ok(!asked.some((one) => one.includes("another session")));
+  await assert.rejects(screenRun({ ...request, sessionId: "s10" }, { complete }), /has no runs/);
 });
 
 test("a run without a session, and an expansion, count no work as seen earlier", async () => {

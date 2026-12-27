@@ -9,6 +9,7 @@ import { createLibrary, hashText, type IngestedFields, LibraryCatalog } from "@k
 import { importWorks } from "./discover-import.js";
 import {
   DISCOVER_DIRECTORY,
+  joinedOrder,
   judge,
   listRuns,
   listSavedSearches,
@@ -401,4 +402,18 @@ test("a run keeps the DOI checks it was recorded with, and none when it had none
   } finally {
     await rm(workspace, { recursive: true, force: true });
   }
+});
+
+test("the works of a run come in one order: what several answers give first, then the first of each", () => {
+  const lists = [{ keys: ["a", "b", "both"] }, { keys: ["c", "both"] }, { keys: [] }];
+  assert.deepEqual(joinedOrder(lists), ["both", "a", "c", "b"]);
+  // Crossref gives what has any of the words: its first ones wait for those of the others.
+  assert.deepEqual(
+    joinedOrder([
+      { provider: "crossref", keys: ["x", "y"] },
+      { provider: "openalex", keys: ["a", "b"] },
+    ]),
+    ["a", "b", "x", "y"],
+  );
+  assert.deepEqual(joinedOrder([]), []);
 });
