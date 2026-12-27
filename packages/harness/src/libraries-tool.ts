@@ -24,7 +24,7 @@ import {
 } from "@kinquiria/library";
 import { assertLedgerTree, LIBRARY_REGISTRY_ENV, workspacePath } from "./pdf.js";
 import { resolveProjectLibraryPath } from "./project-libraries.js";
-import { retrieveFromLibraryIndexed } from "./retrieval-service.js";
+import { type RetrievalServiceOptions, retrieveFromLibraryIndexed } from "./retrieval-service.js";
 import { WRITE_ACTOR, type WriteContext } from "./write-tools.js";
 
 /** The root of a library as it is read or written: inside what the project may use, with no symlink under it. */
@@ -139,11 +139,13 @@ export async function searchAcrossLibrariesTool(request: {
   const wanted = request.libraries;
   const libraries =
     wanted === undefined ? path : path.filter((library) => wanted.includes(library.id));
-  return searchAcrossLibraries({ ...request, libraries });
+  return searchAcrossLibraries({ ...request, libraries, once: true });
 }
 export interface AcrossHit extends IndexedHit {
   readonly libraryId: string;
   readonly qualifiedRef: string;
+  /** With `once`: the same passage of the same work in other libraries, by its reference there. */
+  readonly also?: readonly string[];
 }
 export interface AcrossLibraryReport {
   readonly id: string;
@@ -161,7 +163,10 @@ export async function searchAcrossLibraries(
     readonly limit?: number;
     readonly match?: "any" | "all";
     readonly cited?: boolean;
+    /** A passage that several of the libraries hold is given once, so that it does not take the place of another. */
+    readonly once?: boolean;
   },
+  options: RetrievalServiceOptions = {},
 ): Promise<{
   status: "ok" | "no_evidence";
   hits: readonly AcrossHit[];
@@ -178,7 +183,7 @@ export async function searchAcrossLibraries(
   )
     throw new Error("limit must be 1–100");
   const libraries: AcrossLibraryReport[] = [];
-  const hits: AcrossHit[] = [];
+  const hits: { hit: AcrossHit; rank: number }[] = [];
   const languages = new Map<string, number>();
   const cited: (CitedWork & { libraryId: string })[] = [];
   for (const library of checkedLibraries(request)) {
@@ -193,16 +198,19 @@ export async function searchAcrossLibraries(
     }
     try {
       // Each library has its own persisted index (retrieval-service keys it by library id and root).
-      const result = await retrieveFromLibraryIndexed({
-        workspace: request.workspace,
-        libraryRoot: library.root,
-        query: request.query,
-        ...(request.queries === undefined ? {} : { queries: request.queries }),
-        ...(request.languages === undefined ? {} : { languages: request.languages }),
-        ...(request.limit === undefined ? {} : { limit: request.limit }),
-        ...(request.match === undefined ? {} : { match: request.match }),
-        ...(request.cited === undefined ? {} : { cited: request.cited }),
-      });
+      const result = await retrieveFromLibraryIndexed(
+        {
+          workspace: request.workspace,
+          libraryRoot: library.root,
+          query: request.query,
+          ...(request.queries === undefined ? {} : { queries: request.queries }),
+          ...(request.languages === undefined ? {} : { languages: request.languages }),
+          ...(request.limit === undefined ? {} : { limit: request.limit }),
+          ...(request.match === undefined ? {} : { match: request.match }),
+          ...(request.cited === undefined ? {} : { cited: request.cited }),
+        },
+        options,
+      );
       cited.push(...(result.cited ?? []).map((work) => ({ ...work, libraryId: library.id })));
       for (const { language, sources } of result.libraryLanguages)
         languages.set(language, (languages.get(language) ?? 0) + sources);
@@ -214,10 +222,13 @@ export async function searchAcrossLibraries(
         vectorEngine: result.vectorEngine,
       });
       hits.push(
-        ...result.hits.map((hit) => ({
-          ...hit,
-          libraryId: library.id,
-          qualifiedRef: qualifyRef(library.id, hit.sourceId),
+        ...result.hits.map((hit, rank) => ({
+          hit: {
+            ...hit,
+            libraryId: library.id,
+            qualifiedRef: qualifyRef(library.id, hit.sourceId),
+          },
+          rank,
         })),
       );
     } catch (error) {
@@ -229,10 +240,21 @@ export async function searchAcrossLibraries(
       });
     }
   }
-  // Stable sort preserves path precedence on equal scores and within-library retrieval order.
-  hits.sort((a, b) => b.score - a.score);
+  // A score by meaning and one by words are not on one scale: when a library has no vectors yet, its best passage is beside
+  // the best of the others and not after all of them. The sort is stable: with a tie, the order of the path.
+  const ways = new Set(
+    libraries.flatMap(({ vectorEngine }) =>
+      vectorEngine === undefined ? [] : [vectorEngine === "none"],
+    ),
+  );
+  hits.sort(
+    ways.size > 1
+      ? (a, b) => Number(a.hit.weak) - Number(b.hit.weak) || a.rank - b.rank
+      : (a, b) => b.hit.score - a.hit.score,
+  );
+  const joined = hits.map(({ hit }) => hit);
   const limited = varied(
-    hits,
+    request.once ? eachOnce(joined) : joined,
     request.limit ?? DEFAULT_PASSAGES,
     ({ qualifiedRef }) => qualifiedRef,
   );
@@ -246,6 +268,18 @@ export async function searchAcrossLibraries(
       .sort((a, b) => b.sources - a.sources || (a.language < b.language ? -1 : 1)),
   };
 }
+/** The passages with those that say the same words left out, named in the one that stays: the first. */
+function eachOnce(hits: readonly AcrossHit[]): AcrossHit[] {
+  const first = new Map<string, { hit: AcrossHit; also: string[] }>();
+  for (const hit of hits) {
+    const held = first.get(hit.text);
+    if (held === undefined) first.set(hit.text, { hit, also: [] });
+    else if (held.hit.libraryId !== hit.libraryId && !held.also.includes(hit.qualifiedRef))
+      held.also.push(hit.qualifiedRef);
+  }
+  return [...first.values()].map(({ hit, also }) => (also.length === 0 ? hit : { ...hit, also }));
+}
+
 export function catalogAcrossLibraries(request: AcrossRequest) {
   const libraries = checkedLibraries(request);
   const sources = libraries.flatMap((library) => {

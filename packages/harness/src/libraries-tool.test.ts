@@ -16,8 +16,10 @@ import {
   storeAsset,
 } from "@kinquiria/library";
 import {
+  type AvailableProvider,
   catalogAcrossLibraries,
   createLibraryTool,
+  embedLibraryIndex,
   LIBRARY_CAPABILITIES,
   listLibrariesTool,
   registerLibraryTool,
@@ -164,6 +166,52 @@ test("cross-library search uses each library's persisted index, accepts queries 
   for (const report of result.libraries) assert.equal(report.vectorEngine, "none");
   assert.ok(
     readdirSync(layoutPath(dir, "retrieval")).filter((f) => f.endsWith(".sqlite")).length >= 2,
+  );
+});
+
+test("a library that has no vectors yet is not left behind one that has them", async () => {
+  const libraries = [await seed("ready"), await seed("new")];
+  // Every text is near every other: the scores by meaning are high whatever is asked.
+  const provider: AvailableProvider = {
+    id: "fake",
+    model: "fake/near",
+    dimension: 4,
+    embedPassages: async (texts) => texts.map(() => Float32Array.of(1, 0, 0, 0)),
+    embedQueries: async (texts) => texts.map(() => Float32Array.of(1, 0.1, 0, 0)),
+    availability: async () => ({ available: true }),
+  };
+  const options = { provider, sqliteVec: false };
+  await embedLibraryIndex(
+    { workspace: dir, libraryRoot: libraries[0]?.root as string },
+    provider,
+    options,
+  );
+  const { hits, libraries: reports } = await searchAcrossLibraries(
+    { workspace: dir, libraries, query: "adaptive", limit: 3 },
+    options,
+  );
+  assert.deepEqual(
+    reports.map(({ vectorEngine }) => vectorEngine),
+    ["blob-scan", "none"],
+  );
+  assert.deepEqual(
+    hits.slice(0, 2).map(({ libraryId }) => libraryId),
+    ["ready", "new"],
+  );
+  assert.match(hits[1]?.text ?? "", /Adaptive meshes/);
+});
+
+test("the agent gets once what two libraries hold, with its reference in the other", async () => {
+  const libraries = [await seed("shared"), await seed("private")];
+  const { hits } = await searchAcrossLibraries({
+    workspace: dir,
+    libraries,
+    query: "adaptive",
+    once: true,
+  });
+  assert.deepEqual(
+    hits.map(({ qualifiedRef, also }) => [qualifiedRef, also]),
+    [["shared:S-0001", ["private:S-0001"]]],
   );
 });
 
