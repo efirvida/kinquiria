@@ -6,6 +6,7 @@ import { type ReactNode, useId } from "react";
 import { Icon } from "../../ui/Icon";
 import { Line, Pick } from "../shared/parts";
 import { addSeries, changeSeries, removeSeries } from "./chart-edit";
+import type { Look } from "./chart-search";
 
 export const css = ([r, g, b]: Colour): string => `rgb(${r} ${g} ${b})`;
 
@@ -20,9 +21,6 @@ export interface Outcome {
   readonly marks: boolean;
   readonly unsure: number;
 }
-
-/** What is looked for by its colour. */
-export type Look = "marks" | "line" | "band";
 
 /** The second step: the series and their points, by hand or found by their colour (chart-data.html #by-hand, #found). */
 export function SeriesStep({
