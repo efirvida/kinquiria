@@ -262,6 +262,7 @@ export const moreRows = (
     exportPdf?: (() => void) | undefined;
     exportTex(): void;
     exportWord(): void;
+    makeTalk(): void;
     check(): void;
     fromRecords(): void;
     writeLetter(): void;
@@ -332,6 +333,7 @@ export const moreRows = (
     exports([
       { label: i18n._(msg`One .tex for the journal…`), run: act.exportTex },
       { label: i18n._(msg`Word document…`), run: act.exportWord },
+      { label: i18n._(msg`Slides or a poster…`), run: act.makeTalk },
       pdf,
     ]),
     ...host.openAs,

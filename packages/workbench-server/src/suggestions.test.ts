@@ -202,8 +202,17 @@ test("a note is offered as a note of the agent; the application's folder and fil
     const notes = (await call("notes.list", {})).notes;
     assert.equal(notes.find((one) => one.title === note.title)?.by, "agent");
     const change = { type: "create" as const, content: "x" };
-    for (const path of [".kinquiria/x.json", ".git/config", "a.ipynb", "a.tex", "../out.txt"])
+    for (const path of [".kinquiria/x.json", ".git/config", "a.ipynb", "a.canvas", "../out.txt"])
       await assert.rejects(offers.file({ path, change, why: "w" }), path);
+    // A new LaTeX file is a file like another; one that is there is changed beside its text.
+    const { proposalId: slides } = await offers.file({ path: "a.tex", change, why: "w" });
+    await call("agent.suggestion.decide", {
+      proposalId: slides,
+      decision: "accept",
+      confirmed: true,
+    });
+    const edit = { type: "replace" as const, quote: "x", prefix: "", suffix: "", replacement: "y" };
+    await assert.rejects(offers.file({ path: "a.tex", change: edit, why: "w" }), /its own tool/);
   }));
 
 test("a new file says which points of the reviewers it does not quote, when it is asked to answer them", () =>

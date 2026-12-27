@@ -276,9 +276,11 @@ msgstr ""
 msgid "{0, plural, one {# field was} other {# fields were}} updated from the record for DOI {1}. Accept each change or keep the previous value; Save is off until every one is decided."
 msgstr ""
 
+#. placeholder {0}: begun.figures
 #. placeholder {0}: covers.figures
 #. placeholder {0}: holds.figures
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "{0, plural, one {# figure} other {# figures}}"
 msgstr ""
@@ -569,6 +571,11 @@ msgstr ""
 msgid "{0, plural, one {# second} other {# seconds}}"
 msgstr ""
 
+#. placeholder {0}: begun.results
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "{0, plural, one {# sentence with a value} other {# sentences with a value}}"
+msgstr ""
+
 #. placeholder {0}: chart.series.length
 #: src/renderer/viewers/chart-data/DataStep.tsx
 msgid "{0, plural, one {# series} other {# series}}"
@@ -584,6 +591,11 @@ msgstr ""
 #. placeholder {0}: data.proposed
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{0, plural, one {# suggestion is withdrawn} other {# suggestions are withdrawn}}"
+msgstr ""
+
+#. placeholder {0}: begun.tables
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "{0, plural, one {# table} other {# tables}}"
 msgstr ""
 
 #. placeholder {0}: covers.texts
@@ -6288,6 +6300,10 @@ msgstr ""
 msgid "Before you deposit it"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Begins another .tex beside this one, for you to shorten. Its numbers, figures and citations stay tied to the project."
+msgstr ""
+
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -6530,6 +6546,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/viewers/manuscript/SignDialog.tsx
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
@@ -9035,6 +9052,10 @@ msgstr ""
 
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "Each project has its own."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Each section, with every figure and table on a slide of its own"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -12278,6 +12299,10 @@ msgstr ""
 msgid "It stopped with an error"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "It takes {has}."
+msgstr ""
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "it takes only words joined by “and”"
 msgstr ""
@@ -13796,6 +13821,10 @@ msgstr ""
 
 #: src/renderer/views/notes/ClaimFromDialog.tsx
 msgid "Make draft"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Make it"
 msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -15485,6 +15514,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/Outline.tsx
 msgid "No sections in this file."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "No sentence gives a value of the project, so each section gives how its paragraphs begin."
 msgstr ""
 
 #. placeholder {0}: text.trim()
@@ -18122,6 +18155,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Polynomial"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Poster"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
@@ -21250,6 +21287,18 @@ msgstr ""
 msgid "Skip this site"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Slides"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Slides or a poster"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Slides or a poster…"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Slope"
 msgstr ""
@@ -23009,6 +23058,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "The file changed outside."
 msgstr ""
 
@@ -23103,6 +23153,7 @@ msgid "The file was not attached."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "The file was not made"
 msgstr ""
 
@@ -24057,6 +24108,10 @@ msgstr ""
 
 #: src/renderer/views/library/folder-import.ts
 msgid "The same file is in {name}"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "The same in three columns, on one page"
 msgstr ""
 
 #: src/renderer/views/library/review-queue.ts
@@ -25232,6 +25287,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 msgid "This manuscript has no section of methods. The suggestion makes one, before the references."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "this manuscript has no section with text, a figure or a table"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -26809,6 +26868,7 @@ msgstr ""
 msgid "What it had printed is kept. From 10 s to 24 h."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/Columns.tsx
 msgid "What it is"

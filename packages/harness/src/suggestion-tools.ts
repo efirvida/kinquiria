@@ -75,7 +75,7 @@ export function suggestionTools(port: SuggestionPort): readonly NotebookTool[] {
       name: "file_suggest",
       label: "Suggest a file or a change in one",
       description:
-        "Suggest a new text file of the project (give content), or a change in one that exists (give quote and replacement). It writes nothing: the person sees it in the conversation and accepts or rejects it. A manuscript, a notebook and a map have their own tools.",
+        "Suggest a new text file of the project (give content), or a change in one that exists (give quote and replacement). It writes nothing: the person sees it in the conversation and accepts or rejects it. A new LaTeX file is suggested here; a change in one that exists, a notebook and a map have their own tools.",
       parameters: {
         type: "object",
         properties: {

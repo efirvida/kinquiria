@@ -104,6 +104,19 @@ test("a picture is a figure, and its note in the list says how a manuscript has 
     });
   }));
 
+test("the agent begins slides from the manuscript, with a free path for them", () =>
+  withHarness(async (h) => {
+    const port = createManuscriptService({
+      projectDir: h.fixture.projectDir,
+      now: () => new Date("2026-12-27T10:00:00Z"),
+      changed: () => {},
+      talk: (params) => h.call("manuscript.talk", params),
+    }).portFor(() => []);
+    const { rows } = await port.have({ type: "slides" });
+    assert.match(rows[0]?.id ?? "", /-slides\.tex$/);
+    assert.match(rows[0]?.text ?? "", /\{beamer\}[\s\S]*\\begin\{frame\}/);
+  }));
+
 test("the agent gets the exact text that puts a file in, and the line the manuscript lacks for it", () =>
   withHarness(async (h) => {
     const { projectDir } = h.fixture;

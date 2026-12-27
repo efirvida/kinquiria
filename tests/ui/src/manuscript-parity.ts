@@ -372,6 +372,11 @@ const exportWord = async (page: Page, app?: LibraryApp) => {
   else await expect(make).toBeEnabled();
   return make;
 };
+const makeTalk = async (page: Page) => {
+  await button(page, "More for this manuscript").click();
+  await choose(page, "Export", "Slides or a poster…");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Make it" })).toBeEnabled();
+};
 const state = (
   name: string,
   act: ManuscriptScreen["open"],
@@ -826,6 +831,8 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await (await exportWord(page, app)).click();
     await page.getByRole("status").filter({ hasText: "The Word document is" }).waitFor();
   }),
+  state("talk", makeTalk),
+  state("talk-no-results", makeTalk),
   ...(["methods", "methods-no-section", "methods-none"] as const).map((name) =>
     state(name, async (page, app) => {
       if (name !== "methods-none") await seedRecords(app);

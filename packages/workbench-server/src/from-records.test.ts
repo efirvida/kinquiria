@@ -1,6 +1,6 @@
 /** The methods of a manuscript from the records: what is said, what is left out, and where it goes in. */
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { joinDocument } from "@kinquiria/formats";
@@ -230,5 +230,40 @@ test("the parts a person chose go in as one suggestion, in the file that has the
     assert.match(
       after.replacement,
       /^\\section\{Methods\}\n\n\\subsection\{Literature search\}[\s\S]*\\bibliography\{refs\}$/,
+    );
+  }));
+
+test("slides are begun with a free name beside the manuscript, from all its files, and nothing is written", () =>
+  withHarness(async (h) => {
+    const { projectDir } = h.fixture;
+    const folder = MANUSCRIPT.replace(/[^/]*$/, "");
+    const at = (name: string) => join(projectDir, `${folder}${name}`);
+    mkdirSync(at("kq-generated"), { recursive: true });
+    writeFileSync(at("kq-generated/references.tex"), "\\providecommand\\kqvalue[1]{generated}\n");
+    writeFileSync(at("found.tex"), "\\section{Results}\nThe mean was \\kqvalue{C-1/mean}.\n");
+    writeFileSync(
+      join(projectDir, MANUSCRIPT),
+      "\\documentclass{article}\n\\input{kq-generated/references}\n\\begin{document}\n\\input{found}\n\\end{document}\n",
+    );
+    const talk = (kind: "slides" | "poster") =>
+      h.call("manuscript.talk", { path: MANUSCRIPT, kind });
+    const { path, text, ...counts } = await talk("slides");
+    const stem = MANUSCRIPT.replace(/\.tex$/, "");
+    assert.equal(path, `${stem}-slides.tex`);
+    assert.deepEqual(counts, { sections: 1, figures: 0, tables: 0, results: 1 });
+    assert.match(text, /\\input\{kq-generated\/references\}/);
+    assert.doesNotMatch(text, /generated\}/);
+    assert.match(text, /\\item The mean was \\kqvalue\{C-1\/mean\}\./);
+    assert.equal(existsSync(join(projectDir, path)), false);
+    writeFileSync(join(projectDir, path), text);
+    assert.equal((await talk("slides")).path, `${stem}-slides-2.tex`);
+    assert.equal((await talk("poster")).path, `${stem}-poster.tex`);
+    writeFileSync(
+      join(projectDir, MANUSCRIPT),
+      "\\documentclass{article}\n\\begin{document}\nHi.\n\\end{document}\n",
+    );
+    assert.equal(
+      errorOf(await h.raw("manuscript.talk", { path: MANUSCRIPT, kind: "slides" })).message,
+      "this manuscript has no section with text, a figure or a table",
     );
   }));

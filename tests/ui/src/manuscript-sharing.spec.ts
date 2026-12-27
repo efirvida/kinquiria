@@ -87,6 +87,30 @@ test("a Word document is made once its program is here, with the styles of a fil
   await expect(page.getByRole("status").filter({ hasText: "The Word document is main.docx" })).toBeVisible();
 });
 
+test("slides and a poster begin another file beside the manuscript, which opens, and never over one that is there", async ({ page, app }) => {
+  await open(page, app);
+  const before = saved(app);
+  const file = (name: string) => join(app.fixture.projectDir, name);
+  const ask = async (what: string) => {
+    await button(page, "More for this manuscript").click();
+    await choose(page, "Export", "Slides or a poster…");
+    await dialog(page).getByRole("radio", { name: what }).click();
+    await expect(dialog(page).getByText(/^It takes .*figure/)).toBeVisible();
+    await dialog(page).getByRole("button", { name: "Make it" }).click();
+    await expect(dialog(page)).toBeHidden();
+  };
+  await ask("Slides");
+  await expect(page.getByRole("tab", { name: "main-slides.tex" })).toHaveAttribute("aria-selected", "true");
+  expect(readFileSync(file("main-slides.tex"), "utf8")).toContain("{beamer}");
+  await page.getByRole("tab", { name: "main.tex" }).click();
+  await ask("Slides");
+  await expect(page.getByRole("tab", { name: "main-slides-2.tex" })).toBeVisible();
+  await page.getByRole("tab", { name: "main.tex" }).click();
+  await ask("Poster");
+  expect(readFileSync(file("main-poster.tex"), "utf8")).toContain("\\begin{multicols}{3}");
+  expect(saved(app)).toBe(before);
+});
+
 test("a review that came back is added beside the text, what lost its words apart, and twice is once", async ({ page, app }) => {
   const before = saved(app);
   await open(page, app);

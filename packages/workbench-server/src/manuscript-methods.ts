@@ -414,6 +414,21 @@ export const MANUSCRIPT_METHODS = {
     params: object({ path: nonEmpty() }, { model: nonEmpty() }),
     result: object({ name: nonEmpty(), file: nonEmpty(), missing: array(str()) }),
   },
+  /**
+   * Slides or a poster begun from the manuscript (ADR-0098): the text of a new `.tex`, which nothing is written of here, and
+   * `path`, a free name for it beside the manuscript. `results`: its sentences that give a number of the project.
+   */
+  "manuscript.talk": {
+    params: object({ path: nonEmpty(), kind: oneOf(["slides", "poster"]) }),
+    result: object({
+      path: nonEmpty(),
+      text: nonEmpty(),
+      sections: int(),
+      figures: int(),
+      tables: int(),
+      results: int(),
+    }),
+  },
   "manuscript.build": {
     // M2 of Phase M: before the tool runs, the build writes the generated `refs.bib` beside the manuscript from the keys it
     // cites. `unresolvedCitations` names the keys that matched no source of the project's libraries (the build still ran);

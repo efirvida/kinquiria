@@ -58,7 +58,16 @@ export interface ManuscriptPort {
   }>;
 }
 
-const HAVE_TYPES = ["source", "figure", "table", "passage", "note", "methods"] as const;
+const HAVE_TYPES = [
+  "source",
+  "figure",
+  "table",
+  "passage",
+  "note",
+  "methods",
+  "slides",
+  "poster",
+] as const;
 export type HaveType = (typeof HAVE_TYPES)[number];
 /** The most things of the project one answer lists. */
 const MOST_ROWS = 40;
@@ -125,7 +134,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
       name: "manuscript_have",
       label: "Find what a manuscript can have",
       description:
-        "What the text of a manuscript can have from the project, each with the exact LaTeX that puts it in: a source with its citation, a table, a figure, a passage of a source, a note or the methods. Use it before you suggest a table or a figure, and never copy the numbers of a table into the text: what is put in this way keeps where it is from, and a change of it is noticed. For a citation take the type source, with the ids of the sources in sources: it gives the key of each, which is never to be guessed from the author and the year. Several can go in together, each with its own LaTeX. For a CSV or a picture that is a file of the project give file: a copy of it as it is now is kept, and the answer is that one. Then suggest the text, unchanged but for its caption, with manuscript_suggest, and with the person's words that ask for it in asked: without them it is blocked. The type methods is what the records show was done, in the language of the manuscript: the searches, the analyses, the programs and each systematic review. When you are asked for the methods, start from it, and say nothing of the search, the data, the analyses or the versions that it or the person does not say. When the answer has definitions, suggest that line too, right before \\begin{document} of that file: without it nothing of this is printed.",
+        "What the text of a manuscript can have from the project, each with the exact LaTeX that puts it in: a source with its citation, a table, a figure, a passage of a source, a note or the methods. Use it before you suggest a table or a figure, and never copy the numbers of a table into the text: what is put in this way keeps where it is from, and a change of it is noticed. For a citation take the type source, with the ids of the sources in sources: it gives the key of each, which is never to be guessed from the author and the year. Several can go in together, each with its own LaTeX. For a CSV or a picture that is a file of the project give file: a copy of it as it is now is kept, and the answer is that one. Then suggest the text, unchanged but for its caption, with manuscript_suggest, and with the person's words that ask for it in asked: without them it is blocked. The type methods is what the records show was done, in the language of the manuscript: the searches, the analyses, the programs and each systematic review. When you are asked for the methods, start from it, and say nothing of the search, the data, the analyses or the versions that it or the person does not say. The types slides and poster are a new LaTeX file begun from the manuscript, with the sentences that give a value, the figures and the tables: when you are asked for either, start from its text, shorten its sentences without changing what they say, keep every \\kq macro, citation and formula as it is and never write the number it stands for, and suggest the whole file with file_suggest at the path that is its id. When the answer has definitions, suggest that line too, right before \\begin{document} of that file: without it nothing of this is printed.",
       parameters: {
         type: "object",
         properties: {

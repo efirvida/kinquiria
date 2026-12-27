@@ -365,7 +365,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
         throw new Error(
           "This folder is not for files of the project. For a note, use note_suggest.",
         );
-      if (/\.(ipynb|canvas|tex)$/i.test(target))
+      if (/\.(ipynb|canvas)$/i.test(target) || (/\.tex$/i.test(target) && change.type !== "create"))
         throw new Error("This kind of file has its own tool: use the one for it.");
       if (options.originals?.of(target) !== undefined)
         throw refusal(

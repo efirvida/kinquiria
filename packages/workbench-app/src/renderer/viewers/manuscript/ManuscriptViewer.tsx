@@ -61,6 +61,7 @@ import { byLine, commentMarks, ownMarks, suggestionMarks, wordsAt } from "./revi
 import { FlattenDialog, GiveDialog, SendDialog, SharingNotice, WordDialog } from "./SharingDialogs";
 import { SignDialog } from "./SignDialog";
 import { isSentence, isStale, paragraphAt, placeOnScreen } from "./suggestion";
+import { TalkDialog } from "./TalkDialog";
 import type { Comment } from "./types";
 import { type Typed, useCompletions } from "./useCompletions";
 import { useGrammar } from "./useGrammar";
@@ -626,6 +627,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   );
   const versions = useVersions(host, document, text);
   const [asked, setAsked] = useState<VersionAsk>();
+  const [makingTalk, setMakingTalk] = useState(false);
   /** The text for the journal that the agent is being asked for. */
   const [drafting, setDrafting] = useState<"letter" | "answer" | "methods">();
   const { compared } = versions;
@@ -709,6 +711,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               exportPdf: save,
               exportTex: sharing.flatten,
               exportWord: sharing.word,
+              makeTalk: () => setMakingTalk(true),
               check: () => host.openCheck(root ?? path),
               fromRecords: () => setDrafting("methods"),
               writeLetter: () => setDrafting("letter"),
@@ -1180,6 +1183,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       {sharing.asking === "word" && (
         <WordDialog host={host} document={document} sharing={sharing} />
       )}
+      {makingTalk && <TalkDialog host={host} path={path} onClose={() => setMakingTalk(false)} />}
       {sharing.asking === "give" && sharing.copy !== undefined && (
         <GiveDialog
           copy={sharing.copy}

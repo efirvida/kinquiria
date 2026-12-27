@@ -408,6 +408,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "this is not a review file, or it is damaged": msg({ message: "this is not a review file, or it is damaged" }),
   "this item is not in the checklist": msg({ message: "this item is not in the checklist" }),
   "this manuscript has no PDF yet": msg({ message: "this manuscript has no PDF yet" }),
+  "this manuscript has no section with text, a figure or a table": msg({ message: "this manuscript has no section with text, a figure or a table" }),
   "this manuscript is already being built": msg({ message: "this manuscript is already being built" }),
   "this output has nothing to keep as a file": msg({ message: "this output has nothing to keep as a file" }),
   "this proposal was already decided": msg({ message: "this proposal was already decided" }),

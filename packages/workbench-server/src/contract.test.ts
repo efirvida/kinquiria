@@ -1105,6 +1105,7 @@ test("every method's real response and every emitted event pass the protocol val
           ],
         });
         await exercise("manuscript.records", { path: fixture.manuscript });
+        await exercise("manuscript.talk", { path: fixture.manuscript, kind: "slides" });
         const key = run.keys[0] as string;
         await systematicReview(exercise, fixture.projectDir);
         await exercise("discover.cancel", { searchId: "nothing-running" });

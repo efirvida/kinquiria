@@ -6,6 +6,7 @@ export * from "./references.js";
 export type { DocumentSchema, Finding, ManuscriptCheck, SectionRule } from "./schema.js";
 export { checkManuscript, validateDocumentSchema } from "./schema.js";
 export * from "./submission/index.js";
+export { type Talk, type TalkKind, talkOf } from "./talk.js";
 export type { CopiedRun, VoiceCounts } from "./voice.js";
 export {
   copiedRuns,

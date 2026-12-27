@@ -593,6 +593,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
   const manuscript = createManuscriptService({
     fromRecords: (path) => fromRecords.rows(path),
+    talk: (params) => fromRecords.talk(params),
     voice,
     suggestions,
     signer,
@@ -1937,6 +1938,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "manuscript.comment.delete": (params) => manuscript.deleteComment(params),
     "manuscript.build": (params) => manuscript.build(params),
     "manuscript.flatten": (params) => manuscript.flatten(params),
+    "manuscript.talk": (params) => fromRecords.talk(params),
     "manuscript.word": (params) => manuscript.word(params),
     "manuscript.references": (params) => manuscript.references(params),
     "manuscript.value.look": (params) =>

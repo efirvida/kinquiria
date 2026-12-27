@@ -276,9 +276,11 @@ msgstr "{0, plural, one {# excluido} other {# excluidos}}"
 msgid "{0, plural, one {# field was} other {# fields were}} updated from the record for DOI {1}. Accept each change or keep the previous value; Save is off until every one is decided."
 msgstr "{0, plural, one {# campo cambió} other {# campos cambiaron}} con el registro del DOI {1}. Acepta cada cambio o deja el valor anterior; no puedes guardar hasta decidirlos todos."
 
+#. placeholder {0}: begun.figures
 #. placeholder {0}: covers.figures
 #. placeholder {0}: holds.figures
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "{0, plural, one {# figure} other {# figures}}"
 msgstr "{0, plural, one {# figura} other {# figuras}}"
@@ -569,6 +571,11 @@ msgstr "{0, plural, one {# cribado por título y resumen} other {# cribados por 
 msgid "{0, plural, one {# second} other {# seconds}}"
 msgstr "{0, plural, one {# segundo} other {# segundos}}"
 
+#. placeholder {0}: begun.results
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "{0, plural, one {# sentence with a value} other {# sentences with a value}}"
+msgstr "{0, plural, one {# frase con un valor} other {# frases con un valor}}"
+
 #. placeholder {0}: chart.series.length
 #: src/renderer/viewers/chart-data/DataStep.tsx
 msgid "{0, plural, one {# series} other {# series}}"
@@ -585,6 +592,11 @@ msgstr "{0, plural, one {# fuente} other {# fuentes}}"
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{0, plural, one {# suggestion is withdrawn} other {# suggestions are withdrawn}}"
 msgstr "{0, plural, one {Se retira # sugerencia} other {Se retiran # sugerencias}}"
+
+#. placeholder {0}: begun.tables
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "{0, plural, one {# table} other {# tables}}"
+msgstr "{0, plural, one {# tabla} other {# tablas}}"
 
 #. placeholder {0}: covers.texts
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
@@ -6288,6 +6300,10 @@ msgstr "Antes de los cambios del agente"
 msgid "Before you deposit it"
 msgstr "Antes de depositarlo"
 
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Begins another .tex beside this one, for you to shorten. Its numbers, figures and citations stay tied to the project."
+msgstr "Empieza otro .tex junto a este, para que lo acortes. Sus números, figuras y citas siguen unidos al proyecto."
+
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -6530,6 +6546,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 #: src/renderer/viewers/manuscript/SignDialog.tsx
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
@@ -9036,6 +9053,10 @@ msgstr "Cada uno lo citan tres o más de estas referencias."
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "Each project has its own."
 msgstr "Cada proyecto tiene los suyos."
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Each section, with every figure and table on a slide of its own"
+msgstr "Cada sección, con cada figura y cada tabla en su propia diapositiva"
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Each series says which vertical axis it uses."
@@ -12278,6 +12299,10 @@ msgstr "Se detuvo antes de encontrar una copia abierta. Inténtalo más tarde."
 msgid "It stopped with an error"
 msgstr "Se detuvo con un error"
 
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "It takes {has}."
+msgstr "Lleva {has}."
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "it takes only words joined by “and”"
 msgstr "solo admite palabras unidas por «y»"
@@ -13797,6 +13822,10 @@ msgstr "Crear una referencia…"
 #: src/renderer/views/notes/ClaimFromDialog.tsx
 msgid "Make draft"
 msgstr "Crear borrador"
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Make it"
+msgstr "Crear"
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Make it a heading"
@@ -15486,6 +15515,10 @@ msgstr "No se encontró una sección «{0}»"
 #: src/renderer/viewers/manuscript/Outline.tsx
 msgid "No sections in this file."
 msgstr "Este archivo no tiene secciones."
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "No sentence gives a value of the project, so each section gives how its paragraphs begin."
+msgstr "Ninguna frase da un valor del proyecto, así que cada sección lleva el comienzo de sus párrafos."
 
 #. placeholder {0}: text.trim()
 #: src/renderer/views/settings/SettingsShell.tsx
@@ -18123,6 +18156,10 @@ msgstr "Los puntos la necesitan."
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Polynomial"
 msgstr "Polinomio"
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Poster"
+msgstr "Póster"
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Power law"
@@ -21250,6 +21287,18 @@ msgstr "Tamaños de la figura"
 msgid "Skip this site"
 msgstr "Saltar este sitio"
 
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Slides"
+msgstr "Diapositivas"
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "Slides or a poster"
+msgstr "Diapositivas o póster"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Slides or a poster…"
+msgstr "Diapositivas o póster…"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Slope"
 msgstr "Pendiente"
@@ -23009,6 +23058,7 @@ msgstr "El archivo ha cambiado fuera de la aplicación"
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "The file changed outside."
 msgstr "El archivo cambió fuera de la aplicación."
 
@@ -23103,6 +23153,7 @@ msgid "The file was not attached."
 msgstr "El archivo no se adjuntó."
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "The file was not made"
 msgstr "No se creó el archivo"
 
@@ -24058,6 +24109,10 @@ msgstr "La misma afiliación: {affiliation}."
 #: src/renderer/views/library/folder-import.ts
 msgid "The same file is in {name}"
 msgstr "El mismo archivo está en {name}"
+
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
+msgid "The same in three columns, on one page"
+msgstr "Lo mismo en tres columnas, en una página"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "The same name."
@@ -25233,6 +25288,10 @@ msgstr "Este manuscrito todavía no tiene PDF. Créalo primero."
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 msgid "This manuscript has no section of methods. The suggestion makes one, before the references."
 msgstr "Este manuscrito no tiene una sección de métodos. La sugerencia crea una, antes de las referencias."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "this manuscript has no section with text, a figure or a table"
+msgstr "este manuscrito no tiene ninguna sección con texto, una figura o una tabla"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this manuscript is already being built"
@@ -26809,6 +26868,7 @@ msgstr "Lo que no cubre (opcional)"
 msgid "What it had printed is kept. From 10 s to 24 h."
 msgstr "Lo que había mostrado se conserva. De 10 s a 24 h."
 
+#: src/renderer/viewers/manuscript/TalkDialog.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/Columns.tsx
 msgid "What it is"

@@ -138,6 +138,10 @@ export interface ManuscriptServiceOptions {
   readonly fromRecords?: (
     path: string,
   ) => Promise<readonly { readonly id: string; readonly title: string; readonly text: string }[]>;
+  /** Slides or a poster begun from a manuscript, as text (ADR-0098). */
+  readonly talk?: (
+    params: Methods["manuscript.talk"]["params"],
+  ) => Promise<Methods["manuscript.talk"]["result"]>;
   /** Every source of the project's libraries with the key it is cited by. */
   readonly sources?: () => readonly CitedSource[];
   /** The project's suggestions, on any file. Without them the service makes its own for the manuscripts. */
@@ -490,6 +494,16 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           }))
           .filter((row) => says(`${row.title} ${row.from} ${row.text}`)),
       };
+    if ((type === "slides" || type === "poster") && file === undefined) {
+      const { files, main } = await list();
+      const paper = main ?? files[0]?.path;
+      if (paper === undefined || options.talk === undefined)
+        throw refusal("not_found", "the project has no manuscript");
+      const { path: id, text } = await options.talk({ path: paper, kind: type });
+      return {
+        rows: [{ id, title: `${basename(id)}: a beginning, not a file yet`, from: paper, text }],
+      };
+    }
     if (type === "methods" && file === undefined) {
       const { files, main } = await list();
       const paper = main ?? files[0]?.path;
@@ -497,7 +511,10 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       return { rows: (await options.fromRecords?.(paper)) ?? [] };
     }
     const kept = file === undefined ? undefined : await keepFile({ path: file }, "agent");
-    const listed = type === "methods" || type === "source" ? undefined : type;
+    const listed =
+      type === "methods" || type === "source" || type === "slides" || type === "poster"
+        ? undefined
+        : type;
     const rows = insertable(await references({ type: kept?.type ?? listed ?? "table" }));
     const { files, main } = await list();
     const paper = main ?? files[0]?.path;

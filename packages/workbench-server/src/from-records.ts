@@ -3,6 +3,8 @@
  * made the kept results, the programs they run with, and each systematic review. It says what the records show was done and
  * leaves out what they do not say. A person puts it in as a suggestion, and the agent gets it instead of guessing.
  */
+import { existsSync } from "node:fs";
+import { join, posix } from "node:path";
 import {
   anchorOf,
   declaredLanguage,
@@ -20,6 +22,8 @@ import {
   readWork,
   suggestChange,
 } from "@kinquiria/harness";
+import { talkOf } from "@kinquiria/writing";
+import { GENERATED_FOLDER } from "./citations-scan.js";
 import type { EnvironmentPackage, EnvironmentSummary } from "./environments.js";
 import { domainAsync, refusal } from "./errors.js";
 import type { createManuscriptService } from "./manuscript.js";
@@ -246,7 +250,7 @@ export function createFromRecords(options: FromRecordsOptions) {
     for (const file of files) texts.set(file, (await manuscript.read({ path: file })).text);
     const document = joinDocument(root, texts);
     const language = declaredLanguage(texts.get(root) ?? "") ?? options.language();
-    return { texts, document, language, section: methodsSection(document) };
+    return { root, texts, document, language, section: methodsSection(document) };
   }
 
   async function parts(language: string): Promise<Part[]> {
@@ -323,6 +327,28 @@ export function createFromRecords(options: FromRecordsOptions) {
         text: inLatex([part], section?.level ?? 2),
       }));
     },
+
+    /** Slides or a poster, as text: the person's file is made by who asks for it. */
+    talk: ({ path, kind }: Methods["manuscript.talk"]["params"]) =>
+      domainAsync(async (): Promise<Methods["manuscript.talk"]["result"]> => {
+        const { root: main, texts } = await read(path);
+        // What the build wrote is brought in again by the new file, and is not text of it.
+        for (const file of texts.keys())
+          if (file.split("/").includes(GENERATED_FOLDER)) texts.delete(file);
+        const talk = talkOf(joinDocument(main, texts), { kind, name: posix.basename(main) });
+        if (talk === undefined)
+          throw refusal(
+            "rejected",
+            "this manuscript has no section with text, a figure or a table",
+          );
+        const { tex: text, ...counts } = talk;
+        const stem = `${main.replace(/\.tex$/i, "")}-${kind}`;
+        const free = (n: number): string => {
+          const name = `${stem}${n === 1 ? "" : `-${n}`}.tex`;
+          return existsSync(join(projectDir, name)) ? free(n + 1) : name;
+        };
+        return { path: free(1), text, ...counts };
+      }),
 
     put: ({ path, parts: ids }: Methods["manuscript.records.put"]["params"]) =>
       options.suggestions.serial(() =>
