@@ -16,12 +16,14 @@ import { columnsOf } from "./pdf-columns.js";
 import { itemReader, loadPdfjs, multiply, type PdfjsItem } from "./pdfjs.js";
 
 /**
+ * Version 5 reads the signs that the PDF gives no name (a minus among them), which the versions before left out as control characters.
  * Version 4 writes what is raised after its number or letter as an exponent ("10^−12", "m^0.648"), where the versions
  * before ran them together ("10−12", "m0.648"). Version 3 finds the columns of a page that has something across them, where the versions before mixed the lines of two
  * columns, and joins a paragraph that a column, a page or a figure cuts. Version 2 gives the signs that the page shows (version 1, those that the PDF names) and does not join a word that a line
  * breaks unless the document has it whole (version 1 always did, and wrote "wellknown").
  */
-export const PDFJS_EXTRACTOR_ID = "pdfjs-text@4";
+export const PDFJS_EXTRACTOR_ID = "pdfjs-text@5";
+const FOURTH_ID = "pdfjs-text@4";
 const THIRD_ID = "pdfjs-text@3";
 const SECOND_ID = "pdfjs-text@2";
 const FIRST_ID = "pdfjs-text@1";
@@ -506,7 +508,8 @@ async function extractPdfjsText(
 ): Promise<{ text: string; blocks: readonly TextBlock[] } | { reason: string }> {
   if (data.byteLength > PDF_LIMITS.maxPdfBytes) return { reason: "PDF byte limit exceeded" };
   if (data.subarray(0, 5).toString("latin1") !== "%PDF-") return { reason: "not a PDF" };
-  const byColumns = id === PDFJS_EXTRACTOR_ID || id === THIRD_ID;
+  const isCurrent = id === PDFJS_EXTRACTOR_ID;
+  const byColumns = isCurrent || id === FOURTH_ID || id === THIRD_ID;
   const deadline = Date.now() + PDF_LIMITS.timeoutMs * 6;
   const lib = await loadPdfjs();
   // A copy: pdf.js takes ownership of the array it is given. `isEvalSupported` no longer exists in
@@ -524,7 +527,7 @@ async function extractPdfjsText(
     if (doc.numPages < 1 || doc.numPages > PDF_LIMITS.maxPages)
       return { reason: "PDF page count limit exceeded" };
     const pages: TextPage[] = [];
-    const read = await itemReader(id !== FIRST_ID);
+    const read = await itemReader(id !== FIRST_ID, isCurrent);
     let total = 0;
     for (let number = 1; number <= doc.numPages; number++) {
       if (Date.now() > deadline) return { reason: "PDF time limit exceeded" };
@@ -533,7 +536,7 @@ async function extractPdfjsText(
       const { items } = await read(page);
       const runs = runsOf(items, viewport);
       const lines = byColumns
-        ? linesOf(runs, id === PDFJS_EXTRACTOR_ID)
+        ? linesOf(runs, isCurrent || id === FOURTH_ID)
         : linesByGutter(runs, viewport.width);
       total += lines.reduce((n, line) => n + Buffer.byteLength(line.text), 0);
       if (total > PDF_LIMITS.maxTextBytes) return { reason: "PDF text byte limit exceeded" };
@@ -559,6 +562,10 @@ export const pdfjsTextExtractor: TextExtractor = {
   extract: (data) => extractPdfjsText(data, PDFJS_EXTRACTOR_ID),
 };
 /** The versions before, to reproduce the texts they made: what points into them counts their characters. */
+export const fourthPdfjsTextExtractor: TextExtractor = {
+  id: FOURTH_ID,
+  extract: (data) => extractPdfjsText(data, FOURTH_ID),
+};
 export const thirdPdfjsTextExtractor: TextExtractor = {
   id: THIRD_ID,
   extract: (data) => extractPdfjsText(data, THIRD_ID),

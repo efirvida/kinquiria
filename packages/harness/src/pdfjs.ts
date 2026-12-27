@@ -34,8 +34,8 @@ export type ItemReader = (page: PDFPageProxy) => Promise<{
 }>;
 
 /** Every text of a PDF that this package gives is read with this, so that a sign is the same in all of them. */
-export async function itemReader(corrected = true): Promise<ItemReader> {
-  const signs = new PdfSigns((await loadPdfjs()).OPS);
+export async function itemReader(corrected = true, unnamed = true): Promise<ItemReader> {
+  const signs = new PdfSigns((await loadPdfjs()).OPS, { unnamed });
   return async (page) => {
     const named = (await page.getTextContent()).items as PdfjsItem[];
     if (!corrected) return { items: named, named };

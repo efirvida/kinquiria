@@ -3,9 +3,8 @@
  * (procedure `pdfjs-page-text-nfkc-whitespace`, ADR-0006 and ADR-0001). It returns the shape
  * `readPdf` and `pdfPagesText` return, so `checkPdfLocator` judges either unchanged.
  *
- * A page's text is its lines in reading order, one per `\n`. Lines, columns and spanning lines are the
- * ones of `pdfjs-text.ts` (copied, not imported: that file is not changed by this slice, so slice 2
- * should export them from there and delete the copy). What differs from `pdfjs-text.ts` is on purpose:
+ * A page's text is its lines in reading order, one per `\n`, column by column (`pdf-columns.ts`, as in `pdfjs-text.ts`).
+ * What differs from `pdfjs-text.ts` is on purpose:
  * a line that ends in a hyphen or a slash goes on in the same line (`inter-` + `national` is `inter-national`: the
  * hyphen is kept, see `joinLines` of `@kinquiria/formats`, and the comparison of a quote does not mind it), and
  * ligatures come as the PDF gives them (NFKC folds `ﬁ` to `fi` at comparison time). Where the PDF names a sign
@@ -24,6 +23,7 @@ import {
   pdfHash,
   pdfLimits,
 } from "./pdf.js";
+import { columnsOf } from "./pdf-columns.js";
 import { itemReader, loadPdfjs, multiply, type PdfjsItem } from "./pdfjs.js";
 
 /** A stretch of upright text as the PDF gives it: `x` from the left, `baseline` from the bottom of the page. */
@@ -33,7 +33,6 @@ export interface Run {
   readonly baseline: number;
   readonly width: number;
   readonly size: number;
-  group?: string;
 }
 
 function runsOf(
@@ -54,55 +53,6 @@ function runsOf(
     });
   }
   return runs;
-}
-
-/** A gutter between two columns, if the narrow runs leave a clear vertical gap near the middle of the page. */
-function gutter(runs: readonly Run[], pageWidth: number): number | null {
-  const narrow = runs.filter((run) => run.width < 0.5 * pageWidth);
-  const cover = new Uint16Array(Math.ceil(pageWidth) + 1);
-  const tolerance = Math.max(1, Math.floor(0.01 * narrow.length));
-  for (const run of narrow) {
-    const from = Math.max(0, Math.floor(run.x));
-    const to = Math.min(cover.length - 1, Math.ceil(run.x + run.width));
-    for (let x = from; x <= to; x++) cover[x] = (cover[x] ?? 0) + 1;
-  }
-  let best: { len: number; at: number } | undefined;
-  let start: number | undefined;
-  const last = Math.ceil(0.7 * pageWidth);
-  for (let x = Math.floor(0.3 * pageWidth); x <= last; x++) {
-    const covered = (cover[x] ?? 0) > tolerance;
-    if (!covered && start === undefined) start = x;
-    if ((covered || x === last) && start !== undefined) {
-      if (x - start >= 10 && (best === undefined || x - start > best.len))
-        best = { len: x - start, at: (start + x) / 2 };
-      start = undefined;
-    }
-  }
-  if (best === undefined) return null;
-  const chars = (side: readonly Run[]) => side.reduce((n, run) => n + run.str.length, 0);
-  const left = narrow.filter((run) => run.x + run.width / 2 < best.at);
-  const right = narrow.filter((run) => run.x + run.width / 2 >= best.at);
-  const [leftChars, rightChars] = [chars(left), chars(right)];
-  return Math.min(left.length, right.length) >= 3 &&
-    Math.min(leftChars, rightChars) >= 0.05 * (leftChars + rightChars)
-    ? best.at
-    : null;
-}
-
-/** Reading order: a group per run, `"band:column"`; bands go down the page, left column before right. */
-function order(runs: readonly Run[], gutterAt: number | null): void {
-  if (gutterAt === null) {
-    for (const run of runs) run.group = "0:0";
-    return;
-  }
-  const crosses = (run: Run) => run.x < gutterAt - 2 && run.x + run.width > gutterAt + 2;
-  const spanning = runs.filter(crosses).map((run) => run.baseline);
-  for (const run of runs) {
-    const above = spanning.filter((y) => y > run.baseline + 1).length;
-    run.group = crosses(run)
-      ? `${above * 2 + 1}:0`
-      : `${above * 2}:${run.x + run.width / 2 < gutterAt ? 0 : 1}`;
-  }
 }
 
 /** Whether `run` begins a word after what ends at `end`. */
@@ -130,41 +80,21 @@ export function writtenLines(
   return lines;
 }
 
-/** Lines by baseline within each group, groups in reading order. */
+/** The lines of a column, down the page. */
 function inLines(runs: readonly Run[]): Run[][] {
-  const groups = new Map<string, Run[]>();
-  for (const run of runs) {
-    const key = run.group ?? "0:0";
-    const members = groups.get(key);
-    if (members === undefined) groups.set(key, [run]);
-    else members.push(run);
-  }
-  const rank = (key: string) => key.split(":").map(Number) as [number, number];
-  const keys = [...groups.keys()].sort((p, q) => {
-    const [bandP, columnP] = rank(p);
-    const [bandQ, columnQ] = rank(q);
-    return bandP - bandQ || columnP - columnQ;
-  });
   const lines: Run[][] = [];
-  for (const key of keys) {
-    const members = (groups.get(key) ?? []).sort((p, q) => q.baseline - p.baseline || p.x - q.x);
-    let current: Run[] = [];
-    const flush = () => {
-      if (current.length > 0) lines.push(current.sort((p, q) => p.x - q.x));
-      current = [];
-    };
-    for (const run of members) {
-      const head = current[0];
-      if (
-        head !== undefined &&
-        Math.abs(head.baseline - run.baseline) > 0.5 * Math.min(head.size, run.size)
-      )
-        flush();
-      current.push(run);
-    }
-    flush();
+  for (const run of [...runs].sort((p, q) => q.baseline - p.baseline || p.x - q.x)) {
+    const line = lines.at(-1);
+    const head = line?.[0];
+    if (
+      line !== undefined &&
+      head !== undefined &&
+      Math.abs(head.baseline - run.baseline) <= 0.5 * Math.min(head.size, run.size)
+    )
+      line.push(run);
+    else lines.push([run]);
   }
-  return lines;
+  return lines.map((line) => line.sort((p, q) => p.x - q.x));
 }
 
 /** The text of the page, one line per `\n`; one that ends in a hyphen or a slash goes on with the next. */
@@ -172,13 +102,12 @@ function pageText(
   items: readonly PdfjsItem[],
   viewport: {
     readonly transform: readonly number[];
-    readonly width: number;
     readonly height: number;
   },
 ): string {
   const runs = runsOf(items, viewport);
-  order(runs, gutter(runs, viewport.width));
-  return inLines(runs)
+  return columnsOf(runs)
+    .flatMap(inLines)
     .map((line) => {
       let text = "";
       let end: number | undefined;

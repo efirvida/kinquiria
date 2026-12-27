@@ -68,7 +68,7 @@ const lines = (x: number, top: number, count: number, from = 1): Placed[] =>
 
 describe("pdfjsTextExtractor", () => {
   it("has the id stored with the text assets it makes", () => {
-    assert.equal(pdfjsTextExtractor.id, "pdfjs-text@4");
+    assert.equal(pdfjsTextExtractor.id, "pdfjs-text@5");
     assert.equal(PDFJS_EXTRACTOR_ID, pdfjsTextExtractor.id);
   });
 

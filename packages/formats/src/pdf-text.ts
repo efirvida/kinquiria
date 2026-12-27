@@ -5,7 +5,7 @@
  *
  * It asks nothing of pdf.js but the shape of what it answers, so it runs in the browser and in Node.
  */
-import { textOfGlyph } from "./pdf-sign.js";
+import { signOfOutline, textOfGlyph, UNNAMED } from "./pdf-sign.js";
 
 /** A piece of text as pdf.js gives it. What marks the content of a page has no `str`. */
 export interface PdfTextItem {
@@ -40,16 +40,19 @@ const DOUBTFUL = new RegExp(`[^\\p{L}\\p{M}\\s${DASH}\\u2212]`, "u");
 
 /**
  * The signs of one open document. What a font draws for each name is asked once, and only of a font without a word on the page:
- * the fonts that name signs wrongly hold nothing but signs. So the drawing of a page, which costs about half of what its text
+ * the fonts that name signs wrongly hold nothing but signs. One that gives a sign no name may have words too. So the drawing of a page, which costs about half of what its text
  * does, is read for a few pages of a document and not for each. What a page says does not depend on which was read first.
  */
 export class PdfSigns {
   readonly #ops: TextOperations;
+  readonly #unnamed: boolean;
   /** For each font, what it draws for each name it gives. */
   readonly #drawn = new Map<string, Map<string, string>>();
 
-  constructor(ops: TextOperations) {
+  /** `unnamed`: the signs without a name are read too; no, to read a document as it was read before they were. */
+  constructor(ops: TextOperations, options: { readonly unnamed?: boolean } = {}) {
     this.#ops = ops;
+    this.#unnamed = options.unnamed ?? true;
   }
 
   /**
@@ -65,26 +68,36 @@ export class PdfSigns {
     const ofWords = new Set<string>();
     for (const { str = "", fontName = "" } of said)
       if (/\p{L}{2}/u.test(str)) ofWords.add(fontName);
-    const unknown = said.filter(
-      ({ str = "", fontName = "" }) =>
-        !ofWords.has(fontName) &&
-        [...str].some((sign) => DOUBTFUL.test(sign) && !this.#drawn.get(fontName)?.has(sign)),
+    const isUnnamed = (sign: string) => UNNAMED.test(sign);
+    const isDoubtful = (sign: string, font: string) =>
+      (this.#unnamed && isUnnamed(sign)) || (!ofWords.has(font) && DOUBTFUL.test(sign));
+    const unknown = said.filter(({ str = "", fontName = "" }) =>
+      [...str].some((sign) => isDoubtful(sign, fontName) && !this.#drawn.get(fontName)?.has(sign)),
     );
     if (unknown.length > 0) this.#look(said, await draw());
     // What the page does not draw as it says is not asked for again.
     for (const { str = "", fontName = "" } of unknown)
-      for (const sign of str) if (!this.#of(fontName).has(sign)) this.#of(fontName).set(sign, sign);
+      for (const sign of str)
+        if (!this.#of(fontName).has(sign))
+          this.#of(fontName).set(sign, this.#textOf(sign, undefined));
     let changed = false;
     const right = items.map((item) => {
       const { str = "", fontName = "" } = item as PdfTextItem;
-      const signs = ofWords.has(fontName) ? undefined : this.#drawn.get(fontName);
+      const signs = this.#drawn.get(fontName);
       if (signs === undefined) return item;
-      const shown = [...str].map((sign) => signs.get(sign) ?? sign).join("");
+      const shown = [...str]
+        .map((sign) => (isDoubtful(sign, fontName) ? (signs.get(sign) ?? sign) : sign))
+        .join("");
       if (shown === str) return item;
       changed = true;
       return { ...item, str: shown };
     });
     return changed ? right : items;
+  }
+
+  #textOf(named: string, path: ArrayLike<number> | undefined): string {
+    if (this.#unnamed || !UNNAMED.test(named)) return textOfGlyph(named, path);
+    return (path && signOfOutline(path)) ?? named;
   }
 
   #of(font: string): Map<string, string> {
@@ -126,12 +139,15 @@ export class PdfSigns {
           const path = objects.has(id)
             ? (objects.get(id) as { path?: ArrayLike<number> } | undefined)?.path
             : undefined;
-          const drawn = textOfGlyph(named, path);
+          const drawn = this.#textOf(named, path);
           seen.add(id);
           const signs = this.#of(own);
           // Two glyphs with one name and two shapes cannot be told apart in the text: the name is kept.
           const before = signs.get(named);
-          signs.set(named, before === undefined || before === drawn ? drawn : named);
+          signs.set(
+            named,
+            before === undefined || before === drawn ? drawn : this.#textOf(named, undefined),
+          );
         }
       }
     }

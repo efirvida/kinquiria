@@ -42,6 +42,7 @@ import { assertLedgerTree, pdfPagesText, workspacePath } from "./pdf.js";
 import { registerPdfOcrExtractor } from "./pdf-ocr.js";
 import {
   firstPdfjsTextExtractor,
+  fourthPdfjsTextExtractor,
   pdfjsTextExtractor,
   secondPdfjsTextExtractor,
   thirdPdfjsTextExtractor,
@@ -77,7 +78,7 @@ export async function extractPdfText(
 }
 
 /**
- * Register the PDF readers. `pdfjs-text@4` (Node only) reads every new PDF; its versions before and `pdf-poppler@1` stay
+ * Register the PDF readers. `pdfjs-text@5` (Node only) reads every new PDF; its versions before and `pdf-poppler@1` stay
  * registered under their ids, not as the default, so the text assets they made can still be reproduced
  * (the last needs `pdftotext`). With them, the reader of what was read from a scan (`pdf-ocr-json@1`). A stored text names the one that made it; the search index reads it again with today's (`newerExtractorId`). Returns a function
  * that undoes them all.
@@ -90,11 +91,13 @@ export function registerPdfExtractor(): () => void {
   const first = registerLegacyTextExtractor("application/pdf", firstPdfjsTextExtractor);
   const second = registerLegacyTextExtractor("application/pdf", secondPdfjsTextExtractor);
   const third = registerLegacyTextExtractor("application/pdf", thirdPdfjsTextExtractor);
+  const fourth = registerLegacyTextExtractor("application/pdf", fourthPdfjsTextExtractor);
   const current = registerTextExtractor("application/pdf", pdfjsTextExtractor);
   const scans = registerPdfOcrExtractor();
   return () => {
     scans();
     current();
+    fourth();
     third();
     second();
     first();

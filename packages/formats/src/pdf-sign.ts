@@ -7,6 +7,10 @@
  *
  * Only signs made of straight lines that no digit, letter or point can be are told apart. Any other outline gives nothing,
  * and the text of the PDF is kept.
+ *
+ * Other papers give a sign no name at all: a control character is in its place, and "−38.2%" would be read "38.2%". There the
+ * PDF has nothing to be kept, so the outline may have round ends, and a sign that is not known is written as `�`: that
+ * something is missing is said.
  */
 
 type Point = readonly [number, number];
@@ -14,6 +18,8 @@ type Point = readonly [number, number];
 /** How a path of pdf.js is written: an operation, and the numbers it takes. */
 const MOVE = 0;
 const LINE = 1;
+const CURVE = 2;
+const QUADRATIC = 3;
 const CLOSE = 4;
 
 /** The closed shapes of an outline made only of straight lines, each with its corners; nothing for one with curves. */
@@ -136,9 +142,21 @@ function angleOf(shape: readonly Point[]): "<" | ">" | undefined {
   return undefined;
 }
 
+/** How each part of a sign is known. */
+interface Parts {
+  readonly bar: (shape: readonly Point[]) => boolean;
+  readonly cross: (shape: readonly Point[]) => boolean;
+  readonly angle: (shape: readonly Point[]) => "<" | ">" | undefined;
+}
+
 /** The sign an outline draws, or nothing when it may be anything else. */
 export function signOfOutline(path: ArrayLike<number>): string | undefined {
-  const shapes = shapesOf(path);
+  return signOf(shapesOf(path), { bar: isBar, cross: isCross, angle: angleOf });
+}
+function signOf(
+  shapes: readonly (readonly Point[])[] | undefined,
+  { bar: isBar, cross: isCross, angle: angleOf }: Parts,
+): string | undefined {
   if (shapes === undefined || shapes.length === 0 || shapes.length > 2) return undefined;
   const [first, second] = [...shapes].sort((a, b) => boxOf(b).high - boxOf(a).high);
   if (first === undefined) return undefined;
@@ -151,6 +169,126 @@ export function signOfOutline(path: ArrayLike<number>): string | undefined {
   return angle === undefined ? undefined : angle === "<" ? "≤" : "≥";
 }
 
+/** The closed shapes of any outline, each with points of its border: of a curve, some along it. */
+function borders(path: ArrayLike<number>): readonly (readonly Point[])[] {
+  const shapes: Point[][] = [];
+  for (let i = 0; i < path.length; ) {
+    const what = path[i];
+    const take = what === CURVE ? 6 : what === QUADRATIC ? 4 : what === CLOSE ? 0 : 2;
+    const n = Array.from({ length: take }, (_, k) => path[i + 1 + k] ?? 0);
+    i += take + 1;
+    if (take === 0) continue;
+    const end: Point = [n[take - 2] ?? 0, n[take - 1] ?? 0];
+    if (what === MOVE) {
+      shapes.push([end]);
+      continue;
+    }
+    const shape = shapes.at(-1);
+    const from = shape?.at(-1);
+    if (shape === undefined || from === undefined) continue;
+    const through = [
+      from,
+      ...n.flatMap((x, k) => (k % 2 === 0 ? [[x, n[k + 1] ?? 0] as Point] : [])),
+    ];
+    // De Casteljau: the points between the points, until one is left.
+    const at = (t: number, points: readonly Point[]): Point =>
+      points.length === 1
+        ? (points[0] as Point)
+        : at(
+            t,
+            points.slice(1).map((b, k) => {
+              const a = points[k] as Point;
+              return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+            }),
+          );
+    if (take > 2) for (const t of [0.25, 0.5, 0.75]) shape.push(at(t, through));
+    shape.push(end);
+  }
+  return shapes.filter((shape) => shape.length > 2);
+}
+
+/** Where the points of a border are, across and up, from 0 to 1 of its box. */
+const placed = (shape: readonly Point[]): readonly Point[] => {
+  const { left, low, wide, tall } = boxOf(shape);
+  return shape.map(([x, y]) => [(x - left) / wide, (y - low) / tall]);
+};
+const all = (points: readonly Point[], is: (point: Point) => boolean) =>
+  points.length > 0 && points.every(is);
+const isMiddle = (value: number) => value > 0.35 && value < 0.65;
+/** The same signs with round ends or corners, by where their border reaches each side of their box. */
+const ROUND: Parts = {
+  bar(shape) {
+    const { wide, tall } = boxOf(shape);
+    return wide > 0.35 && wide > 5 * tall;
+  },
+  cross(shape) {
+    const { wide, tall } = boxOf(shape);
+    if (wide < 0.35 || tall < 0.5 * wide || tall > 1.4 * wide) return false;
+    const points = placed(shape);
+    // Nothing is out of its two bars.
+    return (
+      all(points, ([x, y]) => isMiddle(x) || isMiddle(y)) &&
+      all(
+        points.filter(([x]) => x < 0.05 || x > 0.95),
+        ([, y]) => isMiddle(y),
+      ) &&
+      all(
+        points.filter(([, y]) => y < 0.05 || y > 0.95),
+        ([x]) => isMiddle(x),
+      )
+    );
+  },
+  angle(shape) {
+    const { wide, tall } = boxOf(shape);
+    if (wide < 0.35 || tall < 0.35) return undefined;
+    const points = placed(shape);
+    const [left, right] = [
+      points.filter(([x]) => x < 0.08).map(([, y]) => y),
+      points.filter(([x]) => x > 0.92).map(([, y]) => y),
+    ];
+    const isTip = (side: readonly number[]) => side.length > 0 && side.every(isMiddle);
+    const isOpen = (side: readonly number[]) =>
+      side.every((y) => y < 0.25 || y > 0.75) &&
+      side.some((y) => y < 0.25) &&
+      side.some((y) => y > 0.75);
+    // Two strokes and nothing else: half way, there is nothing at the middle of the height.
+    const hollow = (open: (x: number) => boolean) =>
+      points.every(([x, y]) => !open(x) || !(y > 0.42 && y < 0.58));
+    if (isTip(left) && isOpen(right) && hollow((x) => x > 0.5)) return "<";
+    if (isTip(right) && isOpen(left) && hollow((x) => x < 0.5)) return ">";
+    return undefined;
+  },
+};
+/** A plus-minus drawn in one stroke: its lower bar, and a cross that stands on it. */
+function isCrossOnBar(shape: readonly Point[]): boolean {
+  const points = placed(shape);
+  const foot = points.filter(([, y]) => y < 0.1);
+  return (
+    foot.some(([x]) => x < 0.05) &&
+    foot.some(([x]) => x > 0.95) &&
+    points.every(([x, y]) => y < 0.1 || isMiddle(x) || (y > 0.4 && y < 0.7)) &&
+    points.some(([x, y]) => x < 0.05 && y > 0.4) &&
+    points.some(([x, y]) => x > 0.95 && y > 0.4) &&
+    all(
+      points.filter(([, y]) => y > 0.95),
+      ([x]) => isMiddle(x),
+    )
+  );
+}
+
+/** What is no text: a control character, which a PDF gives for a sign that has no name. */
+export const UNNAMED = /(?!\s)\p{Cc}/u;
+/** The text of a sign that has no name. */
+function textOfUnnamed(path: ArrayLike<number> | undefined): string {
+  if (path === undefined) return "�";
+  const shapes = borders(path);
+  const [only] = shapes;
+  return (
+    signOf(shapes, ROUND) ??
+    (shapes.length === 1 && only !== undefined && isCrossOnBar(only) ? "±" : "�")
+  );
+}
+
 /** What a PDF may rightly call each sign: a dash is written in many ways. */
 const NAMES: Readonly<Record<string, RegExp>> = {
   "−": /^[-_\u00ad\u00af\u02c9\u2010-\u2015\u2212\u2500\ufe58\ufe63\uff0d]$/,
@@ -160,6 +298,7 @@ const NAMES: Readonly<Record<string, RegExp>> = {
 
 /** The text of a glyph, corrected when what it draws is another sign than the one the PDF names. */
 export function textOfGlyph(named: string, path: ArrayLike<number> | undefined): string {
+  if (named.length === 1 && UNNAMED.test(named)) return textOfUnnamed(path);
   if (path === undefined || named.length > 1) return named;
   const drawn = signOfOutline(path);
   return drawn === undefined || NAMES[drawn]?.test(named) === true ? named : drawn;

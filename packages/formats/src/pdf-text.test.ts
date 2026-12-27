@@ -101,6 +101,44 @@ describe("PdfSigns", () => {
   });
 });
 
+describe("a sign without a name", () => {
+  // Outlines of the fonts of real papers, with round ends.
+  const MINUS = [
+    0, 0.11, 0.27, 2, 0.11, 0.27, 0.08, 0.27, 0.08, 0.25, 2, 0.08, 0.23, 0.1, 0.23, 0.11, 0.23, 1,
+    0.66, 0.23, 2, 0.67, 0.23, 0.69, 0.23, 0.69, 0.25, 2, 0.69, 0.27, 0.66, 0.27, 0.66, 0.27, 4,
+  ];
+  const AT_MOST = [
+    0, 0.1, 0.37, 2, 0.09, 0.36, 0.08, 0.36, 0.08, 0.35, 2, 0.08, 0.33, 0.09, 0.33, 0.1, 0.32, 1,
+    0.65, 0.06, 2, 0.66, 0.06, 0.67, 0.06, 0.67, 0.06, 2, 0.68, 0.06, 0.69, 0.07, 0.69, 0.08, 2,
+    0.69, 0.09, 0.68, 0.1, 0.67, 0.1, 1, 0.14, 0.35, 1, 0.67, 0.59, 2, 0.68, 0.6, 0.69, 0.6, 0.69,
+    0.61, 2, 0.69, 0.62, 0.68, 0.63, 0.67, 0.63, 2, 0.67, 0.63, 0.66, 0.63, 0.65, 0.63, 4, 0, 0.11,
+    -0.1, 2, 0.1, -0.1, 0.08, -0.1, 0.08, -0.12, 2, 0.08, -0.14, 0.1, -0.14, 0.11, -0.14, 1, 0.66,
+    -0.14, 2, 0.67, -0.14, 0.69, -0.14, 0.69, -0.12, 2, 0.69, -0.1, 0.67, -0.1, 0.66, -0.1, 4,
+  ];
+  const CEDILLA = [0, 0.2, 0, 2, 0.4, 0, 0.4, -0.2, 0.2, -0.2, 1, 0.2, -0.15, 4];
+
+  it("is read by its shape, in a font of words too, and what is not known is said to be missing", async () => {
+    const piece = "was \u000138.2% (P \u0002 0.05) \u0003";
+    const page = async () =>
+      drawing([[piece, "words"]], {
+        "words_path_\u0001": MINUS,
+        "words_path_\u0002": AT_MOST,
+        "words_path_\u0003": CEDILLA,
+      });
+    const right = await new PdfSigns(OPS).right([text(piece, "words")], page);
+    assert.equal(right[0]?.str, "was −38.2% (P ≤ 0.05) �");
+    const none = async () => drawing([[piece, "words"]], {});
+    const blind = await new PdfSigns(OPS).right([text(piece, "words")], none);
+    assert.equal(blind[0]?.str, "was �38.2% (P � 0.05) �");
+  });
+
+  it("stays as it was for the versions of the reader that did not know it", async () => {
+    const items = [text("was \u000138.2%", "words")];
+    const signs = new PdfSigns(OPS, { unnamed: false });
+    assert.equal(await signs.right(items, async () => assert.fail("nothing to look at")), items);
+  });
+});
+
 describe("the end of a line", () => {
   it("is a space, but after a hyphen or a slash that goes on", () => {
     assert.equal(lineBreak("the mean", "life"), " ");

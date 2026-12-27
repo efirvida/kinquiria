@@ -37,8 +37,8 @@ export interface LowFiRules {
 }
 
 export const LOWFI_RULES: LowFiRules = Object.freeze({
-  // Version 4 takes its text from `pdfjs-text@4`.
-  id: "lowfi-reader@4",
+  // Version 5 takes its text from `pdfjs-text@5`.
+  id: "lowfi-reader@5",
   text: "pdfjs",
   headings: "pdfjs",
   regions: Object.freeze({ source: "liteparse", iou: 0.3, centreInside: true }),
