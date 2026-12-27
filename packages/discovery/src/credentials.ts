@@ -17,6 +17,7 @@ import {
   openSync,
   readFileSync,
   renameSync,
+  type Stats,
   writeFileSync,
 } from "node:fs";
 import { dirname } from "node:path";
@@ -79,13 +80,20 @@ export function envCredentials(env: Readonly<Record<string, string | undefined>>
 
 type StoredCredential = string | { environment: string };
 
+/**
+ * Only the account can read it. Windows has no such modes: there the file is in the folder of the account, which the system
+ * already keeps from the others.
+ */
+const isPrivate = (info: Stats, mode: number): boolean =>
+  process.platform === "win32" || (info.mode & 0o777) === mode;
+
 /** Exact owner-only modes, no links, and the current account owns the object. */
 function ownerOnly(path: string, directory: boolean): void {
   const info = lstatSync(path);
   if (
     info.isSymbolicLink() ||
     (directory ? !info.isDirectory() : !info.isFile()) ||
-    (info.mode & 0o777) !== (directory ? 0o700 : 0o600) ||
+    !isPrivate(info, directory ? 0o700 : 0o600) ||
     (process.getuid !== undefined && info.uid !== process.getuid())
   )
     throw new Error("credentials permissions must be owner-only (directory 700, file 600)");
@@ -99,7 +107,7 @@ function readFileValues(path: string): Record<string, StoredCredential> {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
     const info = fstatSync(fd);
-    if (!info.isFile() || (info.mode & 0o777) !== 0o600 || info.nlink !== 1)
+    if (!info.isFile() || !isPrivate(info, 0o600) || info.nlink !== 1)
       throw new Error("credentials permissions must be owner-only");
     parsed = JSON.parse(readFileSync(fd, "utf8"));
   } catch {
