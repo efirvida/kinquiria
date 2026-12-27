@@ -498,7 +498,7 @@ export const LIBRARY_CAPABILITIES: readonly CapabilityEntry[] = [
 
 /** Agent literature-search flow, registered by `extensions/discover.js` (ADR-0013 decision 9). */
 export const DISCOVER_CAPABILITIES: readonly CapabilityEntry[] = (
-  ["run", "get", "judge", "screen", "import", "expand", "status"] as const
+  ["run", "get", "judge", "propose", "screen", "import", "expand", "status"] as const
 ).map((name) => ({
   tool: `discover_${name}`,
   manifest: {
@@ -511,6 +511,8 @@ export const DISCOVER_CAPABILITIES: readonly CapabilityEntry[] = (
       get: "Read a bounded screening packet with abstracts and separate person judgments and agent proposals.",
       judge:
         "Propose relevance judgments with a reason and declared screening packet; never judge as a person.",
+      propose:
+        "Propose to the person works found online that would fill what their library does not say.",
       screen:
         "Judge each work of a run with its own independent, blind model call, and record the verdicts as agent proposals.",
       import:
@@ -533,6 +535,8 @@ export const DISCOVER_CAPABILITIES: readonly CapabilityEntry[] = (
         get: "At most 25 works per packet; abstracts truncated at 1500 characters, no raw entries.",
         judge:
           "At most 50 agent proposals, each with a required reason of at most 300 characters. Person judgments take precedence and are never overwritten.",
+        propose:
+          "At most 10 works, each with a reason of at most 300 characters and what was read of it. Works already in a library are given back, not proposed. A person adds them; this tool adds nothing.",
         screen:
           "One model call per work, each alone: the judge sees the question and that one work, never another work or a verdict. The packet is recorded from what was really sent. No limit unless one is given; concurrency 1–8. Person judgments are never replaced; a verdict is a proposal.",
         import:

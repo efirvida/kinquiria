@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   DISCOVERY_PROVIDERS,
   judge,
+  proposeWorks,
   readSessionConstraints,
   recordExpansion,
   recordRun,
@@ -382,6 +383,60 @@ test("discover.search and discover.run expose rejected DOIs but never list them 
       },
     },
   ));
+
+test("works the agent proposes are added only by the person's decision, once", () =>
+  withDiscover(async (context) => {
+    const workspace = context.fixture.projectDir;
+    const [key = ""] = seedRun(workspace).keys;
+    const works = [{ key, reason: "Gives the value.", packet: "titles_only" as const }];
+    const propose = () =>
+      proposeWorks({ workspace, gap: "a value at 10⁷ cycles", works }, {}) as {
+        proposalId: string;
+        proposed: number;
+      };
+    const { proposalId } = propose();
+    const { proposed } = await context.call("discover.proposed", { proposalId });
+    assert.equal(proposed?.gap, "a value at 10⁷ cycles");
+    assert.equal(proposed?.works[0]?.work.key, key);
+    assert.equal(proposed?.works[0]?.work.library, null);
+    assert.equal(proposed?.decision, undefined);
+    assert.equal(
+      (await context.call("discover.proposed", { proposalId: "W-none" })).proposed,
+      null,
+    );
+    const accept = { proposalId, decision: "accept" as const, keys: [key] };
+    for (const [params, code] of [
+      [accept, "invalid_params"],
+      [{ ...accept, keys: ["doi:10.1/other"], libraryId: "thesis" }, "invalid_params"],
+      [{ ...accept, libraryId: "lab-shared" }, "read_only_library"],
+      [{ ...accept, proposalId: "W-00000000", libraryId: "thesis" }, "not_found"],
+    ] as const)
+      assert.equal(errorOf(await context.raw("discover.proposed.decide", params)).code, code);
+    const other = propose();
+    const rejected = await context.call("discover.proposed.decide", {
+      proposalId: other.proposalId,
+      decision: "reject",
+    });
+    assert.deepEqual(rejected.proposed.decision, { status: "rejected" });
+    const added = await context.call("discover.proposed.decide", {
+      ...accept,
+      libraryId: "thesis",
+    });
+    assert.deepEqual(added.problems, []);
+    assert.deepEqual(added.proposed.decision, {
+      status: "accepted",
+      added: 1,
+      libraryId: "thesis",
+    });
+    assert.equal(added.proposed.works[0]?.work.library?.libraryId, "thesis");
+    assert.equal(
+      errorOf(await context.raw("discover.proposed.decide", { ...accept, libraryId: "thesis" }))
+        .code,
+      "conflict",
+    );
+    // What the library has now is not proposed again.
+    assert.equal(propose().proposed, 0);
+  }));
 
 test("discover import is attributed, idempotent, and refuses read-only or unavailable libraries", () =>
   withDiscover(async (context) => {

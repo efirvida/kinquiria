@@ -20,6 +20,7 @@ import {
   recordRun,
   relevanceCounts,
   type StoredWork,
+  saveProposedWorks,
   screenedInSession,
   VERDICTS,
   type Verdict,
@@ -489,6 +490,70 @@ export function judgeDiscover(
 }
 
 /** A model can request import, never approve it. Recheck judgments after the person answers. */
+/** Works proposed at once: more is a search, and its place is Discover. */
+const MOST_PROPOSED = 10;
+
+/**
+ * Proposes works found online for what the library does not say (ADR-0018 decision 20). The person sees them in the
+ * conversation and adds the ones they want; nothing enters a library here, and the agent has no way to accept.
+ */
+export function proposeWorks(
+  request: {
+    readonly workspace: string;
+    readonly gap: string;
+    readonly works: readonly Omit<DiscoverJudgeRequest["judgments"][number], "verdict">[];
+  },
+  context: { readonly model?: string; readonly now?: () => Date },
+) {
+  bound(request.works.length, "works", 1, MOST_PROPOSED);
+  const gap = request.gap.trim();
+  if (gap === "" || gap.length > 300)
+    throw new Error("gap is required and must not exceed 300 characters");
+  const inLibrary = libraryLookup(request.workspace);
+  const works = [...new Map(request.works.map((work) => [work.key, work])).values()];
+  const held = works.flatMap(({ key }) => {
+    const work = readWork(request.workspace, key);
+    const place = work && inLibrary(work);
+    return place === undefined ? [] : [{ key, ...place }];
+  });
+  // What the person already said is not relevant is not offered to them again.
+  const dismissed = works.flatMap(({ key }) =>
+    readJudgment(request.workspace, key)?.person?.verdict === "not_relevant" ? [key] : [],
+  );
+  const missing = works.filter(
+    ({ key }) => !dismissed.includes(key) && !held.some((one) => one.key === key),
+  );
+  const left = {
+    ...(held.length === 0 ? {} : { held }),
+    ...(dismissed.length === 0 ? {} : { dismissed }),
+  };
+  if (missing.length === 0)
+    return {
+      proposed: 0,
+      ...left,
+      next: "Nothing was proposed. Read the works in `held` with library_read; the person said that those in `dismissed` are not relevant.",
+    };
+  judgeDiscover(
+    {
+      workspace: request.workspace,
+      judgments: missing.map((work) => ({ ...work, verdict: "relevant" as const })),
+    },
+    context,
+  );
+  const { id } = saveProposedWorks(request.workspace, {
+    ts: (context.now ?? (() => new Date()))().toISOString(),
+    gap,
+    works: missing.map(({ key, reason, packet }) => ({ key, reason, packet })),
+    ...(context.model === undefined ? {} : { model: context.model }),
+  });
+  return {
+    proposalId: id,
+    proposed: missing.length,
+    ...left,
+    next: "The person sees these works under your answer, each with your reason, and adds the ones they want: do not list them again, and do not name this tool to them. They are not in the library until then.",
+  };
+}
+
 export async function importDiscover(
   request: {
     readonly workspace: string;

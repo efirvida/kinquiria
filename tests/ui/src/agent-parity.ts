@@ -8,7 +8,7 @@ import { seedInboxParity } from "./inbox-parity.ts";
 import { panelModels, seedReview, seedReviewers } from "./review-parity.ts";
 import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
 import { remember } from "./settings-parity.ts";
-import { FIT_FILE, noteText, offered, seedSuggestion, writeProjectFile } from "./suggestion-seed.ts";
+import { FIT_FILE, noteText, offered, PROPOSED, seedProposed, seedSuggestion, writeProjectFile } from "./suggestion-seed.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 type Steps = AgentScript["steps"];
@@ -166,6 +166,7 @@ const STATES: Record<string, State> = {
     },
   },
   change: { session: LIMIT, last: [LIMIT, offers("P-change")], hash: "#change" },
+  works: { session: LIMIT, last: [LIMIT, offers(PROPOSED)], hash: "#import" },
   question: research,
   command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
   run: { session: FIT, fit: runScript, hash: "#command" },
@@ -247,6 +248,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
     await seedReview(app, "finished", "C-011");
     await seedReview(app, "answers");
     if (name === "results") seedResults(app);
+    if (name === "works") seedProposed(app);
     seedSuggestion(app, "P-fit", "analysis/sn_fit.py", { type: "create", content: FIT_FILE }, "The fit above.");
     seedSuggestion(app, "P-note", `${NOTES}/no-source-reports-the-fatigue-limit.md`, { type: "create", content: noteText(LIMIT_NOTE, "Found while writing `analysis/sn_fit.py`: 49 sources searched, none gives a value at 10⁷ cycles.", ["fatigue", "gfrp"]) });
     seedSuggestion(app, "P-change", "analysis/qc.py", { type: "replace", quote: "1e7", prefix: ">= ", suffix: "", replacement: "5e6" }, "Counts run-outs from 5 × 10⁶ cycles, as ASTM E739 does.", QC);
@@ -265,7 +267,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
       await row(page, state.session);
       await expect(page.getByRole("heading", { level: 1, name: state.session, exact: true })).toBeVisible();
     }
-    if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ }).or(page.getByRole("region", { name: /fatigue limit of|qc\.py/ }))).toBeVisible();
+    if (state.last !== undefined) await expect(page.getByRole("group", { name: /load ratio|mendeley/ }).or(page.getByRole("region", { name: /fatigue limit of|qc\.py|to your library/ }))).toBeVisible();
     if (state.busy === true) {
       await ask(app, "Units of the coupons");
       const last = page.getByRole("option").filter({ hasText: "Units of the coupons" });

@@ -1468,6 +1468,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "discover.run": (params) => discover.run(params),
     "discover.judge": (params) => discover.judge(params),
     "discover.import": (params) => discover.import(params),
+    "discover.proposed": (params) => discover.proposed(params),
+    "discover.proposed.decide": (params) => discover.decideProposed(params),
     "discover.expand": (params) => discover.expand(params),
     "discover.expansions": () => discover.expansions(),
     "discover.citedOutside": (params) => discover.citedOutside(params),

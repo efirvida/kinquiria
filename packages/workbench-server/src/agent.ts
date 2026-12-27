@@ -494,7 +494,7 @@ function proposalIn(result: unknown): string | undefined {
   const details = isRecord(result) ? result.details : undefined;
   if (!isRecord(details) || details.status === "blocked") return undefined;
   const id = isRecord(details.proposal) ? details.proposal.id : details.proposalId;
-  return typeof id === "string" && /^P-[\w-]+$/.test(id) ? id : undefined;
+  return typeof id === "string" && /^[PW]-[\w-]+$/.test(id) ? id : undefined;
 }
 
 function cleanRequest(request: DialogRequest): DialogRequest {

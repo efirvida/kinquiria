@@ -4,7 +4,7 @@ import { expect, type Page } from "@playwright/test";
 import { layoutRelative } from "@kinquiria/workbench-server";
 import { type AgentScript, type LibraryApp, openApp, test } from "./library-app.ts";
 import { remember } from "./settings-parity.ts";
-import { FIT_FILE, noteText, offered, seedSuggestion, writeProjectFile } from "./suggestion-seed.ts";
+import { FIT_FILE, noteText, offered, PROPOSED, seedProposed, seedSuggestion, WORKS, writeProjectFile } from "./suggestion-seed.ts";
 
 type Steps = AgentScript["steps"];
 const script = (...steps: Steps): AgentScript => ({ version: 1, steps });
@@ -22,6 +22,47 @@ async function start(page: Page, app: LibraryApp, text = "Go on"): Promise<void>
   await box.press("Enter");
 }
 const inProject = (app: LibraryApp, path: string) => join(app.fixture.projectDir, path);
+
+test.describe("works the agent proposes for what the library does not say", () => {
+  test.use({ agent: script(...begin, said("Two works give a value and neither is in your library."), ...offered(PROPOSED), end) });
+
+  test("the person leaves one out, and only the other is added", async ({ page, app }) => {
+    seedProposed(app);
+    const [first, second] = WORKS;
+    const count = async () => ((await app.call("library.sources", { libraryId: "thesis" })) as { rows: { title: string }[] }).rows.filter(({ title }) => title === first.title || title === second.title).map(({ title }) => title);
+    await start(page, app);
+    const card = page.getByRole("region", { name: "Add 2 works to your library?" });
+    await expect(card).toContainText(`${second.reason} The agent read only its title.`);
+    await card.getByRole("checkbox", { name: new RegExp(second.title) }).uncheck();
+    expect(await count()).toEqual([]);
+    await card.getByRole("button", { name: "Accept" }).click();
+    await expect(convo(page)).toContainText("Added 1 work to Thesis. Nothing cites it yet.");
+    expect(await count()).toEqual([first.title]);
+    // Opened again, it is as it was decided.
+    await page.reload();
+    await page.getByRole("option").filter({ hasText: "Go on" }).click();
+    await expect(convo(page)).toContainText("Added 1 work to Thesis.");
+  });
+
+  test("with several libraries the person says which one the works go to", async ({ page, app }) => {
+    seedProposed(app);
+    await app.call("library.path.save", { resolution: ["thesis", "lab-shared"], policies: { "lab-shared": { read_only: false } } });
+    await start(page, app);
+    await page.getByRole("region", { name: "Add 2 works to your library?" }).getByRole("button", { name: "Accept" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add to a library" });
+    await expect(dialog.getByRole("list", { name: "Works to add" }).getByRole("listitem")).toHaveText(WORKS.map(({ title }) => title));
+    await dialog.getByRole("radio", { name: /lab.shared/i }).check();
+    await dialog.getByRole("button", { name: "Add to library" }).click();
+    await expect(convo(page)).toContainText(/Added 2 works to lab.shared\. Nothing cites them yet\./i);
+  });
+
+  test("rejected, nothing is added", async ({ page, app }) => {
+    seedProposed(app);
+    await start(page, app);
+    await page.getByRole("region", { name: "Add 2 works to your library?" }).getByRole("button", { name: "Reject" }).click();
+    await expect(convo(page)).toContainText("Rejected. Nothing was added.");
+  });
+});
 
 test.describe("what the agent offers", () => {
   const QC = "import a\nrunout = cycles >= 1e7\nprint(1)\n";

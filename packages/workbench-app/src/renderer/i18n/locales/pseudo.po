@@ -626,6 +626,11 @@ msgstr ""
 msgid "{0, plural, one {Add # to project keywords} other {Add # to project keywords}}"
 msgstr ""
 
+#. placeholder {0}: open.length
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "{0, plural, one {Add # work to your library?} other {Add # works to your library?}}"
+msgstr ""
+
 #. placeholder {0}: missing.length
 #: src/renderer/views/systematic/Screening.tsx
 msgid "{0, plural, one {Add it} other {Add them}}"
@@ -1368,6 +1373,14 @@ msgstr ""
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/systematic/Screening.tsx
 msgid "{added, plural, one {# work added to} other {# works added to}} {name}."
+msgstr ""
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "{added, plural, one {Added # work to} other {Added # works to}}"
+msgstr ""
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "{added, plural, one {Nothing cites it yet.} other {Nothing cites them yet.}}"
 msgstr ""
 
 #: src/renderer/views/library/taxonomy.ts
@@ -4451,6 +4464,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -5105,6 +5119,7 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Agent proposes"
@@ -8679,6 +8694,7 @@ msgstr ""
 msgid "Each channel, days, long tasks, test"
 msgstr ""
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Each one becomes a reference in the library you choose. Nothing else is added."
 msgstr ""
@@ -10971,6 +10987,7 @@ msgstr ""
 msgid "In use"
 msgstr ""
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "In your library"
@@ -17505,6 +17522,10 @@ msgstr ""
 msgid "proposal {proposalId} does not exist"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "proposal not found"
+msgstr ""
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Proposals"
 msgstr ""
@@ -18032,6 +18053,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/RetractionReview.tsx
@@ -18054,6 +18076,10 @@ msgstr ""
 
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "Rejected."
+msgstr ""
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "Rejected. Nothing was added."
 msgstr ""
 
 #: src/renderer/views/agent/Suggested.tsx
@@ -21523,6 +21549,14 @@ msgstr ""
 msgid "The agent proposes nothing now."
 msgstr ""
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "The agent read its abstract."
+msgstr ""
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "The agent read only its title."
+msgstr ""
+
 #: src/renderer/views/discover/AgentTab.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "The agent reads"
@@ -24276,6 +24310,10 @@ msgid "This project has not chosen its libraries."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "this proposal was already decided"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "This provider has no subscription sign-in."
 msgstr ""
 
@@ -25507,6 +25545,10 @@ msgstr ""
 msgid "What is missing in this map?"
 msgstr ""
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "What is missing: {gap}"
+msgstr ""
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "What is missing."
 msgstr ""
@@ -26126,6 +26168,10 @@ msgstr ""
 msgid "Works by number of citations"
 msgstr ""
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "works for your library"
+msgstr ""
+
 #: src/renderer/views/discover/Results.tsx
 msgid "Works found"
 msgstr ""
@@ -26186,6 +26232,7 @@ msgstr ""
 msgid "Works they cite"
 msgstr ""
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Works to add"
 msgstr ""

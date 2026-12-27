@@ -17,6 +17,7 @@ import {
   readSessionConstraints,
   recordExpansion,
   recordRun,
+  saveProposedWorks,
   setCell,
   suggestNoteTags,
 } from "@kinquiria/harness";
@@ -1082,6 +1083,13 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("discover.session", { sessionId: "s1" });
         await exercise("discover.run", { runId: run.id });
         await exercise("discover.judge", { keys: [key], verdict: "relevant" });
+        const { id: proposalId } = saveProposedWorks(fixture.projectDir, {
+          ts: NOW.toISOString(),
+          gap: "a value",
+          works: [{ key, reason: "Gives it.", packet: "titles_only" }],
+        });
+        await exercise("discover.proposed", { proposalId });
+        await exercise("discover.proposed.decide", { proposalId, decision: "reject" });
         await exercise("discover.import", { keys: [key], libraryId: "thesis" });
         await exercise("discover.expand", {
           libraryId: "thesis",

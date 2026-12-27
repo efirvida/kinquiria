@@ -1,7 +1,7 @@
 import { fetchHttp } from "@kinquiria/discovery";
 import {
   DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary, libraryLookup,
-  expandFromSeeds, getDiscover, importDiscover, judgeDiscover,
+  expandFromSeeds, getDiscover, importDiscover, judgeDiscover, proposeWorks,
   readWork, runDiscover, screenRun,
   credentialsFile,
 } from "../dist/index.js";
@@ -18,7 +18,7 @@ const caveats = " Judgments are proposals; reaching a candidate is not relevance
  * tool list when the session opens, so a tool that `capability_describe` switches on later is never callable there.
  * Import and expansion stay lazy: they are asked for, never part of an ordinary search.
  */
-const ALWAYS_ON = new Set(["discover_run", "discover_get", "discover_judge", "discover_screen", "discover_status"]);
+const ALWAYS_ON = new Set(["discover_run", "discover_get", "discover_judge", "discover_propose", "discover_screen", "discover_status"]);
 
 /** Injectable transport/environment for offline hosts and tests; the default uses ordinary provider settings. */
 export function createDiscoverExtension(services = {}) {
@@ -69,6 +69,17 @@ export function createDiscoverExtension(services = {}) {
         }, required: ["key", "verdict", "reason", "packet"], additionalProperties: false,
       } },
     }, ["judgments"], false, false, (params, _signal, ctx) => judgeDiscover(params, {
+      ...(services.now ? { now: services.now } : {}), ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
+    }));
+    register("discover_propose", "Propose works to add", "Propose to the person up to 10 works found online that would fill a gap of their library: what it does not say about their question. They see each one under your answer with your reason and what you read of it, and add those they want; nothing is added by this call. Read the abstracts first with discover_get, and leave out a work that would not fill the gap. A work the library already has comes back in `held`: read it there.", {
+      gap: { ...string, maxLength: 300, description: "What the library does not say, in a few words, in the language of the question" },
+      works: { type: "array", minItems: 1, maxItems: 10, items: {
+        type: "object", properties: {
+          key: string, reason: { ...string, maxLength: 300, description: "What this work would give, in the language of the question" },
+          packet: { type: "string", enum: ["titles_only", "with_abstract"], description: "What you read of it" },
+        }, required: ["key", "reason", "packet"], additionalProperties: false,
+      } },
+    }, ["gap", "works"], false, false, (params, _signal, ctx) => proposeWorks(params, {
       ...(services.now ? { now: services.now } : {}), ...(ctx?.model?.id ? { model: ctx.model.id } : {}),
     }));
     register("discover_screen", "Screen a run with independent judges", "Judge every work of a run (runId) or every candidate of an expansion (expansionId; give exactly one), each by its own independent and blind model call: the judge sees only the research question and that one work (title, venue, year, abstract when there is one), never another work and never any verdict, so judges cannot influence each other. Records agent proposals with the packet actually sent (titles_only without an abstract). A person's judgment is never replaced; works an agent already judged are skipped unless redo is true. limit caps how many works are judged in this call (omit it to judge all); concurrency 1–8 judges at once. Use this instead of reading abstracts yourself and proposing with discover_judge. With sessionId, the person's inclusion and exclusion criteria are given to every judge and the session's screen limit cannot be exceeded (the result lists sessionLimit). A run of a session judges only works no earlier run of that session found; the others are counted in seenEarlier and cost none of the screen limit. Returns counts, not the judgments.", {

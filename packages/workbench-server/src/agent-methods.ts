@@ -236,7 +236,10 @@ const agentItem = tagged("kind", {
       detail: str(),
     },
   ),
-  /** Something the agent offers to accept or reject; `agent.suggestions` says what it is and how it stands. */
+  /**
+   * Something the agent offers to accept or reject; `agent.suggestions` says what it is and how it stands. An id that
+   * begins with `W-` is a group of works to add to a library: `discover.proposed`.
+   */
   suggestion: object(
     { kind: lit("suggestion"), id: nonEmpty(), proposalId: nonEmpty() },
     { ts: str() },

@@ -18,6 +18,7 @@ import { type MadeNote, NoteFromAnswer } from "./NoteFromAnswer";
 import { OwnText } from "./OwnText";
 import { RunStateLabel } from "./SessionState";
 import { Suggested } from "./Suggested";
+import { SuggestedWorks } from "./SuggestedWorks";
 import type { Answer, AnswerText, Citation, GroundedTurnItem, Item, OpenDialog } from "./types";
 import { useAnswerSelection } from "./useAnswerSelection";
 import { useFollowEnd } from "./useFollowEnd";
@@ -148,7 +149,14 @@ export function AgentTurn({
         ),
       );
     } else if (piece.kind === "suggestion") {
-      offers.push(<Suggested key={piece.id} proposalId={piece.proposalId} />);
+      const { id, proposalId } = piece;
+      offers.push(
+        proposalId.startsWith("W-") ? (
+          <SuggestedWorks key={id} proposalId={proposalId} />
+        ) : (
+          <Suggested key={id} proposalId={proposalId} />
+        ),
+      );
     } else if (piece.kind !== "grounded_turn") rows.push(piece);
   }
   flush();

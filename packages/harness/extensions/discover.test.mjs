@@ -309,7 +309,7 @@ const execute = (tools, name, args, ctx = {}) => tools.get(name).execute("test",
 test("discover search tools are on from the start, import and expansion are lazy, all explicit, manifested, shipped, and individually exposed", async t => {
   const workspace = scratch(t);
   const registered = await tools(workspace, { get: async () => ok([]) });
-  assert.equal(registered.size, 7);
+  assert.equal(registered.size, 8);
   const { default: capabilities } = await import("./capabilities.js");
   let active = []; const all = [...registered.values()];
   const pi = { registerTool: tool => all.push(tool), getAllTools: () => all, getActiveTools: () => active, setActiveTools: names => { active = names; } };
@@ -317,7 +317,7 @@ test("discover search tools are on from the start, import and expansion are lazy
   const manifest = JSON.parse((await import("node:fs")).readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.ok(manifest.pi.extensions.includes("./extensions/discover.js"));
   for (const tool of registered.values()) {
-    assert.equal(tool.defaultActive, ["discover_run", "discover_get", "discover_judge", "discover_screen", "discover_status"].includes(tool.name));
+    assert.equal(tool.defaultActive, ["discover_run", "discover_get", "discover_judge", "discover_propose", "discover_screen", "discover_status"].includes(tool.name));
     assert.equal(tool.executionMode, "sequential");
     assert.ok(tool.parameters.required.includes("workspace"));
     const entry = h.DISCOVER_CAPABILITIES.find(e => e.tool === tool.name);
@@ -351,6 +351,15 @@ test("run shares one request budget, merges queries once, omits abstracts; get p
   const status = await execute(registered, "discover_status", { workspace });
   assert.equal(status.runs.length, 1);
   assert.equal(status.relevanceCounts.byPerson, 1);
+  const propose = (gap, reason = "Gives it") => execute(registered, "discover_propose", { workspace, gap, works: [{ key, reason, packet: "with_abstract" }] }, { model: { id: "fixture-model" } });
+  const proposed = await propose("the effect of mesh");
+  assert.equal(proposed.proposed, 1);
+  assert.deepEqual(h.readProposedWorks(workspace, proposed.proposalId).works, [{ key, reason: "Gives it", packet: "with_abstract" }]);
+  assert.equal(h.readJudgment(workspace, key).agent.verdict, "relevant");
+  await assert.rejects(propose(" "), /gap/);
+  await assert.rejects(propose("x", " "), /reason/);
+  h.judge(workspace, key, { by: "person", verdict: "not_relevant", ts });
+  assert.deepEqual((await propose("the effect of mesh")).dismissed, [key]);
 });
 
 test("discover_run hides missing OpenAlex DOIs, keeps unverified and DOI-less works and reports bounded counts", async t => {

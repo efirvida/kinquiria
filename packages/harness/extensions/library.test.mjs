@@ -68,7 +68,7 @@ test("a search that finds nothing says what to do before anything is inferred, i
     mkdirSync(join(workspace, "lib", "library"), { recursive: true });
     const { details } = await tools.get("library_retrieve").execute("call", { workspace, libraryRoot: "lib", query: "moisture" });
     assert.equal(details.status, "no_evidence");
-    assert.match(details.next, /general knowledge.*just answer.*do not infer.*which part.*`cited`.*discover_run.*discover_judge.*the person adds them.*inference/s);
+    assert.match(details.next, /general knowledge.*just answer.*do not infer.*which part.*`cited`.*discover_run.*discover_propose.*adds the ones they want.*inference/s);
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }

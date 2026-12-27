@@ -1,3 +1,6 @@
+import { proposeWorks, readProposedWorks, recordRun } from "../../../packages/harness/dist/index.js";
+import { ingestProviderJson } from "../../../packages/library/dist/index.js";
+import { layoutRelative } from "@kinquiria/workbench-server";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -45,3 +48,22 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
 `;
 export const noteText = (title: string, body: string, tags: string[]): string =>
   `---\nid: R-1a2b3c4d\ntype: note\ncreated: 2026-10-25T10:00:00.000Z\norigin: ${JSON.stringify({ by: "agent", actor: { id: "agent:harness", session: "s1" }, project: "p", from: "agent" })}\ntitle: ${JSON.stringify(title)}\ntags: ${JSON.stringify(tags)}\nanchor: {}\n---\n\n# ${title}\n\n${body}\n`;
+
+export const PROPOSED = "W-000000a1";
+const GAP = "a fatigue limit of glass laminates at 10⁷ cycles.";
+export const WORKS = [
+  { doi: "10.5555/limit.1", title: "Endurance limit of glass/epoxy laminates under tension–tension fatigue", authors: ["R. Haddad", "M. Sørensen"], year: 2021, venue: "Int. J. Fatigue", reason: "Gives the limit for three laminates at R = 0.1.", packet: "with_abstract" },
+  { doi: "10.5555/limit.2", title: "Run-out criteria for GFRP coupons at 10⁷ cycles", authors: ["L. Brandt"], year: 2018, venue: "Compos. Struct.", reason: "Its title names the same number of cycles.", packet: "titles_only" },
+] as const;
+/** The works that agent.html proposes, found by an earlier search. */
+export function seedProposed(app: LibraryApp): void {
+  const parsed = ingestProviderJson(
+    JSON.stringify({ results: WORKS.map(({ doi, title, authors, year, venue }, i) => ({ id: `https://openalex.org/W90${i}`, doi: `https://doi.org/${doi}`, title, publication_year: year, primary_location: { source: { display_name: venue } }, authorships: authors.map((name) => ({ author: { display_name: name } })) })) }),
+    { provider: "openalex" },
+  );
+  const works = parsed.entries.map((entry) => ({ ...entry.fields, provider: "openalex", entry, format: parsed.format, adapterVersion: parsed.adapterVersion, payloadHash: parsed.payloadHash }));
+  const run = recordRun(app.fixture.projectDir, { ts: new Date().toISOString(), origin: "agent", queries: [{ query: "fatigue limit", providers: ["openalex"], coverage: [], works }] } as never);
+  const proposed = proposeWorks({ workspace: app.fixture.projectDir, gap: GAP, works: WORKS.map(({ reason, packet }, i) => ({ key: run.keys[i]!, reason, packet })) }, {}) as { proposalId: string };
+  // The script names it, so its name is known before.
+  writeProjectFile(app, `${layoutRelative("discover")}/proposed/${PROPOSED}.json`, JSON.stringify({ ...readProposedWorks(app.fixture.projectDir, proposed.proposalId), id: PROPOSED }));
+}

@@ -136,6 +136,19 @@ export const discoverWork = object(
   },
 );
 
+const proposedWorks = object(
+  {
+    id: nonEmpty(),
+    ts: str(),
+    /** What the library does not say. */
+    gap: str(),
+    works: array(object({ work: discoverWork, reason: str() }, { packet: judgmentFields.packet })),
+  },
+  {
+    decision: object({ status: oneOf(["accepted", "rejected"]) }, { added: int(), libraryId }),
+  },
+);
+
 export type DiscoverWork = Infer<typeof discoverWork>;
 
 const doiChecks = object({
@@ -301,6 +314,22 @@ const searchResult = object(
 
 const importedAction = oneOf(["admitted", "matched", "pending"]);
 
+const importResult = object(
+  {
+    imported: array(object({ key: nonEmpty(), action: importedAction }, { sourceId: str() })),
+    problems: array(str()),
+  },
+  {
+    /** The works `imported` leaves out: those that failed, with the reason, and those already there. */
+    outcomes: array(
+      object(
+        { key: nonEmpty(), action: oneOf(["failed", "already_in_library"]) },
+        { sourceId: str(), reason: str() },
+      ),
+    ),
+  },
+);
+
 export const DISCOVER_METHODS = {
   "discover.parse": {
     params: object({ text: str() }),
@@ -368,21 +397,20 @@ export const DISCOVER_METHODS = {
   },
   "discover.import": {
     params: object({ keys: array(nonEmpty()), libraryId }),
-    result: object(
-      {
-        imported: array(object({ key: nonEmpty(), action: importedAction }, { sourceId: str() })),
-        problems: array(str()),
-      },
-      {
-        /** The works `imported` leaves out: those that failed, with the reason, and those already there. */
-        outcomes: array(
-          object(
-            { key: nonEmpty(), action: oneOf(["failed", "already_in_library"]) },
-            { sourceId: str(), reason: str() },
-          ),
-        ),
-      },
+    result: importResult,
+  },
+  /** Works the agent proposes to add, for what the library does not say (ADR-0018 decision 20), as they stand now. */
+  "discover.proposed": {
+    params: object({ proposalId: nonEmpty() }),
+    result: object({ proposed: nullable(proposedWorks) }),
+  },
+  /** The person's decision. Accepted: the works of `keys` go to `libraryId`; it stays open when none could be added. */
+  "discover.proposed.decide": {
+    params: object(
+      { proposalId: nonEmpty(), decision: oneOf(["accept", "reject"]) },
+      { keys: array(nonEmpty()), libraryId },
     ),
+    result: object({ proposed: proposedWorks, problems: array(str()) }),
   },
   "discover.expand": {
     params: object(

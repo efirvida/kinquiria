@@ -626,6 +626,11 @@ msgstr "{0, plural, one {# obra} other {# obras}}"
 msgid "{0, plural, one {Add # to project keywords} other {Add # to project keywords}}"
 msgstr "{0, plural, one {Añadir # a las palabras clave del proyecto} other {Añadir # a las palabras clave del proyecto}}"
 
+#. placeholder {0}: open.length
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "{0, plural, one {Add # work to your library?} other {Add # works to your library?}}"
+msgstr "{0, plural, one {¿Añadir # obra a tu biblioteca?} other {¿Añadir # obras a tu biblioteca?}}"
+
 #. placeholder {0}: missing.length
 #: src/renderer/views/systematic/Screening.tsx
 msgid "{0, plural, one {Add it} other {Add them}}"
@@ -1369,6 +1374,14 @@ msgstr "{added, plural, one {# palabra añadida} other {# palabras añadidas}}, 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "{added, plural, one {# work added to} other {# works added to}} {name}."
 msgstr "{added, plural, one {# obra añadida a} other {# obras añadidas a}} {name}."
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "{added, plural, one {Added # work to} other {Added # works to}}"
+msgstr "{added, plural, one {# obra añadida a} other {# obras añadidas a}}"
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "{added, plural, one {Nothing cites it yet.} other {Nothing cites them yet.}}"
+msgstr "{added, plural, one {Nada la cita todavía.} other {Nada las cita todavía.}}"
 
 #: src/renderer/views/library/taxonomy.ts
 msgid "{added} added by hand"
@@ -4451,6 +4464,7 @@ msgstr "Solo resumen"
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -5105,6 +5119,7 @@ msgstr "Conversación con el agente"
 
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Agent proposes"
@@ -8679,6 +8694,7 @@ msgstr "Cada canal"
 msgid "Each channel, days, long tasks, test"
 msgstr "Cada canal, días, tareas largas, prueba"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Each one becomes a reference in the library you choose. Nothing else is added."
 msgstr "Cada una será una referencia en la biblioteca que elijas. No se añade nada más."
@@ -10971,6 +10987,7 @@ msgstr "en este script"
 msgid "In use"
 msgstr "En uso"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "In your library"
@@ -17505,6 +17522,10 @@ msgstr "Propuesta"
 msgid "proposal {proposalId} does not exist"
 msgstr "La propuesta {proposalId} no existe"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "proposal not found"
+msgstr "no se encontró la propuesta"
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Proposals"
 msgstr "Propuestas"
@@ -18032,6 +18053,7 @@ msgstr "Expresión regular"
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/RetractionReview.tsx
@@ -18055,6 +18077,10 @@ msgstr "Rechazada"
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "Rejected."
 msgstr "Rechazada."
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "Rejected. Nothing was added."
+msgstr "Rechazado. No se añadió nada."
 
 #: src/renderer/views/agent/Suggested.tsx
 msgid "Rejected. The file was not added."
@@ -21523,6 +21549,14 @@ msgstr "El agente primero planifica, y pregunta antes de importar, editar o ejec
 msgid "The agent proposes nothing now."
 msgstr "El agente no propone nada ahora."
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "The agent read its abstract."
+msgstr "El agente leyó su resumen."
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "The agent read only its title."
+msgstr "El agente solo leyó su título."
+
 #: src/renderer/views/discover/AgentTab.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "The agent reads"
@@ -24276,6 +24310,10 @@ msgid "This project has not chosen its libraries."
 msgstr "Este proyecto no ha elegido sus bibliotecas."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "this proposal was already decided"
+msgstr "esta propuesta ya se decidió"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "This provider has no subscription sign-in."
 msgstr "Este proveedor no permite iniciar sesión con suscripción."
 
@@ -25507,6 +25545,10 @@ msgstr "Lo que falta"
 msgid "What is missing in this map?"
 msgstr "¿Qué falta en este mapa?"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "What is missing: {gap}"
+msgstr "Lo que falta: {gap}"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "What is missing."
 msgstr "Qué falta."
@@ -26126,6 +26168,10 @@ msgstr "obras como mucho"
 msgid "Works by number of citations"
 msgstr "Obras por número de citas"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "works for your library"
+msgstr "obras para tu biblioteca"
+
 #: src/renderer/views/discover/Results.tsx
 msgid "Works found"
 msgstr "Obras encontradas"
@@ -26186,6 +26232,7 @@ msgstr "Las obras que tienen varias fuentes cuentan una vez en las {found}."
 msgid "Works they cite"
 msgstr "Obras que citan"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Works to add"
 msgstr "Obras que se añaden"

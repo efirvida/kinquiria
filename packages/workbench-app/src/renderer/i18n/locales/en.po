@@ -626,6 +626,11 @@ msgstr "{0, plural, one {# work} other {# works}}"
 msgid "{0, plural, one {Add # to project keywords} other {Add # to project keywords}}"
 msgstr "{0, plural, one {Add # to project keywords} other {Add # to project keywords}}"
 
+#. placeholder {0}: open.length
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "{0, plural, one {Add # work to your library?} other {Add # works to your library?}}"
+msgstr "{0, plural, one {Add # work to your library?} other {Add # works to your library?}}"
+
 #. placeholder {0}: missing.length
 #: src/renderer/views/systematic/Screening.tsx
 msgid "{0, plural, one {Add it} other {Add them}}"
@@ -1369,6 +1374,14 @@ msgstr "{added, plural, one {# word added} other {# words added}}, {removed} rem
 #: src/renderer/views/systematic/Screening.tsx
 msgid "{added, plural, one {# work added to} other {# works added to}} {name}."
 msgstr "{added, plural, one {# work added to} other {# works added to}} {name}."
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "{added, plural, one {Added # work to} other {Added # works to}}"
+msgstr "{added, plural, one {Added # work to} other {Added # works to}}"
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "{added, plural, one {Nothing cites it yet.} other {Nothing cites them yet.}}"
+msgstr "{added, plural, one {Nothing cites it yet.} other {Nothing cites them yet.}}"
 
 #: src/renderer/views/library/taxonomy.ts
 msgid "{added} added by hand"
@@ -4451,6 +4464,7 @@ msgstr "Abstract only"
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -5105,6 +5119,7 @@ msgstr "Agent conversation"
 
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Agent proposes"
@@ -8679,6 +8694,7 @@ msgstr "Each channel"
 msgid "Each channel, days, long tasks, test"
 msgstr "Each channel, days, long tasks, test"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Each one becomes a reference in the library you choose. Nothing else is added."
 msgstr "Each one becomes a reference in the library you choose. Nothing else is added."
@@ -10971,6 +10987,7 @@ msgstr "in this script"
 msgid "In use"
 msgstr "In use"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "In your library"
@@ -17505,6 +17522,10 @@ msgstr "Proposal"
 msgid "proposal {proposalId} does not exist"
 msgstr "proposal {proposalId} does not exist"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "proposal not found"
+msgstr "proposal not found"
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Proposals"
 msgstr "Proposals"
@@ -18032,6 +18053,7 @@ msgstr "Regular expression"
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/Suggested.tsx
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/environments/PackageSuggestions.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/RetractionReview.tsx
@@ -18055,6 +18077,10 @@ msgstr "Rejected"
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "Rejected."
 msgstr "Rejected."
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "Rejected. Nothing was added."
+msgstr "Rejected. Nothing was added."
 
 #: src/renderer/views/agent/Suggested.tsx
 msgid "Rejected. The file was not added."
@@ -21523,6 +21549,14 @@ msgstr "The agent plans first and asks before it imports, edits or runs anything
 msgid "The agent proposes nothing now."
 msgstr "The agent proposes nothing now."
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "The agent read its abstract."
+msgstr "The agent read its abstract."
+
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "The agent read only its title."
+msgstr "The agent read only its title."
+
 #: src/renderer/views/discover/AgentTab.tsx
 #: src/renderer/views/discover/Start.tsx
 msgid "The agent reads"
@@ -24276,6 +24310,10 @@ msgid "This project has not chosen its libraries."
 msgstr "This project has not chosen its libraries."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "this proposal was already decided"
+msgstr "this proposal was already decided"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "This provider has no subscription sign-in."
 msgstr "This provider has no subscription sign-in."
 
@@ -25507,6 +25545,10 @@ msgstr "What is missing"
 msgid "What is missing in this map?"
 msgstr "What is missing in this map?"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "What is missing: {gap}"
+msgstr "What is missing: {gap}"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "What is missing."
 msgstr "What is missing."
@@ -26126,6 +26168,10 @@ msgstr "works at most"
 msgid "Works by number of citations"
 msgstr "Works by number of citations"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
+msgid "works for your library"
+msgstr "works for your library"
+
 #: src/renderer/views/discover/Results.tsx
 msgid "Works found"
 msgstr "Works found"
@@ -26186,6 +26232,7 @@ msgstr "Works that several sources have are counted once in the {found}."
 msgid "Works they cite"
 msgstr "Works they cite"
 
+#: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Works to add"
 msgstr "Works to add"

@@ -13,7 +13,7 @@
  * here reads a key or the network.
  */
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
@@ -737,6 +737,56 @@ export function markJudgment(
   if (earlier === undefined) throw new Error(`no decision about ${key}`);
   const next: JudgmentRecord = { ...earlier, ...mark };
   writeJson(join(judgmentsOf(workspace, scope), fileOf(key)), next);
+  return next;
+}
+
+// ---- works the agent proposes to add, for what the library does not say ----
+
+/** What the agent proposes to add to the library, and what the person did with it. */
+export interface ProposedWorks {
+  readonly id: string;
+  readonly ts: string;
+  /** What the library does not say, in the words of the conversation. */
+  readonly gap: string;
+  readonly works: readonly {
+    readonly key: string;
+    readonly reason: string;
+    /** What the agent had read of it when it proposed it. */
+    readonly packet: Judgment["packet"];
+  }[];
+  readonly model?: string;
+  readonly decision?: {
+    readonly status: "accepted" | "rejected";
+    readonly ts: string;
+    /** The works that were added, and the library they are in. */
+    readonly keys?: readonly string[];
+    readonly libraryId?: string;
+  };
+}
+const proposedFile = (workspace: string, id: string): string =>
+  join(root(workspace), "proposed", `${id}.json`);
+
+export const readProposedWorks = (workspace: string, id: string): ProposedWorks | undefined =>
+  /^W-[0-9a-f]{8}$/.test(id) ? readJson<ProposedWorks>(proposedFile(workspace, id)) : undefined;
+
+export function saveProposedWorks(
+  workspace: string,
+  proposed: Omit<ProposedWorks, "id" | "decision">,
+): ProposedWorks {
+  const record = { id: `W-${randomBytes(4).toString("hex")}`, ...proposed };
+  writeJson(proposedFile(workspace, record.id), record);
+  return record;
+}
+
+export function decideProposedWorks(
+  workspace: string,
+  id: string,
+  decision: NonNullable<ProposedWorks["decision"]>,
+): ProposedWorks {
+  const proposed = readProposedWorks(workspace, id);
+  if (proposed === undefined) throw new Error(`no proposal ${id}`);
+  const next = { ...proposed, decision };
+  writeJson(proposedFile(workspace, id), next);
   return next;
 }
 

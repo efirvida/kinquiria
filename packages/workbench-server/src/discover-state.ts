@@ -13,6 +13,7 @@ import {
   checkDiscoverWorkspace,
   DISCOVER_DIRECTORY,
   DISCOVERY_PROVIDERS,
+  decideProposedWorks,
   type ExpansionRecord,
   effective,
   expandFromSeeds,
@@ -22,10 +23,12 @@ import {
   listRuns,
   listSavedSearches,
   type NewRun,
+  type ProposedWorks,
   type RunRecord,
   readEquivalenceQueue,
   readExpansion,
   readJudgment,
+  readProposedWorks,
   readRun,
   readSavedSearch,
   readSessionConstraints,
@@ -375,6 +378,30 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     };
   };
 
+  /** What the agent proposes to add, with each work as it stands now. */
+  const proposedOf = ({ id, ts, gap, works, decision }: ProposedWorks) => {
+    const index = libraryIndex();
+    return {
+      id,
+      ts,
+      gap,
+      works: works.flatMap(({ key, reason, packet }) =>
+        readWork(workspace, key) === undefined
+          ? []
+          : [{ work: workOf(key, index), reason, ...(packet === undefined ? {} : { packet }) }],
+      ),
+      ...(decision === undefined
+        ? {}
+        : {
+            decision: {
+              status: decision.status,
+              ...(decision.keys === undefined ? {} : { added: decision.keys.length }),
+              ...(decision.libraryId === undefined ? {} : { libraryId: decision.libraryId }),
+            },
+          }),
+    };
+  };
+
   /**
    * Imports into one library run one after another, in the order asked: each takes the next import id
    * from what the one before wrote, so two at once would collide. A person may click several works
@@ -558,6 +585,49 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       }),
     import: (params: Methods["discover.import"]["params"]) =>
       importSelected(validateKeys(params.keys), params.libraryId),
+    proposed: ({
+      proposalId,
+    }: Methods["discover.proposed"]["params"]): Methods["discover.proposed"]["result"] =>
+      checked(() => {
+        const proposed = readProposedWorks(workspace, proposalId);
+        return { proposed: proposed === undefined ? null : proposedOf(proposed) };
+      }),
+    async decideProposed(
+      params: Methods["discover.proposed.decide"]["params"],
+    ): Promise<Methods["discover.proposed.decide"]["result"]> {
+      const waiting = checked(() => readProposedWorks(workspace, params.proposalId));
+      if (waiting === undefined) throw refusal("not_found", "proposal not found");
+      if (waiting.decision !== undefined)
+        throw refusal("conflict", "this proposal was already decided");
+      const decide = (decision: Omit<NonNullable<ProposedWorks["decision"]>, "ts">) => {
+        const ts = options.now().toISOString();
+        const decided = checked(() =>
+          proposedOf(decideProposedWorks(workspace, waiting.id, { ...decision, ts })),
+        );
+        options.changed({});
+        return decided;
+      };
+      if (params.decision === "reject")
+        return { proposed: decide({ status: "rejected" }), problems: [] };
+      const { libraryId } = params;
+      if (libraryId === undefined) throw new InvalidParams("libraryId: required to accept");
+      const keys = validateKeys(params.keys ?? []);
+      if (keys.some((key) => !waiting.works.some((one) => one.key === key)))
+        throw new InvalidParams("keys: not in this proposal");
+      const result = await importSelected(keys, libraryId);
+      const added = keys.filter(
+        (key) =>
+          result.imported.some((one) => one.key === key) ||
+          result.outcomes?.some((one) => one.key === key && one.action === "already_in_library"),
+      );
+      return {
+        proposed:
+          added.length === 0
+            ? checked(() => proposedOf(waiting))
+            : decide({ status: "accepted", keys: added, libraryId }),
+        problems: result.problems,
+      };
+    },
     async expand(params: Methods["discover.expand"]["params"]) {
       if (params.depth < 1 || params.depth > 3) throw new InvalidParams("depth must be 1 to 3");
       if (params.budget < 1 || params.budget > 500)
