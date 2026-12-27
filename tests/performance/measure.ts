@@ -86,10 +86,12 @@ try {
     }, [method, params] as const);
 
   // Each page: from its address to the last change on screen, and the longest time that the window did not answer.
+  // A page has ended when nothing changes for this long: the first answer of the record of a large library takes over a second.
+  const quiet = 3_000;
   const pages: Record<string, object> = {};
   const routes = ["agent", "files", "library", "library/bibliometrics", "library/taxonomy", "library/keywords", "discover", "notes", "kept-results", "ledger", "deposit", "settings/project", "settings/models", "library"];
   for (const [at, route] of routes.entries())
-    pages[at === routes.length - 1 ? `${route} again` : route] = await page.evaluate(async (to) => {
+    pages[at === routes.length - 1 ? `${route} again` : route] = await page.evaluate(async ([to, quiet]) => {
       let last = performance.now(), blocked = 0;
       const begun = last;
       const long = new PerformanceObserver((list) => { for (const entry of list.getEntries()) blocked = Math.max(blocked, entry.duration); });
@@ -97,10 +99,10 @@ try {
       const seen = new MutationObserver(() => { last = performance.now(); });
       seen.observe(document.body, { childList: true, subtree: true, characterData: true });
       location.hash = `#/${to}`;
-      do await new Promise((done) => setTimeout(done, 50)); while (performance.now() - last < 1_200 && performance.now() - begun < 30_000);
+      do await new Promise((done) => setTimeout(done, 50)); while (performance.now() - last < quiet && performance.now() - begun < 30_000);
       seen.disconnect(); long.disconnect();
       return { ms: Math.round(last - begun), blocked: Math.round(blocked), nodes: document.querySelectorAll("*").length };
-    }, route);
+    }, [route, quiet] as const);
   out["pages"] = pages;
 
   const reads: [string, object?][] = [

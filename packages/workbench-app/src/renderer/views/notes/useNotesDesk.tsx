@@ -65,7 +65,7 @@ export function useNotesDesk({
   const { t } = useLingui();
   const bridge = useBridge();
   const suggestions = useTagSuggestions();
-  const claims = useClaims();
+  const claims = useClaims(session.answered);
   const [tab, setTab] = useState<NotesTab>("details");
   const [ask, setAsk] = useState<AgentAsk>();
   const [asked, setAsked] = useState<Asked>();

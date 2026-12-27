@@ -190,6 +190,8 @@ export function useNotes(enabled = true) {
   return {
     notes,
     loading: listed.loading,
+    /** The list was answered, even if with no notes or with a failure. */
+    answered: listed.data !== undefined || listed.error !== undefined,
     listFailure: listed.error,
     path,
     /** What the open note's file holds, once it has been read (not what the one before it held). */
