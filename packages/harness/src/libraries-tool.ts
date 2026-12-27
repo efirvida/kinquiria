@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
   type CitedWork,
   createLibrary,
+  DEFAULT_PASSAGES,
   type DegradedNote,
   type IndexedHit,
   inspectLibrary,
@@ -19,6 +20,7 @@ import {
   renameLibrary,
   type SourceQuery,
   type VectorEngine,
+  varied,
 } from "@kinquiria/library";
 import { assertLedgerTree, LIBRARY_REGISTRY_ENV, workspacePath } from "./pdf.js";
 import { resolveProjectLibraryPath } from "./project-libraries.js";
@@ -229,7 +231,11 @@ export async function searchAcrossLibraries(
   }
   // Stable sort preserves path precedence on equal scores and within-library retrieval order.
   hits.sort((a, b) => b.score - a.score);
-  const limited = hits.slice(0, request.limit ?? 10);
+  const limited = varied(
+    hits,
+    request.limit ?? DEFAULT_PASSAGES,
+    ({ qualifiedRef }) => qualifiedRef,
+  );
   return {
     status: limited.length ? "ok" : "no_evidence",
     hits: limited,

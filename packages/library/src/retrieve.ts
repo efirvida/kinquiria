@@ -43,19 +43,38 @@ export function toMatch(terms: readonly string[], match: "any" | "all"): string 
   return terms.map((term) => `"${term}"`).join(match === "all" ? " " : " OR ");
 }
 
-/** Word-aligned window within one block; offsets remain relative to its stored text. */
-export function snippet(text: string, query: string): { text: string; start: number; end: number } {
-  if (text.length <= 400) return { text, start: 0, end: text.length };
-  const terms = new Set((query.match(/[\p{L}\p{N}]+/gu) ?? []).map((t) => t.toLowerCase()));
-  const first = [...text.matchAll(/[\p{L}\p{N}\p{M}]+/gu)].find((m) =>
-    terms.has(m[0].toLowerCase()),
-  );
-  let start = Math.max(0, (first?.index ?? 0) - 200);
-  // Advance a partial word, then skip whitespace at the beginning of the window.
-  while (start > 0 && start < text.length && !/\s/u.test(text[start - 1] ?? "")) start++;
-  while (start < text.length && /\s/u.test(text[start] ?? "")) start++;
-  let end = Math.min(text.length, start + 400);
-  while (end > start && end < text.length && !/\s/u.test(text[end] ?? "")) end--;
-  while (end > start && /\s/u.test(text[end - 1] ?? "")) end--;
+/** Where words begin and end, so that a window cuts none. */
+const isSpace = (text: string, at: number): boolean => /\s/u.test(text[at] ?? " ");
+
+/**
+ * The part of a passage that says the most of `about`, cut between words: what a person is shown of it. An agent is given
+ * the passage whole, because the words of a question are not those of its answer. With no word in common, how it begins.
+ */
+export function snippet(
+  text: string,
+  about: string,
+  length = 400,
+): { text: string; start: number; end: number } {
+  if (text.length <= length) return { text, start: 0, end: text.length };
+  const terms = new Set(contentTerms(about));
+  const found = [...text.matchAll(/[\p{L}\p{N}\p{M}]+/gu)]
+    .map((match) => ({ word: match[0].toLowerCase(), at: match.index }))
+    .filter(({ word }) => terms.has(word));
+  let best = { from: 0, to: 0, words: 0 };
+  found.forEach(({ at }, first) => {
+    const inside = found.slice(first).filter((one) => one.at + one.word.length <= at + length);
+    const words = new Set(inside.map(({ word }) => word)).size;
+    const last = inside.at(-1);
+    if (last !== undefined && words > best.words)
+      best = { from: at, to: last.at + last.word.length, words };
+  });
+  // What was found, in the middle of what is shown.
+  let start = Math.max(0, best.from - Math.floor((length - (best.to - best.from)) / 2));
+  start = Math.min(start, text.length - length);
+  while (start > 0 && start < best.from && !isSpace(text, start - 1)) start++;
+  while (start < text.length && isSpace(text, start)) start++;
+  let end = Math.min(text.length, start + length);
+  while (end > start && end < text.length && !isSpace(text, end)) end--;
+  while (end > start && isSpace(text, end - 1)) end--;
   return { text: text.slice(start, end), start, end };
 }

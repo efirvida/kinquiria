@@ -35,6 +35,7 @@ import {
   ASSET_MEDIA_TYPE,
   type CitedWork,
   citedAbout,
+  DEFAULT_PASSAGES,
   type DegradedNote,
   type EmbeddingProvider,
   type EmbedOptions,
@@ -445,7 +446,7 @@ export async function retrieveFromLibraryIndexed(
     else notes.push({ reason: `embedding unavailable: ${state.reason}`, sourceIds: [] });
   }
 
-  const limit = Math.max(1, Math.min(request.limit ?? 10, 100));
+  const limit = Math.max(1, Math.min(request.limit ?? DEFAULT_PASSAGES, 100));
   return exclusive(path, async () => {
     const index = await openCurrent(options, path, root);
     try {

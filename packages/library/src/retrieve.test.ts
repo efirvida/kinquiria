@@ -12,6 +12,7 @@ import {
   openRetrievalIndex,
   type PersistedRetrievalIndex,
   retrieveFromIndex,
+  snippet,
   syncRetrievalIndex,
 } from "./index.js";
 
@@ -133,31 +134,36 @@ describe("retrieve", () => {
     ["exactly 400 characters", `mesh ${"x".repeat(395)}`, "mesh"],
     ["short sentence", "A fine mesh method.", "mesh"],
   ] as const) {
-    it(`returns a bounded verbatim snippet around the first match: ${name}`, async () => {
+    it(`gives the passage whole, and a part of it with the words that are sought: ${name}`, async () => {
       const input = full("S-long", `<p>Neighbouring block.</p><p>${body}</p><p>Other block.</p>`);
       const local = await indexOf([input]);
       const hit = (await retrieve(local, query)).hits[0];
       assert.ok(hit);
-      const extracted = input.extracted;
-      assert.ok(extracted);
-      const block = extracted.blocks.find((b) => b.text === body);
-      assert.ok(block);
-      assert.ok(hit.text.length <= 400, `snippet length: ${hit.text.length}`);
-      assert.match(hit.text, /mesh/i);
-      assert.deepEqual(hit.block, { start: block.start, end: block.end });
+      assert.equal(hit.text, body);
       assert.deepEqual(validateLocator(hit.locator), []);
       const [start, end] = (hit.locator.selectors[0] as { value: string }).value
         .slice(5)
         .split(",")
         .map(Number);
-      assert.ok(start !== undefined && end !== undefined);
-      assert.equal(extracted.text.slice(start, end), hit.text);
-      assert.ok(start >= block.start && end <= block.end);
-      assert.ok(start === block.start || /\s/u.test(extracted.text[start - 1] ?? ""));
-      assert.ok(end === block.end || /\s/u.test(extracted.text[end] ?? ""));
-      if (body.length <= 400) assert.equal(hit.text, body);
+      assert.equal(input.extracted?.text.slice(start, end), body);
+      assert.deepEqual(hit.block, { start, end });
+      const shown = snippet(hit.text, query);
+      assert.ok(shown.text.length <= 400, `length: ${shown.text.length}`);
+      assert.match(shown.text, /mesh/i);
+      assert.equal(body.slice(shown.start, shown.end), shown.text);
+      assert.match(` ${body} `.slice(shown.start, shown.end + 2), /^\s[\s\S]*\s$/);
+      if (body.length <= 400) assert.equal(shown.text, body);
     });
   }
+
+  it("shows the part that has the most of the words, not the first that has one", () => {
+    const text = `The mesh is here. ${"Filling words. ".repeat(40)}The fatigue limit of the mesh is 12 MPa. ${"More of them. ".repeat(40)}`;
+    assert.match(
+      snippet(text, "the fatigue limit is 12 MPa", 120).text,
+      /fatigue limit of the mesh is 12 MPa/,
+    );
+    assert.equal(snippet(text, "nada en común", 120).start, 0);
+  });
 
   it("ranks by any content term: a question that shares only some words still finds the passage", async () => {
     const result = await retrieve(index, "How is a mesh refined near singularities?");

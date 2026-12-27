@@ -33,7 +33,7 @@ import {
   type VectorEngine,
   type VectorHit,
 } from "./retrieval-vectors.js";
-import { contentTerms, type DegradedNote, type IndexInput, snippet, toMatch } from "./retrieve.js";
+import { contentTerms, type DegradedNote, type IndexInput, toMatch } from "./retrieve.js";
 import type { BlockRegion } from "./text.js";
 
 export const SCHEMA_VERSION = 4;
@@ -539,7 +539,7 @@ export interface IndexRetrievalRequest {
   readonly languages?: readonly string[];
   /** Embeds the queries; vectors are used only if the index holds vectors for `provider.model`. */
   readonly provider?: EmbeddingProvider;
-  /** Most chunks of one source in the answer. Default 3. */
+  /** Most chunks of one source in the answer. Without it the answer is `varied`. */
   readonly perSource?: number;
   /** Weight of the lexical rescue in `cosine + weight * normalisedLexicalRank`. Default 0.1. */
   readonly vectorWeight?: number;
@@ -765,14 +765,39 @@ export function readFromIndex(index: PersistedRetrievalIndex, request: ReadReque
   };
 }
 
+/** The passages of an answer when nobody says how many: enough for the one that answers and for other sources. */
+export const DEFAULT_PASSAGES = 15;
+/** After the best ones, the passages that a source may still add. */
+const MORE_OF_ONE = 2;
+/**
+ * The best passages in their order, whatever their source, and the last third for sources that have fewer than two: a paper
+ * that answers has many passages near the question, and the one that says it is often not among its first three; with
+ * nothing kept for the others, a second paper that says otherwise would not be seen.
+ */
+export function varied<T>(ranked: readonly T[], limit: number, sourceOf: (one: T) => string): T[] {
+  const free = Math.ceil((limit * 2) / 3);
+  const count = new Map<string, number>();
+  const taken = new Set<number>();
+  ranked.forEach((one, at) => {
+    const source = sourceOf(one);
+    const before = count.get(source) ?? 0;
+    if (taken.size >= limit || (taken.size >= free && before >= MORE_OF_ONE)) return;
+    count.set(source, before + 1);
+    taken.add(at);
+  });
+  // No other source has more to say.
+  for (let at = 0; at < ranked.length && taken.size < limit; at++) taken.add(at);
+  return ranked.filter((_, at) => taken.has(at));
+}
+
 /** Retrieval over the persisted index: lexical alone, or vector-first with lexical rescue when vectors are usable. */
 export async function retrieveFromIndex(
   index: PersistedRetrievalIndex,
   request: IndexRetrievalRequest,
 ): Promise<IndexRetrievalResult> {
   const db = index.database;
-  const limit = Math.max(1, Math.min(request.limit ?? 10, 100));
-  const perSource = Math.max(1, request.perSource ?? 3);
+  const limit = Math.max(1, Math.min(request.limit ?? DEFAULT_PASSAGES, 100));
+  const perSource = request.perSource;
   const byLanguage =
     request.languages === undefined
       ? undefined
@@ -893,24 +918,27 @@ export async function retrieveFromIndex(
           request.vectorWeight === undefined ? {} : { weight: request.vectorWeight },
         );
   const found = new Set(lexicalIds);
-  const ranked = match === "all" ? fused.filter((row) => found.has(row.chunkId)) : fused;
+  const inOrder = match === "all" ? fused.filter((row) => found.has(row.chunkId)) : fused;
 
   const rows = loadChunks(
     db,
-    ranked.map((row) => row.chunkId),
+    inOrder.map((row) => row.chunkId),
   );
+  const sourceOf = (one: { readonly chunkId: (typeof inOrder)[number]["chunkId"] }) =>
+    rows.get(one.chunkId)?.source_id ?? "";
+  const known = inOrder.filter((one) => rows.has(one.chunkId));
+  const ranked = perSource === undefined ? varied(known, limit, sourceOf) : known;
   const having = passagesWith(
     db,
     formulations.flatMap((f) => f.terms),
     [...rows.keys()],
   );
-  const joined = formulations.map((f) => f.query).join(" ");
   const hits: IndexedHit[] = [];
   const perCount = new Map<string, number>();
   for (const entry of ranked) {
     const row = rows.get(entry.chunkId);
     if (row === undefined) continue;
-    if ((perCount.get(row.source_id) ?? 0) >= perSource) continue;
+    if ((perCount.get(row.source_id) ?? 0) >= (perSource ?? limit)) continue;
     perCount.set(row.source_id, (perCount.get(row.source_id) ?? 0) + 1);
     let matched = 0;
     let total = 0;
@@ -926,9 +954,6 @@ export async function retrieveFromIndex(
         total = f.terms.length;
       }
     }
-    const span = snippet(row.text, joined);
-    const from = row.start + span.start;
-    const to = row.start + span.end;
     const vectorScore = entry.vectorScore;
     const shareLow = total === 0 || matched / total < WEAK_TERM_SHARE;
     const vectorLow = vectorScore === undefined || weakLine === undefined || vectorScore < weakLine;
@@ -940,10 +965,14 @@ export async function retrieveFromIndex(
       locator: {
         assetId: row.text_asset,
         selectors: [
-          { type: "FragmentSelector", conformsTo: FRAGMENT_SPEC.text, value: `char=${from},${to}` },
+          {
+            type: "FragmentSelector",
+            conformsTo: FRAGMENT_SPEC.text,
+            value: `char=${row.start},${row.start + row.text.length}`,
+          },
         ],
       },
-      text: span.text,
+      text: row.text,
       block: { start: row.start, end: row.finish },
       section: row.section,
       kind: row.kind,

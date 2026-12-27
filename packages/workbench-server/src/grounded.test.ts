@@ -134,6 +134,16 @@ test("citations keep the hit's stored text and hash it; notes are marked by who 
   assert.equal(agent.sourceId, undefined);
 });
 
+test("a citation shows the part of a long passage that the answer rests on", () => {
+  const text = `Joints are old. ${"Many words follow. ".repeat(40)}The limit was 12.5 MPa for steel. ${"Others end it. ".repeat(40)}`;
+  const registry = new HitRegistry([{ ...passage(1), text }]);
+  const turn = newTurn(1);
+  resolveText("a1", "It was tested. The limit for steel is 12.5 MPa [[h:1]].", registry, turn);
+  const cited = summarize(turn, registry)?.citations[0];
+  assert.match(cited?.quote ?? "", /The limit was 12\.5 MPa for steel/);
+  assert.ok((cited?.quote?.length ?? 0) <= 400 && text.includes(cited?.quote ?? "-"));
+});
+
 test("only a well-formed result of the search builds the registry; a note cannot carry a literature handle", () => {
   const good = {
     content: [{ type: "text", text: JSON.stringify({ hits: [passage(1), note(2, "agent")] }) }],

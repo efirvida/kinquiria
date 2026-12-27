@@ -16,6 +16,7 @@ import {
   retrieveFromIndex,
   SCHEMA_VERSION,
   syncRetrievalIndex,
+  varied,
   WEAK_BELOW,
 } from "./retrieval-index.js";
 import type { IndexInput } from "./retrieve.js";
@@ -375,6 +376,14 @@ describe("retrieval over the index", () => {
   it("ranks a chunk found by both formulations above one found by one", async () => {
     const result = await retrieveFromIndex(index, { queries: ["mesh", "spectral basis mesh"] });
     assert.equal(result.hits[0]?.sourceId, "S-2");
+  });
+
+  it("keeps the best passages of one source, and the last third of the answer for others", () => {
+    const of = (text: string) => varied([...text], 6, (one) => one).join("");
+    assert.equal(of("AAAAAABC"), "AAAABC");
+    assert.equal(of("AABAAAAC"), "AABAAC", "in the order they had");
+    assert.equal(of("AAAAAAAA"), "AAAAAA", "with no other source, all of them are of that one");
+    assert.equal(of("AB"), "AB");
   });
 
   it("limits the answer, caps the chunks per source and honours a source scope", async () => {

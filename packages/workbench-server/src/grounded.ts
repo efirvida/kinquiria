@@ -9,6 +9,7 @@
  */
 import { contentHash } from "@kinquiria/core/content-hash";
 import { GAP_MARKER, type GroundedHit } from "@kinquiria/harness";
+import { snippet } from "@kinquiria/library";
 import type { AgentItem, AnswerSegment, GroundedCitation } from "./methods.js";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -99,6 +100,8 @@ export interface Turn {
   /** Handle → citation number, by first appearance in the turn. */
   readonly numbering: Map<string, number>;
   readonly order: string[];
+  /** Handle → the statement it was first written after. */
+  readonly said: Map<string, string>;
   readonly unresolved: Set<string>;
   /** Searches over the scope that returned (not failed). */
   searches: number;
@@ -114,6 +117,7 @@ export const newTurn = (number: number): Turn => ({
   number,
   numbering: new Map(),
   order: [],
+  said: new Map(),
   unresolved: new Set(),
   searches: 0,
   empty: [],
@@ -191,6 +195,7 @@ export function resolveText(
       turn.numbering.set(handle, n);
       turn.order.push(handle);
     }
+    if (!turn.said.has(handle)) turn.said.set(handle, statementBefore(source, start));
     push({ kind: "citation", n });
   }
   push({ kind: "text", text: source.slice(at) });
@@ -199,6 +204,12 @@ export function resolveText(
     .join("");
   return { text, segments };
 }
+
+/** The sentence that ends at a place of a text, or its line when it is one: what a citation there supports. */
+const statementBefore = (source: string, at: number): string => {
+  const line = source.slice(source.lastIndexOf("\n", at - 1) + 1, at).replace(HANDLES, "");
+  return line.split(/(?<=[.!?])\s+(?=\p{Lu})/u).at(-1) ?? line;
+};
 
 /** A source named in the words of an answer: its characters in the text, and the passage they open. */
 export type NamedSource = NonNullable<Extract<AgentItem, { kind: "agent_text" }>["cites"]>[number];
@@ -326,7 +337,7 @@ export function nameSources<M extends { readonly at: number }>(
         cites.push({
           at: start,
           end: text.length,
-          quote: shorten(hit.text, 300),
+          quote: snippet(hit.text, statementBefore(source, match.index), 300).text,
           ...(hit.qualifiedRef === undefined ? {} : { ref: hit.qualifiedRef }),
           ...(hit.page === undefined ? {} : { page: hit.page }),
         });
@@ -358,8 +369,12 @@ export function nameSources<M extends { readonly at: number }>(
   };
 }
 
-/** The citation a resolved hit becomes. `quote` is the hit's stored text, nothing the model wrote. */
-export function citationOf(hit: GroundedHit, n: number): GroundedCitation {
+/**
+ * The citation a resolved hit becomes. `quote` is of the hit's stored text, nothing the model wrote: the part of the passage
+ * that is nearest to what the answer says there (`said`).
+ */
+export function citationOf(hit: GroundedHit, n: number, said = ""): GroundedCitation {
+  const quote = snippet(hit.text, said).text;
   return {
     n,
     kind: hit.kind,
@@ -367,8 +382,8 @@ export function citationOf(hit: GroundedHit, n: number): GroundedCitation {
       hit.kind === "passage" ? "literature" : hit.by === "agent" ? "agent-note" : "your-note",
     label: hit.label,
     stale: false,
-    quote: hit.text,
-    quoteHash: contentHash(hit.text),
+    quote,
+    quoteHash: contentHash(quote),
     ...(hit.libraryId === undefined ? {} : { libraryId: hit.libraryId }),
     ...(hit.sourceId === undefined ? {} : { sourceId: hit.sourceId }),
     ...(hit.qualifiedRef === undefined ? {} : { qualifiedRef: hit.qualifiedRef }),
@@ -409,7 +424,7 @@ export function summarize(turn: Turn, registry: HitRegistry): TurnSummary | unde
     searches: turn.searches,
     citations: turn.order.flatMap((handle, index) => {
       const hit = registry.get(handle);
-      return hit === undefined ? [] : [citationOf(hit, index + 1)];
+      return hit === undefined ? [] : [citationOf(hit, index + 1, turn.said.get(handle))];
     }),
     unresolved: turn.unresolved.size,
     gaps,

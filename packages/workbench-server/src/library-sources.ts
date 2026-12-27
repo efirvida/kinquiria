@@ -33,6 +33,7 @@ import {
   type SourceRecord,
   type SourceView,
   selectDashboard,
+  snippet,
   sourceEditHistory,
   sourceFieldsInForce,
   sourceView,
@@ -895,23 +896,35 @@ export function createLibrarySources(options: LibraryServiceOptions, shelves: Li
           ...(params.limit === undefined ? {} : { limit: params.limit }),
           ...(params.match === undefined ? {} : { match: params.match }),
         };
-        const toHit = (hit: AcrossHit) => ({
-          sourceId: hit.sourceId,
-          libraryId: hit.libraryId,
-          qualifiedRef: hit.qualifiedRef,
-          textAssetId: hit.textAssetId,
-          extractor: hit.extractor,
-          locator: hit.locator,
-          text: hit.text,
-          block: { start: hit.block.start, end: hit.block.end },
-          section: hit.section,
-          kind: hit.kind,
-          score: hit.score,
-          matchedTerms: hit.matchedTerms,
-          queryTerms: hit.queryTerms,
-          signals: [...hit.signals],
-          ...(hit.degraded === undefined ? {} : { degraded: hit.degraded }),
-        });
+        const toHit = (hit: AcrossHit) => {
+          // A person sees the part of the passage that has their words, and it is what is opened.
+          const shown = snippet(hit.text, params.query);
+          const from = hit.block.start + shown.start;
+          return {
+            sourceId: hit.sourceId,
+            libraryId: hit.libraryId,
+            qualifiedRef: hit.qualifiedRef,
+            textAssetId: hit.textAssetId,
+            extractor: hit.extractor,
+            locator: {
+              ...hit.locator,
+              selectors: hit.locator.selectors.map((one) =>
+                one.type === "FragmentSelector"
+                  ? { ...one, value: `char=${from},${from + shown.text.length}` }
+                  : one,
+              ),
+            },
+            text: shown.text,
+            block: { start: hit.block.start, end: hit.block.end },
+            section: hit.section,
+            kind: hit.kind,
+            score: hit.score,
+            matchedTerms: hit.matchedTerms,
+            queryTerms: hit.queryTerms,
+            signals: [...hit.signals],
+            ...(hit.degraded === undefined ? {} : { degraded: hit.degraded }),
+          };
+        };
         return domainAsync(async () => {
           if (defaultUnnamed) {
             const only = path[0];
