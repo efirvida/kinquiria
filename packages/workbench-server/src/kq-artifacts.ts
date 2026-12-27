@@ -4,8 +4,8 @@
  */
 
 import { lstat, readFile, realpath } from "node:fs/promises";
-import { basename, isAbsolute, posix, relative, resolve } from "node:path";
-import { layoutPath, layoutRelative } from "@kinquiria/core";
+import { basename, isAbsolute, relative, resolve } from "node:path";
+import { isKeptFile, keptPlace, layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 
 export const readJson = async (path: string): Promise<Record<string, unknown> | undefined> => {
@@ -21,7 +21,7 @@ export const readJson = async (path: string): Promise<Record<string, unknown> | 
 
 /** The record of a kept file: what it is, and where it came from. Only what is in the folder of kept outputs has one. */
 export const recordOf = async (projectDir: string, artifact: string) =>
-  posix.dirname(posix.normalize(artifact)) === layoutRelative("keptOutputs")
+  isKeptFile(keptPlace(projectDir, artifact))
     ? readJson(layoutPath(projectDir, "keptOutputRecords", `${basename(artifact)}.artifact.json`))
     : undefined;
 
@@ -51,7 +51,7 @@ export async function readKept(
   maxBytes: number,
 ): Promise<KeptFile> {
   const root = await realpath(projectDir);
-  const source = resolve(root, artifact);
+  const source = resolve(root, keptPlace(root, artifact));
   let bytes: Buffer;
   try {
     const real = await realpath(source);

@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import type { Reference } from "@kinquiria/core";
+import { layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { figureResolvers } from "./kq-figures.js";
 import type { GeneratedFile, Resolution } from "./kq-preprocess.js";
@@ -41,15 +42,15 @@ function project(svg: string | Buffer) {
   roots.push(root);
   const projectDir = join(root, "p");
   const folder = join(projectDir, "manuscript");
-  mkdirSync(join(projectDir, "artifacts"), { recursive: true });
+  mkdirSync(layoutPath(projectDir, "keptOutputs"), { recursive: true });
   mkdirSync(folder, { recursive: true });
   const bytes = Buffer.from(svg);
-  writeFileSync(join(projectDir, "artifacts", "plot.svg"), bytes);
+  writeFileSync(layoutPath(projectDir, "keptOutputs", "plot.svg"), bytes);
   const reference = {
     id: "R-1a2b3c4d",
     type: "figure",
     title: "A plot",
-    anchor: { artifact: "artifacts/plot.svg", hash: contentHash(bytes) },
+    anchor: { artifact: ".kinquiria/kept-outputs/files/plot.svg", hash: contentHash(bytes) },
   } as unknown as Reference & { type: "figure" };
   const run = (options?: { svgTimeoutMs?: number }) =>
     figureResolvers(projectDir, folder, options).figure?.(
@@ -92,8 +93,8 @@ test("an SVG in points is a PNG at 300 ppi, and the sidecar says how it was made
   const side = sidecarOf(r);
   assert.equal(side.hash, contentHash(pngOf(r)));
   assert.equal(side.sourceHash, p.reference.anchor.hash);
-  assert.equal(side.source, "artifacts/plot.svg");
-  assert.equal(side.conversion.from.file, "artifacts/plot.svg");
+  assert.equal(side.source, ".kinquiria/kept-outputs/files/plot.svg");
+  assert.equal(side.conversion.from.file, ".kinquiria/kept-outputs/files/plot.svg");
   assert.equal(side.conversion.from.hash, p.reference.anchor.hash);
   assert.equal(side.conversion.to, "png");
   assert.equal(side.conversion.ppi, 300);
@@ -122,7 +123,10 @@ test("the size comes from width and height, else from the viewBox, else from the
 
 test("a drifted SVG is not converted: the mark, nothing copied", async () => {
   const p = project(svgOf(`width="10pt" height="10pt"`));
-  writeFileSync(join(p.projectDir, "artifacts", "plot.svg"), svgOf(`width="20pt" height="20pt"`));
+  writeFileSync(
+    layoutPath(p.projectDir, "keptOutputs", "plot.svg"),
+    svgOf(`width="20pt" height="20pt"`),
+  );
   const r = await p.run();
   assert.deepEqual(r, { ok: false, reason: "changed since kept" });
 });

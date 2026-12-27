@@ -16,6 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import {
   build,
@@ -77,7 +78,7 @@ test(
       // The kept file itself is untouched.
       assert.equal(
         readFileSync(
-          join(h.fixture.projectDir, "artifacts", "coupons-cell-4-output-0.csv"),
+          layoutPath(h.fixture.projectDir, "keptOutputs", "coupons-cell-4-output-0.csv"),
           "utf8",
         ),
         CSV,
@@ -93,7 +94,7 @@ test("the generated table of a small CSV, verbatim", { skip }, () =>
     assert.equal(result.status, "built", JSON.stringify(result));
     const lines = readFileSync(GENERATED(h, "R-2b3c4d5e"), "utf8").split("\n");
     assert.deepEqual(lines.slice(1), [
-      "% R-2b3c4d5e: artifacts/coupons-cell-4-output-0.csv, from notebook analysis/coupons.ipynb, cell c4, run 8",
+      "% R-2b3c4d5e: .kinquiria/kept-outputs/files/coupons-cell-4-output-0.csv, from notebook analysis/coupons.ipynb, cell c4, run 8",
       "\\begin{tabular}{lr}",
       "id & x \\\\",
       "\\hline",
@@ -325,8 +326,8 @@ test("a kept file that is a link out of the project is not read", { skip }, () =
     const outside = join(mkdtempSync(join(tmpdir(), "kq-out-")), "outside.csv");
     try {
       writeFileSync(outside, "a\n1\n");
-      mkdirSync(join(h.fixture.projectDir, "artifacts"), { recursive: true });
-      symlinkSync(outside, join(h.fixture.projectDir, "artifacts", "link.csv"));
+      mkdirSync(layoutPath(h.fixture.projectDir, "keptOutputs"), { recursive: true });
+      symlinkSync(outside, layoutPath(h.fixture.projectDir, "keptOutputs", "link.csv"));
       writeReference(
         h,
         {
@@ -335,7 +336,10 @@ test("a kept file that is a link out of the project is not read", { skip }, () =
           created: "2026-12-07T10:00:00Z",
           origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "notebook" },
           title: "T",
-          anchor: { artifact: "artifacts/link.csv", hash: contentHash(readFileSync(outside)) },
+          anchor: {
+            artifact: ".kinquiria/kept-outputs/files/link.csv",
+            hash: contentHash(readFileSync(outside)),
+          },
         },
         "x.md",
       );

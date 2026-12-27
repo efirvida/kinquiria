@@ -27,3 +27,7 @@ The agent's cells proposed to the Agent tab beyond its count.
 
 - The parity gate gains the pair `notebook-dock` and lists, with this ADR, what differs: the dock's rail items and width splitter, the Agent tab's count, the completions list of the editor, and the controls the mockup draws unavailable that are now built.
 - Variables and completions need a Python kernel; with none, the panel says the kernel has not run.
+
+## Amendment of 2026-12-26 — where the kept files are
+
+Where this decision says `artifacts/`, read `.kinquiria/kept-outputs/files/` (ADR-0067 decision 6 as amended).

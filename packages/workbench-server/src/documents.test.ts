@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
 import { createDocumentService, revisionOf } from "./documents.js";
@@ -632,6 +632,29 @@ test("copy writes a file beside it under a free name, and only a file", async ()
     assert.deepEqual(changes[0]?.paths, ["data/a-copy.csv"]);
     assert.equal(await readFile(join(dir, "data", "a-copy.csv"), "utf8"), "x\n1\n");
     assert.match((await code(docs.copy({ path: "data" }))).message, /only a file/);
+  }));
+
+test("a kept table is read and copied, and never written, renamed or deleted as a file", async () =>
+  withProject(async ({ dir, docs }) => {
+    const kept = ".kinquiria/kept-outputs/files/fit.csv";
+    await mkdir(join(dir, dirname(kept)), { recursive: true });
+    await writeFile(join(dir, kept), "x\n1\n");
+    const read = await docs.read({ path: kept });
+    assert.deepEqual(validateResult("files.read2", read), []);
+    assert.equal(read.kept, true);
+    assert.equal(read.limit?.editable, false);
+    assert.deepEqual(read.content, { text: "x\n1\n" });
+    assert.equal((await docs.rows({ path: kept, from: 0, count: 5 })).totalRows, 1);
+    const refused = async (work: Promise<unknown>) =>
+      assert.match((await code(work)).message, /belongs to the application/);
+    await refused(docs.write({ path: kept, baseRevision: read.revision, text: "x\n2\n" }));
+    await refused(docs.rename({ from: kept, to: "fit.csv" }));
+    await refused(docs.delete({ path: kept, revision: read.revision }));
+    await refused(docs.read({ path: ".kinquiria/kept-outputs/fit.csv.artifact.json" }));
+    assert.equal((await docs.copy({ path: kept })).path, "fit.csv");
+    assert.equal((await docs.copy({ path: kept })).path, "fit-copy.csv");
+    assert.equal((await docs.read({ path: "fit.csv" })).kept, undefined);
+    assert.equal(await readFile(join(dir, kept), "utf8"), "x\n1\n");
   }));
 
 test("a table, a notebook and an SVG open as the text they are; bytes do not", async () =>

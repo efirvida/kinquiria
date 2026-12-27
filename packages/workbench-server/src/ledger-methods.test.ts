@@ -301,7 +301,7 @@ test("a table the person kept is evidence of a claim: admitted when it is used, 
       const made = listReferences(fixture.projectDir).find((one) => one.title === title);
       return {
         reference: made?.id as string,
-        artifact: { path: `artifacts/${artifact.file}`, hash: artifact.hash },
+        artifact: { path: `.kinquiria/kept-outputs/files/${artifact.file}`, hash: artifact.hash },
       };
     };
     const { reference, artifact } = await keep("Lives of the coupons");
@@ -355,7 +355,7 @@ test("a table the person kept is evidence of a claim: admitted when it is used, 
     await call("ledger.claim.look", { id });
     assert.deepEqual((await read())?.validity, {
       outcome: "fail",
-      reason: `${artifact.path} changed since it was kept.`,
+      reason: `${artifact.path.split("/").at(-1)} changed since it was kept.`,
     });
     writeFileSync(file, bytes);
     await call("ledger.claim.look", { id });
@@ -375,6 +375,9 @@ test("a table the person kept is evidence of a claim: admitted when it is used, 
     const later = await keep("Lives, again");
     assert.notEqual(later.reference, reference);
     assert.equal((await read())?.target.newer, "Lives, again");
+    // Both files are read as files, so they can be compared.
+    for (const path of [(await read())?.target.file, (await read())?.target.newerFile])
+      assert.equal((await call("files.read2", { path: path as string })).kept, true, path);
     assert.equal((await read())?.target.id, reference);
 
     // Both claims that rest on it wait for the person, until they check one again.
@@ -440,7 +443,7 @@ function keepEstimate(projectDir: string, ref: string): string {
       created: "2026-12-07T10:00:00Z",
       origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "files" },
       title: "Stress against cycles",
-      anchor: { artifact: "artifacts/sn.csv", hash, chart },
+      anchor: { artifact: ".kinquiria/kept-outputs/files/sn.csv", hash, chart },
     },
     `${id}.md`,
   );

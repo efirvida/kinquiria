@@ -3682,6 +3682,10 @@ msgstr "<0>Solo lectura.</0> Los archivos de más de 2 MB se abren para leer. Es
 msgid "<0>Read only.</0> Files over 2 MB open for reading. You can search and copy."
 msgstr "<0>Solo lectura.</0> Los archivos de más de 2 MB se abren para leer. Puedes buscar y copiar."
 
+#: src/renderer/views/files/FileViewer.tsx
+msgid "<0>Read only.</0> This is a kept result. To change it, save a copy in the folder of the project."
+msgstr "<0>Solo lectura.</0> Este es un resultado guardado. Para cambiarlo, guarda una copia en la carpeta del proyecto."
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 msgstr "<0>Redes de referencias.</0> Usan las referencias guardadas de cada obra. Una lista puede estar incompleta, y que no haya lista no significa que no cite nada."
@@ -19024,6 +19028,10 @@ msgstr "Guardar"
 #: src/renderer/views/files/FileGroup.tsx
 msgid "Save (Ctrl+S)"
 msgstr "Guardar (Ctrl+S)"
+
+#: src/renderer/views/files/FileViewer.tsx
+msgid "Save a copy"
+msgstr "Guardar una copia"
 
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "Save all"

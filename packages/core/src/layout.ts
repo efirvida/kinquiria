@@ -147,7 +147,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   packageProposals: ".kinquiria/package-proposals.jsonl",
   citationKeys: ".kinquiria/citation-keys.json",
   projectIndex: ".kinquiria/project-index.sqlite",
-  keptOutputs: "artifacts",
+  keptOutputs: ".kinquiria/kept-outputs/files",
   keptOutputRecords: ".kinquiria/kept-outputs",
 });
 

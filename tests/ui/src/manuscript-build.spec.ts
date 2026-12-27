@@ -260,7 +260,7 @@ test("with the LaTeX of this computer a kept figure is in the PDF, and its copy 
   await expect(buildState(page)).toHaveText("PDF up to date", { timeout: 90_000 });
   const copy = join(app.fixture.projectDir, "manuscript/kq-generated/figures", `${kept.id}.png`);
   expect(existsSync(copy)).toBe(true);
-  expect(JSON.parse(readFileSync(`${copy}.kq.json`, "utf8")).source).toBe(`artifacts/${kept.file}`);
+  expect(JSON.parse(readFileSync(`${copy}.kq.json`, "utf8")).source).toBe(`.kinquiria/kept-outputs/files/${kept.file}`);
 });
 
 test("with the LaTeX of this computer a reference nobody kept is a line of the panel", { tag: "@real" }, async ({ page, app }) => {

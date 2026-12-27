@@ -76,6 +76,8 @@ const documentOptional = {
   content: documentContent,
   /** How a text file is written; a save keeps it unless it is given another. */
   encoding: oneOf(TEXT_ENCODINGS),
+  /** A figure or a table the application keeps: it is looked at, and a copy of it is the person's to change. */
+  kept: lit(true),
   /** Present when the content is not offered or must not be edited, with the reason in words. */
   limit: object({ editable: lit(false), reason: nonEmpty() }),
 };
@@ -265,7 +267,10 @@ export const FILES_METHODS = {
   },
   /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */
   "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },
-  /** A copy of a file beside it, under a name that is free (`name-copy.ext`). */
+  /**
+   * A copy of a file beside it, under a name that is free (`name-copy.ext`). The copy of a kept figure or table goes to the
+   * folder of the project, where the person has it at hand, with its own name when it is free.
+   */
   "files.copy": {
     params: object({ path: nonEmpty() }),
     result: object({ path: nonEmpty(), revision: nonEmpty() }),

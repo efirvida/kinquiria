@@ -8,7 +8,7 @@ import { type FSWatcher, watch as fsWatch, realpathSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { extname, join, relative, sep } from "node:path";
 import { promisify } from "node:util";
-import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
+import { isInsideApplicationFolder, isKeptFile, layoutRelative } from "@kinquiria/core";
 import { decodeText, mediaTypeOf, onlyIn, searchLines, searchPattern } from "@kinquiria/formats";
 import { NOTE_SUGGESTIONS_FILE } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
@@ -58,9 +58,11 @@ export interface FilesServiceOptions {
 
 const posix = (path: string) => path.split(sep).join("/");
 const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
-/** The notes are in the hidden folder (ADR-0067 d.4); they and the tags suggested for them are what views follow in it. */
-const isNote = (path: string) =>
-  path.startsWith(`${layoutRelative("notes")}/`) || path === NOTE_SUGGESTIONS_FILE;
+/** What views follow in the hidden folder (ADR-0067 d.4 and d.6): the notes, the tags suggested for them, and the kept files. */
+const isFollowed = (path: string) =>
+  path.startsWith(`${layoutRelative("notes")}/`) ||
+  path === NOTE_SUGGESTIONS_FILE ||
+  isKeptFile(path);
 
 /** A path that names nothing, or something under a file, is simply not found. */
 async function present<T>(operation: () => Promise<T>): Promise<T> {
@@ -170,6 +172,8 @@ async function isGenerated(root: string, path: string, absolute: string): Promis
 export function createFilesService(options: FilesServiceOptions) {
   // The application's folder is neither listed nor read as files (ADR-0067 d.7).
   const confine = (path: string) => confineToProject(options.projectDir, path, "files");
+  /** The same for looking: a kept figure or table opens as the file it is. */
+  const toRead = (path: string) => confineToProject(options.projectDir, path, "read");
 
   async function tree(params: Methods["files.tree"]["params"]): Promise<TreeResult> {
     return domainAsync(() =>
@@ -342,7 +346,7 @@ export function createFilesService(options: FilesServiceOptions) {
       throw new InvalidParams(`maxBytes must be between 1 and ${MAX_TEXT_BYTES}`);
     return domainAsync(() =>
       present(async () => {
-        const { target } = confine(params.path);
+        const { target } = toRead(params.path);
         const stat = await lstat(target);
         if (!stat.isFile()) throw refusal("rejected", "not a file");
         const bytes = stat.size;
@@ -404,7 +408,7 @@ export function createFilesService(options: FilesServiceOptions) {
         (_event, filename) => {
           if (filename === null || filename === undefined) return;
           const path = posix(String(filename));
-          if (!isNote(path) && path.split("/").some(hiddenName)) return;
+          if (!isFollowed(path) && path.split("/").some(hiddenName)) return;
           pending.add(path);
           clearTimeout(timer);
           timer = setTimeout(flush, WATCH_DEBOUNCE_MS);

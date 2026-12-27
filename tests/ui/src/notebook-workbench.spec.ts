@@ -173,7 +173,7 @@ test.describe("making notes and keeping outputs", () => {
     await expect(actions.getByRole("button", { name: "Keep" })).toHaveCount(0);
     // The file is in the project, next to a sidecar that says what it is and where it came from.
     const file = "fatigue-sn-fit-cell-3-output-2.svg";
-    expect(existsSync(project(app, `artifacts/${file}`))).toBe(true);
+    expect(existsSync(project(app, `.kinquiria/kept-outputs/files/${file}`))).toBe(true);
     const sidecar = JSON.parse(readFileSync(layoutPath(app.fixture.projectDir, "keptOutputRecords", `${file}.artifact.json`), "utf8"));
     expect(sidecar).toMatchObject({ kind: "figure", mime: "image/svg+xml", source: { notebook: "analysis/fatigue-sn-fit.ipynb", cellId: "fit", output: 1 } });
     expect(sidecar.hash).toMatch(/^sha256:[0-9a-f]{64}$/);
@@ -186,7 +186,7 @@ test.describe("making notes and keeping outputs", () => {
     await expect(cell(page, 3).getByLabel("Output of cell 3").getByRole("status").filter({ hasText: "Note created: S–N figure" })).toBeVisible();
     const note = readFileSync(project(app, layoutRelative("notes", "s-n-figure.md")), "utf8");
     expect(note).toContain("type: figure");
-    expect(note).toContain(`"artifact":"artifacts/${file}"`);
+    expect(note).toContain(`"artifact":".kinquiria/kept-outputs/files/${file}"`);
     expect(note).toContain(`(${posix.relative(layoutRelative("notes"), layoutRelative("keptOutputs", file))})`);
   });
 
@@ -216,7 +216,7 @@ test.describe("making notes and keeping outputs", () => {
     await expect(page.getByRole("status").filter({ hasText: "Reference created: S–N curve of the coupons" })).toBeVisible();
     const text = readFileSync(project(app, layoutRelative("notes", "s-n-curve-of-the-coupons.md")), "utf8");
     expect(text).toMatch(/^---\nid: R-[0-9a-f]{8}\ntype: figure\ntitle: "S–N curve of the coupons"\n/);
-    expect(text).toContain('"artifact":"artifacts/fatigue-sn-fit-cell-3-output-2.svg"');
+    expect(text).toContain('"artifact":".kinquiria/kept-outputs/files/fatigue-sn-fit-cell-3-output-2.svg"');
     expect(text).toMatch(/"hash":"sha256:[0-9a-f]{64}"/);
   });
 

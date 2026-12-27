@@ -69,7 +69,7 @@ function recordPath(h: Harness, file: string): string {
   return layoutPath(h.fixture.projectDir, "keptOutputRecords", `${file}.artifact.json`);
 }
 
-/** A kept output as the notebook keeps it (`artifacts/<file>` and its sidecar) and the reference made from it. */
+/** A kept output as the notebook keeps it (`.kinquiria/kept-outputs/files/<file>` and its sidecar) and the reference made from it. */
 export function keepFigure(
   h: Harness,
   options: {
@@ -83,7 +83,7 @@ export function keepFigure(
 ): { path: string; bytes: Buffer } {
   const file = options.file ?? "fatigue-cell-3-output-1.png";
   const bytes = options.bytes ?? png();
-  const dir = join(h.fixture.projectDir, "artifacts");
+  const dir = layoutPath(h.fixture.projectDir, "keptOutputs");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, file), bytes);
   if (options.sidecar !== false)
@@ -118,7 +118,7 @@ export function keepFigure(
       origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "notebook" },
       title: options.title ?? "Fatigue life of the coupons",
       anchor: {
-        artifact: `artifacts/${file}`,
+        artifact: `.kinquiria/kept-outputs/files/${file}`,
         hash: contentHash(bytes),
         notebook: "analysis/coupons.ipynb",
         cell: "c3",
@@ -134,7 +134,7 @@ export function keepFigure(
 export const build = (h: Harness, tool: "pdflatex" | "xelatex" = "pdflatex") =>
   h.call("manuscript.build", { path: h.fixture.manuscript, tool });
 
-/** A kept table as the notebook keeps it (`artifacts/<file>.csv` and its sidecar) and the reference made from it. */
+/** A kept table as the notebook keeps it (`.kinquiria/kept-outputs/files/<file>.csv` and its sidecar) and the reference made from it. */
 export function keepTable(
   h: Harness,
   options: {
@@ -150,7 +150,7 @@ export function keepTable(
 ): { path: string; bytes: Buffer } {
   const file = options.file ?? "coupons-cell-4-output-0.csv";
   const bytes = typeof options.csv === "string" ? Buffer.from(options.csv, "utf8") : options.csv;
-  const dir = join(h.fixture.projectDir, "artifacts");
+  const dir = layoutPath(h.fixture.projectDir, "keptOutputs");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, file), bytes);
   if (options.sidecar !== false)
@@ -183,7 +183,7 @@ export function keepTable(
       origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "notebook" },
       title: options.title ?? "Coupon results",
       anchor: {
-        artifact: `artifacts/${file}`,
+        artifact: `.kinquiria/kept-outputs/files/${file}`,
         hash: contentHash(bytes),
         ...(options.chart === undefined
           ? { notebook: "analysis/coupons.ipynb", cell: "c4", run: 8, output: 0 }

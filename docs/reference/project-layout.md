@@ -52,10 +52,11 @@ layoutRelative("proposals", "decisions");   // project-relative: .kinquiria/prop
 | `packageProposals` | `.kinquiria/package-proposals.jsonl` | The packages the agent suggested for an environment and what the person decided, one event for each line |
 | `citationKeys` | `.kinquiria/citation-keys.json` | The citation key of each reference in this project. |
 | `projectIndex` | `.kinquiria/project-index.sqlite` | Derived index of the project's keywords. Can be deleted. |
+| `keptOutputs` | `.kinquiria/kept-outputs/files/` | The kept figures and tables. They open to be read; a person changes a copy ("Save a copy"). |
 | `keptOutputRecords` | `.kinquiria/kept-outputs/` | The record of each kept figure or table: which notebook and cell made it. |
 
 The file methods of the server and the agent's file tools refuse any path inside `.kinquiria/`
-(`isInsideApplicationFolder`). The folder is not shown in the Files tree.
+(`isInsideApplicationFolder`), except to read a kept file (`isKeptFile`). The folder is not shown in the Files tree.
 
 ### The person's folders
 
@@ -68,11 +69,11 @@ maps are found by file type anywhere in the project.
 | `data/` | Data files |
 | `manuscript/` | The manuscript sources |
 | `maps/` | Maps (JSON Canvas, `.canvas`) |
-| `artifacts/` | Kept figures and tables (`keptOutputs`). The files are the person's; their records are in `.kinquiria/kept-outputs/`. |
 
 ### Projects made by an earlier version
 
 Before ADR-0067 the same entries were at the project root and under `.workbench/` (`LEGACY_LAYOUT`).
+A project that still has its kept files in `artifacts/`, where they were until 2026-12-26, is one of them.
 `projectState(root)` in `packages/core/src/project-state.ts` answers `project`, `legacy` or `none`. A
 `legacy` folder is never written to: the application offers a migration, which keeps a journal and a backup
 under `.kinquiria/migration/` and can be resumed or undone

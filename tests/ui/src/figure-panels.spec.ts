@@ -1,3 +1,4 @@
+import { layoutPath } from "@kinquiria/workbench-server";
 import { modelServer } from "../../../packages/workbench-server/src/test-model-server.ts";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -74,7 +75,7 @@ test("a figure is composed of two pictures, its letters are changed, it is writt
   await expect(page.locator(".view-lines")).toContainText("\\kqfigure[");
   await page.keyboard.press("Control+s");
   await expect.poll(() => text(app, "main.tex"), { timeout: 20_000 }).toMatch(/\\kqfigure\[[^\]]*\]\s*\{R-[0-9a-f]{8}\}/);
-  expect(readdirSync(join(app.fixture.projectDir, "artifacts")).filter((one) => one.endsWith(".png"))).toEqual(["life.png"]);
+  expect(readdirSync(layoutPath(app.fixture.projectDir, "keptOutputs")).filter((one) => one.endsWith(".png"))).toEqual(["life.png"]);
 });
 
 test("a picture that changed is said, and the new one is taken; a picture changed by hand is not written over", async ({ page, app }) => {

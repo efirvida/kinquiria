@@ -1,3 +1,4 @@
+import { layoutPath } from "@kinquiria/workbench-server";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
@@ -733,7 +734,7 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await rest(page, page.getByRole("tooltip").locator("img"));
   }),
   state("hover-lost", async (page, app) => {
-    await writeFile(join(app.fixture.projectDir, "artifacts", "cycles-by-batch.png"), png(96, 90));
+    await writeFile(layoutPath(app.fixture.projectDir, "keptOutputs", "cycles-by-batch.png"), png(96, 90));
     await caret(page, 28);
     await rest(page, page.getByRole("tooltip").getByText("It changed since it was kept"));
   }),
@@ -911,7 +912,7 @@ const SVG = Buffer.from(
 /**
  * The references the pickers list (files-manuscript-references.html), as a project that has been worked in has them: kept figures
  * (a PNG, an SVG, one changed since it was kept, one whose file is gone), kept tables (one small, one too long), two admitted values
- * and a drifted one, and passages (with a page, with none, of a project file). It writes into `artifacts/`, `notes/` and a library's
+ * and a drifted one, and passages (with a page, with none, of a project file). It writes into the kept files, the notes and a library's
  * ledger, never into the manuscript's folder, so no other parity screen sees it.
  */
 export async function seedReferencesParity(app: LibraryApp): Promise<void> {

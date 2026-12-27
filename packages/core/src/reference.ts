@@ -41,7 +41,7 @@ export interface SourcePassageAnchor {
 
 /** A figure or a table kept as an artifact (ADR-0062 decision 7), and where it came from. */
 export interface ArtifactAnchor {
-  /** Project path, under `artifacts/`. */
+  /** Project path, in the folder of the kept files. */
   readonly artifact: string;
   /** `sha256:` of the kept bytes: what the reference is, wherever the file sits. */
   readonly hash: string;

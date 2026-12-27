@@ -58,7 +58,7 @@ test("the server reads the cell, says what will be printed, and writes nothing u
       columnAt: 3,
       result: TABLE,
       resultTitle: TITLE,
-      file: "artifacts/scaling.csv",
+      file: ".kinquiria/kept-outputs/files/scaling.csv",
       from: "coupons.ipynb, cell 4",
       notebook: "analysis/coupons.ipynb",
     });

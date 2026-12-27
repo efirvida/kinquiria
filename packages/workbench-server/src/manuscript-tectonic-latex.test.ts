@@ -123,8 +123,8 @@ test(
       const file = "fatigue-cell-3-output-1.png";
       const bytes = png();
       const hash = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
-      mkdirSync(join(h.fixture.projectDir, "artifacts"), { recursive: true });
-      writeFileSync(join(h.fixture.projectDir, "artifacts", file), bytes);
+      mkdirSync(layoutPath(h.fixture.projectDir, "keptOutputs"), { recursive: true });
+      writeFileSync(layoutPath(h.fixture.projectDir, "keptOutputs", file), bytes);
       mkdirSync(layoutPath(h.fixture.projectDir, "keptOutputRecords"), { recursive: true });
       writeFileSync(
         layoutPath(h.fixture.projectDir, "keptOutputRecords", `${file}.artifact.json`),
@@ -141,7 +141,7 @@ test(
             origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "notebook" },
             title: "Fatigue life of the coupons",
             anchor: {
-              artifact: `artifacts/${file}`,
+              artifact: `.kinquiria/kept-outputs/files/${file}`,
               hash,
               notebook: "analysis/coupons.ipynb",
               cell: "c3",

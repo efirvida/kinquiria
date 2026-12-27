@@ -10,7 +10,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isInsideApplicationFolder, layoutRelative } from "@kinquiria/core";
+import { isInsideApplicationFolder, isKeptFile, layoutRelative } from "@kinquiria/core";
 
 export const APPLICATION_FOLDER_REFUSAL =
   "This folder belongs to the application and is not edited as a file. Notes, the library and the ledger have their own tools.";
@@ -59,6 +59,14 @@ export function namesApplicationFolder(cwd: string, path: string): boolean {
   return [lexical, real].some((rel) => !isAbsolute(rel) && isInsideApplicationFolder(rel));
 }
 
+/** Whether a path, as the agent wrote it, is a kept file, by name and once every symlink is followed. */
+function opensKeptFile(cwd: string, path: string): boolean {
+  const opened = asOpened(cwd, path);
+  return [relative(resolve(cwd), opened), relative(realpathSync(cwd), realLocation(opened))].every(
+    (rel) => isKeptFile(rel.split(sep).join("/")),
+  );
+}
+
 /** Whether a path, as the agent wrote it, is the folder `cwd` or inside it, by name and once every symlink is followed. */
 export function isInsideFolder(cwd: string, path: string): boolean {
   const opened = asOpened(cwd, path);
@@ -90,6 +98,8 @@ export function guardApplicationFolderCall(
   if (!PATH_TOOLS.has(toolName)) return undefined;
   const path = stringOf(input.path);
   if (path === undefined) return undefined;
+  // A kept figure or table is read as the file it is, and changed by nobody.
+  if (toolName === "read" && opensKeptFile(cwd, path)) return undefined;
   return namesApplicationFolder(cwd, path)
     ? { block: true, reason: APPLICATION_FOLDER_REFUSAL }
     : undefined;

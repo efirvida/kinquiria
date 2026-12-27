@@ -26,7 +26,7 @@ const figure = (id: string, title: string): Reference => ({
   created: "2026-12-07T10:00:00Z",
   origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "notebook" },
   title,
-  anchor: { artifact: "artifacts/a.png", hash: `sha256:${"0".repeat(64)}` },
+  anchor: { artifact: ".kinquiria/kept-outputs/files/a.png", hash: `sha256:${"0".repeat(64)}` },
 });
 
 function project() {

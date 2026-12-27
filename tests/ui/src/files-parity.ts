@@ -435,6 +435,22 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
       await orderByCycles(page);
     },
   },
+  {
+    ...table("kept", async () => {}),
+    open: async (page) => {
+      // A kept result is not in the tree: the same table, told as one. The journey of `kept-files.spec.ts` opens a real one.
+      await page.route("**/rpc", async (route) => {
+        const asked = route.request().postDataJSON();
+        if (asked.method !== "files.read2" || asked.params.path !== "data/coupons.csv") return route.fallback();
+        const response = await route.fetch();
+        const body = await response.json();
+        Object.assign(body.result, { kept: true, limit: { editable: false, reason: "This is a kept result: it stays as it was kept." } });
+        return route.fulfill({ response, json: body });
+      });
+      await openFiles(page, "data/coupons.csv", "figures/setup.png", "data/coupons.csv");
+      await orderByCycles(page);
+    },
+  },
   table("compare", async (page, app) => {
     appendFileSync(join(app.fixture.projectDir, "data/coupons.csv"), "BJ-B3-17,B3,40.0,0.1,1400000,interface,23.2\n");
     await changedOutside(page);

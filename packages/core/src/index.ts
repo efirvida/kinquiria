@@ -10,6 +10,7 @@ export * from "./capabilities.js";
 export * from "./checks.js";
 export * from "./entities.js";
 export * from "./events.js";
+export * from "./kept-files.js";
 export * from "./layout.js";
 export * from "./locator.js";
 export * from "./project-state.js";

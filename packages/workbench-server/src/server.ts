@@ -1,6 +1,6 @@
 import type { watch } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { layoutPath, projectState } from "@kinquiria/core";
+import { keptPlace, layoutPath, projectState } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import {
@@ -958,6 +958,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     kept: (file, hash) => readKept(options.projectDir, file, hash, Number.POSITIVE_INFINITY),
     newerResult: (file) => newerResult(options.projectDir, file),
     notebookOf: (file) => notebookOf(options.projectDir, file),
+    keptPlace: (file) => keptPlace(options.projectDir, file),
     sourceName: (ref) => nameOfSource(ref, true),
     shortName: sourceName,
     changed: () => emit({ event: "ledger.changed", data: {} }),

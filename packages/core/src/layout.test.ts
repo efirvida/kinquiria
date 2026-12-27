@@ -20,14 +20,12 @@ describe("the project layout (ADR-0067)", () => {
     assert.deepEqual([...LAYOUT_ENTRIES].sort(), Object.keys(LEGACY_LAYOUT).sort());
   });
 
-  it("keeps every application file of the adopted layout under the hidden folder, but the person's outputs", () => {
-    const outside = new Set(["keptOutputs"]);
+  it("keeps every application file of the adopted layout under the hidden folder", () => {
     for (const entry of LAYOUT_ENTRIES) {
       const path = ADOPTED_LAYOUT[entry];
-      assert.equal(
+      assert.ok(
         path === ADOPTED_LAYOUT.applicationFolder ||
           path.startsWith(`${ADOPTED_LAYOUT.applicationFolder}/`),
-        !outside.has(entry),
         `${entry}: ${path}`,
       );
     }

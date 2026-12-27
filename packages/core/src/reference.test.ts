@@ -46,7 +46,7 @@ const figure: Reference = {
     from: "notebook",
   },
   anchor: {
-    artifact: "artifacts/sn-curve.png",
+    artifact: ".kinquiria/kept-outputs/files/sn-curve.png",
     hash: `sha256:${"a".repeat(64)}`,
     notebook: "fatigue.ipynb",
     cell: "c2",
@@ -81,7 +81,7 @@ describe("validateReference", () => {
         ...figure,
         id: "R-22222222",
         type: "table",
-        anchor: { ...figure.anchor, artifact: "artifacts/t.csv" },
+        anchor: { ...figure.anchor, artifact: ".kinquiria/kept-outputs/files/t.csv" },
       },
       {
         id: "R-33333333",
@@ -308,7 +308,7 @@ describe("referenceIdentity", () => {
     // A figure is what was kept: its hash, not where the file sits or which run made it.
     const moved = {
       ...figure,
-      anchor: { ...figure.anchor, artifact: "artifacts/renamed.png", run: 9 },
+      anchor: { ...figure.anchor, artifact: ".kinquiria/kept-outputs/files/renamed.png", run: 9 },
     };
     assert.equal(referenceIdentity(moved), referenceIdentity(figure));
     assert.notEqual(referenceIdentity({ ...figure, type: "table" }), referenceIdentity(figure));

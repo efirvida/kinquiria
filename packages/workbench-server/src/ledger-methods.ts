@@ -114,7 +114,7 @@ export const LEDGER_METHODS = {
               relation: str(),
               /**
                * `ref`: the source as the library names it, to open it in the reader. Of a result of the person: the kept
-               * file, what made it, the notebook it came out of, whether it is an estimate, and `newer`, what the same
+               * file, what made it, the notebook it came out of, whether it is an estimate, `newerFile` and `newer`, what the same
                * cell or chart gave since.
                */
               target: object(
@@ -128,6 +128,7 @@ export const LEDGER_METHODS = {
                   notebook: nonEmpty(),
                   estimate: lit(true),
                   newer: str(),
+                  newerFile: str(),
                 },
               ),
               validity: object({ outcome }, { reason: str() }),

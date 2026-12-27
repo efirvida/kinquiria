@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, type FSWatcher, watch as fsWatch } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { type CheckRecord, type Locator, PDF_FRAGMENT_SPEC } from "@kinquiria/core";
 import { checkPassage, LOCATOR_PROCEDURES } from "@kinquiria/harness";
 import {
@@ -102,9 +102,11 @@ export interface LedgerServiceOptions {
   /** What the same cell or chart gave after this file. */
   readonly newerResult: (
     file: string,
-  ) => { readonly title: string; readonly keptAt: string } | undefined;
+  ) => { readonly title: string; readonly artifact: string; readonly keptAt: string } | undefined;
   /** The notebook this file came out of. */
   readonly notebookOf?: (file: string) => string | undefined;
+  /** Where a kept file is now: a record made before it moved names its old place. */
+  readonly keptPlace?: (file: string) => string;
   /** What a person calls a reference ("Okonkwo 2019"); undefined when no library has it. */
   /** A reference as a sentence cites it ("Okonkwo et al. 2019"), and as a cell of a table names it ("Okonkwo 2019"). */
   readonly sourceName: (qualifiedRef: string) => string | undefined;
@@ -242,15 +244,15 @@ export function createLedgerService(options: LedgerServiceOptions) {
       reason: found.ok
         ? "The kept file is there, and it is what was kept."
         : found.code === "changed"
-          ? `${file} changed since it was kept.`
-          : `${file} is not in the project.`,
+          ? `${basename(file)} changed since it was kept.`
+          : `${basename(file)} is not in the project.`,
       limitations: ["It does not say whether the result supports the claim."],
     };
   };
 
   const newerOf = (file: string | undefined) => {
-    const newer = file === undefined ? undefined : options.newerResult(file)?.title;
-    return newer === undefined ? {} : { newer };
+    const newer = file === undefined ? undefined : options.newerResult(file);
+    return newer === undefined ? {} : { newer: newer.title, newerFile: newer.artifact };
   };
 
   const notebookOf = (file: string | undefined) => {
@@ -579,6 +581,9 @@ export function createLedgerService(options: LedgerServiceOptions) {
             target: {
               ...line.target,
               ...(line.target.kind === "source" ? referenceOf(library, line.target) : {}),
+              ...(line.target.file === undefined || options.keptPlace === undefined
+                ? {}
+                : { file: options.keptPlace(line.target.file) }),
               ...newerOf(line.target.file),
               ...notebookOf(line.target.file),
             },

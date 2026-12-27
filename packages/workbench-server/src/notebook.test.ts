@@ -1167,7 +1167,7 @@ test("the artifacts of a notebook: what is kept, and the figures and tables that
     assert.equal(kept.artifact.intact, true);
     assert.equal(kept.artifact.executionCount, 3);
     assert.equal(kept.artifact.cellId, "plot");
-    assert.equal(readFileSync(abs(h, "artifacts/s-n-curve.png")).length, 7);
+    assert.equal(readFileSync(abs(h, ".kinquiria/kept-outputs/files/s-n-curve.png")).length, 7);
     const after = await h.call("notebook.artifacts", { path: "analysis/figs.ipynb" });
     assert.deepEqual(
       after.artifacts.map((a) => a.name),
@@ -1181,7 +1181,7 @@ test("the artifacts of a notebook: what is kept, and the figures and tables that
     // Another notebook does not see them.
     assert.deepEqual((await h.call("notebook.artifacts", { path: NB })).artifacts, []);
     // A file changed since it was kept says so.
-    await writeFile(abs(h, "artifacts/s-n-curve.png"), "edited");
+    await writeFile(abs(h, ".kinquiria/kept-outputs/files/s-n-curve.png"), "edited");
     assert.equal(
       (await h.call("notebook.artifacts", { path: "analysis/figs.ipynb" })).artifacts[0]?.intact,
       false,
@@ -1265,7 +1265,7 @@ test("a note made from an output names its notebook and cell, embeds the kept fi
     assert.deepEqual(
       { ...reference.anchor, hash: undefined },
       {
-        artifact: "artifacts/fig-two.png",
+        artifact: ".kinquiria/kept-outputs/files/fig-two.png",
         hash: undefined,
         notebook: "analysis/figs2.ipynb",
         cell: "c",

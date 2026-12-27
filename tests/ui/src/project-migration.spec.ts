@@ -3,7 +3,7 @@ import { chmod, lstat, mkdir, mkdtemp, readdir, readFile, readlink, rm, writeFil
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect as baseExpect, type Page, test } from "@playwright/test";
-import { LEGACY_LAYOUT, layoutPath } from "@kinquiria/workbench-server";
+import { LEGACY_LAYOUT, layoutPath, layoutRelative } from "@kinquiria/workbench-server";
 import { root } from "./fixtures.ts";
 import { legacyTwin } from "./legacy-twin.ts";
 import { captureWindow, chooseNativeFolder, launchStartup, startupPage } from "./startup-electron.ts";
@@ -63,7 +63,7 @@ test("an earlier project is shown what migrating it does; cancelling changes not
     await expect(dialog).toBeVisible();
     const moves = dialog.locator("details").filter({ hasText: "What moves" });
     await moves.locator("summary").click();
-    for (const label of ["Notes", "Proposals", "Records of kept outputs", "Description of the project"]) await expect(moves.getByText(label, { exact: true })).toBeVisible();
+    for (const label of ["Notes", "Proposals", "Kept outputs", "Records of kept outputs", "Description of the project"]) await expect(moves.getByText(label, { exact: true })).toBeVisible();
     const links = dialog.locator("details").filter({ hasText: "Links that are updated" });
     await links.locator("summary").click();
     for (const label of ["Links to notes in maps", "Figures in notes"]) await expect(links.getByText(label, { exact: true })).toBeVisible();
@@ -88,19 +88,20 @@ test("an earlier project is shown what migrating it does; cancelling changes not
     await writeFile(join(shots, `tree-before-after-${theme}.txt`), listing);
     expect(listing).not.toMatch(/^LOST/m);
     // The person's files are untouched, byte for byte.
-    for (const own of ["analysis", "data", "manuscript", "maps", "papers", "libs", "artifacts/fit.png"])
+    for (const own of ["analysis", "data", "manuscript", "maps", "papers", "libs"])
       for (const [path, value] of Object.entries(before))
         if (path === own || path.startsWith(`${own}/`)) {
           if (path === "maps/fatigue.canvas") continue; // its note node is rewritten, checked below
           expect(after[path], path).toBe(value);
         }
     // What the application made is where the adopted layout says, and the old places are empty.
-    expect(await readdir(old).then((names) => names.sort())).toEqual([".kinquiria", "analysis", "artifacts", "data", "libs", "manuscript", "maps", "papers"]);
+    expect(await readdir(old).then((names) => names.sort())).toEqual([".kinquiria", "analysis", "data", "libs", "manuscript", "maps", "papers"]);
     expect(Object.keys(after)).toContain(".kinquiria/notes/reading-okonkwo.md");
     expect(Object.keys(after)).toContain(".kinquiria/kept-outputs/fit.artifact.json");
+    expect(after[layoutRelative("keptOutputs", "fit.png")]).toBe(before["artifacts/fit.png"]);
     expect(Object.keys(after)).toContain(".kinquiria/migration/record.json");
     expect(Object.keys(after)).not.toContain(".kinquiria/migration/journal.json");
-    expect(await readFile(layoutPath(old, "notes", "kept-figure.md"), "utf8")).toContain("](../../artifacts/fit.png)");
+    expect(await readFile(layoutPath(old, "notes", "kept-figure.md"), "utf8")).toContain("](../kept-outputs/files/fit.png)");
     expect(await readFile(join(old, "maps/fatigue.canvas"), "utf8")).toContain(".kinquiria/notes/reading-okonkwo.md");
     await captureWindow(app, join(shots, `start-${theme}.png`));
 

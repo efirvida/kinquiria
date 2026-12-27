@@ -22,7 +22,8 @@ import {
   unlink,
   writeFile,
 } from "node:fs/promises";
-import { basename, dirname, extname, sep } from "node:path";
+import { basename, dirname, extname, join, posix, sep } from "node:path";
+import { isKeptFile } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import {
   candidatesOf,
@@ -134,6 +135,8 @@ export function createDocumentService(options: DocumentServiceOptions) {
   /** The path inside the project, as the project names it. Resolved per call: the harness realpaths the root itself. */
   // Reads and every change go through here: the application's folder is not a folder of files (ADR-0067 d.7).
   const confine = (path: string) => confineToProject(options.projectDir, path, "files");
+  /** The same for looking: a kept figure or table opens as the file it is. */
+  const toRead = (path: string) => confineToProject(options.projectDir, path, "read");
 
   /** A path that does not exist yet: a file where a folder should be is a refusal, not an absence. */
   const writableNew = (path: string) => {
@@ -343,7 +346,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     if (limit < 1 || limit > MAX_READ_BYTES)
       throw new InvalidParams(`maxBytes must be between 1 and ${MAX_READ_BYTES}`);
     return domainAsync(async () => {
-      const { target, rel } = confine(params.path);
+      const { target, rel } = toRead(params.path);
       let stat: Awaited<ReturnType<typeof lstat>>;
       try {
         stat = await lstat(target);
@@ -379,6 +382,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         viewerFrom: chosen.from,
         ...(problems.length === 0 ? {} : { problems }),
         ...(mediaType === undefined ? {} : { mediaType }),
+        ...(isKeptFile(rel) ? { kept: true as const } : {}),
       };
 
       if (!isTextFormat(format)) {
@@ -413,8 +417,14 @@ export function createDocumentService(options: DocumentServiceOptions) {
           facts: {},
         };
 
-      const tooLarge =
-        bytes > limit
+      const notEdited = isKeptFile(rel)
+        ? {
+            limit: {
+              editable: false as const,
+              reason: "This is a kept result: it stays as it was kept.",
+            },
+          }
+        : bytes > limit
           ? {
               limit: {
                 editable: false as const,
@@ -428,7 +438,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         candidates: candidatesOf(format),
         revision,
         ...(decoded === undefined ? {} : { encoding: decoded.encoding }),
-        ...tooLarge,
+        ...notEdited,
       };
       const asText = offered ? { content: { text } } : {};
 
@@ -555,7 +565,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     if (params.from < 0 || params.count < 1 || params.count > MAX_ROWS)
       throw new InvalidParams(`from must be 0 or more and count between 1 and ${MAX_ROWS}`);
     return domainAsync(async () => {
-      const { target, rel } = confine(params.path);
+      const { target, rel } = toRead(params.path);
       const stat = await lstat(target).catch((error: unknown) => {
         if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
         throw error;
@@ -591,24 +601,27 @@ export function createDocumentService(options: DocumentServiceOptions) {
   function copy(params: Methods["files.copy"]["params"]): Promise<Methods["files.copy"]["result"]> {
     return serial(() =>
       domainAsync(async () => {
-        const { target, rel } = writable(params.path);
+        const from = toRead(params.path);
+        const kept = isKeptFile(from.rel);
+        const { target, rel } = kept ? from : writable(params.path);
         const stat = await lstat(target).catch((error: unknown) => {
           if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
           throw error;
         });
         if (!stat.isFile()) throw refusal("rejected", "only a file is copied");
+        const folder = kept || !rel.includes("/") ? "" : `${posix.dirname(rel)}/`;
         const ext = extname(rel);
         const stem = basename(rel, ext);
-        for (let n = 1; n <= 999; n++) {
-          const name = `${stem}-copy${n === 1 ? "" : `-${n}`}${ext}`;
-          const to = `${dirname(target)}${sep}${name}`;
+        for (let n = kept ? 0 : 1; n <= 999; n++) {
+          const name = n === 0 ? `${stem}${ext}` : `${stem}-copy${n === 1 ? "" : `-${n}`}${ext}`;
+          const to = join(kept ? from.root : dirname(target), name);
           try {
             await copyFile(target, to, constants.COPYFILE_EXCL);
           } catch (error) {
             if (errno(error) === "EEXIST") continue;
             throw error;
           }
-          const path = rel.includes("/") ? `${rel.slice(0, rel.lastIndexOf("/"))}/${name}` : name;
+          const path = `${folder}${name}`;
           const revision = await sha256OfFile(to);
           announce({ [path]: revision });
           return { path, revision };

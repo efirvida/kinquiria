@@ -66,7 +66,7 @@ export function keepCurve(app: LibraryApp): void {
       outputs: [{ output_type: "stream", name: "stdout", text: "slope -0.0712\n" }],
     }],
   }));
-  put(app, `artifacts/${file}`, CURVE);
+  put(app, `.kinquiria/kept-outputs/files/${file}`, CURVE);
   const record = JSON.stringify({
     schemaVersion: 1,
     name: "sn-panels-cell-1-output-1",

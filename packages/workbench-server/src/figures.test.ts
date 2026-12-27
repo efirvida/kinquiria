@@ -238,7 +238,7 @@ describe("a figure for a manuscript", () => {
     await change({ caption: "Life." });
     assert.notEqual((await made.figures.keep({ path: AT })).reference, reference);
     assert.deepEqual(
-      (await readdir(join(dir, "artifacts"))).filter((name) => name.endsWith(".png")),
+      (await readdir(layoutPath(dir, "keptOutputs"))).filter((name) => name.endsWith(".png")),
       ["life.png"],
     );
   });

@@ -79,7 +79,10 @@ test("a paper with no unresolved reference has no mark and no kq warning", { ski
         created: "2026-12-07T10:00:00Z",
         origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "notebook" },
         title: "Fatigue life, 50% survival_curve",
-        anchor: { artifact: "artifacts/a.png", hash: `sha256:${"0".repeat(64)}` },
+        anchor: {
+          artifact: ".kinquiria/kept-outputs/files/a.png",
+          hash: `sha256:${"0".repeat(64)}`,
+        },
       },
       "fig.md",
     );
@@ -194,7 +197,7 @@ test(
       const side = JSON.parse(readFileSync(`${copy}.kq.json`, "utf8")) as Record<string, unknown>;
       assert.match(Object.keys(side)[0] as string, /^generated$/);
       assert.equal(side.hash, contentHash(kept.bytes));
-      assert.equal(side.source, "artifacts/fatigue-cell-3-output-1.png");
+      assert.equal(side.source, ".kinquiria/kept-outputs/files/fatigue-cell-3-output-1.png");
       assert.deepEqual(side.provenance, {
         notebook: "analysis/coupons.ipynb",
         cell: "c3",
@@ -212,7 +215,7 @@ test(
       const defs = readFileSync(join(dir(h), "kq-generated", "references.tex"), "utf8");
       assert.match(
         defs,
-        /% R-1a2b3c4d: artifacts\/fatigue-cell-3-output-1\.png, from notebook analysis\/coupons\.ipynb, cell c3, run 7/,
+        /% R-1a2b3c4d: \.kinquiria\/kept-outputs\/files\/fatigue-cell-3-output-1\.png, from notebook analysis\/coupons\.ipynb, cell c3, run 7/,
       );
     }),
 );
@@ -294,7 +297,10 @@ test(
           created: "2026-12-07T10:00:00Z",
           origin: { by: "person", actor: { id: "human:x" }, project: "p", from: "notebook" },
           title: "T",
-          anchor: { artifact: "artifacts/t.csv", hash: `sha256:${"0".repeat(64)}` },
+          anchor: {
+            artifact: ".kinquiria/kept-outputs/files/t.csv",
+            hash: `sha256:${"0".repeat(64)}`,
+          },
         },
         "table.md",
       );
@@ -497,7 +503,13 @@ for (const tool of ["pdflatex", "xelatex"] as const)
             side.conversion.ppi,
             side.conversion.library,
           ],
-          ["artifacts/sn-curve.svg", contentHash(kept.bytes), "png", 300, "sharp"],
+          [
+            ".kinquiria/kept-outputs/files/sn-curve.svg",
+            contentHash(kept.bytes),
+            "png",
+            300,
+            "sharp",
+          ],
         );
         assert.ok(readFileSync(kept.path).equals(kept.bytes), "the kept SVG is untouched");
         assert.match(

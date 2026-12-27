@@ -26,7 +26,7 @@ export function claimTools(port: ClaimPort): readonly NotebookTool[] {
       name: "ledger_claims",
       label: "Read the claims of the project",
       description:
-        "Read the claims of this project: the sentences the person holds, each with an id such as C-001. Without an id, every claim with its state and, in lookAgain, what changed under it since a person last checked it (a retracted source, a newer result, a lost passage). With an id, that claim whole: its evidence with the words and the page, its checks, what would show that it is false and where anybody looked for that. Read the claim before you speak of it or write it in a text, and say what stands against it.",
+        "Read the claims of this project: the sentences the person holds, each with an id such as C-001. Without an id, every claim with its state and, in lookAgain, what changed under it since a person last checked it (a retracted source, a newer result, a lost passage). With an id, that claim whole: its evidence with the words and the page, its checks, what would show that it is false and where anybody looked for that. A figure or a table it rests on names its file, and newerFile when it was kept again: read both with the read tool to say what changed. Read the claim before you speak of it or write it in a text, and say what stands against it.",
       parameters: {
         type: "object",
         properties: {

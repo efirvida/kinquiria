@@ -58,8 +58,9 @@ export default function CsvViewer({ document, host, goTo }: ViewerProps) {
   const facts = read.format === "csv" ? read.facts : undefined;
   const large = useRows(host, document, facts?.totalRows ?? 0, table === undefined);
   const edit = useMemo<TableEdit | undefined>(
-    () => (text === undefined ? undefined : { text, delimiter, setText }),
-    [text, delimiter, setText],
+    () =>
+      text === undefined || read.limit !== undefined ? undefined : { text, delimiter, setText },
+    [text, delimiter, setText, read.limit],
   );
   const sheet = useSheet({
     path,

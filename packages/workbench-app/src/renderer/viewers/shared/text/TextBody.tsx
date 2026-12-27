@@ -53,7 +53,7 @@ export function TextBody({
     facts,
   });
   if (text === undefined) return instead;
-  const locked = document.text === undefined;
+  const locked = document.text === undefined || document.read.limit !== undefined;
   return (
     <>
       {cut}

@@ -3,10 +3,10 @@
  *
  * What moves is read from the two tables of `@kinquiria/core` (`LEGACY_LAYOUT` to `ADOPTED_LAYOUT`, entry by
  * entry); there is no second list. Only what the application made moves. A folder the person owns (`analysis/`,
- * `artifacts/`, `maps/`, the manuscript) is never renamed; the paths that name a moved folder are rewritten where
+ * `maps/`, the manuscript) is never renamed, and of `artifacts/` only the files the application kept move, also in a
+ * project that is of the present layout in everything else (a copy stays when a text of the person names one by its path); the paths that name a moved folder are rewritten where
  * they are kept: the descriptor, the project's library registry, the `file` of a map's note nodes and the relative
- * links of a note (a figure kept in `artifacts/` is `../artifacts/f.png` from `notes/` and `../../artifacts/f.png`
- * from `.kinquiria/notes/`).
+ * links and the anchor of a note.
  *
  * `applyMigration` is safe to stop at any point. Before anything moves it writes a journal (the plan and how far it
  * got) and a backup of every file it will rewrite, inside `.kinquiria/migration/`. A move is a rename (a copy that is
@@ -37,9 +37,11 @@ import {
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import {
   ADOPTED_LAYOUT,
+  keptOutside,
   LAYOUT_ENTRIES,
   type LayoutEntry,
   LEGACY_LAYOUT,
+  layoutRelative,
   MIGRATION_FOLDER,
   MIGRATION_JOURNAL,
   VOCABULARY_ARCHIVE_PREFIX,
@@ -57,6 +59,8 @@ export interface MigrationMove {
   readonly kind: "folder" | "file";
   /** Files under it (1 for a file). */
   readonly files: number;
+  /** A copy goes and the file stays: a text of the person names it by its path. */
+  readonly stays?: true;
 }
 export type RewriteKind = "descriptor" | "registry" | "map" | "note";
 export interface MigrationRewrite {
@@ -98,6 +102,10 @@ const SHARED_FOLDER_FILES: Partial<Record<LayoutEntry, RegExp>> = {
   keptOutputRecords: /\.artifact\.json$/,
 };
 const SKIPPED_FOLDERS = new Set([".git", "node_modules", "__pycache__", "kq-generated"]);
+/** The files of the person that can name a kept file by its path. */
+const NAMES_PATHS =
+  /\.(tex|sty|cls|bib|md|qmd|rmd|typ|txt|ipynb|py|r|jl|m|sh|json|ya?ml|toml|html)$/i;
+const MAX_LOOKED = 8 * 1024 * 1024;
 const BACKUP = "backup";
 const RECORD = `${MIGRATION_FOLDER}/record.json`;
 
@@ -290,7 +298,17 @@ function rewriteNote(text: string, context: RewriteContext): Rewritten {
       ? `${definition}${target(definitionTarget)}`
       : `${open}${target(inline)}${close}`,
   );
-  return { text: changes === 0 ? text : out, changes };
+  // The anchor of a note about a kept figure or table names the file, on one line of the head of the note.
+  const anchored = out.replace(
+    /^(anchor: \{.*"artifact":")([^"]+)"/m,
+    (whole, before: string, path: string) => {
+      const mapped = context.map(path);
+      if (mapped === path) return whole;
+      changes++;
+      return `${before}${mapped}"`;
+    },
+  );
+  return { text: changes === 0 ? text : anchored, changes };
 }
 
 const TRANSFORMS: Record<RewriteKind, (text: string, context: RewriteContext) => Rewritten> = {
@@ -299,6 +317,32 @@ const TRANSFORMS: Record<RewriteKind, (text: string, context: RewriteContext) =>
   map: rewriteMap,
   note: rewriteNote,
 };
+
+const isAdopted = (root: string) => look(at(root, ADOPTED_LAYOUT.projectFile))?.isFile() === true;
+
+/** The kept files that a text, a notebook or a script of the person names by their path: moving one would break it. */
+function namedByThePerson(root: string, names: readonly string[]): Set<string> {
+  const named = new Set<string>();
+  if (names.length === 0) return named;
+  const files = walk(
+    root,
+    "",
+    (name) => NAMES_PATHS.test(name),
+    (_, name) => name.startsWith("."),
+  );
+  for (const path of files) {
+    // The notes of the layout before ADR-0067 are not hidden, and their links are written again.
+    if (!isAdopted(root) && path.startsWith(`${LEGACY_LAYOUT.notes}/`)) continue;
+    if (path.startsWith(`${LEGACY_LAYOUT.keptOutputRecords}/`) && path.endsWith(".artifact.json"))
+      continue;
+    const file = at(root, path);
+    if ((look(file)?.size ?? 0) > MAX_LOOKED) continue;
+    const text = readFileSync(file, "utf8");
+    for (const name of names)
+      if (text.includes(`${LEGACY_LAYOUT.keptOutputs}/${name}`)) named.add(name);
+  }
+  return named;
+}
 
 function movesOf(root: string, blockers: MigrationBlocker[]): MigrationMove[] {
   const moves: MigrationMove[] = [];
@@ -321,10 +365,20 @@ function movesOf(root: string, blockers: MigrationBlocker[]): MigrationMove[] {
       files: countFiles(at(root, from)),
     });
   };
+  const kept = keptOutside(root);
+  const named = namedByThePerson(root, kept);
+  for (const name of kept) {
+    const before = moves.length;
+    add("keptOutputs", `${LEGACY_LAYOUT.keptOutputs}/${name}`, layoutRelative("keptOutputs", name));
+    const added = moves[before];
+    if (added !== undefined && named.has(name)) moves[before] = { ...added, stays: true };
+  }
+  // A project of the present layout has nothing else to move: a folder called `notes` or `library` there is the person's.
+  if (isAdopted(root)) return moves;
   for (const entry of LAYOUT_ENTRIES) {
     const from = LEGACY_LAYOUT[entry];
     const to = ADOPTED_LAYOUT[entry];
-    if (entry === "applicationFolder" || from === to) continue;
+    if (entry === "applicationFolder" || entry === "keptOutputs" || from === to) continue;
     const names = SHARED_FOLDER_FILES[entry];
     if (names === undefined) {
       add(entry, from, to);
@@ -378,9 +432,10 @@ function rewritesOf(
       else warnings.push({ path: was, message: asFailure(failure) });
     }
   };
-  if (look(at(root, LEGACY_LAYOUT.projectFile))?.isFile())
+  const adopted = isAdopted(root);
+  if (!adopted && look(at(root, LEGACY_LAYOUT.projectFile))?.isFile())
     consider("descriptor", LEGACY_LAYOUT.projectFile);
-  if (look(at(root, LEGACY_LAYOUT.libraryRegistry))?.isFile())
+  if (!adopted && look(at(root, LEGACY_LAYOUT.libraryRegistry))?.isFile())
     consider("registry", LEGACY_LAYOUT.libraryRegistry);
   // Maps are the person's: found anywhere but in a hidden folder or in what the application keeps (it is moving).
   const kept = new Set(moves.filter((move) => move.kind === "folder").map((move) => move.from));
@@ -391,7 +446,7 @@ function rewritesOf(
     (path, name) => name.startsWith(".") || kept.has(path),
   ))
     consider("map", path);
-  const notes = LEGACY_LAYOUT.notes;
+  const notes = (adopted ? ADOPTED_LAYOUT : LEGACY_LAYOUT).notes;
   if (isDirectory(at(root, notes)))
     for (const path of walk(
       root,
@@ -457,6 +512,10 @@ export function planMigration(root: string): MigrationPlan {
       });
   const rewrites = rewritesOf(root, moves, warnings, blockers);
   const moved = new Set(moves.filter((move) => !move.from.includes("/")).map((move) => move.from));
+  // A folder that the moves leave empty goes with them.
+  const emptied = moves.some((move) => move.entry === "keptOutputs")
+    ? [LEGACY_LAYOUT.keptOutputs]
+    : [];
   const untouched = readdirSync(root)
     .filter(
       (name) =>
@@ -469,7 +528,7 @@ export function planMigration(root: string): MigrationPlan {
     version: 1,
     moves,
     rewrites,
-    removeIfEmpty: [LEGACY_LAYOUT.applicationFolder],
+    removeIfEmpty: [LEGACY_LAYOUT.applicationFolder, ...emptied],
     untouched,
     warnings,
     blockers,
@@ -566,7 +625,9 @@ function undo(root: string, journal: Journal, rename: (from: string, to: string)
     const move = moves[index] as MigrationMove;
     const there = look(at(root, move.to)) !== undefined;
     const home = look(at(root, move.from)) !== undefined;
-    if (there && home) {
+    if (move.stays === true) {
+      if (there && home) rmSync(at(root, move.to), { force: true });
+    } else if (there && home) {
       // Both exist only when a copy across file systems stopped halfway: the half is ours.
       if (journal.current !== index)
         throw new Error(`${move.from} and ${move.to} both exist; nothing was removed`);
@@ -608,6 +669,17 @@ function carryOut(
   moves.forEach((move, index) => {
     const there = look(at(root, move.to)) !== undefined;
     const home = look(at(root, move.from)) !== undefined;
+    if (move.stays === true) {
+      const [from, to] = [at(root, move.from), at(root, move.to)];
+      if (!home) throw new Error(`${move.from} is gone`);
+      // A copy stopped halfway is ours: before the migration there was nothing there.
+      if (there && digestOf(from) === digestOf(to)) return;
+      mkdirSync(dirname(to), { recursive: true });
+      cpSync(from, to);
+      if (digestOf(from) !== digestOf(to))
+        throw new Error(`the copy of ${move.from} is not the same as the original`);
+      return;
+    }
     if (there && home) {
       if (journal.current !== index)
         throw new Error(`${move.to} appeared while the migration was running`);
@@ -636,7 +708,10 @@ function carryOut(
     }
   // What the migration says it did is checked before it says so.
   for (const move of moves)
-    if (look(at(root, move.to)) === undefined || look(at(root, move.from)) !== undefined)
+    if (
+      look(at(root, move.to)) === undefined ||
+      (look(at(root, move.from)) !== undefined) !== (move.stays === true)
+    )
       throw new Error(`${move.from} did not arrive at ${move.to}`);
   readProject(root);
   for (const rewrite of rewrites)
@@ -769,16 +844,21 @@ export function describeMigration(plan: MigrationPlan): MigrationSummary {
   for (const move of plan.moves)
     groups.set(MOVE_LABELS[move.entry], [...(groups.get(MOVE_LABELS[move.entry]) ?? []), move]);
   const hidden = `${LEGACY_LAYOUT.applicationFolder}/`;
+  // The kept files are moved one by one, because the rest of their folder is the person's; they are said as one place.
+  const places = (group: readonly MigrationMove[], side: "from" | "to") =>
+    [
+      ...new Set(
+        group.map((move) =>
+          move.entry === "keptOutputs" ? posix.dirname(move[side]) : move[side],
+        ),
+      ),
+    ].join(", ");
   const moves = [...groups].map(([label, group]) => {
     const inside = group.every((move) => move.from.startsWith(hidden));
     return {
       label,
-      from: inside
-        ? LEGACY_LAYOUT.applicationFolder
-        : [...new Set(group.map((move) => move.from))].join(", "),
-      to: inside
-        ? ADOPTED_LAYOUT.applicationFolder
-        : [...new Set(group.map((move) => move.to))].join(", "),
+      from: inside ? LEGACY_LAYOUT.applicationFolder : places(group, "from"),
+      to: inside ? ADOPTED_LAYOUT.applicationFolder : places(group, "to"),
       files: group.reduce((sum, move) => sum + move.files, 0),
     };
   });

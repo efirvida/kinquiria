@@ -454,19 +454,25 @@ test("a burst of writes produces one debounced files.changed with project-relati
       await mkdir(join(dir, "notes"));
       await mkdir(join(dir, ".hidden"));
       await mkdir(layoutPath(dir, "notes"), { recursive: true });
+      await mkdir(layoutPath(dir, "keptOutputs"), { recursive: true });
       await new Promise((resolve) => setTimeout(resolve, 50));
       changes.length = 0;
       await writeFile(join(dir, "notes", "one.md"), "1");
       await writeFile(join(dir, "notes", "two.md"), "2");
       await writeFile(join(dir, ".hidden", "skip.md"), "3");
       await writeFile(layoutPath(dir, "notes", "kept.md"), "4");
+      await writeFile(layoutPath(dir, "keptOutputs", "fit.csv"), "5");
+      await writeFile(layoutPath(dir, "keptOutputRecords", "fit.csv.artifact.json"), "{}");
       await new Promise((resolve) => setTimeout(resolve, WATCH_DEBOUNCE_MS + 400));
       assert.equal(changes.length, 1, JSON.stringify(changes));
       const paths = changes[0] ?? [];
       assert.ok(paths.includes("notes/one.md") && paths.includes("notes/two.md"), String(paths));
       assert.ok(!paths.some((p) => p.includes(".hidden")), String(paths));
-      // The notes are in the application's hidden folder and are the one thing in it that views follow.
-      assert.ok(paths.includes(layoutRelative("notes", "kept.md")), String(paths));
+      // Of the application's hidden folder, views follow the notes and the kept files.
+      assert.deepEqual(paths.filter((path) => path.startsWith(".")).sort(), [
+        layoutRelative("keptOutputs", "fit.csv"),
+        layoutRelative("notes", "kept.md"),
+      ]);
       assert.deepEqual(validateEvent({ event: "files.changed", data: { paths } }), []);
     },
     { watch: true },

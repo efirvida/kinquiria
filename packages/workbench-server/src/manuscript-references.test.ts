@@ -118,7 +118,10 @@ test("figures: kept, an SVG, changed since kept, file missing, too large, and a 
     assert.equal(by["R-11111111"]?.cell, "c3");
     assert.equal(by["R-11111111"]?.cellNumber, 3);
     assert.equal(by["R-11111111"]?.run, 7);
-    assert.equal(by["R-11111111"]?.artifact, "artifacts/fatigue-cell-3-output-1.png");
+    assert.equal(
+      by["R-11111111"]?.artifact,
+      ".kinquiria/kept-outputs/files/fatigue-cell-3-output-1.png",
+    );
     assert.equal(by["R-11111111"]?.reason, undefined);
     assert.deepEqual([by["R-22222222"]?.state, by["R-22222222"]?.format], ["kept", "svg"]);
     assert.deepEqual(

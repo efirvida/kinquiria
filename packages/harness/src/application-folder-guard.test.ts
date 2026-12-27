@@ -142,3 +142,30 @@ test("the workspace tools reach the notes, never the application's other files",
     done();
   }
 });
+
+test("a kept figure or table is read as a file, and nothing else is done to it", () => {
+  const { root, done } = project();
+  try {
+    const kept = ".kinquiria/kept-outputs/files/fit.csv";
+    const asks = (tool: string, path: string) => guardApplicationFolderCall(root, tool, { path });
+    assert.equal(asks("read", kept), undefined);
+    assert.equal(asks("read", join(root, kept)), undefined);
+    for (const tool of ["write", "edit", "grep", "find", "ls"])
+      assert.equal(asks(tool, kept)?.block, true, tool);
+    for (const path of [
+      `${kept}/../../../settings.json`,
+      ".kinquiria/kept-outputs/fit.csv.artifact.json",
+      ".kinquiria/kept-outputs/files",
+    ])
+      assert.equal(asks("read", path)?.block, true, path);
+    // A link in the folder of the kept files does not open what it points to.
+    mkdirSync(join(root, ".kinquiria/kept-outputs/files"), { recursive: true });
+    symlinkSync(
+      join(root, ".kinquiria/settings.json"),
+      join(root, ".kinquiria/kept-outputs/files/link.csv"),
+    );
+    assert.equal(asks("read", ".kinquiria/kept-outputs/files/link.csv")?.block, true);
+  } finally {
+    done();
+  }
+});

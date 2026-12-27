@@ -47,6 +47,7 @@ export function FileViewer({
   ruleSeen,
   onRule,
   onRuleSeen,
+  onSaveCopy,
 }: {
   document: DocumentHandle | undefined;
   viewer: ViewerDefinition | undefined;
@@ -60,6 +61,8 @@ export function FileViewer({
   ruleSeen: boolean;
   onRule(): void;
   onRuleSeen(): void;
+  /** Saves a copy of a kept result where the person can change it, and opens it. */
+  onSaveCopy(): void;
 }) {
   const { t } = useLingui();
   const Body = viewer === undefined ? undefined : componentOf(viewer);
@@ -123,23 +126,39 @@ export function FileViewer({
             </button>
           </div>
         )}
-        {document?.read.limit !== undefined && LOCKED.has(viewer?.id ?? "") && (
+        {document?.read.kept && (
           <div className="notice is-slim" role="status">
             <Icon name="lock" />
             <p>
-              {viewer?.id === "csv" ? (
-                <Trans>
-                  <b>Read only.</b> Files over 2 MB open for reading. All rows are here; you can
-                  order, filter, search and copy.
-                </Trans>
-              ) : (
-                <Trans>
-                  <b>Read only.</b> Files over 2 MB open for reading. You can search and copy.
-                </Trans>
-              )}
+              <Trans>
+                <b>Read only.</b> This is a kept result. To change it, save a copy in the folder of
+                the project.
+              </Trans>
             </p>
+            <button className="btn btn-sm" type="button" onClick={onSaveCopy}>
+              <Trans>Save a copy</Trans>
+            </button>
           </div>
         )}
+        {document?.read.limit !== undefined &&
+          !document.read.kept &&
+          LOCKED.has(viewer?.id ?? "") && (
+            <div className="notice is-slim" role="status">
+              <Icon name="lock" />
+              <p>
+                {viewer?.id === "csv" ? (
+                  <Trans>
+                    <b>Read only.</b> Files over 2 MB open for reading. All rows are here; you can
+                    order, filter, search and copy.
+                  </Trans>
+                ) : (
+                  <Trans>
+                    <b>Read only.</b> Files over 2 MB open for reading. You can search and copy.
+                  </Trans>
+                )}
+              </p>
+            </div>
+          )}
       </div>
       {document && viewer && Body && (
         <Suspense fallback={null}>

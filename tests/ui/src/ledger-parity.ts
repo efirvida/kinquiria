@@ -62,7 +62,7 @@ const PASSAGES = [
   { quote: "Fixture full text number 1 about wave propagation", text: "Holds only for one frequency." },
 ];
 /** Keeps the first output of the fixture's notebook, as a table that says `cycles`, and gives it a title. */
-async function keepTable(app: LibraryApp, title: string, cycles: number): Promise<string> {
+export async function keepTable(app: LibraryApp, title: string, cycles: number): Promise<string> {
   const path = app.fixture.notebook;
   const file = join(app.fixture.projectDir, path);
   const notebook = JSON.parse(readFileSync(file, "utf8"));

@@ -16,14 +16,14 @@ export async function legacyTwin(dir: string, now: () => Date, name = "project")
   const root = name === "project" ? fixture.projectDir : join(dir, name);
   if (root !== fixture.projectDir) renameSync(fixture.projectDir, root);
   // A kept figure with its record beside it, and a note that embeds it, in the new layout first.
-  mkdirSync(join(root, "artifacts"), { recursive: true });
-  writeFileSync(join(root, "artifacts", "fit.png"), "PNG");
+  mkdirSync(join(root, ADOPTED_LAYOUT.keptOutputs), { recursive: true });
+  writeFileSync(join(root, ADOPTED_LAYOUT.keptOutputs, "fit.png"), "PNG");
   mkdirSync(join(root, ADOPTED_LAYOUT.keptOutputRecords), { recursive: true });
   writeFileSync(
     join(root, ADOPTED_LAYOUT.keptOutputRecords, "fit.artifact.json"),
     `${JSON.stringify({ schemaVersion: 1, name: "fit", file: "fit.png", kind: "figure", mime: "image/png", bytes: 3 })}\n`,
   );
-  writeFileSync(join(root, ADOPTED_LAYOUT.notes, "kept-figure.md"), "# Fit\n\n![fit](../../artifacts/fit.png)\n");
+  writeFileSync(join(root, ADOPTED_LAYOUT.notes, "kept-figure.md"), "# Fit\n\n![fit](../kept-outputs/files/fit.png)\n");
 
   const moved: [string, string][] = [];
   for (const entry of ENTRIES) {
@@ -59,7 +59,7 @@ export async function legacyTwin(dir: string, now: () => Date, name = "project")
   const notes = join(root, LEGACY_LAYOUT.notes);
   for (const name of readdirSync(notes)) {
     const file = join(notes, name);
-    writeFileSync(file, readFileSync(file, "utf8").replaceAll("../../artifacts/", "../artifacts/"));
+    writeFileSync(file, readFileSync(file, "utf8").replaceAll("../kept-outputs/files/", "../artifacts/"));
   }
   return root;
 }

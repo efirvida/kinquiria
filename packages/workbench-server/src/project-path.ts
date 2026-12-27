@@ -34,6 +34,7 @@
  */
 import { realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { isKeptFile } from "@kinquiria/core";
 import { workspacePath } from "@kinquiria/harness";
 import { refuseApplicationFolder } from "./application-folder.js";
 import { domain, InvalidParams, refusal } from "./errors.js";
@@ -43,10 +44,11 @@ import { skippedPath } from "./project-scan.js";
 /**
  * How far into the project a caller's paths may go.
  * - `files`: the person's files, hidden ones too, and never the application's folder.
+ * - `read`: the same and the kept figures and tables, which are looked at as files and never changed as files.
  * - `visible`: only what the lists of the person's work show: no hidden or skipped folder anywhere on the path.
  * - `application`: the application's folder too, for the services that keep their own files in it (the notes).
  */
-export type Reach = "files" | "visible" | "application";
+export type Reach = "files" | "read" | "visible" | "application";
 
 export interface ProjectPath {
   /** The project folder, real. */
@@ -66,7 +68,8 @@ export function confineToProject(projectDir: string, path: string, reach: Reach)
   const root = realpathSync(projectDir);
   const lexical = relative(root, resolve(root, path));
   if (outside(lexical)) throw refusal("rejected", "path must remain inside the project");
-  if (reach === "files") refuseApplicationFolder(lexical);
+  if (reach === "files" || (reach === "read" && !isKeptFile(lexical.split(sep).join("/"))))
+    refuseApplicationFolder(lexical);
   if (reach === "visible" && skippedPath(lexical))
     throw refusal("rejected", "path is in a hidden folder");
   let target: string;

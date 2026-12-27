@@ -501,8 +501,12 @@ export function FilesShell({
       (made) => {
         tree.refresh([made.path]);
         setFocusTo({ path: made.path });
+        return made.path;
       },
-      (failure: unknown) => setTreeFailure(messageOf(failure)),
+      (failure: unknown) => {
+        setTreeFailure(messageOf(failure));
+        return undefined;
+      },
     );
 
   /** "Open as": the choice belongs to the tab. Going from a text with unsaved changes to a viewer that does not hold it asks first. */
@@ -549,6 +553,7 @@ export function FilesShell({
     newFolder: (dir) => startCreate("folder", dir),
     rename: startRename,
     duplicate: (path) => void duplicate(path),
+    saveCopy: (path) => void duplicate(path).then((made) => made && openPath(made)),
     remove: (path) => {
       const entry = entryOf(path);
       if (entry !== undefined) startDelete(entry);

@@ -232,6 +232,7 @@ export function FileGroup({
             onCompare={compare}
             ruleSeen={rulesSeen.has(active)}
             onRule={() => actions.always(active)}
+            onSaveCopy={() => actions.saveCopy(active)}
             onRuleSeen={() => setRulesSeen(new Set([...rulesSeen, active]))}
           />
         )}

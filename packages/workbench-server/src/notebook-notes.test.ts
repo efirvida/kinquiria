@@ -91,12 +91,12 @@ describe("what an output can be kept as", () => {
 });
 
 describe("a kept artifact", () => {
-  it("is a file in artifacts/ with its hash and where it came from, and never over another", async () => {
+  it("is a file in .kinquiria/kept-outputs/files/ with its hash and where it came from, and never over another", async () => {
     const first = await keepArtifact(dir, { output: figure, name: "S–N curve", source, now });
     assert.equal(first.file, "s-n-curve.png");
     assert.match(first.hash, /^sha256:[0-9a-f]{64}$/);
     assert.equal(first.bytes, PNG.length);
-    assert.deepEqual(readFileSync(join(dir, "artifacts", first.file)), PNG);
+    assert.deepEqual(readFileSync(layoutPath(dir, "keptOutputs", first.file)), PNG);
     const second = await keepArtifact(dir, { output: figure, name: "S–N curve", source, now });
     assert.equal(second.file, "s-n-curve-2.png");
     const [a, b] = listArtifacts(dir);
@@ -109,7 +109,7 @@ describe("a kept artifact", () => {
     const kept = await keepArtifact(dir, { output: table, source: { ...source, output: 1 }, now });
     assert.equal(kept.file, "fatigue-sn-fit-cell-2-output-2.csv");
     assert.equal(intact(dir, kept), true);
-    writeFileSync(join(dir, "artifacts", kept.file), "edited\n");
+    writeFileSync(layoutPath(dir, "keptOutputs", kept.file), "edited\n");
     assert.equal(intact(dir, kept), false);
   });
 
@@ -211,7 +211,7 @@ describe("a note", () => {
     );
     assert.equal(withFigure.reference.type, "figure");
     assert.deepEqual(withFigure.reference.anchor, {
-      artifact: "artifacts/the-figure.png",
+      artifact: ".kinquiria/kept-outputs/files/the-figure.png",
       hash: kept.hash,
       notebook: "n.ipynb",
       cell: "fit",

@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import {
   ADOPTED_LAYOUT,
+  keptPlace,
   LAYOUT_ENTRIES,
   LEGACY_LAYOUT,
   layoutPath,
@@ -117,7 +118,13 @@ describe("migrating a project made before ADR-0067", () => {
           a === "artifacts/fit.artifact.json" &&
           b === `${ADOPTED_LAYOUT.keptOutputRecords}/fit.artifact.json`,
       ),
-      "the records of kept outputs move, the kept file does not",
+      "the records of kept outputs move",
+    );
+    assert.ok(
+      planned.some(
+        ([a, b]) => a === "artifacts/fit.png" && b === `${ADOPTED_LAYOUT.keptOutputs}/fit.png`,
+      ),
+      "and so do the kept files",
     );
     assert.ok(planned.some(([a]) => a === `${VOCABULARY_ARCHIVE_PREFIX}20260101`));
     assert.equal(plan.moves.at(-1)?.entry, "projectFile", "the descriptor goes last");
@@ -176,7 +183,8 @@ describe("migrating a project made before ADR-0067", () => {
         assert.ok(existsSync(layoutPath(root, entry)), `${ADOPTED_LAYOUT[entry]} arrived`);
       }
     }
-    assert.ok(existsSync(join(root, "artifacts/fit.png")), "the kept file stays");
+    assert.ok(existsSync(layoutPath(root, "keptOutputs", "fit.png")), "the kept file moved");
+    assert.equal(existsSync(join(root, "artifacts")), false, "its folder was left empty");
     assert.equal(existsSync(join(root, ".workbench")), false);
     assert.equal(existsSync(join(root, `${VOCABULARY_ARCHIVE_PREFIX}20260101`)), false);
     assert.ok(
@@ -215,14 +223,14 @@ describe("migrating a project made before ADR-0067", () => {
     );
     // A note: relative links reach the same files from the new place.
     const note = readFileSync(layoutPath(root, "notes", "a.md"), "utf8");
-    assert.match(note, /!\[kept\]\(\.\.\/\.\.\/artifacts\/fit\.png\)/);
+    assert.match(note, /!\[kept\]\(\.\.\/kept-outputs\/files\/fit\.png\)/);
     assert.match(note, /\[run\]\(\.\.\/\.\.\/analysis\/run\.ipynb\)/);
     assert.match(note, /\[spaced\]\(\.\.\/\.\.\/my%20work\/read%20me\.md#top\)/);
     assert.match(
       note,
       /\[web\]\(https:\/\/example\.org\/x\) \[here\]\(#a\) \[sibling\]\(b\.md\) \[abs\]\(\/etc\/hosts\)/,
     );
-    assert.match(note, /\[ref\]: \.\.\/\.\.\/artifacts\/fit\.png/);
+    assert.match(note, /\[ref\]: \.\.\/kept-outputs\/files\/fit\.png/);
     // The record and the backups.
     const record = JSON.parse(readFileSync(join(root, MIGRATION_FOLDER, "record.json"), "utf8"));
     assert.equal(record.version, 1);
@@ -433,5 +441,84 @@ describe("migrating a project made before ADR-0067", () => {
       parse(readFileSync(layoutPath(root, "projectFile"), "utf8")).schema,
       "kinquiria.project/1",
     );
+  });
+
+  describe("the kept files of a project of the present layout", () => {
+    /** What the application wrote between ADR-0067 and the day the kept files moved, and what the person has beside it. */
+    const between = () => {
+      const root = legacyProject({ absolute: true });
+      migrated(root);
+      rmSync(join(root, MIGRATION_FOLDER), { recursive: true });
+      const put = (path: string, text: string) => {
+        mkdirSync(dirname(join(root, path)), { recursive: true });
+        writeFileSync(join(root, path), text);
+      };
+      rmSync(layoutPath(root, "keptOutputs"), { recursive: true });
+      rmSync(layoutPath(root, "keptOutputRecords"), { recursive: true });
+      for (const name of ["fit.png", "used.csv"]) {
+        put(`artifacts/${name}`, name);
+        put(
+          `${ADOPTED_LAYOUT.keptOutputRecords}/${name}.artifact.json`,
+          `${JSON.stringify({ file: name })}\n`,
+        );
+      }
+      put("artifacts/mine.txt", "of the person");
+      put("notes/of the person.md", "a folder that only looks like the application's");
+      put("analysis/reads.py", 'open("../artifacts/used.csv")\n');
+      put(
+        `${ADOPTED_LAYOUT.notes}/fig.md`,
+        '---\nid: R-1\nanchor: {"artifact":"artifacts/fit.png","hash":"x"}\n---\n\n![fit](../../artifacts/fit.png)\n',
+      );
+      put("maps/kept.canvas", '{"nodes":[{"id":"a","type":"file","file":"artifacts/fit.png"}]}\n');
+      return root;
+    };
+
+    it("move, with what names them, and what is the person's stays", () => {
+      const root = between();
+      assert.equal(projectState(root), "legacy");
+      const plan = planMigration(root);
+      assert.deepEqual(plan.blockers, []);
+      assert.deepEqual(
+        plan.moves.map(({ from, stays }) => [from, stays === true]),
+        [
+          ["artifacts/fit.png", false],
+          ["artifacts/used.csv", true],
+        ],
+      );
+      assert.deepEqual(
+        describeMigration(plan).moves.map(({ from, to, files }) => [from, to, files]),
+        [["artifacts", ADOPTED_LAYOUT.keptOutputs, 2]],
+      );
+      migrated(root);
+      assert.equal(projectState(root), "project");
+      const text = (path: string) => readFileSync(join(root, path), "utf8");
+      assert.equal(text(`${ADOPTED_LAYOUT.keptOutputs}/fit.png`), "fit.png");
+      assert.equal(existsSync(join(root, "artifacts/fit.png")), false);
+      assert.equal(text(`${ADOPTED_LAYOUT.keptOutputs}/used.csv`), "used.csv");
+      assert.equal(text("artifacts/used.csv"), "used.csv", "a script reads it from there");
+      assert.equal(text("artifacts/mine.txt"), "of the person");
+      assert.ok(existsSync(join(root, "notes/of the person.md")));
+      const note = text(`${ADOPTED_LAYOUT.notes}/fig.md`);
+      assert.match(note, /"artifact":"\.kinquiria\/kept-outputs\/files\/fit\.png"/);
+      assert.match(note, /!\[fit\]\(\.\.\/kept-outputs\/files\/fit\.png\)/);
+      assert.match(
+        text("maps/kept.canvas"),
+        /"file": ?"\.kinquiria\/kept-outputs\/files\/fit\.png"/,
+      );
+      assert.equal(keptPlace(root, "artifacts/fit.png"), `${ADOPTED_LAYOUT.keptOutputs}/fit.png`);
+      assert.equal(keptPlace(root, "artifacts/mine.txt"), "artifacts/mine.txt");
+    });
+
+    it("go back when the move fails, and the copy that stays is not touched", () => {
+      const root = between();
+      const before = tree(root);
+      const result = applyMigration(root, {
+        rename: () => {
+          throw new Error("no room");
+        },
+      });
+      assert.equal(result.ok, false);
+      assert.deepEqual(tree(root), before);
+    });
   });
 });

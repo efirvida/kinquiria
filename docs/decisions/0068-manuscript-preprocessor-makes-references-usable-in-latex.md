@@ -223,3 +223,7 @@ Checked on 2026-12-07. Every line number is in the working tree at commit 2e2a98
 ## Amendment (2026-12-24): `\kqnote`
 
 A sixth macro, `\kqnote{R-…}`, for the types `note` and `answer`, which this record left undecided. It prints a note's own words as paragraphs, or the quoted answer in a `quote` environment with the line that it is the agent's and not evidence (ADR-0063, amendment of the same date). It is written by its command, which completes the notes of the project; it has no button and no window of its own. Still not decided: `cell`, `file`, `link` and a passage of a project file; a macro that names one prints the mark with the reason.
+
+## Amendment of 2026-12-26 — where the kept files are
+
+Where this decision says `artifacts/`, read `.kinquiria/kept-outputs/files/` (ADR-0067 decision 6 as amended).
