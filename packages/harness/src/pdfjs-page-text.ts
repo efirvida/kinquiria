@@ -9,7 +9,8 @@
  * hyphen is kept, see `joinLines` of `@kinquiria/formats`, and the comparison of a quote does not mind it), and
  * ligatures come as the PDF gives them (NFKC folds `ﬁ` to `fi` at comparison time). Where the PDF names a sign
  * wrongly, `named` has the text as it says it, for the quotes taken before that was corrected.
- * Text rotated on the page is left out, as in `pdfjs-text.ts`; Poppler reads it. The limits are those
+ * A table set sideways comes after the rest of its page, and other rotated text (the stamp of a margin) is left out, as in
+ * `pdfjs-text.ts`; Poppler reads it. The limits are those
  * of `pdf.ts` and break with the same error messages; no limit truncates, each one throws.
  */
 
@@ -24,7 +25,7 @@ import {
   pdfLimits,
 } from "./pdf.js";
 import { columnsOf } from "./pdf-columns.js";
-import { itemReader, loadPdfjs, multiply, type PdfjsItem } from "./pdfjs.js";
+import { itemReader, loadPdfjs, multiply, type PdfjsItem, turnedViews } from "./pdfjs.js";
 
 /** A stretch of upright text as the PDF gives it: `x` from the left, `baseline` from the bottom of the page. */
 export interface Run {
@@ -206,8 +207,14 @@ export async function readPdfPages(
         const page = await doc.getPage(number);
         const viewport = page.getViewport({ scale: 1 });
         const said = await read(page);
-        text = pageText(said.items, viewport);
-        if (said.named !== said.items) named = pageText(said.named, viewport);
+        const views = [viewport, ...turnedViews(page, said.items).map((one) => one.viewport)];
+        const textOf = (items: readonly PdfjsItem[]) =>
+          views
+            .map((view) => pageText(items, view))
+            .filter((part) => part !== "")
+            .join("\n");
+        text = textOf(said.items);
+        if (said.named !== said.items) named = textOf(said.named);
         page.cleanup();
       } catch (error) {
         signal.throwIfAborted();

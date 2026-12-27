@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { TextBlock } from "@kinquiria/library";
+import { readPdfPages } from "./pdfjs-page-text.js";
 import {
   PDFJS_EXTRACTOR_ID,
   pdfjsTextExtractor,
@@ -266,6 +267,27 @@ describe("pdfjsTextExtractor", () => {
     assert.ok(Math.abs(region.x - 72) < 1, `x ${region.x}`);
     assert.ok(region.y > 55 && region.y < 75, `y ${region.y}`);
     assert.ok(region.x + region.width <= 792 && region.y + region.height <= 612);
+  });
+
+  it("reads a table set sideways after the rest of its page, and says where it is on the page", async () => {
+    const rows = Array.from(
+      { length: 8 },
+      (_, i) => `Outcome ${i + 1} intervention 0.${i}1 comparator 0.${i}2 p`,
+    );
+    const table = rows.map((text, i) => ({ x: 300 + i * 40, y: 100, up: true, text }));
+    const { text, blocks } = await read(pdf([[...table, ...lines(72, 700, 2)]]));
+    const places = rows.map((row) => text.indexOf(row));
+    assert.ok(
+      places.every((at, i) => at > (places[i - 1] ?? 0)),
+      text,
+    );
+    const first = blocks.find((block) => text.slice(block.start, block.end).includes("Outcome 1 "));
+    const { x, y, width, height } = first?.regions?.[0] ?? assert.fail("no region");
+    // The first line goes up from (300, 100), counted from the bottom of a page 792 points high.
+    assert.ok(x < 300 && x > 280 && x + width > 300, `x ${x}, width ${width}`);
+    assert.ok(Math.abs(y + height - 692) < 2 && y > 300, `y ${y}, height ${height}`);
+    const { pages } = await readPdfPages(pdf([[...table, ...lines(72, 700, 2)]]));
+    assert.ok(rows.every((row) => pages[0]?.text.includes(row)));
   });
 
   it("leaves out text that is rotated on the page", async () => {

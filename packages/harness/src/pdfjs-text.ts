@@ -5,18 +5,19 @@
  *
  * Every block carries the page it lies on and its `BlockRegion` (PDF points, origin at the top-left of
  * the page's CropBox as displayed, ADR-0032). Tables, figures and formulas
- * are not detected: their text comes out as paragraphs. Text rotated on the page (a margin stamp) is
- * left out. Limits are those of `pdf.ts`; a PDF over them, a corrupt one or a scan gives a `reason`.
+ * are not detected: their text comes out as paragraphs. A table set sideways is read after the rest of its page; other
+ * rotated text (a margin stamp) is left out. Limits are those of `pdf.ts`; a PDF over them, a corrupt one or a scan gives a `reason`.
  */
 
 import { joinLines, wordsPrinted } from "@kinquiria/formats";
 import { type BlockRegion, raised, type TextBlock, type TextExtractor } from "@kinquiria/library";
 import { PDF_LIMITS } from "./pdf.js";
 import { columnsOf } from "./pdf-columns.js";
-import { itemReader, loadPdfjs, multiply, type PdfjsItem } from "./pdfjs.js";
+import { itemReader, loadPdfjs, multiply, type PdfjsItem, turnedViews } from "./pdfjs.js";
 
 /**
- * Version 5 reads the signs that the PDF gives no name (a minus among them), which the versions before left out as control characters.
+ * Version 5 reads the signs that the PDF gives no name (a minus among them), which the versions before left out as control
+ * characters, and the tables set sideways, which they left out whole.
  * Version 4 writes what is raised after its number or letter as an exponent ("10^−12", "m^0.648"), where the versions
  * before ran them together ("10−12", "m0.648"). Version 3 finds the columns of a page that has something across them, where the versions before mixed the lines of two
  * columns, and joins a paragraph that a column, a page or a figure cuts. Version 2 gives the signs that the page shows (version 1, those that the PDF names) and does not join a word that a line
@@ -87,6 +88,21 @@ export interface TextPage {
   readonly width: number;
   readonly height: number;
   readonly lines: Line[];
+  /** The lines are those of a view of the page turned so much clockwise, and so are the sizes. */
+  readonly turned?: 90 | 270;
+}
+
+/** Where a region of a turned view is on the page as it is shown. */
+function unturned(region: BlockRegion, page: TextPage): BlockRegion {
+  if (page.turned === undefined) return region;
+  const { x, y, width, height } = region;
+  return {
+    ...region,
+    x: page.turned === 90 ? y : page.height - y - height,
+    y: page.turned === 90 ? page.width - x - width : x,
+    width: height,
+    height: width,
+  };
 }
 
 const median = (values: readonly number[]): number =>
@@ -376,7 +392,13 @@ function blocksOf(pages: readonly TextPage[], join: Join, named: boolean): PageB
         path = sectionPath(path, text);
         section = path.join(" > ");
       } else if (CAPTION.test(text)) kind = "caption";
-      pending.push({ kind, section, text, page: page.page, region: box(paragraph) });
+      pending.push({
+        kind,
+        section,
+        text,
+        page: page.page,
+        region: unturned(box(paragraph), page),
+      });
       paragraph = [];
     };
     // A short numbered line whose font differs from the next line's is a body-size heading.
@@ -534,13 +556,16 @@ async function extractPdfjsText(
       const page = await doc.getPage(number);
       const viewport = page.getViewport({ scale: 1 });
       const { items } = await read(page);
-      const runs = runsOf(items, viewport);
-      const lines = byColumns
-        ? linesOf(runs, isCurrent || id === FOURTH_ID)
-        : linesByGutter(runs, viewport.width);
-      total += lines.reduce((n, line) => n + Buffer.byteLength(line.text), 0);
-      if (total > PDF_LIMITS.maxTextBytes) return { reason: "PDF text byte limit exceeded" };
-      pages.push({ page: number, width: viewport.width, height: viewport.height, lines });
+      const views = [{ viewport }, ...(isCurrent ? turnedViews(page, items) : [])];
+      for (const { viewport, ...how } of views) {
+        const runs = runsOf(items, viewport);
+        const lines = byColumns
+          ? linesOf(runs, isCurrent || id === FOURTH_ID)
+          : linesByGutter(runs, viewport.width);
+        total += lines.reduce((n, line) => n + Buffer.byteLength(line.text), 0);
+        if (total > PDF_LIMITS.maxTextBytes) return { reason: "PDF text byte limit exceeded" };
+        pages.push({ page: number, width: viewport.width, height: viewport.height, lines, ...how });
+      }
       page.cleanup();
     }
     const pending =

@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { type DrawnPage, PdfSigns } from "@kinquiria/formats";
-import type { PDFPageProxy } from "pdfjs-dist";
+import type { PageViewport, PDFPageProxy } from "pdfjs-dist";
 
 type PdfjsModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let pdfjs: Promise<PdfjsModule> | undefined;
@@ -46,6 +46,29 @@ export async function itemReader(corrected = true, unnamed = true): Promise<Item
     });
     return { items: await signs.right(named, draw), named };
   };
+}
+
+/** How many characters set sideways are a table and not the stamp of a margin or the label of an axis. */
+const TURNED_TEXT = 200;
+
+/**
+ * The views of a page in which what is set sideways on it stands upright: a wide table is often printed so. None for most
+ * pages. `turned` is how far the view is turned from the page as it is shown, clockwise.
+ */
+export function turnedViews(
+  page: PDFPageProxy,
+  items: readonly PdfjsItem[],
+): readonly { readonly turned: 90 | 270; readonly viewport: PageViewport }[] {
+  return ([90, 270] as const).flatMap((turned) => {
+    const viewport = page.getViewport({ scale: 1, rotation: (page.rotate + turned) % 360 });
+    let letters = 0;
+    for (const { str = "", transform } of items) {
+      if (transform === undefined) continue;
+      const [a = 0, b = 0] = multiply(viewport.transform, transform);
+      if (a > 0 && Math.abs(b) <= 0.02 * a) letters += str.trim().length;
+    }
+    return letters < TURNED_TEXT ? [] : [{ turned, viewport }];
+  });
 }
 
 /** Matrix product `a · b` of two PDF 2×3 affine matrices. */
