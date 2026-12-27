@@ -9,6 +9,8 @@ export default async function globalSetup() {
   const build = spawnSync("pnpm", ["--filter", "@kinquiria/workbench-app", "build"], {
     cwd: root,
     encoding: "utf8",
+    // There `pnpm` is a script of the shell, not a program.
+    shell: process.platform === "win32",
   });
   if (build.status !== 0) {
     throw new Error(
