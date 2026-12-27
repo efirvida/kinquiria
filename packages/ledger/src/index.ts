@@ -76,7 +76,7 @@ export type { ClaimDraft, DraftEvidence, PromotionContext } from "./drafts.js";
 export { DraftClaims, draftEvidence } from "./drafts.js";
 export type { DiffOptions } from "./drift-diff.js";
 export { describeDrift, lineDiff } from "./drift-diff.js";
-export type { AdmissionResult, AdmittedHistory, FindingStatus, Watermark } from "./engine.js";
+export type { AdmissionResult, AdmittedHistory, Watermark } from "./engine.js";
 export { FileLedger, sha256Hex } from "./engine.js";
 export type {
   BranchAttempt,
@@ -126,6 +126,7 @@ export {
   writeProblem,
 } from "./problems.js";
 export { readRecord } from "./read-record.js";
+export type { FindingStatus } from "./record-questions.js";
 export type {
   ExternalIdAssertion,
   ExternalIdScheme,
