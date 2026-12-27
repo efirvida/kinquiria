@@ -28,4 +28,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --build
+      - name: End a test that never does, to know which it is
+        run: node -e "const f='packages/${{ matrix.package }}/package.json',s=fs.readFileSync(f,'utf8');fs.writeFileSync(f,s.replaceAll('node --test ','node --test --test-timeout=60000 '))"
       - run: pnpm --filter @kinquiria/${{ matrix.package }} test

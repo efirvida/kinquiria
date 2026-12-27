@@ -124,4 +124,4 @@ The text of a page put what is raised on a line of its own, or ran it together w
 3. **A quote taken before is still found.** A page keeps, as `before`, each other way it was read (its signs as the PDF names them, what is raised out of its line), and it is looked in only when the quote is not in the text of today.
 4. **Versions.** The comparison is `quote-match@3` and the procedures of the check are version 3. A result of an older version stays as it was recorded.
 
-Measured on 30 open articles: the lines with nothing but a loose sign went from 703 to 257 (many of those left are cells of a table), with the same letters on every page. Of 709 passages that two models had copied from the text of before, 705 are found, one more than then; without point 3, 55 were lost.
+Measured on 30 open articles: the lines with nothing but a loose sign went from 703 to 257 (many of those left are cells of a table), with the same letters on every page. Of 709 passages that two models had copied from the text of before, 705 are found, one more than then.

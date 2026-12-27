@@ -278,6 +278,8 @@ export class FileLedger {
   }
 
   private fsyncDirOf(path: string): void {
+    // Windows has no way to ask it of a folder: its file system writes the change of name in its own journal.
+    if (process.platform === "win32") return;
     const dir = openSync(dirname(path), "r");
     try {
       fsyncSync(dir);
