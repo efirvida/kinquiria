@@ -60,17 +60,18 @@ test("the result has a row for every file, its groups filter it, and nothing ent
 });
 
 test("Stop keeps what was read, Go on finishes it, and a reloaded window finds the import again", async ({ page, app }) => {
-  await app.bigFolder("big", 60);
+  // Enough files to be still reading them when a slow window gets to press Stop.
+  await app.bigFolder("big", 240);
   await begin(page, app, "big");
   const progress = page.getByRole("region", { name: "Progress" });
-  await expect(progress).toContainText(/File \d+ of 60/);
+  await expect(progress).toContainText(/File \d+ of 240/);
   await progress.getByRole("button", { name: "Stop" }).click();
-  await expect(progress).toContainText(/Stopped after file \d+ of 60/, { timeout: 60_000 });
+  await expect(progress).toContainText(/Stopped after file \d+ of 240/, { timeout: 60_000 });
   await expect(progress).toContainText("nothing is added twice");
   await page.reload({ waitUntil: "load" });
-  await expect(progress).toContainText(/Stopped after file \d+ of 60/);
+  await expect(progress).toContainText(/Stopped after file \d+ of 240/);
   await progress.getByRole("button", { name: "Go on" }).click();
-  await expect(files(page).getByRole("row")).toHaveCount(61, { timeout: 60_000 });
+  await expect(files(page).getByRole("row")).toHaveCount(241, { timeout: 90_000 });
   const { documents } = (await app.call("imports.list", {})) as { documents: { source: string }[] };
   expect(new Set(documents.map(({ source }) => source)).size).toBe(documents.length);
 });

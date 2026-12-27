@@ -86,6 +86,9 @@ async function collectBodies(page: Page): Promise<{ bodies: string[]; requests: 
   return { bodies, requests };
 }
 
+// It keeps a trace of its own, to look for the keys in it.
+test.use({ trace: "off" });
+
 test("the checker finds a key wherever the test can see one (a control: without it the test below could pass by looking at nothing)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "kq-secrets-control-"));
   try {
