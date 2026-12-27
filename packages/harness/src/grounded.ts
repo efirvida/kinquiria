@@ -26,7 +26,13 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { type Locator, parseNote } from "@kinquiria/core";
-import { LibraryCatalog, qualifyRef, type SourceView, sourceViews } from "@kinquiria/library";
+import {
+  DEFAULT_PASSAGES,
+  LibraryCatalog,
+  qualifyRef,
+  type SourceView,
+  sourceViews,
+} from "@kinquiria/library";
 import { GROUNDED_BRIEF } from "./delegation/grounding.js";
 import { type NoteLibrary, noteFile } from "./note-files.js";
 
@@ -316,6 +322,9 @@ export function scopeCall(
       block: true,
       reason: "No library is selected as a source for this session, so none is searched.",
     };
+  // A model that asks for a few passages misses the one that answers, and then says that the library does not have it.
+  if (toolName !== READS && typeof input.limit === "number" && input.limit < DEFAULT_PASSAGES)
+    delete input.limit;
   if (toolName === "library_search_across") {
     delete input.registry;
     delete input.projectDir;

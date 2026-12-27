@@ -5,6 +5,8 @@
  * pack (extensions/grounding.js) bound to the research workspace, and the brief below in its system prompt.
  */
 
+import { fileURLToPath } from "node:url";
+
 /** How to ask library_retrieve and library_search_across, and what to do with the answer; shared by every brief. */
 export const RETRIEVAL_ADVICE =
   "They match words, not languages: pass the question as asked in query and its formulations in the languages the library holds in queries (the answer lists them; at first assume English and the researcher's language). A hit with weak: true is a lead to read the source and check, not support. no_evidence, or a part of the question that no passage supports, is a gap: search again for it with cited: true, then go to the next tier, and say so. A hit is a cut passage: to read around it, or a number it does not reach, read the page with library_read before you say that a source does not give something.";
@@ -33,8 +35,9 @@ This code belongs to a research project whose sources, notes and ledger you can 
 - When the sources do not give what you need, write "not found in the project's sources" in the comment and in your handoff, and do not fill the gap from memory.
 - You cannot change the ledger, the library or the notes. To record a finding for the project, use propose_change; a person decides it.`;
 
-export const GROUNDING_EXTENSION = new URL("../../extensions/grounding.js", import.meta.url)
-  .pathname;
+export const GROUNDING_EXTENSION = fileURLToPath(
+  new URL("../../extensions/grounding.js", import.meta.url),
+);
 
 /**
  * The brief of a grounded Research session (ADR-0029): joins the system prompt and the turn (groundedExtension). The

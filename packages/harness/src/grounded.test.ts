@@ -282,6 +282,15 @@ test("the scope is enforced before the tool runs, whatever the agent passed", as
   assert.equal(scopeCall(one, "library_retrieve", input), undefined);
   assert.equal(input.libraryRoot, thesis.root);
   assert.equal(input.workspace, dir);
+  // A search of a few passages gets the usual number; one of many keeps its own.
+  for (const [asked, given] of [
+    [3, undefined],
+    [40, 40],
+  ]) {
+    const few: Record<string, unknown> = { query: "x", limit: asked };
+    scopeCall(one, "library_retrieve", few);
+    assert.equal(few.limit, given);
+  }
   // Several selected and none named: asked to name one, from the selection only.
   const both = port({ workspace: dir, libraries: [thesis, other] });
   assert.match(
