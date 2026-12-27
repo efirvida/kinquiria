@@ -8,8 +8,8 @@ on:
         description: The systems, as a JSON list
         default: '["windows-latest", "macos-latest"]'
       packages:
-        description: The packages, as a JSON list
-        default: '["ledger", "library", "core", "formats", "writing", "compute", "harness", "workbench-server", "workbench-app"]'
+        description: The packages, as a JSON list. One can be asked for in parts, "workbench-server 1/4"
+        default: '["ledger", "library", "core", "formats", "writing", "compute", "harness", "workbench-server 1/4", "workbench-server 2/4", "workbench-server 3/4", "workbench-server 4/4", "workbench-app"]'
 
 permissions:
   contents: read
@@ -35,6 +35,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --build
-      - name: End a test that never does, to know which it is
-        run: node -e "const f='packages/${{ matrix.package }}/package.json',s=fs.readFileSync(f,'utf8');fs.writeFileSync(f,s.replaceAll('node --test ','node --test --test-timeout=60000 '))"
-      - run: pnpm --filter @kinquiria/${{ matrix.package }} test
+      # A test that never ends is ended, to know which it is.
+      - name: Test it
+        shell: bash
+        env:
+          ASKED: ${{ matrix.package }}
+        run: |
+          read -r package part <<< "$ASKED"
+          sed -i.before "s|node --test |node --test --test-timeout=60000 ${part:+--test-shard=$part }|g" "packages/$package/package.json"
+          pnpm --filter "@kinquiria/$package" test
