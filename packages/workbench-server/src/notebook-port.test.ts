@@ -156,6 +156,21 @@ describe("the notebook port", () => {
       ]),
       "a\n\n2\n[a figure was drawn]\nValueError: boom",
     );
+    // A table or a text that only a page can draw is told by its cells, or its words.
+    const shown = (html: string, plain?: string) =>
+      textOfOutputs([
+        {
+          output_type: "display_data",
+          metadata: {},
+          data: { "text/html": html, ...(plain === undefined ? {} : { "text/plain": plain }) },
+        },
+      ]);
+    const table =
+      "<table><tr><th>term</th><th>low</th></tr><tr><td>b</td><td>0.68</td></tr></table>";
+    assert.equal(shown(table, "<IPython.core.display.HTML object>"), "term,low\nb,0.68");
+    assert.equal(shown(table), "term,low\nb,0.68");
+    assert.equal(shown("<style>p{}</style><p>R = <b>2</b></p>"), "R = 2");
+    assert.equal(shown(table, "  term  low\n0 b 0.68"), "term  low\n0 b 0.68");
     assert.match(
       textOfOutputs([{ output_type: "stream", name: "stdout", text: "x".repeat(50) }], 10),
       /cut at 10/,

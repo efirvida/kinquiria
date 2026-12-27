@@ -30,6 +30,7 @@ import {
   type createNotebookService,
   type RunReport,
 } from "./notebook.js";
+import { joined, tableCsv } from "./notebook-notes.js";
 import { runRecordOf } from "./run-record.js";
 import type { ScriptsService } from "./scripts.js";
 
@@ -60,21 +61,31 @@ const cellView = (cell: NbCell, index: number): NotebookCellView => ({
     : {}),
 });
 
+/** What Python says of an object that only the page can draw: "<IPython.core.display.HTML object>". */
+const ONLY_DRAWN = /^<IPython\.core\.display\.\w+ object>$/;
+/** The text of what was shown; of a table or a text that is only HTML, its cells as CSV or its words. */
+const shownText = (plain: string, html: string | undefined): string =>
+  html === undefined || (plain !== "" && !ONLY_DRAWN.test(plain.trim()))
+    ? plain
+    : (tableCsv(html)?.trimEnd() ??
+      html
+        .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, " ")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim());
+
 /** What a run printed, returned and raised, as the text an agent can read; images are named, not shown. */
 export function textOfOutputs(outputs: readonly NbOutput[], limit = 4000): string {
   const parts = outputs.map((output) => {
     if (output.output_type === "stream") return String(output.text);
     if (output.output_type === "error") return `${output.ename}: ${output.evalue}`;
     const data = output.data as Readonly<Record<string, unknown>>;
-    const plain = data["text/plain"];
-    const text = Array.isArray(plain) ? plain.join("") : typeof plain === "string" ? plain : "";
+    const text = shownText(joined(data["text/plain"]) ?? "", joined(data["text/html"]));
     const figure = data["image/png"] !== undefined || data["image/svg+xml"] !== undefined;
     return `${text}${figure ? `${text === "" ? "" : "\n"}[a figure was drawn]` : ""}`;
   });
-  const joined = parts.join("\n").trim();
-  return joined.length <= limit
-    ? joined
-    : `${joined.slice(0, limit)}\n[output cut at ${limit} characters]`;
+  const all = parts.join("\n").trim();
+  return all.length <= limit ? all : `${all.slice(0, limit)}\n[output cut at ${limit} characters]`;
 }
 
 /** The conversation a cell was written in, and how many messages of the person it had by then: the turn that wrote it. */

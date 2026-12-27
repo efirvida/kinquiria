@@ -24,7 +24,7 @@ import type { NbCell, NbOutput } from "./ipynb.js";
 import { sourceText } from "./ipynb.js";
 import { personActorId } from "./person.js";
 
-const joined = (value: unknown): string | undefined =>
+export const joined = (value: unknown): string | undefined =>
   typeof value === "string"
     ? value
     : Array.isArray(value) && value.every((part) => typeof part === "string")
