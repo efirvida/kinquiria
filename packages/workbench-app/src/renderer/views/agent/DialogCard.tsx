@@ -72,9 +72,13 @@ function Permission({
           >
             <option value="ask">{t`Ask every time`}</option>
             <option value="session">
-              {permission.kind === "command"
-                ? t`Allow this command in this session`
-                : t`Allow this site in this session`}
+              {
+                {
+                  command: t`Allow this command in this session`,
+                  site: t`Allow this site in this session`,
+                  analyses: t`Allow it in this session`,
+                }[permission.kind]
+              }
             </option>
             {permission.kind === "site" && (
               <option value="project">{t`Always allow this site in this project`}</option>

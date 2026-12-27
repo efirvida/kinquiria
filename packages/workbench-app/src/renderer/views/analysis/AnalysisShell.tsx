@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useBridge, useRequest } from "../../bridge/bridge";
 import type { NotebookFile } from "../../outputs/types";
+import { go } from "../../route";
 import { useDockDefault } from "../../ui/panels";
 import { unsavedGuard } from "../../unsaved";
 import { filesUnsaved } from "../files/unsaved";
@@ -12,6 +13,7 @@ import { NotebookShell } from "../notebook/NotebookShell";
 import { notebookUnsaved } from "../notebook/unsaved";
 import { Dock, type DockTab } from "./Dock";
 import { FirstEnvironment } from "./FirstEnvironment";
+import { KeptResults } from "./KeptResults";
 import { kindOf } from "./kinds";
 import { OpenTabs } from "./OpenTabs";
 import { SidePanel } from "./SidePanel";
@@ -29,7 +31,10 @@ const ScriptShell = lazy(() =>
  */
 export function AnalysisShell({
   session,
+  comparing,
 }: {
+  /** The kept results have the middle (`#/kept-results`), and not a document. */
+  comparing: boolean;
   /** What is open, kept above this view (`useAnalysis`): leaving the view does not drop it. */
   session: AnalysisSession;
 }) {
@@ -48,8 +53,9 @@ export function AnalysisShell({
     (path: string, line?: number) => {
       setGoTo(line === undefined ? undefined : { path, line });
       openTab(path);
+      if (comparing) go("notebook");
     },
-    [openTab],
+    [openTab, comparing],
   );
   /** The notebook just made: its first cell is where the person writes. */
   const fresh = useRef<string>(undefined);
@@ -132,10 +138,13 @@ export function AnalysisShell({
         active={active}
         error={failure ?? doc.files.error ?? scripts.list.error}
         waiting={waiting}
+        comparing={comparing}
         onCreate={{ script: () => void make("script"), notebook: () => void make("notebook") }}
         onSelect={open}
       />
-      {session.proposing ? (
+      {comparing ? (
+        <KeptResults onOpen={open} />
+      ) : session.proposing ? (
         <main className="main an-main" aria-label={t`Create an environment`}>
           <h1 className="sr-only">{t`Create an environment`}</h1>
           <FirstEnvironment

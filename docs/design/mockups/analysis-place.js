@@ -70,6 +70,7 @@
       <div class="panel-body">
         <div class="panel-section"><div class="section-label">Scripts</div><ul class="tree" aria-label="Scripts">${row('fit_sn.py', 'file-code', 'analysis.html')}${row('clean_coupons.py', 'file-code', '#')}${row('bootstrap.py', 'file-code', '#')}</ul></div>
         <div class="panel-section"><div class="section-label">Notebooks</div><ul class="tree" aria-label="Notebooks">${files.dataset.open === 'Untitled' ? row('Untitled', 'notebook', '#') : ''}${row('fatigue-sn-fit', 'notebook', 'notebook.html', files.dataset.waits ? waits : '')}${row('coupon-cleaning', 'notebook', '#')}${row('fractography', 'notebook', '#')}${row('mesh-convergence', 'notebook', '#')}</ul></div>
+        <div class="panel-section"><div class="section-label">Kept results</div><ul class="tree" aria-label="Kept results"><li><a class="tree-row" href="analysis-results.html"${files.dataset.open === 'results' ? ' aria-current="page"' : ''}>${icon('refresh')}<span class="label">Run again and compare</span></a></li></ul></div>
       </div>`;
   }
 
@@ -128,11 +129,13 @@
   };
 
   const agent = $('[data-part="agent"]');
-  const about = isScript ? 'Lines 10 to 15 of fit_sn.py' : kind === 'environments' ? 'The environment fatigue-fe' : 'Cell 2 of fatigue-sn-fit';
+  const about = isScript ? 'Lines 10 to 15 of fit_sn.py' : kind === 'environments' ? 'The environment fatigue-fe' : kind === 'results' ? 'The last run of everything' : 'Cell 2 of fatigue-sn-fit';
   const talk = isScript
     ? ['What does line 13 do?', '<p>It fits a straight line to log S against log N. The slope is <code>b</code> and the other number is the logarithm of <code>A</code>, so the curve is S = A · N^b.</p>']
     : kind === 'environments'
       ? ['Can this environment read .msh files?', '<p>Not yet. The package <code>meshio</code> reads them and works with Python 3.12. I put it in <b>Review</b> as a suggestion.</p>']
+      : kind === 'results'
+      ? ['Why is the interval of the slope different?', '<p>The interval comes from 1000 random resamples, and <a class="cite" href="analysis.html">bootstrap.py</a> does not set a seed, so each run draws others. With <code>default_rng(7)</code> it would come out the same every time.</p>']
       : ['How sure is the slope b?', '<p>The fit gives b = −0.088 but no interval. I wrote <a class="cite" href="#cell-4">cell 4</a>, which resamples the 46 coupons 1000 times and gives one. It has not run.</p>'];
   const remember = (id, what) => `<div class="ask-row"><label class="ask-remember"><input type="checkbox" id="${id}-r"><span>Don’t ask again to ${what} cells</span></label><select class="select" id="${id}-w" aria-label="Where the answer is remembered" hidden><option>in this notebook</option><option>in this project</option><option>everywhere</option></select></div>`;
   const ASK = {
@@ -156,7 +159,7 @@
         <div class="msg msg-agent"><div class="msg-head">${icon('sparkle')}Agent</div><div class="msg-body">${talk[1]}</div></div>
         ${card ? `<section class="dialog is-inline ask-card" role="group" aria-labelledby="ask-title"><h3 class="dialog-title" id="ask-title">${card[0]}</h3><p class="dialog-note">${card[1]}</p>${card[2]}${remember('ask', card[3]).replace('cells', isScript ? 'scripts' : 'cells').replace('in this notebook', isScript ? 'in this script' : 'in this notebook')}<div class="dialog-actions"><button class="btn" type="button" data-answer="deny">Deny</button><button class="btn btn-primary" type="button" data-answer="allow">Allow</button></div></section>` : ''}
       </div>
-      <form class="composer"><div class="composer-box"><label class="sr-only" for="ask-text">Ask the agent</label><textarea class="textarea" id="ask-text" rows="2" placeholder="Ask about this ${isScript ? 'script' : kind === 'environments' ? 'environment' : 'notebook'}"></textarea><div class="composer-bar"><span class="meta">${about}</span><button class="btn btn-sm btn-primary send" type="submit">Send</button></div></div></form>`;
+      <form class="composer"><div class="composer-box"><label class="sr-only" for="ask-text">Ask the agent</label><textarea class="textarea" id="ask-text" rows="2" placeholder="Ask about this ${isScript ? 'script' : kind === 'environments' ? 'environment' : kind === 'results' ? 'run' : 'notebook'}"></textarea><div class="composer-bar"><span class="meta">${about}</span><button class="btn btn-sm btn-primary send" type="submit">Send</button></div></div></form>`;
     if (window.AnalysisAbout) $('.composer .meta', agent).textContent = window.AnalysisAbout;
     $('.composer', agent).addEventListener('submit', (e) => e.preventDefault());
     const r = $('#ask-r', agent);

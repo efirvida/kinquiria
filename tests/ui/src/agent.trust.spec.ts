@@ -121,8 +121,9 @@ test.describe("what the agent offers", () => {
 test.describe("what the agent may do the next time", () => {
   const run = { kind: "confirm", title: "Grant this sandboxed command?", message: "python fit.py", permission: { kind: "command", command: "python fit.py", seconds: 90, reads: ["a.csv"], writes: [], sites: [] } };
   const site = { kind: "confirm", title: "Reach data.example.org?", message: "", permission: { kind: "site", site: "data.example.org" } };
+  const analyses = { kind: "confirm", title: "Run the analyses again?", message: "", permission: { kind: "analyses", analyses: ["clean.py", "fit.py"] } };
   const dialog = (request: object) => ({ action: "dialog", request, answer: true }) as Steps[number];
-  test.use({ agent: script(...begin, dialog(run), dialog(run), dialog(site), said("Done."), end) });
+  test.use({ agent: script(...begin, dialog(run), dialog(run), dialog(analyses), dialog(site), said("Done."), end) });
 
   test("a command is allowed for the session and a site for the project; Settings lists the site and forgets it", async ({ page, app }) => {
     await start(page, app);
@@ -133,6 +134,10 @@ test.describe("what the agent may do the next time", () => {
     await command.getByRole("combobox", { name: "Next time" }).selectOption("Allow this command in this session");
     await command.getByRole("button", { name: "Allow" }).click();
     // The same command goes through; the next question is another one.
+    const again = page.getByRole("group", { name: "May the agent run your analyses again?" });
+    await expect(again).toContainText("It runs clean.py, fit.py from the beginning, in a copy of the project");
+    await expect(again.getByRole("combobox", { name: "Next time" }).getByRole("option")).toHaveText(["Ask every time", "Allow it in this session"]);
+    await again.getByRole("button", { name: "Allow" }).click();
     const reach = page.getByRole("group", { name: "May the agent connect to data.example.org?" });
     await reach.getByRole("combobox", { name: "Next time" }).selectOption("Always allow this site in this project");
     await reach.getByRole("button", { name: "Allow" }).click();

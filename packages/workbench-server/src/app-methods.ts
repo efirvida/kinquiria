@@ -225,8 +225,18 @@ const jobTask = object({
   path: nonEmpty(),
 });
 
+/** The analyses run from the beginning, to compare what comes out with what was kept; `progress` counts analyses. */
+const checkTask = object({
+  id: nonEmpty(),
+  kind: lit("check"),
+  owner: lit("app"),
+  state: oneOf(TASK_STATES),
+  progress: object({ done: int(), total: int() }),
+});
+
 const task = tagged("kind", {
   job: jobTask,
+  check: checkTask,
   folder_import: folderImportTask,
   full_texts: fullTextsTask,
   enrichment: enrichmentTask,

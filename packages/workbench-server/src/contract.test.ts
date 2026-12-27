@@ -835,6 +835,12 @@ test("every method's real response and every emitted event pass the protocol val
           title: "Stress against Cycles",
         })) as { reference: string };
         await exercise("results.card", { id: kept.reference });
+        await exercise("results.check.read", {});
+        await exercise("results.check.start", {});
+        await exercise("results.check.stop", {});
+        await exercise("results.check.other", {
+          path: `${layoutRelative("keptOutputs")}/none.csv`,
+        });
         const alone = await keepFile(fixture.projectDir, {
           kept: { extension: "csv", mime: "text/csv", kind: "table", bytes: Buffer.from("a\n1\n") },
           source: { script: "fit.py", output: 0 },
@@ -1936,7 +1942,9 @@ test("every notebook method's real response and every notebook event pass the pr
             (name) =>
               // An injected kernel has no process to announce: environments.test.ts hears `notebook.kernel` from a real one.
               (name.startsWith("notebook.") && name !== "notebook.kernel") ||
-              name === "files.changed",
+              name === "files.changed" ||
+              // Keeping an output is one more result to compare.
+              name === "results.check.changed",
           )
           .sort(),
         "every notebook event is emitted",

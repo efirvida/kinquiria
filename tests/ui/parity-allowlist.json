@@ -13403,5 +13403,61 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "kept-results",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
+  },
+  {
+    "screen": "kept-results",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
+    "reason": "The mockup shows what runs in the whole application; nothing runs here, and the status bar says only what does (decision 6)."
+  },
+  {
+    "screen": "kept-results",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout says that the side panel and the dock can be made wider."
+  },
+  {
+    "screen": "kept-results",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
+  },
+  {
+    "screen": "agent again",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent again",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent again",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true,\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent again",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
   }
 ]

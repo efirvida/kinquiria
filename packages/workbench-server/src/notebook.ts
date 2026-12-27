@@ -658,10 +658,11 @@ export function createNotebookService(options: NotebookServiceOptions) {
     });
   }
 
-  /** The code cells among the first `cells`, as a job runs them (jobs.ts). */
-  async function jobCode(path: string, cells: number): Promise<JobCode> {
+  /** The code cells among the first `cells`, or all, as a job runs them (jobs.ts). */
+  async function jobCode(path: string, most?: number): Promise<JobCode> {
     const { target } = confine(path);
     const notebook = parseNotebook(decode(await readBytes(target)));
+    const cells = most ?? notebook.cells.length;
     if (cells < 1 || cells > notebook.cells.length)
       throw refusal("not_found", "no cell at index {cellIndex}: the notebook has {count} cells", {
         cellIndex: cells - 1,
@@ -669,10 +670,31 @@ export function createNotebookService(options: NotebookServiceOptions) {
       });
     const parts = notebook.cells
       .slice(0, cells)
-      .filter((cell) => cell.cell_type === "code" && sourceText(cell).trim() !== "")
-      .map((cell) => ({ source: sourceText(cell) }));
+      .map((cell, index) => ({ cell, index }))
+      .filter(({ cell }) => cell.cell_type === "code" && sourceText(cell).trim() !== "")
+      .map(({ cell, index }) => ({
+        source: sourceText(cell),
+        cell: {
+          ...(cell.id === undefined ? {} : { id: cell.id }),
+          index,
+          mayFail:
+            Array.isArray(cell.metadata?.tags) && cell.metadata.tags.includes("raises-exception"),
+        },
+      }));
     if (parts.length === 0) throw refusal("rejected", "there is no code to run");
     return { parts, kernel: wantedKernel(notebook.metadata) };
+  }
+
+  /** The files its cells opened the last time each ran, as the notebook keeps it. */
+  async function lastFiles(path: string): Promise<readonly RunFile[]> {
+    const { cells } = parseNotebook(decode(await readBytes(confine(path).target)));
+    return cells.flatMap((cell) => {
+      const mark = cell.metadata?.kinquiria as
+        | { run?: { files?: { entries?: RunFile[] } } }
+        | undefined;
+      const entries = mark?.run?.files?.entries;
+      return Array.isArray(entries) ? entries : [];
+    });
   }
 
   function cancel(params: Methods["notebook.cancel"]["params"]): Record<string, never> {
@@ -697,6 +719,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     create,
     run,
     jobCode,
+    lastFiles,
     watch,
     cancel,
     input,

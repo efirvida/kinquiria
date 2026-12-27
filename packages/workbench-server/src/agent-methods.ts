@@ -293,6 +293,7 @@ const permission = tagged("kind", {
     sites: array(str()),
   }),
   site: object({ kind: lit("site"), site: nonEmpty() }),
+  analyses: object({ kind: lit("analyses"), analyses: array(str()) }),
 });
 
 const dialogRequest = tagged("kind", {

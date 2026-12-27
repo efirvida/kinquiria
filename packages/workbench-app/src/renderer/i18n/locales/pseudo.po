@@ -535,6 +535,11 @@ msgstr ""
 msgid "{0, plural, one {# resolved} other {# resolved}}"
 msgstr ""
 
+#. placeholder {0}: since.length
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{0, plural, one {# result was kept after this run.} other {# results were kept after this run.}}"
+msgstr ""
+
 #. placeholder {0}: data.retracted
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# retracted, or reported as retracted} other {# retracted, or reported as retracted}}"
@@ -1038,7 +1043,7 @@ msgstr ""
 
 #. placeholder {0}: compared.changed
 #. placeholder {1}: compared.values
-#: src/renderer/views/agent/RecordCard.tsx
+#: src/renderer/ui/ComparedTable.tsx
 msgid "{0} of {1} values changed"
 msgstr ""
 
@@ -1501,6 +1506,14 @@ msgstr ""
 msgid "{changed, plural, one {One line changes.} other {# lines change.}}"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{changed} of {values} values"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{changed} of {values} values, by {by} at most"
+msgstr ""
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "{changes} in {inFiles}"
 msgstr ""
@@ -1709,6 +1722,10 @@ msgstr ""
 
 #: src/renderer/views/agent/work-words.ts
 msgid "{count, plural, one {Suggested a change to the manuscript.} other {Suggested # changes to the manuscript.}}"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{count, plural, one {the analysis} other {the # analyses}}"
 msgstr ""
 
 #: src/renderer/viewers/figure-panels/facts.ts
@@ -2709,6 +2726,10 @@ msgstr ""
 msgid "{old, plural, one {# version} other {# versions}}, {0}. The {1} with a name stay."
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{older, plural, one {# result that a newer one replaced is not compared.} other {# results that a newer one replaced are not compared.}}"
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 msgstr ""
@@ -2739,6 +2760,10 @@ msgstr ""
 
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "{others, plural, one {# of its packages changes.} other {# of its packages change.}}"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{others, plural, one {# result that no analysis made is not compared.} other {# results that no analysis made are not compared.}}"
 msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
@@ -2972,6 +2997,10 @@ msgstr ""
 msgid "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{results, plural, one {your kept result} other {your # kept results}}"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "{retracted, plural, one {# rests on a retracted source} other {# rest on a retracted source}}"
 msgstr ""
@@ -3039,7 +3068,7 @@ msgstr ""
 msgid "{settled, plural, one {One was settled with your answers.} =2 {Two were settled with your answers.} =3 {Three were settled with your answers.} other {# were settled with your answers.}}"
 msgstr ""
 
-#: src/renderer/views/agent/RecordCard.tsx
+#: src/renderer/ui/ComparedTable.tsx
 msgid "{shown} of {total} rows are shown"
 msgstr ""
 
@@ -5126,6 +5155,7 @@ msgstr ""
 #: src/renderer/views/agent/AgentShell.tsx
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/check/CheckDetails.tsx
@@ -5304,6 +5334,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Allow bubblewrap, and no other program:"
+msgstr ""
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "Allow it in this session"
 msgstr ""
 
 #: src/renderer/views/agent/DialogCard.tsx
@@ -5734,6 +5768,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Ask about this notebook"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Ask about this run"
 msgstr ""
 
 #: src/renderer/views/scripts/ScriptShell.tsx
@@ -6322,6 +6360,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Calls to models: {least}. About {from} tokens."
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Came out now"
 msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
@@ -7512,6 +7554,10 @@ msgstr ""
 msgid "Compares results"
 msgstr ""
 
+#: src/renderer/shell/useForYou.ts
+msgid "Comparing the kept results"
+msgstr ""
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Complete this library"
 msgstr ""
@@ -8290,7 +8336,16 @@ msgstr ""
 msgid "Did not answer: it limited the requests"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Did not come out"
+msgstr ""
+
 #: src/renderer/views/library/ReviewQueue.tsx
+msgid "Different"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgctxt "a kept result"
 msgid "Different"
 msgstr ""
 
@@ -8398,6 +8453,7 @@ msgid "Do not send {here}"
 msgstr ""
 
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -8409,6 +8465,7 @@ msgid "Dock"
 msgstr ""
 
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -11536,6 +11593,10 @@ msgstr ""
 msgid "It could not be read again, so this is what was read before."
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "It could not run {at}. {problem}"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "It describes the line of the picture, between those two values only. It is not the fit of the authors."
 msgstr ""
@@ -11782,6 +11843,10 @@ msgstr ""
 
 #: src/renderer/setup/SetupGuide.tsx
 msgid "It reads, searches and writes with you. It needs a model provider, with a key or your account. Without it, everything you do by hand works."
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs {analyses} from the beginning, in a copy of the project, and compares what comes out with your kept results. It changes none of your files."
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
@@ -12268,8 +12333,21 @@ msgstr ""
 msgid "Kept in a file only you can read. The agent can see that a key exists, never the key."
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Kept on {day}"
+msgstr ""
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Kept outputs"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
+msgid "Kept results"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "kept with other versions"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Compose.tsx
@@ -12992,6 +13070,7 @@ msgstr ""
 
 #: src/renderer/App.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
@@ -13383,6 +13462,7 @@ msgid "Making a Word document needs Pandoc, a free program."
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Manage environments"
 msgstr ""
@@ -13524,6 +13604,10 @@ msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "May the agent run this calculation?"
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent run your analyses again?"
 msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
@@ -14691,6 +14775,10 @@ msgstr ""
 msgid "no longer excludes {lost}"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "no longer in the project"
+msgstr ""
+
 #: src/renderer/views/notes/NoteParts.tsx
 msgid "No longer in your vocabulary; kept as a plain tag"
 msgstr ""
@@ -15616,6 +15704,7 @@ msgstr ""
 msgid "Not restored."
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/words.ts
 msgid "not run"
@@ -16032,6 +16121,10 @@ msgstr ""
 msgid "Nothing near this place is in the PDF of the last build"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Nothing of it is kept. It writes data that another one reads."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Nothing of this colour was found. Pick it again, or put the points by hand."
 msgstr ""
@@ -16095,6 +16188,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Nothing to review."
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Nothing to run yet. Keep a figure or a table that a script or a notebook makes, and here you can run it again and compare."
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -17775,6 +17872,10 @@ msgstr ""
 msgid "Ran a calculation"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "ran in {time}"
+msgstr ""
+
 #: src/renderer/views/discover/Progress.tsx
 msgid "Rate limited"
 msgstr ""
@@ -18911,6 +19012,7 @@ msgstr ""
 msgid "Rules: {0}, taken on {1} from {2}."
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -18945,8 +19047,14 @@ msgstr ""
 msgid "Run a published analysis and compare the numbers."
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Run again"
+msgstr ""
+
+#: src/renderer/shell/Palette.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
+msgid "Run again and compare"
 msgstr ""
 
 #: src/renderer/views/analysis/Notice.tsx
@@ -19082,6 +19190,7 @@ msgid "Run this in a terminal:"
 msgstr ""
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/notebook/words.ts
 #: src/renderer/views/scripts/Console.tsx
 msgid "running"
@@ -19095,6 +19204,10 @@ msgstr ""
 msgid "Running a calculation"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Running, {done} of {all} done. You can go on with your work."
+msgstr ""
+
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Runs"
@@ -19102,6 +19215,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Runs claims rest on"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Runs from the beginning {which} behind {kept}, and compares what comes out with what you kept. They run in a copy of the project: your files, notebooks and consoles do not change."
 msgstr ""
 
 #: src/renderer/views/scripts/dialogs.tsx
@@ -19750,6 +19867,14 @@ msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
 msgid "See and edit the search"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "See both"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "See both: {title}"
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -20836,6 +20961,7 @@ msgstr ""
 msgid "Still open"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -20901,6 +21027,14 @@ msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Stopped after file {index} of {total}"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "stopped at cell {cell}"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "stopped with an error"
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -21191,6 +21325,7 @@ msgstr ""
 msgid "Table, {place}line {line}"
 msgstr ""
 
+#: src/renderer/ui/ComparedTable.tsx
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "Table, {title}"
 msgstr ""
@@ -21811,6 +21946,10 @@ msgstr ""
 msgid "The agent's commands run isolated. Notebook cells run with your own rights."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The analyses run in a copy of the project, and it does not fit on this disk: it needs {gigabytes} GB free."
+msgstr ""
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "the analysis does not support the conclusion"
 msgstr ""
@@ -21846,6 +21985,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "The application was closed while it ran."
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "The application was closed while they ran, {at}, with {done} of {all} done."
 msgstr ""
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
@@ -22484,6 +22627,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/words.ts
 msgid "The last review that ended is shown, and the text may have changed after it."
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "The last run of everything"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
@@ -23169,6 +23316,11 @@ msgstr ""
 msgid "The same"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgctxt "a kept result"
+msgid "The same"
+msgstr ""
+
 #: src/renderer/views/library/review-queue.ts
 msgid "The same affiliation: {affiliation}."
 msgstr ""
@@ -23399,7 +23551,7 @@ msgstr ""
 msgid "The trash of this computer did not take it, so nothing was deleted."
 msgstr ""
 
-#: src/renderer/views/agent/RecordCard.tsx
+#: src/renderer/ui/ComparedTable.tsx
 msgid "The two tables do not have the same columns or rows, so their values are not compared."
 msgstr ""
 
@@ -23725,6 +23877,10 @@ msgstr ""
 msgid "There is no download for this computer"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "There is no environment they can run in."
+msgstr ""
+
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "There is no environment yet."
 msgstr ""
@@ -23898,6 +24054,14 @@ msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "They let you build without the network. If you clear them, the next build downloads what it needs again."
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "They ran {at} in {environment}, in {time}."
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "They ran {at}, in {time}."
 msgstr ""
 
 #: src/renderer/views/settings/Permissions.tsx
@@ -25492,6 +25656,7 @@ msgstr ""
 msgid "Wait between"
 msgstr ""
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/words.ts
 msgid "waiting"
@@ -26824,6 +26989,10 @@ msgstr ""
 
 #: src/renderer/views/library/library-import.ts
 msgid "You rejected the match"
+msgstr ""
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "You stopped it {at}, with {done} of {all} done."
 msgstr ""
 
 #: src/renderer/views/analysis/Jobs.tsx

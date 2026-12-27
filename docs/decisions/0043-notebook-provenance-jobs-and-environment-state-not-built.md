@@ -120,3 +120,18 @@ The first item of the acceptance review is built. Decisions, each reversible:
 
 Not checked: the exclusion of an interpreter that lives inside the project (the pixi environments of ADR-0061 are inside the project folder in some layouts) against a real environment; Windows.
 
+
+## Amendment (2026-12-27): the analyses run from the beginning, and what comes out is compared with what was kept
+
+A kept result says which code, files and versions made it. It did not say whether they still make it. A run of everything does: every script and notebook that made a kept figure or table runs again from the beginning, and what comes out is put beside what was kept. Decisions, each reversible:
+
+- **In a copy.** The project is copied to a folder of the application (sharing the blocks of the disk where the file system can), and the analyses run there in processes of their own. No file, notebook, console or kept result of the person changes, and they go on working. The copy is deleted at the end, also when it is stopped. It is not a sandbox: the code runs with the person's permissions, as in a console, and a script that names a folder outside the project by its whole path writes there.
+- **What runs, and in which order.** The analyses that made a kept result, and those that wrote what they read the last time they ran, before them. Those files are taken out of the copy first, so a file that nothing writes any more is found out. Data that is kept as it came is never taken out.
+- **What is compared.** A figure by its pixels, or its drawing when it is an SVG, without the identifiers a library puts anew each time. A table by its values: two numbers are the same within one part in 10⁹. Of a table that differs, how many values and by how much at most. No tolerance is offered: a difference is shown, and the person says whether it matters.
+- **What is not.** A result that a newer one from the same place replaced, and one that no analysis of the project made. The page says how many.
+- **What it means.** "The same" says that the code, data and environment of today give what was kept. It does not say that the analysis is right. "Different" is not an error yet: a random draw with no seed, data that changed and other versions of the packages all give one, and the page says when the versions are others.
+- **Only the last one is kept**, in `.kinquiria/results-check/`, with what came out in place of each result that differs.
+- **The agent** reads the last one (`results_check`) and can ask for a new one (`run_results_check`), which the person allows; the permission can last for the session. It is told that a difference is to be explained before it is called an error.
+- **The interface** is `analysis-results.html`, a page of Analysis.
+
+Not covered: a notebook that asks the person for input fails there; an analysis run from outside the application has no record of its files, so what it needs is not found out.

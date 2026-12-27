@@ -30,7 +30,12 @@ const TOLD_EVERY_MS = 500;
 
 /** The code a job runs, one part after another in the same process; the first that fails ends it. */
 export interface JobCode {
-  readonly parts: readonly { readonly source: string; readonly script?: ScriptRun }[];
+  readonly parts: readonly {
+    readonly source: string;
+    readonly script?: ScriptRun;
+    /** Of a notebook: the cell it is, and whether an error in it is what its author wants to show. */
+    readonly cell?: { readonly id?: string; readonly index: number; readonly mayFail: boolean };
+  }[];
   readonly kernel?: WantedKernel;
   /** Of a script: what its run is recorded with. */
   readonly record?: (run: {

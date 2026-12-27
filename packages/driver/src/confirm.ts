@@ -59,6 +59,8 @@ export function permissionOffer(options: unknown): PermissionOffer | undefined {
   if (!isRecord(offer)) return undefined;
   if (offer.kind === "site")
     return typeof offer.site === "string" ? { kind: "site", site: offer.site } : undefined;
+  if (offer.kind === "analyses")
+    return strings(offer.analyses) ? { kind: "analyses", analyses: offer.analyses } : undefined;
   const { kind, command, seconds, reads, writes, sites } = offer;
   if (kind !== "command" || typeof command !== "string" || typeof seconds !== "number")
     return undefined;

@@ -110,6 +110,11 @@ const runScript = asks(
   true,
 );
 
+const againScript = asks(
+  { kind: "confirm", title: "Run the analyses again?", message: "", permission: { kind: "analyses", analyses: ["clean_coupons.py", "fit_sn.py"] } },
+  true,
+);
+
 /** What agent.html draws in "What it remembers". */
 const REMEMBERED = ["Fits use R = 0.1 unless the question says otherwise.", "Aborted tests (0 cycles) are left out of every fit."];
 
@@ -170,6 +175,7 @@ const STATES: Record<string, State> = {
   question: research,
   command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
   run: { session: FIT, fit: runScript, hash: "#command" },
+  again: { session: FIT, fit: againScript, hash: "#again" },
   literature: { session: SEARCH_QUESTION },
   repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },
   grounded,

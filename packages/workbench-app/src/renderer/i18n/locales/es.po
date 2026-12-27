@@ -535,6 +535,11 @@ msgstr "{0, plural, one {# reemplazado} other {# reemplazados}}"
 msgid "{0, plural, one {# resolved} other {# resolved}}"
 msgstr "{0, plural, one {# resuelto} other {# resueltos}}"
 
+#. placeholder {0}: since.length
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{0, plural, one {# result was kept after this run.} other {# results were kept after this run.}}"
+msgstr "{0, plural, one {# resultado se guardó después de esta ejecución.} other {# resultados se guardaron después de esta ejecución.}}"
+
 #. placeholder {0}: data.retracted
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# retracted, or reported as retracted} other {# retracted, or reported as retracted}}"
@@ -1038,7 +1043,7 @@ msgstr "{0} de {1} revisores."
 
 #. placeholder {0}: compared.changed
 #. placeholder {1}: compared.values
-#: src/renderer/views/agent/RecordCard.tsx
+#: src/renderer/ui/ComparedTable.tsx
 msgid "{0} of {1} values changed"
 msgstr "Cambiaron {0} de {1} valores"
 
@@ -1501,6 +1506,14 @@ msgstr "{cells}, se muestran como NA"
 msgid "{changed, plural, one {One line changes.} other {# lines change.}}"
 msgstr "{changed, plural, one {Cambia una línea.} other {Cambian # líneas.}}"
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{changed} of {values} values"
+msgstr "{changed} de {values} valores"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{changed} of {values} values, by {by} at most"
+msgstr "{changed} de {values} valores, {by} como máximo"
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "{changes} in {inFiles}"
 msgstr "{changes} en {inFiles}"
@@ -1710,6 +1723,10 @@ msgstr "{count, plural, one {Buscó en línea.} other {Buscó en línea # veces.
 #: src/renderer/views/agent/work-words.ts
 msgid "{count, plural, one {Suggested a change to the manuscript.} other {Suggested # changes to the manuscript.}}"
 msgstr "{count, plural, one {Sugirió un cambio en el manuscrito.} other {Sugirió # cambios en el manuscrito.}}"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{count, plural, one {the analysis} other {the # analyses}}"
+msgstr "{count, plural, one {el análisis} other {los # análisis}}"
 
 #: src/renderer/viewers/figure-panels/facts.ts
 msgid "{count, plural, one {The column is {columns} mm.} other {The columns are {columns} mm.}}"
@@ -2709,6 +2726,10 @@ msgstr "{offer} · unos {about}"
 msgid "{old, plural, one {# version} other {# versions}}, {0}. The {1} with a name stay."
 msgstr "{old, plural, one {# versión} other {# versiones}}, {0}. Las {1} con nombre se quedan."
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{older, plural, one {# result that a newer one replaced is not compared.} other {# results that a newer one replaced are not compared.}}"
+msgstr "{older, plural, one {No se compara # resultado al que sustituyó otro más nuevo.} other {No se comparan # resultados a los que sustituyó otro más nuevo.}}"
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 msgstr "{omitted, plural, one {# biblioteca no está disponible; los totales pueden estar incompletos} other {# bibliotecas no están disponibles; los totales pueden estar incompletos}}"
@@ -2740,6 +2761,10 @@ msgstr "{open} sin comprobar"
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "{others, plural, one {# of its packages changes.} other {# of its packages change.}}"
 msgstr "{others, plural, one {Cambia # de sus paquetes.} other {Cambian # de sus paquetes.}}"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{others, plural, one {# result that no analysis made is not compared.} other {# results that no analysis made are not compared.}}"
+msgstr "{others, plural, one {No se compara # resultado que no hizo ningún análisis.} other {No se comparan # resultados que no hizo ningún análisis.}}"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "{others} did not"
@@ -2972,6 +2997,10 @@ msgstr "{reports, plural, one {Ya está el informe:} =2 {Ya están los dos infor
 msgid "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
 msgstr "{requested} pedidos: {checked} comprobados, {cached} conocidos, {skipped} omitidos, {unverified} sin respuesta"
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "{results, plural, one {your kept result} other {your # kept results}}"
+msgstr "{results, plural, one {tu resultado guardado} other {tus # resultados guardados}}"
+
 #: src/renderer/shell/useForYou.ts
 msgid "{retracted, plural, one {# rests on a retracted source} other {# rest on a retracted source}}"
 msgstr "{retracted, plural, one {# se apoya en una fuente retractada} other {# se apoyan en una fuente retractada}}"
@@ -3039,7 +3068,7 @@ msgstr "No se preguntó por {seedsDropped} de tus obras: eran demasiadas a la ve
 msgid "{settled, plural, one {One was settled with your answers.} =2 {Two were settled with your answers.} =3 {Three were settled with your answers.} other {# were settled with your answers.}}"
 msgstr "{settled, plural, one {Una se resolvió con tus respuestas.} =2 {Dos se resolvieron con tus respuestas.} =3 {Tres se resolvieron con tus respuestas.} other {# se resolvieron con tus respuestas.}}"
 
-#: src/renderer/views/agent/RecordCard.tsx
+#: src/renderer/ui/ComparedTable.tsx
 msgid "{shown} of {total} rows are shown"
 msgstr "Se muestran {shown} de {total} filas"
 
@@ -5126,6 +5155,7 @@ msgstr "agente"
 #: src/renderer/views/agent/AgentShell.tsx
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/check/CheckDetails.tsx
@@ -5305,6 +5335,10 @@ msgstr "Permitir"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Allow bubblewrap, and no other program:"
 msgstr "Permite bubblewrap, y ningún otro programa:"
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "Allow it in this session"
+msgstr "Permitirlo en esta sesión"
 
 #: src/renderer/views/agent/DialogCard.tsx
 msgid "Allow this command in this session"
@@ -5735,6 +5769,10 @@ msgstr "Pregunta sobre este archivo o pide un cambio. Los cambios llegan como su
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Ask about this notebook"
 msgstr "Pregunta sobre este cuaderno"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Ask about this run"
+msgstr "Pregunta por esta ejecución"
 
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Ask about this script"
@@ -6323,6 +6361,10 @@ msgstr "Llamadas a modelos: de {least} a {most}. De {from} a {to} tokens."
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Calls to models: {least}. About {from} tokens."
 msgstr "Llamadas a modelos: {least}. Unos {from} tokens."
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Came out now"
+msgstr "Ha salido ahora"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Can the design answer it?"
@@ -7512,6 +7554,10 @@ msgstr "compara resultados"
 msgid "Compares results"
 msgstr "Compara resultados"
 
+#: src/renderer/shell/useForYou.ts
+msgid "Comparing the kept results"
+msgstr "Comparando los resultados guardados"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Complete this library"
 msgstr "Completar esta biblioteca"
@@ -8290,9 +8336,18 @@ msgstr "No respondió: {detail}"
 msgid "Did not answer: it limited the requests"
 msgstr "No respondió: limitó las peticiones"
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Did not come out"
+msgstr "No ha salido"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Different"
 msgstr "Distintas"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgctxt "a kept result"
+msgid "Different"
+msgstr "Distinto"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Direction"
@@ -8398,6 +8453,7 @@ msgid "Do not send {here}"
 msgstr "No enviar {here}"
 
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -8409,6 +8465,7 @@ msgid "Dock"
 msgstr "Panel derecho"
 
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -11536,6 +11593,10 @@ msgstr "No se pudo cargar, así que faltan sus proveedores."
 msgid "It could not be read again, so this is what was read before."
 msgstr "No se pudo leer otra vez: esto es lo que se leyó antes."
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "It could not run {at}. {problem}"
+msgstr "No se pudo ejecutar ({at}). {problem}"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "It describes the line of the picture, between those two values only. It is not the fit of the authors."
 msgstr "Describe la línea de la imagen, solo entre esos dos valores. No es el ajuste de los autores."
@@ -11783,6 +11844,10 @@ msgstr "Lee su título y su resumen, 25 referencias cada vez."
 #: src/renderer/setup/SetupGuide.tsx
 msgid "It reads, searches and writes with you. It needs a model provider, with a key or your account. Without it, everything you do by hand works."
 msgstr "Lee, busca y escribe contigo. Necesita un proveedor de modelos, con una clave o con tu cuenta. Sin él, todo lo que haces a mano funciona."
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs {analyses} from the beginning, in a copy of the project, and compares what comes out with your kept results. It changes none of your files."
+msgstr "Ejecuta {analyses} desde el principio, en una copia del proyecto, y compara lo que sale con tus resultados guardados. No cambia ninguno de tus archivos."
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs closed off from the rest of the computer, for {limit} at most."
@@ -12268,9 +12333,22 @@ msgstr "Se guarda en un archivo que solo tú puedes leer. No se vuelve a mostrar
 msgid "Kept in a file only you can read. The agent can see that a key exists, never the key."
 msgstr "Se guarda en un archivo que solo tú puedes leer. El agente ve que hay una clave, nunca la clave."
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Kept on {day}"
+msgstr "Guardado el {day}"
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Kept outputs"
 msgstr "Resultados guardados"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
+msgid "Kept results"
+msgstr "Resultados guardados"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "kept with other versions"
+msgstr "guardado con otras versiones"
 
 #: src/renderer/viewers/manuscript/Compose.tsx
 msgid "Kept with the project, not in the .tex. It does not go along if you send only the folder of the paper."
@@ -12992,6 +13070,7 @@ msgstr "Cargando los temas…"
 
 #: src/renderer/App.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
@@ -13383,6 +13462,7 @@ msgid "Making a Word document needs Pandoc, a free program."
 msgstr "Para hacer un documento de Word hace falta Pandoc, un programa gratuito."
 
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Manage environments"
 msgstr "Gestionar los entornos"
@@ -13525,6 +13605,10 @@ msgstr "¿Puede el agente conectarse a {site}?"
 #: src/renderer/views/agent/permission-words.ts
 msgid "May the agent run this calculation?"
 msgstr "¿Puede el agente ejecutar este cálculo?"
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent run your analyses again?"
+msgstr "¿Puede el agente volver a ejecutar tus análisis?"
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "mean"
@@ -14691,6 +14775,10 @@ msgstr "No se nombró ninguna línea del texto. El final del registro dice dónd
 msgid "no longer excludes {lost}"
 msgstr "ya no excluye {lost}"
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "no longer in the project"
+msgstr "ya no está en el proyecto"
+
 #: src/renderer/views/notes/NoteParts.tsx
 msgid "No longer in your vocabulary; kept as a plain tag"
 msgstr "Ya no está en tu vocabulario; se conserva como etiqueta corriente"
@@ -15616,6 +15704,7 @@ msgstr "No informado"
 msgid "Not restored."
 msgstr "No se recuperó."
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/words.ts
 msgid "not run"
@@ -16032,6 +16121,10 @@ msgstr "Nada coincide."
 msgid "Nothing near this place is in the PDF of the last build"
 msgstr "Nada cercano a este lugar está en el PDF de la última compilación"
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Nothing of it is kept. It writes data that another one reads."
+msgstr "No hay nada suyo guardado. Escribe datos que lee otro."
+
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Nothing of this colour was found. Pick it again, or put the points by hand."
 msgstr "No se encontró nada de este color. Tómalo de nuevo o pon los puntos a mano."
@@ -16096,6 +16189,10 @@ msgstr "nada por mirar"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Nothing to review."
 msgstr "Nada por revisar."
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Nothing to run yet. Keep a figure or a table that a script or a notebook makes, and here you can run it again and compare."
+msgstr "Todavía no hay nada que ejecutar. Guarda una figura o una tabla que haga un script o un cuaderno, y aquí podrás volver a ejecutarlo y comparar."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Nothing waits for a library"
@@ -17775,6 +17872,10 @@ msgstr "Sube el número en Filtros u oculta un tema."
 msgid "Ran a calculation"
 msgstr "Hizo un cálculo"
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "ran in {time}"
+msgstr "tardó {time}"
+
 #: src/renderer/views/discover/Progress.tsx
 msgid "Rate limited"
 msgstr "Peticiones limitadas"
@@ -18911,6 +19012,7 @@ msgstr "Reglas con las que comprobar…"
 msgid "Rules: {0}, taken on {1} from {2}."
 msgstr "Reglas: {0}, consultadas el {1} en {2}."
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
@@ -18945,9 +19047,15 @@ msgstr "¿Ejecutar {name}?"
 msgid "Run a published analysis and compare the numbers."
 msgstr "Ejecuta un análisis publicado y compara los números."
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Run again"
 msgstr "Repetir"
+
+#: src/renderer/shell/Palette.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
+msgid "Run again and compare"
+msgstr "Ejecutar otra vez y comparar"
 
 #: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/notebook/Toolbar.tsx
@@ -19082,6 +19190,7 @@ msgid "Run this in a terminal:"
 msgstr "Ejecuta esto en una terminal:"
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/notebook/words.ts
 #: src/renderer/views/scripts/Console.tsx
 msgid "running"
@@ -19095,6 +19204,10 @@ msgstr "En curso"
 msgid "Running a calculation"
 msgstr "Haciendo un cálculo"
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Running, {done} of {all} done. You can go on with your work."
+msgstr "En marcha: {done} de {all} hechos. Puedes seguir con tu trabajo."
+
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Runs"
@@ -19103,6 +19216,10 @@ msgstr "Ejecuciones"
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Runs claims rest on"
 msgstr "Ejecuciones en las que se apoyan las afirmaciones"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "Runs from the beginning {which} behind {kept}, and compares what comes out with what you kept. They run in a copy of the project: your files, notebooks and consoles do not change."
+msgstr "Ejecuta desde el principio {which} de {kept}, y compara lo que sale con lo que guardaste. Se ejecuta en una copia del proyecto: tus archivos, cuadernos y consolas no cambian."
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Runs of {name}"
@@ -19751,6 +19868,14 @@ msgstr "Ver y editar las {many} búsquedas"
 #: src/renderer/views/discover/Results.tsx
 msgid "See and edit the search"
 msgstr "Ver y editar la búsqueda"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "See both"
+msgstr "Ver los dos"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "See both: {title}"
+msgstr "Ver los dos: {title}"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "See if it is this work"
@@ -20836,6 +20961,7 @@ msgstr "Sigue en la p. {0}. Las palabras son las mismas."
 msgid "Still open"
 msgstr "Aún abiertas"
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
@@ -20902,6 +21028,14 @@ msgstr "Parada tras {time}"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Stopped after file {index} of {total}"
 msgstr "Se detuvo tras el archivo {index} de {total}"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "stopped at cell {cell}"
+msgstr "se paró en la celda {cell}"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "stopped with an error"
+msgstr "se paró con un error"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Stopped. What was found stays; running it again skips it."
@@ -21191,6 +21325,7 @@ msgstr "Tabla de la celda {cell}"
 msgid "Table, {place}line {line}"
 msgstr "Tabla, {place}línea {line}"
 
+#: src/renderer/ui/ComparedTable.tsx
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "Table, {title}"
 msgstr "Tabla, {title}"
@@ -21811,6 +21946,10 @@ msgstr "Las órdenes del agente se ejecutan aisladas."
 msgid "The agent's commands run isolated. Notebook cells run with your own rights."
 msgstr "Las órdenes del agente se ejecutan aisladas. Las celdas de los cuadernos se ejecutan con tus propios permisos."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The analyses run in a copy of the project, and it does not fit on this disk: it needs {gigabytes} GB free."
+msgstr "Los análisis se ejecutan en una copia del proyecto, y no cabe en este disco: necesita {gigabytes} GB libres."
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "the analysis does not support the conclusion"
 msgstr "el análisis no respalda la conclusión"
@@ -21847,6 +21986,10 @@ msgstr "La aplicación de tu sistema"
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "The application was closed while it ran."
 msgstr "La aplicación se cerró mientras se ejecutaba."
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "The application was closed while they ran, {at}, with {done} of {all} done."
+msgstr "La aplicación se cerró mientras se ejecutaban, {at}, con {done} de {all} hechos."
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "The application was closed while they were reading."
@@ -22485,6 +22628,10 @@ msgstr "La última compilación falló. Este PDF no muestra tus últimos cambios
 #: src/renderer/views/files/check/words.ts
 msgid "The last review that ended is shown, and the text may have changed after it."
 msgstr "Se muestra la última revisión que terminó, y el texto puede haber cambiado después."
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "The last run of everything"
+msgstr "La última ejecución de todo"
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "The last save has no version: the folder of the project could not be written ({notKept})."
@@ -23169,6 +23316,11 @@ msgstr "La ejecución no está esperando una entrada"
 msgid "The same"
 msgstr "Lo mismo"
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgctxt "a kept result"
+msgid "The same"
+msgstr "Igual"
+
 #: src/renderer/views/library/review-queue.ts
 msgid "The same affiliation: {affiliation}."
 msgstr "La misma afiliación: {affiliation}."
@@ -23399,7 +23551,7 @@ msgstr "El título queda como lo escribiste."
 msgid "The trash of this computer did not take it, so nothing was deleted."
 msgstr "La papelera de este ordenador no lo aceptó, así que no se ha borrado nada."
 
-#: src/renderer/views/agent/RecordCard.tsx
+#: src/renderer/ui/ComparedTable.tsx
 msgid "The two tables do not have the same columns or rows, so their values are not compared."
 msgstr "Las dos tablas no tienen las mismas columnas o filas, así que sus valores no se comparan."
 
@@ -23725,6 +23877,10 @@ msgstr "no hay código que ejecutar"
 msgid "There is no download for this computer"
 msgstr "No hay descarga para este equipo"
 
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "There is no environment they can run in."
+msgstr "No hay ningún entorno en el que puedan ejecutarse."
+
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "There is no environment yet."
 msgstr "Aún no hay ningún entorno."
@@ -23899,6 +24055,14 @@ msgstr "No tienen DOI, así que no se pudieron consultar."
 #: src/renderer/views/settings/Writing.tsx
 msgid "They let you build without the network. If you clear them, the next build downloads what it needs again."
 msgstr "Te permiten compilar sin red. Si los borras, la próxima compilación vuelve a descargar lo que necesite."
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "They ran {at} in {environment}, in {time}."
+msgstr "Se ejecutaron {at} en {environment}, en {time}."
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "They ran {at}, in {time}."
+msgstr "Se ejecutaron {at}, en {time}."
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "They reach only the folders and hosts below. Notebook cells run with your own rights, whoever wrote them."
@@ -25492,6 +25656,7 @@ msgstr "Espera antes de compilar"
 msgid "Wait between"
 msgstr "Espera"
 
+#: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/words.ts
 msgid "waiting"
@@ -26825,6 +26990,10 @@ msgstr "Marcaste este trabajo como retractado."
 #: src/renderer/views/library/library-import.ts
 msgid "You rejected the match"
 msgstr "Rechazaste la coincidencia"
+
+#: src/renderer/views/analysis/KeptResults.tsx
+msgid "You stopped it {at}, with {done} of {all} done."
+msgstr "Lo paraste {at}, con {done} de {all} hechos."
 
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "You stopped it after {took}."

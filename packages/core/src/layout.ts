@@ -31,6 +31,8 @@ export interface LayoutTable {
   readonly history: string;
   /** The files the person keeps as they came, with their fingerprints. */
   readonly originals: string;
+  /** The last time the analyses ran from the beginning, and what came out other than what was kept. */
+  readonly resultsCheck: string;
   /** The check before submitting: rules of journals, checklists, checks and what the person said of them (ADR-0023). */
   readonly submission: string;
   /** The keyword records: concepts, taxonomy, proposals, assertions. */
@@ -86,6 +88,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   comments: ".workbench/comments",
   history: ".workbench/history",
   originals: ".workbench/originals.json",
+  resultsCheck: ".workbench/results-check",
   submission: ".workbench/submission",
   vocabulary: "vocabulary",
   librarySelection: "libraries.json",
@@ -130,6 +133,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   comments: ".kinquiria/comments",
   history: ".kinquiria/history",
   originals: ".kinquiria/originals.json",
+  resultsCheck: ".kinquiria/results-check",
   submission: ".kinquiria/submission",
   vocabulary: ".kinquiria/vocabulary",
   librarySelection: ".kinquiria/libraries-selection.json",

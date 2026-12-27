@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { AGENT_SCREENS } from "./agent-parity.ts";
+import { KEPT_RESULTS_SCREENS } from "./kept-results-parity.ts";
 import { LEDGER_SCREENS } from "./ledger-parity.ts";
 import { PROBLEM_SCREENS } from "./problems-parity.ts";
 import { REVIEW_SCREENS } from "./review-screens.ts";
@@ -22,5 +23,5 @@ export interface PlaceScreen {
   mock?(mockup: Page): Promise<void>;
 }
 
-/** The pages of Claims and of the Agent (U6), and the systematic review of the Library (ADR-0019). */
-export const PLACE_SCREENS: readonly PlaceScreen[] = [...LEDGER_SCREENS, ...PROBLEM_SCREENS, ...AGENT_SCREENS, ...REVIEW_SCREENS, ...SYSTEMATIC_SCREENS];
+/** The pages of Claims and of the Agent (U6), the systematic review of the Library (ADR-0019), and the kept results of Analysis. */
+export const PLACE_SCREENS: readonly PlaceScreen[] = [...LEDGER_SCREENS, ...PROBLEM_SCREENS, ...AGENT_SCREENS, ...REVIEW_SCREENS, ...SYSTEMATIC_SCREENS, ...KEPT_RESULTS_SCREENS];

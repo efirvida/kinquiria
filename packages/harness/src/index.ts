@@ -301,6 +301,12 @@ export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";
 export { buildRecordHandoff, buildRecordManuscript, HANDOFF_TEXT_LIMIT } from "./record-tools.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";
 export { CapabilityRegistry } from "./registry.js";
+export {
+  type AnalysesPermission,
+  type ResultsCheckPort,
+  type ResultsCheckRead,
+  resultsCheckTools,
+} from "./results-check-tools.js";
 export type {
   AvailableProvider,
   IndexedRetrievalResult,

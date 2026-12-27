@@ -18,7 +18,7 @@ import { emptyNotebook, type NbCell, type NbOutput } from "./ipynb.js";
 import type { JobCode } from "./jobs.js";
 import { type KernelSessions, NO_KERNEL_REASON } from "./kernel-sessions.js";
 import type { Methods } from "./methods.js";
-import type { RunReport, RunStatus } from "./notebook.js";
+import type { RunFile, RunReport, RunStatus } from "./notebook.js";
 import {
   keepArtifact,
   keepable,
@@ -427,6 +427,15 @@ export function createScriptsService(options: ScriptsServiceOptions) {
   const lastCleanRun = (path: string): ScriptRunRecord | undefined =>
     records().findLast((past) => past.path === path && past.clean && past.from === undefined);
 
+  /** The files it opened the last time the whole of it ran and ended well. */
+  const lastFiles = (path: string): readonly RunFile[] =>
+    records().findLast(
+      (past) => past.path === path && past.from === undefined && past.status === "ok",
+    )?.files?.entries ?? [];
+  /** Whether a run was of the whole file: only then an output's number says which it is. */
+  const wasWhole = (run: number): boolean =>
+    records().find((past) => past.run === run)?.from === undefined;
+
   const runs = (path: string): Promise<Methods["scripts.runs"]["result"]> =>
     domainAsync(async () => {
       refuseOther(path);
@@ -636,6 +645,8 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     configure,
     runs,
     lastCleanRun,
+    lastFiles,
+    wasWhole,
     run,
     /** The script's text, and a run watched to its end: what the agent's tools need. */
     readScript,

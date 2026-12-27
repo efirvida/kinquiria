@@ -39,7 +39,9 @@ export type PermissionOffer =
       writes: string[];
       sites: string[];
     }
-  | { kind: "site"; site: string };
+  | { kind: "site"; site: string }
+  /** The analyses of the project, run again from the beginning in a copy. */
+  | { kind: "analyses"; analyses: string[] };
 
 /** The answer to a confirmation that offered `remember`: approval, and the scope when the box was ticked. */
 export interface ConfirmDecision {

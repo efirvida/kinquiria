@@ -1,5 +1,5 @@
 import type { watch } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { keptPlace, layoutPath, projectState } from "@kinquiria/core";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
@@ -64,7 +64,7 @@ import {
   type PythonKernelRequest,
   pythonKernelAvailability,
 } from "./kernel.js";
-import { createKernelSessions } from "./kernel-sessions.js";
+import { createKernelSessions, type KernelSessions } from "./kernel-sessions.js";
 import { chooseKernel, type WantedKernel } from "./kernelspecs.js";
 import { createKeywordInferenceService } from "./keyword-inference.js";
 import { createKeywordProvenanceService } from "./keyword-provenance.js";
@@ -120,6 +120,9 @@ import {
 } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
 import { resultCard } from "./result-card.js";
+import { createResultsCheck } from "./results-check.js";
+import type { ResultsCheck } from "./results-check-methods.js";
+import { createResultsCheckPort } from "./results-check-port.js";
 import { createRetractionService } from "./retractions.js";
 import { createReviewCopies } from "./review-copies.js";
 import { createReviewsService } from "./reviews.js";
@@ -669,105 +672,110 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const hostPython =
     options.pythonKernel !== undefined &&
     (typeof options.pythonKernel.python === "string" || env.KINQUIRIA_PYTHON_KERNEL === "host");
-  const hosted:
-    | {
-        readonly kernels?: KernelHost;
-        readonly reason?: string;
-        readonly version?: string;
-        readonly gate?: (wanted: WantedKernel) => KernelGate;
-      }
-    | undefined =
-    options.pythonKernel === undefined || options.kernel !== undefined
-      ? undefined
-      : hostPython
-        ? (() => {
-            const availability = pythonKernelAvailability({
-              ...(typeof options.pythonKernel.python === "string"
-                ? { python: options.pythonKernel.python }
-                : {}),
-            });
-            if (!availability.ok)
-              return { reason: availability.reason ?? "the local Python kernel is unavailable" };
-            return {
-              ...(availability.version === undefined ? {} : { version: availability.version }),
+  /** Kernels that start in a folder: the project, or a copy of it. */
+  const kernelsIn = (cwd: string, onProcess?: (session: string) => void): KernelSessions => {
+    const hosted:
+      | {
+          readonly kernels?: KernelHost;
+          readonly reason?: string;
+          readonly version?: string;
+          readonly gate?: (wanted: WantedKernel) => KernelGate;
+        }
+      | undefined =
+      options.pythonKernel === undefined || options.kernel !== undefined
+        ? undefined
+        : hostPython
+          ? (() => {
+              const availability = pythonKernelAvailability({
+                ...(typeof options.pythonKernel.python === "string"
+                  ? { python: options.pythonKernel.python }
+                  : {}),
+              });
+              if (!availability.ok)
+                return { reason: availability.reason ?? "the local Python kernel is unavailable" };
+              return {
+                ...(availability.version === undefined ? {} : { version: availability.version }),
+                kernels: createPythonKernelHost({
+                  ...options.pythonKernel,
+                  cwd,
+                  limits: () => notebookLimits(),
+                  ...(onProcess === undefined ? {} : { onProcess }),
+                }),
+              };
+            })()
+          : {
               kernels: createPythonKernelHost({
                 ...options.pythonKernel,
-                cwd: options.projectDir,
-                limits: () => notebookLimits(),
-                onProcess: kernelChanged,
-              }),
-            };
-          })()
-        : {
-            kernels: createPythonKernelHost({
-              ...options.pythonKernel,
-              python: () => environments.defaultEnvironment()?.python,
-              // Python's is the interpreter's own; another language's is started by its name.
-              kernelName: (path) => {
-                const kernels = environments.defaultEnvironment()?.kernels ?? [];
-                const chosen = chooseKernel(kernels, sessions.wantedBy(path));
-                return chosen?.language === "python" ? undefined : chosen?.name;
-              },
-              cwd: options.projectDir,
-              limits: () => notebookLimits(),
-              onProcess: kernelChanged,
-            }),
-            gate: (wanted): KernelGate => {
-              const chosen = environments.defaultEnvironment();
-              if (chosen === undefined)
-                return {
-                  reason: "no environment: create one to run this notebook",
-                  needsEnvironment: true,
-                };
-              const kernel = chooseKernel(chosen.kernels, wanted);
-              const { language } = wanted;
-              // An environment whose packages declare no kernel is asked for Python's: the worker says what it lacks.
-              const missing =
-                kernel === undefined && (chosen.kernels.length > 0 || language !== "python");
-              return {
-                ...(missing
-                  ? {
-                      reason: `the environment ${chosen.name} has no kernel for ${language}`,
-                      missingLanguage: language,
-                    }
-                  : {}),
-                description: {
-                  environment: chosen.name,
-                  language,
-                  jupyterLab: chosen.jupyterLab,
-                  ...(language !== "python"
-                    ? kernel?.version === undefined
-                      ? {}
-                      : { version: kernel.version }
-                    : chosen.pythonVersion === undefined
-                      ? {}
-                      : { python: chosen.pythonVersion }),
-                  ...(chosen.lockDigest === undefined ? {} : { lockfile: chosen.lockDigest }),
-                  // ADR-0042 amendment: the environment is the boundary and no OS sandbox is applied.
-                  sandboxed: false,
+                python: () => environments.defaultEnvironment()?.python,
+                // Python's is the interpreter's own; another language's is started by its name.
+                kernelName: (path) => {
+                  const kernels = environments.defaultEnvironment()?.kernels ?? [];
+                  const chosen = chooseKernel(kernels, sessions.wantedBy(path));
+                  return chosen?.language === "python" ? undefined : chosen?.name;
                 },
-              };
-            },
-          };
+                cwd,
+                limits: () => notebookLimits(),
+                ...(onProcess === undefined ? {} : { onProcess }),
+              }),
+              gate: (wanted): KernelGate => {
+                const chosen = environments.defaultEnvironment();
+                if (chosen === undefined)
+                  return {
+                    reason: "no environment: create one to run this notebook",
+                    needsEnvironment: true,
+                  };
+                const kernel = chooseKernel(chosen.kernels, wanted);
+                const { language } = wanted;
+                // An environment whose packages declare no kernel is asked for Python's: the worker says what it lacks.
+                const missing =
+                  kernel === undefined && (chosen.kernels.length > 0 || language !== "python");
+                return {
+                  ...(missing
+                    ? {
+                        reason: `the environment ${chosen.name} has no kernel for ${language}`,
+                        missingLanguage: language,
+                      }
+                    : {}),
+                  description: {
+                    environment: chosen.name,
+                    language,
+                    jupyterLab: chosen.jupyterLab,
+                    ...(language !== "python"
+                      ? kernel?.version === undefined
+                        ? {}
+                        : { version: kernel.version }
+                      : chosen.pythonVersion === undefined
+                        ? {}
+                        : { python: chosen.pythonVersion }),
+                    ...(chosen.lockDigest === undefined ? {} : { lockfile: chosen.lockDigest }),
+                    // ADR-0042 amendment: the environment is the boundary and no OS sandbox is applied.
+                    sandboxed: false,
+                  },
+                };
+              },
+            };
 
+    const sessions: KernelSessions = createKernelSessions({
+      ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
+      ...(hosted?.kernels === undefined ? {} : { kernels: hosted.kernels }),
+      ...(hosted?.reason === undefined ? {} : { kernelUnavailableReason: hosted.reason }),
+      ...(hosted?.gate === undefined ? {} : { kernelGate: hosted.gate }),
+      ...(hosted?.kernels === undefined || hosted.gate !== undefined
+        ? {}
+        : {
+            // ADR-0044 decision 6: the local kernel uses the host's Python and is not sandboxed.
+            kernelDescription: {
+              ...(hosted.version === undefined ? {} : { python: hosted.version }),
+              environment: "host toolchain only",
+              sandboxed: false,
+            },
+          }),
+      ...(hosted?.kernels === undefined ? {} : { idleSeconds: () => notebookLimits().idleSeconds }),
+    });
+    return sessions;
+  };
   // The kernels of the notebooks and of the consoles of scripts (ADR-0073 decision 5).
-  const sessions = createKernelSessions({
-    ...(options.kernel === undefined ? {} : { kernel: options.kernel }),
-    ...(hosted?.kernels === undefined ? {} : { kernels: hosted.kernels }),
-    ...(hosted?.reason === undefined ? {} : { kernelUnavailableReason: hosted.reason }),
-    ...(hosted?.gate === undefined ? {} : { kernelGate: hosted.gate }),
-    ...(hosted?.kernels === undefined || hosted.gate !== undefined
-      ? {}
-      : {
-          // ADR-0044 decision 6: the local kernel uses the host's Python and is not sandboxed.
-          kernelDescription: {
-            ...(hosted.version === undefined ? {} : { python: hosted.version }),
-            environment: "host toolchain only",
-            sandboxed: false,
-          },
-        }),
-    ...(hosted?.kernels === undefined ? {} : { idleSeconds: () => notebookLimits().idleSeconds }),
-  });
+  const sessions = kernelsIn(options.projectDir, kernelChanged);
 
   const lab = createJupyterLab({ projectDir: options.projectDir });
   const notebook = createNotebookService({
@@ -850,6 +858,23 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     name,
     path,
   });
+  const checkTask = (check: ResultsCheck) => ({
+    id: `check-${check.at}`,
+    kind: "check" as const,
+    owner: "app" as const,
+    state:
+      check.state === "running"
+        ? ("running" as const)
+        : check.state === "done"
+          ? ("done" as const)
+          : check.state === "failed"
+            ? ("failed" as const)
+            : ("cancelled" as const),
+    progress: {
+      done: check.analyses.filter(({ state }) => state !== "waiting" && state !== "running").length,
+      total: check.analyses.length,
+    },
+  });
   const jobs = createJobsService({
     projectDir: options.projectDir,
     sessions,
@@ -858,6 +883,33 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (path) => emit({ event: "jobs.changed", data: { path } }),
     emit: (job) => emit({ event: "task.updated", data: { task: jobTask(job) } }),
   });
+
+  const resultsCheck = createResultsCheck({
+    projectDir: options.projectDir,
+    copies: join(dataDir, "checks"),
+    kernelsIn: (folder) => kernelsIn(folder),
+    code: (path) => (extname(path).toLowerCase() === ".py" ? scripts : notebook).jobCode(path),
+    analyses: async () => {
+      const { files } = await scanner.scan();
+      return [...files.script, ...files.notebook];
+    },
+    files: async (path) =>
+      extname(path).toLowerCase() === ".py" ? scripts.lastFiles(path) : notebook.lastFiles(path),
+    wasWhole: scripts.wasWhole,
+    isOriginal: (path) => originals.of(path) !== undefined,
+    now,
+    changed: (check) => {
+      emit({ event: "results.check.changed", data: {} });
+      emit({ event: "task.updated", data: { task: checkTask(check) } });
+    },
+  });
+
+  /** A result was kept: there is one more to compare. */
+  const keptOne = async <T>(kept: Promise<T>): Promise<T> => {
+    const answer = await kept;
+    emit({ event: "results.check.changed", data: {} });
+    return answer;
+  };
 
   const notebookPermissions = createNotebookPermissions({
     configDir,
@@ -1057,7 +1109,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         manuscriptPort: manuscript.portFor,
         suggestionPort: suggestions.portFor,
         commandEnvironment: () => environments.commandEnvironment(),
-        scriptPort: createScriptPort(scripts, documents, sessions.info, suggestions.waitingFile),
+        scriptPort: createScriptPort(
+          scripts,
+          documents,
+          sessions.info,
+          suggestions.waitingFile,
+          createResultsCheckPort(resultsCheck),
+        ),
         readingTools: [
           ...claimTools(createClaimPort(ledger)),
           ...keptTools(createKeptPort(options.projectDir)),
@@ -1804,7 +1862,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "notebook.complete": (params) => notebook.complete(params),
     "notebook.variables": (params) => notebook.variables(params),
     "notebook.variable": (params) => notebook.variable(params),
-    "notebook.keepOutput": (params) => notebook.keepOutput(params),
+    "notebook.keepOutput": (params) => keptOne(notebook.keepOutput(params)),
     "notebook.artifacts": (params) => notebook.artifacts(params),
     "results.uses": (params) => domainAsync(() => keptUses.uses(params)),
     "results.delete": (params) => domainAsync(() => keptUses.delete(params)),
@@ -1827,6 +1885,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "jobs.read": ({ id }) => jobs.read(id),
     "jobs.stop": ({ id }) => jobs.stop(id),
     "jobs.forget": ({ id }) => jobs.forget(id),
+    "results.check.read": () => resultsCheck.read(),
+    "results.check.start": () => resultsCheck.start(),
+    "results.check.stop": () => resultsCheck.stop(),
+    "results.check.other": ({ path }) => resultsCheck.other(path),
     "console.create": () => scripts.console.create(),
     "console.read": (params) => scripts.console.read(params.console),
     "console.run": (params) => scripts.console.run(params.console, params.source),
@@ -1840,7 +1902,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "console.help": (params) => scripts.console.help(params.console, params.source, params.cursor),
     "console.variables": (params) => scripts.console.variables(params.console),
     "console.variable": (params) => scripts.console.variable(params.console, params.name),
-    "console.keepOutput": (params) => scripts.console.keepOutput(params),
+    "console.keepOutput": (params) => keptOne(scripts.console.keepOutput(params)),
     "notebook.permissions.list": () => ({ permissions: notebookPermissions.list() }),
     "notebook.permissions.forget": (params) => notebookPermissions.forget(params),
     "notebook.permissions.grant": () => ({
@@ -1857,6 +1919,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...citationCounts.tasks(),
         ...application.tasks(),
         ...jobs.running().map(jobTask),
+        ...[resultsCheck.running() ?? []].flat().map(checkTask),
       ],
     }),
     "library.attachFile": (params) => fullText.attachFile(params),
@@ -1944,7 +2007,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     subscribe: listeners.subscribe,
     async close() {
       closed = true;
-      await jobs.close();
+      await Promise.all([jobs.close(), resultsCheck.close()]);
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();
       await lab.close();

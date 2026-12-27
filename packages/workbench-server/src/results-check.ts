@@ -1,0 +1,492 @@
+/**
+ * The analyses run from the beginning, and what comes out beside what was kept (ADR-0043, amendment of 2026-12-27). They run in
+ * a copy of the project and in processes of their own, so nothing of the person changes, and a result that only came out because
+ * of a variable left in a console, or of a file nothing writes any more, is found out. What an analysis reads and another writes
+ * is taken out of the copy first: it has to be made again.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, extname, join } from "node:path";
+import { isKeptFile, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
+import { jsonText, writeWhole } from "@kinquiria/core/write-file";
+import { compareTables, numberColumns, parseCsv, placeOutput } from "@kinquiria/formats";
+import { safeMessage } from "./errors.js";
+import type { NbOutput } from "./ipynb.js";
+import type { JobCode } from "./jobs.js";
+import { type KernelInfo, type KernelSessions, NO_KERNEL_REASON } from "./kernel-sessions.js";
+import type { Methods } from "./methods.js";
+import type { RunFile, RunStatus } from "./notebook.js";
+import {
+  type ArtifactRecord,
+  type CellProvenance,
+  type Kept,
+  keepable,
+  listArtifacts,
+  type ScriptProvenance,
+} from "./notebook-notes.js";
+import { newerResult } from "./own-results.js";
+import { copyProject } from "./project-copy.js";
+import { skippedPath } from "./project-scan.js";
+import { listReferences } from "./reference-index.js";
+import type { CheckedAnalysis, CheckedResult, ResultsCheck } from "./results-check-methods.js";
+import { compareKept } from "./results-compare.js";
+
+/** What an analysis has to end once it is stopped. */
+const GRACE_MS = 5000;
+const MOST_ROWS = 200;
+const MOST_ERROR = 600;
+const SESSION = "check:";
+
+export interface ResultsCheckOptions {
+  readonly projectDir: string;
+  /** A folder of the application, out of the project, where the copy is while it runs. */
+  readonly copies: string;
+  /** Kernels that start in a folder. */
+  readonly kernelsIn: (folder: string) => KernelSessions;
+  readonly code: (path: string) => Promise<JobCode>;
+  /** The notebooks and scripts of the project. */
+  readonly analyses: () => Promise<readonly string[]>;
+  /** The files one opened the last time it ran. */
+  readonly files: (path: string) => Promise<readonly RunFile[]>;
+  /** Whether a run of a script was of the whole file. */
+  readonly wasWhole: (run: number) => boolean;
+  readonly isOriginal: (path: string) => boolean;
+  readonly now: () => Date;
+  readonly changed: (state: ResultsCheck) => void;
+}
+
+type FromAnalysis = CellProvenance | ScriptProvenance;
+interface Wanted {
+  readonly record: ArtifactRecord & { readonly source: FromAnalysis };
+  readonly reference: Reference;
+  readonly path: string;
+}
+/** What came out of one part of an analysis: a cell, or the whole script. */
+interface CameOut {
+  readonly cell?: NonNullable<JobCode["parts"][number]["cell"]>;
+  readonly outputs: readonly NbOutput[];
+}
+
+const analysisOf = (source: ArtifactRecord["source"]): string | undefined =>
+  "notebook" in source ? source.notebook : "script" in source ? source.script : undefined;
+
+/** The analyses to run and their order: those asked for, those that write what they read, and each after them. */
+export function inOrder(
+  wanted: readonly string[],
+  files: ReadonlyMap<string, readonly RunFile[]>,
+): string[] {
+  const writers = new Map<string, string>();
+  for (const [path, entries] of files)
+    for (const entry of entries)
+      if (entry.role === "written" && !writers.has(entry.path)) writers.set(entry.path, path);
+  const order: string[] = [];
+  const seen = new Set<string>();
+  const visit = (path: string): void => {
+    if (seen.has(path)) return;
+    seen.add(path);
+    for (const entry of files.get(path) ?? []) {
+      const writer = entry.role === "read" ? writers.get(entry.path) : undefined;
+      if (writer !== undefined) visit(writer);
+    }
+    order.push(path);
+  };
+  for (const path of [...wanted].sort()) visit(path);
+  return order;
+}
+
+/** What these write and do not themselves read: it goes out of the copy, to be made again. */
+export const madeAgain = (
+  analyses: readonly string[],
+  files: ReadonlyMap<string, readonly RunFile[]>,
+): string[] => [
+  ...new Set(
+    analyses.flatMap((path) => {
+      const entries = files.get(path) ?? [];
+      const read = new Set(entries.filter(({ role }) => role === "read").map((one) => one.path));
+      return entries
+        .filter((one) => one.role === "written" && !read.has(one.path) && !skippedPath(one.path))
+        .map((one) => one.path);
+    }),
+  ),
+];
+
+export type ResultsCheckService = ReturnType<typeof createResultsCheck>;
+
+export function createResultsCheck(options: ResultsCheckOptions) {
+  const { projectDir } = options;
+  const folder = layoutPath(projectDir, "resultsCheck");
+  const stateFile = join(folder, "check.json");
+  const others = join(folder, "others");
+  const copy = join(
+    options.copies,
+    createHash("sha256").update(projectDir).digest("hex").slice(0, 16),
+  );
+  let live: { check: ResultsCheck; readonly stop: AbortController } | undefined;
+  let ending: Promise<void> = Promise.resolve();
+  let closing = false;
+
+  const stored = (): ResultsCheck | undefined => {
+    if (live !== undefined) return live.check;
+    try {
+      const check = JSON.parse(readFileSync(stateFile, "utf8")) as ResultsCheck;
+      if (!Array.isArray(check.analyses)) return undefined;
+      return check.state === "running" ? { ...check, state: "closed" } : check;
+    } catch {
+      return undefined;
+    }
+  };
+
+  /** The kept results an analysis of the project made, and what is left aside. */
+  function wanted(): { results: Wanted[]; left: { older: number; others: number } } {
+    const records = listArtifacts(projectDir);
+    const references = listReferences(projectDir);
+    const results: Wanted[] = [];
+    const left = { older: 0, others: 0 };
+    for (const record of records) {
+      if (record.kind === "text") continue;
+      const file = `${layoutRelative("keptOutputs")}/${record.file}`;
+      const reference = references.find(
+        (one) =>
+          (one.type === "figure" || one.type === "table") &&
+          isKeptFile(one.anchor.artifact) &&
+          basename(one.anchor.artifact) === record.file,
+      );
+      const path = analysisOf(record.source);
+      if (path === undefined || reference === undefined) left.others += 1;
+      else if (newerResult(projectDir, file, { records, references }) !== undefined)
+        left.older += 1;
+      else results.push({ record: record as Wanted["record"], reference, path });
+    }
+    return { results, left };
+  }
+  const told = ({ record, reference }: Wanted, lockfile: string | undefined): CheckedResult => ({
+    id: reference.id,
+    title: reference.title ?? record.name,
+    path: `${layoutRelative("keptOutputs")}/${record.file}`,
+    type: record.kind === "table" ? "table" : "figure",
+    keptAt: record.createdAt,
+    ...(lockfile !== undefined &&
+    record.source.lockDigest !== undefined &&
+    record.source.lockDigest !== lockfile
+      ? { otherVersions: true as const }
+      : {}),
+  });
+
+  const waiting = (
+    order: readonly string[],
+    results: readonly Wanted[],
+    lockfile: string | undefined,
+  ): CheckedAnalysis[] =>
+    order.map((path) => ({
+      path,
+      state: "waiting",
+      results: results.filter((one) => one.path === path).map((one) => told(one, lockfile)),
+    }));
+  /** What the code would run in, and why it cannot. */
+  function kernel(): KernelInfo {
+    const probe = options.kernelsIn(copy);
+    const info = probe.info();
+    probe.close();
+    return info;
+  }
+
+  /** The output that is in the place of a kept one; without its place, one that is the same, or the only one of its kind. */
+  function inPlaceOf({ record }: Wanted, out: readonly CameOut[]): Kept | undefined {
+    const { source } = record;
+    const kind = (outputs: readonly NbOutput[]) =>
+      outputs.map(keepable).filter((one): one is Kept => one?.kind === record.kind);
+    if ("notebook" in source) {
+      const cell = out.find(({ cell }) =>
+        source.cellId === undefined ? cell?.index === source.cellIndex : cell?.id === source.cellId,
+      );
+      const output = cell?.outputs[source.output];
+      const there = output === undefined ? undefined : keepable(output);
+      if (there?.kind === record.kind) return there;
+      const all = kind(cell?.outputs ?? []);
+      return all.length === 1 ? all[0] : undefined;
+    }
+    const outputs = out.flatMap((one) => one.outputs);
+    const output = outputs[source.output];
+    const there = output === undefined ? undefined : keepable(output);
+    if (source.run !== undefined && options.wasWhole(source.run) && there?.kind === record.kind)
+      return there;
+    const all = kind(outputs);
+    const bytes = readFileSync(layoutPath(projectDir, "keptOutputs", record.file));
+    return (
+      all.find((one) => compareKept(record.mime, bytes, one).same) ??
+      (all.length === 1 ? all[0] : undefined)
+    );
+  }
+
+  async function compare(one: Wanted, out: readonly CameOut[]): Promise<Partial<CheckedResult>> {
+    const now = inPlaceOf(one, out);
+    if (now === undefined) return { outcome: "absent" };
+    const bytes = await readFile(layoutPath(projectDir, "keptOutputs", one.record.file));
+    const compared = compareKept(one.record.mime, bytes, now);
+    if (compared.same) return { outcome: "same" };
+    await mkdir(others, { recursive: true });
+    await writeFile(join(others, `${one.record.file}.${now.extension}`), now.bytes);
+    const { same: _, ...how } = compared;
+    return { outcome: "different", ...how };
+  }
+
+  async function runOne(
+    sessions: KernelSessions,
+    path: string,
+    code: JobCode,
+    over: AbortSignal,
+  ): Promise<{ out: CameOut[]; status: RunStatus; error?: string; cell?: number }> {
+    const session = SESSION + path;
+    if (code.kernel !== undefined) sessions.want(session, code.kernel);
+    const info = sessions.info(session);
+    if (!info.available)
+      return { out: [], status: "error", error: info.reason ?? NO_KERNEL_REASON };
+    const out: CameOut[] = [];
+    try {
+      for (const { source, script, cell } of code.parts) {
+        let outputs: NbOutput[] = [];
+        let clearing = false;
+        const status = await new Promise<RunStatus>((resolve) => {
+          const run: string = sessions.start(
+            session,
+            source,
+            {
+              output(output) {
+                outputs = placeOutput(outputs, output, clearing);
+                clearing = false;
+              },
+              clear(wait) {
+                clearing = wait;
+                if (!wait) outputs = [];
+              },
+              // Nobody is there to answer.
+              inputRequested: () => sessions.input(run, ""),
+              done: resolve,
+            },
+            {
+              ...(script === undefined ? {} : { script }),
+              limit: { over, graceMs: GRACE_MS },
+            },
+          );
+        });
+        out.push({ ...(cell === undefined ? {} : { cell }), outputs });
+        if (over.aborted) return { out, status: "cancelled" };
+        if (status === "ok" || (status === "error" && cell?.mayFail === true)) continue;
+        const last = outputs.findLast((one) => one.output_type === "error");
+        const error =
+          last?.output_type === "error" ? `${last.ename}: ${last.evalue}` : "It did not end.";
+        return {
+          out,
+          status,
+          error: error.slice(0, MOST_ERROR),
+          ...(cell === undefined ? {} : { cell: cell.index + 1 }),
+        };
+      }
+      return { out, status: "ok" };
+    } finally {
+      sessions.shutdown(session);
+    }
+  }
+
+  async function filesOf(): Promise<ReadonlyMap<string, readonly RunFile[]>> {
+    const all = await options.analyses();
+    return new Map(
+      await Promise.all(
+        all.map(async (path) => [path, await options.files(path).catch(() => [])] as const),
+      ),
+    );
+  }
+
+  async function plan(): Promise<{ order: string[]; made: string[]; results: Wanted[] }> {
+    const { results } = wanted();
+    const files = await filesOf();
+    const order = inOrder([...new Set(results.map(({ path }) => path))], files);
+    const made = madeAgain(order, files).filter((path) => !options.isOriginal(path));
+    return { order, made, results };
+  }
+
+  function put(change: Partial<ResultsCheck>): void {
+    if (live === undefined) return;
+    live.check = { ...live.check, ...change };
+    writeWhole(stateFile, jsonText(live.check));
+    options.changed(live.check);
+  }
+  function putAnalysis(path: string, change: Partial<CheckedAnalysis>): void {
+    if (live === undefined) return;
+    put({
+      analyses: live.check.analyses.map((one) => (one.path === path ? { ...one, ...change } : one)),
+    });
+  }
+
+  async function run(
+    { order, made, results }: Awaited<ReturnType<typeof plan>>,
+    stop: AbortSignal,
+  ): Promise<Partial<ResultsCheck>> {
+    const began = performance.now();
+    const took = (from: number) => (performance.now() - from) / 1000;
+    await rm(others, { recursive: true, force: true });
+    await copyProject(projectDir, copy, stop);
+    for (const path of made) await rm(join(copy, path), { force: true });
+    const sessions = options.kernelsIn(copy);
+    try {
+      for (const path of order) {
+        if (stop.aborted) break;
+        if (!existsSync(join(copy, path))) {
+          putAnalysis(path, { state: "missing" });
+          continue;
+        }
+        putAnalysis(path, { state: "running" });
+        const from = performance.now();
+        // The code is read from the project and is the copy's: both are the same until something writes in the copy.
+        const { out, status, error, cell } = await options
+          .code(path)
+          .then((code) => runOne(sessions, path, code, stop))
+          .catch((failure: unknown) => ({
+            out: [] as CameOut[],
+            status: "error" as const,
+            error: safeMessage(failure, "It could not be read."),
+            cell: undefined,
+          }));
+        if (stop.aborted) break;
+        const mine = results.filter((one) => one.path === path);
+        const compared = new Map<string, Partial<CheckedResult>>();
+        for (const one of mine) compared.set(one.reference.id, await compare(one, out));
+        const now = live?.check.analyses.find((one) => one.path === path)?.results ?? [];
+        putAnalysis(path, {
+          state: status === "ok" ? "ok" : "failed",
+          seconds: took(from),
+          ...(error === undefined ? {} : { error }),
+          ...(cell === undefined ? {} : { cell }),
+          results: now.map((one) => ({ ...one, ...compared.get(one.id) })),
+        });
+      }
+    } finally {
+      sessions.close();
+    }
+    const seconds = took(began);
+    if (!stop.aborted) return { state: "done", seconds };
+    return {
+      state: closing ? "closed" : "stopped",
+      seconds,
+      analyses: (live?.check.analyses ?? []).map((one) =>
+        one.state === "waiting" || one.state === "running" ? { ...one, state: "skipped" } : one,
+      ),
+    };
+  }
+
+  async function start(): Promise<Methods["results.check.start"]["result"]> {
+    if (live !== undefined) return { started: false };
+    const stop = new AbortController();
+    const running = { check: { at: options.now().toISOString(), state: "running", analyses: [] } };
+    live = { ...running, stop } as unknown as NonNullable<typeof live>;
+    try {
+      const planned = await plan();
+      const info = kernel();
+      if (planned.results.length === 0 || !info.available) {
+        live = undefined;
+        return {
+          started: false,
+          ...(info.available ? {} : { reason: info.reason ?? NO_KERNEL_REASON }),
+        };
+      }
+      put({
+        ...(info.environment === undefined ? {} : { environment: info.environment }),
+        ...(info.lockfile === undefined ? {} : { lockfile: info.lockfile }),
+        analyses: waiting(planned.order, planned.results, info.lockfile),
+      });
+      ending = run(planned, stop.signal)
+        .catch((error: unknown): Partial<ResultsCheck> => {
+          if (stop.signal.aborted) return { state: closing ? "closed" : "stopped" };
+          return {
+            state: "failed",
+            problem: safeMessage(error, "The project could not be copied."),
+          };
+        })
+        .then(async (ended) => {
+          await rm(copy, { recursive: true, force: true }).catch(() => undefined);
+          put(ended);
+          const last = live?.check;
+          live = undefined;
+          if (last !== undefined) options.changed(last);
+        });
+      return { started: true };
+    } catch (error) {
+      live = undefined;
+      throw error;
+    }
+  }
+
+  return {
+    start,
+    async read(): Promise<Methods["results.check.read"]["result"]> {
+      const { results, left } = wanted();
+      const last = stored();
+      const paths =
+        results.length === 0
+          ? []
+          : inOrder([...new Set(results.map(({ path }) => path))], await filesOf());
+      const info = kernel();
+      return {
+        analyses: waiting(paths, results, info.lockfile),
+        left,
+        ...(info.available ? {} : { reason: info.reason ?? NO_KERNEL_REASON }),
+        ...(last === undefined ? {} : { last }),
+      };
+    },
+    stop(): Record<string, never> {
+      live?.stop.abort();
+      return {};
+    },
+    /** What came out in place of a kept result, when it was another. */
+    async other(path: string): Promise<Methods["results.check.other"]["result"]> {
+      const file = basename(path);
+      const record = listArtifacts(projectDir).find((one) => one.file === file);
+      if (record === undefined || !isKeptFile(path)) return {};
+      const name = [".png", ".svg", ".csv"]
+        .map((extension) => `${file}${extension}`)
+        .find((one) => existsSync(join(others, one)));
+      if (name === undefined) return {};
+      const bytes = await readFile(join(others, name));
+      if (extname(name) !== ".csv")
+        return {
+          picture: {
+            mime: extname(name) === ".png" ? "image/png" : "image/svg+xml",
+            base64: bytes.toString("base64"),
+          },
+        };
+      const now = parseCsv(bytes.toString("utf8"));
+      const was = await readFile(layoutPath(projectDir, "keptOutputs", file), "utf8")
+        .then((text) => parseCsv(text))
+        .catch(() => undefined);
+      const compared = was === undefined ? undefined : compareTables(was, now);
+      const [header = [], ...body] = now;
+      const rows = compared?.rows ?? body.map((row) => ({ cells: row.map((text) => ({ text })) }));
+      const changed = rows.filter(
+        (row) =>
+          ("only" in row && row.only !== undefined) ||
+          row.cells.some((cell) => "was" in cell && cell.was !== undefined),
+      );
+      return {
+        table: {
+          header: [...header],
+          numbers: numberColumns(now),
+          rows: (rows.length > MOST_ROWS && compared !== undefined ? changed : rows)
+            .slice(0, MOST_ROWS)
+            .map((row) => ({ ...row, cells: row.cells.map((cell) => ({ ...cell })) })),
+          total: rows.length,
+        },
+        ...(compared === undefined ? { apart: true as const } : {}),
+      };
+    },
+    /** When the one that runs has ended, however it ends. */
+    ended: (): Promise<void> => ending,
+    /** What runs now, for the list of what runs in the application. */
+    running: (): ResultsCheck | undefined => live?.check,
+    async close(): Promise<void> {
+      closing = true;
+      live?.stop.abort();
+      await ending;
+    },
+  };
+}

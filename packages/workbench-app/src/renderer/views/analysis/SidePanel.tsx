@@ -16,6 +16,7 @@ export function SidePanel({
   active,
   error,
   waiting,
+  comparing,
   onSelect,
   onCreate,
 }: {
@@ -25,6 +26,8 @@ export function SidePanel({
   error: string | undefined;
   /** Whether the agent wrote a cell of this notebook that has not run. */
   waiting(notebook: NotebookFile): boolean;
+  /** The page of the kept results is the one shown. */
+  comparing: boolean;
   onSelect(path: string): void;
   /** Makes a new script or a new notebook, and opens it. */
   onCreate: { script(): void; notebook(): void };
@@ -33,7 +36,7 @@ export function SidePanel({
   const row = (path: string, title = path) => ({
     className: "tree-row",
     href: HREF.notebook,
-    "aria-current": path === active ? ("page" as const) : undefined,
+    "aria-current": path === active && !comparing ? ("page" as const) : undefined,
     title,
     onClick: (event: MouseEvent) => {
       event.preventDefault();
@@ -122,6 +125,27 @@ export function SidePanel({
             ))}
           </ul>
         </div>
+        {(comparing || (scripts?.length ?? 0) + (notebooks?.length ?? 0) > 0) && (
+          <div className="panel-section">
+            <div className="section-label">
+              <Trans>Kept results</Trans>
+            </div>
+            <ul className="tree" aria-label={t`Kept results`}>
+              <li>
+                <a
+                  className="tree-row"
+                  href={HREF["kept-results"]}
+                  aria-current={comparing ? "page" : undefined}
+                >
+                  <Icon name="refresh" />
+                  <span className="label">
+                    <Trans>Run again and compare</Trans>
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        )}
       </div>
     </aside>
   );

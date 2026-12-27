@@ -124,9 +124,9 @@ a.claim-chip { text-decoration: none; }
 .ag-card-title { min-width: 0; font-size: var(--text-md); font-weight: 600; }
 .ag-card .table-scroll { max-height: 260px; border-top: 1px solid var(--border); }
 .ag-card .table tbody tr:last-child td { border-bottom: 0; }
-.ag-card .is-changed { background: var(--primary-soft); }
-.ag-card .is-changed del { color: var(--ink-muted); }
-.ag-card .is-changed ins { font-weight: 600; text-decoration: none; }
+:is(.ag-card, .rc-table) .is-changed { background: var(--primary-soft); }
+:is(.ag-card, .rc-table) .is-changed del { color: var(--ink-muted); }
+:is(.ag-card, .rc-table) .is-changed ins { font-weight: 600; text-decoration: none; }
 .ag-card-foot { padding: 6px var(--s-3); border-top: 1px solid var(--border); font-size: var(--text-sm); color: var(--ink-muted); }
 .ag-card-text { padding: 0 var(--s-3) var(--s-3); }
 .ag-card-pic { padding: var(--s-3); border-top: 1px solid var(--border); text-align: center; }

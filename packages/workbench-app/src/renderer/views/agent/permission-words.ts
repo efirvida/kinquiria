@@ -15,6 +15,13 @@ export function permissionWords({
       note: t`The calculation it wants to run next needs it.`,
     };
   }
+  if (permission.kind === "analyses") {
+    const analyses = permission.analyses.join(", ");
+    return {
+      title: t`May the agent run your analyses again?`,
+      note: t`It runs ${analyses} from the beginning, in a copy of the project, and compares what comes out with your kept results. It changes none of your files.`,
+    };
+  }
   const { seconds, reads, writes, sites } = permission;
   const minutes = Math.ceil(seconds / 60);
   const limit =

@@ -17,6 +17,7 @@ import type {
   NotebookRead,
   NotebookRun,
   NotebookSummary,
+  ResultsCheckPort,
   ScriptPort,
 } from "@kinquiria/harness";
 import type { DocumentService } from "./documents.js";
@@ -241,8 +242,10 @@ export function createScriptPort(
   documents: DocumentService,
   kernel: () => KernelInfo,
   waiting: NonNullable<ScriptPort["waiting"]> = () => undefined,
+  everything?: ResultsCheckPort,
 ): ScriptPort {
   return {
+    ...(everything === undefined ? {} : { everything }),
     waiting,
     list: async () => (await scripts.list()).scripts.map((script) => script.path),
     read: (path) => domainAsync(async () => ({ path, ...(await scripts.readScript(path)) })),

@@ -28,6 +28,7 @@ import {
   type NotebookConfirmUi,
   type NotebookPermissions,
 } from "./notebook-gate.js";
+import { RESULTS_CHECK_READ_ONLY, resultsCheckTools } from "./results-check-tools.js";
 import { SCRIPT_READ_ONLY, type ScriptPort, scriptTools } from "./script-tools.js";
 import { type ToolAnswer, toolResult } from "./tool-result.js";
 
@@ -140,6 +141,8 @@ export interface NotebookTool {
 /** What a call brings: the person to ask. Absent: edits and runs refuse, reads are unaffected. */
 export interface NotebookToolContext {
   readonly ui?: NotebookConfirmUi;
+  /** The person stopped the answer. */
+  readonly signal?: AbortSignal;
 }
 
 /** The permissions the person remembered (ADR-0052); absent: every edit and run asks. */
@@ -516,9 +519,12 @@ export function notebookExtension(
     const tools = [
       ...notebookTools(port, options),
       ...(scripts === undefined ? [] : scriptTools(scripts, options)),
+      ...(scripts?.everything === undefined ? [] : resultsCheckTools(scripts.everything)),
     ];
     for (const tool of tools) {
-      const readOnly = READ_ONLY.has(tool.name) || SCRIPT_READ_ONLY.has(tool.name);
+      const readOnly = [READ_ONLY, SCRIPT_READ_ONLY, RESULTS_CHECK_READ_ONLY].some((names) =>
+        names.has(tool.name),
+      );
       pi.registerTool({
         name: tool.name,
         label: tool.label,
@@ -541,7 +547,10 @@ export function notebookExtension(
             dialog === undefined
               ? {}
               : {
+                  ...(signal === undefined ? {} : { signal }),
                   ui: {
+                    permit: async (title, message, permission) =>
+                      (await dialog.confirm(title, message, { signal, permission })) === true,
                     hasUI: Boolean(context?.hasUI),
                     // Pi's own dialogs answer a boolean. The workbench's UI context hands our options on and
                     // returns what it was given, so the offer rides in the options and a richer answer

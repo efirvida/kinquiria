@@ -20,7 +20,7 @@ const KINDS = {
   "change-script": /^script_edit$/,
   suggest: /^manuscript_suggest$/,
   "run-cell": /^execute_cell$/,
-  "run-script": /^run_script$/,
+  "run-script": /^run_(script|results_check)$/,
   build: /^writing_build$/,
 } as const;
 export const WORK_DONE = Object.keys(KINDS) as (keyof typeof KINDS)[];

@@ -124,7 +124,7 @@ const CANCEL_TOOL = {
   pixi: "environments.pixi.cancel",
   pandoc: "manuscript.pandoc.cancel",
 } as const;
-const cancelOf = (task: Exclude<Task, { kind: "job" }>) =>
+const cancelOf = (task: Exclude<Task, { kind: "job" | "check" }>) =>
   task.kind === "managed_tool" ? CANCEL_TOOL[task.tool] : CANCEL[task.kind];
 
 /** The newest of some times. */
@@ -419,6 +419,12 @@ export function useForYou(): ForYou {
           open: () => goNotebook(path),
         };
       }
+      case "check":
+        return {
+          title: t`Comparing the kept results`,
+          icon: "refresh",
+          href: HREF["kept-results"],
+        };
       case "folder_import":
         return { title: t`Importing a folder of PDFs`, icon: "library", href: HREF.import };
       case "full_texts":
@@ -500,7 +506,9 @@ export function useForYou(): ForYou {
         act(
           task.kind === "job"
             ? bridge.request("jobs.stop", { id: task.id })
-            : bridge.request(cancelOf(task), { taskId: task.id }),
+            : task.kind === "check"
+              ? bridge.request("results.check.stop", {})
+              : bridge.request(cancelOf(task), { taskId: task.id }),
         ),
     });
   }

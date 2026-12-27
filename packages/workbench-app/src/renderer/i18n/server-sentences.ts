@@ -79,6 +79,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "The agent is already reading the works of this review.": msg({ message: "The agent is already reading the works of this review." }),
   "The agent is already working.": msg({ message: "The agent is already working." }),
   "The agent suggests nothing for that work.": msg({ message: "The agent suggests nothing for that work." }),
+  "The analyses run in a copy of the project, and it does not fit on this disk: it needs {gigabytes} GB free.": msg({ message: "The analyses run in a copy of the project, and it does not fit on this disk: it needs {gigabytes} GB free." }),
   "The chosen model is not available from its provider right now. Pick another in Settings, or check the provider.": msg({ message: "The chosen model is not available from its provider right now. Pick another in Settings, or check the provider." }),
   "The claim is not in a ledger of the project now.": msg({ message: "The claim is not in a ledger of the project now." }),
   "The claim's library is read-only.": msg({ message: "The claim's library is read-only." }),

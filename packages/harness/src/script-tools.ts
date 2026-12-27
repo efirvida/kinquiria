@@ -18,6 +18,7 @@ import {
   type NotebookToolOptions,
   UNAVAILABLE,
 } from "./notebook-tools.js";
+import type { ResultsCheckPort } from "./results-check-tools.js";
 import { toolResult } from "./tool-result.js";
 
 export interface ScriptRead {
@@ -43,6 +44,8 @@ export interface ScriptPort {
   }): Promise<{ readonly revision: string }>;
   /** A new script the agent suggested, which waits for the person: its text, and what adds it to the project. */
   waiting?(path: string): { readonly text: string; accept(): Promise<void> } | undefined;
+  /** All the analyses again, compared with the kept results. */
+  readonly everything?: ResultsCheckPort;
   /** Why nothing can run now; nothing when it can. */
   unavailable(): string | undefined;
   /** Runs the file, or some of its lines, in the script's console and waits for the end. */

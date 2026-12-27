@@ -1,0 +1,20 @@
+/* Kept results: the analyses run again, and what came out beside what was kept (analysis-results.html). */
+.rc-list { display: flex; flex-direction: column; gap: var(--s-5); padding: var(--s-4) var(--s-6) var(--s-6); }
+.rc-sum { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin: 0; }
+.rc-word { display: inline-flex; align-items: center; gap: var(--s-1); white-space: nowrap; }
+.rc-word.is-same { color: var(--supported); }
+.rc-word.is-different { color: var(--inconclusive); }
+.rc-word.is-absent { color: var(--refuted); }
+.rc-head { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-1); }
+.rc-head h2 { font-size: var(--text-md); font-weight: 600; min-width: 0; }
+.rc-error { margin: var(--s-1) 0 var(--s-2); }
+.rc-error code { font-size: var(--text-sm); }
+.rc-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.rc-rows > li { border-bottom: 1px solid var(--border); padding: var(--s-2) 0; }
+.rc-row { display: grid; grid-template-columns: 20px minmax(45%, 1fr) minmax(0, auto) auto; align-items: center; gap: var(--s-3); min-height: 32px; }
+.rc-both { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin: var(--s-3) 0; }
+.rc-both figure { margin: 0; }
+.rc-both figcaption { margin-bottom: var(--s-1); }
+.rc-both img, .rc-both svg { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius-control); background: Canvas; color-scheme: light; }
+.rc-table { margin: var(--s-3) 0; }
+.rc-how { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--s-2); text-align: end; }
