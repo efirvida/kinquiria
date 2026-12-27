@@ -35,6 +35,8 @@ export interface LayoutTable {
   readonly resultsCheck: string;
   /** The plan of the study, every version as it was fixed, and what each claim says of it (ADR-0092). */
   readonly studyPlan: string;
+  /** What the person marked to read or as read, and what they take from each work (ADR-0096). */
+  readonly reading: string;
   /** What the person said of the package to deposit, and the last one that was made (ADR-0093). */
   readonly deposit: string;
   /** The check before submitting: rules of journals, checklists, checks and what the person said of them (ADR-0023). */
@@ -94,6 +96,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   originals: ".workbench/originals.json",
   resultsCheck: ".workbench/results-check",
   studyPlan: ".workbench/study-plan.json",
+  reading: ".workbench/reading.json",
   deposit: ".workbench/deposit",
   submission: ".workbench/submission",
   vocabulary: "vocabulary",
@@ -141,6 +144,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   originals: ".kinquiria/originals.json",
   resultsCheck: ".kinquiria/results-check",
   studyPlan: ".kinquiria/study-plan.json",
+  reading: ".kinquiria/reading.json",
   deposit: ".kinquiria/deposit",
   submission: ".kinquiria/submission",
   vocabulary: ".kinquiria/vocabulary",

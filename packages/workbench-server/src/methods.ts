@@ -36,6 +36,7 @@ import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { PROBLEMS_METHODS } from "./problems-methods.js";
 import { PROVIDERS_EVENTS, PROVIDERS_METHODS } from "./providers-methods.js";
 import { READER_METHODS, scanReading } from "./reader-methods.js";
+import { READING_EVENTS, READING_METHODS } from "./reading-methods.js";
 import { RESULTS_CHECK_EVENTS, RESULTS_CHECK_METHODS } from "./results-check-methods.js";
 import { RESULTS_METHODS } from "./results-methods.js";
 import { REVIEW_EVENTS, REVIEW_METHODS } from "./review-methods.js";
@@ -124,6 +125,7 @@ export const METHODS = {
   ...LEDGER_METHODS,
   ...PROBLEMS_METHODS,
   ...STUDY_PLAN_METHODS,
+  ...READING_METHODS,
   ...DEPOSIT_METHODS,
   ...REVIEW_METHODS,
   ...SYSTEMATIC_METHODS,
@@ -152,6 +154,7 @@ export const EVENTS = {
   ...SYSTEMATIC_EVENTS,
   ...SUBMISSION_EVENTS,
   ...DEPOSIT_EVENTS,
+  ...READING_EVENTS,
   "vocabulary.changed": object({}),
   "vocabulary.proposals.changed": object({}),
   "taxonomy.changed": object({}),

@@ -298,6 +298,7 @@ export {
   validateProfile,
 } from "./publisher-profiles.js";
 export { readingExtension } from "./reading-extension.js";
+export { type ReadingListItem, readingListTools } from "./reading-list-tools.js";
 export type { HandoffRequest, ManuscriptRequest } from "./record-tools.js";
 export { buildRecordHandoff, buildRecordManuscript, HANDOFF_TEXT_LIMIT } from "./record-tools.js";
 export type { CapabilitySearch, CapabilitySummary } from "./registry.js";

@@ -26,6 +26,9 @@ export function useSourceRows(params: Params) {
   const [revision, setRevision] = useState(0);
   const lastKey = useRef(key);
   useEvent("library.changed", () => setRevision((value) => value + 1));
+  useEvent("reading.changed", () => {
+    if (params.reading !== undefined) setRevision((value) => value + 1);
+  });
   useEvent("project.changed", () => setRevision((value) => value + 1));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `revision` asks again after a change

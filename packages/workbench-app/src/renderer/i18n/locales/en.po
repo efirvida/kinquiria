@@ -11294,6 +11294,10 @@ msgstr "in {works, plural, one {# work} other {# works}}"
 msgid "in <0>{title}</0>, {time}"
 msgstr "in <0>{title}</0>, {time}"
 
+#: src/renderer/views/library/Reading.tsx
+msgid "In a sentence of your own"
+msgstr "In a sentence of your own"
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "in all projects"
 msgstr "in all projects"
@@ -18429,6 +18433,12 @@ msgstr "read"
 msgid "Read"
 msgstr "Read"
 
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/Reading.tsx
+msgctxt "a work that was read"
+msgid "Read"
+msgstr "Read"
+
 #: src/renderer/views/agent/work-words.ts
 msgid "Read {files}."
 msgstr "Read {files}."
@@ -18566,6 +18576,12 @@ msgstr "Reading"
 
 #: src/renderer/views/settings/models.tsx
 msgctxt "kind of work"
+msgid "Reading"
+msgstr "Reading"
+
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/Reading.tsx
+msgctxt "what is to read and what was read"
 msgid "Reading"
 msgstr "Reading"
 
@@ -23052,6 +23068,10 @@ msgstr "The file of this result is missing. The PDF still prints {said}."
 msgid "The file of this result is not the one the number was read from. The PDF still prints {said}."
 msgstr "The file of this result is not the one the number was read from. The PDF still prints {said}."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file of what is to read cannot be read."
+msgstr "The file of what is to read cannot be read."
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file was not attached."
@@ -25681,6 +25701,11 @@ msgstr "To install it, run this in a terminal and build again:"
 msgid "To install it, run this in a terminal and come back:"
 msgstr "To install it, run this in a terminal and come back:"
 
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/Reading.tsx
+msgid "To read"
+msgstr "To read"
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "to review"
 msgstr "to review"
@@ -26642,6 +26667,10 @@ msgstr "What goes in the file"
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "What goes into the text"
 msgstr "What goes into the text"
+
+#: src/renderer/views/library/Reading.tsx
+msgid "What I take from it"
+msgstr "What I take from it"
 
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "What is a theme?"

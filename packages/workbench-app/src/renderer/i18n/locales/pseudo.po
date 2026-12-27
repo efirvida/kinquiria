@@ -11294,6 +11294,10 @@ msgstr ""
 msgid "in <0>{title}</0>, {time}"
 msgstr ""
 
+#: src/renderer/views/library/Reading.tsx
+msgid "In a sentence of your own"
+msgstr ""
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "in all projects"
 msgstr ""
@@ -18429,6 +18433,12 @@ msgstr ""
 msgid "Read"
 msgstr ""
 
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/Reading.tsx
+msgctxt "a work that was read"
+msgid "Read"
+msgstr ""
+
 #: src/renderer/views/agent/work-words.ts
 msgid "Read {files}."
 msgstr ""
@@ -18566,6 +18576,12 @@ msgstr ""
 
 #: src/renderer/views/settings/models.tsx
 msgctxt "kind of work"
+msgid "Reading"
+msgstr ""
+
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/Reading.tsx
+msgctxt "what is to read and what was read"
 msgid "Reading"
 msgstr ""
 
@@ -23052,6 +23068,10 @@ msgstr ""
 msgid "The file of this result is not the one the number was read from. The PDF still prints {said}."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file of what is to read cannot be read."
+msgstr ""
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file was not attached."
@@ -25681,6 +25701,11 @@ msgstr ""
 msgid "To install it, run this in a terminal and come back:"
 msgstr ""
 
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/Reading.tsx
+msgid "To read"
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "to review"
 msgstr ""
@@ -26641,6 +26666,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "What goes into the text"
+msgstr ""
+
+#: src/renderer/views/library/Reading.tsx
+msgid "What I take from it"
 msgstr ""
 
 #: src/renderer/views/library/Taxonomy.tsx

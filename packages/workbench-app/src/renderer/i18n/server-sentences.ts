@@ -92,6 +92,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "The figure has no panels yet.": msg({ message: "The figure has no panels yet." }),
   "The file of the package to deposit cannot be read.": msg({ message: "The file of the package to deposit cannot be read." }),
   "The file of the study plan cannot be read.": msg({ message: "The file of the study plan cannot be read." }),
+  "The file of what is to read cannot be read.": msg({ message: "The file of what is to read cannot be read." }),
   "The files of the environment in the project cannot be read.": msg({ message: "The files of the environment in the project cannot be read." }),
   "The first person is common: about {percent} of every hundred sentences say we or our.": msg({ message: "The first person is common: about {percent} of every hundred sentences say we or our." }),
   "The first person is hardly used.": msg({ message: "The first person is hardly used." }),

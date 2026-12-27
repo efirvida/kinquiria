@@ -64,6 +64,8 @@ export function mentionReader(read: {
   readonly note: (path: string) => Promise<Result<"notes.read">>;
   readonly claim: (id: string) => Promise<Result<"ledger.claim">>;
   readonly reference: (qualifiedRef: string) => Promise<Result<"library.source">>;
+  /** What the person marked of a reference, and what they take from it. */
+  readonly reading: (qualifiedRef: string) => { state?: string; takeaway?: string } | undefined;
 }) {
   return async ({ kind, ref }: Mention): Promise<MentionedItem> => {
     if (kind === "note") return read.note(ref);
@@ -72,7 +74,8 @@ export function mentionReader(read: {
       return { revision: String(claim.revision), text: asText(claimFacts(claim)) };
     }
     if (kind === "reference") {
-      const { metadata, fullText } = await read.reference(ref);
+      const { metadata, fullText, qualifiedRef } = await read.reference(ref);
+      const marked = read.reading(qualifiedRef);
       const { title, authors, year, venue, doi, abstract, retraction } = metadata;
       const text = asText({
         title,
@@ -83,6 +86,8 @@ export function mentionReader(read: {
         retraction: retraction?.mark,
         notices: retraction?.notices,
         fullText: fullText === null ? "not in the library" : "in the library",
+        reading: marked?.state === "to_read" ? "to read" : marked?.state,
+        whatThePersonTakesFromIt: marked?.takeaway,
         abstract,
       });
       return { revision: contentHash(text), text };

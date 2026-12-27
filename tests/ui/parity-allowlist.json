@@ -2793,6 +2793,34 @@
     "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
   },
   {
+    "screen": "library excluded",
+    "item": "region \"Reading\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "heading \"Reading\" in complementary \"Dock\" > region \"Reading\" {\"level\":3} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "button \"To read\" in complementary \"Dock\" > region \"Reading\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
+    "screen": "library excluded",
+    "item": "button \"Read\" in complementary \"Dock\" > region \"Reading\" {\"pressed\":\"false\"} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
+    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+  },
+  {
     "screen": "library manager add",
     "item": "button \"Choose folder…\" in page {} icons=[]",
     "kind": "missing",

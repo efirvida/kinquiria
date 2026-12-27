@@ -11294,6 +11294,10 @@ msgstr "en {works, plural, one {# obra} other {# obras}}"
 msgid "in <0>{title}</0>, {time}"
 msgstr "en <0>{title}</0>, {time}"
 
+#: src/renderer/views/library/Reading.tsx
+msgid "In a sentence of your own"
+msgstr "En una frase tuya"
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "in all projects"
 msgstr "en todos los proyectos"
@@ -18429,6 +18433,12 @@ msgstr "leído"
 msgid "Read"
 msgstr "Leídas"
 
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/Reading.tsx
+msgctxt "a work that was read"
+msgid "Read"
+msgstr "Leído"
+
 #: src/renderer/views/agent/work-words.ts
 msgid "Read {files}."
 msgstr "Leyó {files}."
@@ -18566,6 +18576,12 @@ msgstr "Leyendo"
 
 #: src/renderer/views/settings/models.tsx
 msgctxt "kind of work"
+msgid "Reading"
+msgstr "Lectura"
+
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/Reading.tsx
+msgctxt "what is to read and what was read"
 msgid "Reading"
 msgstr "Lectura"
 
@@ -23052,6 +23068,10 @@ msgstr "Falta el archivo de este resultado. El PDF sigue imprimiendo {said}."
 msgid "The file of this result is not the one the number was read from. The PDF still prints {said}."
 msgstr "El archivo de este resultado no es el mismo del que se leyó el número. El PDF sigue imprimiendo {said}."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file of what is to read cannot be read."
+msgstr "No se puede leer el archivo de lo que está por leer."
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The file was not attached."
@@ -25681,6 +25701,11 @@ msgstr "Para instalarlo, ejecuta esto en una terminal y vuelve a compilar:"
 msgid "To install it, run this in a terminal and come back:"
 msgstr "Para instalarlo, ejecuta esto en una terminal y vuelve:"
 
+#: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/Reading.tsx
+msgid "To read"
+msgstr "Por leer"
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "to review"
 msgstr "por revisar"
@@ -26642,6 +26667,10 @@ msgstr "Qué va en el archivo"
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "What goes into the text"
 msgstr "Lo que entra en el texto"
+
+#: src/renderer/views/library/Reading.tsx
+msgid "What I take from it"
+msgstr "Qué me llevo de esto"
 
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "What is a theme?"

@@ -280,6 +280,8 @@ const readCalls: Calls = [
   ["library.source", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.history", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.uses", { qualifiedRef: "thesis:S-0001" }],
+  ["reading.set", { qualifiedRef: "thesis:S-0001", state: "read", takeaway: "It converges" }],
+  ["reading.list", {}],
   ["library.source.citing", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.citing.read", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.citation", { qualifiedRef: "thesis:S-0001" }],

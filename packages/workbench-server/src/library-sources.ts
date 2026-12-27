@@ -484,6 +484,8 @@ export function createLibrarySources(options: LibraryServiceOptions, shelves: Li
       sources(
         params: Methods["library.sources"]["params"],
         claims: ReadonlyMap<string, number> = new Map(),
+        /** The references marked as `params.reading` asks. */
+        reading?: ReadonlySet<string>,
       ): Methods["library.sources"]["result"] {
         const offset = params.offset ?? 0;
         const limit = params.limit ?? 100;
@@ -567,6 +569,7 @@ export function createLibrarySources(options: LibraryServiceOptions, shelves: Li
                 claims,
                 terms,
                 theme,
+                reading,
                 keywordsOf: (view) =>
                   withManualKeywords(
                     view.keywords,

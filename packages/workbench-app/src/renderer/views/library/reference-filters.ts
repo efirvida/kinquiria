@@ -17,6 +17,7 @@ export interface ReferenceFilters {
   readonly keyword: string;
   /** `library/theme`, or nothing. */
   readonly theme: string;
+  readonly reading: "" | NonNullable<Params["reading"]>;
   readonly claims: boolean;
   readonly retracted: boolean;
   readonly notEnriched: boolean;
@@ -53,6 +54,7 @@ export const NO_FILTERS: ReferenceFilters = {
   text: "",
   keyword: "",
   theme: "",
+  reading: "",
   claims: false,
   retracted: false,
   notEnriched: false,
@@ -65,6 +67,7 @@ export const filterCount = (filters: ReferenceFilters): number =>
     filters.text !== "",
     filters.keyword !== "",
     filters.theme !== "",
+    filters.reading !== "",
     filters.claims,
     filters.retracted,
     filters.notEnriched,
@@ -85,6 +88,7 @@ export function filterParams(
   | "keywords"
   | "terms"
   | "theme"
+  | "reading"
   | "usedInClaim"
   | "retracted"
   | "notEnriched"
@@ -105,6 +109,7 @@ export function filterParams(
             themeId: filters.theme.slice(slash + 1),
           },
         }),
+    ...(filters.reading === "" ? {} : { reading: filters.reading }),
     ...(filters.claims ? { usedInClaim: true } : {}),
     ...(filters.retracted ? { retracted: true } : {}),
     ...(filters.notEnriched ? { notEnriched: true } : {}),

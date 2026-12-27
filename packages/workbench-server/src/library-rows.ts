@@ -129,13 +129,15 @@ export interface Narrowing {
   readonly terms: ReadonlyMap<string, ReadonlySet<string>> | undefined;
   /** The references of the theme asked for; absent when none was. */
   readonly theme: ReadonlySet<string> | undefined;
+  /** The references marked as asked, to read or read; absent when that was not asked. */
+  readonly reading?: ReadonlySet<string> | undefined;
 }
 
 /** The views that pass every filter asked for, in the order they came. */
 export function narrow(
   views: readonly SourceView[],
   params: Params,
-  { facts, claims, keywordsOf, terms, theme }: Narrowing,
+  { facts, claims, keywordsOf, terms, theme, reading }: Narrowing,
 ): SourceView[] {
   const { yearFrom, yearTo } = params;
   const wanted = new Set(params.keywords?.map(normalizeKeyword));
@@ -153,6 +155,7 @@ export function narrow(
     )
       return false;
     if (theme !== undefined && !theme.has(view.qualifiedRef)) return false;
+    if (reading !== undefined && !reading.has(view.qualifiedRef)) return false;
     if (params.usedInClaim === true && !claims.has(view.qualifiedRef)) return false;
     if (
       params.retracted === true &&

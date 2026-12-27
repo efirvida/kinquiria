@@ -6,7 +6,7 @@ import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { MenuPanel } from "../../ui/MenuPanel";
-import { Segment } from "./controls";
+import { Segment } from "../../ui/Segment";
 import {
   dayWords,
   type FoundSet,

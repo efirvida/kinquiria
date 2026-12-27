@@ -12,6 +12,7 @@ import {
   listConcepts,
   listNotes,
   MAX_SEARCH_LIMIT,
+  readingListTools,
   readProject,
   readTaxonomy,
   studyPlanTools,
@@ -114,6 +115,7 @@ import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { assetFile, createReaderService } from "./reader.js";
+import { createReading } from "./reading.js";
 import { createMergeService } from "./reference-merge.js";
 import {
   apaText,
@@ -1029,6 +1031,20 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       },
     },
   });
+  const reading = createReading({
+    projectDir: options.projectDir,
+    now,
+    current: (ref) => library.currentRef(ref),
+    changed: () => emit({ event: "reading.changed", data: {} }),
+  });
+  /** What the agent is told a marked work is; a library that is not here now has only its id. */
+  const sourceTitle = (qualifiedRef: string): string => {
+    try {
+      return library.source({ qualifiedRef }).metadata.title;
+    } catch {
+      return "not in the libraries of the project now";
+    }
+  };
   const studyPlan = createStudyPlan({
     projectDir: options.projectDir,
     now,
@@ -1146,6 +1162,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
             }),
           ),
           ...studyPlanTools(() => readPlan()),
+          ...readingListTools(async () =>
+            reading.marks().map(({ qualifiedRef, state, takeaway }) => ({
+              ref: qualifiedRef,
+              title: sourceTitle(qualifiedRef),
+              ...(state === undefined ? {} : { state }),
+              ...(takeaway === undefined ? {} : { takeaway }),
+            })),
+          ),
           ...depositTools(() => deposit.read()),
           ...keptTools(createKeptPort(options.projectDir)),
         ],
@@ -1207,6 +1231,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     claim: (id) => ledger.claim(id),
     reference: async (qualifiedRef) =>
       library.source({ qualifiedRef: library.currentRef(qualifiedRef) }),
+    reading: (ref) => reading.marks().find((mark) => mark.qualifiedRef === ref),
   });
   (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.looking")] = looking.state;
   const reviews = createReviewsService({
@@ -1523,6 +1548,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
               ]),
             )
           : undefined,
+        params.reading === undefined
+          ? undefined
+          : new Set(
+              reading
+                .marks()
+                .flatMap((mark) => (mark.state === params.reading ? [mark.qualifiedRef] : [])),
+            ),
       ),
     "library.reference.find": (params) => library.referenceFind(params),
     "library.reference.add": (params) => library.referenceAdd(params),
@@ -1768,6 +1800,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.claim.check": (params) => domainAsync(() => ledger.check(params)),
     "ledger.claim.look": (params) => domainAsync(() => ledger.look(params.id)),
     "ledger.claim.settle": (params) => domainAsync(() => ledger.settle(params.id, params.keep)),
+    "reading.list": () => domainAsync(async () => ({ marks: reading.marks() })),
+    "reading.set": (params) =>
+      domainAsync(async () => {
+        reading.set(params);
+        return {};
+      }),
     "plan.read": () => domainAsync(readPlan),
     "plan.save": (params) => domainAsync(async () => studyPlan.save(params)),
     "plan.fix": (params) => domainAsync(async () => studyPlan.fix(params)),

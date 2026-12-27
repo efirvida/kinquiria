@@ -3,6 +3,7 @@ import { empty, libraryId, TASK_STATES } from "./common-schemas.js";
 import { typedByPerson } from "./folder-import-methods.js";
 import { claimStates } from "./ledger-methods.js";
 import { credentialInput } from "./providers-methods.js";
+import { READING_STATES } from "./reading-methods.js";
 import {
   anything,
   array,
@@ -383,6 +384,8 @@ export const LIBRARY_METHODS = {
         usedInClaim: bool(),
         retracted: bool(),
         notEnriched: bool(),
+        /** References the person marked so in this project. */
+        reading: oneOf(READING_STATES),
         /** Without it, the rows keep the order of the path and of each library. A row without the value is last. */
         sort: object({
           by: oneOf([

@@ -268,6 +268,20 @@ const LIBRARY: Record<string, State> = {
     },
   },
   "ref menu": { hash: "#ref-menu", drive: more },
+  "to read": {
+    hash: "#to-read",
+    async drive(page) {
+      await dock(page).getByRole("button", { name: "To read" }).click();
+      await expect(dock(page).getByRole("button", { name: "To read" })).toHaveAttribute("aria-pressed", "true");
+    },
+  },
+  read: {
+    hash: "#read",
+    async drive(page) {
+      await dock(page).getByRole("group", { name: "Reading" }).getByRole("button", { name: "Read", exact: true }).click();
+      await dock(page).getByLabel("What I take from it").fill("Residual stiffness is within 8 % only up to 70 % of the life: enough for our blades, not for the last inspections.");
+    },
+  },
   complete: {
     hash: "#complete",
     sources: "nothing",

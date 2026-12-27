@@ -375,3 +375,28 @@ test("every row of the references table, and every cell in it, shows the pointer
   expect(cursors.length).toBeGreaterThan(0);
   expect(new Set(cursors)).toEqual(new Set(["pointer"]));
 });
+
+test("a reference is marked to read, then read with what the person takes from it, and the filter finds it", async ({ page, app }) => {
+  await openApp(page, app);
+  const row = page.getByRole("row", { name: /Adaptive mesh refinement for wave/ }).first();
+  await row.click();
+  const dock = page.getByRole("complementary", { name: "Dock" });
+  const marks = dock.getByRole("group", { name: "Reading" });
+  await marks.getByRole("button", { name: "To read" }).click();
+  await expect(marks.getByRole("button", { name: "To read" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dock.getByLabel("What I take from it")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.getByLabel("Reading", { exact: true }).and(page.locator("select")).selectOption({ label: "To read" });
+  await expect(page.getByRole("grid", { name: /^References in/ }).getByRole("row")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await marks.getByRole("button", { name: "Read", exact: true }).click();
+  // It is not to read any more, so the table lets it go, and its details stay open.
+  await expect(page.getByRole("grid", { name: /^References in/ }).getByRole("row", { name: /Adaptive mesh refinement for wave/ })).toHaveCount(0);
+  await dock.getByLabel("What I take from it").fill("Good only on coarse grids");
+  await dock.getByLabel("What I take from it").blur();
+  await expect.poll(async () => JSON.stringify(await app.call("reading.list", {}))).toContain('"takeaway":"Good only on coarse grids"');
+  // The button that is on takes the mark back; what was written stays.
+  await marks.getByRole("button", { name: "Read", exact: true }).click();
+  await expect(marks.getByRole("button", { name: "Read", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(dock.getByLabel("What I take from it")).toHaveValue("Good only on coarse grids");
+});

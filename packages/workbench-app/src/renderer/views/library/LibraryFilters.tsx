@@ -180,6 +180,21 @@ export function LibraryFilters({
           ))}
         </select>
       </FilterField>
+      <FilterField
+        label={t({ message: "Reading", context: "what is to read and what was read" })}
+        htmlFor="f-reading"
+      >
+        <select
+          className="select"
+          id="f-reading"
+          value={value.reading}
+          onChange={(event) => set({ reading: event.target.value as ReferenceFilters["reading"] })}
+        >
+          <option value="">{t`Any`}</option>
+          <option value="to_read">{t`To read`}</option>
+          <option value="read">{t({ message: "Read", context: "a work that was read" })}</option>
+        </select>
+      </FilterField>
       <label className="lb-check">
         <input
           type="checkbox"

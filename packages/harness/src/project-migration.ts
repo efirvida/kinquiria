@@ -807,6 +807,7 @@ const MOVE_LABELS: Record<MigrationEntry, string> = {
   originals: "Files kept as they came",
   resultsCheck: "The last check of the kept results",
   studyPlan: "The plan of the study",
+  reading: "What is to read, and what was taken from it",
   deposit: "The package to deposit",
   submission: "Checks before submitting",
   vocabulary: "Keyword records",

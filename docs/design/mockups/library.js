@@ -19,6 +19,7 @@
      #citing-none, #citing-nobody                    no citation has a sentence; no citation is known
      #citing-failed, #citing-no-answer, #citing-unknown, #citing-stale     why it was not read; with an earlier read, that one stays
      #citing-no-doi, #citing-offline, #citing-offline-read                 it cannot be asked now
+     #to-read, #read              the reference marked to read; read, with what the person takes from it (reading.js)
      #edit…                       reference-editor.js      #excluded…, #delete…   remove-dialogs.js */
 (() => {
   'use strict';
@@ -53,9 +54,9 @@
   const readOnly = row => row.dataset.library === 'group-shared';
   const cell = (row, name) => name === 'title' ? row.querySelector('.cell-title').title : row.querySelector('[data-col="' + name + '"]').textContent.trim();
 
-  const F = { from: $('f-from'), to: $('f-to'), text: $('f-text'), keyword: $('f-keyword'), theme: $('f-theme'), claims: $('f-claims'), retracted: $('f-retracted'), lacks: $('f-lacks') };
-  const active = () => [F.from.value || F.to.value, F.text.value, F.keyword.value, F.theme.value, F.claims.checked, F.retracted.checked, F.lacks.checked].filter(Boolean).length;
-  const clearFilters = () => { [F.from, F.to, F.text, F.keyword, F.theme].forEach(field => { field.value = ''; }); [F.claims, F.retracted, F.lacks].forEach(field => { field.checked = false; }); apply(); };
+  const F = { from: $('f-from'), to: $('f-to'), text: $('f-text'), keyword: $('f-keyword'), theme: $('f-theme'), reading: $('f-reading'), claims: $('f-claims'), retracted: $('f-retracted'), lacks: $('f-lacks') };
+  const active = () => [F.from.value || F.to.value, F.text.value, F.keyword.value, F.theme.value, F.reading.value, F.claims.checked, F.retracted.checked, F.lacks.checked].filter(Boolean).length;
+  const clearFilters = () => { [F.from, F.to, F.text, F.keyword, F.theme, F.reading].forEach(field => { field.value = ''; }); [F.claims, F.retracted, F.lacks].forEach(field => { field.checked = false; }); apply(); };
 
   function apply() {
     const current = items.find(item => item.dataset.scope === scope && (item.dataset.workKind || '') === workKind);
@@ -65,7 +66,7 @@
       const year = Number(cell(row, 'year')), d = row.dataset;
       const show = (scope === 'all' || d.library === scope) && (!workKind || row.querySelector('[data-work-kind]').dataset.workKind === workKind) &&
         row.textContent.toLowerCase().includes(query) && (!F.from.value || year >= Number(F.from.value)) && (!F.to.value || year <= Number(F.to.value)) &&
-        (!F.text.value || d.text === F.text.value) && (!F.keyword.value || d.keywords.includes(F.keyword.value)) && (!F.theme.value || d.theme === F.theme.value) &&
+        (!F.text.value || d.text === F.text.value) && (!F.keyword.value || d.keywords.includes(F.keyword.value)) && (!F.theme.value || d.theme === F.theme.value) && (!F.reading.value || (d.reading ?? '') === F.reading.value) &&
         (!F.claims.checked || d.claims !== '0') && (!F.retracted.checked || !!d.retraction) && (!F.lacks.checked || !!d.lacks);
       row.hidden = !show;
       if (show) visible += 1;
@@ -168,6 +169,7 @@
       '<p class="ref-line">' + esc(row.querySelector('[data-col="venue"]').title) + ' · ' + cell(row, 'year') + ' · ' + (ref.cited === null ? 'citations unknown' : 'cited by ' + ref.cited) + '</p>' + state +
       '<div class="ref-actions">' + (hasText ? '<a class="btn btn-primary" href="reader.html">' + icon('book-open') + 'Open PDF</a>' : '<button class="btn btn-primary" type="button" data-act="fulltext" title="Open copies, and what your network can already read">' + icon('download') + 'Get full text</button>') +
       '<button class="btn" type="button" data-act="ask">' + icon('sparkle', 'ico-agent') + 'Ask the agent</button></div></section>' +
+      ReadingMark.html(row.dataset.reading) +
       '<section class="ref-sec" aria-labelledby="other-abs"><h3 class="ref-label" id="other-abs">Abstract</h3>' + (ref.abstract ? '<p class="abstract">' + esc(ref.abstract) + '</p>' : '<p class="muted">Not known yet.</p>') + '</section>' +
       fold('Notes', id0(row) ? '1' : '0', (id0(row) ? '<ul class="note-list"><li class="note-row">' + icon('pencil') + '<span class="loc">p. 6 · Table 2</span><span class="text">Overload cases only</span></li></ul>' : '<p class="muted">No notes on this work.</p>') + '<button class="btn btn-sm" type="button">' + icon('plus') + 'New note</button>') +
       fold('Keywords', String(ref.keywords.length), ref.keywords.length ? '<ul class="keywords">' + ref.keywords.map(word => '<li><span class="chip">' + esc(word) + '</span></li>').join('') + '</ul>' : '<p class="muted">None known.</p>') +
@@ -177,6 +179,7 @@
         '<dt>Retraction</dt><dd>' + (ref.lacks ? 'Not checked' : ref.retraction && row.dataset.retraction !== 'concern' ? 'Reported by Crossref' : 'None reported') + (ref.lacks ? '' : ' <span class="muted">· Crossref, 2026-12-20</span>') + '</dd>' + (row.dataset.retraction === 'concern' ? '<dt>Corrections</dt><dd><a href="https://doi.org/10.5555/notice.1">2025-03-04</a></dd>' : '') + '<dt>Enriched</dt><dd>' + (ref.lacks ? 'No' : '2026-10-24 <span class="muted">· Crossref, OpenAlex</span>') + '</dd>' +
         (ref.merged ? '<dt>Records</dt><dd>2 joined <span class="muted">· by you, 2026-05-08</span></dd>' : '') + '<dt>File</dt><dd>' + (hasText ? 'PDF attached' : 'No PDF attached') + '</dd></dl>' + (hasText || readOnly(row) ? '' : '<div class="ref-block-actions"><button class="btn btn-sm" type="button">' + icon('upload') + 'Attach a file…</button></div>'));
   }
+  document.addEventListener('reading-marked', event => { selected.dataset.reading = event.detail; });
   /* How other works cite the reference: a sentence of theirs, and what the source says the citation is for. */
   const USES = { result: 'compares results', methodology: 'uses its method', background: 'background' };
   const CITING = [
@@ -464,6 +467,7 @@
       if (chip) { chip.title = 'Its journal warns that what it says may not hold.'; chip.lastChild.textContent = 'Expression of concern'; }
     }
     if (hash === 'doi') { byRef('lindqvist').dataset.doiMatch = 'yes'; document.querySelector('dialog[open]')?.close(); }
+    if (hash === 'to-read' || hash === 'read') byRef('okonkwo').dataset.reading = hash.replace('-', '_');
     select(start ? byRef(start) : selected || byRef('okonkwo'));
     if (hash === 'retraction' || hash === 'doi') showTab('panel-review');
     if (hash === 'retracted') decide(true);

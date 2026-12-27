@@ -11,7 +11,7 @@ export interface WorkStep {
 const KINDS = {
   read: /^(read|script_read|notebook_read|manuscript_read|manuscript_have)$/,
   files: /^(grep|find|ls)$/,
-  libraries: /^library_/,
+  libraries: /^(library_|reading_list$)/,
   notes: /^workspace_/,
   online: /^(discover|discovery)_/,
   ledger: /^(ledger_|study_plan$|deposit_package$)/,

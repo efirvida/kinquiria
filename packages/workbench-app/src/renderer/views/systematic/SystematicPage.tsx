@@ -12,7 +12,7 @@ import {
 } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
-import { Segment } from "../discover/controls";
+import { Segment } from "../../ui/Segment";
 import type { AgentContext } from "../library/LibraryAgent";
 import { DockScroll, LibraryDock, type LibraryDockTab } from "../library/LibraryDock";
 import type { Location } from "../library/types";

@@ -14,6 +14,7 @@ import { Icon } from "../../ui/Icon";
 import { kindLabel } from "./bibliometrics";
 import { HowCited } from "./HowCited";
 import { KeywordPicker } from "./KeywordPicker";
+import { Reading } from "./Reading";
 import { TypedCaption, TypedChip } from "./TypedChip";
 import { providerName, type SourceDetail } from "./types";
 
@@ -147,6 +148,7 @@ export function ReferenceDetail({
           )}
         </div>
       </section>
+      <Reading key={`reading:${ref}`} reference={ref} />
       <Abstract key={ref} text={metadata.abstract} whole={roomy} />
       {!inReader && <Notes detail={detail} />}
       <Fold
