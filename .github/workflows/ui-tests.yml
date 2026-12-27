@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -58,4 +58,4 @@ jobs:
       - name: Install pinned Chromium
         run: pnpm --filter @kinquiria/ui-tests exec playwright install chromium
       - name: Check the application in both themes
-        run: pnpm --filter @kinquiria/ui-tests exec playwright test --grep-invert "@real" --shard=${{ matrix.part }}/4
+        run: pnpm --filter @kinquiria/ui-tests exec playwright test --grep-invert "@real" --shard=${{ matrix.part }}/12
