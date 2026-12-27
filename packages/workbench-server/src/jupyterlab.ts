@@ -100,6 +100,7 @@ export function createJupyterLab(options: JupyterLabOptions) {
       ],
       {
         cwd: options.projectDir,
+        windowsHide: true,
         stdio: ["pipe", "ignore", "pipe"],
         env: {
           PATH: [dirname(place.python), process.env.PATH ?? "/usr/bin:/bin"].join(delimiter),

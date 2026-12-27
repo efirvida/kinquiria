@@ -166,7 +166,7 @@ export function createPluginsService(options: {
       return list();
     },
     async add({ path }: Methods["plugins.add"]["params"]) {
-      if (!isAbsolute(path) || /^[a-z][a-z0-9+.-]*:/i.test(path))
+      if (!isAbsolute(path) || /^[a-z][a-z0-9+.-]+:/i.test(path))
         throw new InvalidParams("A plugin is a local folder or file, given by its full path.");
       if (!existsSync(path)) throw new InvalidParams("That path does not exist.");
       // Package managers install through symbolic links; the person chose this path, so keep where it really is.

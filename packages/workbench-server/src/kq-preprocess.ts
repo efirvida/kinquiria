@@ -15,7 +15,7 @@ import { texEscape } from "@kinquiria/formats";
  */
 
 import { lstat, mkdir, readFile, rm, rmdir } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { isReferenceId, type Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { writeWholeAsync } from "@kinquiria/core/write-file";
@@ -426,10 +426,11 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
 
   // Removal: only what the previous build wrote, unchanged, and nothing uses now.
   const keep = new Set(written.map((file) => file.path));
+  const generated = resolve(folder, GENERATED_FOLDER);
   for (const old of previous.files) {
     if (keep.has(old.path)) continue;
     const target = resolve(folder, old.path);
-    if (!target.startsWith(`${resolve(folder, GENERATED_FOLDER)}/`)) continue;
+    if (!target.startsWith(generated + sep)) continue;
     try {
       const text = await readFile(target);
       if (contentHash(text) !== old.hash) continue;
@@ -439,7 +440,7 @@ export async function preprocessReferences(options: PreprocessOptions): Promise<
     }
     for (
       let dir = dirname(target);
-      dir.startsWith(resolve(folder, GENERATED_FOLDER));
+      dir === generated || dir.startsWith(generated + sep);
       dir = dirname(dir)
     )
       await rmdir(dir).catch(() => undefined);

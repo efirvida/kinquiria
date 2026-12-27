@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { accessSync, constants, statSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { delimiter, dirname, isAbsolute, join, normalize } from "node:path";
+import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
 
 export type Engine = "pdflatex" | "xelatex" | "lualatex";
 export const ENGINES: readonly Engine[] = ["pdflatex", "xelatex", "lualatex"];
@@ -133,7 +134,8 @@ export const unavailableReason = (wanted: Wanted): string =>
 export function findOnPath(name: string, pathVariable: string | undefined): string | undefined {
   for (const dir of (pathVariable ?? "").split(delimiter)) {
     if (dir === "") continue;
-    const candidate = join(dir, name);
+    // A program of Windows is named with its extension there, and without it everywhere else.
+    const candidate = join(dir, process.platform === "win32" ? `${name}.exe` : name);
     try {
       if (!statSync(candidate).isFile()) continue;
       accessSync(candidate, constants.X_OK);
@@ -174,7 +176,7 @@ export function runBuild(job: BuildJob): Promise<BuildRun> {
         cwd: job.cwd,
         env: job.env as NodeJS.ProcessEnv,
         shell: false,
-        detached: true,
+        ...OWN_GROUP,
         stdio: ["ignore", "pipe", "pipe"],
       });
     } catch (error) {
@@ -188,13 +190,7 @@ export function runBuild(job: BuildJob): Promise<BuildRun> {
       });
       return;
     }
-    const kill = () => {
-      try {
-        if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
-      } catch {
-        child.kill("SIGKILL");
-      }
-    };
+    const kill = () => endTree(child.pid);
     const timer = setTimeout(() => {
       timedOut = true;
       kill();
@@ -251,20 +247,14 @@ export function readVersion(
       child = spawn(path, ["--version"], {
         env: env as NodeJS.ProcessEnv,
         shell: false,
-        detached: true,
+        ...OWN_GROUP,
         stdio: ["ignore", "pipe", "ignore"],
       });
     } catch {
       resolve(undefined);
       return;
     }
-    const kill = () => {
-      try {
-        if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
-      } catch {
-        child.kill("SIGKILL");
-      }
-    };
+    const kill = () => endTree(child.pid);
     const timer = setTimeout(() => {
       kill();
       finish(text === "" ? undefined : text);

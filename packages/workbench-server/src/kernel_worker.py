@@ -25,13 +25,13 @@ One process for the notebook's lifetime. It starts the environment's ipykernel w
 
 Nothing here is sandboxed: the kernel runs whatever the cell says, with the user's own rights. That is
 why the kernel is opt-in. Streams and tracebacks are relayed byte for byte: ANSI escapes are kept.
-A SIGINT while a cell runs interrupts the kernel (the namespace is kept); between cells it is ignored.
+The request {"op": "interrupt"} while a cell runs interrupts the kernel (the namespace is kept); between cells it is
+ignored. It is a line and not a signal because Windows has none that a program can answer.
 """
 
 import signal
 
-# Until the host has been told this worker is ready, an interrupt belongs to nobody: it must
-# neither kill the interpreter during its imports nor leave a stray result behind.
+# A signal belongs to nobody here: the host asks for an interrupt in a line.
 signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 import faulthandler  # noqa: E402
@@ -56,6 +56,7 @@ MAX_HELP_CHARS = 20000
 PROTOCOL = None
 REQUESTS = queue.Queue()
 INTERRUPT = threading.Event()
+INTERRUPT_LINE = json.dumps({"op": "interrupt"}, separators=(",", ":"))
 
 
 def reply(payload):
@@ -87,12 +88,11 @@ def isolate():
 def read_requests(stream):
     # Its own thread: the main thread waits on the kernel and on this queue together.
     for line in stream:
-        REQUESTS.put(line)
+        if line.strip() == INTERRUPT_LINE:
+            INTERRUPT.set()
+        else:
+            REQUESTS.put(line)
     REQUESTS.put(None)
-
-
-def on_interrupt(_signum, _frame):
-    INTERRUPT.set()
 
 
 def missing_package(names):
@@ -887,8 +887,6 @@ def main():
         bridge.close()
         return
     threading.Thread(target=read_requests, args=(requests,), daemon=True).start()
-    # Startup is over: an interrupt means "stop the cell" again, then the host may send requests.
-    signal.signal(signal.SIGINT, on_interrupt)
     reply({"ready": True, "kernel_pid": bridge.pid()})
     try:
         while True:

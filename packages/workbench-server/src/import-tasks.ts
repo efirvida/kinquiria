@@ -4,6 +4,7 @@
  */
 import { lstatSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
+import { slashed } from "@kinquiria/core/slashes";
 import type { HttpClient } from "@kinquiria/discovery";
 import { importFolder, listImportFolder } from "@kinquiria/harness";
 import {
@@ -111,7 +112,7 @@ export function createImportTasks(options: ImportTasksOptions) {
       const review = pdfToReview({
         workspace: options.projectDir,
         libraryId,
-        source: (path) => join(folder, path),
+        source: (path) => slashed(join(folder, path)),
         now: options.now,
       });
       /** The document each file waits as, by its path in the folder. */

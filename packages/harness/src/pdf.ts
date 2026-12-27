@@ -123,6 +123,9 @@ function walked(root: string, target: string): string {
     if (lstatSync(current).isSymbolicLink())
       throw new Error("workspace symlink paths are unsupported");
     if (!inside(root, realpathSync(current))) throw new Error("path escapes caller workspace");
+    // Only some systems say so themselves when a folder is asked for inside a file.
+    if (current !== target && !lstatSync(current).isDirectory())
+      throw Object.assign(new Error("not a folder"), { code: "ENOTDIR" });
   }
   return target;
 }

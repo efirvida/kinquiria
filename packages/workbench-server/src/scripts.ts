@@ -10,6 +10,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { appendFile, mkdir } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
+import { slashed } from "@kinquiria/core/slashes";
 import { placeOutput } from "@kinquiria/formats";
 import { dataRead } from "./data-read.js";
 import type { DocumentService } from "./documents.js";
@@ -173,9 +174,11 @@ export function createScriptsService(options: ScriptsServiceOptions) {
   }: Methods["scripts.create"]["params"]): Promise<{ path: string; revision: string }> =>
     documents.createFree(
       (number) =>
-        join(
-          defaultFolder(projectDir, "notebooks"),
-          number === 1 ? "Untitled.py" : `Untitled-${number}.py`,
+        slashed(
+          join(
+            defaultFolder(projectDir, "notebooks"),
+            number === 1 ? "Untitled.py" : `Untitled-${number}.py`,
+          ),
         ),
       { text: data === undefined ? "" : await documents.codeReading(data) },
       () => refusal("rejected", "the script could not be created"),

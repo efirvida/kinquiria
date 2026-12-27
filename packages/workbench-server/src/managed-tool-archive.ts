@@ -13,7 +13,7 @@
  */
 import { createReadStream } from "node:fs";
 import { type FileHandle, mkdir, open, realpath, symlink } from "node:fs/promises";
-import { dirname, join, posix, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, posix, relative, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { crc32, createGunzip, createInflateRaw } from "node:zlib";
 import { Refused, shown } from "./managed-tool.js";
@@ -136,7 +136,7 @@ class Tree {
       );
       if (resolved === undefined) continue;
       const inside = relative(real, resolved);
-      if (inside === ".." || inside.startsWith(`..${sep}`) || inside.startsWith("/"))
+      if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside))
         throw unpackable(`${rel} -> ${to}`);
     }
   }

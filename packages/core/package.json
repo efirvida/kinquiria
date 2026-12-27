@@ -23,6 +23,10 @@
       "types": "./dist/write-file.d.ts",
       "default": "./dist/write-file.js"
     },
+    "./process-tree": {
+      "types": "./dist/process-tree.d.ts",
+      "default": "./dist/process-tree.js"
+    },
     "./slashes": {
       "types": "./dist/slashes.d.ts",
       "default": "./dist/slashes.js"

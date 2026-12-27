@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
 import type { NbOutput } from "./ipynb.js";
 import type {
   CompleteAnswer,
@@ -296,24 +297,9 @@ interface Session {
   readonly firstLine: Promise<string>;
 }
 
-/** The kernel the worker started leads its own session (jupyter_client does that to interrupt its children). */
-const killKernel = (pid: number | undefined): void => {
-  if (pid === undefined || process.platform === "win32") return;
-  try {
-    process.kill(-pid, "SIGKILL");
-  } catch {
-    /* already gone */
-  }
-};
-
-const signalGroup = (child: ChildProcessWithoutNullStreams, signal: NodeJS.Signals): void => {
-  try {
-    // On POSIX the worker leads its own process group, so a cell's subprocesses go with it.
-    if (process.platform !== "win32" && child.pid !== undefined) process.kill(-child.pid, signal);
-    else child.kill(signal);
-  } catch {
-    /* already gone */
-  }
+/** Ask the worker to interrupt its cell. It is said in a line, not with a signal: Windows has none that a program can answer. */
+const interrupt = (child: ChildProcessWithoutNullStreams): void => {
+  child.stdin.write(`${JSON.stringify({ op: "interrupt" })}\n`);
 };
 
 export function createPythonKernel(options: PythonKernelOptions): DisposableKernel {
@@ -341,8 +327,9 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     session = undefined;
     startedAt = undefined;
     if (current !== undefined) {
-      signalGroup(current.child, "SIGKILL");
-      killKernel(current.kernelPid);
+      endTree(current.child.pid);
+      // The kernel leads a session of its own (jupyter_client does that), apart from the worker.
+      endTree(current.kernelPid);
       options.onProcess?.();
     }
   };
@@ -375,7 +362,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       {
         cwd: options.cwd,
         stdio: ["pipe", "pipe", "pipe"],
-        detached: process.platform !== "win32",
+        ...OWN_GROUP,
         env: {
           // The environment's own programs first, as when it is activated: R's kernel is started by name, and so is `!pip`.
           PATH: [
@@ -410,8 +397,8 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     child.once("exit", (code, signal) => {
       // Whatever the worker left running goes with it (its kernel too, when it did not leave cleanly);
       // and only the current process clears state.
-      signalGroup(child, "SIGKILL");
-      if (signal !== null || code !== 0) killKernel(started.kernelPid);
+      endTree(child.pid);
+      if (signal !== null || code !== 0) endTree(started.kernelPid);
       if (session === started) {
         session = undefined;
         startedAt = undefined;
@@ -557,7 +544,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
    * it is read here, or the next cell would take it for its own and the kernel, with its names, would be lost.
    */
   const settle = async (current: Session, id: string): Promise<void> => {
-    signalGroup(current.child, "SIGINT");
+    interrupt(current.child);
     const end = Date.now() + GRACE_MS;
     const exited = current.exited.then(() => undefined);
     while (session === current) {
@@ -677,7 +664,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         if (outcome === "aborted" || outcome === "timeout") {
           interrupted = outcome === "aborted" ? "abort" : "timeout";
           graceEnd = Date.now() + graceMs;
-          signalGroup(current.child, "SIGINT");
+          interrupt(current.child);
           continue;
         }
         if (outcome === "grace") {
@@ -769,7 +756,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
             if (typeof reply === "string") {
               interrupted = reply === "aborted" ? "abort" : "timeout";
               graceEnd = Date.now() + graceMs;
-              signalGroup(current.child, "SIGINT");
+              interrupt(current.child);
               continue;
             }
             if (!("value" in reply)) continue; // the process exited: the next turn reports it
