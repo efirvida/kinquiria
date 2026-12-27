@@ -802,3 +802,46 @@ test("in the real app the map view loads over file:// with its own stylesheet an
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+/**
+ * A slow machine can measure the cards in the moment between a paint and its effects. The order is made here: they are not
+ * measured until their names arrive, and then at once; when the names were there before them, a second later.
+ */
+async function measureLate(page: Page) {
+  await page.addInitScript(() => {
+    const Real = window.ResizeObserver;
+    const waiting = new Map<Element, () => void>();
+    const measure = () => {
+      const now = [...waiting.values()];
+      waiting.clear();
+      for (const tell of now) tell();
+    };
+    const isCard = (one: Node | null) => one instanceof Element && one.closest(".react-flow__node") !== null;
+    window.ResizeObserver = class extends Real {
+      readonly told: ResizeObserverCallback;
+      constructor(told: ResizeObserverCallback) {
+        super((entries, observer) => {
+          const rest = entries.filter(({ target }) => !waiting.has(target));
+          if (rest.length > 0) told(rest, observer);
+        });
+        this.told = told;
+      }
+      override observe(card: Element, options?: ResizeObserverOptions) {
+        if (card.classList.contains("react-flow__node")) {
+          waiting.set(card, () => this.told([{ target: card } as ResizeObserverEntry], this));
+          setTimeout(measure, 1000);
+        }
+        super.observe(card, options);
+      }
+    };
+    new MutationObserver((seen) => {
+      if (seen.some(({ target }) => isCard(target))) measure();
+    }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  });
+}
+
+test("map: its lines are drawn whenever its cards are measured", async ({ page, app }) => {
+  await measureLate(page);
+  await openMap(page, app);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+});

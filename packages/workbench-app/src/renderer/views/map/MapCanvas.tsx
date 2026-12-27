@@ -8,8 +8,9 @@ import {
   type NodeChange,
   ReactFlow,
   useReactFlow,
+  useUpdateNodeInternals,
 } from "@xyflow/react";
-import { type MouseEvent, type RefObject, useMemo, useRef, useState } from "react";
+import { type MouseEvent, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { facing, type MapEdge, type MapNode, spreadEnds } from "../../ui/canvas";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
@@ -54,6 +55,22 @@ function Arrowheads() {
       </defs>
     </svg>
   );
+}
+
+/**
+ * A card measured in the moment between a paint and its effects keeps its size and loses the points where its lines end,
+ * and xyflow does not measure it again: the map stayed without lines. Such a card is measured again here.
+ */
+function useMeasuredAgain(drawn: readonly Drawn[]) {
+  const { getInternalNode } = useReactFlow<Drawn, MapEdge>();
+  const measure = useUpdateNodeInternals();
+  useEffect(() => {
+    const lost = drawn.filter(
+      ({ id, measured }) =>
+        measured?.width !== undefined && getInternalNode(id)?.internals.handleBounds === undefined,
+    );
+    if (lost.length > 0) measure(lost.map(({ id }) => id));
+  }, [drawn, getInternalNode, measure]);
 }
 
 /** The canvas of a map (map.html): its cards and lines, with the pointer and with the keys. */
@@ -151,6 +168,7 @@ export function MapCanvas({
     ],
     [nodes, suggested.nodes, t],
   );
+  useMeasuredAgain(drawn);
   const edges = useMemo(() => {
     const byId = new Map<string, Drawn>(
       [...map.nodes, ...suggested.nodes].map((node) => [node.id, node]),
