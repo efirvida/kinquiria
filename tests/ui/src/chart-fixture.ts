@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { crc32, deflateSync } from "node:zlib";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
 import type { LibraryApp } from "./library-app.ts";
 
 /** The chart of chart-data.js: a logarithmic x from 10³ to 10⁷ and a linear y from 100 to 500, on 660 by 440 pixels. */
@@ -187,6 +187,37 @@ export const MAP = {
   ...MAP_AXES,
   series: [{ name: "Life", axis: "y", points: LIFE.flatMap((row, j) => row.map((value, i) => ({ at: [130 + i * 80, 80 + j * 80], colour: shade(value / 200), made: "found" }))) }],
 };
+/** A PDF of one page that is the scan of a chart: a picture with grain on a paper that is not white, and no text. */
+export function scannedPdf(picture: Buffer): Buffer {
+  const at = picture.indexOf("IDAT");
+  const raw = inflateSync(picture.subarray(at + 4, at + 4 + picture.readUInt32BE(at - 4)));
+  let seed = 7;
+  for (let i = 0; i < raw.length; i++) {
+    if (i % (WIDTH * 3 + 1) === 0) continue;
+    seed = (seed * 48271) % 2147483647;
+    raw[i] = Math.max(0, Math.min(255, raw[i]! * 0.93 + (seed % 25) - 12));
+  }
+  const pixels = deflateSync(raw);
+  const draw = "q 495 0 0 330 50 400 cm /I Do Q";
+  const objects: Buffer[] = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</XObject<</I 5 0 R>>>>>>",
+    `<</Length ${draw.length}>>stream\n${draw}\nendstream`,
+    Buffer.concat([
+      Buffer.from(`<</Type/XObject/Subtype/Image/Width ${WIDTH}/Height ${HEIGHT}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/FlateDecode/DecodeParms<</Predictor 15/Colors 3/Columns ${WIDTH}>>/Length ${pixels.length}>>stream\n`),
+      pixels,
+      Buffer.from("\nendstream"),
+    ]),
+  ].map((one) => Buffer.from(one));
+  let pdf = Buffer.from("%PDF-1.4\n");
+  const places = objects.map((object, i) => {
+    const place = pdf.length;
+    pdf = Buffer.concat([pdf, Buffer.from(`${i + 1} 0 obj\n`), object, Buffer.from("\nendobj\n")]);
+    return `${String(place).padStart(10, "0")} 00000 n \n`;
+  });
+  return Buffer.concat([pdf, Buffer.from(`xref\n0 6\n0000000000 65535 f \n${places.join("")}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${pdf.length}\n%%EOF`)]);
+}
 /** The gain in each direction (chart-data.html #data-polar): zero up and with the clock. */
 export const POLAR_CENTRE: [number, number] = [330, 210];
 export const polarAt = (degrees: number, r: number): [number, number] => [330 + Math.sin((degrees * Math.PI) / 180) * r * 17, 210 - Math.cos((degrees * Math.PI) / 180) * r * 17];

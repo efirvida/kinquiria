@@ -2,7 +2,7 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, BAND, bandHalf, bandLine, bandPicture, SOILS, TERNARY_AXES, ternaryAt, ternaryPicture, TRIANGLE, GAIN, POLAR_AXES, POLAR_CENTRE, polarAt, polarPicture, LIFE, MAP_AXES, mapPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
+import { BOX_AXES, BOXES, boxesPicture, boxMiddle, boxTop, COUNTS, HISTOGRAM_AXES, histogramPicture, BAND, bandHalf, bandLine, bandPicture, SOILS, TERNARY_AXES, ternaryAt, ternaryPicture, TRIANGLE, GAIN, POLAR_AXES, POLAR_CENTRE, polarAt, polarPicture, LIFE, MAP_AXES, mapPicture, STACK, STACKED_AXES, stackedPicture, BAR_AXES, BARS, barsPicture, barTop, CHART_PATH, chartPicture, FIT, px, py, scannedPdf, SERIES, TOUGHENED, writeChart, X, Y } from "./chart-fixture.ts";
 import { drag, HAND, overBox } from "./chart-parity.ts";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
@@ -110,6 +110,39 @@ test("from a figure of a paper to its table: the axes are read from the page, an
   await button(page, "Use in a notebook").click();
   await button(page, "Open in Analysis").click();
   await expect(page.getByRole("tab", { name: /\.ipynb/ })).toBeVisible();
+});
+
+test("a chart on a scanned page, with no text and with grain: its area is marked, two values of each axis are said, and its marks are found", async ({ page, app }) => {
+  mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "papers/scan.pdf"), scannedPdf(chartPicture()));
+  await openApp(page, app, `#/reader?path=${encodeURIComponent("papers/scan.pdf")}`);
+  await expect(page.locator("#rd-notice")).toContainText("This PDF is a scan");
+  await page.locator(".rd-page canvas").first().waitFor();
+  await button(page, "Figure").first().click();
+  const sheet = (await page.locator(".rd-page").first().boundingBox())!;
+  const place = (x: number, y: number) => ({ x: sheet.x + (x * sheet.width) / 595, y: sheet.y + ((842 - y) * sheet.height) / 842 });
+  const [from, to] = [place(50, 730), place(545, 400)];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  await page.locator("#rd-figure").getByRole("button", { name: "Extract…" }).click();
+  await page.getByRole("menuitem", { name: "Extract data…" }).click();
+  await expect(page.getByText("No numbers could be read in this picture.")).toBeVisible();
+  await page.getByLabel("Scale").first().selectOption({ label: "Logarithmic" });
+  for (const { at } of [...X.known, ...Y.known]) await click(page, ...at!);
+  for (const [i, { value }] of X.known.entries()) await page.getByLabel(`Value at x${i + 1}`).fill(value);
+  for (const [i, { value }] of Y.known.entries()) await page.getByLabel(`Value at y${i + 1}`).fill(value);
+  await button(page, "Next: series").click();
+  await page.getByRole("group", { name: "Colours of the picture" }).getByRole("button").first().click();
+  await button(page, "Find").click();
+  await expect(page.getByRole("status").filter({ hasText: "marks found" })).toBeVisible();
+  await button(page, "Next: data").click();
+  await button(page, "Save as CSV").click();
+  await button(page, "Open the table").waitFor();
+  const [, ...rows] = table(app, (await page.locator(".cd-line-note b").textContent())!);
+  const near = TOUGHENED.filter(([n, s]) => rows.some(([, x, y]) => Math.abs(Math.log10(Number(x) / n)) < 0.03 && Math.abs(Number(y) - s) < 4));
+  expect(near.length).toBeGreaterThanOrEqual(TOUGHENED.length - 2);
 });
 
 test("a figure with two charts: one is chosen and read by itself, and then the other one", async ({ page, app }) => {
