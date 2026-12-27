@@ -80,7 +80,8 @@ test("Works I have: who cites them comes ranked by how many it cites, is added, 
     await expect(found(page).nth(0)).toContainText("Ana Brandt et al. · 2021 · Int. J. Fatigue · cites");
     await found(page).nth(0).click();
     await dock(page).locator("summary", { hasText: "Cites in your library" }).click();
-    expect(await dock(page).getByRole("list", { name: "Works of your library that it cites" }).getByRole("listitem").count()).toBeGreaterThan(1);
+    // The section draws its list when it opens.
+    await expect.poll(() => dock(page).getByRole("list", { name: "Works of your library that it cites" }).getByRole("listitem").count()).toBeGreaterThan(1);
     // What was known and when is with what each source gave.
     await page.locator("#cov").click();
     await expect(page.locator("#cov-t")).toContainText("This is what was known on October 25, 2026.");

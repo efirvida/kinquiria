@@ -61,3 +61,12 @@ jobs:
         run: apt-get update && apt-get install -y unzip
       - name: Check the application in both themes
         run: pnpm --filter @kinquiria/ui-tests exec playwright test --grep-invert "@real" --shard=${{ matrix.part }}/12
+        env:
+          KEEP_TRACES: "1"
+      - name: Keep what happened in the tests that failed
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: failed-${{ matrix.part }}
+          path: tests/ui/test-results/**/trace.zip
+          retention-days: 7

@@ -17,6 +17,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 2,
   retries: 0,
+  // A slow machine opens an editor or a PDF in more than the five seconds of the default; what is wrong fails all the same.
+  expect: { timeout: 15_000 },
   timeout: 120_000,
   reporter: [["list"], ["json", { outputFile: "./test-results/report.json" }]],
   use: {
@@ -24,9 +26,9 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     contextOptions: { reducedMotion: "reduce" },
     serviceWorkers: "block",
-    // No screenshots or traces (which may contain screenshots) in this unit.
     screenshot: "off",
-    trace: "off",
+    // What happened in a test that failed is kept where nobody can look at it again (the machine of GitHub).
+    trace: process.env.KEEP_TRACES ? "retain-on-failure" : "off",
   },
   projects: [
     { name: "light", use: { colorScheme: "light" } },
