@@ -166,6 +166,22 @@ describe("a task in a session of its own", () => {
     assert.match(heard[1] ?? "", /Give your report now/);
   });
 
+  it("counts what several calls of one answer bring before the model says what it used", async () => {
+    const heard: (string | undefined)[] = [];
+    const { runtime } = rig(async (one) => {
+      for (const id of ["1", "2"]) {
+        heard.push(one.request.refuse("read", { path: "a.csv" }));
+        one.request.on({ type: "tool_start", id, name: "read", input: { path: "a.csv" } });
+        const result = { content: [{ type: "text", text: "x".repeat(400) }] };
+        one.request.on({ type: "tool_end", id, name: "read", result, isError: false });
+      }
+      return "{}";
+    });
+    await runtime.ended((await runtime.launch(request({ tokenCap: 150 }))).runId);
+    assert.equal(heard[0], undefined);
+    assert.match(heard[1] ?? "", /Give your report now/);
+  });
+
   it("keeps what it looked at and each raise of thinking; the trace is told what it did", async () => {
     const { runtime, told } = rig(async (one) => {
       one.request.on({ type: "tool_start", id: "1", name: "read", input: { path: "a.csv" } });

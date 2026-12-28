@@ -66,6 +66,16 @@ const ENOUGH = 0.6;
 const ENOUGH_WORDS =
   "You have read as much as this task allows, and no other call will be answered. Give your report now with what you have, and say in it what is missing.";
 
+/** A token of English or Spanish is some four characters; of data, fewer. */
+const CHARS_IN_TOKEN = 3.5;
+/** The characters of what a tool gave the model. */
+const textSize = (result: unknown): number => {
+  const parts = (result as { content?: unknown } | null | undefined)?.content;
+  return Array.isArray(parts)
+    ? parts.reduce((sum: number, part) => sum + String(part?.text ?? "").length, 0)
+    : 0;
+};
+
 interface Question {
   readonly requestId: string;
   readonly question: string;
@@ -86,6 +96,8 @@ interface Task {
   usage: TaskUsage;
   /** What counts against the cap: tokens read again from the provider's cache do not. */
   spent: number;
+  /** What its tools have brought since the model last answered, in tokens, more or less: several calls come together. */
+  brought: number;
   result: Promise<RunResult>;
 }
 
@@ -121,6 +133,7 @@ export class SessionRuntime implements SubagentRuntime {
       inputs: new Map(),
       usage: { tokens: 0 },
       spent: 0,
+      brought: 0,
       result: undefined as never,
     };
     this.tasks.set(runId, task);
@@ -192,7 +205,7 @@ export class SessionRuntime implements SubagentRuntime {
       extensions: definition.extensions,
       own,
       refuse: (tool, input) =>
-        refuse(tool, input) ?? (task.spent >= enough ? ENOUGH_WORDS : undefined),
+        refuse(tool, input) ?? (task.spent + task.brought >= enough ? ENOUGH_WORDS : undefined),
       on: (event) => this.heard(task, event),
     });
   }
@@ -204,6 +217,7 @@ export class SessionRuntime implements SubagentRuntime {
     } else if (event.type === "usage") {
       task.usage = addedUsage(task.usage, event);
       task.spent += event.tokens - event.cached;
+      task.brought = 0;
       if (task.spent >= (task.request.tokenCap ?? Number.POSITIVE_INFINITY))
         void task.session?.abort();
     } else if (OWN.has(event.name)) return;
@@ -211,6 +225,7 @@ export class SessionRuntime implements SubagentRuntime {
     else {
       const input = task.inputs.get(event.id);
       task.inputs.delete(event.id);
+      task.brought += textSize(event.result) / CHARS_IN_TOKEN;
       const one = usedItem(event.name, input, event.result);
       if (!event.isError && task.used.length < MAX_USED) task.used.push(one);
       this.options.announce?.({
