@@ -114,9 +114,14 @@ function serve() {
       const over = line === within.last && !/\b(sorry|h1|bad)\b/.test(text.split("\n")[line]);
       return { goals: over ? [] : [`h0 : 0 ≤ x\n⊢ goal of ${within.name}`] };
     }
+    // A name of Mathlib, of which there is no text to open.
+    const ofMathlib = /div_nonneg/.test(text.split("\n")[line] ?? "");
+    if (method === "textDocument/hover" && ofMathlib)
+      return { contents: { value: "```lean\ndiv_nonneg.{u_1} {α : Type u_1} (ha : 0 ≤ a) : 0 ≤ a / b\n```\n***\n*import Mathlib.Algebra.Order.Field.Basic*" } };
     if (method === "textDocument/hover") return { contents: { value: `\`\`\`lean\ndiv_pos : 0 < a / b\n\`\`\`\n***\n${process.env.SECRET ?? "Of two positive numbers."}` } };
     if (method === "textDocument/completion")
       return { items: ["midpoint", "div_pos", "div_nonneg"].map((label) => ({ label, kind: 3, detail: "0 < a / b" })) };
+    if (method === "textDocument/definition" && ofMathlib) return [];
     if (method === "textDocument/definition")
       return [{ uri: "file:///other.lean", range: range(9, 0, 1) }, { targetUri: params.textDocument.uri, targetSelectionRange: range(0, 8, 9) }];
     return null;

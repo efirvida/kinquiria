@@ -63,8 +63,10 @@ export default function LeanViewer(props: Omit<ViewerProps, "host"> & { host: Te
     if (offset === undefined) return;
     lean.about("proofs.definition", offset).then(
       (answer) => {
-        if (answer.state === "read" && "line" in answer && answer.line !== undefined)
+        if (answer.state !== "read") return;
+        if ("line" in answer && answer.line !== undefined)
           editor.current?.goToLine(answer.line, answer.column);
+        else if ("page" in answer && typeof answer.page === "string") host.openPage(answer.page);
       },
       () => undefined,
     );

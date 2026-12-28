@@ -294,7 +294,9 @@ export function setupText(
     case "missing":
       return words.need;
     case "downloading":
-      return i18n._(msg`Downloading from ${{ from }}. You can go on working.`);
+      return percentOf(task) === 100
+        ? i18n._(msg`All of it is here, and it is being unpacked. You can go on working.`)
+        : i18n._(msg`Downloading from ${{ from }}. You can go on working.`);
     case "failed":
       // A transfer that broke has its sentence; any other failure is said as it was reported.
       return task?.error === undefined || /^The connection to \S+ closed/.test(task.error)

@@ -87,6 +87,10 @@ test("a download that went wrong says what happened and what works without it", 
     "There is no room on the disk. Nothing was installed. Until then, notebooks open but cannot run.",
   );
   assert.match(setupText("offline", words, task()), /^There is no network, so pixi cannot/);
+  const arrived = (done: number) =>
+    setupText("downloading", words, task({ state: "running", progress: { done, total: 8 } }));
+  assert.match(arrived(7), /^Downloading from /);
+  assert.match(arrived(8), /is being unpacked/);
   assert.equal(percentOf(task({ progress: { done: 38, total: 100 } })), 38);
   assert.equal(percentOf(undefined), 0);
 });

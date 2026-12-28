@@ -8,6 +8,7 @@ import {
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
+import { openPage } from "../../bridge/native";
 import { goImport, takeNewFileAsked, takePendingFile } from "../../route";
 import { placeIn, useLooking } from "../../shell/looking";
 import { copyText } from "../../ui/clipboard";
@@ -223,6 +224,7 @@ export function FilesShell({
           setDockTab("agent");
           togglePanel("dock", false);
         },
+        openPage: (url) => openPage(bridge, url),
         openInSystem:
           native === undefined
             ? undefined

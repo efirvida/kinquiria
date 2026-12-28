@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
 import { useBridge } from "../../bridge/bridge";
+import { openPage } from "../../bridge/native";
 import type { Caret, TextEditorHandle } from "../../ui/TextEditor";
 import { TextBody } from "../../viewers/shared/text/TextBody";
 import type { DocumentHandle, TextHost } from "../../viewers/types";
@@ -100,6 +101,7 @@ export function ScriptEditor({
         return Promise.resolve(true);
       },
       openInSystem: undefined,
+      openPage: (url) => openPage(bridge, url),
     }),
     [bridge],
   );

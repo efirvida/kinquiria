@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
-import { createProofs, markTheorems, theoremsOf } from "./proofs.js";
+import { createProofs, markTheorems, pageOf, theoremsOf } from "./proofs.js";
 
 const A = "theorem a : 1 = 1 := rfl";
 const B = "theorem b : 2 = 2 := rfl";
@@ -274,5 +274,39 @@ describe("the theorems of a text", () => {
     };
     const marks = markTheorems(A, [{ name: "a", from: 0, to: A.length, line: 1 }], [], kept);
     assert.equal(marks[0]?.state, "changed");
+  });
+});
+
+describe("the page of a name", () => {
+  const said = (first: string, module: string) =>
+    `\`\`\`lean\n${first}\n\`\`\`\n***\nWhat it is.\n***\n*import ${module}*`;
+  const docs = "https://leanprover-community.github.io/mathlib4_docs/";
+  it("is of the whole name, in the module that has it", () => {
+    assert.equal(
+      pageOf(
+        said(
+          "div_pos.{u_3} {G₀ : Type u_3} (ha : 0 < a) : 0 < a / b",
+          "Mathlib.Algebra.Order.Field.Basic",
+        ),
+      ),
+      `${docs}Mathlib/Algebra/Order/Field/Basic.html#div_pos`,
+    );
+    assert.equal(
+      pageOf(said("Real.sin_zero : sin 0 = 0", "Mathlib.Trig")),
+      `${docs}Mathlib/Trig.html#Real.sin_zero`,
+    );
+    assert.equal(
+      pageOf(said("Nat.le_antisymm {n m : ℕ} : n = m", "Init.Prelude")),
+      `${docs}Init/Prelude.html#Nat.le_antisymm`,
+    );
+  });
+  it("is not made up for a word of Lean, a variable or a module that is not of Mathlib", () => {
+    for (const text of [
+      "`exact e` closes the goal.",
+      "```lean\nx : ℝ\n```",
+      said("mine : 1 = 1", "Own.File"),
+      "",
+    ])
+      assert.equal(pageOf(text), undefined);
   });
 });

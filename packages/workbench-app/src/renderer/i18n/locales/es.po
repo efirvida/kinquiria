@@ -5742,6 +5742,10 @@ msgstr "Toda mi biblioteca"
 msgid "All notes"
 msgstr "Todas las notas"
 
+#: src/renderer/setup/setup-items.ts
+msgid "All of it is here, and it is being unpacked. You can go on working."
+msgstr "Ya ha llegado todo y se está desempaquetando. Puedes seguir trabajando."
+
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "All of them have an answer."
 msgstr "Todas tienen respuesta."

@@ -93,9 +93,14 @@ On one file with an honest theorem, one with `sorry`, one that rests on it, one 
 - **The list for the supplementary material is in the package to deposit** ([ADR-0093](0093-the-package-to-deposit-is-an-ro-crate-folder.md)): its README has each theorem Lean accepts in the files that go in, with its statement, the version, the axioms beyond Lean's own and the equation it is tied to. A theorem that is not in the list is said not to be proved. The Lean files go in with the code.
 - **An accepted claim waits for the person when the theorem under it changes**, with the claims whose source was retracted or whose data changed. It is told with no page open.
 
+## Decided after, 2026-12-28
+
+- **F12 on a name of Mathlib or of Lean opens its page in Mathlib's documentation**, in the browser. Mathlib comes compiled, and its text would be 9 000 files more for what that page shows better. The page is of the latest Mathlib and not of the version that is installed, so a name that changed since may not be there.
+- **A copy of Lean that the person installed is not used.** What says that a theorem is proved is a program written in Lean against one version of it; with another, its answer has not been tried, and "proved" is the one word here that must not be wrong. A project that has its own Lean goes on being checked with its own tools.
+- **When a download has arrived whole, its row says that it is being unpacked.** With Lean it takes more than a minute.
+
 ## What is left
 
-- A copy of Lean that the person installed is not looked for. Going to a definition of Mathlib does not open it.
 - A derivation from a real paper, with derivatives or integrals.
 - Mac and Windows: built, not tried. There, the agent's texts are asked about one by one.
 

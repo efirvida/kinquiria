@@ -58,6 +58,16 @@ test("symbols are written by their names, names are offered, and a name is follo
   await page.keyboard.press("F12");
   await expect(page.getByRole("button", { name: /^Ln 1, Col 9/ })).toBeVisible();
   await expect(editor(page)).toBeFocused();
+
+  // Mathlib comes compiled, with no text to open: its documentation has the page of each name.
+  await page.context().route("https://leanprover-community.github.io/**", (route) => route.fulfill({ contentType: "text/html", body: "Mathlib" }));
+  await page.keyboard.press("Control+End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("exact div_nonneg");
+  await page.keyboard.press("Escape");
+  const opened = page.context().waitForEvent("page");
+  await page.keyboard.press("F12");
+  await (await opened).waitForURL(/mathlib4_docs\/Mathlib\/Algebra\/Order\/Field\/Basic\.html#div_nonneg$/);
 });
 
 test("a check is stopped, and Lean that ended is started again", async ({ page, app }) => {

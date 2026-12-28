@@ -184,12 +184,14 @@ export interface HostApi {
   readonly files: OpenDocuments;
   /** Hands the file to the application of the system; `undefined` where there is none to ask (the browser build). */
   readonly openInSystem: (() => void) | undefined;
+  /** Opens a page of the web in the person's browser. */
+  openPage(url: string): void;
 }
 
 /** What a text needs of the page around it, in Files and in the script page of Analysis. */
 export type TextHost = Pick<
   HostApi,
-  "contribute" | "request" | "publishSelection" | "ask" | "openInSystem"
+  "contribute" | "request" | "publishSelection" | "ask" | "openInSystem" | "openPage"
 >;
 
 /** What can be said of a file from its document alone, before the viewer's code has loaded. */

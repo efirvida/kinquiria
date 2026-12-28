@@ -41,7 +41,7 @@
   const bar = (it, done) => `<div class="tool-prog"><span class="progress" role="progressbar" aria-label="Download of ${it.name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${done}"><span style="width:${done}%"></span></span><span class="tnum">${done} %</span></div>`;
   const TEXT = {
     missing: (it) => it.need,
-    downloading: (it) => `Downloading from ${it.from}. You can go on working.`,
+    downloading: (it, done) => done === 100 ? 'All of it is here, and it is being unpacked. You can go on working.' : `Downloading from ${it.from}. You can go on working.`,
     failed: (it) => `The connection to ${it.from} closed. Nothing was installed. ${it.without}`,
     mismatch: (it) => `The file is not the one expected, so it was deleted. ${it.without}`,
     offline: (it) => `There is no network, so ${it.name} cannot be downloaded now. ${it.without}`,
@@ -54,7 +54,7 @@
     const ready = state === 'ready' || state === 'own', bad = HEAD[state];
     row.innerHTML = `<div class="grow"><p class="row-title">${(ready && row.dataset.readyTitle) || row.dataset.title || it.title}</p>
       ${bad ? `<p class="st st-sm ${state === 'offline' ? 'is-off' : 'is-error'}" role="alert">${icon(bad[0])}${bad[1]}</p>` : ''}
-      <p class="meta">${(ready && row.dataset.ready) || (state === 'missing' && row.dataset.need) || TEXT[state](it)}</p>${state === 'downloading' ? bar(it, done) : ''}</div>
+      <p class="meta">${(ready && row.dataset.ready) || (state === 'missing' && row.dataset.need) || TEXT[state](it, done)}</p>${state === 'downloading' ? bar(it, done) : ''}</div>
       <div class="acts">${
         state === 'missing' ? `<button class="btn btn-sm" type="button" data-ask aria-label="Download ${it.name}…">${icon('download')}Download…</button>`
         : state === 'downloading' ? `<button class="btn btn-sm" type="button" data-cancel aria-label="Cancel the download of ${it.name}">Cancel</button>`
@@ -67,7 +67,8 @@
   function start(row) {
     let n = 0; clearInterval(timers[row.dataset.setup]); draw(row, 'downloading', 0);
     row.querySelector('button').focus();
-    timers[row.dataset.setup] = setInterval(() => { n += 5; if (n >= 100) { clearInterval(timers[row.dataset.setup]); draw(row, 'ready'); return; }
+    timers[row.dataset.setup] = setInterval(() => { n += 5; if (n > 115) { clearInterval(timers[row.dataset.setup]); draw(row, 'ready'); return; } if (n > 100) return;
+      if (n === 100) row.querySelector('.meta').textContent = TEXT.downloading(null, 100);
       row.querySelector('.progress').setAttribute('aria-valuenow', n); row.querySelector('.progress > span').style.width = n + '%'; row.querySelector('.tnum').textContent = n + ' %'; }, 200);
   }
   function confirm(row, from) {

@@ -104,11 +104,11 @@ export const PROOFS_METHODS = {
     params: object(place),
     result: variants("state", { read: object({ text: str() }), ...NO_ANSWER }),
   },
-  // Where a name is defined, when it is in the same file.
+  // Where a name is defined: its place when it is in the same file, or the page that documents it when it is of Mathlib.
   "proofs.definition": {
     params: object(place),
     result: variants("state", {
-      read: object({}, { line: int(), column: int() }),
+      read: object({}, { line: int(), column: int(), page: str() }),
       ...NO_ANSWER,
     }),
   },

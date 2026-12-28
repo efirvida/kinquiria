@@ -56,6 +56,23 @@ interface LeanSymbol {
   readonly children?: readonly LeanSymbol[];
 }
 
+/**
+ * The page that documents a name of Lean or of Mathlib, from what Lean says of it: its whole name first, and at the end the
+ * module that has it. Mathlib comes compiled, with no text of its own to open.
+ */
+export function pageOf(said: string): string | undefined {
+  const name = /^```lean\n([^\s:({[]+?)(?:\.\{[^}]*\})?[\s:]/.exec(said)?.[1];
+  const module = /\*import ([\p{L}\p{N}_.]+)\*\s*$/u.exec(said)?.[1];
+  if (
+    name === undefined ||
+    module === undefined ||
+    !/^(?:Mathlib|Init|Std|Lean|Batteries)\b/.test(module)
+  )
+    return undefined;
+  const path = module.split(".").map(encodeURIComponent).join("/");
+  return `https://leanprover-community.github.io/mathlib4_docs/${path}.html#${encodeURIComponent(name)}`;
+}
+
 /** What is kept of a check. The text is kept whole: it is what the marks are about. */
 interface Kept {
   readonly path: string;
@@ -734,10 +751,15 @@ export function createProofs(options: ProofsOptions) {
         >("textDocument/definition", at(uri, params), { timeoutMs: readMs });
         const here = said?.find((one) => (one.targetUri ?? one.uri) === uri);
         const start = (here?.targetSelectionRange ?? here?.range)?.start;
-        return {
-          state: "read" as const,
-          ...(start === undefined ? {} : { line: start.line + 1, column: start.character + 1 }),
-        };
+        if (start !== undefined)
+          return { state: "read" as const, line: start.line + 1, column: start.character + 1 };
+        const about = await client.request<{ contents?: { value?: string } } | null>(
+          "textDocument/hover",
+          at(uri, params),
+          { timeoutMs: readMs },
+        );
+        const page = pageOf(about?.contents?.value ?? "");
+        return { state: "read" as const, ...(page === undefined ? {} : { page }) };
       }),
 
     allow(): Record<string, never> {

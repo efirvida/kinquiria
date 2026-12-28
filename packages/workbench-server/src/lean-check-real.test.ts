@@ -173,6 +173,11 @@ end Fatigue
       });
       const known = await proofs.definition({ path: "f.lean", text, line: 7, column: 19 });
       assert.deepEqual(known, { state: "read", line: 6, column: 8 });
+      const ofMathlib = await proofs.definition({ path: "f.lean", text, line: 7, column: 8 });
+      assert.match(
+        "page" in ofMathlib ? String(ofMathlib.page) : "",
+        /mathlib4_docs\/Mathlib\/Algebra\/[\w/]+\.html#div_pos$/,
+      );
       await proofs.check("f.lean");
       assert.deepEqual(await states(text), [
         ["Fatigue.half", "proved"],
