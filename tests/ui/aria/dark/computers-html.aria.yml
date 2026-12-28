@@ -1,0 +1,113 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 9 waiting"'
+  - 'button "Theme: Dark"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Computers side panel":
+  - link "Back to Analysis":
+    - /url: analysis.html
+  - heading "Computers" [level=2]
+  - button "Add a computer"
+  - listbox "Computers":
+    - option "campus-cluster Slurm, 1 running, 1 waiting" [selected]
+  - paragraph: Work that needs more than this computer can run on another. You send it; it goes on there with this one off.
+- main "Computer campus-cluster":
+  - heading "campus-cluster" [level=1]
+  - paragraph: /Slurm \d+\.\d+, asked at \d+:\d+/
+  - button "Ask now"
+  - button "More actions"
+  - tablist "About this computer":
+    - tab "Jobs" [selected]
+    - tab "Queues"
+    - tab "Details"
+  - tabpanel "Jobs":
+    - region "Sent from this project":
+      - heading "Sent from this project" [level=2]
+      - table "Sent from this project":
+        - rowgroup:
+          - row "Job State Queue Time":
+            - columnheader "Job"
+            - columnheader "State"
+            - columnheader "Queue"
+            - columnheader "Time"
+        - rowgroup:
+          - row /Fatigue sweep, B1 to B3 running cpu 1 h \d+ min of 4 h/ [selected]:
+            - cell "Fatigue sweep, B1 to B3":
+              - button "Fatigue sweep, B1 to B3"
+            - cell "running"
+            - cell "cpu"
+            - cell /1 h \d+ min of 4 h/
+          - row /Bootstrap of the interval waiting cpu for \d+ min/:
+            - cell "Bootstrap of the interval":
+              - button "Bootstrap of the interval"
+            - cell "waiting"
+            - cell "cpu"
+            - cell /for \d+ min/
+          - row /Mesh of the scarf joint finished cpu 2 h \d+ min/:
+            - cell "Mesh of the scarf joint":
+              - button "Mesh of the scarf joint"
+            - cell "finished"
+            - cell "cpu"
+            - cell /2 h \d+ min/
+          - row /Cohesive fit failed short \d+ s/:
+            - cell "Cohesive fit":
+              - button "Cohesive fit"
+            - cell "failed"
+            - cell "short"
+            - cell /\d+ s/
+    - region "Others of your account":
+      - heading "Others of your account" [level=2]
+      - paragraph: "They were not sent from this project. Here they are only seen: nothing on this page stops or changes them."
+      - table "Others of your account":
+        - rowgroup:
+          - row "Job State Queue Time":
+            - columnheader "Job"
+            - columnheader "State"
+            - columnheader "Queue"
+            - columnheader "Time"
+        - rowgroup:
+          - row /wake_fine_03 running long 3 d 4 h of \d+ d/:
+            - cell "wake_fine_03"
+            - cell "running"
+            - cell "long"
+            - cell /3 d 4 h of \d+ d/
+          - row "wake_fine_04 waiting long for 2 d":
+            - cell "wake_fine_04"
+            - cell "waiting"
+            - cell "long"
+            - cell "for 2 d"
+- complementary "Dock":
+  - tablist "Dock panels":
+    - tab "Agent"
+    - tab "Job" [selected]
+  - tabpanel "Job":
+    - region "The chosen job":
+      - article "Fatigue sweep, B1 to B3":
+        - heading "Fatigue sweep, B1 to B3" [level=2]
+        - text: running
+        - paragraph: /Started today \d+:\d+\. It stops at \d+:\d+ at the latest, in 2 h \d+ min\./
+        - button "Stop the job…"
+        - group: What it printed
+        - group: /What was sent 2 files, \d+ KB/
+        - group: Details
+- contentinfo "Status bar":
+  - button "2 running"

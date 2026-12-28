@@ -11,12 +11,14 @@ import type { Caret, TextEditorHandle } from "../../ui/TextEditor";
 import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { Dock, type DockTab } from "../analysis/Dock";
-import { JobDialog, Jobs } from "../analysis/Jobs";
+import { JobDialog } from "../analysis/JobDialog";
+import { Jobs } from "../analysis/Jobs";
 import { Notice, type NoticeKind } from "../analysis/Notice";
 import { documentPanelId } from "../analysis/OpenTabs";
 import { whereMenu, whereNote } from "../analysis/placeMenus";
 import { MoreButton, RunSplit, WhereButton } from "../analysis/toolbar";
 import { useKernel } from "../analysis/useKernel";
+import { useSentAgain } from "../analysis/useSentAgain";
 import { Results, Variables } from "../analysis/Variables";
 import { idleTime, whereabouts, whereText } from "../notebook/words";
 import { blockAt, blockStarts, hasCode, type Lines, nextBlock, selectedLines } from "./blocks";
@@ -176,6 +178,7 @@ export function ScriptShell({
 
   const [jobsStarted, setJobsStarted] = useState(0);
   const [dialog, setDialog] = useState<"arguments" | "runs" | "job">();
+  const again = useSentAgain(path, () => setDialog("job"));
   const [draft, setDraft] = useState<Draft>();
   const ask = (task: string | undefined) => {
     onDockTab("agent");
@@ -428,8 +431,10 @@ export function ScriptShell({
             <JobDialog
               path={path}
               ready={() => documents.saved(path)}
+              again={again.job}
               onClose={(started) => {
                 setDialog(undefined);
+                again.clear();
                 if (!started) return;
                 setJobsStarted((many) => many + 1);
                 onDockTab("results");

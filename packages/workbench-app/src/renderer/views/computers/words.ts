@@ -1,0 +1,63 @@
+import { plural, t } from "@lingui/core/macro";
+import { duration } from "../notebook/runrecord";
+import type { FarJob, Queue } from "./types";
+
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+export const isActive = ({ state }: Pick<FarJob, "state">): boolean =>
+  state === "sending" || state === "waiting" || state === "running";
+
+/** A time that can be of days, short: `41 s`, `1 h 12 min`, `3 d 4 h`, `10 d`. */
+export function span(seconds: number): string {
+  if (seconds < DAY)
+    return duration(seconds < HOUR ? seconds : Math.floor(seconds / MINUTE) * MINUTE);
+  const hours = Math.floor(seconds / HOUR);
+  const rest = hours % 24;
+  return `${Math.floor(hours / 24)} d${rest === 0 ? "" : ` ${rest} h`}`;
+}
+
+/** A time that goes on: the seconds are said only in its first minute. */
+export const sofar = (seconds: number): string =>
+  span(seconds < MINUTE ? seconds : Math.floor(seconds / MINUTE) * MINUTE);
+
+/** A limit of time in whole words: `20 minutes`, `2 hours`, `4 days`. */
+export function limit(seconds: number): string {
+  if (seconds >= DAY && seconds % DAY === 0)
+    return plural(seconds / DAY, { one: "# day", other: "# days" });
+  if (seconds >= HOUR && seconds % HOUR === 0)
+    return plural(seconds / HOUR, { one: "# hour", other: "# hours" });
+  return seconds % MINUTE === 0
+    ? plural(seconds / MINUTE, { one: "# minute", other: "# minutes" })
+    : span(seconds);
+}
+
+/** The longest time of a queue, in its table: `20 min`, `4 days`. */
+export const longest = ({ maxSeconds, gpus }: Queue): string => {
+  const time =
+    maxSeconds === undefined
+      ? t`no limit`
+      : maxSeconds < HOUR
+        ? span(maxSeconds)
+        : limit(maxSeconds);
+  return gpus === 0
+    ? time
+    : t`${time}, ${plural(gpus, { one: "# GPU each", other: "# GPUs each" })}`;
+};
+
+/** What a queue says of why a job waits, in words where it is known. */
+export function whyWaits(reason: string | undefined): string {
+  if (reason === undefined) return "";
+  if (reason === "Priority") return t`Others with more priority go first.`;
+  if (reason === "Resources") return t`It waits for a node that is free.`;
+  if (
+    /^(QOS|Assoc)Max(Submit)?(Jobs|Node|Cpu|GRES|TRES)?.*(PerUser|PerAccount|PU|Limit)/i.test(
+      reason,
+    )
+  )
+    return t`Your account has all its places taken there: it starts when another of your jobs ends.`;
+  if (/^(ReqNodeNotAvail|Reservation|NodeDown|PartitionDown)/.test(reason))
+    return t`The nodes that it needs are reserved or out of service.`;
+  return t`The queue says: ${reason}.`;
+}

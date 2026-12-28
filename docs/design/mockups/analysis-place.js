@@ -113,13 +113,15 @@
   }
 
   const jobs = $('[data-part="jobs"]');
-  const drawJobs = () => {
+  const drawJobs = (far = false) => {
     if (!jobs) return;
     const printed = (used, text) => fold('What it printed', used, `<pre class="out-text">${text}</pre>`);
     const files = `<button class="btn btn-sm" type="button" aria-haspopup="menu" aria-expanded="false">${icon('folder-open')}Open its files</button>`;
     const forget = '<button class="btn btn-sm btn-ghost" type="button">Take out of the list</button>';
     const title = `Jobs of this ${isScript ? 'script' : 'notebook'}`;
-    jobs.innerHTML = `<section aria-label="${title}"><div class="an-h an-vars"><h2 class="section-label">${title}</h2></div>
+    jobs.innerHTML = `<section aria-label="${title}"><div class="an-h an-vars"><h2 class="section-label">${title}</h2></div>${far ? `
+      <article class="job"><div class="job-head"><span class="job-name">Fatigue sweep, all batches</span><span class="job-state">${icon('clock')}running</span></div><p class="meta tnum">On <a class="cite" href="computers.html">campus-cluster</a>. Started today 12:08. It stops at 16:08 at the latest, in 2 h 48 min.</p>
+        <div class="card-actions"><button class="btn btn-sm" type="button">Stop the job…</button></div>${printed('', 'B1: 46 coupons')}</article>` : ''}
       <article class="job"><div class="job-head"><span class="job-name">Bootstrap of the interval</span><span class="job-state">${icon('clock')}running</span></div><p class="meta tnum">Started 13:12. It stops at 14:40 at the latest, in 38 min.</p>
         <div class="card-actions"><button class="btn btn-sm" type="button">Stop the job</button></div>${printed('', 'resample 412 of 1000')}</article>
       <article class="job"><div class="job-head"><span class="job-name">Fatigue sweep, B1 to B3</span><span class="job-state is-ok">${icon('check')}finished</span></div><p class="meta tnum">2 h 14 min, 3 files, 2.4 MB</p>
@@ -267,7 +269,7 @@
       if (!open[id]) {
         const scrim = document.createElement('div');
         scrim.className = 'scrim'; scrim.hidden = true;
-        scrim.innerHTML = `<div class="dialog modal an-dialog${wide ? ' is-wide' : ''}" role="${role}" aria-modal="true" aria-labelledby="${id}-title"><button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close">${icon('x')}</button><h2 class="dialog-title" id="${id}-title">${title}</h2>${note ? `<p class="dialog-note">${note}</p>` : ''}${inner}${actions.length ? `<div class="dialog-actions">${actions.map((a) => `<button class="btn${a[1] ? ' btn-primary' : ''}" type="button"${a[2] ? ` data-then="${a[2]}"` : ''}>${a[0]}</button>`).join('')}</div>` : ''}</div>`;
+        scrim.innerHTML = `<div class="dialog modal an-dialog${wide ? ' is-wide' : ''}" role="${role}" aria-modal="true" aria-labelledby="${id}-title"><button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close">${icon('x')}</button><h2 class="dialog-title" id="${id}-title">${title}</h2>${note ? `<p class="dialog-note">${note}</p>` : ''}${inner}${actions.length ? `<div class="dialog-actions">${actions.map((a) => `<button${a[3] ? ' disabled' : ''} class="btn${a[1] ? ' btn-primary' : ''}" type="button"${a[2] ? ` data-then="${a[2]}"` : ''}>${a[0]}</button>`).join('')}</div>` : ''}</div>`;
         $('.app').append(scrim);
         const m = SharedUI.modal({ root: scrim, initial: $(first || '.dialog-actions .btn-primary', scrim) });
         $$('.dialog-close, .dialog-actions .btn', scrim).forEach((b) => b.addEventListener('click', () => { m.close(); if (b.dataset.then) go(b.dataset.then); }));
@@ -291,7 +293,7 @@
   dialog('job-cluster', { title: isScript ? 'Run fit_sn.py as a job' : 'Run cell 2 as a job', first: '.input', note: 'It is sent to campus-cluster and goes on there, even with this computer off. It starts clean.', inner: '<div class="dialog-field"><label class="field-label" for="jc-name">Name</label><input class="input" id="jc-name" value="Basquin fit"></div>' + pick('jc-where', 'Where it runs', ['This computer', 'campus-cluster'], 'campus-cluster')
     + `<div class="cp-pair">${pick('jc-queue', 'Queue', ['short', 'cpu', 'long', 'gpu'], 'cpu')}${pick('jc-max', 'Stop it at the latest after', ['20 minutes', '2 hours', '8 hours', '1 day', '4 days'], '2 hours')}<div class="dialog-field"><label class="field-label" for="jc-cores">Cores</label><input class="input" id="jc-cores" inputmode="numeric" value="4"></div><div class="dialog-field"><label class="field-label" for="jc-mem">Memory, in GB</label><input class="input" id="jc-mem" inputmode="numeric" value="8"></div></div><p class="meta">cpu: up to 4 days, 12 nodes free. You have 1 of 4 places running and 2 of 24 in all.</p>`
     + fold('What is sent', '2 files, 48 KB', `<ul class="dialog-list" aria-label="Files that are sent"><li><span class="mono">${isScript ? 'analysis/fit_sn.py' : 'notebooks/fatigue-sn-fit.ipynb'}</span><span class="year">4 KB</span></li><li><label class="ask-remember"><input type="checkbox" checked><span class="mono">data/coupons.csv</span></label><span class="year">44 KB</span></li></ul><p class="meta">The files it read the last time it ran here.</p><button class="btn btn-sm" type="button">Add a file…</button>`)
-    + fold('More', 'lines before the job', '<div class="dialog-field"><label class="field-label" for="jc-gpu">GPUs</label><input class="input" id="jc-gpu" inputmode="numeric" value="0"></div><div class="dialog-field"><label class="field-label" for="jc-before">Lines before the job</label><textarea class="textarea mono" id="jc-before" rows="2">module load python/3.12</textarea></div>'), actions: [['Cancel'], ['Send the job', true, 'jobs']] });
+    + fold('More', 'lines before the job', '<div class="dialog-field"><label class="field-label" for="jc-gpu">GPUs</label><input class="input" id="jc-gpu" inputmode="numeric" value="0"></div><div class="dialog-field"><label class="field-label" for="jc-before">Lines before the job</label><textarea class="textarea mono" id="jc-before" rows="2">module load python/3.12</textarea></div>'), actions: [['Cancel'], ['Send the job', true, 'jobs-cluster']] });
   Object.entries(window.AnalysisDialogs || {}).forEach(([id, options]) => dialog(id, options));
   dialog('leave', { title: 'Close with a job running?', note: '“Bootstrap of the interval” is stopped when the project closes. It has a few seconds to save what it has, and what it had written is kept.', role: 'alertdialog', actions: [['Cancel'], ['Stop it and close', true]] });
   dialog('arguments', { title: 'Arguments and folder', first: '.input', note: 'They are kept for this file.', inner: '<div class="dialog-field"><label class="field-label" for="arg-line">Arguments</label><input class="input mono" id="arg-line" placeholder="--batch B1 --plot"></div><div class="dialog-field"><label class="field-label" for="arg-dir">Folder it runs in</label><input class="input mono" id="arg-dir" value="the project folder"></div>', actions: [['Cancel'], ['Save', true]] });
@@ -367,6 +369,7 @@
     ask() { drawAgent('ask'); showTab('panel-agent'); if (acts.show) acts.show(); }, 'ask-edit'() { drawAgent('ask-edit'); showTab('panel-agent'); if (acts.show) acts.show(); },
     ...(isScript ? { 'ask-moved'() { drawAgent('ask-moved'); showTab('panel-agent'); if (acts.show) acts.show(); }, 'ask-new'() { drawAgent('ask-new'); showTab('panel-agent'); if (acts.show) acts.show(); } } : {}),
     variables() { showTab('panel-results'); vars.show('coupons'); },
+    'jobs-cluster'() { drawJobs(true); showTab('panel-results'); jobs.scrollIntoView({ block: 'nearest' }); },
     jobs() { drawJobs(); showTab('panel-results'); jobs.scrollIntoView({ block: 'nearest' }); },
     ...(window.AnalysisActs || {}),
   });

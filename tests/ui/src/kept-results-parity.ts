@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { answerWith } from "./answer.ts";
 import type { LibraryApp } from "./library-app.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
@@ -57,13 +58,10 @@ const OTHER = {
 
 /** The page is given the run of the mockup; what makes one is tested in the server (results-check.test.ts). `asked` gets every method of the check that is called. */
 export async function answerKeptResults(page: Page, state: () => KeptResultsState, asked: string[] = []): Promise<void> {
-  await page.route("**/rpc", async (route) => {
-    const { method, params } = route.request().postDataJSON() as { method: string; params: { path?: string } };
-    if (!method.startsWith("results.check.")) return route.fallback();
+  await answerWith(page, (method, params) => {
+    if (!method.startsWith("results.check.")) return undefined;
     asked.push(method);
-    const answer = { "results.check.read": () => KEPT_RESULTS[state()], "results.check.other": () => OTHER[params.path!.endsWith(".csv") ? "csv" : "svg"], "results.check.start": () => ({ started: true }), "results.check.stop": () => ({}) }[method]!();
-    const response = await route.fetch({ postData: JSON.stringify({ ...route.request().postDataJSON(), method: "app.info", params: {} }) });
-    await route.fulfill({ response, json: { ...(await response.json()), result: answer } });
+    return { "results.check.read": () => KEPT_RESULTS[state()], "results.check.other": () => OTHER[String(params.path).endsWith(".csv") ? "csv" : "svg"], "results.check.start": () => ({ started: true }), "results.check.stop": () => ({}) }[method]!();
   });
 }
 

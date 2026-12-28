@@ -15,6 +15,9 @@ export function Asking({
   note,
   go,
   danger = false,
+  alert = false,
+  blocked = false,
+  look = "is-modal lg-modal",
   onGo,
   onCancel,
   children,
@@ -24,6 +27,12 @@ export function Asking({
   /** The words of the button. */
   go: string;
   danger?: boolean;
+  /** It confirms a change of what there is. */
+  alert?: boolean;
+  /** There is nothing to do yet. */
+  blocked?: boolean;
+  /** The window's classes, where the place has its own. */
+  look?: string;
   /** Resolves false when something is still to be written. */
   onGo(): Promise<unknown>;
   onCancel(): void;
@@ -46,7 +55,7 @@ export function Asking({
     setWorking(false);
   };
   return createPortal(
-    <Modal title={title} className="is-modal lg-modal" onCancel={onCancel}>
+    <Modal title={title} alert={alert} className={look} onCancel={onCancel}>
       {note !== undefined && <p className="dialog-note">{note}</p>}
       {children}
       {failure !== undefined && (
@@ -62,7 +71,8 @@ export function Asking({
         <button
           className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
           type="button"
-          disabled={working}
+          disabled={working || blocked}
+          {...(alert ? { "data-autofocus": true } : {})}
           onClick={(event) => void act(event.currentTarget.closest(".modal, .is-modal"))}
         >
           {go}

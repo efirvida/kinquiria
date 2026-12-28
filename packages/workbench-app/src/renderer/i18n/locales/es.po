@@ -80,6 +80,10 @@ msgstr "«{name}» ya existe en {dir}/."
 msgid "“{name}” already exists in the project."
 msgstr "«{name}» ya existe en el proyecto."
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "“{name}” ends on {computer} now. What it had written stays there. Your other jobs are not touched."
+msgstr "«{name}» termina ahora en {computer}. Lo que había escrito se queda allí. Tus otros trabajos no se tocan."
+
 #: src/renderer/views/analysis/useJobsAsk.tsx
 msgid "“{name}” is stopped when the project closes. It has a few seconds to save what it has, and what it had written is kept."
 msgstr "“{name}” se detiene al cerrarse el proyecto. Tiene unos segundos para guardar lo que tenga, y lo que había escrito se conserva."
@@ -229,7 +233,9 @@ msgid "{0, plural, one {# could not be obtained} other {# could not be obtained}
 msgstr "{0, plural, one {# no se pudo conseguir} other {# no se pudieron conseguir}}"
 
 #. placeholder {0}: Math.floor(hours / 24)
+#. placeholder {0}: seconds / DAY
 #: src/renderer/ui/relativeTime.ts
+#: src/renderer/views/computers/words.ts
 msgid "{0, plural, one {# day} other {# days}}"
 msgstr "{0, plural, one {# día} other {# días}}"
 
@@ -292,8 +298,11 @@ msgstr "{0, plural, one {No se pudo leer # archivo:} other {No se pudieron leer 
 
 #. placeholder {0}: files.length
 #. placeholder {0}: made?.files ?? 0
+#. placeholder {0}: sent.length
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/FarJob.tsx
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, one {# archivo} other {# archivos}}"
 
@@ -316,6 +325,11 @@ msgstr "{0, plural, one {# texto completo por leer} other {# textos completos po
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# has no open copy} other {# have no open copy}}"
 msgstr "{0, plural, one {# no tiene copia abierta} other {# no tienen copia abierta}}"
+
+#. placeholder {0}: seconds / HOUR
+#: src/renderer/views/computers/words.ts
+msgid "{0, plural, one {# hour} other {# hours}}"
+msgstr "{0, plural, one {# hora} other {# horas}}"
 
 #. placeholder {0}: full.include
 #: src/renderer/views/systematic/Flow.tsx
@@ -375,10 +389,20 @@ msgstr "{0, plural, one {Se encontró # marca.} other {Se encontraron # marcas.}
 msgid "{0, plural, one {# matches only by title:} other {# match only by title:}}"
 msgstr "{0, plural, one {# coincide solo por el título:} other {# coinciden solo por el título:}}"
 
+#. placeholder {0}: seconds / MINUTE
+#: src/renderer/views/computers/words.ts
+msgid "{0, plural, one {# minute} other {# minutes}}"
+msgstr "{0, plural, one {# minuto} other {# minutos}}"
+
 #. placeholder {0}: found.more
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "{0, plural, one {# more: keep typing to narrow them} other {# more: keep typing to narrow them}}"
 msgstr "{0, plural, one {# más: sigue escribiendo para acotar} other {# más: sigue escribiendo para acotar}}"
+
+#. placeholder {0}: one.freeNodes
+#: src/renderer/views/computers/FarFields.tsx
+msgid "{0, plural, one {# node free} other {# nodes free}}"
+msgstr "{0, plural, one {# nodo libre} other {# nodos libres}}"
 
 #. placeholder {0}: abstract.todo
 #: src/renderer/views/systematic/Flow.tsx
@@ -1319,6 +1343,11 @@ msgstr "{0}, línea {line}"
 msgid "{0}, row {number}"
 msgstr "{0}, fila {number}"
 
+#. placeholder {0}: [job.python === undefined ? "" : `Python ${job.python}`, lines].filter(Boolean).join(", ") || job.computer
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{0}; its versions are not pinned"
+msgstr "{0}; sus versiones no están fijadas"
+
 #. placeholder {0}: name(part.library)
 #. placeholder {1}: part.forms.length
 #: src/renderer/views/library/VocabularyMigration.tsx
@@ -1629,6 +1658,14 @@ msgstr "{confirmed, plural, one {# referencia} other {# referencias}}"
 #: src/renderer/views/library/theme-tree.ts
 msgid "{confirmed} confirmed"
 msgstr "{confirmed}: confirmado"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{cores, plural, one {# core} other {# cores}}"
+msgstr "{cores, plural, one {# núcleo} other {# núcleos}}"
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "{count, plural, =0 {Bring them} one {Bring # file} other {Bring # files}}"
+msgstr "{count, plural, =0 {Traerlos} one {Traer # archivo} other {Traer # archivos}}"
 
 #: src/renderer/views/notebook/words.ts
 msgid "{count, plural, =0 {The console has no variables.} one {The # variable of the console is lost.} other {The # variables of the console are lost.}}"
@@ -2079,6 +2116,10 @@ msgstr "{full, plural, one {# referencia} other {# referencias}}"
 msgid "{good} yours"
 msgstr "{good} tuyas"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{gpus, plural, one {# GPU} other {# GPUs}}"
+msgstr "{gpus, plural, one {# GPU} other {# GPU}}"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "{groups}, found with seed {seed}. The same data and seed give the same groups."
 msgstr "{groups}, encontrados con la semilla {seed}. Los mismos datos y la misma semilla dan los mismos grupos."
@@ -2336,6 +2377,10 @@ msgstr "{many}, como en la tabla"
 msgid "{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}"
 msgstr "{matches, plural, one {# resultado} other {# resultados}} en {files, plural, one {# archivo} other {# archivos}}"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{memoryGb} GB"
+msgstr "{memoryGb} GB"
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{min, plural, one {# shared reference} other {# shared references}}"
 msgstr "{min, plural, one {# referencia en común} other {# referencias en común}}"
@@ -2528,6 +2573,10 @@ msgstr "{name} · p. {page}"
 msgid "{name} already exists"
 msgstr "{name} ya existe"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} answers, and it has no Slurm."
+msgstr "{name} responde, y no tiene Slurm."
+
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 msgid "{name} as a page"
 msgstr "{name} como página"
@@ -2549,9 +2598,21 @@ msgstr "{name} no"
 msgid "{name} did not answer."
 msgstr "{name} no respondió."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} does not answer."
+msgstr "{name} no responde."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} does not let you write in {folder}."
+msgstr "{name} no te deja escribir en {folder}."
+
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{name} gave the first {first} of {all} matches."
 msgstr "{name} dio las primeras {first} de {all} coincidencias."
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{name} has not answered since {since}"
+msgstr "{name} no responde desde {since}"
 
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} is in this project."
@@ -2716,6 +2777,10 @@ msgstr "{name}: {0} veces"
 msgid "{name}: {claims, plural, one {# claim rests on it} other {# claims rest on it}}"
 msgstr "{name}: {claims, plural, one {# afirmación se apoya en ella} other {# afirmaciones se apoyan en ella}}"
 
+#: src/renderer/views/computers/FarFields.tsx
+msgid "{name}: {free}."
+msgstr "{name}: {free}."
+
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "{name}: {shape} numbers."
 msgstr "{name}: {shape} números."
@@ -2747,6 +2812,10 @@ msgstr "{name}: un texto."
 #: src/renderer/shell/useForYou.ts
 msgid "{name}: some sources did not answer. It is tried again the next day."
 msgstr "{name}: algunas fuentes no respondieron. Se vuelve a intentar al día siguiente."
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "{name}: up to {time}, {free}."
+msgstr "{name}: hasta {time}, {free}."
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{name}. It becomes confirmed there."
@@ -2807,6 +2876,10 @@ msgstr "{notes, plural, one {en # nota} other {en # notas}}"
 #: src/renderer/views/analysis/Dock.tsx
 msgid "{notRun, plural, one {# cell of the agent has not run} other {# cells of the agent have not run}}"
 msgstr "{notRun, plural, one {# celda del agente sin ejecutar} other {# celdas del agente sin ejecutar}}"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{now} of {most}"
+msgstr "{now} de {most}"
 
 #: src/renderer/views/scripts/ScriptPlots.tsx
 msgid "{number} of {total}"
@@ -3152,6 +3225,10 @@ msgstr "{rows, plural, one {# fila} other {# filas}}"
 msgid "{rows} rows, and 40 is the most a page takes. It is not cut, so it cannot go in"
 msgstr "{rows} filas, y en una página caben 40 como máximo. No se recorta, así que no puede entrar"
 
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "{running, plural, one {# running} other {# running}}"
+msgstr "{running, plural, one {# en ejecución} other {# en ejecución}}"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "{running} discovery operations are already running (at most {most} at once); try again when one has finished"
 msgstr "Ya hay {running} operaciones de descubrimiento en marcha (como máximo {most} a la vez); inténtalo de nuevo cuando termine alguna"
@@ -3258,7 +3335,7 @@ msgstr "{stayed, plural, one {# término se queda en el proyecto hasta que lo re
 msgid "{steep}, as a power"
 msgstr "{steep}, como potencia"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "{stem}, cell {cell}"
 msgstr "{stem}, celda {cell}"
 
@@ -3307,6 +3384,14 @@ msgstr "{thisYear} no está completo."
 msgid "{time} ago"
 msgstr "hace {time}"
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{time} of {most}"
+msgstr "{time} de {most}"
+
+#: src/renderer/views/computers/words.ts
+msgid "{time}, {gpus, plural, one {# GPU each} other {# GPUs each}}"
+msgstr "{time}, {gpus, plural, one {# GPU cada uno} other {# GPU cada uno}}"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "{times, plural, one {asked once} other {asked # times}}"
 msgstr "{times, plural, one {preguntado una vez} other {preguntado # veces}}"
@@ -3343,6 +3428,20 @@ msgstr "{tokens} tokens"
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "{took}, {count}, {all}"
 msgstr "{took}, {count}, {all}"
+
+#. placeholder {0}: files.length
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{took}. It made {made}, {all}, {0, plural, one {which is still there} other {which are still there}}."
+msgstr "{took}. Hizo {made}, {all}, que {0, plural, one {sigue} other {siguen}} allí."
+
+#. placeholder {0}: brought.length
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{took}. It made {made}, {all}; {0, plural, one {# is in the project} other {# are in the project}}."
+msgstr "{took}. Hizo {made}, {all}; {0, plural, one {# está en el proyecto} other {# están en el proyecto}}."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{took}. It made no files."
+msgstr "{took}. No hizo ningún archivo."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{tool} stopped after {time} s. No new PDF was made."
@@ -3469,6 +3568,10 @@ msgstr "{waiting, plural, one {# documento} other {# documentos}}"
 #: src/renderer/shell/ForYou.tsx
 msgid "{waiting, plural, one {# thing waits for you.} other {# things wait for you.}} {running, plural, one {# is running.} other {# are running.}}"
 msgstr "{waiting, plural, one {# cosa te espera.} other {# cosas te esperan.}} {running, plural, other {# en curso.}}"
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "{waiting, plural, one {# waiting} other {# waiting}}"
+msgstr "{waiting, plural, one {# en espera} other {# en espera}}"
 
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{waiting, plural, one {# work waits for your decision} other {# works wait for your decision}}"
@@ -3926,6 +4029,10 @@ msgstr "<0>Solo lectura.</0> Este es un resultado guardado. Para cambiarlo, guar
 msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 msgstr "<0>Redes de referencias.</0> Usan las referencias guardadas de cada obra. Una lista puede estar incompleta, y que no haya lista no significa que no cite nada."
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "<0>ssh {name}</0>, with your keys and your settings"
+msgstr "<0>ssh {name}</0>, con tus claves y tu configuración"
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "<0>The notes of this PDF were already in.</0> There is nothing new in it."
 msgstr "<0>Las notas de este PDF ya estaban añadidas.</0> No tiene nada nuevo."
@@ -3955,7 +4062,7 @@ msgstr "0 son todas las obras"
 msgid "1 cell holds more than one row; the number in brackets says how many."
 msgstr "1 celda tiene más de una fila; el número entre paréntesis dice cuántas."
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "1 day"
 msgstr "1 día"
 
@@ -3987,11 +4094,11 @@ msgstr "Respondió 1 fuente"
 msgid "1 work could be this file"
 msgstr "1 obra podría ser este archivo"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "10 seconds"
 msgstr "10 segundos"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "2 hours"
 msgstr "2 horas"
 
@@ -3999,7 +4106,7 @@ msgstr "2 horas"
 msgid "2 spaces"
 msgstr "2 espacios"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "3 days"
 msgstr "3 días"
 
@@ -4007,7 +4114,7 @@ msgstr "3 días"
 msgid "3 files"
 msgstr "3 archivos"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "30 minutes"
 msgstr "30 minutos"
 
@@ -4015,15 +4122,15 @@ msgstr "30 minutos"
 msgid "4 spaces"
 msgstr "4 espacios"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "5 minutes"
 msgstr "5 minutos"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "60 seconds"
 msgstr "60 segundos"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "8 hours"
 msgstr "8 horas"
 
@@ -4216,13 +4323,17 @@ msgstr "Una función"
 msgid "a highlight has no text; make it a note"
 msgstr "un resaltado no tiene texto; conviértelo en una nota"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "A job goes on in the background until you close the application, even if you close this file. It starts clean: it does not see the variables you have now."
 msgstr "Un trabajo sigue en segundo plano hasta que cierres la aplicación, aunque cierres este archivo. Empieza limpio: no ve las variables que tienes ahora."
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "A job goes on in the background until you close the application, even if you close this notebook. It starts clean and runs the cells above first: it does not see the variables you have now."
 msgstr "Un trabajo sigue en segundo plano hasta que cierres la aplicación, aunque cierres este cuaderno. Empieza limpio y ejecuta antes las celdas de arriba: no ve las variables que tienes ahora."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A job in {queue} cannot take that long."
+msgstr "Un trabajo en {queue} no puede durar tanto."
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "A judge"
@@ -4666,6 +4777,10 @@ msgstr "Sobre la tabla de la celda {cell}, ejecutada {at}. La tabla se guarda co
 msgid "About the table of cell {cell}. The table is kept with it."
 msgstr "Sobre la tabla de la celda {cell}. La tabla se guarda con la nota."
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "About this computer"
+msgstr "Sobre este ordenador"
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "About this environment"
 msgstr "Sobre este entorno"
@@ -4821,6 +4936,7 @@ msgstr "Actividades"
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 #: src/renderer/views/environments/AddPackage.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/PickEvidence.tsx
@@ -4930,9 +5046,22 @@ msgstr "Añadir una afirmación…"
 msgid "Add a column…"
 msgstr "Añadir una columna…"
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "Add a computer"
+msgstr "Añadir un ordenador"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Add a computer…"
+msgstr "Añadir un ordenador…"
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "Add a concept"
 msgstr "Añadir un concepto"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Add a file…"
+msgstr "Añadir un archivo…"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Add a key"
@@ -5091,6 +5220,10 @@ msgstr "Añadir evidencia…"
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Add from a folder…"
 msgstr "Añadir desde una carpeta…"
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Add it"
+msgstr "Añadirlo"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Add it and choose another"
@@ -5368,6 +5501,7 @@ msgstr "agente"
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/check/CheckDetails.tsx
@@ -6000,6 +6134,10 @@ msgstr "Como las dieron las fuentes. Una lista puede estar incompleta."
 msgid "Ask about the text you selected, or ask for a change. Changes come back as suggestions."
 msgstr "Pregunta por el texto que seleccionaste o pide un cambio. Los cambios vuelven como sugerencias."
 
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "Ask about this computer"
+msgstr "Pregunta sobre este ordenador"
+
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "Ask about this environment"
 msgstr "Pregunta sobre este entorno"
@@ -6072,6 +6210,10 @@ msgstr "Pregúntame por este plan: qué falta por decir o qué afirmaciones no s
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Ask me about this problem: who worked on it, under which conditions, or what is still missing."
 msgstr "Pregúntame por este problema: quién lo ha trabajado, en qué condiciones o qué falta todavía."
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Ask now"
+msgstr "Preguntar ahora"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Ask something else…"
@@ -6147,9 +6289,17 @@ msgstr "Pregunta a tus fuentes"
 msgid "Ask your sources. Type @ to name a source, a note, a claim or a file."
 msgstr "Pregunta a tus fuentes. Escribe @ para nombrar una fuente, una nota, una afirmación o un archivo."
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Asked"
+msgstr "Se le pregunta"
+
 #: src/renderer/views/discover/found.ts
 msgid "Asked about {read} of your works"
 msgstr "Se preguntó por {read} de tus obras"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Asked for"
+msgstr "Pidió"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "asked twice"
@@ -6163,6 +6313,10 @@ msgstr "pregunta"
 msgid "Asking"
 msgstr "Preguntando"
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Asking {name} what it has…"
+msgstr "Preguntando a {name} qué tiene…"
+
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Asking Crossref, then OpenAlex, for DOI {shownDoi}. The fields stay as they are until an answer arrives."
 msgstr "Preguntando a Crossref, y luego a OpenAlex, por el DOI {shownDoi}. Los campos quedan como están hasta que llegue una respuesta."
@@ -6170,6 +6324,10 @@ msgstr "Preguntando a Crossref, y luego a OpenAlex, por el DOI {shownDoi}. Los c
 #: src/renderer/views/notebook/words.ts
 msgid "asking for input"
 msgstr "pide un dato"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Asking it what it has…"
+msgstr "Preguntándole qué tiene…"
 
 #: src/renderer/views/settings/Agent.tsx
 msgid "Asking the provider…"
@@ -6325,6 +6483,7 @@ msgstr "Volver a todo"
 msgid "Back to all charts"
 msgstr "Volver a todos los gráficos"
 
+#: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "Back to Analysis"
 msgstr "Volver a Análisis"
@@ -6387,6 +6546,10 @@ msgstr "Barras de un color"
 msgid "Before"
 msgstr "Antes"
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Before each job"
+msgstr "Antes de cada trabajo"
+
 #: src/renderer/viewers/manuscript/useVersions.ts
 msgid "Before going back"
 msgstr "Antes de volver atrás"
@@ -6406,6 +6569,10 @@ msgstr "Antes de depositarlo"
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "Begins another .tex beside this one, for you to shorten. Its numbers, figures and citations stay tied to the project."
 msgstr "Empieza otro .tex junto a este, para que lo acortes. Sus números, figuras y citas siguen unidos al proyecto."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "being sent"
+msgstr "enviándose"
 
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
@@ -6509,6 +6676,14 @@ msgstr "Traer adelante"
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Bring it back"
 msgstr "Recuperarlo"
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Bring its files"
+msgstr "Traer sus archivos"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Bring its files…"
+msgstr "Traer sus archivos…"
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "BSD 3-Clause: the same, and your name does not endorse theirs"
@@ -6656,7 +6831,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/views/agent/review/Outcome.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/agent/WorkRows.tsx
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/analysis/useJobsAsk.tsx
 #: src/renderer/views/discover/Progress.tsx
@@ -6825,6 +7000,10 @@ msgstr "La celda {cell} no tiene la salida {output}"
 msgid "cell {number}"
 msgstr "celda {number}"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Cell {number} has a command of the notebook (% or !), which does not run there."
+msgstr "La celda {number} tiene una orden del cuaderno (% o !), que allí no funciona."
+
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "cell {place}"
 msgstr "celda {place}"
@@ -6878,6 +7057,10 @@ msgstr "Cambio {0} de {count}"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Change {cell} of {name}?"
 msgstr "¿Cambiar la {cell} de {name}?"
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Change {name}"
+msgstr "Cambiar {name}"
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Change {name}?"
@@ -6953,6 +7136,7 @@ msgstr "Cambiar a"
 
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/agent/review/Draft.tsx
+#: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -7209,6 +7393,10 @@ msgstr "Elige una columna para {what}"
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "Choose a file…"
 msgstr "Elegir un archivo…"
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "Choose a job to see what it printed and what it made."
+msgstr "Elige un trabajo para ver qué imprimió y qué hizo."
 
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
 msgid "Choose a journal…"
@@ -7733,6 +7921,10 @@ msgstr "Cerrado"
 msgid "Closing now loses the changes in these files."
 msgstr "Si cierras ahora, se pierden los cambios de estos archivos."
 
+#: src/renderer/views/settings/Notebooks.tsx
+msgid "Clusters with Slurm"
+msgstr "Clústeres con Slurm"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Co-authorship"
 msgstr "Coautoría"
@@ -7992,6 +8184,22 @@ msgstr "Completar o sangrar"
 msgid "Completing the references"
 msgstr "Completando las referencias"
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Computer"
+msgstr "Ordenador"
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "Computer {name}"
+msgstr "Ordenador {name}"
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "Computers"
+msgstr "Ordenadores"
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "Computers side panel"
+msgstr "Panel lateral de Ordenadores"
+
 #. placeholder {0}: groups.slice(0, row + 1).filter((item) => !item.not).length
 #: src/renderer/views/discover/Builder.tsx
 msgid "Concept {0}"
@@ -8051,6 +8259,7 @@ msgstr "Confirmado por ti"
 msgid "Confirmed in {0}: {1}"
 msgstr "Confirmada en {0}: {1}"
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/settings/Agent.tsx
 msgid "Connect"
@@ -8107,6 +8316,7 @@ msgstr "Conectada porque"
 msgid "Connected to"
 msgstr "Conectada con"
 
+#: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Connection"
 msgstr "Conexión"
@@ -8308,6 +8518,10 @@ msgstr "Copiar con la cita"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Copy: {title}"
 msgstr "Copiar: {title}"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Cores"
+msgstr "Núcleos"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Correct the file and import it again; nothing is added twice."
@@ -8735,6 +8949,8 @@ msgstr "Detalle"
 
 #: src/renderer/outputs/Outputs.tsx
 #: src/renderer/views/agent/review/pieces.tsx
+#: src/renderer/views/computers/ComputerPage.tsx
+#: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
@@ -8888,6 +9104,7 @@ msgstr "No enviar {here}"
 
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -8900,6 +9117,7 @@ msgstr "Panel derecho"
 
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -9525,6 +9743,7 @@ msgid "Enter to send · Shift+Enter for a new line"
 msgstr "Intro para enviar · Mayús+Intro para una línea nueva"
 
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "Environment"
@@ -9922,6 +10141,7 @@ msgid "Facts, free to reuse"
 msgstr "Datos de libre uso"
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/notebook/words.ts
 msgid "failed"
 msgstr "con error"
@@ -10073,6 +10293,7 @@ msgstr "Archivo, y qué líneas o filas"
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/computers/ComputerDialogs.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/LibraryTable.tsx
@@ -10088,7 +10309,7 @@ msgstr "Archivos de arriba"
 msgid "Files below"
 msgstr "Archivos de abajo"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/OpenFiles.tsx
 msgid "Files of {name}"
 msgstr "Archivos de {name}"
 
@@ -10108,6 +10329,10 @@ msgstr "Archivos leídos"
 #: src/renderer/views/startup/Start.tsx
 msgid "Files side panel"
 msgstr "Panel lateral de Archivos"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Files that are sent"
+msgstr "Archivos que se envían"
 
 #. placeholder {0}: found.files
 #: src/renderer/shell/Palette.tsx
@@ -10342,6 +10567,7 @@ msgid "Finish updating this project"
 msgstr "Termina de actualizar este proyecto"
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/FarJob.tsx
 msgid "finished"
 msgstr "terminado"
 
@@ -10515,6 +10741,10 @@ msgstr "Plegar, desplegar todos los títulos"
 msgid "Folder"
 msgstr "Carpeta"
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Folder for the work there"
+msgstr "Carpeta para el trabajo allí"
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Folder it runs in"
 msgstr "Carpeta en la que se ejecuta"
@@ -10524,6 +10754,10 @@ msgstr "Carpeta en la que se ejecuta"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Folder not found"
 msgstr "Carpeta no encontrada"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Folder there"
+msgstr "Carpeta allí"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Folder to import"
@@ -10544,6 +10778,10 @@ msgstr "Siguiendo las referencias de tus obras"
 #: src/renderer/views/ledger/useRelationNames.ts
 msgid "For"
 msgstr "A favor"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "for {time}"
+msgstr "desde hace {time}"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "for <0/>"
@@ -10593,6 +10831,10 @@ msgstr "Por ejemplo: el aviso es de otra versión"
 msgid "For example: thesis"
 msgstr "Por ejemplo: tesis"
 
+#: src/renderer/views/settings/Notebooks.tsx
+msgid "For jobs that need more than this computer. You reach them with ssh."
+msgstr "Para trabajos que necesitan más que este ordenador. Llegas a ellos con ssh."
+
 #: src/renderer/views/library/MergeReference.tsx
 msgid "For one work that is in {libraryName} twice. Notes, files and claims of both stay, and you can split them again."
 msgstr "Para una obra que está dos veces en {libraryName}. Se conservan las notas, los archivos y las afirmaciones de ambas, y puedes separarlas de nuevo."
@@ -10608,6 +10850,10 @@ msgstr "Para alguien con {PRODUCT_NAME}"
 #: src/renderer/views/settings/Agent.tsx
 msgid "For the conversation. Each kind of delegated work has its own, in <0>Advanced</0>."
 msgstr "Para la conversación. Cada tipo de trabajo delegado tiene el suyo, en <0>Avanzado</0>."
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "For work that takes days, or more memory than this computer has. You choose the script, what it needs and how long it may take; the results come back tied to the code that made them."
+msgstr "Para trabajos que duran días, o que piden más memoria de la que tiene este ordenador. Eliges el script, lo que necesita y cuánto puede durar; los resultados vuelven unidos al código que los hizo."
 
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "For works that the search did not find. They are screened like the others, and the flow counts them apart."
@@ -10729,6 +10975,10 @@ msgstr "Fraccionario"
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Fractional: a work with many names counts less for each pair."
 msgstr "Fraccionario: una obra con muchos nombres cuenta menos en cada par."
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Free nodes"
+msgstr "Nodos libres"
 
 #. placeholder {0}: tag.label
 #: src/renderer/views/notes/NoteTags.tsx
@@ -11087,6 +11337,10 @@ msgstr "Va a Notas, en este proyecto"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "GPL 3.0: what is made with it stays open"
 msgstr "GPL 3.0: lo que se haga con él sigue siendo abierto"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "GPUs"
+msgstr "GPU"
 
 #: src/renderer/setup/setup-items.ts
 #: src/renderer/views/settings/About.tsx
@@ -12181,6 +12435,10 @@ msgstr "cambia el valor"
 msgid "It cites {0} of your works, {steps}."
 msgstr "Cita {0} de tus obras, {steps}."
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It connects as your terminal does, with your keys and your settings. They are not read or kept here."
+msgstr "Se conecta como tu terminal, con tus claves y tu configuración. Aquí no se leen ni se guardan."
+
 #: src/renderer/views/agent/permission-words.ts
 msgid "It connects to {reached}."
 msgstr "Se conecta a {reached}."
@@ -12210,6 +12468,10 @@ msgstr "No se pudo ejecutar ({at}). {problem}"
 msgid "It describes the line of the picture, between those two values only. It is not the fit of the authors."
 msgstr "Describe la línea de la imagen, solo entre esos dos valores. No es el ajuste de los autores."
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "It did not get there. Send it again."
+msgstr "No llegó. Envíalo de nuevo."
+
 #: src/renderer/views/files/check/words.ts
 msgid "it differs"
 msgstr "es distinto"
@@ -12222,6 +12484,10 @@ msgstr "No responde en {0}."
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "It does not answer it"
 msgstr "No responde"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "It does not answer now."
+msgstr "Ahora no responde."
 
 #: src/renderer/views/settings/Agent.tsx
 msgid "It does not answer."
@@ -12252,6 +12518,7 @@ msgid "It does not say yet what they did."
 msgstr "Aún no dice qué hizo."
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/FarJob.tsx
 msgid "It failed after {took}."
 msgstr "Falló después de {took}."
 
@@ -12313,6 +12580,11 @@ msgstr "No contiene reglas ni una lista de comprobación."
 msgid "It has no title."
 msgstr "No tiene título."
 
+#. placeholder {0}: found.queues
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It has Slurm {version}, and your account can use {0, plural, one {# queue} other {# queues}}."
+msgstr "Tiene Slurm {version}, y tu cuenta puede usar {0, plural, one {# cola} other {# colas}}."
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "It identifies the exact versions of every package"
@@ -12336,9 +12608,21 @@ msgstr "Se añade como una sección, antes de las referencias."
 msgid "It is already in {0}. Nothing to add."
 msgstr "Ya está en {0}. No hay nada que añadir."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It is being sent. Stop it when it is in the queue."
+msgstr "Se está enviando. Detenlo cuando esté en la cola."
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "It is built when you change the text, or with Build now."
 msgstr "Se compila cuando cambias el texto, o con Compilar ahora."
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It is forgotten here. Nothing changes there: {going, plural, one {the job goes on} other {the # jobs go on}}, and the files stay in {folder}."
+msgstr "Aquí se olvida. Allí no cambia nada: {going, plural, one {el trabajo sigue} other {los # trabajos siguen}}, y los archivos se quedan en {folder}."
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It is forgotten here. Nothing changes there: the files stay in {folder}."
+msgstr "Aquí se olvida. Allí no cambia nada: los archivos se quedan en {folder}."
 
 #: src/renderer/views/settings/page.tsx
 msgid "It is in an environment variable"
@@ -12351,6 +12635,10 @@ msgstr "Se guarda como está ahora, con la fecha y tu nombre. Después podrás c
 #: src/renderer/setup/SetupItem.tsx
 msgid "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
 msgstr "Se guarda en la carpeta de la aplicación, no necesita permisos de administrador y se comprueba antes de usarse. Puedes quitarlo en Ajustes."
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It is made if it is not there. The nodes have to see it, which many do not do with your home folder."
+msgstr "Se crea si no existe. Los nodos tienen que verla, y muchos no ven tu carpeta personal."
 
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/PdfPane.tsx
@@ -12381,6 +12669,10 @@ msgstr "No está terminado."
 msgid "It is not in the library."
 msgstr "No está en la biblioteca."
 
+#: src/renderer/views/computers/FarFields.tsx
+msgid "It is not known what it reads: it has not run here. Add what it needs."
+msgstr "No se sabe qué lee: no se ha ejecutado aquí. Añade lo que necesite."
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "It is not known what these works cite."
 msgstr "No se sabe qué citan estos trabajos."
@@ -12394,6 +12686,10 @@ msgstr "No se sabe dónde trabajan los autores de estos trabajos."
 msgid "It is not stopped."
 msgstr "No se detiene."
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "It is on its way since {sent}."
+msgstr "Está en camino desde {sent}."
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "It is one of the keywords of this theme."
 msgstr "Es una de las palabras clave de este tema."
@@ -12405,6 +12701,10 @@ msgstr "Está demostrado, pero afirma otra cosa que cuando se añadió"
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "It is read on this computer. Numbers, formulas and tables can come out wrong."
 msgstr "Se lee en este ordenador. Los números, las fórmulas y las tablas pueden salir mal."
+
+#: src/renderer/views/analysis/JobDialog.tsx
+msgid "It is sent to {computer} and goes on there, even with this computer off. It starts clean."
+msgstr "Se envía a {computer} y sigue allí, incluso con este ordenador apagado. Empieza de cero."
 
 #: src/renderer/outputs/HtmlOutput.tsx
 msgid "It is shown on its own, without access to your files or to the network."
@@ -12458,6 +12758,10 @@ msgstr "Puede que exista: los informes y las tesis antiguos a menudo no figuran.
 msgid "It needed more memory than this computer can give it."
 msgstr "Necesitó más memoria de la que este ordenador puede darle."
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It needs a key: nobody can type a password here. Try ssh {name} in a terminal until it does not ask you anything."
+msgstr "Necesita una clave: aquí nadie puede escribir una contraseña. Prueba ssh {name} en una terminal hasta que no te pregunte nada."
+
 #: src/renderer/views/settings/Library.tsx
 msgid "It needs a key."
 msgstr "Necesita una clave."
@@ -12488,6 +12792,10 @@ msgstr "La supera"
 msgid "It ran at {at} and found {found} works. The same search again will probably find the same, and it uses the model once more."
 msgstr "Se hizo a las {at} y encontró {found} trabajos. Lo más probable es que la misma búsqueda encuentre lo mismo, y vuelve a usar el modelo."
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "It ran out of memory after {took}: it had {memoryGb} GB. Send it again with more."
+msgstr "Se quedó sin memoria a los {took}: tenía {memoryGb} GB. Envíalo de nuevo con más."
+
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "It reached its limit of {limit}."
 msgstr "Llegó a su límite de {limit}."
@@ -12495,6 +12803,10 @@ msgstr "Llegó a su límite de {limit}."
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "It reached its limit of {limit}. What it had written is kept."
 msgstr "Llegó a su límite de {limit}. Lo que había escrito se conserva."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "It reached its limit of {most}. Send it again with more time."
+msgstr "Llegó a su límite de {most}. Envíalo de nuevo con más tiempo."
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "It read the titles and the abstracts."
@@ -12608,6 +12920,10 @@ msgstr "solo admite palabras unidas por «y»"
 msgid "It takes several GB."
 msgstr "Ocupa varios GB."
 
+#: src/renderer/views/computers/words.ts
+msgid "It waits for a node that is free."
+msgstr "Espera a que haya un nodo libre."
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "It warns about every claim that rests on it."
 msgstr "Avisa en cada afirmación que se apoya en ella."
@@ -12649,6 +12965,10 @@ msgstr "No se ha sugerido"
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 msgstr "Se detuvo a los {limit} s y no hizo un PDF. Mira al final del registro si hay un paso que se repite."
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "It was stopped there after {took}, and not from here."
+msgstr "Lo detuvieron allí a los {took}, y no desde aquí."
+
 #: src/renderer/views/agent/work-words.ts
 msgid "It was stopped."
 msgstr "Se detuvo."
@@ -12656,6 +12976,10 @@ msgstr "Se detuvo."
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "It will not find all of them: read the discussion of your main works too."
 msgstr "No los encontrará todos: lee también la discusión de tus trabajos principales."
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "It works with a cluster that has Slurm and that you reach with ssh."
+msgstr "Funciona con un clúster que tenga Slurm y al que llegues con ssh."
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "item {number}"
@@ -12833,6 +13157,11 @@ msgstr "Sus palabras ya no están en el texto."
 msgid "Its works appear here once the review starts."
 msgstr "Sus trabajos aparecen aquí cuando empieza la revisión."
 
+#: src/renderer/views/computers/ComputerPage.tsx
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "Job"
+msgstr "Trabajo"
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Job: {job}"
 msgstr "Trabajo: {job}"
@@ -12840,6 +13169,10 @@ msgstr "Trabajo: {job}"
 #: src/renderer/shell/useForYou.ts
 msgid "Job: {name}"
 msgstr "Trabajo: {name}"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Jobs"
+msgstr "Trabajos"
 
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "Jobs of this notebook"
@@ -13729,6 +14062,18 @@ msgstr "Líneas {from} a {to}"
 msgid "Lines {from} to {to} of {name}"
 msgstr "Líneas {from} a {to} de {name}"
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Lines before each job"
+msgstr "Líneas antes de cada trabajo"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "lines before the job"
+msgstr "líneas antes del trabajo"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Lines before the job"
+msgstr "Líneas antes del trabajo"
+
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Lines between notes that"
 msgstr "Líneas entre notas que"
@@ -13835,6 +14180,7 @@ msgstr "Cargando los temas…"
 #: src/renderer/views/analysis/AnalysisShell.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
+#: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
@@ -13876,6 +14222,10 @@ msgstr "Tareas largas"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Longer than"
 msgstr "Más de"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Longest time"
+msgstr "Tiempo máximo"
 
 #: src/renderer/views/files/check/words.ts
 msgid "look"
@@ -14258,6 +14608,10 @@ msgstr "Para hacer un documento de Word hace falta Pandoc, un programa gratuito.
 msgid "Making it, {done} of {of} files. You can go on with your work."
 msgstr "Haciéndolo, {done} de {of} archivos. Puedes seguir con tu trabajo."
 
+#: src/renderer/views/settings/Notebooks.tsx
+msgid "Manage computers"
+msgstr "Gestionar ordenadores"
+
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/settings/Notebooks.tsx
@@ -14465,6 +14819,10 @@ msgstr "La memoria no está disponible: su programa, Engram, no se está ejecuta
 #: src/renderer/views/settings/Memory.tsx
 msgid "Memory is not available: the file that describes this project cannot be read. The agent works, but does not remember earlier sessions."
 msgstr "La memoria no está disponible: no se puede leer el archivo que describe este proyecto. El agente funciona, pero no recuerda las sesiones anteriores."
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Memory, in GB"
+msgstr "Memoria, en GB"
 
 #: src/renderer/viewers/manuscript/Writing.tsx
 msgid "Mention"
@@ -14693,8 +15051,9 @@ msgstr "Monoespaciada"
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 #: src/renderer/views/analysis/toolbar.tsx
+#: src/renderer/views/computers/FarFields.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/files/FileGroup.tsx
@@ -14743,6 +15102,7 @@ msgstr "Más sobre esta sugerencia"
 msgid "More about this theme"
 msgstr "Más sobre este tema"
 
+#: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "More actions"
 msgstr "Más acciones"
@@ -14832,6 +15192,10 @@ msgstr "Más para esta tabla"
 msgid "More rows"
 msgstr "Más filas"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "More than 2 GB cannot be sent. Copy large data there first."
+msgstr "No se pueden enviar más de 2 GB. Copia antes allí los datos grandes."
+
 #: src/renderer/views/settings/Agent.tsx
 msgid "More thinking is slower and costs more. You can change it for one message where you write it."
 msgstr "Razonar más es más lento y cuesta más. Puedes cambiarlo para un mensaje donde lo escribes."
@@ -14847,6 +15211,10 @@ msgstr "Más herramientas, licencias"
 #: src/renderer/views/notebook/menus.ts
 msgid "More ways to run"
 msgstr "Más formas de ejecutar"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Most memory"
+msgstr "Memoria máxima"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Most-cited works"
@@ -14972,7 +15340,7 @@ msgstr "Mi vista"
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/Deposit.tsx
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 #: src/renderer/views/analysis/Variables.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/environments/AddPackage.tsx
@@ -15601,6 +15969,10 @@ msgstr "Aquí no hay ninguna biblioteca que se pueda cambiar"
 msgid "No library of this project can be added to: add or create one in Libraries"
 msgstr "No se puede añadir nada a ninguna biblioteca de este proyecto: añade o crea una en Bibliotecas"
 
+#: src/renderer/views/computers/words.ts
+msgid "no limit"
+msgstr "sin límite"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "No line could be told apart beside your drawing, so it stays as you drew it. Draw it nearer, or pick the colour of the series."
 msgstr "No se distingue ninguna línea junto a tu dibujo, así que se queda como lo hiciste. Dibújala más cerca, o elige el color de la serie."
@@ -16116,6 +16488,10 @@ msgstr "Nadie lo ha buscado todavía en el texto."
 msgid "Nobody was suggested."
 msgstr "No se sugirió a nadie."
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Node"
+msgstr "Nodo"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
@@ -16255,6 +16631,10 @@ msgstr "Ninguno todavía"
 #: src/renderer/views/library/ThemePage.tsx
 msgid "None yet."
 msgstr "Todavía ninguna."
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "None yet. Send one from a script or a notebook: Run, More ways to run, Run as a job."
+msgstr "Ninguno todavía. Envía uno desde un script o un cuaderno: Ejecutar, Más formas de ejecutar, Ejecutar como trabajo."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "none, nobody looked for it yet"
@@ -16477,10 +16857,22 @@ msgstr "Fuera de este proyecto"
 msgid "Not installed"
 msgstr "Sin instalar"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "not known"
+msgstr "no se sabe"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Not known"
 msgstr "No se conoce"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Not known since {since}. Then it was running, since {began}."
+msgstr "No se sabe desde {since}. Entonces estaba en ejecución, desde {began}."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Not known since {since}. Then it was waiting."
+msgstr "No se sabe desde {since}. Entonces estaba en espera."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Not known yet."
@@ -16589,6 +16981,10 @@ msgstr "Sin guardar · Ctrl+S"
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "Not searchable yet"
 msgstr "No buscable aún"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "not sent"
+msgstr "no enviado"
 
 #: src/renderer/views/discover/AgentTab.tsx
 msgid "Not set"
@@ -16858,6 +17254,10 @@ msgstr "Vista de las notas"
 #: src/renderer/views/library/library-remove.ts
 msgid "Notes: {notes}"
 msgstr "Notas: {notes}"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "nothing"
+msgstr "nada"
 
 #: src/renderer/views/files/check/words.ts
 msgid "Nothing about it could be checked."
@@ -17160,6 +17560,7 @@ msgid "nothing yet"
 msgstr "nada todavía"
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/FarJob.tsx
 msgid "Nothing yet."
 msgstr "Nada todavía."
 
@@ -17209,6 +17610,10 @@ msgstr "número"
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Number"
 msgstr "Número"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Number there"
+msgstr "Número allí"
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 #: src/renderer/views/files/check/words.ts
@@ -17285,6 +17690,10 @@ msgstr "activado"
 msgid "On"
 msgstr "Activado"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "On <0>{computer}</0>."
+msgstr "En <0>{computer}</0>."
+
 #: src/renderer/setup/SetupItem.tsx
 msgid "On disk"
 msgstr "En disco"
@@ -17305,6 +17714,10 @@ msgstr "En la página · p. {page}"
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "on this computer"
 msgstr "en este equipo"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "once a minute, while a job waits or runs"
+msgstr "una vez por minuto, mientras un trabajo espera o se ejecuta"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are."
@@ -17499,6 +17912,10 @@ msgstr "Solo lo mío"
 #: src/renderer/views/library/review-queue.ts
 msgid "Only one of them has an ORCID."
 msgstr "Solo uno de los nombres tiene ORCID."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only Python can be sent to another computer for now."
+msgstr "Por ahora solo se puede enviar Python a otro ordenador."
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Only some files…"
@@ -17728,7 +18145,7 @@ msgstr "Abrirlo"
 msgid "Open it there"
 msgstr "Abrirlo allí"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/OpenFiles.tsx
 msgid "Open its files"
 msgstr "Abrir sus archivos"
 
@@ -17987,6 +18404,15 @@ msgstr "Organizaciones"
 msgid "Other"
 msgstr "Otro"
 
+#: src/renderer/views/settings/Notebooks.tsx
+#: src/renderer/views/settings/sections.ts
+msgid "Other computers"
+msgstr "Otros ordenadores"
+
+#: src/renderer/views/analysis/placeMenus.tsx
+msgid "Other computers…"
+msgstr "Otros ordenadores…"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Other explanations."
 msgstr "Otras explicaciones."
@@ -18015,9 +18441,17 @@ msgstr "Otras personas respondieron. Puedes resolverlo."
 msgid "Others can then cite it."
 msgstr "Otros pueden citarla después."
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Others of your account"
+msgstr "Otros de tu cuenta"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "Others see it on your comments, your suggestions and the review copies you send."
 msgstr "Los demás lo ven en tus comentarios, tus sugerencias y las copias de revisión que envías."
+
+#: src/renderer/views/computers/words.ts
+msgid "Others with more priority go first."
+msgstr "Van antes otros con más prioridad."
 
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Outcome"
@@ -18859,9 +19293,19 @@ msgstr "Pregunta"
 msgid "Questions: {questions}"
 msgstr "Preguntas: {questions}"
 
+#: src/renderer/views/computers/ComputerPage.tsx
+#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Queue"
+msgstr "Cola"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Queue filters"
 msgstr "Filtros de la cola"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Queues"
+msgstr "Colas"
 
 #: src/renderer/views/settings/Notifications.tsx
 #: src/renderer/views/settings/sections.ts
@@ -20084,7 +20528,7 @@ msgstr "¿Ejecutar la {cell} de {name}?"
 msgid "run {count}"
 msgstr "ejecución {count}"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "Run {file} as a job"
 msgstr "Ejecutar {file} como trabajo"
 
@@ -20132,7 +20576,7 @@ msgstr "Ejecutar la celda"
 msgid "Run cell (Ctrl+Enter)"
 msgstr "Ejecutar la celda (Ctrl+Enter)"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "Run cell {cell} as a job"
 msgstr "Ejecutar la celda {cell} como trabajo"
 
@@ -20187,6 +20631,10 @@ msgstr "No se encontró la búsqueda"
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Run notebooks and scripts"
 msgstr "Ejecuta cuadernos y scripts"
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "Run on another computer"
+msgstr "Ejecutar en otro ordenador"
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Run scripts {where}"
@@ -20248,6 +20696,7 @@ msgstr "Ejecuta esto en una terminal:"
 
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
+#: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/notebook/words.ts
 #: src/renderer/views/scripts/Console.tsx
 msgid "running"
@@ -20290,6 +20739,7 @@ msgstr "Ejecuciones de este archivo…"
 msgid "Runs the other programs as many times as needed"
 msgstr "Ejecuta los otros programas las veces necesarias"
 
+#: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Runs with"
 msgstr "Se ejecuta con"
@@ -20406,6 +20856,7 @@ msgstr "Sáb"
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
+#: src/renderer/views/computers/ComputerDialogs.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/CloseAsk.tsx
 #: src/renderer/views/files/Columns.tsx
@@ -20630,6 +21081,7 @@ msgstr "ciencia y estadística"
 msgid "Screening"
 msgstr "Cribado"
 
+#: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Script"
 msgstr "Script"
@@ -21186,6 +21638,10 @@ msgstr "Enviar (Intro)"
 msgid "Send a test"
 msgstr "Enviar una prueba"
 
+#: src/renderer/views/analysis/JobDialog.tsx
+msgid "Send another file"
+msgstr "Enviar otro archivo"
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Send for review"
 msgstr "Enviar para revisión"
@@ -21193,6 +21649,10 @@ msgstr "Enviar para revisión"
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Send for review…"
 msgstr "Enviar para revisión…"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Send it again…"
+msgstr "Enviarlo de nuevo…"
 
 #: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/startup/Start.tsx
@@ -21202,6 +21662,10 @@ msgstr "Enviar el mensaje"
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "Send the answers"
 msgstr "Enviar las respuestas"
+
+#: src/renderer/views/analysis/JobDialog.tsx
+msgid "Send the job"
+msgstr "Enviar el trabajo"
 
 #: src/renderer/ui/AskPicture.tsx
 msgid "Send the picture"
@@ -21215,9 +21679,17 @@ msgstr "¿Enviar esta imagen a {provider}?"
 msgid "Send to review"
 msgstr "Enviar a revisión"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Sent {sent}."
+msgstr "Enviado {sent}."
+
 #: src/renderer/viewers/manuscript/useVersions.ts
 msgid "Sent for review"
 msgstr "Enviada a revisión"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Sent from this project"
+msgstr "Enviados desde este proyecto"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Sent. If you did not see it, look at your system’s settings."
@@ -21697,6 +22169,10 @@ msgstr "Inicio de sesión"
 msgid "Signed in with your account"
 msgstr "Con tu cuenta"
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "since {since}"
+msgstr "desde {since}"
+
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -21755,6 +22231,22 @@ msgstr "Diapositivas o póster…"
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Slope"
 msgstr "Pendiente"
+
+#: src/renderer/views/settings/sections.ts
+msgid "Slurm"
+msgstr "Slurm"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Slurm {version}, asked at {at}"
+msgstr "Slurm {version}, preguntado a las {at}"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Slurm {version}, asking it now"
+msgstr "Slurm {version}, preguntando ahora"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Slurm {version}, last answer at {at}"
+msgstr "Slurm {version}, última respuesta a las {at}"
 
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Small map"
@@ -21976,6 +22468,15 @@ msgstr "Separar en 2 registros…"
 msgid "Split. Both records are in {0}."
 msgstr "Separadas. Ambos registros están en {0}."
 
+#: src/renderer/i18n/server-sentences.ts
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "ssh says: {said}"
+msgstr "ssh dice: {said}"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "ssh says: {silent}"
+msgstr "ssh dice: {silent}"
+
 #: src/renderer/viewers/chart-data/words.ts
 msgid "Stacked bars"
 msgstr "Barras apiladas"
@@ -22003,7 +22504,7 @@ msgstr "Empezar desde"
 msgid "Start import"
 msgstr "Empezar a importar"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "Start the job"
 msgstr "Iniciar el trabajo"
 
@@ -22020,10 +22521,15 @@ msgstr "Empezó: {at}. Se detiene como muy tarde a las {end}, en {rest}."
 msgid "Started {at}. Its time is over, and it is saving what it has."
 msgstr "Empezó: {at}. Se le acabó el tiempo y está guardando lo que tiene."
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Started {began}. It stops at {end} at the latest, in {left}."
+msgstr "Empezó {began}. Se detiene como tarde a las {end}, en {left}."
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Starts with this reference as context"
 msgstr "Empieza con esta referencia como contexto"
 
+#: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/settings/Writing.tsx
@@ -22134,13 +22640,19 @@ msgstr "Parar y liberar la memoria…"
 msgid "Stop it and close"
 msgstr "Detenerlo y cerrar"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
+#: src/renderer/views/computers/FarFields.tsx
 msgid "Stop it at the latest after"
 msgstr "Detenerlo como muy tarde después de"
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "Stop the job"
 msgstr "Detener el trabajo"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Stop the job…"
+msgstr "Detener el trabajo…"
 
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "Stop the kernel?"
@@ -22150,11 +22662,16 @@ msgstr "¿Parar el kernel?"
 msgid "Stop them and close"
 msgstr "Detenerlos y cerrar"
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Stop this job?"
+msgstr "¿Detener este trabajo?"
+
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Stop: nothing is running"
 msgstr "Parar: no se está ejecutando nada"
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/notebook/words.ts
 #: src/renderer/views/scripts/Console.tsx
 msgid "stopped"
@@ -22549,10 +23066,22 @@ msgstr "Etiquetas"
 msgid "Take {name} off this list"
 msgstr "Quitar {name} de esta lista"
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Take {name} out?"
+msgstr "¿Quitar {name}?"
+
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Take back"
 msgstr "Retirar"
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Take it out"
+msgstr "Quitarlo"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Take it out…"
+msgstr "Quitarlo…"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Take off this list. The folder stays."
@@ -22563,6 +23092,7 @@ msgid "Take out {name}"
 msgstr "Quitar {name}"
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/FarJob.tsx
 msgid "Take out of the list"
 msgstr "Quitar de la lista"
 
@@ -23322,6 +23852,10 @@ msgstr "El corrector no está instalado. Configúralo en Ajustes, Escritura."
 msgid "The checklist was not kept"
 msgstr "La lista de comprobación no se guardó"
 
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "The chosen job"
+msgstr "El trabajo elegido"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "The chosen model is not available from its provider right now. Pick another in Settings, or check the provider."
 msgstr "El modelo elegido no está disponible ahora mismo en su proveedor. Elige otro en Ajustes o revisa el proveedor."
@@ -23369,6 +23903,14 @@ msgstr "Los comentarios son demasiado largos para responderlos de una vez. Da lo
 #: src/renderer/views/settings/Writing.tsx
 msgid "The complete ones, installed with your system. Needed for minted and other special packages."
 msgstr "Las completas, instaladas con tu sistema. Hacen falta para minted y otros paquetes especiales."
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "The computer {name}"
+msgstr "El ordenador {name}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The computer {name} is not in the list any more."
+msgstr "El ordenador {name} ya no está en la lista."
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "The concern stands"
@@ -23586,7 +24128,7 @@ msgstr "El archivo solo cambia si aceptas."
 msgid "The file could not be deleted"
 msgstr "No se ha podido eliminar el archivo"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "The file could not be saved, and a job runs what is saved."
 msgstr "No se pudo guardar el archivo, y un trabajo ejecuta lo que está guardado."
 
@@ -23667,6 +24209,14 @@ msgstr "El archivo no estaba cuando terminó la ejecución"
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "The file, clean start"
 msgstr "El archivo, desde cero"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The files could not be brought: {said}"
+msgstr "No se pudieron traer los archivos: {said}"
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "The files it read the last time it ran here."
+msgstr "Los archivos que leyó la última vez que se ejecutó aquí."
 
 #: src/renderer/views/settings/Disk.tsx
 msgid "The files kept from earlier downloads are deleted: {files}. Environments, tools and your projects are not touched. What is needed again is downloaded again, and for that you need a network."
@@ -23953,6 +24503,10 @@ msgstr "Falta la línea que define las figuras, las tablas y los valores. Sin el
 msgid "The line you drew"
 msgstr "La línea que dibujaste"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The lines before the job failed. What it printed says why."
+msgstr "Fallaron las líneas antes del trabajo. Lo que imprimió dice por qué."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "The list of the files kept as they came cannot be read."
 msgstr "No se puede leer la lista de los archivos que se conservan como llegaron."
@@ -24070,6 +24624,14 @@ msgstr "El archivo nuevo tiene estas palabras en la p. {0}, lejos de la p. {1}."
 #: src/renderer/views/library/ThemePage.tsx
 msgid "The newest one is from {0}."
 msgstr "La más nueva es de {0}."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The node where it ran failed after {took}. Send it again."
+msgstr "El nodo donde estaba falló a los {took}. Envíalo de nuevo."
+
+#: src/renderer/views/computers/words.ts
+msgid "The nodes that it needs are reserved or out of service."
+msgstr "Los nodos que necesita están reservados o fuera de servicio."
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "The note “{title}” was made."
@@ -24346,6 +24908,10 @@ msgstr "Las imágenes de la figura ocupan más de {most} MB entre todas."
 msgid "The pixi of this computer keeps its own downloads in another folder. They are not counted here."
 msgstr "El pixi de este equipo guarda sus propias descargas en otra carpeta. Aquí no se cuentan."
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "The places are of your account: a job sent from here takes one of them from your others."
+msgstr "Los puestos son de tu cuenta: un trabajo enviado desde aquí le quita uno a tus otros trabajos."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the plan has no expectation {id}"
 msgstr "el plan no tiene la expectativa {id}"
@@ -24487,6 +25053,18 @@ msgstr "La pregunta es sobre esto"
 #: src/renderer/views/settings/Project.tsx
 msgid "The question, what you study and what you want to deliver."
 msgstr "La pregunta, lo que estudias y lo que quieres entregar."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The queue did not take it. It says: {said}"
+msgstr "La cola no lo aceptó. Dice: {said}"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The queue does not know it any more, and does not say how it ended."
+msgstr "La cola ya no lo conoce, y no dice cómo terminó."
+
+#: src/renderer/views/computers/words.ts
+msgid "The queue says: {reason}."
+msgstr "La cola dice: {reason}."
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "The reason stays with both decisions"
@@ -25380,6 +25958,10 @@ msgstr "Tesis…"
 msgid "They are copied into the project folder."
 msgstr "Se copian en la carpeta del proyecto."
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "They are copied into the project. The copies there stay until you delete them."
+msgstr "Se copian en el proyecto. Las copias de allí se quedan hasta que las borres."
+
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "They are damaged or not complete. Choose the packages yourself."
 msgstr "Están dañados o incompletos. Elige tú los paquetes."
@@ -25464,6 +26046,10 @@ msgstr "Esperan en <0>Para ti</0>."
 #: src/renderer/views/files/check/words.ts
 msgid "They were never looked up. In the Library, “Complete this library” looks them up."
 msgstr "Nunca se consultaron. En la Biblioteca, «Completar esta biblioteca» las consulta."
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "They were not sent from this project. Here they are only seen: nothing on this page stops or changes them."
+msgstr "No se enviaron desde este proyecto. Aquí solo se ven: nada de esta página los detiene ni los cambia."
 
 #: src/renderer/setup/SetupGuide.tsx
 msgid "They work on this computer, without the network. You can also add them later."
@@ -25607,6 +26193,10 @@ msgstr "Este color"
 msgid "this comment is not there any more"
 msgstr "Este comentario ya no está"
 
+#: src/renderer/views/analysis/JobDialog.tsx
+msgid "This computer"
+msgstr "Este ordenador"
+
 #: src/renderer/views/startup/Welcome.tsx
 msgid "This computer could not be looked at: {error}"
 msgstr "No se pudo mirar este equipo: {error}"
@@ -25614,6 +26204,10 @@ msgstr "No se pudo mirar este equipo: {error}"
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "This computer has another {name}"
 msgstr "Este ordenador tiene otro {name}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This computer has no ssh. Install OpenSSH and try again."
+msgstr "Este ordenador no tiene ssh. Instala OpenSSH y prueba de nuevo."
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "This conversation can be read, and not continued."
@@ -26234,6 +26828,7 @@ msgstr "Ajustar al dibujo"
 msgid "Tightened to the line under it. It was on it already."
 msgstr "Ajustada a la línea que hay debajo. Ya estaba encima."
 
+#: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Time"
 msgstr "Duración"
@@ -26246,7 +26841,7 @@ msgstr "Tiempo máximo de una celda"
 msgid "Time limits"
 msgstr "Límites de tiempo"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "time to finish"
 msgstr "tiempo para terminar"
 
@@ -26480,6 +27075,10 @@ msgstr "Intentar otra vez…"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Try it"
 msgstr "Probarlo"
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Try ssh {name} in a terminal until it does not ask you anything."
+msgstr "Prueba ssh {name} en una terminal hasta que no te pregunte nada."
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Tue"
@@ -27117,7 +27716,12 @@ msgstr "Espera antes de compilar"
 msgid "Wait between"
 msgstr "Espera"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Waited"
+msgstr "Esperó"
+
 #: src/renderer/views/analysis/KeptResults.tsx
+#: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/words.ts
 msgid "waiting"
@@ -27429,6 +28033,10 @@ msgstr "lo guardado"
 msgid "What is saved"
 msgstr "Lo guardado"
 
+#: src/renderer/views/computers/FarFields.tsx
+msgid "What is sent"
+msgstr "Qué se envía"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "What is to be reviewed has no text that a reviewer can read."
 msgstr "Lo que se va a revisar no tiene texto que un revisor pueda leer."
@@ -27476,6 +28084,7 @@ msgid "What it must always respect"
 msgstr "Lo que siempre debe respetar"
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/FarJob.tsx
 msgid "What it printed"
 msgstr "Lo que imprimió"
 
@@ -27490,6 +28099,10 @@ msgstr "Lo que recuerda"
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "What it says about the problem"
 msgstr "Qué dice sobre el problema"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "What its jobs do now is not known. They go on there without this computer."
+msgstr "No se sabe qué hacen ahora sus trabajos. Siguen allí sin este ordenador."
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "What LaTeX provides"
@@ -27644,6 +28257,10 @@ msgstr "Lo que se leyó"
 msgid "What was read stays. Going on starts at file {0}, and nothing is added twice."
 msgstr "Lo leído se queda. Al seguir empieza en el archivo {0}, y nada se añade dos veces."
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "What was sent"
+msgstr "Qué se envió"
+
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "What will you leave out, and why?"
 msgstr "¿Qué vas a dejar fuera, y por qué?"
@@ -27697,11 +28314,15 @@ msgstr "Lo que importas espera aquí hasta que eliges su biblioteca."
 msgid "What you type is marked as typed by you."
 msgstr "Lo que escribas queda marcado como tuyo."
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "What you write after ssh"
+msgstr "Lo que escribes después de ssh"
+
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "When"
 msgstr "Cuándo"
 
-#: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/analysis/JobDialog.tsx
 msgid "When the time is over, wait this long so that it can save"
 msgstr "Cuando se acabe el tiempo, esperar esto para que pueda guardar"
 
@@ -27724,6 +28345,10 @@ msgstr "De dónde es"
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "where it is kept"
 msgstr "dónde se guarda"
+
+#: src/renderer/views/analysis/JobDialog.tsx
+msgid "Where it runs"
+msgstr "Dónde se ejecuta"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "Where papers are searched, and how your library is read and searched."
@@ -28030,6 +28655,10 @@ msgstr "No se encontró el trabajo"
 msgid "Work on it"
 msgstr "Lo trabajan"
 
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "Work that needs more than this computer can run on another. You send it; it goes on there with this one off."
+msgstr "Un trabajo que necesita más que este ordenador puede ejecutarse en otro. Tú lo envías; sigue allí con este apagado."
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Worked"
 msgstr "Trabajó"
@@ -28241,6 +28870,10 @@ msgstr "Escribirlo tú"
 msgid "Write it yourself…"
 msgstr "Escribirla tú…"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Write only what goes after ssh: a name, or user@computer."
+msgstr "Escribe solo lo que va después de ssh: un nombre, o usuario@ordenador."
+
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write or paste its items. The agent can look for the passage that answers each one, and you confirm it."
 msgstr "Escribe o pega sus puntos. El agente puede buscar el pasaje que responde a cada uno, y tú lo confirmas."
@@ -28272,6 +28905,10 @@ msgstr "Escribe la carta al editor."
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Write the letter to the editor…"
 msgstr "Escribir la carta al editor…"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Write the whole path of the folder, from the root: /…"
+msgstr "Escribe la ruta completa de la carpeta, desde la raíz: /…"
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write them yourself…"
@@ -28497,6 +29134,10 @@ msgstr "Puedes deshacerlo en Ajustes, Permisos."
 msgid "You can use a LaTeX of your own instead."
 msgstr "También puedes usar tu propio LaTeX."
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "you changed the one here"
+msgstr "cambiaste el de aquí"
+
 #: src/renderer/views/agent/DialogCard.tsx
 msgid "You decide"
 msgstr "Decide tú"
@@ -28512,6 +29153,18 @@ msgstr "Decides tú, y el agente es el segundo lector"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "You get a list of things to look at: rules of the journal, numbers, references and claims. It gives no score. What is ready is for you to decide."
 msgstr "Obtienes una lista de cosas que mirar: reglas de la revista, números, referencias y afirmaciones. No da ninguna puntuación. Qué está listo lo decides tú."
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "You have {running} of {mostRunning} places running and {inAll} of {mostInAll} in all."
+msgstr "Tienes {running} de {mostRunning} puestos en ejecución y {inAll} de {mostInAll} en total."
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "You have {running} running there and {inAll} in all."
+msgstr "Tienes {running} en ejecución allí y {inAll} en total."
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "you have it"
+msgstr "ya lo tienes"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "You have no note yet. Write one in Maps and notes."
@@ -28570,12 +29223,17 @@ msgid "You stopped it {at}, with {done} of {all} done."
 msgstr "Lo paraste {at}, con {done} de {all} hechos."
 
 #: src/renderer/views/analysis/Jobs.tsx
+#: src/renderer/views/computers/FarJob.tsx
 msgid "You stopped it after {took}."
 msgstr "Lo detuviste después de {took}."
 
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "You stopped it after {took}. What it had written is kept."
 msgstr "Lo detuviste después de {took}. Lo que había escrito se conserva."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "You stopped it after {took}. What it had written is still there."
+msgstr "Lo detuviste a los {took}. Lo que había escrito sigue allí."
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "You suggest"
@@ -28617,6 +29275,14 @@ msgstr "Tú: {0}"
 #: src/renderer/views/systematic/Screening.tsx
 msgid "You: {mine}, agent: {its}"
 msgstr "Tú: {mine}, agente: {its}"
+
+#: src/renderer/views/computers/words.ts
+msgid "Your account has all its places taken there: it starts when another of your jobs ends."
+msgstr "Tu cuenta tiene allí todos sus puestos ocupados: empieza cuando termine otro de tus trabajos."
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "your account there; it is not a sandbox"
+msgstr "tu cuenta de allí; no está aislado"
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
@@ -28873,6 +29539,14 @@ msgstr "Tu vocabulario tiene «{word}»."
 #: src/renderer/views/settings/VoiceTexts.tsx
 msgid "Yours count first. The text you have now is kept as an earlier version."
 msgstr "Los tuyos cuentan primero. El texto que tienes ahora se guarda como una versión anterior."
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Yours in all"
+msgstr "Tuyos en total"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Yours running"
+msgstr "Tuyos en ejecución"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 #: src/renderer/views/map/MapCanvas.tsx

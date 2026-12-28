@@ -415,6 +415,8 @@ export function useForYou(): ForYou {
     switch (task.kind) {
       case "job": {
         const { name, path } = task;
+        if (task.far === true)
+          return { title: t`Job: ${name}`, icon: "clock", href: HREF.computers };
         return {
           title: t`Job: ${name}`,
           icon: "clock",
@@ -513,7 +515,7 @@ export function useForYou(): ForYou {
       cancel: () =>
         act(
           task.kind === "job"
-            ? bridge.request("jobs.stop", { id: task.id })
+            ? bridge.request(task.far === true ? "computers.stop" : "jobs.stop", { id: task.id })
             : task.kind === "check"
               ? bridge.request("results.check.stop", {})
               : bridge.request(cancelOf(task), { taskId: task.id }),

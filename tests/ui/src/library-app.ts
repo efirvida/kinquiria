@@ -1,12 +1,13 @@
 import { scanEngine, serveScanData } from "../../../packages/workbench-server/dist/scan-fixture.js";
 import { serveZotero, type ZoteroLibrary } from "../../../packages/workbench-server/dist/zotero-fixture.js";
-import { copyFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { fetchProviderNetwork } from "../../../packages/workbench-server/src/providers.ts";
 import { serveFakeLtexRelease } from "../../../packages/workbench-server/src/managed-tool-fake.ts";
 import { type FakeMode, type FakeRelease, serveFakeRelease } from "../../../packages/workbench-server/src/tectonic-fake.ts";
 import type { PackagePort } from "../../../packages/workbench-server/src/plugins.ts";
-import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { installFakeCluster } from "../../../packages/workbench-server/test-fixtures/install-fake-cluster.mjs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import {
@@ -160,6 +161,8 @@ export interface LibraryApp {
   pixi: FakePixiOptions;
   /** The path where pixi is looked for; a test removes it to have a computer without pixi. */
   pixiPath: string;
+  /** The stand-in cluster that every `ssh` of the application reaches (install-fake-cluster.mjs). */
+  cluster: string;
   /** What the agent remembers: nothing at first, kept in this process and never the person's. */
   memory: FakeEngram;
   /** A direct call to the server, bypassing the page. */
@@ -231,6 +234,9 @@ export async function startLibraryApp(
   await mkdir(join(dir, "bin"), { recursive: true });
   await writeFile(join(dir, "bin", "claude"), "#!/bin/sh\n");
   await chmod(join(dir, "bin", "claude"), 0o755);
+  // What is sent to another computer is packed with the tar of this one.
+  if (existsSync("/usr/bin/tar")) await symlink("/usr/bin/tar", join(dir, "bin", "tar"));
+  const cluster = join(dir, "cluster");
   const network = fetchProviderNetwork();
   // The managed Tectonic's release: a stand-in on 127.0.0.1, named in the server's own environment (the page cannot reach it).
   const release: FakeRelease | undefined = options.tectonic === undefined ? undefined : await serveFakeRelease(options.tectonic);
@@ -258,7 +264,7 @@ export async function startLibraryApp(
     registry: fixture.registry,
     now: options.now ?? (() => NOW),
     ...(options.savedWatch ? { savedWatch: options.savedWatch } : {}),
-    env: { PATH: join(dir, "bin"), WORKBENCH_OS_RELEASE: await osRelease(dir), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin },
+    env: { PATH: join(dir, "bin"), WORKBENCH_OS_RELEASE: await osRelease(dir), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin, KINQUIRIA_SSH: installFakeCluster(cluster) },
     credentialsPath,
     packages,
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),
@@ -317,6 +323,7 @@ export async function startLibraryApp(
     credentialsPath,
     pixi: pixiOptions,
     pixiPath: join(dir, "pixi"),
+    cluster,
     memory,
     tectonic: release,
     ltex: ltexRelease,
@@ -360,6 +367,8 @@ export const test = base.extend<{
   tectonic: FakeMode | undefined;
   /** How the stand-in LTeX+ release behaves; set it with `test.use({ ltex: "slow" })`. None: the page uses the real release URL (never reached). */
   ltex: FakeMode | undefined;
+  /** `real`: the server's clock runs, for what waits and takes time. It stands still without it. */
+  clock: "real" | undefined;
 }>({
   /** The script the agent replays; set it with `test.use({ agent })`. No script: the agent is unavailable. */
   agent: [undefined, { option: true }],
@@ -370,7 +379,8 @@ export const test = base.extend<{
   environments: [undefined, { option: true }],
   tectonic: [undefined, { option: true }],
   ltex: [undefined, { option: true }],
-  app: async ({ agent, kernel, python, environments, tectonic, ltex }, use, info) => {
+  clock: [undefined, { option: true }],
+  app: async ({ agent, kernel, python, environments, tectonic, ltex, clock }, use, info) => {
     const app = await startLibraryApp({
       settingsParity: /^parity (Settings|reviewer-panel)/.test(info.title) || /^parity (agent|notebook grounded)/.test(info.title) || info.title.startsWith("Models with providers"),
       // agent.html draws the three models of one provider.
@@ -388,6 +398,7 @@ export const test = base.extend<{
       // The grammar section's states (settings-latex.html, g=) each need the LTeX+ release to behave one way.
       ...(/^parity Settings (latex|about)/.test(info.title) ? { ltex: "good" as const } : {}),
       ...(ltex ? { ltex } : {}),
+      ...(clock === "real" ? { now: () => new Date() } : {}),
     });
     try {
       await use(app);

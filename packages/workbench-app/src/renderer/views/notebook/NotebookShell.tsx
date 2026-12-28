@@ -18,11 +18,13 @@ import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { cellNumber, type Offer } from "../agent/remember-rows";
 import { Dock, type DockTab } from "../analysis/Dock";
-import { JobDialog, Jobs } from "../analysis/Jobs";
+import { JobDialog } from "../analysis/JobDialog";
+import { Jobs } from "../analysis/Jobs";
 import { Notice, type NoticeKind } from "../analysis/Notice";
 import { documentPanelId } from "../analysis/OpenTabs";
 import { whereMenu, whereNote } from "../analysis/placeMenus";
 import { useKernel } from "../analysis/useKernel";
+import { useSentAgain } from "../analysis/useSentAgain";
 import { Results, Variables } from "../analysis/Variables";
 import { CellView, type FocusRequest, type Made } from "./CellView";
 import {
@@ -585,6 +587,7 @@ export function NotebookShell({
   const [jobsStarted, setJobsStarted] = useState(0);
   /** The cell a job is being made of, by its place. */
   const [jobOf, setJobOf] = useState<number>();
+  const again = useSentAgain(doc.path, (job) => setJobOf((job.cells ?? 1) - 1));
   const [draft, setDraft] = useState<Draft>();
   const [offer, setOffer] = useState<Offer>();
   const askedCell =
@@ -1100,8 +1103,10 @@ export function NotebookShell({
               path={doc.path}
               cell={jobOf + 1}
               ready={saved}
+              again={again.job}
               onClose={(started) => {
                 setJobOf(undefined);
+                again.clear();
                 if (!started) return;
                 setJobsStarted((many) => many + 1);
                 onDockTab("results");

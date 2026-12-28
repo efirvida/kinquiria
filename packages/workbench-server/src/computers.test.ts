@@ -238,6 +238,8 @@ print("sent:", sorted(os.listdir(".")))
       );
       await h.call("computers.forget", { id });
       assert.deepEqual(await h.call("computers.jobs", { path: SCRIPT }), { jobs: [] });
+      const { computer } = await h.call("computers.ask", { name: NAME });
+      assert.ok((computer.bytes ?? 0) > 0);
       assert.equal(existsSync(join(cluster, "cancelled")), false);
     }));
 

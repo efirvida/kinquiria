@@ -1,0 +1,160 @@
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
+import { dock, menu, openScript, seedAnalysis } from "./analysis-parity.ts";
+import { type LibraryApp, openApp, test } from "./library-app.ts";
+import { SCRIPT_PATH } from "./notebook-parity.ts";
+
+/**
+ * What a person does with another computer (ADR-0087; computers.html), against a stand-in cluster whose `ssh` and queue are real programs
+ * and whose jobs really run (install-fake-cluster.mjs). It has two jobs of the person that were not sent from here.
+ */
+test.use({ environments: true, clock: "real" });
+test.skip(process.platform !== "linux", "the stand-in cluster is of Linux");
+
+const NAME = "campus-cluster";
+const main = (page: Page) => page.getByRole("main");
+const window = (page: Page, name: string | RegExp) => page.getByRole("dialog", { name }).or(page.getByRole("alertdialog", { name }));
+const add = (app: LibraryApp) => app.call("computers.add", { name: NAME, folder: join(app.cluster, "scratch", "kq"), before: "" });
+const cancelled = (app: LibraryApp) => (existsSync(join(app.cluster, "cancelled")) ? readFileSync(join(app.cluster, "cancelled"), "utf8").trim() : "");
+const script = (app: LibraryApp, text: string) => writeFileSync(join(app.fixture.projectDir, SCRIPT_PATH), text);
+
+async function openSweep(page: Page, app: LibraryApp, text: string): Promise<void> {
+  await seedAnalysis(app, "script");
+  await add(app);
+  script(app, text);
+  await openApp(page, app, "#/notebook");
+  await openScript(page);
+}
+/** Opens the window of a job and chooses the cluster. */
+async function askFar(page: Page): Promise<void> {
+  await menu(page, "Ways to run", "Run as a job…");
+  await page.getByRole("combobox", { name: "Where it runs" }).selectOption(NAME);
+  await expect(page.getByRole("combobox", { name: "Queue" })).toHaveValue("cpu");
+}
+/** Asks the cluster now, as the person does, until the page says it. */
+async function askUntil(page: Page, seen: () => Promise<void>): Promise<void> {
+  await expect(async () => {
+    await main(page).getByRole("button", { name: "Ask now" }).click();
+    await seen();
+  }).toPass({ timeout: 15_000, intervals: [300] });
+}
+
+test("a computer is found from where the code runs, refused in the words of ssh, and added", async ({ page, app }) => {
+  await seedAnalysis(app, "script");
+  await openApp(page, app, "#/notebook");
+  await openScript(page);
+  await menu(page, "Where this runs", "Other computers…");
+  await expect(page.getByRole("heading", { name: "Run on another computer" })).toBeVisible();
+  await main(page).getByRole("button", { name: "Add a computer" }).click();
+  const host = page.getByRole("textbox", { name: "What you write after ssh" });
+  await expect(host).toBeFocused();
+  await host.fill("nokey");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(window(page, "Add a computer").getByRole("alert")).toContainText(/publickey.*It needs a key/);
+  await expect(host).toBeFocused();
+  // What a person copies from a terminal is taken as it is.
+  await host.fill(`ssh ${NAME}`);
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.getByText("It has Slurm 23.11.1, and your account can use 4 queues.")).toBeVisible();
+  const folder = page.getByRole("textbox", { name: "Folder for the work there" });
+  await expect(folder).toBeFocused();
+  await expect(folder).toHaveValue(/scratch\/kinquiria$/);
+  await page.getByRole("button", { name: "Add it" }).click();
+  await expect(main(page).getByRole("heading", { name: NAME })).toBeVisible();
+  const others = main(page).getByRole("table", { name: "Others of your account" });
+  await expect(others.getByRole("row", { name: /wake_fine_03 running long/ })).toBeVisible();
+  // They are only seen.
+  await expect(others.getByRole("button")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Queues" }).click();
+  await expect(page.getByRole("row", { name: /^long 31 days \d+ 1 of 3 2 of 18/ })).toBeVisible();
+  expect(cancelled(app)).toBe("");
+});
+
+test("a script is sent with what it needs, and what it made is brought when the person says so", async ({ page, app }) => {
+  await openSweep(page, app, 'import os\nrows = open("data/extra.txt").read()\nos.makedirs("results", exist_ok=True)\nopen("results/out.txt", "w").write(rows * 2)\nprint("rows read")\n');
+  writeFileSync(join(app.fixture.projectDir, "data", "extra.txt"), "one\n");
+  writeFileSync(join(app.cluster, "hold"), "");
+  await askFar(page);
+  await page.getByText("What is sent").click();
+  await page.getByRole("button", { name: "Add a file…" }).click();
+  await page.getByRole("dialog", { name: "Send another file" }).getByRole("searchbox").fill("extra");
+  await expect(page.getByRole("radio", { name: /extra\.txt/ })).toBeChecked();
+  // Enter chooses the file, and does not send the job.
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Send another file" })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Files that are sent" })).toContainText("data/extra.txt");
+  await page.getByRole("spinbutton", { name: "Cores" }).or(page.getByRole("textbox", { name: "Cores" })).fill("2");
+  await page.getByRole("button", { name: "Send the job" }).click();
+  const card = dock(page).getByRole("article", { name: "fit_sn" });
+  await expect(card).toContainText(`On ${NAME}.`);
+  await card.getByRole("link", { name: NAME }).click();
+  const sent = main(page).getByRole("table", { name: "Sent from this project" });
+  await askUntil(page, () => expect(sent.getByRole("row", { name: /fit_sn waiting cpu/ })).toBeVisible({ timeout: 1000 }));
+  await expect(dock(page).getByText("Others with more priority go first.")).toBeVisible();
+  unlinkSync(join(app.cluster, "hold"));
+  await askUntil(page, () => expect(sent.getByRole("row", { name: /fit_sn finished/ })).toBeVisible({ timeout: 1000 }));
+  await dock(page).getByText("What it printed").click();
+  await expect(dock(page).getByText("rows read")).toBeVisible();
+  const made = join(app.fixture.projectDir, "results", "out.txt");
+  expect(existsSync(made)).toBe(false);
+  await dock(page).getByRole("button", { name: "Bring its files…" }).click();
+  await page.getByRole("button", { name: "Bring 1 file" }).click();
+  await expect(dock(page).getByText("1 is in the project")).toBeVisible();
+  expect(readFileSync(made, "utf8")).toBe("one\none\n");
+  await dock(page).getByRole("button", { name: "Open its files" }).click();
+  await expect(page.getByRole("tab", { name: "out.txt" })).toBeVisible();
+});
+
+test("only the job that was sent from here is stopped", async ({ page, app }) => {
+  await openSweep(page, app, 'import time\nprint("begun", flush=True)\ntime.sleep(60)\n');
+  await askFar(page);
+  await page.getByRole("button", { name: "Send the job" }).click();
+  await expect(dock(page).getByRole("article", { name: "fit_sn" })).toBeVisible();
+  await page.goto(`${app.origin}/index.html#/computers`);
+  const sent = main(page).getByRole("table", { name: "Sent from this project" });
+  await askUntil(page, () => expect(sent.getByRole("row", { name: /fit_sn running/ })).toBeVisible({ timeout: 1000 }));
+  await dock(page).getByRole("button", { name: "Stop the job…" }).click();
+  await expect(window(page, "Stop this job?")).toContainText("Your other jobs are not touched.");
+  await window(page, "Stop this job?").getByRole("button", { name: "Stop the job" }).click();
+  await expect(sent.getByRole("row", { name: /fit_sn stopped/ })).toBeVisible();
+  expect(cancelled(app)).toMatch(/^\d+$/);
+  expect(["11400001", "11400002"]).not.toContain(cancelled(app));
+  await expect(main(page).getByRole("table", { name: "Others of your account" }).getByRole("row")).toHaveCount(3);
+});
+
+test("one that ran out of memory is sent again with more, and a silent computer is not guessed", async ({ page, app }) => {
+  await openSweep(page, app, "raise SystemExit(137)\n");
+  await askFar(page);
+  await page.getByRole("textbox", { name: "Memory, in GB" }).fill("2");
+  await page.getByRole("button", { name: "Send the job" }).click();
+  await expect(dock(page).getByRole("article", { name: "fit_sn" })).toBeVisible();
+  await page.goto(`${app.origin}/index.html#/computers`);
+  await askUntil(page, () => expect(dock(page).getByText(/It ran out of memory .* it had 2 GB/)).toBeVisible({ timeout: 1000 }));
+  await dock(page).getByRole("button", { name: "Send it again…" }).click();
+  const again = window(page, "Run fit_sn.py as a job");
+  await expect(again.getByRole("combobox", { name: "Where it runs" })).toHaveValue(NAME);
+  await expect(again.getByRole("textbox", { name: "Memory, in GB" })).toHaveValue("2");
+  script(app, "import time\ntime.sleep(60)\n");
+  await again.getByRole("textbox", { name: "Memory, in GB" }).fill("8");
+  await again.getByRole("button", { name: "Send the job" }).click();
+  await expect(dock(page).getByRole("article", { name: "fit_sn" })).toHaveCount(2);
+  await page.goto(`${app.origin}/index.html#/computers`);
+  const sent = main(page).getByRole("table", { name: "Sent from this project" });
+  await askUntil(page, () => expect(sent.getByRole("row", { name: /fit_sn running/ })).toBeVisible({ timeout: 1000 }));
+  writeFileSync(join(app.cluster, "down"), "");
+  await main(page).getByRole("button", { name: "Ask now" }).click();
+  await expect(main(page).getByRole("status")).toContainText(/has not answered since .*Connection timed out/);
+  await expect(sent.getByRole("row", { name: /fit_sn not known/ })).toBeVisible();
+  await expect(dock(page).getByRole("button", { name: "Stop the job…" })).toHaveCount(0);
+  unlinkSync(join(app.cluster, "down"));
+  await askUntil(page, () => expect(dock(page).getByRole("button", { name: "Stop the job…" })).toBeVisible({ timeout: 1000 }));
+  await dock(page).getByRole("button", { name: "Stop the job…" }).click();
+  await window(page, "Stop this job?").getByRole("button", { name: "Stop the job" }).click();
+  await expect(sent.getByRole("row", { name: /fit_sn stopped/ })).toBeVisible();
+  // Taken out, nothing changes there.
+  await main(page).getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Take it out…" }).click();
+  await window(page, `Take ${NAME} out?`).getByRole("button", { name: "Take it out" }).click();
+  await expect(page.getByRole("heading", { name: "Run on another computer" })).toBeVisible();
+});

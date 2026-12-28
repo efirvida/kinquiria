@@ -70,6 +70,7 @@ interface Kept {
 interface Known {
   queues: readonly Queue[];
   jobs: readonly QueuedJob[];
+  bytes?: number;
   answered?: Date;
   silent?: { since: string; said: string };
 }
@@ -353,7 +354,7 @@ export function createComputers(options: ComputersOptions) {
   /** When each was last asked, whether it answered or not. */
   const asked = new Map<string, number>();
   /** Asks a computer everything at once. What it says of a silence is kept, and not thrown. */
-  const ask = (name: string): Promise<void> =>
+  const ask = (name: string, measured = false): Promise<void> =>
     inTurn(name, async () => {
       const state = knownOf(name);
       asking.add(name);
@@ -368,11 +369,14 @@ export function createComputers(options: ComputersOptions) {
               ...(number === undefined ? {} : { number }),
             })),
             true,
+            measured ? find(name).folder : undefined,
           ),
         );
         if (!parts.has("ended")) throw refusal("rejected", "{name} does not answer.", { name });
         state.jobs = jobsOf(parts, now());
         state.queues = queuesOf(parts);
+        const kilobytes = Number(parts.get("used")?.[0]);
+        if (kilobytes > 0) state.bytes = kilobytes * 1024;
         state.answered = now();
         delete state.silent;
         // One may have been stopped or forgotten while it was asked.
@@ -385,7 +389,7 @@ export function createComputers(options: ComputersOptions) {
         if (over.signal.aborted) return;
         state.silent = {
           since: state.silent?.since ?? (state.answered ?? now()).toISOString(),
-          said: error instanceof MethodError ? error.message : "",
+          said: error instanceof MethodError ? String(error.said?.values?.said ?? "") : "",
         };
       } finally {
         asking.delete(name);
@@ -418,6 +422,7 @@ export function createComputers(options: ComputersOptions) {
     return {
       computer: {
         ...one,
+        ...(state.bytes === undefined ? {} : { bytes: state.bytes }),
         ...(state.answered === undefined ? {} : { answered: state.answered.toISOString() }),
         ...(state.silent === undefined ? {} : { silent: state.silent }),
       },
@@ -749,14 +754,14 @@ export function createComputers(options: ComputersOptions) {
         find(name);
         asked.set(name, now().getTime());
         asking.add(name);
-        void ask(name);
+        void ask(name, true);
       }
       return about(name);
     },
     async ask(name: string): Promise<Methods["computers.ask"]["result"]> {
       find(name);
       asked.set(name, now().getTime());
-      await ask(name);
+      await ask(name, true);
       return about(name);
     },
     inputs: async ({

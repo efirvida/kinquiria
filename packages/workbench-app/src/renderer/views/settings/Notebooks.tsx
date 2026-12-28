@@ -142,6 +142,25 @@ export function Notebooks() {
           {on?.pixi.found === true && !closed && <Environments />}
         </ul>
       </Block>
+      <Block id="computers" title={t`Other computers`}>
+        <ul className="rows card" aria-label={t`Other computers`}>
+          <li>
+            <div className="grow">
+              <p className="row-title">
+                <Trans>Clusters with Slurm</Trans>
+              </p>
+              <p className="meta">
+                <Trans>For jobs that need more than this computer. You reach them with ssh.</Trans>
+              </p>
+            </div>
+            <div className="acts">
+              <a className="btn btn-sm" href={HREF.computers}>
+                <Trans>Manage computers</Trans>
+              </a>
+            </div>
+          </li>
+        </ul>
+      </Block>
       <Block id="proofs" title={t`Proofs`}>
         <ul className="rows card" aria-label={t`Proofs`}>
           {on !== undefined && <SetupItem id="lean" title="Lean" on={on} setup={setup} />}

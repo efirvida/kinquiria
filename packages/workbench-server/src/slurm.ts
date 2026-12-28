@@ -99,6 +99,8 @@ const MOST_PRINTED = 200_000;
 export function askScript(
   ours: readonly { readonly id: string; readonly number?: string; readonly folder: string }[],
   queues: boolean,
+  /** The folder of the application there, when its size is asked too. */
+  measured?: string,
 ): string {
   const numbers = ours.flatMap(({ number }) => (number && isNumber(number) ? [number] : []));
   const names = ours.flatMap(({ id, number }) => (number === undefined ? [nameThere(id)] : []));
@@ -124,7 +126,8 @@ echo @@files ${id}
 [ -d ${at}/work ] && (cd ${at}/work && find . -type f -printf '%s %T@ %P\\n' 2>/dev/null | head -n 2000)`;
   })
   .join("\n")}
-${queues ? queuesPart() : ""}`;
+${queues ? queuesPart() : ""}
+${measured === undefined ? "" : `echo @@used\ndu -sk ${quoted(measured)} 2>/dev/null | cut -f1`}`;
 }
 
 /** Ends one job, by its number, and only while that number has the name we gave it: the numbers are used again. */
@@ -146,7 +149,7 @@ export function partsOf(text: string): Map<string, string[]> | undefined {
   let free = false;
   for (const line of lines.slice(from + 1)) {
     const mark =
-      /^@@(version|folder|clock|queues|limits|jobs|ended|stop|(?:stage|printed|files) J-[0-9a-f]{8})$/.exec(
+      /^@@(version|folder|clock|used|queues|limits|jobs|ended|stop|(?:stage|printed|files) J-[0-9a-f]{8})$/.exec(
         line,
       )?.[1];
     // What a script prints is anything: only the mark that follows it ends it.

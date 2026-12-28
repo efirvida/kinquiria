@@ -40,6 +40,7 @@ import { unsavedGuard } from "./unsaved";
 import { AgentShell } from "./views/agent/AgentShell";
 import { useAnalysis } from "./views/analysis/useAnalysis";
 import { useJobsAsk } from "./views/analysis/useJobsAsk";
+import { ComputersShell } from "./views/computers/ComputersShell";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
 import { FilesShell, type Leaving } from "./views/files/FilesShell";
 import { useCloseAsk } from "./views/files/useCloseAsk";
@@ -156,9 +157,11 @@ function Workbench({
                   ? "notebook"
                   : route === "environments"
                     ? "environments"
-                    : route === "ledger"
-                      ? "ledger"
-                      : "library";
+                    : route === "computers"
+                      ? "computers"
+                      : route === "ledger"
+                        ? "ledger"
+                        : "library";
   useTellAgent(view);
   // The open files outlive the Files view: leaving it for another activity keeps them.
   const filesSession = useFilesSession();
@@ -293,6 +296,7 @@ function Workbench({
           </Suspense>
         )}
         {view === "environments" && <EnvironmentsShell />}
+        {view === "computers" && <ComputersShell />}
         {view === "ledger" && <LedgerShell />}
         {view === "library" && <LibraryShell />}
         <Toasts list={forYou} />

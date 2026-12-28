@@ -22,6 +22,7 @@ export type Route =
   | "map"
   | "notebook"
   | "environments"
+  | "computers"
   | "kept-results"
   | "deposit"
   | "ledger"
@@ -58,6 +59,7 @@ export const HREF: Record<Route, string> = {
   map: "#/map",
   notebook: "#/notebook",
   environments: "#/environments",
+  computers: "#/computers",
   "kept-results": "#/kept-results",
   deposit: "#/deposit",
   ledger: "#/ledger",

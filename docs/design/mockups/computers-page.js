@@ -14,7 +14,7 @@
   const JOBS = {
     running: ['sweep', 'Fatigue sweep, B1 to B3', 'running', '', 'clock', 'Started today 12:08. It stops at 16:08 at the latest, in 2 h 48 min.', stop, printed('B1: 46 coupons\nB2: 44 coupons') + went + about([['Script', '<a class="cite" href="analysis.html">sweep.py</a>'], ['Queue', 'cpu'], ['Asked for', '8 cores, 16 GB, 4 h'], ['Number there', '11482907'], ['Node', 'n6085']])],
     waiting: ['boot', 'Bootstrap of the interval', 'waiting', '', 'clock', 'Sent today 12:55. Others with more priority go first.', stop, went + about([['Script', '<a class="cite" href="analysis.html">bootstrap.py</a>'], ['Queue', 'cpu'], ['Asked for', '4 cores, 8 GB, 2 h'], ['Number there', '11482951']])],
-    finished: ['mesh', 'Mesh of the scarf joint', 'finished', ' is-ok', 'check', '2 h 14 min. It made 3 files, 2.4 MB, which are still there.', `<button class="btn btn-sm btn-primary" type="button" data-act="bring">Bring its files…</button>${forget}`, printed('level 1: 12 400 elements\nlevel 2: 48 900 elements') + went + about([['Script', '<a class="cite" href="analysis.html">scarf_mesh.py</a>'], ['Queue', 'cpu'], ['Asked for', '8 cores, 16 GB, 4 h'], ['Most memory', '3.1 GB'], ['Waited', '18 min'], ['Number there', '11479210'], ['Node', 'n6102'], ['Environment', 'module load python/3.12; its versions are not pinned']])],
+    finished: ['mesh', 'Mesh of the scarf joint', 'finished', ' is-ok', 'check', '2 h 14 min. It made 3 files, 2.4 MB, which are still there.', `<button class="btn btn-sm btn-primary" type="button" data-act="bring">Bring its files…</button>${forget}`, printed('level 1: 12 400 elements\nlevel 2: 48 900 elements') + went + about([['Script', '<a class="cite" href="analysis.html">scarf_mesh.py</a>'], ['Queue', 'cpu'], ['Asked for', '8 cores, 16 GB, 4 h'], ['Most memory', '3.1 GB'], ['Waited', '18 min'], ['Number there', '11479210'], ['Node', 'n6102'], ['Environment', 'Python 3.12.4, module load python/3.12; its versions are not pinned']])],
     failed: ['cohesive', 'Cohesive fit', 'failed', ' is-fail', 'alert', 'It ran out of memory after 41 s: it had 2 GB. Send it again with more.', `<button class="btn btn-sm" type="button" data-act="again">Send it again…</button>${forget}`, printed('Traceback (most recent call last):\nMemoryError') + went + about([['Script', '<a class="cite" href="analysis.html">cohesive.py</a>'], ['Queue', 'short'], ['Asked for', '1 core, 2 GB, 20 min'], ['Number there', '11481377']])],
   };
   const choose = (state) => {
@@ -32,7 +32,7 @@
   const cancel = ['Cancel'];
   window.AnalysisDialogs = {
     new: { title: 'Add a computer', first: '.input', inner: how, actions: [cancel, ['Connect', true, 'new-found']] },
-    'new-asking': { title: 'Add a computer', first: '.input', inner: how + say('clock', '', 'Asking campus-cluster what it has…'), actions: [cancel, ['Connect', true]] },
+    'new-asking': { title: 'Add a computer', first: '.input', inner: how + say('clock', '', 'Asking campus-cluster what it has…'), actions: [cancel, ['Connect', true, '', true]] },
     'new-found': { title: 'Add a computer', first: '#cp-folder', inner: how + say('check', ' is-ok', 'It has Slurm 23.11, and your account can use 4 queues.') + rest, actions: [cancel, ['Add it', true, 'no-jobs']] },
     'new-refused': { title: 'Add a computer', first: '.input', inner: how + say('alert', ' is-error', 'ssh says: Permission denied (publickey). It needs a key: nobody can type a password here. Try ssh campus-cluster in a terminal until it does not ask you anything.'), actions: [cancel, ['Connect', true]] },
     edit: { title: 'Change campus-cluster', first: '#cp-folder', inner: rest, actions: [cancel, ['Save', true]] },
@@ -42,13 +42,13 @@
   };
   window.AnalysisActs = {
     running() { choose('running'); }, waiting() { choose('waiting'); }, finished() { choose('finished'); }, failed() { choose('failed'); },
-    unknown() { choose('running'); $('#cp-silent').hidden = false; $('.cp-job .job-state').innerHTML = use('alert') + 'not known'; $('.cp-job .meta').textContent = 'Not known since 13:02. Then it was running, since 12:08.'; $('[data-job="sweep"] .job-state').innerHTML = use('alert') + 'not known'; $('[data-job="boot"] .job-state').innerHTML = use('alert') + 'not known'; $$('[data-job="sweep"] .tnum, [data-job="boot"] .tnum').forEach((c) => { c.textContent = 'since 13:02'; }); $('.cp-job .card-actions').hidden = true; $('#cp-meta').textContent = 'Slurm 23.11, last answer at 13:02'; },
+    unknown() { choose('running'); $('#cp-silent').hidden = false; $('.cp-job .job-state').innerHTML = use('alert') + 'not known'; $('.cp-job .meta').textContent = 'Not known since 13:02. Then it was running, since 12:08.'; $('[data-job="sweep"] .job-state').innerHTML = use('alert') + 'not known'; $('[data-job="boot"] .job-state').innerHTML = use('alert') + 'not known'; $$('[data-job="sweep"] .tnum, [data-job="boot"] .tnum').forEach((c) => { c.textContent = 'since 13:02'; }); $$('[aria-labelledby="cp-other-t"] tbody tr').forEach((r) => { $('.job-state', r).innerHTML = use('alert') + 'not known'; $('.tnum', r).textContent = 'since 13:02'; }); $('.cp-job .card-actions').hidden = true; $('#cp-meta').textContent = 'Slurm 23.11, last answer at 13:02'; },
     'no-answer'() { window.AnalysisActs.unknown(); },
-    brought() { choose('finished'); $('.cp-job .meta').textContent = '2 h 14 min. It made 3 files, 2.4 MB; 2 are in the project.'; $('.cp-job .card-actions').innerHTML = `<button class="btn btn-sm" type="button">${use('folder-open')}Open its files</button><button class="btn btn-sm" type="button" data-act="bring">Bring its files…</button>${forget}`; },
+    brought() { choose('finished'); $('.cp-job .meta').textContent = '2 h 14 min. It made 3 files, 2.4 MB; 2 are in the project.'; $('.cp-job .card-actions').innerHTML = `<button class="btn btn-sm" type="button" aria-haspopup="menu" aria-expanded="false">${use('folder-open')}Open its files</button><button class="btn btn-sm" type="button" data-act="bring">Bring its files…</button>${forget}`; },
     queues() { tab($('#t-queues')); }, details() { tab($('#t-det')); },
     'no-jobs'() { page('cp-page'); $('#cp-sent').hidden = true; $('#cp-nothing').hidden = false; $('.env-desc').textContent = 'Slurm'; $('#cp-job').innerHTML = '<p class="meta">Choose a job to see what it printed and what it made.</p>'; },
     none() { page('cp-none'); $('#cp-list').hidden = true; $('.main').setAttribute('aria-label', 'Computers'); $('.dock').hidden = true; },
     again() { location.href = 'analysis.html#job-cluster'; },
   };
-  choose('running');
+  choose(location.hash === '#bring' ? 'finished' : 'running');
 })();

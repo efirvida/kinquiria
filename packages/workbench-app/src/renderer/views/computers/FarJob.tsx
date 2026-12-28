@@ -1,0 +1,288 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { useEffect, useState } from "react";
+import { useBridge, useRequest } from "../../bridge/bridge";
+import { goNotebook, HREF } from "../../route";
+import { Fold } from "../../ui/Fold";
+import { size } from "../../ui/file-size";
+import { Icon } from "../../ui/Icon";
+import { baseName } from "../../ui/paths";
+import { when } from "../../ui/when";
+import { hourOf } from "../analysis/hour";
+import { OpenFiles } from "../analysis/OpenFiles";
+import { memory } from "../notebook/runrecord";
+import { BringFiles, StopJob } from "./ComputerDialogs";
+import type { FarJob } from "./types";
+import { goSendAgain } from "./wanted-job";
+import { isActive, limit, span, whyWaits } from "./words";
+
+export { isActive } from "./words";
+
+/** The state of a job with its icon. `silent`: its computer does not answer, so what it does now is not known. */
+export function StateOf({ job, silent }: { job: Pick<FarJob, "state">; silent: boolean }) {
+  const { t } = useLingui();
+  const unknown = silent && isActive(job);
+  const words = {
+    sending: t`being sent`,
+    waiting: t`waiting`,
+    running: t`running`,
+    finished: t`finished`,
+    failed: t`failed`,
+    stopped: t`stopped`,
+    unsent: t`not sent`,
+  }[job.state];
+  const failed = ["failed", "stopped", "unsent"].includes(job.state);
+  return (
+    <span className={`job-state${job.state === "finished" ? " is-ok" : failed ? " is-fail" : ""}`}>
+      <Icon
+        name={unknown || failed ? "alert" : job.state === "finished" ? "check" : ("clock" as const)}
+      />
+      {unknown ? t`not known` : words}
+    </span>
+  );
+}
+
+/** What a job does or how it ended, in a sentence or two. `answered` is when its computer last said it. */
+function useStory(job: FarJob, answered: string | undefined, silent: boolean): string {
+  const { t } = useLingui();
+  const { seconds = 0, maxSeconds, memoryGb, files, brought, said = "" } = job;
+  const took = span(seconds);
+  const known = answered === undefined ? Date.now() : Date.parse(answered);
+  const began = when(new Date(known - seconds * 1000).toISOString());
+  const most = limit(maxSeconds);
+  const sent = when(job.at);
+  const since = hourOf(answered ?? job.at);
+  if (silent && isActive(job))
+    return job.state === "running"
+      ? t`Not known since ${since}. Then it was running, since ${began}.`
+      : t`Not known since ${since}. Then it was waiting.`;
+  switch (job.state) {
+    case "sending":
+      return t`It is on its way since ${sent}.`;
+    case "waiting":
+      return [t`Sent ${sent}.`, whyWaits(job.reason)].filter(Boolean).join(" ");
+    case "running": {
+      const by = known + (maxSeconds - seconds) * 1000;
+      const end = hourOf(new Date(by).toISOString());
+      const left = span(Math.max(0, Math.round((by - Date.now()) / 60_000) * 60));
+      return t`Started ${began}. It stops at ${end} at the latest, in ${left}.`;
+    }
+    case "finished": {
+      if (files.length === 0) return t`${took}. It made no files.`;
+      const made = plural(files.length, { one: "# file", other: "# files" });
+      const all = size(files.reduce((sum, file) => sum + file.bytes, 0));
+      return brought.length === 0
+        ? t`${took}. It made ${made}, ${all}, ${plural(files.length, { one: "which is still there", other: "which are still there" })}.`
+        : t`${took}. It made ${made}, ${all}; ${plural(brought.length, { one: "# is in the project", other: "# are in the project" })}.`;
+    }
+    case "stopped":
+      return files.length === 0
+        ? t`You stopped it after ${took}.`
+        : t`You stopped it after ${took}. What it had written is still there.`;
+    case "unsent":
+      return job.why === "refused"
+        ? t`The queue did not take it. It says: ${said}`
+        : t`It did not get there. Send it again.`;
+    case "failed":
+      switch (job.why) {
+        case "memory":
+          return t`It ran out of memory after ${took}: it had ${memoryGb} GB. Send it again with more.`;
+        case "time":
+          return t`It reached its limit of ${most}. Send it again with more time.`;
+        case "node":
+          return t`The node where it ran failed after ${took}. Send it again.`;
+        case "before":
+          return t`The lines before the job failed. What it printed says why.`;
+        case "cancelled":
+          return t`It was stopped there after ${took}, and not from here.`;
+        case "lost":
+          return t`The queue does not know it any more, and does not say how it ended.`;
+        default:
+          return t`It failed after ${took}.`;
+      }
+  }
+}
+
+function PrintedThere({ id, version }: { id: string; version: string }) {
+  const read = useRequest("computers.job", { id });
+  const { reload } = read;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` says that its computer answered again
+  useEffect(reload, [version, reload]);
+  const printed = read.data?.printed ?? "";
+  if (read.data === undefined) return <p className="meta">{read.error}</p>;
+  return printed.trim() === "" ? (
+    <p className="meta">
+      <Trans>Nothing yet.</Trans>
+    </p>
+  ) : (
+    <pre className="out-text">{printed}</pre>
+  );
+}
+
+function DetailsOf({ job }: { job: FarJob }) {
+  const { t } = useLingui();
+  const { cores, memoryGb, gpus, before } = job;
+  const lines = before.trim();
+  const asked = [
+    t`${plural(cores, { one: "# core", other: "# cores" })}`,
+    t`${memoryGb} GB`,
+    ...(gpus === 0 ? [] : [t`${plural(gpus, { one: "# GPU", other: "# GPUs" })}`]),
+    span(job.maxSeconds),
+  ].join(", ");
+  const rows: (readonly [string, string | undefined])[] = [
+    [t`Queue`, job.queue],
+    [t`Asked for`, asked],
+    [t`Most memory`, job.peakRssKb === undefined ? undefined : memory(job.peakRssKb)],
+    [t`Waited`, job.waited === undefined || isActive(job) ? undefined : span(job.waited)],
+    [t`Number there`, job.number],
+    [t`Node`, job.node],
+    [
+      t`Environment`,
+      isActive(job)
+        ? undefined
+        : t`${[job.python === undefined ? "" : `Python ${job.python}`, lines].filter(Boolean).join(", ") || job.computer}; its versions are not pinned`,
+    ],
+  ];
+  return (
+    <div className="run-details">
+      <dl>
+        <dt>
+          <Trans>Script</Trans>
+        </dt>
+        <dd>
+          <a
+            className="cite"
+            href={HREF.notebook}
+            onClick={(event) => {
+              event.preventDefault();
+              goNotebook(job.path);
+            }}
+          >
+            {baseName(job.path)}
+          </a>
+        </dd>
+        {rows.map(
+          ([name, value]) =>
+            value !== undefined && (
+              <div key={name} style={{ display: "contents" }}>
+                <dt>{name}</dt>
+                <dd>{value}</dd>
+              </div>
+            ),
+        )}
+      </dl>
+    </div>
+  );
+}
+
+/**
+ * A job that was sent to another computer (computers.html, the dock), or the same `beside` its script (analysis.html#jobs-cluster), with
+ * the jobs that run here.
+ */
+export function FarJobCard({
+  job,
+  answered,
+  silent = false,
+  beside = false,
+  onFailure,
+}: {
+  job: FarJob;
+  answered?: string | undefined;
+  silent?: boolean;
+  beside?: boolean;
+  onFailure(problem: unknown): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [asking, setAsking] = useState<"stop" | "bring">();
+  const [open, setOpen] = useState(false);
+  const { id, name, state, computer, files, brought, sent } = job;
+  const about = useStory(job, answered, silent);
+  const active = isActive(job);
+  const here = files.filter(({ path }) => brought.includes(path));
+  const count = plural(sent.length, { one: "# file", other: "# files" });
+  const all = size(sent.reduce((sum, file) => sum + file.bytes, 0));
+  const stoppable = active && job.number !== undefined && !silent;
+  const bringable = !active && files.length > 0;
+  return (
+    <article className={beside ? "job" : "cp-job"} aria-label={name}>
+      <div className="job-head">
+        {beside ? <span className="job-name">{name}</span> : <h2 className="job-name">{name}</h2>}
+        <StateOf job={job} silent={silent} />
+      </div>
+      <p className="meta tnum">
+        {beside && (
+          <>
+            <Trans>
+              On{" "}
+              <a className="cite" href={HREF.computers}>
+                {computer}
+              </a>
+              .
+            </Trans>{" "}
+          </>
+        )}
+        {about}
+      </p>
+      {(stoppable || !active) && (
+        <div className="card-actions">
+          {stoppable && (
+            <button className="btn btn-sm" type="button" onClick={() => setAsking("stop")}>
+              <Trans>Stop the job…</Trans>
+            </button>
+          )}
+          {!active && (
+            <>
+              <OpenFiles name={name} files={here} />
+              {bringable && (
+                <button
+                  className={`btn btn-sm${here.length === 0 && state === "finished" ? " btn-primary" : ""}`}
+                  type="button"
+                  onClick={() => setAsking("bring")}
+                >
+                  <Trans>Bring its files…</Trans>
+                </button>
+              )}
+              {(state === "failed" || state === "unsent") && (
+                <button className="btn btn-sm" type="button" onClick={() => goSendAgain(job)}>
+                  <Trans>Send it again…</Trans>
+                </button>
+              )}
+              <button
+                className="btn btn-sm btn-ghost"
+                type="button"
+                onClick={() => void bridge.request("computers.forget", { id }).catch(onFailure)}
+              >
+                <Trans>Take out of the list</Trans>
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {state !== "waiting" && state !== "sending" && state !== "unsent" && (
+        <Fold label={t`What it printed`} end={<span className="meta" />} onToggle={setOpen}>
+          {open && <PrintedThere id={id} version={`${state} ${answered ?? ""}`} />}
+        </Fold>
+      )}
+      {!beside && (
+        <>
+          <Fold label={t`What was sent`} end={<span className="meta">{`${count}, ${all}`}</span>}>
+            <ul className="dialog-list">
+              {sent.map((file) => (
+                <li key={file.path}>
+                  <span className="mono">{file.path}</span>
+                  <span className="year">{size(file.bytes)}</span>
+                </li>
+              ))}
+            </ul>
+          </Fold>
+          <Fold label={t`Details`} end={<span className="meta" />}>
+            <DetailsOf job={job} />
+          </Fold>
+        </>
+      )}
+      {asking === "stop" && <StopJob job={job} onClose={() => setAsking(undefined)} />}
+      {asking === "bring" && <BringFiles job={job} onClose={() => setAsking(undefined)} />}
+    </article>
+  );
+}

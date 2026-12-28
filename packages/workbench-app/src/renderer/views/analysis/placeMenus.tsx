@@ -131,5 +131,6 @@ export function whereMenu({
       icon: "sliders",
       href: HREF.environments,
     },
+    { label: t`Other computers…`, icon: "monitor", href: HREF.computers },
   ];
 }

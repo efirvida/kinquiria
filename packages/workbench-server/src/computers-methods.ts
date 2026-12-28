@@ -69,6 +69,8 @@ export type FarJob = Infer<typeof farJob>;
 const computer = object(
   { name: nonEmpty(), folder: nonEmpty(), before: str(), version: nonEmpty() },
   {
+    /** What its folder there holds. */
+    bytes: num(),
     /** When it last answered. */
     answered: nonEmpty(),
     /** What `ssh` says when it does not, and since when. */

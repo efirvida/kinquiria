@@ -1,172 +1,21 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { PrintedOutput } from "../../outputs/Outputs";
 import { baseName } from "../../outputs/types";
-import { goFile } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import { MenuButton } from "../../ui/Menu";
-import { Modal } from "../../ui/Modal";
-import { clock, when } from "../../ui/when";
+import { FarJobCard, isActive } from "../computers/FarJob";
 import { duration, memory } from "../notebook/runrecord";
+import { hourOf } from "./hour";
+import { OpenFiles } from "./OpenFiles";
 
 type Job = Methods["jobs.list"]["result"]["jobs"][number];
 
 const MINUTE = 60;
-const HOUR = 60 * MINUTE;
-
-/** A time of the clock, with its day when it is another one. */
-const hourOf = (iso: string): string => {
-  const at = new Date(iso);
-  return at.toDateString() === new Date().toDateString() ? clock(at) : when(iso);
-};
-
-/**
- * Makes a job of a script, or of a notebook down to one of its cells (analysis.html#job, notebook.html#job): its name, when it is stopped
- * at the latest and the time it then has to save.
- */
-export function JobDialog({
-  path,
-  cell,
-  ready,
-  onClose,
-}: {
-  path: string;
-  /** Of a notebook: the last cell that runs, counted from one. */
-  cell?: number;
-  /** Saves what is on the screen, because what runs is the file; false when it cannot be saved. */
-  ready(): Promise<boolean>;
-  onClose(started: boolean): void;
-}) {
-  const { t } = useLingui();
-  const bridge = useBridge();
-  const id = useId();
-  const file = baseName(path);
-  const stem = file.replace(/\.[^.]+$/, "");
-  const [name, setName] = useState(cell === undefined ? stem : t`${stem}, cell ${cell}`);
-  const [most, setMost] = useState(2 * HOUR);
-  const [grace, setGrace] = useState(MINUTE);
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string>();
-  const start = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setFailure(undefined);
-    try {
-      if (!(await ready())) {
-        setFailure(t`The file could not be saved, and a job runs what is saved.`);
-        return;
-      }
-      const answer = await bridge.request("jobs.start", {
-        path,
-        name: name.trim() === "" ? stem : name,
-        maxSeconds: most,
-        graceSeconds: grace,
-        ...(cell === undefined ? {} : { cells: cell }),
-      });
-      if ("reason" in answer) setFailure(answer.reason);
-      else onClose(true);
-    } catch (error) {
-      setFailure(messageOf(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const pick = (
-    of: string,
-    label: ReactNode,
-    value: number,
-    set: (value: number) => void,
-    choices: readonly (readonly [number, string])[],
-  ) => (
-    <div className="dialog-field">
-      <label className="field-label" htmlFor={`${id}-${of}`}>
-        {label}
-      </label>
-      <select
-        className="select"
-        id={`${id}-${of}`}
-        value={value}
-        onChange={(event) => set(Number(event.target.value))}
-      >
-        {choices.map(([seconds, words]) => (
-          <option key={seconds} value={seconds}>
-            {words}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-  return (
-    <Modal
-      title={cell === undefined ? t`Run ${file} as a job` : t`Run cell ${cell} as a job`}
-      className="an-dialog"
-      onCancel={() => onClose(false)}
-    >
-      <p className="dialog-note">
-        {cell === undefined
-          ? t`A job goes on in the background until you close the application, even if you close this file. It starts clean: it does not see the variables you have now.`
-          : t`A job goes on in the background until you close the application, even if you close this notebook. It starts clean and runs the cells above first: it does not see the variables you have now.`}
-      </p>
-      <form onSubmit={(event) => void start(event)}>
-        <div className="dialog-field">
-          <label className="field-label" htmlFor={`${id}-name`}>
-            <Trans>Name</Trans>
-          </label>
-          <input
-            className="input"
-            id={`${id}-name`}
-            data-autofocus
-            maxLength={120}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </div>
-        {pick("max", <Trans>Stop it at the latest after</Trans>, most, setMost, [
-          [30 * MINUTE, t`30 minutes`],
-          [2 * HOUR, t`2 hours`],
-          [8 * HOUR, t`8 hours`],
-          [24 * HOUR, t`1 day`],
-          [72 * HOUR, t`3 days`],
-        ])}
-        <Fold
-          label={<span className="label">{t`More`}</span>}
-          end={<span className="meta">{t`time to finish`}</span>}
-        >
-          {pick(
-            "grace",
-            <Trans>When the time is over, wait this long so that it can save</Trans>,
-            grace,
-            setGrace,
-            [
-              [10, t`10 seconds`],
-              [MINUTE, t`60 seconds`],
-              [5 * MINUTE, t`5 minutes`],
-            ],
-          )}
-        </Fold>
-        {failure !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure}
-          </p>
-        )}
-        <div className="dialog-actions">
-          <button className="btn" type="button" onClick={() => onClose(false)}>
-            <Trans>Cancel</Trans>
-          </button>
-          <button className="btn btn-primary" type="submit" disabled={busy}>
-            <Trans>Start the job</Trans>
-          </button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
 
 /** What a job printed and drew. It is asked for when the person opens it, and again when `job` says there is more. */
 function Printed({ id, version }: { id: string; version: number }) {
@@ -251,13 +100,6 @@ function JobCard({
   };
   const processor = duration(cpuSeconds ?? 0);
   const most = memory(peakRssKb ?? 0);
-  const first = files[0];
-  const opening = (
-    <>
-      <Icon name="folder-open" />
-      <Trans>Open its files</Trans>
-    </>
-  );
   return (
     <article className="job" aria-label={name}>
       <div className="job-head">
@@ -281,32 +123,7 @@ function JobCard({
           </button>
         ) : (
           <>
-            {first !== undefined &&
-              (files.length === 1 ? (
-                <button
-                  className="btn btn-sm"
-                  type="button"
-                  title={first.path}
-                  onClick={() => goFile(first.path)}
-                >
-                  {opening}
-                </button>
-              ) : (
-                <MenuButton
-                  look="analysis"
-                  className="btn btn-sm"
-                  label={t`Files of ${name}`}
-                  rows={() =>
-                    files.map((file) => ({
-                      label: file.path,
-                      hint: size(file.bytes),
-                      run: () => goFile(file.path),
-                    }))
-                  }
-                >
-                  {opening}
-                </MenuButton>
-              ))}
+            <OpenFiles name={name} files={files} />
             <button
               className="btn btn-sm btn-ghost"
               type="button"
@@ -348,6 +165,11 @@ export function Jobs({
   const { t } = useLingui();
   const list = useRequest("jobs.list", { path });
   const { reload } = list;
+  const far = useRequest("computers.jobs", { path });
+  const { reload: reloadFar } = far;
+  useEvent("computers.changed", (changed) => {
+    if (changed.path === undefined || changed.path === path) reloadFar();
+  });
   const [version, setVersion] = useState(0);
   const [failure, setFailure] = useState<string>();
   useEvent("jobs.changed", (changed) => {
@@ -358,14 +180,17 @@ export function Jobs({
   const jobs = list.data?.jobs ?? [];
   const place = useRef<HTMLElement>(null);
   const seen = useRef(started);
-  const newest = jobs[0]?.id;
+  const away = far.data?.jobs ?? [];
+  const newest = [jobs[0], away[0]]
+    .flatMap((one) => one ?? [])
+    .sort((a, b) => b.at.localeCompare(a.at))[0]?.id;
   useEffect(() => {
     if (newest === undefined || seen.current === started) return;
     seen.current = started;
     place.current?.querySelector(".job")?.scrollIntoView({ block: "nearest" });
   }, [newest, started]);
   // The time that is left is said to the minute.
-  const running = jobs.some(({ state }) => state === "running");
+  const running = jobs.some(({ state }) => state === "running") || away.some(isActive);
   const [, tick] = useState(0);
   useEffect(() => {
     if (!running) return;
@@ -373,7 +198,7 @@ export function Jobs({
     return () => clearInterval(timer);
   }, [running]);
   const problem = failure ?? list.error;
-  if (jobs.length === 0 && problem === undefined) return null;
+  if (jobs.length === 0 && away.length === 0 && problem === undefined) return null;
   return (
     <section
       ref={place}
@@ -390,6 +215,14 @@ export function Jobs({
           {problem}
         </p>
       )}
+      {away.map((job) => (
+        <FarJobCard
+          key={job.id}
+          job={job}
+          beside
+          onFailure={(error) => setFailure(messageOf(error))}
+        />
+      ))}
       {jobs.map((job) => (
         <JobCard
           key={job.id}

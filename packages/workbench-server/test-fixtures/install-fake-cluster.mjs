@@ -80,7 +80,7 @@ export function installFakeCluster(home) {
   const quoted = `'${home.replaceAll("'", "'\\''")}'`;
   for (const [name, text] of Object.entries(PROGRAMS)) {
     const file = join(home, "bin", name);
-    writeFileSync(file, `#!/bin/sh\nCL=${quoted}; export CL${text}\n`);
+    writeFileSync(file, `#!/bin/sh\nCL=${quoted}; PATH="$PATH:/usr/bin:/bin"; export CL PATH${text}\n`);
     chmodSync(file, 0o755);
   }
   writeFileSync(join(home, "next"), "11482900");

@@ -27,7 +27,8 @@ export function useJobsAsk(project: string | undefined): {
   const running = useRef(new Map<string, string>());
   const tell = useCallback(() => unsavedGuard.setJobs([...running.current.values()]), []);
   useEvent("task.updated", ({ task }) => {
-    if (task.kind !== "job") return;
+    // One on another computer goes on there.
+    if (task.kind !== "job" || task.far === true) return;
     if (task.state === "running") running.current.set(task.id, task.name);
     else running.current.delete(task.id);
     tell();
@@ -39,7 +40,8 @@ export function useJobsAsk(project: string | undefined): {
     bridge.request("tasks.list", {}).then(
       ({ tasks }) => {
         if (!here) return;
-        for (const task of tasks) if (task.kind === "job") running.current.set(task.id, task.name);
+        for (const task of tasks)
+          if (task.kind === "job" && task.far !== true) running.current.set(task.id, task.name);
         tell();
       },
       () => undefined,

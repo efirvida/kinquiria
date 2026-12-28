@@ -33,8 +33,8 @@ export function Tabs<Id extends string>({
   selected: Id;
   onSelect(id: Id): void;
   onClose?(id: Id): void;
-  /** `flat` is a tablist inside a row that holds more. */
-  look?: "tabs" | "flat";
+  /** `flat` is a tablist inside a row that holds more; `sub`, the parts of a page. */
+  look?: "tabs" | "flat" | "sub";
 }) {
   const list = useRef<HTMLDivElement>(null);
 
@@ -62,7 +62,7 @@ export function Tabs<Id extends string>({
   return (
     // The keys are handled on the tablist, where they bubble up from the focused tab.
     <div
-      className={{ tabs: "tabbar", flat: "tablist-flat" }[look]}
+      className={{ tabs: "tabbar", flat: "tablist-flat", sub: "subtabs" }[look]}
       role="tablist"
       aria-label={label}
       ref={list}

@@ -67,6 +67,8 @@ export const SECTIONS: readonly SettingsSection[] = [
     found: [
       [msg`Environments`, "environments"],
       [msg({ message: "pixi" }), "environments"],
+      [msg`Other computers`, "computers"],
+      [msg({ message: "Slurm" }), "computers"],
       [msg`Stop an idle kernel`, "limits"],
       [msg`Time limit for a cell`, "limits"],
       [msg`Mirror for the packages`, "mirror"],
