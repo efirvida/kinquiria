@@ -53,6 +53,9 @@ test("a check, the report in For you, what rests on the reference, and the perso
     await expect(dock(page).getByRole("tab", { name: "Review" })).toHaveCount(0);
     const reported = grid(page).getByRole("row").filter({ hasText: "Retraction reported" });
     await reported.click();
+    // The review was open, so it is open again for the one that waits; its details lead to it too.
+    await expect(card).toBeVisible();
+    await dock(page).getByRole("tab", { name: "Details" }).click();
     await dock(page).getByRole("button", { name: "See what rests on it" }).click();
 
     // Rejecting needs a reason, and leaves no mark.
