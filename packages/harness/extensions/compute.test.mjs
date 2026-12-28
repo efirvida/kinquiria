@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { commandEnvironmentExtension, executeCompute } from "../dist/index.js";
+import { commandEnvironmentExtension, executeCompute, toldRun } from "../dist/index.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -75,6 +75,11 @@ test("a command runs in the environment of the project, which the application na
   assert.match(said[0], /Environment: fatigue-fe, the one of the project/);
   assert.equal(run.environmentSnapshot.kind, "conda");
   assert.equal(run.environment.lock, environment.lock);
+  // The model is told the name of the environment, not its packages, and the two ends of what is long.
+  const told = toldRun({ status: "recorded", run: { ...run, outputs: { ...run.outputs, stdout: `first${"x".repeat(60_000)}last` } } }).run;
+  assert.deepEqual(told.environment, { kind: "conda", name: "fatigue-fe" });
+  assert.match(told.outputs.stdout, /^first.*characters left out.*last$/s);
+  assert.ok(JSON.stringify(told).length < 25_000);
   let schema;
   compute({ registerTool: tool => { schema = tool.parameters; } });
   assert.equal(schema.additionalProperties, false);

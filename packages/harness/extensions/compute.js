@@ -1,4 +1,4 @@
-import { executeCompute } from "../dist/index.js";
+import { executeCompute, toldRun } from "../dist/index.js";
 import { result } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
@@ -32,7 +32,7 @@ export default function compute(pi) {
       const details = await executeCompute(params, {
         ui: { hasUI: ctx?.hasUI === true, confirm: (title, message, permission) => ctx.ui.confirm(title, message, { permission, signal }) },
       });
-      return result(details);
+      return result(toldRun(details));
     },
   });
 }

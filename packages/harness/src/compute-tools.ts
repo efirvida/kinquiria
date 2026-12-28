@@ -65,6 +65,39 @@ export const commandEnvironmentExtension =
     });
 
 /** One person-approved grant per command, never a reusable agent-created permission. */
+/** What the model reads of each stream: its beginning and its end, where the errors are. */
+const MOST = 18_000;
+const ends = (text: string): string =>
+  text.length <= MOST
+    ? text
+    : `${text.slice(0, MOST / 2)}\n… ${text.length - MOST} characters left out: print less, or write a file and read a part of it …\n${text.slice(-MOST / 2)}`;
+
+/** A finished command as the model reads it. The record keeps the whole of it, with each package of the environment. */
+export function toldRun(
+  done: Awaited<ReturnType<typeof executeCompute>>,
+): Awaited<ReturnType<typeof executeCompute>> | object {
+  if (done.status !== "recorded") return done;
+  const { environment, outputs, ...run } = done.run;
+  return {
+    ...done,
+    run: {
+      ...run,
+      ...(environment.kind === "conda"
+        ? { environment: { kind: environment.kind, name: environment.name } }
+        : { environment }),
+      ...(outputs === undefined
+        ? {}
+        : {
+            outputs: {
+              ...outputs,
+              stdout: ends(outputs.stdout ?? ""),
+              stderr: ends(outputs.stderr ?? ""),
+            },
+          }),
+    },
+  };
+}
+
 export async function executeCompute(
   request: ExecuteRequest,
   context: { ui: ComputeConfirmUi; sandbox?: Sandbox; clock?: () => number },
