@@ -548,7 +548,7 @@ test("a key of the person never goes in a brief, an environment variable or the 
 
 test("a task that spends its allowance of tokens is stopped", async () => {
   // Reading has three times the common allowance.
-  process.env.GS_CHILD_TOKEN_CAP = "84";
+  process.env.GS_CHILD_TOKEN_CAP = "56";
   try {
     await inSession(
       (asked) =>

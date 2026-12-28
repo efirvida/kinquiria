@@ -63,8 +63,12 @@ const instructionsOf = ({ posture }: LaunchRequest): string =>
 
 /** From this part of its limit a task reads no more: the rest is for its answer. */
 const ENOUGH = 0.6;
+/** And at this many times its limit it is stopped: a last answer that goes a little over is worth more than none. */
+const STOP = 1.5;
 const ENOUGH_WORDS =
   "You have read as much as this task allows, and no other call will be answered. Give your report now with what you have, and say in it what is missing.";
+
+const stopAt = ({ tokenCap = Number.POSITIVE_INFINITY }: LaunchRequest): number => tokenCap * STOP;
 
 /** A token of English or Spanish is some four characters; of data, fewer. */
 const CHARS_IN_TOKEN = 3.5;
@@ -146,7 +150,7 @@ export class SessionRuntime implements SubagentRuntime {
   private async work(task: Task, text: string): Promise<RunResult> {
     const { runId, controller, request } = task;
     const { signal } = controller;
-    const cap = request.tokenCap ?? Number.POSITIVE_INFINITY;
+    const cap = stopAt(request);
     const kept = () => ({
       usage: task.usage,
       ...(task.raised.length > 0 ? { thinkingRaised: [...task.raised] } : {}),
@@ -172,7 +176,7 @@ export class SessionRuntime implements SubagentRuntime {
       const last = await task.session.prompt(text);
       if (signal.aborted) return failed(STOPPED);
       if (task.spent >= cap)
-        return failed(`It reached its limit of ${cap} tokens and was stopped.`);
+        return failed(`It reached its limit of ${Math.round(cap)} tokens and was stopped.`);
       if (late) return failed(TOO_LONG);
       if (last.failure !== undefined) return failed(failureWords(last.failure));
       if (last.text === undefined) return failed(UNFINISHED);
@@ -218,8 +222,7 @@ export class SessionRuntime implements SubagentRuntime {
       task.usage = addedUsage(task.usage, event);
       task.spent += event.tokens - event.cached;
       task.brought = 0;
-      if (task.spent >= (task.request.tokenCap ?? Number.POSITIVE_INFINITY))
-        void task.session?.abort();
+      if (task.spent >= stopAt(task.request)) void task.session?.abort();
     } else if (OWN.has(event.name)) return;
     else if (event.type === "tool_start") task.inputs.set(event.id, event.input);
     else {

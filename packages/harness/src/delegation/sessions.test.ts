@@ -137,14 +137,14 @@ describe("a task in a session of its own", () => {
       one.request.on({ type: "usage", tokens: 60, cached: 10, cost: 0.01 });
       return "{}";
     });
-    const { runId } = await runtime.launch(request({ tokenCap: 100 }));
+    const { runId } = await runtime.launch(request({ tokenCap: 60 }));
     const first = await runtime.wait(runId);
     assert.deepEqual([first.status, first.usage], ["completed", { tokens: 60, cost: 0.01 }]);
     assert.deepEqual(await runtime.repair(runId, [{ path: "$.ok", message: "is required" }]), {
       runId,
     });
     const second = await runtime.wait(runId);
-    assert.ok(second.status === "failed" && /limit of 100 tokens/.test(second.reason));
+    assert.ok(second.status === "failed" && /limit of 90 tokens/.test(second.reason));
     assert.equal(opened.length, 1);
     assert.match(opened[0]?.said[1] ?? "", /\$\.ok: is required/);
     assert.equal(opened[0]?.disposed, 1);
