@@ -151,6 +151,21 @@ describe("a task in a session of its own", () => {
     await assert.rejects(runtime.repair(runId, []), /has ended/);
   });
 
+  it("near its limit it reads no more and is told to answer with what it has", async () => {
+    const heard: (string | undefined)[] = [];
+    const { runtime } = rig(async (one) => {
+      for (const tokens of [50, 15]) {
+        one.request.on({ type: "usage", tokens, cached: 0 });
+        heard.push(one.request.refuse("read", { path: "a.csv" }));
+      }
+      return "{}";
+    });
+    const { runId } = await runtime.launch(request({ tokenCap: 100 }));
+    assert.equal((await runtime.ended(runId)).status, "completed");
+    assert.equal(heard[0], undefined);
+    assert.match(heard[1] ?? "", /Give your report now/);
+  });
+
   it("keeps what it looked at and each raise of thinking; the trace is told what it did", async () => {
     const { runtime, told } = rig(async (one) => {
       one.request.on({ type: "tool_start", id: "1", name: "read", input: { path: "a.csv" } });

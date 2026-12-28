@@ -61,6 +61,11 @@ function usedItem(tool: string, input: unknown, result: unknown): UsedItem {
 const instructionsOf = ({ posture }: LaunchRequest): string =>
   withFormat(helperDefinition(posture).instructions, SUBAGENT_REPORT_SCHEMAS[posture]);
 
+/** From this part of its limit a task reads no more: the rest is for its answer. */
+const ENOUGH = 0.6;
+const ENOUGH_WORDS =
+  "You have read as much as this task allows, and no other call will be answered. Give your report now with what you have, and say in it what is missing.";
+
 interface Question {
   readonly requestId: string;
   readonly question: string;
@@ -176,6 +181,8 @@ export class SessionRuntime implements SubagentRuntime {
       ...(definition.tools.includes("raise_thinking") ? [this.thinkingTool(task)] : []),
     ];
     const tools = [...new Set([...definition.tools, ...own.map((tool) => tool.name)])];
+    const refuse = refusal(tools, request.cwd);
+    const enough = (request.tokenCap ?? Number.POSITIVE_INFINITY) * ENOUGH;
     return this.host.open({
       model: request.model as string,
       thinking: request.thinking,
@@ -184,7 +191,8 @@ export class SessionRuntime implements SubagentRuntime {
       tools,
       extensions: definition.extensions,
       own,
-      refuse: refusal(tools, request.cwd),
+      refuse: (tool, input) =>
+        refuse(tool, input) ?? (task.spent >= enough ? ENOUGH_WORDS : undefined),
       on: (event) => this.heard(task, event),
     });
   }
