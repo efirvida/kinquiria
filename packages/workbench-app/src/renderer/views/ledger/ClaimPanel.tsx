@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type MouseEvent, type ReactNode, useState } from "react";
-import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { i18n } from "../../i18n/language";
 import { listOf } from "../../i18n/list";
 import { passageHref } from "../../pdf/target";
@@ -27,7 +27,108 @@ type Said = ClaimDetail["comments"][number];
 /** How each relation is called in the class names of the mockup. */
 const REL_CLASS = { supports: "for", refutes: "against", mentions: "mentions" } as const;
 
-function EvidenceItem({ line }: { line: Evidence }) {
+/** Two facts, never one: what Lean found, and whether a person says that the theorem states the claim (ADR-0085). */
+function ProofState({
+  line: { target, compared },
+  onCompare,
+}: {
+  line: Evidence;
+  onCompare(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [checking, setChecking] = useState(false);
+  const [failure, setFailure] = useState<string>();
+  const { file = "", proof } = target;
+  useEvent("proofs.changed", ({ path, state }) => {
+    if (path === file) setChecking(state === "checking");
+  });
+  if (proof === undefined) return null;
+  const { state, lean, through } = proof;
+  if (state === "proved") {
+    const by = compared?.byYou === true ? t`you` : compared?.by;
+    const at = compared?.at === undefined ? "" : relativeTime(compared.at);
+    return (
+      <>
+        <span className="st st-sm">
+          <Icon name="check-circle" />
+          {t`Proved, checked by Lean ${lean}`}
+        </span>
+        <span className={compared?.outcome === "fail" ? "st st-sm lg-bad" : "st st-sm"}>
+          <Icon
+            name={
+              compared === undefined
+                ? "info"
+                : compared.outcome === "fail"
+                  ? "alert"
+                  : "check-circle"
+            }
+          />
+          {compared === undefined
+            ? t`Nobody has compared it with the claim yet`
+            : compared.outcome === "fail"
+              ? t`States something else: ${compared.reason}`
+              : t`States what the claim says, by ${by}, ${at}`}
+        </span>
+        <div className="card-actions">
+          <button className="btn btn-sm" type="button" onClick={onCompare}>
+            {compared === undefined ? t`Compare with the claim…` : t`Compare again…`}
+          </button>
+        </div>
+      </>
+    );
+  }
+  const list = listOf(through ?? []);
+  const words = {
+    gap:
+      through === undefined
+        ? t`It has a gap: a line says “sorry”`
+        : plural(through.length, {
+            one: `Rests on a gap: ${list} is not proved`,
+            other: `Rests on a gap: ${list} are not proved`,
+          }),
+    assumes: t`It rests on something its file takes as true`,
+    changed: t`The theorem changed since it was checked`,
+    other: t`It is proved, and it states something else than when it was added`,
+    refused: t`Lean does not accept its file`,
+    lost: t`The theorem is not in its file any more`,
+  }[state];
+  const check = async () => {
+    setFailure(undefined);
+    setChecking(true);
+    try {
+      await bridge.request("proofs.check", { path: file });
+    } catch (refusal) {
+      setChecking(false);
+      setFailure(messageOf(refusal));
+    }
+  };
+  return (
+    <>
+      <span className="st st-sm lg-bad">
+        <Icon name="alert" />
+        {words}
+      </span>
+      {state === "changed" &&
+        (checking ? (
+          <p className="meta" role="status">{t`Lean checks the file…`}</p>
+        ) : (
+          <div className="card-actions">
+            <button className="btn btn-sm" type="button" onClick={() => void check()}>
+              {t`Check again`}
+            </button>
+          </div>
+        ))}
+      {failure !== undefined && (
+        <p className="meta" role="alert">
+          <Reason text={failure} />
+        </p>
+      )}
+    </>
+  );
+}
+
+function EvidenceItem({ line, onCompare }: { line: Evidence; onCompare(): void }) {
   const { t } = useLingui();
   const { target, page, quote, validity } = line;
   const name = target.title ?? target.id;
@@ -48,13 +149,14 @@ function EvidenceItem({ line }: { line: Evidence }) {
         </a>
       ) : target.file !== undefined ? (
         <a href={HREF.files} onClick={() => goFile(target.file as string)}>
-          {t`Your result: ${name}`}
+          {target.proof === undefined ? t`Your result: ${name}` : t`Your proof: ${name}`}
         </a>
       ) : href === undefined ? (
         <span>{t`Your result: ${name}`}</span>
       ) : (
         <a href={href}>{name}</a>
       )}
+      {target.proof !== undefined && <span className="meta">, {target.file}</span>}
       {target.from !== undefined && <span className="meta">, {target.from}</span>}
       {page !== undefined && <span className="meta">, {t`page ${page}`}</span>}
       {target.retracted === true && (
@@ -63,12 +165,14 @@ function EvidenceItem({ line }: { line: Evidence }) {
           {t`Retracted`}
         </span>
       )}
-      {(validity.outcome === "fail" || validity.outcome === "inconclusive") && (
-        <span className="st st-sm lg-bad" title={validity.reason}>
-          <Icon name="alert" />
-          {t`Not found`}
-        </span>
-      )}
+      <ProofState line={line} onCompare={onCompare} />
+      {target.proof === undefined &&
+        (validity.outcome === "fail" || validity.outcome === "inconclusive") && (
+          <span className="st st-sm lg-bad" title={validity.reason}>
+            <Icon name="alert" />
+            {t`Not found`}
+          </span>
+        )}
       {target.estimate === true && (
         <span className="st st-sm" title={t`Its numbers were read from a figure, not measured.`}>
           <Icon name="info" />
@@ -85,7 +189,13 @@ function EvidenceItem({ line }: { line: Evidence }) {
   );
 }
 
-function EvidenceList({ claim }: { claim: ClaimDetail }) {
+function EvidenceList({
+  claim,
+  onCompare,
+}: {
+  claim: ClaimDetail;
+  onCompare(evidence: string): void;
+}) {
   const { t } = useLingui();
   const label = useRelationNames();
   return RELATIONS.map((relation) => {
@@ -108,7 +218,7 @@ function EvidenceList({ claim }: { claim: ClaimDetail }) {
           </span>
         </h3>
         {lines.map((line) => (
-          <EvidenceItem key={line.id} line={line} />
+          <EvidenceItem key={line.id} line={line} onCompare={() => onCompare(line.id)} />
         ))}
         {searches.map(({ id, by, byYou, at, where }) => {
           const who = byYou === true ? t`you` : by;
@@ -459,6 +569,7 @@ function History({ claim }: { claim: ClaimDetail }) {
 export function ClaimPanel({
   claim,
   onEdit,
+  onCompare,
   onCheck,
   onSearched,
   onNote,
@@ -468,6 +579,8 @@ export function ClaimPanel({
 }: {
   claim: ClaimDetail;
   onEdit(): void;
+  /** A piece of evidence that is a theorem, to be read beside the claim. */
+  onCompare(evidence: string): void;
   onCheck(): void;
   /** The person says that they looked for what is against it. */
   onSearched(): void;
@@ -601,7 +714,7 @@ export function ClaimPanel({
       )}
       <section aria-label={t`Evidence`}>
         <h2 className="ref-label">{t`Evidence`}</h2>
-        <EvidenceList claim={claim} />
+        <EvidenceList claim={claim} onCompare={onCompare} />
       </section>
       <section aria-label={t`Checks`}>
         <div className="lg-sec">

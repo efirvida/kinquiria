@@ -5,6 +5,7 @@
    #pick-passage and #pick-note (choosing evidence), #no-passages (nothing to choose from), #new-evidence (a claim with a
    passage chosen), #edit-evidence (the evidence of a draft), #not-found (a draft with a passage that is not in its text),
    #comments (a comment in each step), #against (what would show it false, and where somebody looked for it), #looked (saying so), #pick-result and #no-results (choosing a figure or a table of your own, ADR-0084),
+   #pick-proof and #no-proofs (choosing a theorem of your Lean files, ADR-0085), #proof (a claim with a proof nobody compared with it yet), #proof-read, #proof-differs, #proof-changed, #proof-gap, #proof-other, #proof-refused, #proof-lost, #read-proof (the two texts side by side), #new-proof (a claim begun from a theorem),
    #estimated (a claim on numbers read from a figure, and on a result that has a newer one), #old-data (on a result made with data that changed, ADR-0094). */
 (function () {
   'use strict';
@@ -42,6 +43,24 @@
     { name: 'Fatigue life of the coupons', at: 'fatigue-sn-fit, cell 3' },
     { name: 'Stress against cycles, reference joints', at: 'Figure 5, Wang and Li 2022', estimate: true }
   ];
+  /* Or a theorem of a Lean file, that Lean checked. */
+  var PROOFS = [
+    { name: 'damage_eqStress', at: 'proofs/fatigue.lean', states: '(hC : 0 < C) (hm : 0 < m) (hn : ∀ i ∈ s, 0 ≤ n i) (hσ : ∀ i ∈ s, 0 ≤ σ i) (hN : 0 < ∑ i ∈ s, n i) :\n(∑ i ∈ s, n i) / life C m (eqStress s n σ m) = damage s n σ C m' },
+    { name: 'mean_nonneg', at: 'proofs/fatigue.lean', states: '0 ≤ (∑ i ∈ s, n i * σ i ^ m) / ∑ i ∈ s, n i' }
+  ];
+  /* What it is written with, as the file has it: without it nobody can tell what the theorem says. */
+  var TERMS = '/-- Basquin: cycles to failure at a stress amplitude σ. -/\nnoncomputable def life (C m σ : ℝ) : ℝ := C / σ ^ m\n\n/-- Miner: the damage of n i cycles at each σ i. -/\nnoncomputable def damage (s : Finset ℕ) (n σ : ℕ → ℝ) (C m : ℝ) : ℝ :=\n  ∑ i ∈ s, n i / life C m (σ i)\n\n/-- The m-th power mean of the stresses. -/\nnoncomputable def eqStress (s : Finset ℕ) (n σ : ℕ → ℝ) (m : ℝ) : ℝ :=\n  ((∑ i ∈ s, n i * σ i ^ m) / ∑ i ∈ s, n i) ^ (1 / m)';
+  /* Two facts, never one: Lean accepts the proof, and a person says that the theorem states what the claim says. */
+  function proofState(p) {
+    var st = function (glyph, text, bad) { return '<span class="st st-sm' + (bad ? ' lg-bad' : '') + '">' + icon(glyph) + text + '</span>'; };
+    var act = function (text) { return '<div class="card-actions"><button class="btn btn-sm" type="button" data-read-proof>' + text + '</button></div>'; };
+    if (p.gap) return st('alert', 'Rests on a gap: mean_nonneg is not proved', true);
+    if (p.other) return st('alert', 'It is proved, and it states something else than when it was added', true);
+    if (p.refused) return st('alert', 'Lean does not accept its file', true);
+    if (p.lost) return st('alert', 'The theorem is not in its file any more', true);
+    if (p.changed) return st('alert', 'The theorem changed since it was checked', true) + '<div class="card-actions"><button class="btn btn-sm" type="button" data-again>Check again</button></div>';
+    return st('check-circle', 'Proved, checked by Lean 4.37.1') + (p.read === 'same' ? st('check-circle', 'States what the claim says, by you, today') + act('Compare again…') : p.read === 'differs' ? st('alert', 'States something else: ' + p.why, true) + act('Compare again…') : st('info', 'Nobody has compared it with the claim yet') + act('Compare with the claim…'));
+  }
   var ESTIMATED = '<span class="st st-sm" title="Its numbers were read from a figure, not measured.">' + icon('info') + 'Estimated</span>';
   var LABEL = { 'for': 'For', against: 'Against', mentions: 'Only mentions it' };
   CLAIMS.forEach(function (c) { c.outs = c.checks.split(''); });
@@ -122,6 +141,7 @@
       if (!items.length) return rel === 'mentions' ? '' : '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta">' + (rel !== 'against' ? 'none recorded' : c.looked ? 'none found' : 'none, nobody looked for it yet') + '</span></h3>' + (rel === 'against' ? looked(c) : '');
       return '<h3 class="lg-rel is-' + rel + '">' + LABEL[rel] + '<span class="meta tnum">' + items.length + '</span></h3>' + items.map(function (e) {
         var own = e[1].indexOf('Your result') === 0;
+        if (e[5] && e[5].proof) return '<div class="lg-ev">' + '<a href="files-lean.html#proved">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + proofState(e[5].proof) + '</div>';
         return '<div class="lg-ev">' + (e[3] ? '<blockquote class="quote">“' + e[3] + '”</blockquote>' : '') + '<a href="' + (own ? 'notebook.html' : 'reader.html') + '">' + e[1] + '</a><span class="meta">, ' + e[2] + '</span>' + (c.retracted ? '<span class="st st-sm lg-bad">' + icon('minus-circle') + 'Retracted</span>' : '') + (e[4] ? '<span class="st st-sm lg-bad" title="' + e[4] + '">' + icon('alert') + 'Not found</span>' : '') + (e[5] && e[5].estimate ? ESTIMATED : '') + (e[5] && e[5].newer ? '<p class="meta">There is a newer one: ' + e[5].newer + '</p>' : '') + (e[5] && e[5].oldData ? '<p class="meta">Made with an earlier version of ' + e[5].oldData + '</p>' : '') + '</div>';
       }).join('') + (rel === 'against' ? looked(c) : '');
     }).join('');
@@ -180,7 +200,7 @@
   $('problem-new').addEventListener('click', function () { location.href = 'problems.html#new'; });
 
   /* ---------- Acts ---------- */
-  var edit = AgentUI.modal('edit'), check = AgentUI.modal('check'), looking = AgentUI.modal('looked'), retract = AgentUI.modal('retract'), pick = AgentUI.modal('pick'), save = AgentUI.modal('save');
+  var edit = AgentUI.modal('edit'), check = AgentUI.modal('check'), looking = AgentUI.modal('looked'), reading = AgentUI.modal('same'), retract = AgentUI.modal('retract'), pick = AgentUI.modal('pick'), save = AgentUI.modal('save');
   var tab = SharedUI.dockTabs(), editing = null, retracting = '';
   /* The evidence in the window: of an accepted claim it stays, of a draft it can go, and what is new says how it bears on the claim. */
   var lines = [], picking = [];
@@ -194,23 +214,24 @@
     }).join('');
   }
   function openPick(kind, none) {
-    var notes = kind === 'note', own = kind === 'result', search = own ? 'Search your results' : notes ? 'Search your notes' : 'Search your passages';
-    picking = none ? [] : own ? RESULTS : PASSAGES.filter(function (p) { return !notes || p.note; });
-    $('pick-title').textContent = own ? 'Add a result' : notes ? 'Add a note' : 'Add a passage';
+    var notes = kind === 'note', proof = kind === 'proof', own = kind === 'result' || proof, search = proof ? 'Search your theorems' : own ? 'Search your results' : notes ? 'Search your notes' : 'Search your passages';
+    picking = none ? [] : proof ? PROOFS : own ? RESULTS : PASSAGES.filter(function (p) { return !notes || p.note; });
+    $('pick-title').textContent = proof ? 'Add a proof' : own ? 'Add a result' : notes ? 'Add a note' : 'Add a passage';
     $('pick-find').value = ''; $('pick-find').placeholder = search; $('pick-find').setAttribute('aria-label', search);
     $('pick-list').innerHTML = picking.map(function (p, i) { return '<label class="np-choice"><input type="radio" name="pick" value="' + i + '"' + (i ? '' : ' checked') + '><span><b>' + (own ? p.name : notes ? p.note : '“' + p.quote + '”') + '</b><span class="meta">' + (own ? p.at + (p.estimate ? ', estimated' : '') : p.src + ', ' + p.at) + '</span></span></label>'; }).join('');
     $('pick-none').hidden = picking.length > 0;
-    $('pick-none').textContent = own ? 'No results yet. Keep a figure or a table of a notebook, or read one from a figure of a paper.' : notes ? 'No notes on a passage yet. Open a PDF of your library, select some text and choose Note.' : 'No passages yet. Open a PDF of your library, select some text and choose Highlight.';
+    $('pick-none').textContent = proof ? 'No proofs yet. A theorem of a Lean file is here once Lean has checked it.' : own ? 'No results yet. Keep a figure or a table of a notebook, or read one from a figure of a paper.' : notes ? 'No notes on a passage yet. Open a PDF of your library, select some text and choose Note.' : 'No passages yet. Open a PDF of your library, select some text and choose Highlight.';
     $('pick-go').disabled = !picking.length;
     pick.open();
   }
   $('pick-find').addEventListener('input', function () { var q = this.value.toLowerCase(); $('pick-list').querySelectorAll('label').forEach(function (l) { l.hidden = l.textContent.toLowerCase().indexOf(q) < 0; }); });
-  $('pick-go').addEventListener('click', function () { var p = picking[document.querySelector('[name="pick"]:checked').value]; lines.push({ fresh: true, ev: p.name ? ['', 'Your result: ' + p.name, p.at, '', '', { estimate: p.estimate }] : ['', p.src, p.at, p.quote] }); drawLines(); pick.close(); });
+  $('pick-go').addEventListener('click', function () { var p = picking[document.querySelector('[name="pick"]:checked').value]; lines.push({ fresh: true, ev: p.states ? ['for', 'Your proof: ' + p.name, p.at, '', '', { proof: {} }] : p.name ? ['', 'Your result: ' + p.name, p.at, '', '', { estimate: p.estimate }] : ['', p.src, p.at, p.quote] }); drawLines(); pick.close(); });
   $('e-ev').addEventListener('click', function (event) { var out = event.target.closest('[data-out]'); if (out) { lines.splice(out.dataset.out, 1); drawLines(); } });
   $('e-ev').addEventListener('change', function (event) { lines[[].indexOf.call($('e-ev').children, event.target.closest('li'))].ev[0] = event.target.value; });
   $('e-pass').addEventListener('click', function () { openPick('passage'); });
   $('e-note').addEventListener('click', function () { openPick('note'); });
   $('e-result').addEventListener('click', function () { openPick('result'); });
+  $('e-proof').addEventListener('click', function () { openPick('proof'); });
   function openEdit(c) {
     editing = c || null;
     lines = c ? c.ev.map(function (ev) { return { ev: ev }; }) : [];
@@ -250,6 +271,19 @@
     c.by = c.by || []; c.by[i] = 'You, just now'; c.last = [DIMS[i].split(' ')[0], 'now', 0];
     check.close(); refresh();
   });
+  function openSame() {
+    var c = CLAIMS.find(function (x) { return x.id === state.selected; });
+    $('same-claim').textContent = c.text + '.'; $('same-scope').textContent = c.scope; $('same-proof').textContent = PROOFS[0].states; $('same-terms').textContent = TERMS; $('same-why').value = '';
+    document.querySelectorAll('[name="same"]').forEach(function (r) { r.checked = false; });
+    reading.open();
+  }
+  $('same-save').addEventListener('click', function () {
+    var c = CLAIMS.find(function (x) { return x.id === state.selected; }), said = document.querySelector('[name="same"]:checked');
+    if (!said) { document.querySelector('[name="same"]').focus(); return; }
+    if (said.value === 'differs' && !$('same-why').value.trim()) { $('same-why').focus(); return; }
+    c.ev.forEach(function (e) { if (e[5] && e[5].proof) { e[5].proof.read = said.value; e[5].proof.why = $('same-why').value.trim(); } });
+    reading.close(); refresh();
+  });
   $('l-save').addEventListener('click', function () {
     var c = CLAIMS.find(function (x) { return x.id === state.selected; }), where = $('l-where').value.trim();
     if (!where) { $('l-where').focus(); return; }
@@ -270,7 +304,7 @@
   $('claim-new').addEventListener('click', function () { openEdit(); });
   $('empty-new').addEventListener('click', function () { openEdit(); });
   document.addEventListener('click', function (event) {
-    var b = event.target.closest('[data-accept],[data-reject],[data-edit],[data-check],[data-looked],[data-ask],[data-again],[data-retract],[data-step],[data-say],[data-place],[data-fixed]');
+    var b = event.target.closest('[data-accept],[data-reject],[data-edit],[data-check],[data-looked],[data-ask],[data-again],[data-retract],[data-step],[data-say],[data-place],[data-fixed],[data-read-proof]');
     if (!b) return;
     var c = CLAIMS.find(function (x) { return x.id === state.selected; }), d = b.dataset;
     if ('accept' in d) { delete c.draft; c.accepted = true; refresh(); }
@@ -278,6 +312,7 @@
     else if ('edit' in d) openEdit(c);
     else if ('check' in d) check.open();
     else if ('looked' in d) looking.open();
+    else if ('readProof' in d) openSame();
     else if ('ask' in d) location.href = 'reviewer-panel.html#new';
     else if ('again' in d) { delete c.stale; c.outs[0] = c.choose ? 'i' : c.ev.length ? 'p' : 'n'; if (c.why && !c.choose) c.why[0] = ''; refresh(); }
     else if ('place' in d) { delete c.choose; c.outs[0] = 'p'; c.why[0] = 'You chose page ' + d.place + '.'; refresh(); }
@@ -333,6 +368,12 @@
       state.selected = own.id; own.outs[0] = 'p'; own.last = ['Passage', 'now', 0];
       own.ev = [['for', 'Your result: ' + RESULTS[0].name, RESULTS[0].at, '', '', { oldData: 'data/coupons.csv' }]];
     }
+    if (name.indexOf('proof') === 0 || name === 'read-proof') {
+      own = CLAIMS.find(function (c) { return c.id === 'C-015'; });
+      own.text = 'With Miner’s rule and a Basquin line, a spectrum of loads does the same damage as all its cycles at the equivalent stress'; own.scope = 'Any spectrum with a Basquin exponent above zero';
+      state.selected = own.id; own.outs[0] = 'p'; own.last = ['Passage', 'now', 0];
+      own.ev = [['for', 'Your proof: ' + PROOFS[0].name, PROOFS[0].at, '', '', { proof: { 'proof-read': { read: 'same' }, 'proof-differs': { read: 'differs', why: 'it leaves out that the exponent is the same for every load' }, 'proof-changed': { changed: true }, 'proof-gap': { gap: true }, 'proof-other': { other: true }, 'proof-refused': { refused: true }, 'proof-lost': { lost: true } }[name] || {} }]];
+    }
     if (name === 'against') { own = CLAIMS.find(function (c) { return c.id === 'C-019'; }); own.falseIf = 'the slope changes by more than 10 % after 1000 h'; own.looked = [['just now', 'OpenAlex, 84 works on ageing of adhesives']]; }
     if (['planned', 'found', 'planned-late', 'edit-planned'].indexOf(name) >= 0) {
       state.plan = true; $('plan-is').textContent = 'Fixed'; own = CLAIMS.find(function (c) { return c.id === 'C-019'; });
@@ -343,13 +384,16 @@
     refresh();
     if (name === 'empty') { $('claims').hidden = $('none').hidden = $('summary').hidden = true; $('empty').hidden = false; $('records').hidden = $('saved').closest('details').hidden = true; document.querySelectorAll('[data-show] .badge-count').forEach(function (n) { n.textContent = '0'; }); }
     if (name === 'filters') $('filters').click();
-    if (['new', 'pick-passage', 'pick-note', 'pick-result', 'no-passages', 'no-results', 'new-evidence'].indexOf(name) >= 0) openEdit();
+    if (['new', 'pick-passage', 'pick-note', 'pick-result', 'pick-proof', 'no-passages', 'no-results', 'no-proofs', 'new-evidence', 'new-proof'].indexOf(name) >= 0) openEdit();
     if (name === 'edit-planned') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));
     if (name === 'edit-evidence') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));
-    if (['pick-passage', 'pick-note', 'pick-result'].indexOf(name) >= 0) openPick(name.slice(5));
+    if (['pick-passage', 'pick-note', 'pick-result', 'pick-proof'].indexOf(name) >= 0) openPick(name.slice(5));
     if (name === 'no-passages') openPick('passage', true);
     if (name === 'no-results') openPick('result', true);
+    if (name === 'no-proofs') openPick('proof', true);
+    if (name === 'read-proof') openSame();
     if (name === 'new-evidence') { lines = [{ fresh: true, ev: ['', 'Moreau et al. 2017', 'page 3', PASSAGES[0].quote] }]; drawLines(); }
+    if (name === 'new-proof') { lines = [{ fresh: true, ev: ['for', 'Your proof: ' + PROOFS[0].name, PROOFS[0].at, '', '', { proof: {} }] }]; drawLines(); }
     if (name === 'check') check.open();
     if (name === 'looked') looking.open();
     if (name === 'retract') openRetract('Haverkamp et al. 2018');

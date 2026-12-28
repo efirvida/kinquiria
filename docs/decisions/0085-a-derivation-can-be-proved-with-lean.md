@@ -69,6 +69,14 @@ On one file with an honest theorem, one with `sorry`, one that rests on it, one 
 - **The memory that counts is Lean's own.** Lean's limit (`--memory`) counts the pages of Mathlib too, which are shared and given back: it stopped files that were right, depending on what else had been read. On Linux the application watches what is of the process alone, and ends it at 4 GB or half of the computer's memory. On the other systems, which do not say it, Lean's own limit is used, higher.
 - **Symbols are written by their names** (`\R` is ℝ), with the table of Lean's own editor (`@leanprover/unicode-input`, Apache-2.0).
 
+## A theorem as evidence, as built, 2026-12-28
+
+- **The claim is what a theorem is tied to first.** A theorem that is proved now can be put under a claim, from the claim or from the theorem. The tie of an equation of the manuscript is not built.
+- **What it states is more than its line.** `damage s n σ C m` says nothing without the definitions of `damage` and what that uses. The tie keeps the statement as Lean holds it with every definition of the file behind it, and with no notation, so a changed definition or symbol shows even when the line reads the same. Another proof of the same statement is the same evidence.
+- **The person compares with the definitions in sight**, as the file has them. The answer is a check with their name on the evidence. In a draft it waits in the draft and enters the record when the claim is accepted. Other words in the claim make it old.
+- **How it stands is read each time**, from the last check and the file as it is saved, with no process of Lean: proved, on a gap, changed since, stating something else, not accepted, or not there.
+- **Lean makes theorems of its own** for each structure (`Load.mk.inj`). No line of the file has them, so they are not offered.
+
 ## To find out before it is accepted
 
 - A derivation from a real paper, with derivatives or integrals, whose statement a person reviews.

@@ -98,6 +98,13 @@ export const PROOFS_METHODS = {
       ...NO_ANSWER,
     }),
   },
+  // The theorems that are proved as their files are now: what a claim can rest on. No process of Lean runs.
+  "proofs.list": {
+    params: object({}),
+    result: object({
+      theorems: array(object({ path: nonEmpty(), name: nonEmpty(), states: str() })),
+    }),
+  },
   // The person lets Lean read the files of this project, on this computer.
   "proofs.allow": { params: object({}), result: object({}) },
   // Builds the saved file and says what each theorem rests on; `proofs.changed` says it ended.

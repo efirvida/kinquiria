@@ -42,13 +42,28 @@ const planned = oneOf(["planned", "found"]);
 
 const commentStatus = oneOf(["open", "answered", "closed"]);
 /**
- * What is taken as evidence, one of two, and how it bears on the claim: `note`, a passage by the note or the highlight it
- * is marked with; `result`, a figure or a table the person kept, by its reference (ADR-0084).
+ * What is taken as evidence, one of three, and how it bears on the claim: `note`, a passage by the note or the highlight it
+ * is marked with; `result`, a figure or a table the person kept, by its reference (ADR-0084); `proof`, a theorem of a Lean
+ * file that is proved (ADR-0085).
  */
 const evidenceFrom = object(
   { relation: oneOf(["supports", "refutes", "mentions"]) },
-  { note: nonEmpty(), result: nonEmpty() },
+  { note: nonEmpty(), result: nonEmpty(), proof: object({ path: nonEmpty(), name: nonEmpty() }) },
 );
+
+/**
+ * How a theorem stands now, against what it was when the claim took it. `other`: it is proved, and it states something else.
+ * `gap`: in it, or in what it uses (`through`). `refused`: Lean does not accept its file. `lost`: it is not there.
+ */
+export const PROOF_STANDINGS = [
+  "proved",
+  "gap",
+  "assumes",
+  "changed",
+  "other",
+  "refused",
+  "lost",
+] as const;
 
 export const LEDGER_METHODS = {
   /**
@@ -133,11 +148,24 @@ export const LEDGER_METHODS = {
                   newerFile: str(),
                   /** The data it was made with that changed since (ADR-0094). */
                   oldData: array(nonEmpty()),
+                  /** Of a theorem: what it states and the definitions of its file it is written with, as the claim took them. */
+                  proof: object(
+                    { state: oneOf(PROOF_STANDINGS), states: str(), terms: array(str()) },
+                    { lean: nonEmpty(), through: array(nonEmpty()) },
+                  ),
                 },
               ),
               validity: object({ outcome }, { reason: str() }),
             },
-            { page: nonEmpty(), quote: str() },
+            {
+              page: nonEmpty(),
+              quote: str(),
+              /** What a person found when they read a theorem beside this claim, as both are now. */
+              compared: object(
+                { outcome: oneOf(["pass", "fail"]), reason: str(), by: nonEmpty() },
+                { at: nonEmpty(), byYou: lit(true) },
+              ),
+            },
           ),
         ),
         checks: array(
@@ -281,6 +309,11 @@ export const LEDGER_METHODS = {
    */
   "ledger.claim.evidence": {
     params: object({ id: nonEmpty(), evidence: evidenceFrom }),
+    result: object({}),
+  },
+  /** The person read a theorem beside the claim: whether it states the same and, when it does not, what is different (ADR-0085). */
+  "ledger.claim.compare": {
+    params: object({ id: nonEmpty(), evidence: nonEmpty(), same: bool() }, { different: str() }),
     result: object({}),
   },
   /** The person says something about a claim. It is no check, and nothing in the record rests on it. */

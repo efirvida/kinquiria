@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { openFiles } from "./files-parity.ts";
-import { check, goalsOf, goToLine, LEAN, LEAN_PATH, writeLean } from "./lean-parity.ts";
+import { check, dockOf, goalsOf, goToLine, LEAN, LEAN_PATH, writeLean } from "./lean-parity.ts";
 import { openApp, test } from "./library-app.ts";
 
 /** A Lean file (files-lean.html, ADR-0085) with a stand-in Lean; the real one is `lean-check-real.test.ts` of the server. */
@@ -74,4 +74,43 @@ test("a check is stopped, and Lean that ended is started again", async ({ page, 
   await expect(goalsOf(page).getByRole("button", { name: "Try again" })).toBeVisible();
   for (let n = 0; n < 6; n++) await page.keyboard.press("Backspace");
   await expect(theorem(page, "mean_nonneg")).toBeVisible();
+});
+
+test("a proved theorem begins a claim, is compared with it, and a change of the file shows until it is checked", async ({ page, app }) => {
+  await writeLean(app, LEAN.done);
+  await openApp(page, app, "#/files");
+  await openFiles(page, LEAN_PATH);
+  await check(page);
+  await goalsOf(page).getByRole("button", { name: "More about damage_eqStress" }).click();
+  await page.getByRole("menuitem", { name: "Use it in a claim…" }).click();
+  const window = page.getByRole("dialog", { name: "New claim" });
+  await expect(window).toContainText("Your proof: damage_eqStress, proofs/fatigue.lean");
+  await window.getByRole("textbox", { name: "What do you claim?" }).fill("The equivalent stress does the same damage");
+  await window.getByRole("button", { name: "Save as a draft" }).click();
+  const evidence = dockOf(page).getByRole("region", { name: "Evidence" });
+  await expect(evidence).toContainText("Proved, checked by Lean 4.37.1");
+  await expect(evidence).toContainText("Nobody has compared it with the claim yet");
+
+  await evidence.getByRole("button", { name: "Compare with the claim…" }).click();
+  const reading = page.getByRole("dialog", { name: "Does the theorem state what the claim says?" });
+  await expect(reading.getByRole("region", { name: "The theorem" })).toContainText("damage s n σ C m");
+  await expect(reading.getByRole("region", { name: "The definitions it uses" })).toContainText("C / σ ^ m");
+  // Nothing is answered for the person, and a difference is said in words.
+  await reading.getByRole("button", { name: "Save" }).click();
+  await expect(reading.getByRole("radio", { name: "It states the same" })).toBeFocused();
+  await reading.getByRole("radio", { name: "It states something else" }).check();
+  await reading.getByRole("button", { name: "Save" }).click();
+  await expect(reading.getByRole("textbox", { name: "What is different?" })).toBeFocused();
+  await reading.getByRole("radio", { name: "It states the same" }).check();
+  await reading.getByRole("button", { name: "Save" }).click();
+  await expect(evidence).toContainText("States what the claim says, by you");
+
+  // Another proof of the same: it waits for Lean, and what the person said stays.
+  await writeLean(app, LEAN.done.replace("  field_simp\n", "  field_simp\n  done\n"));
+  await page.reload();
+  await page.getByRole("table", { name: "Claims", exact: true }).getByRole("row").filter({ hasText: "equivalent stress" }).click();
+  await expect(evidence).toContainText("The theorem changed since it was checked");
+  await evidence.getByRole("button", { name: "Check again" }).click();
+  await expect(evidence).toContainText("Proved, checked by Lean 4.37.1");
+  await expect(evidence).toContainText("States what the claim says, by you");
 });

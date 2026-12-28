@@ -55,7 +55,7 @@ theorem damage_eqStress (s : Finset ℕ) (n σ : ℕ → ℝ) (C m : ℝ)
   }
   const CHECKED = 'Checked today at 09:41 with Lean 4.37.1 and Mathlib 4.37.1. It rests on nothing but the usual axioms of Lean.';
   const NOT = 'Check builds the whole file and says what each theorem rests on.';
-  const menu = () => $$('[data-more]').forEach((b) => popup(b, () => [{ label: 'Use it in a claim…', icon: 'target', run: () => { location.href = 'ledger.html#pick-proof'; } }, '-', { label: 'Copy its name', icon: 'copy' }]));
+  const menu = () => $$('[data-more]').forEach((b) => popup(b, () => [{ label: 'Use it in a claim…', icon: 'target', run: () => { location.href = 'ledger.html#new-proof'; } }, '-', { label: 'Copy its name', icon: 'copy' }]));
   function show(kind, cur, mark, dock) { editor(kind, cur, mark); $('#goals').innerHTML = dock; menu(); const c = $('#check'); if (c) c.addEventListener('click', () => { location.hash = c.textContent === 'Stop' ? 'proved' : 'checking'; }); FilesDock('goals'); }
   popup($('#sb-pos'), () => [{ label: 'Go to line…', key: 'Ctrl+G' }, '-', { label: 'Language', sub: [{ label: 'Lean', checked: true }, { label: 'Plain text' }] }]);
   Files.dock($('.dock'), 'goals');

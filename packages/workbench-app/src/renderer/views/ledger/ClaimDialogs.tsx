@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import { useBridge } from "../../bridge/bridge";
+import type { ProofPlace } from "../../route";
 import { Asking } from "../../ui/Asking";
 import { DIMENSIONS, type Dimension } from "../../ui/claim-words";
 import { added, EvidenceField, type Line } from "./EvidenceField";
@@ -11,17 +12,31 @@ import {
   type Relation,
   type SourceRecord,
 } from "./ledger-model";
+import { type EvidenceKind, proofKey, proofOf } from "./PickEvidence";
 import { expectationsFor, type Plan } from "./study-plan-model";
 import { useRelationNames } from "./useRelationNames";
+
+/** What was chosen, as the ledger takes it. */
+const TAKEN: Readonly<
+  Record<EvidenceKind, (key: string) => { note?: string; result?: string; proof?: ProofPlace }>
+> = {
+  passage: (note) => ({ note }),
+  note: (note) => ({ note }),
+  result: (result) => ({ result }),
+  proof: (key) => ({ proof: proofOf(key) }),
+};
 
 /** A new claim, or the sentence, the limits and the evidence of one that exists. */
 export function EditClaim({
   claim,
+  proof,
   plan,
   onDone,
   onCancel,
 }: {
   claim?: ClaimDetail | undefined;
+  /** The theorem a new claim is begun from. */
+  proof?: ProofPlace | undefined;
   plan: Plan | undefined;
   onDone(id: string): void;
   onCancel(): void;
@@ -40,13 +55,25 @@ export function EditClaim({
       claim?.evidence.map(({ id, relation, target, page }): Line<Relation> => {
         const name = target.title ?? target.id;
         const place =
-          target.kind === "artifact"
-            ? [t`Your result: ${name}`, target.from].filter(Boolean).join(", ")
-            : page === undefined
-              ? name
-              : t`${name}, page ${page}`;
+          target.proof !== undefined
+            ? [t`Your proof: ${name}`, target.file].filter(Boolean).join(", ")
+            : target.kind === "artifact"
+              ? [t`Your result: ${name}`, target.from].filter(Boolean).join(", ")
+              : page === undefined
+                ? name
+                : t`${name}, page ${page}`;
         return { id, relation: relation as Relation, place };
-      }) ?? [],
+      }) ??
+      (proof === undefined
+        ? []
+        : [
+            {
+              kind: "proof",
+              key: proofKey(proof),
+              place: `${t`Your proof: ${proof.name}`}, ${proof.path}`,
+              relation: RELATIONS[0],
+            },
+          ]),
   );
   const box = useRef<HTMLTextAreaElement>(null);
   const next = claim?.status === "promoted" ? claim.revision + 1 : undefined;
@@ -72,9 +99,7 @@ export function EditClaim({
           ...(falseIf.trim() === "" ? {} : { falseIf }),
           ...(planned === said ? {} : { plan: planned }),
           evidence: added(lines).flatMap(({ kind, key, relation }) =>
-            relation === undefined
-              ? []
-              : [kind === "result" ? { result: key, relation } : { note: key, relation }],
+            relation === undefined ? [] : [{ ...TAKEN[kind](key), relation }],
           ),
           without: (claim?.evidence ?? [])
             .map(({ id }) => id)
@@ -152,7 +177,7 @@ export function EditClaim({
         bears={t`How it bears on the claim`}
         relations={RELATIONS}
         names={names}
-        kinds={["passage", "note", "result"]}
+        kinds={["passage", "note", "result", "proof"]}
         lines={lines}
         fixed={next !== undefined}
         onLines={setLines}
@@ -358,6 +383,100 @@ export function RetractSource({
     </Asking>
   );
 }
+
+/** Lean accepts the proof; whether the theorem says what the claim says, a person has to read (ADR-0085 decision 6). */
+export function CompareProof({
+  claim,
+  evidence,
+  onDone,
+  onCancel,
+}: {
+  claim: ClaimDetail;
+  /** The evidence of the claim that is the theorem, by its id. */
+  evidence: string;
+  onDone(): void;
+  onCancel(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [same, setSame] = useState<boolean>();
+  const [different, setDifferent] = useState("");
+  const proof = claim.evidence.find(({ id }) => id === evidence)?.target.proof;
+  const answers = [
+    [true, t`It states the same`],
+    [false, t`It states something else`],
+  ] as const;
+  return (
+    <Asking
+      title={t`Does the theorem state what the claim says?`}
+      note={t`Lean checked the proof. It cannot tell whether the theorem is about the same thing: read the hypotheses too.`}
+      go={t`Save`}
+      onCancel={onCancel}
+      onGo={async () => {
+        if (same === undefined) return;
+        await bridge.request("ledger.claim.compare", {
+          id: claim.id,
+          evidence,
+          same,
+          ...(same ? {} : { different }),
+        });
+        onDone();
+      }}
+    >
+      <div className="lg-same">
+        <section aria-label={t`The claim`}>
+          <h3 className="ref-label">{t`The claim`}</h3>
+          <p>{claim.text}</p>
+          {claim.scope !== undefined && <p className="meta">{t`Applies to ${claim.scope}`}</p>}
+        </section>
+        <section aria-label={t`The theorem`}>
+          <h3 className="ref-label">{t`The theorem`}</h3>
+          <Lean text={proof?.states ?? ""} />
+        </section>
+      </div>
+      {proof !== undefined && proof.terms.length > 0 && (
+        <section className="lg-terms" aria-label={t`The definitions it uses`}>
+          <h3 className="ref-label">{t`The definitions it uses`}</h3>
+          <Lean text={proof.terms.join("\n\n")} />
+        </section>
+      )}
+      <fieldset className="lg-outs">
+        <legend className="sr-only">{t`Your answer`}</legend>
+        {answers.map(([value, label]) => (
+          <label key={label}>
+            <input
+              type="radio"
+              name="same"
+              required
+              checked={same === value}
+              onChange={() => setSame(value)}
+            />{" "}
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <div className="dialog-field">
+        <label className="field-label" htmlFor="same-why">
+          {t`What is different?`}
+        </label>
+        <input
+          className="input"
+          id="same-why"
+          required={same === false}
+          value={different}
+          onChange={(event) => setDifferent(event.target.value)}
+        />
+      </div>
+    </Asking>
+  );
+}
+
+const Lean = ({ text }: { text: string }) => (
+  // biome-ignore lint/a11y/noNoninteractiveTabindex: a long statement is scrolled with the keyboard.
+  <pre className="lg-lean" tabIndex={0}>
+    {text}
+  </pre>
+);
 
 /** A name for what the list shows now. */
 export function SaveView({

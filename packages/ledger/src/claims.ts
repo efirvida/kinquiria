@@ -16,9 +16,15 @@ import {
   type CheckRecord,
   type EntityRef,
 } from "@kinquiria/core";
-import { type DamagedClaim, damagedClaims, falseIfOf, recordedBytes } from "./claim-writes.js";
+import {
+  COMPARED,
+  type DamagedClaim,
+  damagedClaims,
+  falseIfOf,
+  recordedBytes,
+} from "./claim-writes.js";
 import { type ClaimComment, type ClaimSearch, commentsOf, searchesOf } from "./comments.js";
-import type { DraftEvidence } from "./drafts.js";
+import { type Compared, type DraftEvidence, wordsHash } from "./drafts.js";
 import { type AdmittedHistory, type FileLedger, type IndexedEntity, sha256Hex } from "./engine.js";
 
 export type ClaimStatus = "promoted" | "draft";
@@ -68,7 +74,15 @@ export interface EvidenceLine {
     readonly file?: string;
     readonly from?: string;
     readonly estimate?: true;
+    /** Of a theorem of the person: what it states, the definitions it is written with, and their hash. */
+    readonly proof?: {
+      readonly states: string;
+      readonly terms: readonly string[];
+      readonly meaning: string;
+    };
   };
+  /** Whether a person found that a theorem states what the claim says, as both are now. */
+  readonly compared?: Pick<Compared, "outcome" | "reason" | "by"> & { readonly at?: string };
   /** The page of a PDF locator, when the locator has one. */
   readonly page?: string;
   /** The quoted passage, evidence of misplacement when it is not where the locator says (ADR-0006). */
@@ -569,9 +583,9 @@ export class ClaimBook {
   /** The evidence of a draft whose links can be read. */
   private evidenceOf(
     draft: Record<string, unknown>,
-  ): readonly Pick<DraftEvidence, "evidence" | "locatorCheck">[] {
+  ): readonly Pick<DraftEvidence, "evidence" | "locatorCheck" | "compared">[] {
     return [draft, ...(Array.isArray(draft.also) ? draft.also : [])].filter(
-      (one): one is Pick<DraftEvidence, "evidence" | "locatorCheck"> =>
+      (one): one is Pick<DraftEvidence, "evidence" | "locatorCheck" | "compared"> =>
         isRecord(one) && isRecord(one.evidence) && typeof one.evidence.id === "string",
     );
   }
@@ -692,8 +706,13 @@ export class ClaimBook {
         questionIds: Array.isArray(claim.questionIds)
           ? claim.questionIds.filter((q): q is string => typeof q === "string")
           : [],
-        evidence: evidence.map(({ evidence: link, locatorCheck }) =>
-          this.evidenceLine(link.id, { ...link }, locatorCheck),
+        evidence: evidence.map(({ evidence: link, locatorCheck, compared }) =>
+          this.evidenceLine(
+            link.id,
+            { ...link },
+            locatorCheck,
+            compared?.words === wordsHash(claim) ? compared : undefined,
+          ),
         ),
         checks: evidence.flatMap(({ locatorCheck }) =>
           locatorCheck === undefined ? [] : [this.checkLine(locatorCheck, true)],
@@ -727,6 +746,7 @@ export class ClaimBook {
           link.id,
           link.record,
           this.latest({ kind: "evidence-link", id: link.id }, "locator-validity"),
+          this.comparedOf(link.id),
         ),
       ),
       checks: lines,
@@ -863,12 +883,37 @@ export class ClaimBook {
   }
 
   /** What the ledger recorded of a result when it was put under a claim. */
-  private resultOf(id: string): { file?: string; from?: string; estimate?: true } {
-    const { file, from, estimate } = this.content("artifact", id)?.record ?? {};
+  private resultOf(
+    id: string,
+  ): Pick<EvidenceLine["target"], "file" | "from" | "estimate" | "proof"> {
+    const { file, from, estimate, type, states, terms, byteHash } =
+      this.content("artifact", id)?.record ?? {};
     return {
+      ...(type === "proof" && typeof byteHash === "string"
+        ? {
+            proof: {
+              states: String(states ?? ""),
+              terms: Array.isArray(terms) ? terms.map(String) : [],
+              meaning: byteHash,
+            },
+          }
+        : {}),
       ...(typeof file === "string" ? { file } : {}),
       ...(typeof from === "string" ? { from } : {}),
       ...(estimate === true ? { estimate } : {}),
+    };
+  }
+
+  private comparedOf(link: string): EvidenceLine["compared"] {
+    const check = this.latest({ kind: "evidence-link", id: link }, "semantic-support");
+    if (check?.procedure.id !== COMPARED.id) return undefined;
+    if (check.outcome !== "pass" && check.outcome !== "fail") return undefined;
+    const at = this.stamp(check);
+    return {
+      outcome: check.outcome,
+      reason: check.reason,
+      by: check.performedBy.id,
+      ...(at === undefined ? {} : { at }),
     };
   }
 
@@ -876,6 +921,7 @@ export class ClaimBook {
     id: string,
     link: Record<string, unknown>,
     validity: CheckRecord | undefined,
+    compared: EvidenceLine["compared"],
   ): EvidenceLine {
     const target = isRecord(link.target) ? link.target : {};
     const kind = String(target.kind ?? "");
@@ -905,6 +951,16 @@ export class ClaimBook {
       },
       ...(page === undefined ? {} : { page }),
       ...(typeof quote?.exact === "string" ? { quote: quote.exact } : {}),
+      ...(compared === undefined
+        ? {}
+        : {
+            compared: {
+              outcome: compared.outcome,
+              reason: compared.reason,
+              by: compared.by,
+              ...(compared.at === undefined ? {} : { at: compared.at }),
+            },
+          }),
       validity: {
         outcome: validity?.outcome ?? "not_run",
         ...(validity === undefined ? {} : { reason: validity.reason }),

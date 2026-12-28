@@ -672,6 +672,7 @@ test("every method's real response and every emitted event pass the protocol val
           await exercise(method, { ...proof, line: 1, column: 1 });
         await exercise("proofs.check", { path: proof.path });
         await exercise("proofs.check.stop", { path: proof.path });
+        await exercise("proofs.list", {});
         await exercise("proofs.lean.cancel", { taskId: leanFetch.taskId });
         await exercise("proofs.lean.remove", {});
         assert.equal((await call("startup.readiness", {})).lean.installed, false);
@@ -1407,6 +1408,9 @@ test("every method's real response and every emitted event pass the protocol val
           ...mine,
           evidence: { note: marked.id, relation: "supports" },
         });
+        const [link] = ((await exercise("ledger.claim", mine)) as { evidence: { id: string }[] })
+          .evidence;
+        await exercise("ledger.claim.compare", { ...mine, evidence: link?.id ?? "", same: true });
         await exercise("ledger.claim.comment", { ...mine, text: "Which grid?" });
         const { comments } = (await exercise("ledger.claim", mine)) as {
           comments: { id: string }[];

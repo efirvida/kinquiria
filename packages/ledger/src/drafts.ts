@@ -17,6 +17,17 @@ export interface DraftEvidence {
   readonly target: RevisionRef;
   /** Mechanical evidence retained with the draft; never an admitted check by itself. */
   readonly locatorCheck?: CheckRecord;
+  /** What the person found when they compared the theorem with the claim (ADR-0085); a check once the claim is accepted. */
+  readonly compared?: Compared;
+}
+/** Whether a theorem states what a claim says, by a person who read both. */
+export interface Compared {
+  readonly outcome: "pass" | "fail";
+  readonly reason: string;
+  readonly by: string;
+  readonly at: string;
+  /** The hash of the sentence and the limits it was compared with: other words were compared by nobody. */
+  readonly words: string;
 }
 export interface ClaimDraft extends DraftEvidence {
   readonly draftVersion: 1;
@@ -33,10 +44,16 @@ export type StagedDraft = Omit<ClaimDraft, keyof DraftEvidence> & Partial<DraftE
 
 /** Every piece of evidence of a draft, the first one first. */
 export function draftEvidence(draft: StagedDraft): readonly DraftEvidence[] {
-  const { evidence, subject, target, locatorCheck, also = [] } = draft;
+  const { evidence, subject, target, locatorCheck, compared, also = [] } = draft;
   if (evidence === undefined || subject === undefined || target === undefined) return also;
   return [
-    { evidence, subject, target, ...(locatorCheck === undefined ? {} : { locatorCheck }) },
+    {
+      evidence,
+      subject,
+      target,
+      ...(locatorCheck === undefined ? {} : { locatorCheck }),
+      ...(compared === undefined ? {} : { compared }),
+    },
     ...also,
   ];
 }
@@ -46,10 +63,22 @@ export function withDraftEvidence(
   draft: StagedDraft,
   evidence: readonly DraftEvidence[],
 ): StagedDraft {
-  const { evidence: _e, subject: _s, target: _t, locatorCheck: _c, also: _a, ...rest } = draft;
+  const {
+    evidence: _e,
+    subject: _s,
+    target: _t,
+    locatorCheck: _c,
+    compared: _p,
+    also: _a,
+    ...rest
+  } = draft;
   const [first, ...also] = evidence;
   return { ...rest, ...first, ...(also.length === 0 ? {} : { also }) };
 }
+
+/** What a comparison was made with: the sentence of a claim and what it applies to. */
+export const wordsHash = ({ text, scope }: { text?: unknown; scope?: unknown }): string =>
+  revisionHash({ text: String(text ?? ""), scope: String(scope ?? "") });
 
 /** The revision a check of a link names, before the link is admitted and after. */
 export const linkRevision = (link: EvidenceLinkRecord): RevisionRef => ({

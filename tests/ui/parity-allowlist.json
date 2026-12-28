@@ -14796,19 +14796,5 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
     "reason": "The status bar shows what runs, and nothing runs in the test project."
-  },
-  {
-    "screen": "files lean theorem-menu",
-    "item": "menuitem \"Use it in a claim…\" in menu \"More about damage_eqStress\" {} icons=[\"i-target\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0085-a-derivation-can-be-proved-with-lean.md#decision",
-    "reason": "Not built yet: a theorem as the evidence of a claim comes with unit L3 (d) of the plan."
-  },
-  {
-    "screen": "files lean theorem-menu",
-    "item": "separator \"\" in menu \"More about damage_eqStress\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0085-a-derivation-can-be-proved-with-lean.md#decision",
-    "reason": "Not built yet: a theorem as the evidence of a claim comes with unit L3 (d) of the plan."
   }
 ]

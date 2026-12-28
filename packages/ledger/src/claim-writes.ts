@@ -18,12 +18,14 @@ import {
 import { removeComments } from "./comments.js";
 import { bytesOf, type ClaimActor, commitRecords } from "./commit-records.js";
 import {
+  type Compared,
   DraftClaims,
   type DraftEvidence,
   draftEvidence,
   linkRevision,
   type StagedDraft,
   withDraftEvidence,
+  wordsHash,
 } from "./drafts.js";
 import { FileLedger, sha256Hex } from "./engine.js";
 import type { EvidenceLinkRecord } from "./index.js";
@@ -138,6 +140,26 @@ export interface OwnResult {
   readonly source?: string;
 }
 
+/** How the id of a theorem begins: an open problem has `P-`. */
+export const PROOF_ID = "PR-";
+
+/** A theorem of a Lean file of the project, as a ledger records it when a claim rests on it (ADR-0085). */
+export interface OwnProof {
+  /** `PR-` and the start of the hash of what it is, so the same theorem that says the same is the same record. */
+  readonly id: string;
+  /** Its name, as Lean has it. */
+  readonly title: string;
+  readonly type: "proof";
+  readonly file: string;
+  /** The hash of what it states, with the definitions behind it: another proof of the same is the same result. */
+  readonly byteHash: string;
+  readonly states: string;
+  /** The definitions of its file that it is written with. */
+  readonly terms: readonly string[];
+  /** The version of Lean that accepted it. */
+  readonly lean: string;
+}
+
 /** One number of a kept table, as a ledger records it when the person puts it in the text (ADR-0084 decision 7). */
 export interface OwnValue {
   /** `V-` and the start of the hash of what the number is, so the same number is the same record. */
@@ -198,7 +220,7 @@ async function admitArtifact(
 
 function admitOwnResult(
   ledger: FileLedger,
-  { source, ...result }: OwnResult,
+  { source, ...result }: (OwnResult | OwnProof) & { readonly source?: string },
   by: ClaimActor,
   instrument: string,
 ): Promise<string> {
@@ -241,7 +263,7 @@ export async function admitValue(
 /** Admits a result, once, and gives the evidence it is: the record of the ledger that names the kept file. */
 export async function admitResult(
   root: string,
-  result: OwnResult,
+  result: OwnResult | OwnProof,
   by: ClaimActor,
 ): Promise<Omit<NewEvidence, "relation">> {
   const { id } = result;
@@ -285,7 +307,7 @@ export async function addEvidence(
     const link: EvidenceLinkRecord = { id: `E-${randomUUID()}`, claimId, ...one };
     if (taken.has(place({ ...link })))
       throw new ClaimRefusal(
-        `that ${kind === "artifact" ? "result" : "passage"} is already evidence of ${claimId}`,
+        `that ${kind !== "artifact" ? "passage" : id.startsWith(PROOF_ID) ? "proof" : "result"} is already evidence of ${claimId}`,
       );
     taken.add(place({ ...link }));
     const subject = linkRevision(link);
@@ -412,6 +434,69 @@ export async function acceptDraft(root: string, id: string, by: ClaimActor): Pro
   });
   if (!result.accepted) throw new ClaimRefusal(plainProblems(result.problems));
   rmSync(draftFile(root, id), { force: true });
+  // What was compared with other words was compared by nobody.
+  for (const { evidence: link, compared } of evidence)
+    if (compared !== undefined && compared.words === wordsHash(draft.claim))
+      await compareEvidence(root, id, link.id, compared, {
+        actor: compared.by,
+        now: new Date(compared.at),
+      });
+}
+
+/** What a comparison says and does not: the proof is checked apart, by Lean. */
+export const COMPARED = { id: "statement-compared", version: "1" };
+
+/**
+ * The person read a theorem beside the claim, and says whether it states the same (ADR-0085 decision 6). With a draft it is
+ * kept in its file; on an accepted claim it is a check of the evidence, which another version of the claim makes old.
+ */
+export async function compareEvidence(
+  root: string,
+  claimId: string,
+  id: string,
+  { outcome, reason }: Pick<Compared, "outcome" | "reason">,
+  by: ClaimActor,
+): Promise<void> {
+  const ledger = await openLedger(root);
+  const claim = admitted(ledger, claimId);
+  if (claim === undefined) {
+    const draft = readDraft(root, claimId);
+    const held = draftEvidence(draft);
+    if (!held.some(({ evidence }) => evidence.id === id))
+      throw new ClaimRefusal(`${claimId} has no evidence ${id}`);
+    const compared: Compared = {
+      outcome,
+      reason,
+      by: by.actor,
+      at: by.now.toISOString(),
+      words: wordsHash(draft.claim),
+    };
+    writeFileSync(
+      draftFile(root, claimId),
+      bytesOf(
+        withDraftEvidence(
+          draft,
+          held.map((one) => (one.evidence.id === id ? { ...one, compared } : one)),
+        ),
+      ),
+    );
+    return;
+  }
+  const link = (await linksOf(root, claimId)).find((one) => one.link.id === id);
+  if (link === undefined) throw new ClaimRefusal(`${claimId} has no evidence ${id}`);
+  await commit(ledger, by, "claims-page", "check", {
+    schemaVersion: 1,
+    kind: "check",
+    id: `K-${randomUUID()}`,
+    dimension: "semantic-support",
+    subject: link.subject,
+    inputs: [{ kind: "claim", id: claimId, revision: claim.byteHash }, ...link.inputs],
+    procedure: COMPARED,
+    performedBy: { id: by.actor, exposure: "exposed" },
+    outcome,
+    reason,
+    limitations: ["Lean accepts the proof or does not: that is another check."],
+  });
 }
 
 export function discardDraft(root: string, id: string): void {

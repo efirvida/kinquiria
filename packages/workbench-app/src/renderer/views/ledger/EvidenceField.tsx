@@ -52,6 +52,7 @@ export function EvidenceField<R extends string>({
     passage: { icon: "quote", label: t`From a passage…` },
     note: { icon: "pencil", label: t`From a note…` },
     result: { icon: "image", label: t`From a result…` },
+    proof: { icon: "check-circle", label: t`From a proof…` },
   };
   return (
     <div className="dialog-field">
@@ -116,7 +117,12 @@ export function EvidenceField<R extends string>({
         <PickEvidence
           kind={picking}
           taken={added(lines).map(({ key }) => key)}
-          onPick={(picked) => onLines([...lines, { ...picked, relation: first }])}
+          onPick={(picked) =>
+            onLines([
+              ...lines,
+              { ...picked, relation: picked.kind === "proof" ? relations[0] : first },
+            ])
+          }
           onClose={() => setPicking(undefined)}
         />
       )}

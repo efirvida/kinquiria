@@ -4,6 +4,7 @@ import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { LEDGER_CLAIMS, seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { CHART_PATH, writeChart } from "./chart-fixture.ts";
+import { LEAN, LEAN_PATH, writeLean } from "./lean-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 import { seedPlan } from "./study-plan-parity.ts";
 import type { PlaceScreen } from "./place-parity.ts";
@@ -99,11 +100,38 @@ export async function seedResults(app: LibraryApp): Promise<string[]> {
   return [reference, await keepTable(app, "Fatigue life of the coupons", 5)];
 }
 /** The window of a claim, with its picker of evidence. */
-const choose = (kind: "passage" | "note" | "result") => async (page: Page) => {
+const choose = (kind: "passage" | "note" | "result" | "proof") => async (page: Page) => {
   await menu(page, "New claim");
   await page.getByRole("button", { name: `From a ${kind}…` }).click();
   await expect(page.getByRole("dialog", { name: `Add a ${kind}` })).toBeVisible();
 };
+
+const WORDS = {
+  text: "With Miner’s rule and a Basquin line, a spectrum of loads does the same damage as all its cycles at the equivalent stress",
+  scope: "Any spectrum with a Basquin exponent above zero",
+};
+/** Checks the file of the proofs with the stand-in Lean, and waits until it ends. */
+async function checkProofs(app: LibraryApp, text: string): Promise<void> {
+  await writeLean(app, text);
+  await app.call("proofs.check", { path: LEAN_PATH });
+  await expect
+    .poll(async () => {
+      const read = (await app.call("proofs.read", { path: LEAN_PATH, text })) as { check?: { current: string } };
+      return read.check?.current;
+    })
+    .toBe("yes");
+}
+/** C-015 with a theorem under it, and what happened to both since. */
+const proof = (since: (app: LibraryApp, compare: (answer: object) => Promise<unknown>) => unknown = () => undefined, drive?: State["drive"]): State => ({
+  claim: "C-015",
+  async seed(app) {
+    await checkProofs(app, LEAN.done);
+    await app.call("ledger.claim.save", { id: "C-015", ...WORDS, evidence: [{ proof: { path: LEAN_PATH, name: "damage_eqStress" }, relation: "supports" }] });
+    const { evidence } = (await app.call("ledger.claim", { id: "C-015" })) as { evidence: { id: string }[] };
+    await since(app, (answer) => app.call("ledger.claim.compare", { id: "C-015", evidence: evidence[0]?.id, ...answer }));
+  },
+  ...(drive === undefined ? {} : { drive }),
+});
 
 const AGEING = ["The slope does not change with ageing", "The order of the loads changes the life less than the thickness does"];
 
@@ -195,6 +223,17 @@ const STATES: Record<string, State> = {
       await app.call("ledger.claim.evidence", { id: "C-015", evidence: { result, relation: "supports" } });
     },
   },
+  "pick-proof": { seed: (app) => checkProofs(app, LEAN.done), async drive(page) { await choose("proof")(page); await expect(page.getByRole("radio")).toHaveCount(2); } },
+  "no-proofs": { drive: choose("proof") },
+  proof: proof(),
+  "proof-read": proof((_, compare) => compare({ same: true })),
+  "proof-differs": proof((_, compare) => compare({ same: false, different: "it leaves out that the exponent is the same for every load" })),
+  "proof-changed": proof((app) => writeLean(app, LEAN.done.replace("unfold damage life", "unfold damage"))),
+  "proof-gap": proof((app) => checkProofs(app, LEAN.rests)),
+  "proof-other": proof((app) => checkProofs(app, LEAN.done.replace("C / σ ^ m", "C * σ ^ m"))),
+  "proof-refused": proof((app) => checkProofs(app, LEAN.done.replace("unfold damage life", "unfold bad"))),
+  "proof-lost": proof((app) => checkProofs(app, LEAN.done.replace("theorem damage_eqStress", "theorem same_damage"))),
+  "read-proof": proof(undefined, (page) => menu(page, "Compare with the claim…")),
   "new-evidence": {
     seed: seedPassages,
     async drive(page) {

@@ -46,6 +46,38 @@ theorem inner : (2:ℝ) + 2 = 5 ∧ True := by
     assert.equal(result.theorems[2]?.states, "∀ (x : ℝ), 0 < x → 0 < x / 2");
   });
 
+  it("says what a statement means of its file, and the same for another proof of it", async () => {
+    const read = async (text: string) => {
+      const result = await check(text);
+      assert.equal(result.state, "checked", JSON.stringify(result));
+      return result.state === "checked"
+        ? result.theorems.find(({ name }) => name === "t")
+        : undefined;
+    };
+    const file = (half: string, proof: string) => `import Mathlib
+/-- Half of it. -/
+noncomputable def half (x : ℝ) : ℝ :=
+  ${half}
+structure Load where
+  cycles : ℕ
+  stress : ℝ
+def unused : ℕ := 7
+theorem t (l : Load) (h : 0 < l.stress) : 0 < half l.stress := by
+  ${proof}
+`;
+    const one = await read(file("x / 2", "unfold half; positivity"));
+    assert.equal(one?.state, "proved");
+    assert.deepEqual(one.terms, [
+      "/-- Half of it. -/\nnoncomputable def half (x : ℝ) : ℝ :=\n  x / 2",
+      "structure Load where\n  cycles : ℕ\n  stress : ℝ",
+    ]);
+    const other = await read(file("x / 2", "exact div_pos h two_pos"));
+    assert.equal(other?.meaning, one.meaning);
+    const changed = await read(file("x / 3", "unfold half; positivity"));
+    assert.equal(changed?.states, one.states);
+    assert.notEqual(changed?.meaning, one.meaning);
+  });
+
   it("the editor and the check agree on where each theorem is", async () => {
     const projectDir = join(workDir, "project");
     mkdirSync(join(projectDir, ".kinquiria"), { recursive: true });

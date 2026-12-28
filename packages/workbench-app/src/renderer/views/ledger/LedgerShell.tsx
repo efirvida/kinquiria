@@ -1,13 +1,25 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { PROPOSED_PROBLEMS, takePendingClaim } from "../../route";
+import {
+  PROPOSED_PROBLEMS,
+  type ProofPlace,
+  takePendingClaim,
+  takePendingProof,
+} from "../../route";
 import { useLooking } from "../../shell/looking";
 import { AgentLink } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { NoteDialog } from "../../ui/NoteDialog";
 import { useDockDefault } from "../../ui/panels";
-import { EditClaim, RecordCheck, RecordSearch, RetractSource, SaveView } from "./ClaimDialogs";
+import {
+  CompareProof,
+  EditClaim,
+  RecordCheck,
+  RecordSearch,
+  RetractSource,
+  SaveView,
+} from "./ClaimDialogs";
 import { ClaimPanel } from "./ClaimPanel";
 import { ClaimsTable } from "./ClaimsTable";
 import { ClaimsToolbar, type Columns } from "./ClaimsToolbar";
@@ -43,7 +55,8 @@ const listOf = (opened: string | undefined): Shown =>
       : { part: "all" };
 
 type Asked =
-  | { readonly kind: "edit"; readonly claim?: ClaimDetail }
+  | { readonly kind: "edit"; readonly claim?: ClaimDetail; readonly proof?: ProofPlace }
+  | { readonly kind: "compare"; readonly evidence: string }
   | { readonly kind: "check" | "searched"; readonly id: string }
   | { readonly kind: "note"; readonly claim: ClaimDetail }
   | { readonly kind: "retract"; readonly ref: string }
@@ -88,7 +101,10 @@ export function LedgerShell() {
   const [sort, setSort] = useState<SortId>("id");
   const [columns, setColumns] = useState<Columns>({ last: false, version: false });
   const [dock, setDock] = useState<DockTab>("claim");
-  const [asked, setAsked] = useState<Asked>();
+  const [asked, setAsked] = useState<Asked | undefined>(() => {
+    const proof = takePendingProof();
+    return proof && { kind: "edit", proof };
+  });
   const [said, setSaid] = useState<string>();
   const [settling, setSettling] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -153,6 +169,7 @@ export function LedgerShell() {
       {asked?.kind === "edit" && (
         <EditClaim
           claim={asked.claim}
+          proof={asked.proof}
           plan={plan.data}
           onCancel={close}
           onDone={(id) => {
@@ -161,6 +178,9 @@ export function LedgerShell() {
             close();
           }}
         />
+      )}
+      {asked?.kind === "compare" && claim !== undefined && (
+        <CompareProof claim={claim} evidence={asked.evidence} onCancel={close} onDone={close} />
       )}
       {asked?.kind === "check" && <RecordCheck id={asked.id} onCancel={close} onDone={close} />}
       {asked?.kind === "searched" && <RecordSearch id={asked.id} onCancel={close} onDone={close} />}
@@ -385,6 +405,7 @@ export function LedgerShell() {
             key={claim.id}
             claim={claim}
             onEdit={() => setAsked({ kind: "edit", claim })}
+            onCompare={(evidence) => setAsked({ kind: "compare", evidence })}
             onCheck={() => setAsked({ kind: "check", id: claim.id })}
             onSearched={() => setAsked({ kind: "searched", id: claim.id })}
             onNote={() => setAsked({ kind: "note", claim })}

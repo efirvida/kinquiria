@@ -52,12 +52,31 @@ function audit() {
       ...usesOf(one).flatMap((name) => axiomsOf(all.find((other) => other.name === name), seen)),
     ];
   };
+  const lines = readFileSync("KinquiriaChecked.lean", "utf8").split("\n");
+  // A definition is one line or goes on indented.
+  const defs = lines.flatMap((line, at) => {
+    const name = /^(?:noncomputable )?def ([\w.]+)/.exec(line)?.[1];
+    if (name === undefined) return [];
+    let last = at;
+    while (/^\s+\S/.test(lines[last + 1] ?? "")) last++;
+    return [{ name, line: at, last, body: lines.slice(at, last + 1).join("\n") }];
+  });
+  const statementOf = (one) => one.body.replace(/^theorem \S+\s*/, "").split(":=")[0].trim();
+  const termsOf = (text, seen = new Set()) => {
+    for (const def of defs)
+      if (!seen.has(def) && new RegExp(`\\b${def.name}\\b`).test(text)) {
+        seen.add(def);
+        termsOf(def.body.replace(/^.*?def \S+/, ""), seen);
+      }
+    return [...seen];
+  };
+  if (args.at(-1) === "statements") for (const { name, line, last } of defs) console.log(JSON.stringify({ term: name, line: line + 1, lastLine: last + 1 }));
   for (const one of all)
     console.log(
       JSON.stringify(
         args.at(-1) === "axioms"
-          ? { name: one.name, axioms: ["propext", ...axiomsOf(one)], uses: usesOf(one), gap: /\bsorry\b/.test(one.body) }
-          : { name: one.name, states: one.body.replace(/^theorem \S+\s*/, "").split(":=")[0].trim(), line: one.line + 1, lastLine: one.last + 1, lastColumn: one.end },
+          ? { name: one.name, axioms: ["propext", ...axiomsOf(one)], uses: usesOf(one), gap: /\bsorry\b/.test(one.body), terms: termsOf(statementOf(one)).map(({ name }) => name), meaning: [statementOf(one), ...termsOf(statementOf(one)).map(({ body }) => body)].join("\n") }
+          : { name: one.name, states: statementOf(one), line: one.line + 1, lastLine: one.last + 1, lastColumn: one.end },
       ),
     );
   console.log(JSON.stringify({ end: true }));

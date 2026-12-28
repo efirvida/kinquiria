@@ -10,8 +10,8 @@
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
-import { access, readFile } from "node:fs/promises";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { access, readdir, readFile } from "node:fs/promises";
+import { delimiter, dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
@@ -211,6 +211,47 @@ export function markTheorems(
       return { name, line, state: "gap" };
     return { name, line, state: known === undefined ? "none" : "changed" };
   });
+}
+
+/** A theorem as the last check left it, against the file as it is saved now. */
+export interface ProofStanding {
+  /** `lost`: the file, or the theorem in it, is not there. `refused`: the last check did not accept the file. */
+  readonly state: "proved" | "gap" | "rests" | "assumes" | "changed" | "refused" | "lost";
+  readonly lean?: string;
+  readonly through?: readonly string[];
+  readonly meaning?: string;
+  readonly states?: string;
+  readonly terms?: readonly string[];
+}
+
+function standingOf(kept: Kept | undefined, name: string, text: string | undefined): ProofStanding {
+  if (text === undefined) return { state: "lost" };
+  if (kept === undefined) return { state: "changed" };
+  if (kept.result.state !== "checked")
+    return { state: kept.text === text ? "refused" : "changed", lean: kept.lean };
+  const found = kept.result.theorems.find((one) => one.name === name);
+  if (found === undefined)
+    return { state: kept.text === text ? "lost" : "changed", lean: kept.lean };
+  const { state, through, meaning, states, terms } = found;
+  const same =
+    kept.text === text ||
+    (found.end !== undefined &&
+      holds(
+        kept.text,
+        offsetOf(kept.text, lineStarts(kept.text), {
+          line: found.end.line - 1,
+          character: found.end.column,
+        }),
+        text,
+      ));
+  return {
+    state: same ? state : "changed",
+    lean: kept.lean,
+    ...(through.length === 0 ? {} : { through }),
+    ...(meaning === undefined ? {} : { meaning }),
+    ...(states === undefined ? {} : { states }),
+    ...(terms === undefined ? {} : { terms }),
+  };
 }
 
 const COMPLETION_KINDS: Readonly<Record<number, string>> = {
@@ -472,14 +513,26 @@ export function createProofs(options: ProofsOptions) {
       layoutPath(projectDir, "proofs"),
       `${createHash("sha256").update(path).digest("hex").slice(0, 24)}.json`,
     );
-  function keptOf(path: string): Kept | undefined {
+  function readKeptFile(file: string): Kept | undefined {
     try {
-      const kept = JSON.parse(readFileSync(fileOf(path), "utf8")) as Kept;
-      return kept.path === path && typeof kept.text === "string" ? kept : undefined;
+      const kept = JSON.parse(readFileSync(file, "utf8")) as Kept;
+      return typeof kept.path === "string" && typeof kept.text === "string" ? kept : undefined;
     } catch {
       return undefined;
     }
   }
+  function keptOf(path: string): Kept | undefined {
+    const kept = readKeptFile(fileOf(path));
+    return kept?.path === path ? kept : undefined;
+  }
+  /** A saved file of the project; a path that leaves it is not one. */
+  const textOf = async (path: string): Promise<string | undefined> => {
+    const file = join(project, path);
+    if (!file.startsWith(project + sep)) return undefined;
+    return readFile(file, "utf8").catch(() => undefined);
+  };
+  const standing = async (path: string, name: string): Promise<ProofStanding> =>
+    standingOf(keptOf(path), name, await textOf(path));
   const saidOf = (kept: Kept, text: string): ProofCheck => ({
     at: kept.at,
     lean: kept.lean,
@@ -663,6 +716,29 @@ export function createProofs(options: ProofsOptions) {
     },
     check,
     keptOf,
+    /** How a theorem of a file stands, with no process of Lean: from the last check and the file as it is saved. */
+    standing,
+    /** The theorems that are proved as the files are now, for the evidence of a claim. */
+    async proved(): Promise<{ path: string; name: string; states: string }[]> {
+      const folder = layoutPath(projectDir, "proofs");
+      const files = await readdir(folder).catch(() => []);
+      const found = await Promise.all(
+        files.map(async (file) => {
+          const kept = readKeptFile(join(folder, file));
+          if (kept?.result.state !== "checked") return [];
+          const text = await textOf(kept.path);
+          // Lean makes theorems of its own for a structure, and no line of the file has them.
+          const written = kept.result.theorems.filter(({ end }) => end !== undefined);
+          return written.flatMap(({ name }) => {
+            const { state, meaning, states } = standingOf(kept, name, text);
+            return state === "proved" && meaning !== undefined
+              ? [{ path: kept.path, name, states: states ?? "" }]
+              : [];
+          });
+        }),
+      );
+      return found.flat().sort((a, b) => a.path.localeCompare(b.path));
+    },
     stop(path: string): Record<string, never> {
       if (running?.path === path) running.stop.abort();
       return {};

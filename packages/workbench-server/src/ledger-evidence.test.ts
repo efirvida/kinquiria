@@ -1,7 +1,10 @@
 /** A person's evidence and comments on a claim (ADR-0056 decision 9, amendment 2026-12-24), against a library with PDFs. */
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { layoutRelative } from "@kinquiria/core";
+import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
 import { errorOf, markPassage as mark, withHarness } from "./test-support.js";
 
 const FOUND = "Fixture full text number 1 about wave propagation";
@@ -225,3 +228,119 @@ test("a claim says what would show it false, as part of the record, and where so
     assert.deepEqual([(await read()).revision, (await read()).falseIf], [2, "a slope above 4"]);
     assert.deepEqual((await call("ledger.claims", {})).damaged, []);
   }));
+
+const LEAN = `def damage (n : Nat) : Nat :=
+  n + 1
+
+def other : Nat := 7
+
+theorem base (n : Nat) : 0 ≤ n := by
+  exact div_pos
+
+theorem grows (n : Nat) : n < damage n := by
+  exact base
+`;
+
+test(
+  "a theorem that is proved is evidence, a person says whether it states the claim, and a change shows",
+  {
+    skip: process.platform === "win32" ? "the stand-in Lean is a script" : false,
+  },
+  () =>
+    withHarness(async ({ call, raw, fixture, events }) => {
+      installFakeLean(join(dirname(fixture.registry), "tools", "lean"));
+      const save = (text: string) => writeFileSync(join(fixture.projectDir, "f.lean"), text);
+      const check = async () => {
+        const ended = () =>
+          events.filter(
+            (one) =>
+              one.event === "proofs.changed" && (one.data as { state: string }).state === "ended",
+          ).length;
+        const before = ended();
+        await call("proofs.check", { path: "f.lean" });
+        for (let n = 0; n < 200 && ended() === before; n++)
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        assert.equal(ended(), before + 1);
+      };
+      save(LEAN);
+      const proof = { path: "f.lean", name: "grows" };
+      const evidence = [{ proof, relation: "supports" as const }];
+      const claim = { text: "Damage grows.", scope: "Any count" };
+      assert.deepEqual((await call("proofs.list", {})).theorems, []);
+      assert.match(
+        errorOf(await raw("ledger.claim.save", { ...claim, evidence })).message,
+        /grows is not proved in f\.lean/,
+      );
+      await check();
+      assert.deepEqual(
+        (await call("proofs.list", {})).theorems.map(({ name }) => name),
+        ["base", "grows"],
+      );
+
+      const { id } = await call("ledger.claim.save", { ...claim, evidence });
+      const read = async () => {
+        const { evidence: lines, states } = await call("ledger.claim", { id });
+        const [line] = lines;
+        assert.ok(line);
+        return { line, states };
+      };
+      const { line } = await read();
+      assert.equal(line.validity.outcome, "pass");
+      assert.deepEqual(line.target.proof, {
+        state: "proved",
+        states: "(n : Nat) : n < damage n",
+        terms: ["def damage (n : Nat) : Nat :=\n  n + 1"],
+        lean: "4.37.1",
+      });
+      assert.equal(line.compared, undefined, "nobody compared it yet");
+
+      // A person says it, with a reason when it is something else; the draft's own words are what it was compared with.
+      const compare = { id, evidence: line.id };
+      assert.match(
+        errorOf(await raw("ledger.claim.compare", { ...compare, same: false })).message,
+        /what is different/,
+      );
+      await call("ledger.claim.compare", { ...compare, same: false, different: "It is strict" });
+      assert.equal((await read()).line.compared?.reason, "It is strict");
+      await call("ledger.claim.compare", { ...compare, same: true });
+      await call("ledger.claim.save", { id, ...claim, text: "Damage always grows." });
+      assert.equal((await read()).line.compared, undefined, "the sentence changed");
+      await call("ledger.claim.compare", { ...compare, same: true });
+
+      // It goes into the record with the claim, and another version of the claim makes it old.
+      await call("ledger.claim.accept", { id });
+      const accepted = await read();
+      assert.deepEqual(
+        [accepted.line.compared?.outcome, accepted.line.compared?.byYou],
+        ["pass", true],
+      );
+      assert.equal(accepted.states["semantic-support"], "pass");
+      await call("ledger.claim.save", { id, ...claim });
+      assert.equal((await read()).line.compared, undefined);
+      await call("ledger.claim.compare", { ...compare, same: false, different: "Not for zero" });
+      assert.equal((await read()).states["semantic-support"], "fail");
+
+      const now = async () => (await read()).line.target.proof?.state;
+      // What is written after it changes nothing; a change before it has to be checked.
+      save(`${LEAN}\ntheorem more : 1 = 1 := rfl\n`);
+      assert.equal(await now(), "proved");
+      save(LEAN.replace("exact div_pos", "exact div_nonneg"));
+      assert.equal(await now(), "changed");
+      await check();
+      assert.equal(await now(), "proved", "another proof of the same is the same evidence");
+      assert.equal((await read()).line.compared?.outcome, "fail", "and what was compared stays");
+      save(LEAN.replace("n + 1", "n + 2"));
+      await check();
+      assert.equal(await now(), "other", "a definition behind it says something else");
+      save(LEAN.replace("exact div_pos", "sorry"));
+      await check();
+      assert.deepEqual((await read()).line.target.proof?.through, ["base"]);
+      assert.equal(await now(), "gap");
+      save(LEAN.replace("exact base", "exact bad"));
+      await check();
+      assert.equal(await now(), "refused");
+      save(LEAN.replace("theorem grows", "theorem rises"));
+      await check();
+      assert.equal(await now(), "lost");
+    }),
+);

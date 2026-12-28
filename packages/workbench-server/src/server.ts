@@ -563,7 +563,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     lean,
     env,
     now,
-    changed: (path, state) => emit({ event: "proofs.changed", data: { path, state } }),
+    changed: (path, state) => {
+      emit({ event: "proofs.changed", data: { path, state } });
+      // A claim may rest on a theorem of that file.
+      if (state === "ended") emit({ event: "ledger.changed", data: {} });
+    },
   });
   // Each needs the other: a card waits as a suggestion, and an accepted one is put on its map.
   const mapSuggestions = createMapSuggestions({
@@ -1098,6 +1102,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     passages: () => annotations.passages(),
     result: (id) => ownResult(options.projectDir, id),
     kept: (file, hash) => readKept(options.projectDir, file, hash, Number.POSITIVE_INFINITY),
+    standing: (path, name) => proofs.standing(path, name),
     newerResult: (file) => newerResult(options.projectDir, file),
     oldData: (file) => oldData(options.projectDir, file),
     notebookOf: (file) => notebookOf(options.projectDir, file),
@@ -1838,6 +1843,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "ledger.records": () => domainAsync(() => ledger.records()),
     "ledger.passages": () => domainAsync(() => ledger.passages()),
     "ledger.claim.evidence": (params) => domainAsync(() => ledger.evidence(params)),
+    "ledger.claim.compare": (params) => domainAsync(() => ledger.compare(params)),
     "ledger.claim.comment": (params) => domainAsync(() => ledger.comment(params.id, params.text)),
     "ledger.claim.searched": (params) =>
       domainAsync(() => ledger.searched(params.id, params.where)),
@@ -2013,6 +2019,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "proofs.hover": (params) => proofs.hover(params),
     "proofs.definition": (params) => proofs.definition(params),
     "proofs.allow": () => proofs.allow(),
+    "proofs.list": async () => ({ theorems: await proofs.proved() }),
     "proofs.check": ({ path }) => proofs.start(path),
     "proofs.check.stop": ({ path }) => proofs.stop(path),
     "manuscript.grammar.check": (params) => grammar.check(params),

@@ -717,6 +717,11 @@ msgstr ""
 msgid "{0, plural, one {Only # reference about {about}} other {Only # references about {about}}}"
 msgstr ""
 
+#. placeholder {0}: through.length
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "{0, plural, one {Rests on a gap: {list} is not proved} other {Rests on a gap: {list} are not proved}}"
+msgstr ""
+
 #. placeholder {0}: search.providers.length
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "{0, plural, one {Searching # source} other {Searching # sources}}"
@@ -2554,6 +2559,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "{name} is not in the kernel any more."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} is not proved in {file} as it is now. Check the file with Lean first."
 msgstr ""
 
 #. placeholder {0}: to + 1
@@ -4972,6 +4981,10 @@ msgstr ""
 msgid "Add a picture…"
 msgstr ""
 
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "Add a proof"
+msgstr ""
+
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/map/PickDialog.tsx
@@ -5899,6 +5912,11 @@ msgstr ""
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Applies to"
+msgstr ""
+
+#. placeholder {0}: claim.scope
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Applies to {0}"
 msgstr ""
 
 #: src/renderer/views/notes/NotesGraph.tsx
@@ -7890,6 +7908,10 @@ msgstr ""
 msgid "Compare"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Compare again…"
+msgstr ""
+
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
 #: src/renderer/views/files/FileGroup.tsx
 msgid "Compare with"
@@ -7897,6 +7919,10 @@ msgstr ""
 
 #: src/renderer/views/files/FileGroup.tsx
 msgid "Compare with another file"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Compare with the claim…"
 msgstr ""
 
 #: src/renderer/views/files/Compare.tsx
@@ -8906,6 +8932,10 @@ msgstr ""
 msgid "Does the analysis support it?"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Does the theorem state what the claim says?"
+msgstr ""
+
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "DOI"
 msgstr ""
@@ -9669,7 +9699,7 @@ msgid "evidence is a passage of a reference in the project's libraries, and that
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "evidence is one passage or one result"
+msgid "evidence is one passage, one result or one proof"
 msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
@@ -10762,6 +10792,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/EvidenceField.tsx
 msgid "From a passage…"
+msgstr ""
+
+#: src/renderer/views/ledger/EvidenceField.tsx
+msgid "From a proof…"
 msgstr ""
 
 #: src/renderer/views/ledger/EvidenceField.tsx
@@ -12235,6 +12269,10 @@ msgstr ""
 msgid "It goes to the trash of this computer."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "It has a gap: a line says “sorry”"
+msgstr ""
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It has no .zip: it is too large for one."
 msgstr ""
@@ -12346,6 +12384,10 @@ msgstr ""
 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "It is one of the keywords of this theme."
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "It is proved, and it states something else than when it was added"
 msgstr ""
 
 #: src/renderer/views/reader/ScanNotice.tsx
@@ -12474,6 +12516,10 @@ msgstr ""
 msgid "It rests on nothing but the usual axioms of Lean."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "It rests on something its file takes as true"
+msgstr ""
+
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs {analyses} from the beginning, in a copy of the project, and compares what comes out with your kept results. It changes none of your files."
 msgstr ""
@@ -12508,6 +12554,14 @@ msgstr ""
 
 #: src/renderer/views/reader/Reader.tsx
 msgid "It starts as a draft with this passage as its first evidence."
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "It states something else"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "It states the same"
 msgstr ""
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
@@ -13301,12 +13355,21 @@ msgstr ""
 msgid "Latin 1 does not have the character “{missing}”: choose UTF-8 for this file"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Lean checked the proof. It cannot tell whether the theorem is about the same thing: read the hypotheses too."
+msgstr ""
+
 #: src/renderer/setup/setup-items.ts
 msgid "Lean checks a derivation step by step, from the hypotheses you write to the conclusion. It says nothing about whether the hypotheses hold for your data."
 msgstr ""
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Lean checks the file…"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Lean does not accept its file"
 msgstr ""
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
@@ -15709,6 +15772,10 @@ msgstr ""
 msgid "No project is open, so these are the settings of all your projects."
 msgstr ""
 
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "No proofs yet. A theorem of a Lean file is here once Lean has checked it."
+msgstr ""
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "No reference about {about}"
 msgstr ""
@@ -16023,6 +16090,10 @@ msgstr ""
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Nobody has changed it."
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Nobody has compared it with the claim yet"
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
@@ -18669,6 +18740,10 @@ msgstr ""
 msgid "Proved"
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "Proved, checked by Lean {lean}"
+msgstr ""
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Provider"
 msgstr ""
@@ -20494,6 +20569,10 @@ msgstr ""
 msgid "Say they solve it"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "say what is different in the theorem"
+msgstr ""
+
 #: src/renderer/viewers/text/lean/LeanViewer.tsx
 msgid "Say what the theorem states, in words"
 msgstr ""
@@ -20782,6 +20861,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Search your results"
+msgstr ""
+
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "Search your theorems"
 msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
@@ -21953,6 +22036,15 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Statements it asks for"
+msgstr ""
+
+#. placeholder {0}: compared.reason
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "States something else: {0}"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "States what the claim says, by {by}, {at}"
 msgstr ""
 
 #: src/renderer/App.tsx
@@ -23222,6 +23314,10 @@ msgstr ""
 msgid "The citations from your library print as a question mark: they are in {file}, and the manuscript does not name it. Add {name} to {command}."
 msgstr ""
 
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "The claim"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "The claim has no passages."
 msgstr ""
@@ -23300,6 +23396,10 @@ msgstr ""
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "The default for every note."
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "The definitions it uses"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -24741,6 +24841,18 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "The themes"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "The theorem"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "The theorem changed since it was checked"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimPanel.tsx
+msgid "The theorem is not in its file any more"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -26720,6 +26832,10 @@ msgstr ""
 msgid "Use it by default in this project"
 msgstr ""
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Use it in a claim…"
+msgstr ""
+
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "Use that one"
 msgstr ""
@@ -27232,6 +27348,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "What is claimed."
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "What is different?"
 msgstr ""
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
@@ -28486,6 +28606,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/agent/review/Answers.tsx
+#: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Your answer"
 msgstr ""
 
@@ -28654,6 +28775,17 @@ msgstr ""
 
 #: src/renderer/views/agent/MeaningOffer.tsx
 msgid "Your passages are being prepared while you work. Then ask again: it looks for the meaning too."
+msgstr ""
+
+#. placeholder {0}: proof.name
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+msgid "Your proof: {0}"
+msgstr ""
+
+#: src/renderer/views/ledger/ClaimDialogs.tsx
+#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/views/ledger/PickEvidence.tsx
+msgid "Your proof: {name}"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx

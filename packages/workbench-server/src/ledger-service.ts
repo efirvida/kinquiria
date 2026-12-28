@@ -23,6 +23,7 @@ import {
   type ClaimDetail,
   ClaimRefusal,
   type ClaimRow,
+  compareEvidence,
   countClaims,
   discardDraft,
   holdsArtifact,
@@ -30,8 +31,10 @@ import {
   markComment,
   type NewEvidence,
   nextClaimId,
+  type OwnProof,
   type OwnResult,
   type OwnValue,
+  PROOF_ID,
   readProblems,
   recordCheck,
   recordPassageCheck,
@@ -39,6 +42,7 @@ import {
   retractSource,
   reviseClaim,
   settleDamage,
+  sha256Hex,
   writeDraft,
 } from "@kinquiria/ledger";
 import { LibraryCatalog } from "@kinquiria/library";
@@ -48,6 +52,7 @@ import { themesByRef } from "./library-rows.js";
 import type { Methods } from "./methods.js";
 import type { OldData } from "./own-results.js";
 import { createProblems } from "./problems.js";
+import type { ProofStanding } from "./proofs.js";
 import type { StudyPlan } from "./study-plan.js";
 
 /** A person reads a sentence, not a file: the longest text served for a claim, a reason or a quote. */
@@ -60,9 +65,14 @@ const cut = (text: string): string =>
 /** How the file of a result is compared with what was kept: by its hash, and nothing else (ADR-0084 decision 4). */
 const KEPT_FILE = { id: "kept-file", version: "1" };
 
+/** A theorem is what the last check of its file found, while the file is the same (ADR-0085). */
+const PROOF = { id: "lean-check", version: "1" };
+
 /** The rules a passage, or a result, is looked for with today. */
 const RULES = new Set(
-  [...Object.values(LOCATOR_PROCEDURES), KEPT_FILE].map(({ id, version }) => `${id} ${version}`),
+  [...Object.values(LOCATOR_PROCEDURES), KEPT_FILE, PROOF].map(
+    ({ id, version }) => `${id} ${version}`,
+  ),
 );
 
 const noPdf = (): MethodError =>
@@ -92,7 +102,8 @@ type EvidenceFrom = Methods["ledger.claim.evidence"]["params"]["evidence"];
 
 /** A passage as the ledger keeps it, or a result that is admitted when it is added. */
 type PickedEvidence =
-  NewEvidence | { readonly relation: NewEvidence["relation"]; readonly result: OwnResult };
+  | NewEvidence
+  | { readonly relation: NewEvidence["relation"]; readonly result: OwnResult | OwnProof };
 
 export interface LedgerServiceOptions {
   /** The passages the project's notes and highlights are on. */
@@ -101,6 +112,8 @@ export interface LedgerServiceOptions {
   readonly result: (id: string) => OwnResult | undefined;
   /** The kept file, when it still has the bytes of that hash. */
   readonly kept: (file: string, hash: string) => Promise<KeptFile>;
+  /** How a theorem of a Lean file stands now. */
+  readonly standing: (path: string, name: string) => Promise<ProofStanding>;
   /** What the same cell or chart gave after this file. */
   readonly newerResult: (
     file: string,
@@ -138,6 +151,17 @@ const shortened = <T extends { text: string; estimated: boolean }>({ estimated, 
   ...row,
   text: cut(row.text),
   ...(estimated ? { estimated } : {}),
+});
+
+/** How a theorem stands for a claim that took it when it meant `meaning`. */
+const standingNow = ({ state, ...now }: ProofStanding, meaning: string) => ({
+  ...now,
+  state:
+    state === "rests"
+      ? ("gap" as const)
+      : state === "proved" && now.meaning !== meaning
+        ? ("other" as const)
+        : state,
 });
 
 export function createLedgerService(options: LedgerServiceOptions) {
@@ -236,10 +260,27 @@ export function createLedgerService(options: LedgerServiceOptions) {
     { link, subject, inputs }: CheckableLink,
   ): Promise<CheckRecord | undefined> => {
     const { id } = link.target as { id: string };
-    const { file, byteHash } = JSON.parse(
+    const { file, byteHash, type, title } = JSON.parse(
       await readFile(join(root, "artifacts", `${id}.json`), "utf8"),
-    ) as Partial<OwnResult>;
+    ) as Partial<Omit<OwnResult, "type">> & { readonly type?: string };
     if (file === undefined || byteHash === undefined) return undefined;
+    if (type === "proof") {
+      const now = standingNow(await options.standing(file, title ?? ""), byteHash);
+      return {
+        id: `K-${randomUUID()}`,
+        dimension: "locator-validity",
+        subject,
+        inputs,
+        procedure: PROOF,
+        performedBy: { id: "claims-page", exposure: "mechanical" },
+        outcome: now.state === "proved" ? "pass" : "fail",
+        reason:
+          now.state === "proved"
+            ? `Lean ${now.lean} accepts the proof, and it rests on no axiom beyond Lean's own.`
+            : `${title} of ${basename(file)} is not proved as the claim took it.`,
+        limitations: ["It does not say whether the theorem states what the claim says."],
+      };
+    }
     const found = await options.kept(file, byteHash);
     return {
       id: `K-${randomUUID()}`,
@@ -255,6 +296,24 @@ export function createLedgerService(options: LedgerServiceOptions) {
           ? `${basename(file)} changed since it was kept.`
           : `${basename(file)} is not in the project.`,
       limitations: ["It does not say whether the result supports the claim."],
+    };
+  };
+
+  const proofOf = async ({ file, title, proof }: ClaimDetail["evidence"][number]["target"]) => {
+    if (proof === undefined || file === undefined) return {};
+    const { state, lean, through } = standingNow(
+      await options.standing(file, title ?? ""),
+      proof.meaning,
+    );
+    return {
+      proof: {
+        state,
+        // Whole: it is what a person compares with the claim.
+        states: proof.states,
+        terms: [...proof.terms],
+        ...(lean === undefined ? {} : { lean }),
+        ...(through === undefined ? {} : { through: [...through] }),
+      },
     };
   };
 
@@ -334,9 +393,16 @@ export function createLedgerService(options: LedgerServiceOptions) {
     if (picked.length === 0) return undefined;
     const passages = await options.passages();
     let library: LedgerLibrary | undefined;
-    const evidence = picked.map(({ note, result, relation }): PickedEvidence => {
-      if ((note === undefined) === (result === undefined))
-        throw refusal("rejected", "evidence is one passage or one result");
+    const evidence: PickedEvidence[] = [];
+    const take = async ({
+      note,
+      result,
+      proof,
+      relation,
+    }: EvidenceFrom): Promise<PickedEvidence> => {
+      if ([note, result, proof].filter((one) => one !== undefined).length !== 1)
+        throw refusal("rejected", "evidence is one passage, one result or one proof");
+      if (proof !== undefined) return { relation, result: await ownProof(proof) };
       if (result !== undefined) {
         const own = options.result(result);
         if (own === undefined)
@@ -352,7 +418,8 @@ export function createLedgerService(options: LedgerServiceOptions) {
         );
       library = from;
       return { relation, ...passage };
-    });
+    };
+    for (const one of picked) evidence.push(await take(one));
     return { library, evidence };
   };
   /** A result as the ledger of one library names it: the source it was read from is there only when it is of that library. */
@@ -360,6 +427,26 @@ export function createLedgerService(options: LedgerServiceOptions) {
     ...own,
     ...(source?.startsWith(`${id}:`) ? { source: source.slice(id.length + 1) } : {}),
   });
+  /** A theorem as a ledger records it; only one that is proved now can be under a claim. */
+  const ownProof = async ({ path, name }: { path: string; name: string }): Promise<OwnProof> => {
+    const { state, lean, meaning, states = "", terms = [] } = await options.standing(path, name);
+    if (state !== "proved" || lean === undefined || meaning === undefined)
+      throw refusal(
+        "rejected",
+        "{name} is not proved in {file} as it is now. Check the file with Lean first.",
+        { name, file: path },
+      );
+    return {
+      id: `${PROOF_ID}${sha256Hex(JSON.stringify([path, name, meaning, states])).slice("sha256:".length, 23)}`,
+      title: name,
+      type: "proof",
+      file: path,
+      byteHash: meaning,
+      states,
+      terms,
+      lean,
+    };
+  };
   /** Adds it to a claim that a library holds, which has to be the library of the evidence. */
   const add = async (
     holder: LedgerLibrary,
@@ -382,7 +469,11 @@ export function createLedgerService(options: LedgerServiceOptions) {
         }
         evidence.push({
           relation: one.relation,
-          ...(await admitResult(holder.root, resultIn(holder, one.result), by())),
+          ...(await admitResult(
+            holder.root,
+            one.result.type === "proof" ? one.result : resultIn(holder, one.result),
+            by(),
+          )),
         });
       }
       await addEvidence(
@@ -601,20 +692,26 @@ export function createLedgerService(options: LedgerServiceOptions) {
         return {
           ...shortened(found),
           ...(plan === undefined ? {} : { plan }),
-          evidence: found.evidence.map((line) => ({
-            ...line,
-            target: {
-              ...line.target,
-              ...(line.target.kind === "source" ? referenceOf(library, line.target) : {}),
-              ...(line.target.file === undefined || options.keptPlace === undefined
+          evidence: await Promise.all(
+            found.evidence.map(async ({ compared, target: { proof, ...target }, ...line }) => ({
+              ...line,
+              ...(compared === undefined
                 ? {}
-                : { file: options.keptPlace(line.target.file) }),
-              ...newerOf(line.target.file),
-              ...oldDataOf(line.target.file),
-              ...notebookOf(line.target.file),
-            },
-            ...(line.quote === undefined ? {} : { quote: cut(line.quote) }),
-          })),
+                : { compared: { ...compared, reason: cut(compared.reason), ...you(compared.by) } }),
+              target: {
+                ...target,
+                ...(proof === undefined ? {} : await proofOf({ ...target, proof })),
+                ...(target.kind === "source" ? referenceOf(library, target) : {}),
+                ...(target.file === undefined || options.keptPlace === undefined
+                  ? {}
+                  : { file: options.keptPlace(target.file) }),
+                ...newerOf(target.file),
+                ...oldDataOf(target.file),
+                ...notebookOf(target.file),
+              },
+              ...(line.quote === undefined ? {} : { quote: cut(line.quote) }),
+            })),
+          ),
           checks: found.checks.map((line) => ({
             ...line,
             reason: cut(line.reason),
@@ -737,6 +834,29 @@ export function createLedgerService(options: LedgerServiceOptions) {
     }: Methods["ledger.claim.evidence"]["params"]): Promise<Record<string, never>> {
       const picked = await evidenceOf([evidence]);
       await add(await holding(id), id, picked);
+      return {};
+    },
+
+    async compare({
+      id,
+      evidence,
+      same,
+      different = "",
+    }: Methods["ledger.claim.compare"]["params"]): Promise<Record<string, never>> {
+      const { root } = await holding(id);
+      if (!same && different.trim() === "")
+        throw refusal("rejected", "say what is different in the theorem");
+      await write(() =>
+        compareEvidence(
+          root,
+          id,
+          evidence,
+          same
+            ? { outcome: "pass", reason: "The theorem states what the claim says." }
+            : { outcome: "fail", reason: different.trim() },
+          by(),
+        ),
+      );
       return {};
     },
 

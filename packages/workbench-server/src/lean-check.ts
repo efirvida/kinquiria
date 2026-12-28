@@ -14,6 +14,7 @@ import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
 import { toSay } from "./errors.js";
 import { guardMemory, leanMemoryLimit } from "./memory-guard.js";
@@ -55,6 +56,13 @@ export interface CheckedTheorem {
   readonly axioms: readonly string[];
   readonly through: readonly string[];
   readonly states?: string;
+  /**
+   * The hash of what it states, with every definition of the file behind it, as Lean holds them and with no notation: two
+   * theorems with the same one say the same.
+   */
+  readonly meaning?: string;
+  /** The definitions of the file it is written with, as the file has them. */
+  readonly terms?: readonly string[];
   readonly line?: number;
   /** Where it ends: a line from 1 and a UTF-16 column from 0. */
   readonly end?: { readonly line: number; readonly column: number };
@@ -110,6 +118,33 @@ partial def uses (env : Environment) (own : Name → Bool) (value : Expr) : Stat
       gap := gap || hole
   return (named, gap)
 
+/-- What a statement means of its own file: every definition behind it, with the pieces Lean makes of each. -/
+partial def behind (env : Environment) (own : Name → Bool) (said : Expr) : StateM NameSet (Array ConstantInfo) := do
+  let mut found := #[]
+  for c in said.getUsedConstants do
+    if !own c || (← get).contains c then continue
+    modify (·.insert c)
+    let some info := env.find? c | continue
+    found := found.push info
+    let mut inner := #[info.type]
+    if let .inductInfo v := info then
+      for ctor in v.ctors do
+        if let some made := env.find? ctor then inner := inner.push made.type
+    if !(info matches .thmInfo _) then
+      if let some value := info.value? (allowOpaque := true) then inner := inner.push value
+    for one in inner do found := found ++ (← behind env own one)
+  return found
+
+/-- A definition as Lean holds it, with no notation of the file. -/
+def whole (env : Environment) (info : ConstantInfo) : String := Id.run do
+  let mut said := s!"{info.name} : {info.type}"
+  if let .inductInfo v := info then
+    for ctor in v.ctors do
+      if let some made := env.find? ctor then said := said ++ s!" | {ctor} : {made.type}"
+  if !(info matches .thmInfo _) then
+    if let some value := info.value? (allowOpaque := true) then said := said ++ s!" := {value}"
+  return said
+
 unsafe def main (args : List String) : IO UInt32 := do
   let [root, name, step] := args | return 2
   initSearchPath root
@@ -121,6 +156,9 @@ unsafe def main (args : List String) : IO UInt32 := do
   let own := fun c => env.getModuleIdxFor? c == some idx
   let all : CoreM Unit := do
     for n in env.header.moduleData[idx.toNat]!.constNames do
+      if reads then
+        if let some range := (← findDeclarationRanges? n).map (·.range) then
+          say [("term", toJson n.toString), ("line", toJson range.pos.line), ("lastLine", toJson range.endPos.line)]
       let some (.thmInfo t) := env.find? n | continue
       if n.isInternalDetail || isPrivateName n || n.hasMacroScopes then continue
       if reads then
@@ -130,7 +168,10 @@ unsafe def main (args : List String) : IO UInt32 := do
           ("lastLine", toJson (range.map (·.endPos.line))), ("lastColumn", toJson (range.map (·.endCharUtf16)))]
       else
         let (named, gap) := (uses env own t.value).run' {} |>.run
+        let terms := (behind env own t.type).run' {} |>.run
+        let meaning := "\n".intercalate (toString t.type :: (terms.map (whole env)).toList)
         say [("name", toJson n.toString), ("axioms", toJson ((← collectAxioms n).map toString)),
+          ("meaning", toJson meaning), ("terms", toJson (terms.map (·.name.toString))),
           ("uses", toJson (named.map toString)), ("gap", toJson gap)]
   let _ ← all.toIO { fileName := "", fileMap := default, maxHeartbeats := 0 } { env }
   say [("end", toJson true)]
@@ -171,7 +212,7 @@ export function messagesOf(lines: readonly string[]): LeanMessage[] {
 /** The verdict on each theorem, from the axioms it rests on and what it uses of its own file. */
 export function verdicts(
   lines: readonly string[],
-): Omit<CheckedTheorem, "states" | "line" | "end">[] {
+): Omit<CheckedTheorem, "states" | "terms" | "line" | "end">[] {
   const read = lines.flatMap((line) => {
     const said = record(line);
     if (typeof said?.name !== "string") return [];
@@ -181,11 +222,12 @@ export function verdicts(
         axioms: names(said.axioms),
         uses: names(said.uses),
         gap: said.gap === true,
+        meaning: said.meaning,
       },
     ];
   });
   const open = new Set(read.filter(({ axioms }) => axioms.includes(GAP)).map(({ name }) => name));
-  return read.map(({ name, axioms, uses, gap }) => {
+  return read.map(({ name, axioms, uses, gap, meaning }) => {
     const beyond = axioms.filter((axiom) => axiom !== GAP && !USUAL_AXIOMS.includes(axiom));
     const through = uses.filter((used) => open.has(used));
     const state: TheoremState = !open.has(name)
@@ -195,8 +237,54 @@ export function verdicts(
       : gap || through.length === 0
         ? "gap"
         : "rests";
-    return { name, state, axioms: beyond, through: state === "rests" ? through : [] };
+    return {
+      name,
+      state,
+      axioms: beyond,
+      through: state === "rests" ? through : [],
+      ...(typeof meaning === "string" ? { meaning: contentHash(meaning) } : {}),
+    };
   });
+}
+
+/** The definitions each theorem is written with, once each and in the order of the file. */
+function termsOf(
+  text: string,
+  audited: readonly (Record<string, unknown> | undefined)[],
+  said: readonly (Record<string, unknown> | undefined)[],
+): (name: string) => string[] {
+  const lines = text.split(/\r\n|\r|\n/);
+  const places = new Map(
+    said.flatMap((one) =>
+      typeof one?.term === "string" &&
+      typeof one.line === "number" &&
+      typeof one.lastLine === "number"
+        ? [[one.term, [one.line, one.lastLine]] as const]
+        : [],
+    ),
+  );
+  const used = new Map(
+    audited.flatMap((one) =>
+      typeof one?.name === "string" ? [[one.name, names(one.terms)] as const] : [],
+    ),
+  );
+  return (name) => {
+    const found = (used.get(name) ?? []).flatMap((term) => {
+      const place = places.get(term);
+      return place === undefined ? [] : [place];
+    });
+    // What Lean makes of a definition (its constructors, its fields) is written inside it.
+    const outer = found.filter(
+      ([from, to], at) =>
+        !found.some(
+          ([a, b], other) =>
+            other !== at && a <= from && to <= b && (b - a > to - from || other < at),
+        ),
+    );
+    return outer
+      .sort(([a], [b]) => a - b)
+      .map(([from, to]) => lines.slice(from - 1, to).join("\n"));
+  };
 }
 
 const MAX_LINES = 20_000;
@@ -296,17 +384,18 @@ export async function checkLean(options: LeanCheckOptions): Promise<LeanCheck> {
     const axioms = await audit("axioms");
     if (!whole(axioms)) return { state: "failed", step: "axioms", why: why(axioms) };
     // Without the statements the verdicts stand: they only say how each theorem reads.
+    const said = (await audit("statements")).out.map(record);
     const reads = new Map(
-      (await audit("statements")).out.flatMap((line) => {
-        const said = record(line);
-        return typeof said?.name === "string" ? [[said.name, said] as const] : [];
-      }),
+      said.flatMap((one) => (typeof one?.name === "string" ? [[one.name, one] as const] : [])),
     );
+    const terms = termsOf(options.text, axioms.out.map(record), said);
     const theorems = verdicts(axioms.out)
       .map((theorem): CheckedTheorem => {
         const said = reads.get(theorem.name);
+        const used = terms(theorem.name);
         return {
           ...theorem,
+          ...(used.length === 0 ? {} : { terms: used }),
           ...(typeof said?.states === "string" ? { states: said.states } : {}),
           ...(typeof said?.line === "number" ? { line: said.line } : {}),
           ...(typeof said?.lastLine === "number" && typeof said.lastColumn === "number"

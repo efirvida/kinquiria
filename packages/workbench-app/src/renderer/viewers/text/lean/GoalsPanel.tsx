@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { goNewClaim } from "../../../route";
 import { SetupItem } from "../../../setup/SetupItem";
 import { useSetup } from "../../../setup/useSetup";
 import { copyText } from "../../../ui/clipboard";
@@ -52,7 +53,7 @@ export function GoalsPanel({ lean, path }: { lean: Lean; path: string }) {
     <div className="dock-scroll" key={path}>
       <Goals lean={lean} />
       <Said lean={lean} />
-      <Theorems lean={lean} />
+      <Theorems lean={lean} path={path} />
     </div>
   );
 }
@@ -164,7 +165,7 @@ function Said({ lean }: { lean: Lean }) {
   );
 }
 
-function Theorems({ lean }: { lean: Lean }) {
+function Theorems({ lean, path }: { lean: Lean; path: string }) {
   const { t } = useLingui();
   const { read, checking, refused } = lean;
   const theorems = read?.theorems ?? [];
@@ -222,7 +223,15 @@ function Theorems({ lean }: { lean: Lean }) {
         <Menu
           label={t`More about ${menu.name}`}
           at={menu}
-          rows={[{ label: t`Copy its name`, icon: "copy", run: () => void copyText(menu.name) }]}
+          rows={[
+            {
+              label: t`Use it in a claim…`,
+              icon: "target",
+              run: () => goNewClaim({ path, name: menu.name }),
+            },
+            "-",
+            { label: t`Copy its name`, icon: "copy", run: () => void copyText(menu.name) },
+          ]}
           onClose={(refocus) => {
             setMenu(undefined);
             if (refocus) menu.opener.focus();
