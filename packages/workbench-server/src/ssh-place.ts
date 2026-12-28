@@ -159,7 +159,8 @@ function processOf(
   const [, peak, cpu] = (lines?.[2] ?? "").split(" ");
   // One that wrote no end was ended by somebody: the last thing it printed is the nearest that is known.
   const end = Number(at) || Number(wrote) || clock;
-  const seconds = Math.max(0, end - since);
+  // The clock there is read in whole seconds: less than one is said as one, and not as nothing.
+  const seconds = Math.max(1, end - since);
   const exitCode = code === undefined || code === "" ? undefined : Number(code);
   const why: Why | undefined =
     exitCode === 0
