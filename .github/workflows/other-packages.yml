@@ -36,7 +36,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --build
       - run: pnpm --filter @kinquiria/workbench-app package:${{ matrix.package }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: kinquiria-${{ matrix.package }}
           path: packages/workbench-app/release/${{ matrix.installer }}

@@ -28,7 +28,7 @@ jobs:
           pnpm exec tsc --build
           pnpm --filter @kinquiria/workbench-app package:linux
           ls -lh packages/workbench-app/release
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: kinquiria-linux
           path: packages/workbench-app/release/*.AppImage
