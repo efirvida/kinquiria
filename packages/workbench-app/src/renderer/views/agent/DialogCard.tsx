@@ -1,6 +1,9 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { useOnScreen } from "../../shell/on-screen";
+import { Fold } from "../../ui/Fold";
+import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { DialogRemember } from "./DialogRemember";
 import { permissionWords } from "./permission-words";
@@ -25,6 +28,59 @@ export function DialogCard(props: {
 
 type Confirm = Extract<OpenDialog["request"], { kind: "confirm" }>;
 type Next = "ask" | "session" | "project";
+
+/** What goes to another computer: the lines before, what runs and the files. */
+function JobSent({ job }: { job: Extract<NonNullable<Confirm["permission"]>, { kind: "job" }> }) {
+  const { t } = useLingui();
+  const { before, code, files, leftOut = 0, moved = false } = job;
+  const lines = code.replace(/\n$/, "").split("\n").length + leftOut;
+  return (
+    <>
+      {moved && (
+        <p className="gap">
+          <Icon name="alert" />
+          <span>
+            <Trans>A file changed since you were asked. This is how it is now.</Trans>
+          </span>
+        </p>
+      )}
+      <Fold
+        label={t`What runs`}
+        end={<span className="meta">{plural(lines, { one: "# line", other: "# lines" })}</span>}
+      >
+        <pre className="ag-command">
+          <code>{before.trim() === "" ? code : `${before.trim()}\n\n${code}`}</code>
+        </pre>
+        {leftOut > 0 && (
+          <p className="meta">
+            {plural(leftOut, {
+              one: "# line more, which is not here.",
+              other: "# lines more, which are not here.",
+            })}
+          </p>
+        )}
+      </Fold>
+      <Fold
+        label={t`What is sent`}
+        end={
+          <span className="meta">
+            {plural(files.length, { one: "# file", other: "# files" })},{" "}
+            {size(files.reduce((sum, { bytes }) => sum + bytes, 0))}
+          </span>
+        }
+      >
+        <ul className="dialog-list" aria-label={t`Files that are sent`}>
+          {files.map(({ path, bytes }) => (
+            <li key={path}>
+              <span className="mono">{path}</span>
+              <span className="year">{size(bytes)}</span>
+            </li>
+          ))}
+        </ul>
+      </Fold>
+    </>
+  );
+}
 
 /** "May the agent …?": what it wants to do, denied or allowed by the person, now and, if they say so, the next time. */
 function Permission({
@@ -58,7 +114,8 @@ function Permission({
           <code>{permission.command}</code>
         </pre>
       )}
-      {permission !== undefined && (
+      {permission?.kind === "job" && <JobSent job={permission} />}
+      {permission !== undefined && permission.kind !== "job" && (
         <div className="dialog-field ag-remember">
           <label className="field-label" htmlFor={`${id}-next`}>
             <Trans>Next time</Trans>

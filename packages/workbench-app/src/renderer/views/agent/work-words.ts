@@ -48,6 +48,13 @@ function did({ kind, count, places }: Done): string {
         one: "Checked a proof with Lean.",
         other: "Checked proofs with Lean # times.",
       });
+    case "jobs":
+      return t`Looked at the jobs on other computers.`;
+    case "send-job":
+      return plural(count, {
+        one: "Proposed a job for another computer.",
+        other: "Proposed # jobs for another computer.",
+      });
     case "build":
       return plural(count, { one: "Built a draft.", other: "Built # drafts." });
   }

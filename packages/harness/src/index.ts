@@ -24,6 +24,13 @@ export { type ClaimCheck, type ClaimPort, claimTools } from "./claim-tools.js";
 export { type ColumnSaid, type ColumnsPort, columnTools } from "./column-tools.js";
 export * from "./compute-tools.js";
 export {
+  type ComputersPort,
+  computerTools,
+  type JobPermission,
+  type JobPlan,
+  type JobRequest,
+} from "./computer-tools.js";
+export {
   addAuthorOrcidAliases,
   decideAffiliationTool,
   decideAuthorPair,

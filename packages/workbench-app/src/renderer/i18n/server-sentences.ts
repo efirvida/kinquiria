@@ -469,6 +469,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "{name} answers, and it has no Slurm.": msg({ message: "{name} answers, and it has no Slurm." }),
   "{name} does not answer.": msg({ message: "{name} does not answer." }),
   "{name} does not let you write in {folder}.": msg({ message: "{name} does not let you write in {folder}." }),
+  "{name} has no queue {queue}.": msg({ message: "{name} has no queue {queue}." }),
   "{name} is not proved in {file} as it is now. Check the file with Lean first.": msg({ message: "{name} is not proved in {file} as it is now. Check the file with Lean first." }),
   "{orcid} is not an ORCID.": msg({ message: "{orcid} is not an ORCID." }),
   "{path} is not a LaTeX, Markdown or plain text file: no other kind of file is read as prose": msg({ message: "{path} is not a LaTeX, Markdown or plain text file: no other kind of file is read as prose" }),

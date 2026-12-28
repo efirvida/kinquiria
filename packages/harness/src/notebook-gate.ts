@@ -5,6 +5,7 @@
  * message shows what is asked for (ADR-0046). The person may tick "Don't ask again" and choose a scope; that
  * answer is the only way a permission is ever granted. Edits and runs are remembered separately.
  */
+import type { JobPermission } from "./computer-tools.js";
 import type { AnalysesPermission } from "./results-check-tools.js";
 
 /** What an answer was about: cells, or scripts (ADR-0073). An answer about one does not cover the other. */
@@ -61,7 +62,11 @@ export interface NotebookConfirmUi {
     offer?: NotebookChangeOffer,
   ): Promise<boolean | ConfirmAnswer>;
   /** Asks for a permission that whoever answers can remember for the session. */
-  permit?(title: string, message: string, permission: AnalysesPermission): Promise<boolean>;
+  permit?(
+    title: string,
+    message: string,
+    permission: AnalysesPermission | JobPermission,
+  ): Promise<boolean>;
 }
 
 /** What the person has chosen to stop being asked about. */

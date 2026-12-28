@@ -10,6 +10,7 @@ import { basename, dirname, extname, join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
+import type { ComputersPort } from "@kinquiria/harness";
 import type { Computer, FarJob } from "./computers-methods.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { JobCode } from "./jobs.js";
@@ -40,6 +41,8 @@ import {
 
 /** While something waits or runs, the queue is asked this often: a centre does not want more. */
 const ASK_EVERY_MS = 60_000;
+/** The agent is told how things are now: an answer older than this is asked again. */
+const FRESH_MS = 5_000;
 /** A job with no number that is not found this long after it was sent never got there. */
 const LOST_AFTER_MS = 3 * 60_000;
 /** A queue forgets a job a while before its accounts have it. */
@@ -84,10 +87,21 @@ export interface ComputersOptions {
   readonly code: (path: string, cells: number | undefined) => Promise<JobCode>;
   /** The files it opened the last time it ran. */
   readonly files: (path: string) => Promise<readonly RunFile[]>;
+  /** A new file that the agent suggested and that still waits, and what adds it to the project. */
+  readonly waiting?: (
+    path: string,
+  ) => { readonly text: string; accept(): Promise<void> } | undefined;
   readonly changed: (path?: string) => void;
   readonly emit: (job: FarJob) => void;
   readonly askEveryMs?: number;
 }
+
+/** A job, without what only its card needs. */
+const forAgent = ({ sent, files, ...job }: FarJob) => ({
+  ...job,
+  sent: sent.map(({ path }) => path),
+  made: files.slice(0, 50).map(({ path }) => path),
+});
 
 /** What `ssh` said, without the greeting of the centre. */
 const lastWords = ({ err, out }: RemoteAnswer): string => {
@@ -101,6 +115,7 @@ export function createComputers(options: ComputersOptions) {
   const folder = join(layoutPath(projectDir, "jobs"), "elsewhere");
   const known = new Map<string, Known>();
   const over = new AbortController();
+  const waitingFor = (path: string) => options.waiting?.(path);
 
   // --- the computers
 
@@ -490,9 +505,10 @@ export function createComputers(options: ComputersOptions) {
       .join("\n");
   }
 
-  async function send(
-    params: Methods["computers.send"]["params"],
-  ): Promise<Methods["computers.send"]["result"]> {
+  /** What would be sent, as the files are now, or why it cannot be. */
+  function allowed(
+    params: Omit<Methods["computers.send"]["params"], "name" | "before" | "files">,
+  ): ReturnType<typeof find> {
     const computer = find(params.computer);
     const queue = knownOf(computer.name).queues.find(({ name }) => name === params.queue);
     if (!/^[\w.-]+$/.test(params.queue)) throw new InvalidParams("params.queue: not a queue");
@@ -505,13 +521,12 @@ export function createComputers(options: ComputersOptions) {
       if (value < least) throw new InvalidParams(`params.${what}: at least ${least}`);
     if (queue?.maxSeconds !== undefined && params.maxSeconds > queue.maxSeconds)
       throw refusal("rejected", "A job in {queue} cannot take that long.", { queue: queue.name });
-    const code = await options.code(params.path, params.cells);
-    const main = confineToProject(projectDir, params.path, "files").rel;
-    const text = textOf(main, code);
-    const names = [...new Set([main, ...params.files])];
+    return computer;
+  }
+  async function filesToSend(names: readonly string[]): Promise<SentFile[]> {
     let bytes = 0;
-    const sent = await Promise.all(
-      names.map(async (name): Promise<SentFile> => {
+    return Promise.all(
+      [...new Set(names)].map(async (name): Promise<SentFile> => {
         const { target, rel } = confineToProject(projectDir, name, "read");
         const info = await stat(target).catch(() => undefined);
         if (info?.isFile() !== true)
@@ -523,6 +538,19 @@ export function createComputers(options: ComputersOptions) {
         return { path: rel, bytes: info.size, hash, changed: Math.floor(info.mtimeMs / 1000) };
       }),
     );
+  }
+  async function prepare(params: Methods["computers.send"]["params"]) {
+    const computer = allowed(params);
+    const code = await options.code(params.path, params.cells);
+    const main = confineToProject(projectDir, params.path, "files").rel;
+    const text = textOf(main, code);
+    return { computer, code, main, text, sent: await filesToSend([main, ...params.files]) };
+  }
+
+  async function send(
+    params: Methods["computers.send"]["params"],
+  ): Promise<Methods["computers.send"]["result"]> {
+    const { computer, code, main, text, sent } = await prepare(params);
     const id = `J-${randomUUID().slice(0, 8)}`;
     const at = `${computer.folder}/${id}`;
     const script = code.parts[0]?.script;
@@ -690,7 +718,96 @@ export function createComputers(options: ComputersOptions) {
     }
   }
 
+  /** For the agent. The person's other jobs are only counted: what they are is not its business. */
+  const fresh = async (name: string): Promise<void> => {
+    const { answered } = knownOf(name);
+    if (answered === undefined || now().getTime() - answered.getTime() > FRESH_MS) await ask(name);
+  };
+  const port: ComputersPort = {
+    async read(signal) {
+      const names = computers().map(({ name }) => name);
+      await Promise.all(names.map(fresh));
+      signal?.throwIfAborted();
+      return {
+        computers: names.map((name) => {
+          const { computer, queues, jobs, others } = about(name);
+          return {
+            name,
+            before: computer.before,
+            ...(computer.answered === undefined ? {} : { answered: computer.answered }),
+            ...(computer.silent === undefined
+              ? {}
+              : { silent: computer.silent.said || "it does not answer" }),
+            queues,
+            jobs: jobs.slice(0, 20).map(forAgent),
+            otherJobsOfThePerson: others.length,
+          };
+        }),
+      };
+    },
+    async job(id) {
+      const found = load(id);
+      if (found === undefined) return undefined;
+      const { computer, state } = found.job;
+      if (ACTIVE.includes(state) && computers().some(({ name }) => name === computer))
+        await fresh(computer);
+      const kept = load(id);
+      return kept === undefined ? undefined : { job: forAgent(kept.job), printed: kept.printed };
+    },
+    async plan({ files, before, ...request }) {
+      const computer = find(request.computer);
+      if (knownOf(computer.name).queues.length === 0) await ask(computer.name);
+      const { queues } = knownOf(computer.name);
+      if (queues.length > 0 && !queues.some(({ name }) => name === request.queue))
+        throw refusal("rejected", "{name} has no queue {queue}.", {
+          name: computer.name,
+          queue: request.queue,
+        });
+      const lines = before ?? computer.before;
+      const waiting = extname(request.path).toLowerCase() === ".py" && waitingFor(request.path);
+      if (waiting) {
+        allowed(request);
+        const others = await filesToSend(files);
+        return {
+          ...request,
+          before: lines,
+          files: [
+            { path: request.path, bytes: Buffer.byteLength(waiting.text) },
+            ...others.map(({ path, bytes }) => ({ path, bytes })),
+          ],
+          code: waiting.text,
+          version: contentHash(JSON.stringify([waiting.text, others])),
+          fresh: true,
+        };
+      }
+      const { code, main, text, sent } = await prepare({
+        ...request,
+        name: basename(request.path),
+        before: lines,
+        files: (await inputs(request.path, files)).map(({ path }) => path).concat(files),
+      });
+      return {
+        ...request,
+        path: main,
+        before: lines,
+        files: sent.map(({ path, bytes }) => ({ path, bytes })),
+        code: text ?? code.parts.map(({ source }) => source).join("\n"),
+        version: contentHash(JSON.stringify(sent)),
+      };
+    },
+    async send({ version: _, code: _code, fresh = false, files, ...plan }) {
+      if (fresh) await waitingFor(plan.path)?.accept();
+      return send({
+        ...plan,
+        name: basename(plan.path, extname(plan.path)),
+        files: files.map(({ path }) => path),
+      });
+    },
+  };
+
   return {
+    /** Nothing while there is no computer: the agent does not hear of it until then. */
+    port: (): ComputersPort | undefined => (computers().length === 0 ? undefined : port),
     list: (): Methods["computers.list"]["result"] => ({
       computers: computers().map(({ name }) => {
         const { computer, jobs } = about(name);

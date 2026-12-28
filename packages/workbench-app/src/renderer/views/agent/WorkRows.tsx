@@ -98,10 +98,12 @@ export function WorkLine({
   );
 }
 
-type Sort = "look" | "search" | "write" | "run" | "proof" | "other";
+type Sort = "look" | "search" | "write" | "run" | "proof" | "jobs" | "send-job" | "other";
 /** The sort of work a tool does, from its name: a line speaks of the work, its steps name the tool. */
 function sortOf(tool: string): Sort {
   if (tool === "proof_check") return "proof";
+  if (tool === "computers_read") return "jobs";
+  if (tool === "computers_send") return "send-job";
   if (/write|edit|patch|create|propose|curat|rename|promote|bind/i.test(tool)) return "write";
   if (/run|bash|exec|test|shell|terminal|python|compute/i.test(tool) && !/discover/i.test(tool))
     return "run";
@@ -120,6 +122,8 @@ const ICON: Record<Sort, IconName> = {
   write: "pencil",
   run: "terminal",
   proof: "check-circle",
+  jobs: "list-checks",
+  "send-job": "terminal",
   other: "sparkle",
 };
 
@@ -153,6 +157,14 @@ function wordsOf(sort: Sort, steps: readonly ToolItem[], running: boolean): stri
       return running ? t`Running a calculation` : t`Ran a calculation`;
     case "proof":
       return running ? t`Checking the proof with Lean` : t`Checked the proof with Lean`;
+    case "jobs":
+      return running
+        ? t`Looking at the jobs on other computers`
+        : t`Looked at the jobs on other computers`;
+    case "send-job":
+      return running
+        ? t`Proposing a job for another computer`
+        : t`Proposed a job for another computer`;
     case "other":
       return running ? t`Working in the project` : t`Worked in the project`;
   }

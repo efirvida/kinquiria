@@ -975,6 +975,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ? scripts.jobCode(path)
         : notebook.jobCode(path, cells),
     files: filesOfAnalysis,
+    waiting: (path) => suggestions.waitingFile(path),
     changed: (path) =>
       emit({ event: "computers.changed", data: path === undefined ? {} : { path } }),
     emit: (job) => emit({ event: "task.updated", data: { task: farTask(job) } }),
@@ -1224,6 +1225,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         manuscriptPort: manuscript.portFor,
         suggestionPort: suggestions.portFor,
         proofPort: proofs.port,
+        computersPort: computers.port,
         commandEnvironment: () => environments.commandEnvironment(),
         scriptPort: createScriptPort(
           scripts,

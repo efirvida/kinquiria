@@ -23,8 +23,10 @@ import type {
 import type { AskModel, ModelRegistryLike, WorkRoute } from "@kinquiria/harness";
 import {
   type CommandEnvironment,
+  type ComputersPort,
   citedExtension,
   commandEnvironmentExtension,
+  computerTools,
   type GroundedPort,
   type GroundedScope,
   groundedExtension,
@@ -221,6 +223,8 @@ export function configuredAgent(options: {
   scriptPort?: ScriptPort;
   /** Lean, for the agent (ADR-0085). Nothing while the person has not added it: nobody sees Lean until then. */
   proofPort?: () => Promise<ProofPort | undefined>;
+  /** Other computers (ADR-0087). Nothing while the person has added none. */
+  computersPort?: () => ComputersPort | undefined;
   /** What a command of the agent runs with. */
   commandEnvironment?: () => CommandEnvironment | undefined;
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
@@ -293,6 +297,7 @@ export function configuredAgent(options: {
       const proofs = await options.proofPort?.();
       const workplaces = {
         proofs,
+        computers: options.computersPort?.(),
         notebook: options.notebookPort?.(conversation),
         scripts: options.scriptPort,
         commands: options.commandEnvironment,
@@ -407,6 +412,7 @@ function piExtension(ports: {
   notebook?: NotebookPort | undefined;
   scripts?: ScriptPort | undefined;
   proofs?: ProofPort | undefined;
+  computers?: ComputersPort | undefined;
   commands?: (() => CommandEnvironment | undefined) | undefined;
   permissions?: NotebookPermissions | undefined;
   grounded?: GroundedPort | undefined;
@@ -420,6 +426,7 @@ function piExtension(ports: {
     notebook,
     scripts,
     proofs,
+    computers,
     commands,
     permissions,
     grounded,
@@ -433,6 +440,7 @@ function piExtension(ports: {
     notebook &&
       notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
     proofs && readingExtension(proofTools(proofs)),
+    computers && readingExtension(computerTools(computers)),
     commands && commandEnvironmentExtension(commands),
     grounded && groundedExtension(grounded),
     cites && citedExtension(cites),
@@ -1313,7 +1321,14 @@ export function createAgentService(options: {
   };
   const remember = (session: Session, request: DialogRequest, answer: DialogAnswer): void => {
     const asked = request.kind === "confirm" ? request.permission : undefined;
-    if (asked === undefined || typeof answer !== "object" || !answer.approved) return;
+    // A job of another computer runs with the whole account there: each one is asked about.
+    if (
+      asked === undefined ||
+      asked.kind === "job" ||
+      typeof answer !== "object" ||
+      !answer.approved
+    )
+      return;
     const scope = answer.remember?.scope;
     if (scope === "session") session.allowed.add(JSON.stringify(asked));
     if (scope === "project" && asked.kind === "site") options.sites?.grantSite(asked.site);

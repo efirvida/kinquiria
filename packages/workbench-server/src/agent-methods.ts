@@ -294,6 +294,24 @@ const permission = tagged("kind", {
   }),
   site: object({ kind: lit("site"), site: nonEmpty() }),
   analyses: object({ kind: lit("analyses"), analyses: array(str()) }),
+  // A job for another computer (ADR-0087): `code` is what runs there, and `moved` that a file changed since it was asked.
+  job: object(
+    {
+      kind: lit("job"),
+      computer: nonEmpty(),
+      path: nonEmpty(),
+      queue: nonEmpty(),
+      maxSeconds: int(),
+      cores: int(),
+      memoryGb: int(),
+      gpus: int(),
+      before: str(),
+      files: array(object({ path: nonEmpty(), bytes: int() })),
+      code: str(),
+    },
+    // `fresh`: the agent suggested the script, and allowing adds it to the project before it is sent.
+    { leftOut: int(), moved: bool(), fresh: bool() },
+  ),
 });
 
 const dialogRequest = tagged("kind", {

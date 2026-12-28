@@ -115,6 +115,32 @@ const againScript = asks(
   true,
 );
 
+const jobScript = (more: object = {}) => asks(
+  {
+    kind: "confirm",
+    title: "Send analysis/sn_fit.py to hpc.example.org?",
+    message: "",
+    permission: {
+      kind: "job",
+      computer: "hpc.example.org",
+      path: "analysis/sn_fit.py",
+      queue: "cpu",
+      maxSeconds: 7200,
+      cores: 4,
+      memoryGb: 16,
+      gpus: 0,
+      before: "module load python/3.12",
+      files: [
+        { path: "analysis/sn_fit.py", bytes: 4000 },
+        { path: "data/table3.csv", bytes: 44_000 },
+      ],
+      code: "import numpy as np\nprint(np.log10(4.1e5))",
+      ...more,
+    },
+  },
+  true,
+);
+
 /** What agent.html draws in "What it remembers". */
 const REMEMBERED = ["Fits use R = 0.1 unless the question says otherwise.", "Aborted tests (0 cycles) are left out of every fit."];
 
@@ -176,6 +202,8 @@ const STATES: Record<string, State> = {
   command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
   run: { session: FIT, fit: runScript, hash: "#command" },
   again: { session: FIT, fit: againScript, hash: "#again" },
+  job: { session: FIT, fit: jobScript(), hash: "#job" },
+  "job-new": { session: FIT, fit: jobScript({ fresh: true }), hash: "#job=new" },
   literature: { session: SEARCH_QUESTION },
   repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },
   grounded,

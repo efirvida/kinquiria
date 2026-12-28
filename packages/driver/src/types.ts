@@ -41,7 +41,24 @@ export type PermissionOffer =
     }
   | { kind: "site"; site: string }
   /** The analyses of the project, run again from the beginning in a copy. */
-  | { kind: "analyses"; analyses: string[] };
+  | { kind: "analyses"; analyses: string[] }
+  /** A job for another computer, with all that is sent: it is never remembered. */
+  | {
+      kind: "job";
+      computer: string;
+      path: string;
+      queue: string;
+      maxSeconds: number;
+      cores: number;
+      memoryGb: number;
+      gpus: number;
+      before: string;
+      files: { path: string; bytes: number }[];
+      code: string;
+      leftOut?: number;
+      moved?: boolean;
+      fresh?: boolean;
+    };
 
 /** The answer to a confirmation that offered `remember`: approval, and the scope when the box was ticked. */
 export interface ConfirmDecision {

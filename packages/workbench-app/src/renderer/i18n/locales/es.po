@@ -299,6 +299,7 @@ msgstr "{0, plural, one {No se pudo leer # archivo:} other {No se pudieron leer 
 #. placeholder {0}: files.length
 #. placeholder {0}: made?.files ?? 0
 #. placeholder {0}: sent.length
+#: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarFields.tsx
@@ -1659,6 +1660,7 @@ msgstr "{confirmed, plural, one {# referencia} other {# referencias}}"
 msgid "{confirmed} confirmed"
 msgstr "{confirmed}: confirmado"
 
+#: src/renderer/views/agent/permission-words.ts
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{cores, plural, one {# core} other {# cores}}"
 msgstr "{cores, plural, one {# núcleo} other {# núcleos}}"
@@ -1797,6 +1799,10 @@ msgstr "{count, plural, one {Aprender de # texto} other {Aprender de # textos}}"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{count, plural, one {line {list}} other {lines {list}}}"
 msgstr "{count, plural, one {línea {list}} other {líneas {list}}}"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Proposed a job for another computer.} other {Proposed # jobs for another computer.}}"
+msgstr "{count, plural, one {Propuso un trabajo para otro ordenador.} other {Propuso # trabajos para otro ordenador.}}"
 
 #: src/renderer/views/agent/work-words.ts
 msgid "{count, plural, one {Ran a notebook cell.} other {Ran notebook cells # times.}}"
@@ -2116,6 +2122,7 @@ msgstr "{full, plural, one {# referencia} other {# referencias}}"
 msgid "{good} yours"
 msgstr "{good} tuyas"
 
+#: src/renderer/views/agent/permission-words.ts
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{gpus, plural, one {# GPU} other {# GPUs}}"
 msgstr "{gpus, plural, one {# GPU} other {# GPU}}"
@@ -2312,6 +2319,10 @@ msgstr "{left} de {shown} filas no se dibujan: falta un valor."
 msgid "{left} of {shown} rows are not drawn: a value is not a number."
 msgstr "{left} de {shown} filas no se dibujan: un valor no es un número."
 
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "{leftOut, plural, one {# line more, which is not here.} other {# lines more, which are not here.}}"
+msgstr "{leftOut, plural, one {# línea más, que no está aquí.} other {# líneas más, que no están aquí.}}"
+
 #: src/renderer/viewers/figure-panels/CaptionStep.tsx
 msgid "{leftOut, plural, one {# sentence was left out: it had a number that is not in what was recorded.} other {# sentences were left out: they had numbers that are not in what was recorded.}}"
 msgstr "{leftOut, plural, one {Se ha quitado # frase: tenía un número que no está en lo que se guardó.} other {Se han quitado # frases: tenían números que no están en lo que se guardó.}}"
@@ -2323,6 +2334,10 @@ msgstr "{libraries} y tus notas"
 #: src/renderer/i18n/server-sentences.ts
 msgid "{libraryId} cannot take {id} alone: {reason}"
 msgstr "{libraryId} no puede recibir {id} por separado: {reason}"
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "{lines, plural, one {# line} other {# lines}}"
+msgstr "{lines, plural, one {# línea} other {# líneas}}"
 
 #: src/renderer/viewers/index.ts
 msgid "{links, plural, one {# link} other {# links}}"
@@ -2380,6 +2395,10 @@ msgstr "{matches, plural, one {# resultado} other {# resultados}} en {files, plu
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{memoryGb} GB"
 msgstr "{memoryGb} GB"
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "{memoryGb} GB of memory"
+msgstr "{memoryGb} GB de memoria"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{min, plural, one {# shared reference} other {# shared references}}"
@@ -2609,6 +2628,10 @@ msgstr "{name} no te deja escribir en {folder}."
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{name} gave the first {first} of {all} matches."
 msgstr "{name} dio las primeras {first} de {all} coincidencias."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} has no queue {queue}."
+msgstr "{name} no tiene la cola {queue}."
 
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "{name} has not answered since {since}"
@@ -4262,6 +4285,10 @@ msgstr "Una figura tiene {MAX_PANELS} paneles como mucho."
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "A file"
 msgstr "Un archivo"
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "A file changed since you were asked. This is how it is now."
+msgstr "Un archivo cambió desde que se te preguntó. Así está ahora."
 
 #: src/renderer/views/agent/Attach.tsx
 msgid "A file from this computer"
@@ -10330,6 +10357,7 @@ msgstr "Archivos leídos"
 msgid "Files side panel"
 msgstr "Panel lateral de Archivos"
 
+#: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/computers/FarFields.tsx
 msgid "Files that are sent"
 msgstr "Archivos que se envían"
@@ -12849,8 +12877,12 @@ msgid "It runs {analyses} from the beginning, in a copy of the project, and comp
 msgstr "Ejecuta {analyses} desde el principio, en una copia del proyecto, y compara lo que sale con tus resultados guardados. No cambia ninguno de tus archivos."
 
 #: src/renderer/views/agent/permission-words.ts
-msgid "It runs closed off from the rest of the computer, for {limit} at most."
-msgstr "Se ejecuta aislado del resto del equipo, durante {limit} como máximo."
+msgid "It runs {file} in the queue {queue}, with {asks}, for {most} at most. It runs with your account there, and nothing closes it off."
+msgstr "Ejecuta {file} en la cola {queue}, con {asks}, durante {most} como máximo. Se ejecuta allí con tu cuenta, y nada lo aísla."
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs closed off from the rest of the computer, for {longest} at most."
+msgstr "Se ejecuta aislado del resto del ordenador, durante {longest} como máximo."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "It runs in {environment}, with your own permissions."
@@ -14293,6 +14325,14 @@ msgstr "Buscar en mis fuentes"
 msgid "Look in my sources and answer my last question from them."
 msgstr "Busca en mis fuentes y responde a mi última pregunta a partir de ellas."
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Looked at the jobs on other computers"
+msgstr "Miró los trabajos en otros ordenadores"
+
+#: src/renderer/views/agent/work-words.ts
+msgid "Looked at the jobs on other computers."
+msgstr "Miró los trabajos en otros ordenadores."
+
 #. placeholder {0}: relativeTime(at)
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Looked for by {who}, {0}: {where}"
@@ -14330,6 +14370,10 @@ msgstr "Buscó en los archivos del proyecto."
 #: src/renderer/views/files/check/words.ts
 msgid "Looked up on {0}. What happened after that day is not known."
 msgstr "Consultado el {0}. No se sabe qué pasó después de ese día."
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Looking at the jobs on other computers"
+msgstr "Mirando los trabajos en otros ordenadores"
 
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
@@ -14765,6 +14809,10 @@ msgstr "¿Puede el agente ejecutar este cálculo?"
 #: src/renderer/views/agent/permission-words.ts
 msgid "May the agent run your analyses again?"
 msgstr "¿Puede el agente volver a ejecutar tus análisis?"
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent send a job to {computer}?"
+msgstr "¿Puede el agente enviar un trabajo a {computer}?"
 
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "mean"
@@ -19172,10 +19220,18 @@ msgstr "no se encontró la propuesta"
 msgid "Proposals"
 msgstr "Propuestas"
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Proposed a job for another computer"
+msgstr "Propuso un trabajo para otro ordenador"
+
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Proposed by the agent"
 msgstr "Propuesto por el agente"
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Proposing a job for another computer"
+msgstr "Proponiendo un trabajo para otro ordenador"
 
 #: src/renderer/views/systematic/Protocol.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
@@ -25219,6 +25275,10 @@ msgstr "El script no se puede leer como texto"
 msgid "the script could not be created"
 msgstr "No se pudo crear el script"
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "The script is added to the project first."
+msgstr "Antes se añade el script al proyecto."
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "The search as text"
 msgstr "La búsqueda como texto"
@@ -28033,6 +28093,7 @@ msgstr "lo guardado"
 msgid "What is saved"
 msgstr "Lo guardado"
 
+#: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/computers/FarFields.tsx
 msgid "What is sent"
 msgstr "Qué se envía"
@@ -28135,6 +28196,10 @@ msgstr "Lo que nadie pudo juzgar"
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "What rests on it"
 msgstr "Qué se apoya en ella"
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "What runs"
+msgstr "Qué se ejecuta"
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 msgid "What should the editor know?"

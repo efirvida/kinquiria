@@ -299,6 +299,7 @@ msgstr ""
 #. placeholder {0}: files.length
 #. placeholder {0}: made?.files ?? 0
 #. placeholder {0}: sent.length
+#: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarFields.tsx
@@ -1659,6 +1660,7 @@ msgstr ""
 msgid "{confirmed} confirmed"
 msgstr ""
 
+#: src/renderer/views/agent/permission-words.ts
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{cores, plural, one {# core} other {# cores}}"
 msgstr ""
@@ -1796,6 +1798,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "{count, plural, one {line {list}} other {lines {list}}}"
+msgstr ""
+
+#: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Proposed a job for another computer.} other {Proposed # jobs for another computer.}}"
 msgstr ""
 
 #: src/renderer/views/agent/work-words.ts
@@ -2116,6 +2122,7 @@ msgstr ""
 msgid "{good} yours"
 msgstr ""
 
+#: src/renderer/views/agent/permission-words.ts
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{gpus, plural, one {# GPU} other {# GPUs}}"
 msgstr ""
@@ -2312,6 +2319,10 @@ msgstr ""
 msgid "{left} of {shown} rows are not drawn: a value is not a number."
 msgstr ""
 
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "{leftOut, plural, one {# line more, which is not here.} other {# lines more, which are not here.}}"
+msgstr ""
+
 #: src/renderer/viewers/figure-panels/CaptionStep.tsx
 msgid "{leftOut, plural, one {# sentence was left out: it had a number that is not in what was recorded.} other {# sentences were left out: they had numbers that are not in what was recorded.}}"
 msgstr ""
@@ -2322,6 +2333,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{libraryId} cannot take {id} alone: {reason}"
+msgstr ""
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "{lines, plural, one {# line} other {# lines}}"
 msgstr ""
 
 #: src/renderer/viewers/index.ts
@@ -2379,6 +2394,10 @@ msgstr ""
 
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{memoryGb} GB"
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "{memoryGb} GB of memory"
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMap.tsx
@@ -2608,6 +2627,10 @@ msgstr ""
 
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{name} gave the first {first} of {all} matches."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} has no queue {queue}."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerPage.tsx
@@ -4261,6 +4284,10 @@ msgstr ""
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "A file"
+msgstr ""
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "A file changed since you were asked. This is how it is now."
 msgstr ""
 
 #: src/renderer/views/agent/Attach.tsx
@@ -10330,6 +10357,7 @@ msgstr ""
 msgid "Files side panel"
 msgstr ""
 
+#: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/computers/FarFields.tsx
 msgid "Files that are sent"
 msgstr ""
@@ -12849,7 +12877,11 @@ msgid "It runs {analyses} from the beginning, in a copy of the project, and comp
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
-msgid "It runs closed off from the rest of the computer, for {limit} at most."
+msgid "It runs {file} in the queue {queue}, with {asks}, for {most} at most. It runs with your account there, and nothing closes it off."
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs closed off from the rest of the computer, for {longest} at most."
 msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
@@ -14293,6 +14325,14 @@ msgstr ""
 msgid "Look in my sources and answer my last question from them."
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Looked at the jobs on other computers"
+msgstr ""
+
+#: src/renderer/views/agent/work-words.ts
+msgid "Looked at the jobs on other computers."
+msgstr ""
+
 #. placeholder {0}: relativeTime(at)
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Looked for by {who}, {0}: {where}"
@@ -14329,6 +14369,10 @@ msgstr ""
 #. placeholder {0}: dayOf(v("since"))
 #: src/renderer/views/files/check/words.ts
 msgid "Looked up on {0}. What happened after that day is not known."
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Looking at the jobs on other computers"
 msgstr ""
 
 #: src/renderer/views/settings/Permissions.tsx
@@ -14764,6 +14808,10 @@ msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "May the agent run your analyses again?"
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent send a job to {computer}?"
 msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
@@ -19172,9 +19220,17 @@ msgstr ""
 msgid "Proposals"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Proposed a job for another computer"
+msgstr ""
+
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Proposed by the agent"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Proposing a job for another computer"
 msgstr ""
 
 #: src/renderer/views/systematic/Protocol.tsx
@@ -25219,6 +25275,10 @@ msgstr ""
 msgid "the script could not be created"
 msgstr ""
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "The script is added to the project first."
+msgstr ""
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "The search as text"
 msgstr ""
@@ -28033,6 +28093,7 @@ msgstr ""
 msgid "What is saved"
 msgstr ""
 
+#: src/renderer/views/agent/DialogCard.tsx
 #: src/renderer/views/computers/FarFields.tsx
 msgid "What is sent"
 msgstr ""
@@ -28134,6 +28195,10 @@ msgstr ""
 
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "What rests on it"
+msgstr ""
+
+#: src/renderer/views/agent/DialogCard.tsx
+msgid "What runs"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx

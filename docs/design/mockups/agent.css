@@ -154,6 +154,7 @@ a.claim-chip { text-decoration: none; }
 .convo .dialog-list .dot { align-self: center; }
 .ag-tags { display: flex; gap: var(--s-1); margin-top: var(--s-2); }
 .ag-tags .tag { height: 20px; padding: 0 var(--s-2); }
+.dialog-head + .ref-fold { margin-top: var(--s-3); }
 .ag-command { margin: var(--s-3) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); font-size: var(--code-size); overflow-x: auto; }
 .ag-remember { display: flex; align-items: center; gap: var(--s-2); }
 .dialog-field.ag-remember .field-label { flex: none; margin: 0; }

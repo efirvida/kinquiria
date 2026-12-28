@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { installFakeCluster } from "../test-fixtures/install-fake-cluster.mjs";
+import { createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
-import { isHost } from "./remote-shell.js";
+import { isHost, sshShell } from "./remote-shell.js";
 import { endedOf, jobScript, partsOf, queuesOf, secondsOf, stopScript } from "./slurm.js";
 import { withHarness } from "./test-support.js";
 
@@ -348,4 +349,89 @@ print("sent:", sorted(os.listdir(".")))
       await book("%matplotlib inline");
       await assert.rejects(send(h, { path: "analysis/fit.ipynb" }), /Cell 1 has a command/);
     }));
+
+  it("is offered to the agent only when there is one, with what would be sent and none of the person's other jobs", async () => {
+    const own = await mkdtemp(join(tmpdir(), "kq-port-"));
+    const cluster = join(own, "cluster");
+    const projectDir = join(own, "project");
+    await mkdir(join(projectDir, "analysis"), { recursive: true });
+    await writeFile(join(projectDir, SCRIPT), "print(1)\n");
+    await writeFile(join(projectDir, "analysis/more.txt"), "1");
+    const computers = createComputers({
+      projectDir,
+      configDir: join(own, "settings"),
+      shell: sshShell({
+        env: { PATH: process.env.PATH ?? "", HOME: own },
+        ssh: installFakeCluster(cluster),
+      }),
+      now: () => new Date(),
+      code: async (path) =>
+        ({
+          name: path,
+          parts: [{ source: await readFile(join(projectDir, path), "utf8") }],
+        }) as never,
+      files: async () => [],
+      waiting: (path) =>
+        path === "analysis/new.py" && !existsSync(join(projectDir, path))
+          ? { text: "print(2)\n", accept: () => writeFile(join(projectDir, path), "print(2)\n") }
+          : undefined,
+      changed: () => undefined,
+      emit: () => undefined,
+    });
+    try {
+      assert.equal(computers.port(), undefined);
+      await computers.add({ name: NAME, folder: `${cluster}/scratch/kq`, before: "true" });
+      const port = computers.port();
+      assert.ok(port !== undefined);
+      const read = JSON.stringify(await port.read(undefined));
+      assert.match(read, /"otherJobsOfThePerson":2/);
+      assert.doesNotMatch(read, /wake_fine|1140000/);
+      const asks = {
+        computer: NAME,
+        path: SCRIPT,
+        queue: "cpu",
+        maxSeconds: 60,
+        cores: 1,
+        memoryGb: 1,
+        gpus: 0,
+      };
+      const plan = await port.plan({ ...asks, files: ["analysis/more.txt"] });
+      assert.deepEqual(
+        [plan.before, plan.code, plan.files.map(({ path }) => path)],
+        ["true", "print(1)\n", [SCRIPT, "analysis/more.txt"]],
+      );
+      await assert.rejects(
+        port.plan({ ...asks, files: ["analysis/gone.txt"] }),
+        /not there any more/,
+      );
+      await assert.rejects(port.plan({ ...asks, queue: "none", files: [] }), /no queue none/);
+      await writeFile(join(projectDir, "analysis/more.txt"), "2");
+      assert.notEqual(
+        (await port.plan({ ...asks, files: ["analysis/more.txt"] })).version,
+        plan.version,
+      );
+      const { id } = await port.send(plan);
+      for (let state = ""; state !== "finished"; ) {
+        // The agent's own question is enough: it asks the computer when what is known is old.
+        await new Promise((done) => setTimeout(done, 1000));
+        const found = await port.job(id);
+        assert.ok(found !== undefined);
+        state = (found.job as { state: string }).state;
+        assert.ok(
+          ["sending", "waiting", "running", "finished"].includes(state),
+          JSON.stringify(found),
+        );
+        if (state === "finished") assert.equal(found.printed.trim(), "1");
+      }
+      // One that the agent suggested is added to the project when it is sent, and not before.
+      const suggested = await port.plan({ ...asks, path: "analysis/new.py", files: [] });
+      assert.deepEqual([suggested.fresh, suggested.code], [true, "print(2)\n"]);
+      assert.equal(existsSync(join(projectDir, "analysis/new.py")), false);
+      await port.send(suggested);
+      assert.equal(existsSync(join(projectDir, "analysis/new.py")), true);
+    } finally {
+      computers.close();
+      rmSync(own, { recursive: true, force: true });
+    }
+  });
 });

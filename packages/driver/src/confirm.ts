@@ -53,6 +53,41 @@ export function rememberOffer(options: unknown): RememberOffer | undefined {
 const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((one) => typeof one === "string");
 
+function jobOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
+  const { computer, path, queue, before, code } = offer;
+  const { maxSeconds, cores, memoryGb, gpus, files, leftOut, moved, fresh } = offer;
+  if (
+    typeof computer !== "string" ||
+    typeof path !== "string" ||
+    typeof queue !== "string" ||
+    typeof before !== "string" ||
+    typeof code !== "string" ||
+    typeof maxSeconds !== "number" ||
+    typeof cores !== "number" ||
+    typeof memoryGb !== "number" ||
+    typeof gpus !== "number" ||
+    !Array.isArray(files)
+  )
+    return undefined;
+  const sent = files.flatMap((file: unknown) =>
+    isRecord(file) && typeof file.path === "string" && typeof file.bytes === "number"
+      ? [{ path: file.path, bytes: file.bytes }]
+      : [],
+  );
+  // A file that cannot be shown is not sent without being seen.
+  if (sent.length !== files.length) return undefined;
+  const asks = { computer, path, queue, maxSeconds, cores, memoryGb, gpus, before };
+  return {
+    kind: "job",
+    ...asks,
+    files: sent,
+    code,
+    ...(typeof leftOut === "number" && leftOut > 0 ? { leftOut } : {}),
+    ...(moved === true ? { moved: true } : {}),
+    ...(fresh === true ? { fresh } : {}),
+  };
+}
+
 /** What a tool said its permission is about, or `undefined` when it said nothing or it is malformed. */
 export function permissionOffer(options: unknown): PermissionOffer | undefined {
   const offer = isRecord(options) ? options.permission : undefined;
@@ -61,6 +96,7 @@ export function permissionOffer(options: unknown): PermissionOffer | undefined {
     return typeof offer.site === "string" ? { kind: "site", site: offer.site } : undefined;
   if (offer.kind === "analyses")
     return strings(offer.analyses) ? { kind: "analyses", analyses: offer.analyses } : undefined;
+  if (offer.kind === "job") return jobOffer(offer);
   const { kind, command, seconds, reads, writes, sites } = offer;
   if (kind !== "command" || typeof command !== "string" || typeof seconds !== "number")
     return undefined;

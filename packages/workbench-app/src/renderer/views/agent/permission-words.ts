@@ -1,4 +1,5 @@
 import { plural, t } from "@lingui/core/macro";
+import { limit } from "../computers/words";
 import type { OpenDialog } from "./types";
 
 /** What a permission asks, in the person's language when it says what it is about; else as the tool wrote it. */
@@ -22,9 +23,28 @@ export function permissionWords({
       note: t`It runs ${analyses} from the beginning, in a copy of the project, and compares what comes out with your kept results. It changes none of your files.`,
     };
   }
+  if (permission.kind === "job") {
+    const { computer, path, queue, cores, memoryGb, gpus } = permission;
+    const file = path.replace(/^.*\//, "");
+    const asks = [
+      plural(cores, { one: "# core", other: "# cores" }),
+      t`${memoryGb} GB of memory`,
+      ...(gpus === 0 ? [] : [plural(gpus, { one: "# GPU", other: "# GPUs" })]),
+    ].join(", ");
+    const most = limit(permission.maxSeconds);
+    return {
+      title: t`May the agent send a job to ${computer}?`,
+      note: [
+        t`It runs ${file} in the queue ${queue}, with ${asks}, for ${most} at most. It runs with your account there, and nothing closes it off.`,
+        permission.fresh === true ? t`The script is added to the project first.` : "",
+      ]
+        .filter((one) => one !== "")
+        .join(" "),
+    };
+  }
   const { seconds, reads, writes, sites } = permission;
   const minutes = Math.ceil(seconds / 60);
-  const limit =
+  const longest =
     seconds < 60
       ? plural(seconds, { one: "# second", other: "# seconds" })
       : plural(minutes, { one: "# minute", other: "# minutes" });
@@ -34,7 +54,7 @@ export function permissionWords({
   return {
     title: t`May the agent run this calculation?`,
     note: [
-      t`It runs closed off from the rest of the computer, for ${limit} at most.`,
+      t`It runs closed off from the rest of the computer, for ${longest} at most.`,
       reads.length > 0 ? t`It reads ${read}.` : "",
       writes.length > 0 ? t`It can change ${written}.` : t`It changes none of your files.`,
       sites.length > 0 ? t`It connects to ${reached}.` : t`No network.`,

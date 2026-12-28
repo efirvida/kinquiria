@@ -22,6 +22,8 @@ const KINDS = {
   "run-cell": /^execute_cell$/,
   "run-script": /^run_(script|results_check)$/,
   proof: /^proof_check$/,
+  jobs: /^computers_read$/,
+  "send-job": /^computers_send$/,
   build: /^writing_build$/,
 } as const;
 export const WORK_DONE = Object.keys(KINDS) as (keyof typeof KINDS)[];
