@@ -87,7 +87,8 @@ def text(path, most=200000):
         return ""
 sent = there()
 began = time.time()
-job = subprocess.Popen(["bash", root + "/job.sh"], cwd=root, stdout=open(root + "/out.txt", "wb"), stderr=subprocess.STDOUT)
+# Colab leaves one thread to the libraries of numbers, whatever the cores are.
+job = subprocess.Popen(["bash", root + "/job.sh"], cwd=root, env={**os.environ, "OMP_NUM_THREADS": str(os.cpu_count() or 1)}, stdout=open(root + "/out.txt", "wb"), stderr=subprocess.STDOUT)
 def say(**more):
     now = there()
     made = [[path, *now[path]] for path in sorted(now) if now[path] != sent.get(path)][:2000]

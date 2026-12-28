@@ -473,11 +473,11 @@ describe("Google Colab", () => {
       await add(h);
       await script(
         h,
-        "import os, sys\nos.makedirs('results', exist_ok=True)\nopen('results/out.txt','w').write(open('data/coupons.csv').read().upper())\nprint('done', len(sys.argv))\n",
+        "import os, sys\nos.makedirs('results', exist_ok=True)\nopen('results/out.txt','w').write(open('data/coupons.csv').read().upper())\nprint('done', len(sys.argv), os.environ['OMP_NUM_THREADS'] == str(os.cpu_count()))\n",
       );
       const id = await send(h, toColab);
       const { job, printed } = await until(h, id, ({ state }) => state === "finished", COLAB);
-      assert.equal(printed, "done 1");
+      assert.equal(printed, "done 1 True");
       assert.deepEqual([job.cores, job.memoryGb, job.gpus, job.number], [2, 12, 0, `kq-${id}`]);
       assert.deepEqual(job.files, [{ path: "results/out.txt", bytes: 8 }]);
       // Its machine is given back, and what it made is here, but not in the project until the person says so.
