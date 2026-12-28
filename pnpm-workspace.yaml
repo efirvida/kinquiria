@@ -31,7 +31,7 @@ ignoredOptionalDependencies:
 
 # Dependabot alerts (#217): packages that others pin below the version that corrects them.
 overrides:
-  "node-forge@<1.4.4": "1.4.4"
+  "node-forge@<1.5.0": "1.5.0"
   "undici@>=8.0.0 <8.12.2": "8.12.3"
   "cross-spawn@>=7.0.0 <7.1.1": "7.1.1"
   "dompurify@<3.5.0": "^3.5.0"
