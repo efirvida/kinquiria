@@ -142,11 +142,15 @@ test("a task handed over runs with its own model, reads a file and brings back i
         "ask_about_task",
         "find",
         "grep",
+        "library_read",
+        "library_retrieve",
+        "library_sources",
         "ls",
         "memory_get",
         "memory_search",
         "raise_thinking",
         "read",
+        "workspace_read",
       ]);
       assert.match(back(asked), /completed/);
       assert.match(back(asked), /"item\W+data\/coupons\.csv/, "what was read comes back with it");
@@ -455,6 +459,34 @@ test("a search has the project's reading tools and the online search, and nothin
         assert.ok(tools.includes(name), name);
       for (const name of ["discover_import", "capability_call", "library_create", "memory_save"])
         assert.ok(!tools.includes(name), name);
+    },
+  );
+});
+
+test("who reads papers and who reviews them can open the library, and neither changes it", async () => {
+  const opened: string[] = [];
+  await inSession(
+    (asked) => {
+      if (asked.model !== "talk") {
+        if (answered(asked) === 0) return { call: "library_read", input: { sourceId: "S-none" } };
+        if (asked.messages.at(-1)?.role === "tool") opened.push(last(asked));
+        return "{}";
+      }
+      const steps = answered(asked);
+      if (steps === 0) return hand("Take the exponent of the paper of 2003.");
+      return steps === 1 ? hand("Does it say so?", { posture: "reviewer" }) : "Done.";
+    },
+    async ({ asked, say }) => {
+      await say("Read and check.");
+      for (const name of ["read", "one"]) {
+        const tools = of(asked, name)[0]?.tools ?? [];
+        assert.ok(tools.includes("library_read"), name);
+        // Who reviews reads the sources it is told, and looks for no others.
+        assert.equal(tools.includes("library_retrieve"), name === "read");
+        assert.ok(!tools.some((tool) => /import|create|promote|rename/.test(tool)), name);
+      }
+      assert.equal(opened.length, 2);
+      for (const answer of opened) assert.match(answer, /Libraries: thesis/, answer);
     },
   );
 });
