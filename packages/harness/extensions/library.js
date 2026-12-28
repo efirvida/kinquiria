@@ -4,8 +4,20 @@ import { GAP_STEPS } from "../dist/delegation/grounding.js";
 import { result } from "./_shared.js";
 
 const cited = { type: "boolean", description: "Also return `cited`: works that the sources of the library cite about the query, for a part of the question that the passages do not support. They come without asking when nothing firm is found." };
+/** The passages of one answer, in characters. A provider bridge puts away an answer above 50,000 and the model reads only its beginning. */
+const MOST = 40_000;
+/** The best passages that fit, and how many were left out. */
+export const thatFit = (found) => {
+  let size = 0;
+  const hits = found.hits.filter((hit) => (size += JSON.stringify(hit).length) <= MOST);
+  const omitted = found.hits.length - hits.length;
+  return omitted === 0 ? found : { ...found, hits, omitted: `${omitted} passages of lower rank did not fit: to see what they say, ask for a part of the question` };
+};
 /** A search that found nothing firm says what to do now, before anything is inferred. */
-const withNext = (found) => (found.hits.every(({ weak }) => weak) ? { ...found, next: GAP_STEPS } : found);
+const withNext = (all) => {
+  const found = thatFit(all);
+  return found.hits.every(({ weak }) => weak) ? { ...found, next: GAP_STEPS } : found;
+};
 
 const string = { type: "string", minLength: 1 };
 const location = {

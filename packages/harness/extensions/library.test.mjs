@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
 import { createLibrary, registerLibrary } from "@kinquiria/library";
 import capabilities from "./capabilities.js";
-import library from "./library.js";
+import library, { thatFit } from "./library.js";
 
 function host() {
   const tools = new Map();
@@ -58,6 +58,15 @@ test("library_retrieve takes other formulations and briefs the agent to translat
   assert.match(tool.description, /degraded lists/);
   assert.match(tool.description, /abstract-only/);
   assert.doesNotMatch(tool.description, /rebuilds a lexical index on each call/i);
+});
+
+test("a search gives the passages that the model can read whole, and says how many it left out", () => {
+  const all = Array.from({ length: 40 }, (_, i) => ({ sourceId: `S-${i}`, text: "x".repeat(1800), weak: false }));
+  const { hits, omitted } = thatFit({ hits: all });
+  assert.ok(hits.length > 15 && JSON.stringify(hits).length <= 41_000);
+  assert.equal(hits[0].sourceId, "S-0");
+  assert.match(omitted, new RegExp(`^${40 - hits.length} passages`));
+  assert.equal(thatFit({ hits: hits.slice(0, 3) }).omitted, undefined);
 });
 
 test("a search that finds nothing says what to do before anything is inferred, in order", async () => {
