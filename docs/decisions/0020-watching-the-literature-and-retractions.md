@@ -123,3 +123,34 @@ Not built, or not decided here:
 - **Checked live on 2026-12-26** with four works: a retraction with an earlier correction, a work with two expressions of concern, a corrected one and a withdrawn one. The shape of `updated-by` is the one the code expects; OpenAlex did not report the withdrawn work.
 
 Of the list above, the schedule and the records whose descriptors changed are still not built.
+
+## Measured on 2026-12-27 and 28: how often the databases report a retraction
+
+Two questions: does a source that is asked about a retracted work say so, and how many reports does a library of real size give.
+
+**Works known to be retracted.** 654 works with a DOI that PubMed marks as retracted, and 393 ordinary works.
+
+| Source | Reported of 654 | Reported of the 393 ordinary |
+| --- | --- | --- |
+| OpenAlex | 653 | 0 |
+| Crossref, by its notices | 614 | 0 |
+| Crossref, by its notices or the title of the work | 627 | 0 |
+
+Crossref often has no notice for a work whose own title says "RETRACTED:". Reading the title as well recovered 13 of the 40 that were missed.
+
+**Libraries of real size.** The records of two published reviews, screened in full by their authors.
+
+| Library | Works | With a DOI | Held by OpenAlex | Held by Crossref | Retracted | Other notices |
+| --- | --- | --- | --- | --- | --- | --- |
+| Viguié 2020 | 6,684 | 5,277 | 5,195 | 5,067 | 2 | 35: errata 17, corrections 17, addendum 1 |
+| Wassenaar 2017 | 7,744 | 6,204 | 6,130 | 6,079 | 3 | 18: errata 8, corrections 6, expressions of concern 3, withdrawal 1 |
+
+Both sources reported each of the 5 retractions. PubMed confirms the 3 of Wassenaar; it does not hold the 2 of Viguié.
+
+**What follows.**
+
+- The two sources are enough, and asking both is worth it: neither has all.
+- Proposals will be few, about one for every 2,300 works with a DOI. They do not become noise.
+- **One work in five has no DOI and is not checked.** The application says "not checked" for them, and the person should not read it as "not retracted".
+
+**Limits.** The 654 come from PubMed, so other fields can be covered worse. A retraction that neither source nor PubMed has would not be seen here.
