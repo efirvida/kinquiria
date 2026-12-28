@@ -12,11 +12,12 @@ export const FAR_STATES = [
   "stopped",
   "unsent",
 ] as const;
-/** `before`: the lines before the script failed. `cancelled`: somebody ended it there. `lost`: the queue no longer knows it. */
+/** `environment`: the one that was sent could not be made there. `before`: the lines before the script failed. `cancelled`: somebody ended it there. `lost`: the queue no longer knows it. */
 export const FAR_WHY = [
   "memory",
   "time",
   "node",
+  "environment",
   "before",
   "script",
   "cancelled",
@@ -62,6 +63,10 @@ const farJob = object(
     cpuSeconds: num(),
     python: nonEmpty(),
     endedAt: nonEmpty(),
+    /** The environment of the project that was sent for it, by its name and the hash of its lock. */
+    environment: object({ name: nonEmpty(), lock: nonEmpty() }),
+    /** While it is being sent: the environment is packed here, or on its way. */
+    step: oneOf(["packing", "environment"]),
   },
 );
 export type FarJob = Infer<typeof farJob>;
@@ -79,6 +84,8 @@ const computer = object(
   {
     /** What its folder there holds. */
     bytes: num(),
+    /** Of that, the environments that were sent there. */
+    environmentBytes: num(),
     /** When it last answered. */
     answered: nonEmpty(),
     /** What `ssh` says when it does not, and since when. */
@@ -155,8 +162,14 @@ export const COMPUTERS_METHODS = {
   // The files of the project that a script or a notebook read the last time it ran.
   "computers.inputs": {
     params: object({ path: nonEmpty() }, { more: array(nonEmpty()) }),
-    result: object({ files: array(file) }),
+    result: object(
+      { files: array(file) },
+      // The environment of the project, which can be sent with it; `bytes` is about its size, once.
+      { environment: object({ name: nonEmpty(), lock: nonEmpty() }, { bytes: num() }) },
+    ),
   },
+  // Deletes the environments that were sent there: the next job that needs one sends it again.
+  "computers.drop": { params: named, result: empty },
   "computers.send": {
     params: object(
       {
@@ -171,7 +184,8 @@ export const COMPUTERS_METHODS = {
         before: str(),
         files: array(nonEmpty()),
       },
-      { cells: int() },
+      // `environment`: it runs with the environment of the project, and not with what is there.
+      { cells: int(), environment: bool() },
     ),
     result: byId,
   },

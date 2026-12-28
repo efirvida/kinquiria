@@ -2,7 +2,9 @@
  * What a kind of computer does for the jobs that are sent to it (ADR-0087 decision 2): a cluster with Slurm, a
  * computer by SSH with no queue, or Google Colab. What is written down, when it is asked and what is shown is the same for all, and lives in `computers.ts`.
  */
+
 import type { FarJob } from "./computers-methods.js";
+import type { FarArch } from "./environment-pack.js";
 import type { Ended, FileThere, Queue, QueuedJob, StageRead } from "./far-script.js";
 
 /** What a computer says of everything at once. */
@@ -20,6 +22,8 @@ export interface PlaceAnswer {
   readonly files: (id: string) => readonly FileThere[];
   /** What the folder of the application holds there, when it was asked. */
   readonly bytes?: number;
+  /** Of that, the environments that were sent. */
+  readonly environmentBytes?: number;
 }
 
 export interface Parcel {
@@ -34,6 +38,8 @@ export interface Parcel {
   readonly file: string;
   readonly args: readonly string[];
   readonly runsIn: string;
+  /** The packed environment that is there for it. */
+  readonly environment?: { readonly id: string; readonly folder: string; readonly lock: string };
 }
 
 /** `refused` is what it said. With neither, it is not known: the next question looks for its name. */
@@ -78,6 +84,26 @@ export interface FarPlace {
   ): Promise<string | undefined>;
   /** Deletes its folder there, with all that is in it; false when it could not. Colab has none that outlives its job. */
   discard?(name: string, id: string, folder: string, signal: AbortSignal): Promise<boolean>;
+  /** The packed environments of a computer; Colab has its own Python and takes none. */
+  readonly environments?: {
+    /** Its processor, when an environment can be made for it, and whether this one is there. */
+    look(
+      name: string,
+      folder: string,
+      lock: string,
+      signal: AbortSignal,
+    ): Promise<{ readonly arch: FarArch | undefined; readonly there: boolean }>;
+    /** Sends the pack that is in a folder of here; the answer is why it could not. */
+    send(
+      name: string,
+      folder: string,
+      lock: string,
+      from: string,
+      signal: AbortSignal,
+    ): Promise<string | undefined>;
+    /** Deletes all of them there; false when it could not. */
+    drop(name: string, folder: string, signal: AbortSignal): Promise<boolean>;
+  };
   /** The job is taken out of the list. */
   forget?(id: string): void;
   /** The most that can be sent at once. */

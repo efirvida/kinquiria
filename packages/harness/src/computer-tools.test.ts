@@ -23,11 +23,12 @@ const rig = (options: { answers?: boolean[]; versions?: string[]; refuses?: stri
   const port: ComputersPort = {
     read: async () => ({ computers: [] }),
     job: async (id) => (id === "J-1" ? { job: { id }, printed: "x".repeat(9_000) } : undefined),
-    plan: async ({ files, before = "module load python", ...request }) => {
+    plan: async ({ files, before = "module load python", environment, ...request }) => {
       if (options.refuses !== undefined) throw new Error(options.refuses);
       const version = versions.shift() ?? "a";
       return {
         ...request,
+        ...(environment === true ? { environment: { name: "fatigue-fe", lock: "1afcf942" } } : {}),
         before,
         files: [request.path, ...files].map((path) => ({ path, bytes: 1 })),
         code: `print("${version}")`,

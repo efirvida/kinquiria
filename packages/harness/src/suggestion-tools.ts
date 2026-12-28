@@ -85,7 +85,10 @@ export function suggestionTools(port: SuggestionPort): readonly NotebookTool[] {
           prefix: beside("before"),
           suffix: beside("after"),
           replacement: { type: "string", description: "What takes the place of the quote" },
-          why: text("One or two plain sentences for the person, in their language", 600),
+          why: text(
+            "One or two plain sentences for the person, in the language of their last message",
+            600,
+          ),
         },
         required: ["path", "why"],
         additionalProperties: false,
@@ -157,7 +160,10 @@ export function suggestionTools(port: SuggestionPort): readonly NotebookTool[] {
           label: text("A few words for the line, for example 'answers'", 60),
           reference: text("The reference it is based on, as library:source", 200),
           page: { type: "integer", minimum: 1, description: "The page of that reference" },
-          why: text("One or two plain sentences for the person, in their language", 600),
+          why: text(
+            "One or two plain sentences for the person, in the language of their last message",
+            600,
+          ),
         },
         required: ["map", "title", "text", "why"],
         additionalProperties: false,

@@ -7,7 +7,7 @@ import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { Tabs } from "../../ui/Tabs";
 import { hourOf } from "../analysis/hour";
-import { ChangeComputer, RemoveComputer } from "./ComputerDialogs";
+import { ChangeComputer, DropEnvironments, RemoveComputer } from "./ComputerDialogs";
 import { StateOf } from "./FarJob";
 import type { About, FarJob, Queue } from "./types";
 import { has, isActive, limit, longest, sofar, span } from "./words";
@@ -146,7 +146,7 @@ export function ComputerPage({
   const { t } = useLingui();
   const bridge = useBridge();
   const [tab, setTab] = useState<Tab>("jobs");
-  const [asking, setAsking] = useState<"change" | "remove">();
+  const [asking, setAsking] = useState<"change" | "remove" | "drop">();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
   const { computer, jobs, others, queues } = about;
@@ -161,6 +161,7 @@ export function ComputerPage({
   const at = answered === undefined ? "" : hourOf(answered);
   const since = silent === undefined ? "" : hourOf(silent.since);
   const said = silent?.said ?? "";
+  const environments = computer.environmentBytes ? size(computer.environmentBytes) : undefined;
   const held = computer.bytes === undefined ? undefined : size(computer.bytes);
   // Between two answers the time goes on.
   const gone = answered === undefined ? 0 : Math.max(0, (Date.now() - Date.parse(answered)) / 1000);
@@ -472,6 +473,23 @@ export function ComputerPage({
                     <code>{folder}</code>
                     {held === undefined ? "" : `, ${held}`}
                   </dd>
+                  {environments !== undefined && (
+                    <>
+                      <dt>
+                        <Trans>Environments there</Trans>
+                      </dt>
+                      <dd>
+                        {environments}{" "}
+                        <button
+                          className="btn btn-sm"
+                          type="button"
+                          onClick={() => setAsking("drop")}
+                        >
+                          <Trans>Delete them…</Trans>
+                        </button>
+                      </dd>
+                    </>
+                  )}
                   <dt>
                     <Trans>Before each job</Trans>
                   </dt>
@@ -505,6 +523,9 @@ export function ComputerPage({
       )}
       {asking === "change" && (
         <ChangeComputer computer={computer} onClose={() => setAsking(undefined)} />
+      )}
+      {asking === "drop" && (
+        <DropEnvironments computer={computer} onClose={() => setAsking(undefined)} />
       )}
       {asking === "remove" && (
         <RemoveComputer

@@ -14,9 +14,16 @@ import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { ComputersPort } from "@kinquiria/harness";
 import { COLAB } from "./colab-place.js";
 import type { Computer, FarJob } from "./computers-methods.js";
+import type { EnvironmentPacks } from "./environment-pack.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { FarPlace, PlaceAnswer } from "./far-place.js";
-import { type FileThere, nameThere, type Queue, type QueuedJob } from "./far-script.js";
+import {
+  environmentsIn,
+  type FileThere,
+  nameThere,
+  type Queue,
+  type QueuedJob,
+} from "./far-script.js";
 import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
@@ -59,6 +66,7 @@ interface Known {
   queues: readonly Queue[];
   jobs: readonly QueuedJob[];
   bytes?: number;
+  environmentBytes?: number;
   answered?: Date;
   silent?: { since: string; said: string };
 }
@@ -72,6 +80,8 @@ export interface ComputersOptions {
   readonly code: (path: string, cells: number | undefined) => Promise<JobCode>;
   /** The files it opened the last time it ran. */
   readonly files: (path: string) => Promise<readonly RunFile[]>;
+  /** The environment of the project, packed for another computer. */
+  readonly packs?: EnvironmentPacks;
   /** Whether the settings say that no job of this project leaves this computer. */
   readonly stays?: () => boolean;
   /** A new file that the agent suggested and that still waits, and what adds it to the project. */
@@ -99,9 +109,12 @@ export function createComputers(options: ComputersOptions) {
   const stays = (): boolean => options.stays?.() ?? false;
   const waitingFor = (path: string) => options.waiting?.(path);
 
+  /** The jobs that are on their way from this process: that nobody there knows them says nothing yet. */
+  const leaving = new Set<string>();
+
   // --- the computers
 
-  type Listed = Omit<Computer, "answered" | "silent" | "bytes">;
+  type Listed = Omit<Computer, "answered" | "silent" | "bytes" | "environmentBytes">;
   const computers = (): Listed[] => {
     const read = readConfiguration(listFile) as { computers?: unknown };
     return Array.isArray(read.computers)
@@ -217,7 +230,7 @@ export function createComputers(options: ComputersOptions) {
       undefined;
     const at = now();
     if (number === undefined)
-      return at.getTime() - Date.parse(was.at) < LOST_AFTER_MS
+      return leaving.has(was.id) || at.getTime() - Date.parse(was.at) < LOST_AFTER_MS
         ? kept
         : { ...kept, job: { ...was, state: "unsent", why: "lost" } };
     const stage = answer.stage(was.id);
@@ -261,9 +274,12 @@ export function createComputers(options: ComputersOptions) {
         return { ...still, goneSince: since, printed, job: { ...base, state: was.state } };
       return { ...still, printed, job: { ...base, state: "failed", why: "lost" } };
     }
-    const failedBefore = stage.part === "before" && (stage.code ?? 0) !== 0;
+    const failedBefore =
+      (stage.part === "before" || stage.part === "environment") && (stage.code ?? 0) !== 0
+        ? stage.part
+        : undefined;
     const ok = ended?.ok ?? stage.code === 0;
-    const why = failedBefore ? "before" : (ended?.why ?? "script");
+    const why = failedBefore ?? ended?.why ?? "script";
     const stopped = !ok && why === "cancelled" && was.why === "cancelled";
     const { why: _why, ...plain } = base;
     return {
@@ -314,6 +330,7 @@ export function createComputers(options: ComputersOptions) {
         ...(done.number === undefined ? {} : { number: done.number }),
         ...(done.node === undefined ? {} : { node: done.node }),
         ...(done.before.trim() === "" ? {} : { before: done.before }),
+        ...(done.environment === undefined ? {} : { environment: done.environment }),
       },
     };
     const code = await options.code(done.path, undefined);
@@ -356,6 +373,7 @@ export function createComputers(options: ComputersOptions) {
         state.jobs = answer.jobs;
         state.queues = answer.queues;
         if (answer.bytes !== undefined) state.bytes = answer.bytes;
+        if (answer.environmentBytes !== undefined) state.environmentBytes = answer.environmentBytes;
         state.answered = now();
         delete state.silent;
         // One may have been stopped or forgotten while it was asked.
@@ -401,6 +419,9 @@ export function createComputers(options: ComputersOptions) {
       computer: {
         ...one,
         ...(state.bytes === undefined ? {} : { bytes: state.bytes }),
+        ...(state.environmentBytes === undefined
+          ? {}
+          : { environmentBytes: state.environmentBytes }),
         ...(state.answered === undefined ? {} : { answered: state.answered.toISOString() }),
         ...(state.silent === undefined ? {} : { silent: state.silent }),
       },
@@ -447,6 +468,12 @@ export function createComputers(options: ComputersOptions) {
       }),
     );
     return found.flat();
+  };
+
+  /** The environment of the project, for who chooses what a job runs with. */
+  const offered = () => {
+    const environment = options.packs?.current();
+    return environment === undefined ? {} : { environment };
   };
 
   /** What runs: the script itself, or the cells of a notebook as one text. */
@@ -498,7 +525,17 @@ export function createComputers(options: ComputersOptions) {
         throw new InvalidParams(`params.${what}: at least ${least}`);
     if (queue?.maxSeconds !== undefined && params.maxSeconds > queue.maxSeconds)
       throw refusal("rejected", "A job in {queue} cannot take that long.", { queue: queue.name });
+    if (params.environment === true) environmentFor(computer.name);
     return computer;
+  }
+  /** The environment that a job takes to a computer. */
+  function environmentFor(name: string): { name: string; lock: string } {
+    if (placeOf(name).environments === undefined)
+      throw refusal("rejected", "Colab has its own Python, and no environment is sent there.");
+    const found = options.packs?.current();
+    if (found === undefined)
+      throw refusal("rejected", "This project has no environment that can be sent.");
+    return { name: found.name, lock: found.lock };
   }
   /** What a job will have: what was asked for in a queue, and what the machine has where there is none. */
   function whatItHas(
@@ -572,6 +609,9 @@ export function createComputers(options: ComputersOptions) {
         files: [],
         brought: [],
         ...(params.cells === undefined ? {} : { cells: params.cells }),
+        ...(params.environment === true
+          ? { environment: environmentFor(computer.name), step: "packing" as const }
+          : {}),
       },
       sent,
       brought: {},
@@ -582,10 +622,67 @@ export function createComputers(options: ComputersOptions) {
     store(kept);
     options.changed(main);
     options.emit(kept.job);
-    void inTurn(computer.name, () => deliver(kept, text, script?.args ?? [], script?.folder ?? ""))
+    leaving.add(id);
+    void sendEnvironment(kept, computer.folder)
+      .then((ready) =>
+        ready
+          ? inTurn(computer.name, () =>
+              deliver(kept, text, script?.args ?? [], script?.folder ?? "", computer.folder),
+            )
+          : undefined,
+      )
       .catch(() => undefined)
-      .then(() => ask(computer.name));
+      .then(() => {
+        leaving.delete(id);
+        return ask(computer.name);
+      });
     return { id };
+  }
+
+  const packing = new Map<string, Promise<void>>();
+  /**
+   * Leaves the environment of a job on its computer; true when it is there, and also when none is needed. It takes minutes the
+   * first time, so the computer is asked about its other jobs meanwhile. Two jobs that need the same one wait for one pack.
+   */
+  async function sendEnvironment({ job: one }: Kept, root: string): Promise<boolean> {
+    const { id, computer, environment } = one;
+    const there = placeOf(computer).environments;
+    if (environment === undefined || there === undefined) return true;
+    const say_ = (change: Partial<FarJob>) => {
+      const kept = load(id);
+      if (kept === undefined) return;
+      const { step: _step, ...rest } = kept.job;
+      say(kept, { ...kept, job: { ...rest, ...change } });
+    };
+    const { lock } = environment;
+    const make = async () => {
+      const found = await inTurn(computer, () => there.look(computer, root, lock, over.signal));
+      if (found.there) return;
+      if (found.arch === undefined) throw new Error("x86_64, aarch64");
+      mkdirSync(folder, { recursive: true });
+      const own = mkdtempSync(join(folder, "packing-"));
+      try {
+        await options.packs?.pack(environment.name, found.arch, own, over.signal);
+        say_({ step: "environment" });
+        const said = await there.send(computer, root, lock, own, over.signal);
+        if (said !== undefined) throw new Error(said);
+      } finally {
+        rmSync(own, { recursive: true, force: true });
+      }
+    };
+    const key = `${computer} ${root} ${lock}`;
+    const mine = packing.get(key) ?? make().finally(() => packing.delete(key));
+    packing.set(key, mine);
+    try {
+      await mine;
+      say_({});
+      return true;
+    } catch (error) {
+      if (over.signal.aborted) throw error;
+      const said = error instanceof Error ? error.message.slice(0, 1000) : "";
+      say_({ state: "unsent", why: "environment", ...(said === "" ? {} : { said }) });
+      return false;
+    }
   }
 
   async function deliver(
@@ -593,8 +690,9 @@ export function createComputers(options: ComputersOptions) {
     text: string | undefined,
     args: readonly string[],
     runsIn: string,
+    root: string,
   ): Promise<void> {
-    const { id, computer } = kept.job;
+    const { id, computer, environment } = kept.job;
     mkdirSync(folder, { recursive: true });
     const own = mkdtempSync(join(folder, "sending-"));
     try {
@@ -618,6 +716,9 @@ export function createComputers(options: ComputersOptions) {
               : dirname(kept.job.path) === "."
                 ? ""
                 : dirname(kept.job.path),
+          ...(environment === undefined
+            ? {}
+            : { environment: { id, folder: root, lock: environment.lock } }),
         },
         over.signal,
       );
@@ -705,6 +806,9 @@ export function createComputers(options: ComputersOptions) {
         ...(stays()
           ? { noJobsFromHere: "the person set that no job of this project is sent" }
           : {}),
+        ...(options.packs?.current() === undefined
+          ? {}
+          : { environmentOfTheProject: options.packs.current() }),
         computers: names.map((name) => {
           const { computer, queues, jobs, others } = about(name);
           return {
@@ -740,14 +844,16 @@ export function createComputers(options: ComputersOptions) {
           name: computer.name,
           queue: request.queue,
         });
-      request = { ...request, ...whatItHas(computer, request) };
+      const { environment: wanted, ...asked } = { ...request, ...whatItHas(computer, request) };
       const lines = before ?? computer.before;
+      const environment = wanted === true ? options.packs?.current() : undefined;
+      const said = { ...asked, ...(environment === undefined ? {} : { environment }) };
       const waiting = extname(request.path).toLowerCase() === ".py" && waitingFor(request.path);
       if (waiting) {
         allowed(request);
         const others = await filesToSend(files, placeOf(computer.name).mostSentBytes);
         return {
-          ...request,
+          ...said,
           before: lines,
           files: [
             { path: request.path, bytes: Buffer.byteLength(waiting.text) },
@@ -765,7 +871,7 @@ export function createComputers(options: ComputersOptions) {
         files: (await inputs(request.path, files)).map(({ path }) => path).concat(files),
       });
       return {
-        ...request,
+        ...said,
         path: main,
         before: lines,
         files: sent.map(({ path, bytes }) => ({ path, bytes })),
@@ -773,12 +879,13 @@ export function createComputers(options: ComputersOptions) {
         version: contentHash(JSON.stringify(sent)),
       };
     },
-    async send({ version: _, code: _code, fresh = false, files, ...plan }) {
+    async send({ version: _, code: _code, fresh = false, files, environment, ...plan }) {
       if (fresh) await waitingFor(plan.path)?.accept();
       return send({
         ...plan,
         name: basename(plan.path, extname(plan.path)),
         files: files.map(({ path }) => path),
+        ...(environment === undefined ? {} : { environment: true }),
       });
     },
   };
@@ -875,7 +982,21 @@ export function createComputers(options: ComputersOptions) {
       more,
     }: Methods["computers.inputs"]["params"]): Promise<Methods["computers.inputs"]["result"]> => ({
       files: await inputs(path, more),
+      ...offered(),
     }),
+    async drop(name: string): Promise<Record<string, never>> {
+      const { folder: at } = find(name);
+      if (activeIn(name).some(({ job: one }) => one.environment !== undefined))
+        throw refusal("rejected", "A job there uses one of them. Wait until it ends.");
+      const there = placeOf(name).environments;
+      if (there !== undefined && !(await inTurn(name, () => there.drop(name, at, over.signal))))
+        throw refusal("rejected", "{name} could not delete {folder}.", {
+          name,
+          folder: environmentsIn(at),
+        });
+      await ask(name, true);
+      return {};
+    },
     send,
     jobs: (path: string): Methods["computers.jobs"]["result"] => ({
       jobs: all().flatMap(({ job: one }) => (one.path === path ? [one] : [])),

@@ -22,6 +22,8 @@ export interface StoredRun {
     readonly number?: string;
     readonly node?: string;
     readonly before?: string;
+    /** The environment of the project that was sent for it: its exact packages are known. */
+    readonly environment?: { readonly name: string; readonly lock: string };
   };
   /** The agent ran it; without it, a person did. */
   readonly by?: "agent";

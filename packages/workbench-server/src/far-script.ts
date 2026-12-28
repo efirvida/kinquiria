@@ -11,6 +11,58 @@ export const nameThere = (id: string): string => `kq-${id}`;
 /** What starts what we asked for: a centre may greet with its own text before it. */
 export const BEGIN = "@@kinquiria";
 
+/** Where the packed environments of a computer are, in the folder of the application there. */
+export const environmentsIn = (folder: string): string => `${folder}/environments`;
+/** The folder of one, for `sh`: each kind of processor has its own. */
+const environmentAt = (folder: string, lock: string): string =>
+  `${quoted(`${environmentsIn(folder)}/${lock}`)}-$(uname -m)`;
+export const PACK = "pack.sh";
+
+/** Says the processor, and whether an environment is there, made or packed. */
+export const environmentScript = (folder: string, lock: string): string => `echo ${BEGIN}
+echo @@environment
+uname -m
+at=${environmentAt(folder, lock)}
+if [ -e "$at/ready/env/bin/python" ] || [ -s "$at/${PACK}" ]; then echo there; fi
+`;
+/** Takes a pack that arrives by `tar`. It has its name only when all of it is there. */
+export const takePack = (folder: string, lock: string): string =>
+  `at=${environmentAt(folder, lock)} && mkdir -p "$at/arriving.$$" && tar -xf - -C "$at/arriving.$$" && mv "$at/arriving.$$/${PACK}" "$at/${PACK}" && rmdir "$at/arriving.$$" && echo && echo @@arrived`;
+/** Deletes every environment there, and nothing else. */
+export function dropEnvironments(folder: string): string {
+  if (!/^\/[^\0\n\r]+$/.test(folder)) throw new Error("not a folder");
+  const at = quoted(environmentsIn(folder));
+  return `echo ${BEGIN}
+echo @@environment
+rm -rf -- ${at} && [ ! -e ${at} ] && echo gone
+`;
+}
+/**
+ * Makes the environment the first time, on the computer that runs the job and not where one enters. Each job that finds none
+ * makes it in a folder of its own, since what it installs knows its folder; the first to end leaves it to the others.
+ */
+const makeEnvironment = (
+  id: string,
+  folder: string,
+  lock: string,
+): string => `echo "environment" > "$kq/stage"
+env=${environmentAt(folder, lock)}
+if [ ! -e "$env/ready/env/bin/python" ]; then
+  own="$env/by-${id}"
+  mkdir -p "$own/tmp"
+  if TMPDIR="$own/tmp" bash "$env/${PACK}" --quiet --output-directory "$own" && [ -e "$own/env/bin/python" ]; then
+    ln -sn "by-${id}" "$env/ready" 2>/dev/null
+    if [ "$(readlink "$env/ready")" = "by-${id}" ]; then
+      rm -rf "$own/tmp" "$env/${PACK}"
+      find "$env" -maxdepth 1 -name 'by-*' ! -name "by-${id}" -mtime +2 -exec rm -rf {} +
+    else rm -rf "$own"; fi
+  elif [ ! -e "$env/ready/env/bin/python" ]; then
+    rm -rf "$own"
+    echo "environment 1" > "$kq/stage"; exit 1
+  else rm -rf "$own"; fi
+fi
+`;
+
 /** What runs of a job, from its folder `work`. */
 export interface Work {
   /** The lines of the person before it. */
@@ -19,6 +71,8 @@ export interface Work {
   readonly args: readonly string[];
   /** The folder it runs in, inside of `work`. */
   readonly runsIn: string;
+  /** The packed environment it runs with, and the folder of the application there; without one, the Python of there. */
+  readonly environment?: { readonly id: string; readonly folder: string; readonly lock: string };
 }
 const MEASURE = `import resource, subprocess, sys
 code = subprocess.call(sys.argv[2:])
@@ -37,13 +91,19 @@ export function runScript(
   },
 ): string {
   return `kq=${ask.folder === undefined ? '"$PWD"' : quoted(ask.folder)}
-echo "before" > "$kq/stage"
+${ask.environment === undefined ? "" : makeEnvironment(ask.environment.id, ask.environment.folder, ask.environment.lock)}echo "before" > "$kq/stage"
 {
 ${ask.before.trim() === "" ? ":" : ask.before}
 }
 code=$?
 if [ $code -ne 0 ]; then echo "before $code" > "$kq/stage"; exit $code; fi
-python=$(command -v python3 || command -v python)
+${
+  ask.environment === undefined
+    ? "python=$(command -v python3 || command -v python)"
+    : `unset PYTHONPATH PYTHONHOME
+. "$env/ready/activate.sh"
+python="$env/ready/env/bin/python"`
+}
 if [ -z "$python" ]; then echo "There is no Python here: write the lines that load it."; echo "before 127" > "$kq/stage"; exit 127; fi
 "$python" -c 'import platform; print(platform.python_version())' > "$kq/python" 2>/dev/null
 export OMP_NUM_THREADS=\${OMP_NUM_THREADS:-\${SLURM_CPUS_PER_TASK:-$(nproc)}} MPLBACKEND=Agg PYTHONUNBUFFERED=1
@@ -82,7 +142,11 @@ echo @@files ${id}
 
 /** What the folder of the application there holds. */
 export const usedPart = (measured: string | undefined): string =>
-  measured === undefined ? "" : `echo @@used\ndu -sk ${quoted(measured)} 2>/dev/null | cut -f1`;
+  measured === undefined
+    ? ""
+    : `echo @@used\ndu -sk ${quoted(measured)} 2>/dev/null | cut -f1
+echo @@environments
+du -sk ${quoted(environmentsIn(measured))} 2>/dev/null | cut -f1`;
 
 /** Deletes the folder of one job, and nothing that is not named as one. */
 export function discardScript(id: string, folder: string): string {
@@ -110,7 +174,7 @@ export function partsOf(text: string): Map<string, string[]> | undefined {
   let free = false;
   for (const line of lines.slice(from + 1)) {
     const mark =
-      /^@@(version|folder|machine|clock|used|queues|limits|jobs|ended|stop|(?:run|stage|printed|files) J-[0-9a-f]{8})$/.exec(
+      /^@@(version|folder|environments?|machine|clock|used|queues|limits|jobs|ended|stop|(?:run|stage|printed|files) J-[0-9a-f]{8})$/.exec(
         line,
       )?.[1];
     // What a script prints is anything: only the mark that follows it ends it.
@@ -154,6 +218,7 @@ export const WHY = [
   "memory",
   "time",
   "node",
+  "environment",
   "before",
   "script",
   "cancelled",
@@ -175,16 +240,16 @@ export interface Ended {
 }
 
 export interface StageRead {
-  readonly part?: "before" | "script";
+  readonly part?: "environment" | "before" | "script";
   readonly code?: number;
   readonly python?: string;
 }
 export function stageOf(lines: readonly string[] | undefined): StageRead {
   const [first = "", python] = lines ?? [];
-  const found = /^(before|script)(?: (\d+))?$/.exec(first.trim());
+  const found = /^(environment|before|script)(?: (\d+))?$/.exec(first.trim());
   if (found === null) return {};
   return {
-    part: found[1] as "before" | "script",
+    part: found[1] as "environment" | "before" | "script",
     ...(found[2] === undefined ? {} : { code: Number(found[2]) }),
     ...(python && /^[\w.+-]+$/.test(python.trim()) ? { python: python.trim() } : {}),
   };

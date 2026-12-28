@@ -26,6 +26,7 @@ export const fetchChanneldata = async (url: string): Promise<unknown> => ({
 
 export interface FakePixiOptions {
   failAdd?: string;
+  failPack?: string;
   delayMs?: number;
 }
 
@@ -66,6 +67,19 @@ export function fakePixi(options: FakePixiOptions = {}) {
       writeFakePython(join(prefix, "bin", "python"));
       writeFileSync(join(prefix, "conda-meta", "python-3.12.4-h1234_0.json"), "{}");
       if (!existsSync(join(root, "pixi.lock"))) writeFileSync(join(root, "pixi.lock"), "version: 7\n");
+      return { code: 0, stdout: "", stderr: "" };
+    }
+    // The platform of another computer, added to a copy of the manifest.
+    if (args.includes("platform")) return { code: 0, stdout: "", stderr: "" };
+    // `pixi-pack`: what unpacks itself into the folder it is given. Its Python is the one of there, and says that it is this one.
+    if (args[0] === "exec") {
+      if (options.failPack !== undefined) return { code: 1, stdout: "", stderr: options.failPack };
+      writeFileSync(
+        String(args[args.indexOf("--output-file") + 1]),
+        `at="\${@: -1}"; mkdir -p "$at/env/bin"
+printf '#!/bin/sh\\nKQ_SENT=yes exec python3 "$@"\\n' > "$at/env/bin/python"; chmod +x "$at/env/bin/python"
+: > "$at/activate.sh"\n`,
+      );
       return { code: 0, stdout: "", stderr: "" };
     }
     if (args[0] === "add") {

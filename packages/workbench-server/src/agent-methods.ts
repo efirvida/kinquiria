@@ -310,7 +310,13 @@ const permission = tagged("kind", {
       code: str(),
     },
     // `fresh`: the agent suggested the script, and allowing adds it to the project before it is sent.
-    { leftOut: int(), moved: bool(), fresh: bool() },
+    // `environment`: of the project, sent with it when it is not there yet; without it, the Python of there.
+    {
+      leftOut: int(),
+      moved: bool(),
+      fresh: bool(),
+      environment: object({ name: nonEmpty(), lock: nonEmpty() }, { bytes: num() }),
+    },
   ),
 });
 

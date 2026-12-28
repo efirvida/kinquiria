@@ -269,6 +269,30 @@ export function ChangeComputer({ computer, onClose }: { computer: Computer; onCl
   );
 }
 
+/** Frees what the environments that were sent take there (computers.html#drop). */
+export function DropEnvironments({ computer, onClose }: { computer: Computer; onClose(): void }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { name, environmentBytes = 0 } = computer;
+  const all = size(environmentBytes);
+  return (
+    <Asking
+      title={t`Delete the environments there?`}
+      alert
+      look={LOOK}
+      note={t`It frees ${all} on ${name}. The next job that needs one sends it again. Your files and jobs stay.`}
+      go={t`Delete them`}
+      onCancel={onClose}
+      onGo={async () => {
+        await bridge.request("computers.drop", { name });
+        onClose();
+      }}
+    >
+      {null}
+    </Asking>
+  );
+}
+
 export function RemoveComputer({
   computer,
   going,

@@ -37,6 +37,9 @@ export function useFarJob(computer: string | undefined, path: string, again: Far
     again === undefined ? undefined : String(again.gpus),
   );
   const [lines, setLines] = useState<string | undefined>(again?.before);
+  const [withOurs, setWithOurs] = useState<boolean | undefined>(
+    again === undefined ? undefined : again.environment !== undefined,
+  );
   const [more, setMore] = useState<readonly string[]>(again?.sent.map((file) => file.path) ?? []);
   const [without, setWithout] = useState<readonly string[]>([]);
   // The window that chooses another file: it is drawn over this one, and not in its form, where Enter would send the job.
@@ -56,6 +59,13 @@ export function useFarJob(computer: string | undefined, path: string, again: Far
   const gpusText = gpus ?? ((queue?.gpus ?? 0) > 0 ? "1" : "0");
   const before = lines ?? about?.computer.before ?? "";
   const files = inputs.data?.files ?? [];
+  // As the last job there, or with what is there.
+  const environment = computer === COLAB ? undefined : inputs.data?.environment;
+  const ours = environment !== undefined && (withOurs ?? about?.jobs[0]?.environment !== undefined);
+  const there =
+    environment !== undefined &&
+    about?.computer.environmentBytes !== 0 &&
+    about?.jobs.some((one) => one.environment?.lock === environment.lock && one.number) === true;
   const sent = files.filter((file) => file.path === path || !without.includes(file.path));
   const numbers = {
     cores: whole(cores, 1),
@@ -78,9 +88,15 @@ export function useFarJob(computer: string | undefined, path: string, again: Far
           gpus: numbers.gpus,
           before,
           files: sent.map((file) => file.path),
+          ...(ours ? { environment: true } : {}),
         };
   return {
     asks,
+    computer,
+    environment,
+    ours,
+    there,
+    setWithOurs,
     colab: computer === COLAB,
     plain: queue?.name === NO_QUEUE,
     queue,
@@ -151,7 +167,8 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
   };
   const count = plural(sent.length, { one: "# file", other: "# files" });
   const all = size(sent.reduce((sum, file) => sum + file.bytes, 0));
-  const { silent } = far;
+  const { silent, environment, computer = "" } = far;
+  const large = environment?.bytes === undefined ? undefined : size(environment.bytes);
   const problem =
     far.problem ??
     (silent === undefined
@@ -217,6 +234,30 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
         </p>
       ) : (
         <p className="meta">{queue === undefined ? t`Asking it what it has…` : facts(queue)}</p>
+      )}
+      {environment !== undefined && (
+        <Field label={t`Packages`}>
+          {(id) => (
+            <select
+              className="select"
+              id={id}
+              value={far.ours ? "ours" : "theirs"}
+              onChange={(event) => far.setWithOurs(event.target.value === "ours")}
+            >
+              <option value="theirs">{t`Those of ${computer}`}</option>
+              <option value="ours">{t`Those of this project (${environment.name})`}</option>
+            </select>
+          )}
+        </Field>
+      )}
+      {far.ours && (
+        <p className="meta">
+          {far.there
+            ? t`The environment is there already.`
+            : large === undefined
+              ? t`The environment goes there the first time. The jobs after it use the same one.`
+              : t`The environment goes there the first time, about ${large}. The jobs after it use the same one.`}
+        </p>
       )}
       <Fold label={t`What is sent`} end={<span className="meta">{`${count}, ${all}`}</span>}>
         <ul className="dialog-list" aria-label={t`Files that are sent`}>

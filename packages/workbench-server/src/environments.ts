@@ -1085,6 +1085,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
     list,
     defaultEnvironment,
     commandEnvironment,
+    runPixi: pixiRun,
+    useMirror,
     setDefault,
     create,
     restore,

@@ -52,6 +52,7 @@ import { createDocumentService } from "./documents.js";
 import { createDoiMatchService } from "./doi-matching.js";
 import { createEndedWork } from "./ended-work.js";
 import { createEnrichmentService } from "./enrichment.js";
+import { createEnvironmentPacks } from "./environment-pack.js";
 import { createEquationTies } from "./equation-ties.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { createFigures } from "./figures.js";
@@ -990,6 +991,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ? scripts.jobCode(path)
         : notebook.jobCode(path, cells),
     files: filesOfAnalysis,
+    packs: createEnvironmentPacks(environments),
     stays: () => settings.get({ scope: "project" }).values["computers.stay"]?.value === true,
     waiting: (path) => suggestions.waitingFile(path),
     changed: (path) =>
@@ -2158,6 +2160,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "computers.jobs": ({ path }) => computers.jobs(path),
     "computers.job": ({ id }) => computers.job(id),
     "computers.stop": ({ id }) => computers.stop(id),
+    "computers.drop": ({ name }) => computers.drop(name),
     "computers.forget": ({ id, there }) => computers.forget(id, there),
     "computers.files": ({ id }) => computers.files(id),
     "computers.bring": (params) => computers.bring(params),

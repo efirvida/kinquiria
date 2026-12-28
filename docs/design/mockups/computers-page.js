@@ -14,7 +14,9 @@
   const forgetNow = '<button class="btn btn-sm btn-ghost" type="button">Take out of the list</button>';
   const forget = '<button class="btn btn-sm btn-ghost" type="button" data-act="forget">Take out of the list…</button>', forgetColab = forget.replace('"forget"', '"forget-colab"');
   const JOBS = {
-    running: ['sweep', 'Fatigue sweep, B1 to B3', 'running', '', 'clock', 'Started today 12:08. It stops at 16:08 at the latest, in 2 h 48 min.', stop, printed('B1: 46 coupons\nB2: 44 coupons') + went + about([['Script', '<a class="cite" href="analysis.html">sweep.py</a>'], ['Queue', 'cpu'], ['Asked for', '8 cores, 16 GB, 4 h'], ['Number there', '11482907'], ['Node', 'n6085']])],
+    running: ['sweep', 'Fatigue sweep, B1 to B3', 'running', '', 'clock', 'Started today 12:08. It stops at 16:08 at the latest, in 2 h 48 min.', stop, printed('B1: 46 coupons\nB2: 44 coupons') + went + about([['Script', '<a class="cite" href="analysis.html">sweep.py</a>'], ['Queue', 'cpu'], ['Asked for', '8 cores, 16 GB, 4 h'], ['Number there', '11482907'], ['Node', 'n6085'], ['Environment', 'fatigue-fe, with the versions it had when it was sent']])],
+    packing: ['boot', 'Bootstrap of the interval', 'being sent', '', 'clock', 'The environment fatigue-fe is being packed on this computer. It is done once for campus-cluster.', '', went + about([['Script', '<a class="cite" href="analysis.html">bootstrap.py</a>'], ['Queue', 'cpu'], ['Asked for', '4 cores, 8 GB, 2 h'], ['Environment', 'fatigue-fe, with the versions it had when it was sent']])],
+    unpacked: ['boot', 'Bootstrap of the interval', 'not sent', ' is-fail', 'alert', 'The environment fatigue-fe did not get there: no wheel of mypackage', `<button class="btn btn-sm" type="button" data-act="again">Send it again…</button>${forgetNow}`, went + about([['Script', '<a class="cite" href="analysis.html">bootstrap.py</a>'], ['Queue', 'cpu'], ['Asked for', '4 cores, 8 GB, 2 h'], ['Environment', 'fatigue-fe, with the versions it had when it was sent']])],
     waiting: ['boot', 'Bootstrap of the interval', 'waiting', '', 'clock', 'Sent today 12:55. Others with more priority go first.', stop, went + about([['Script', '<a class="cite" href="analysis.html">bootstrap.py</a>'], ['Queue', 'cpu'], ['Asked for', '4 cores, 8 GB, 2 h'], ['Number there', '11482951']])],
     finished: ['mesh', 'Mesh of the scarf joint', 'finished', ' is-ok', 'check', '2 h 14 min. It made 3 files, 2.4 MB, which are still there.', `<button class="btn btn-sm btn-primary" type="button" data-act="bring">Bring its files…</button>${forget}`, printed('level 1: 12 400 elements\nlevel 2: 48 900 elements') + went + about([['Script', '<a class="cite" href="analysis.html">scarf_mesh.py</a>'], ['Queue', 'cpu'], ['Asked for', '8 cores, 16 GB, 4 h'], ['Most memory', '3.1 GB'], ['Waited', '18 min'], ['Number there', '11479210'], ['Node', 'n6102'], ['Environment', 'Python 3.12.4, module load python/3.12; its versions are not pinned']])],
     training: ['train', 'Training of the surrogate', 'running', '', 'clock', 'Started today 12:08. It stops at 16:08 at the latest, in 2 h 48 min.', '<button class="btn btn-sm" type="button" data-act="stop-colab">Stop the job…</button>', printed('epoch 1: 0.412\nepoch 2: 0.305') + went + about([['Script', '<a class="cite" href="analysis.html">train.py</a>'], ['Machine', 'T4'], ['Asked for', '2 cores, 12 GB, 1 GPU, 4 h']])],
@@ -28,7 +30,7 @@
   const choose = (state) => {
     const [id, name, word, tone, icon, line, acts, more] = JOBS[state];
     $$('[data-job]').forEach((r) => r.setAttribute('aria-selected', String(r.dataset.job === id)));
-    $('#cp-job').innerHTML = `<article class="cp-job" aria-label="${name}"><div class="job-head"><h2 class="job-name">${name}</h2><span class="job-state${tone}">${use(icon)}${word}</span></div><p class="meta tnum">${line}</p><div class="card-actions">${acts}</div>${more}</article>`;
+    $('#cp-job').innerHTML = `<article class="cp-job" aria-label="${name}"><div class="job-head"><h2 class="job-name">${name}</h2><span class="job-state${tone}">${use(icon)}${word}</span></div><p class="meta tnum">${line}</p>${acts ? `<div class="card-actions">${acts}</div>` : ''}${more}</article>`;
   };
   $$('[data-job]').forEach((r) => r.addEventListener('click', () => choose(Object.keys(JOBS).find((k) => JOBS[k][0] === r.dataset.job))));
   const page = (id) => { $('#cp-page').hidden = id !== 'cp-page'; $('#cp-none').hidden = id !== 'cp-none'; };
@@ -63,6 +65,7 @@
     bring: { title: 'Bring its files', note: 'They are copied into the project. The copies there stay until you delete them.', inner: `<ul class="dialog-list" aria-label="Files">${[['results/mesh_l1.vtu', '0.6 MB', ''], ['results/mesh_l2.vtu', '1.7 MB', ''], ['results/summary.csv', '9 KB', 'you changed the one here']].map(([n, s, w], i) => `<li><label class="ask-remember"><input type="checkbox"${w ? '' : ' checked'}><span class="mono">${n}</span></label><span class="year">${w ? w + ', ' : ''}${s}</span></li>`).join('')}</ul>`, actions: [cancel, ['Bring 2 files', true, 'brought']] },
     forget: { title: 'Take it out of the list?', role: 'alertdialog', note: '“Mesh of the scarf joint” is forgotten here. It made 3 files, and 2 of them are in the project; those stay.', inner: '<label class="ask-remember"><input type="checkbox"><span>Delete its folder on campus-cluster too</span></label>', actions: [cancel, ['Take it out', true]] },
     'forget-colab': { title: 'Take it out of the list?', role: 'alertdialog', note: '“First training” is forgotten, and the copies that the application keeps of its files are deleted. It made 2 files, and 0 of them are in the project; those stay.', actions: [cancel, ['Take it out', true]] },
+    drop: { title: 'Delete the environments there?', role: 'alertdialog', note: 'It frees 900 MB on campus-cluster. The next job that needs one sends it again. Your files and jobs stay.', actions: [cancel, ['Delete them', true]] },
     remove: { title: 'Take campus-cluster out?', role: 'alertdialog', note: 'It is forgotten here. Nothing changes there: the 2 jobs go on, and the files stay in /scratch/blades/kinquiria.', actions: [cancel, ['Take it out', true, 'none']] },
   };
   const rows = (list, choose) => {
@@ -99,13 +102,15 @@
     $('#cp-details dl').innerHTML = facts([['Connection', '<code>colab</code>, the program of Google, with your Google account'], ['Before each job', 'nothing'], ['Asked', 'once a minute, while a job runs'], ['When a job ends', 'what it made is copied to this computer, and its machine is given back'], ['If the application is closed then', 'Google ends a machine that does nothing after a while, and what the job made is lost']]);
     choose('training');
   };
+  const bootRow = (tone, icon, word) => { const row = $('[data-job="boot"]'); $('.job-state', row).className = `job-state${tone}`; $('.job-state', row).innerHTML = use(icon) + word; $('td:last-child', row).textContent = ''; };
   window.AnalysisActs = {
     stays() { $('#cp-stays').hidden = false; },
     ssh() { ssh(); }, 'ssh-finished'() { ssh('fitted'); }, 'ssh-failed'() { ssh('restarted'); },
     'ssh-computer'() { ssh(); tab($('#t-queues')); }, 'ssh-details'() { ssh(); tab($('#t-det')); },
     colab, 'colab-finished'() { colab(); choose('trained'); }, 'colab-refused'() { colab(); choose('refused'); },
     'colab-machines'() { colab(); tab($('#t-queues')); }, 'colab-details'() { colab(); tab($('#t-det')); },
-    running() { choose('running'); }, waiting() { choose('waiting'); }, finished() { choose('finished'); }, failed() { choose('failed'); },
+    running() { choose('running'); }, waiting() { choose('waiting'); },
+    packing() { choose('packing'); bootRow('', 'clock', 'being sent'); }, unpacked() { choose('unpacked'); bootRow(' is-fail', 'alert', 'not sent'); }, finished() { choose('finished'); }, failed() { choose('failed'); },
     unknown() { choose('running'); $('#cp-silent').hidden = false; $('.cp-job .job-state').innerHTML = use('alert') + 'not known'; $('.cp-job .meta').textContent = 'Not known since 13:02. Then it was running, since 12:08.'; $('[data-job="sweep"] .job-state').innerHTML = use('alert') + 'not known'; $('[data-job="boot"] .job-state').innerHTML = use('alert') + 'not known'; $$('[data-job="sweep"] .tnum, [data-job="boot"] .tnum').forEach((c) => { c.textContent = 'since 13:02'; }); $$('[aria-labelledby="cp-other-t"] tbody tr').forEach((r) => { $('.job-state', r).innerHTML = use('alert') + 'not known'; $('.tnum', r).textContent = 'since 13:02'; }); $('.cp-job .card-actions').hidden = true; $('#cp-meta').textContent = 'Slurm 23.11, last answer at 13:02'; },
     'no-answer'() { window.AnalysisActs.unknown(); },
     brought() { choose('finished'); $('.cp-job .meta').textContent = '2 h 14 min. It made 3 files, 2.4 MB; 2 are in the project.'; $('.cp-job .card-actions').innerHTML = `<button class="btn btn-sm" type="button" aria-haspopup="menu" aria-expanded="false">${use('folder-open')}Open its files</button><button class="btn btn-sm" type="button" data-act="bring">Bring its files…</button>${forget}`; },
@@ -114,5 +119,6 @@
     none() { page('cp-none'); $('#cp-list').hidden = true; $('.main').setAttribute('aria-label', 'Computers'); $('.dock').hidden = true; },
     again() { location.href = 'analysis.html#job-cluster'; },
   };
+  if (location.hash === '#drop') tab($('#t-det'));
   if (location.hash === '#ssh-edit') ssh(); else if (location.hash === '#forget') window.AnalysisActs.brought(); else if (/^#(stop|bring|forget)-colab$/.test(location.hash)) { colab(); if (location.hash !== '#stop-colab') choose('trained'); } else choose(location.hash === '#bring' ? 'finished' : 'running');
 })();

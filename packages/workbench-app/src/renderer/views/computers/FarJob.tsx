@@ -54,12 +54,18 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
   const since = hourOf(answered ?? job.at);
   const colab = job.computer === COLAB;
   const plain = job.queue === NO_QUEUE;
+  const { computer } = job;
+  const name = job.environment?.name ?? "";
   if (silent && isActive(job))
     return job.state === "running"
       ? t`Not known since ${since}. Then it was running, since ${began}.`
       : t`Not known since ${since}. Then it was waiting.`;
   switch (job.state) {
     case "sending":
+      if (job.step === "packing")
+        return t`The environment ${name} is being packed on this computer. It is done once for ${computer}.`;
+      if (job.step === "environment")
+        return t`The environment ${name} is on its way. It is sent once to ${computer}.`;
       return t`It is on its way since ${sent}.`;
     case "waiting":
       return [t`Sent ${sent}.`, whyWaits(job.reason)].filter(Boolean).join(" ");
@@ -84,6 +90,7 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
         ? t`You stopped it after ${took}.`
         : t`You stopped it after ${took}. What it had written is still there.`;
     case "unsent":
+      if (job.why === "environment") return t`The environment ${name} did not get there: ${said}`;
       return job.why === "refused"
         ? colab
           ? t`Colab did not take it. It says: ${said}`
@@ -105,6 +112,8 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
             : plain
               ? t`The computer was restarted after ${took}. Send it again.`
               : t`The node where it ran failed after ${took}. Send it again.`;
+        case "environment":
+          return t`The environment ${name} could not be made there. What it printed says why.`;
         case "before":
           return t`The lines before the job failed. What it printed says why.`;
         case "cancelled":
@@ -157,9 +166,11 @@ function DetailsOf({ job }: { job: FarJob }) {
     [t`Node`, colab ? undefined : job.node],
     [
       t`Environment`,
-      isActive(job)
-        ? undefined
-        : t`${[job.python === undefined ? "" : `Python ${job.python}`, lines].filter(Boolean).join(", ") || job.computer}; its versions are not pinned`,
+      job.environment !== undefined
+        ? t`${job.environment.name}, with the versions it had when it was sent`
+        : isActive(job)
+          ? undefined
+          : t`${[job.python === undefined ? "" : `Python ${job.python}`, lines].filter(Boolean).join(", ") || job.computer}; its versions are not pinned`,
     ],
   ];
   return (

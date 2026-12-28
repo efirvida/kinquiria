@@ -4,13 +4,14 @@ import { once } from "node:events";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { installFakeCluster } from "../test-fixtures/install-fake-cluster.mjs";
 import { installFakeColab } from "../test-fixtures/install-fake-colab.mjs";
 import { colabPlace, saidByColab } from "./colab-place.js";
 import { createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
+import type { Exec } from "./environments.js";
 import { discardScript, partsOf } from "./far-script.js";
 import { isHost, sshShell } from "./remote-shell.js";
 import { endedOf, jobScript, queuesOf, secondsOf, stopScript } from "./slurm.js";
@@ -26,6 +27,7 @@ const SCRIPT = "analysis/sweep.py";
 async function withCluster(
   work: (h: Harness, cluster: string) => Promise<void>,
   added = true,
+  environments: Parameters<typeof withHarness>[1] = {},
 ): Promise<void> {
   const own = await mkdtemp(join(tmpdir(), "kq-cluster-"));
   const cluster = join(own, "cluster");
@@ -51,7 +53,7 @@ async function withCluster(
           });
         await work(h, cluster);
       },
-      { env, now: () => new Date() },
+      { env, now: () => new Date(), ...environments },
     );
   } finally {
     rmSync(own, { recursive: true, force: true });
@@ -167,6 +169,143 @@ const sendPlain = (h: Harness, more: object = {}) =>
 const endSession = (pid = "") => execFileSync("pkill", ["-KILL", "-s", String(Number(pid))]);
 const processOf = (folder: string, id: string) =>
   readFileSync(join(folder, id, "process"), "utf8").split(" ");
+
+/** A pixi that makes environments, and packs that unpack themselves as those of `pixi-pack` do: Python is the one of here. */
+function packingPixi() {
+  const packed: string[] = [];
+  const state = { breaks: false };
+  const exec: Exec = async (_program, args, how) => {
+    const done = { code: 0, stdout: "", stderr: "" };
+    if (args[0] === "--version") return { ...done, stdout: "pixi 0.84.0" };
+    if (args[0] === "init") {
+      await mkdir(String(args.at(-1)), { recursive: true });
+      await writeFile(join(String(args.at(-1)), "pixi.toml"), "[workspace]\n");
+    } else if (args[0] === "add") {
+      const root = dirname(String(args[args.indexOf("--manifest-path") + 1]));
+      const bin = join(root, ".pixi", "envs", "default", "bin");
+      await mkdir(bin, { recursive: true });
+      await writeFile(join(bin, "python"), "");
+      const address = "https://conda.anaconda.org/conda-forge/linux-64/numpy-2.5.5-py312_0.conda";
+      await writeFile(
+        join(root, "pixi.lock"),
+        `version: 7\nenvironments:\n  default:\n    packages:\n      linux-64:\n      - conda: ${address}\npackages:\n- conda: ${address}\n  size: 3000\n- conda: ${address}x\n  size: 7\n`,
+      );
+    } else if (args[0] === "exec") {
+      if (state.breaks) return { ...done, code: 1, stderr: "no wheel of mypackage" };
+      packed.push(String(args[args.indexOf("--platform") + 1]));
+      assert.ok(existsSync(join(String(how?.cwd), "pixi.lock")));
+      await writeFile(
+        String(args[args.indexOf("--output-file") + 1]),
+        `at="\${@: -1}"; mkdir -p "$at/env/bin"; [ -d "$TMPDIR" ] || exit 1
+printf '#!/bin/sh\nKQ_SENT=yes exec python3 "$@"\n' > "$at/env/bin/python"; chmod +x "$at/env/bin/python"
+echo 'export CONDA_PREFIX=here' > "$at/activate.sh"\n`,
+      );
+    }
+    return done;
+  };
+  return { packed, state, exec };
+}
+
+describe("the environment of the project, on another computer", { skip: linux }, () => {
+  const withEnvironment = (
+    work: (h: Harness, folder: string, pixi: ReturnType<typeof packingPixi>) => Promise<void>,
+  ) => {
+    const pixi = packingPixi();
+    return withCluster(
+      async (h, cluster) => {
+        const folder = `${cluster}/scratch/kq`;
+        await h.call("computers.add", { name: PLAIN, folder, before: "" });
+        await h.call("environments.create", {
+          name: "fatigue-fe",
+          packages: ["numpy"],
+          makeDefault: true,
+        });
+        await script(
+          h,
+          "import os\nprint(os.environ.get('KQ_SENT'), os.environ.get('CONDA_PREFIX'))\n",
+        );
+        await work(h, folder, pixi);
+      },
+      false,
+      {
+        environments: {
+          exec: pixi.exec,
+          env: { KINQUIRIA_PIXI: process.execPath },
+          home: tmpdir(),
+          fetchJson: async () => ({}),
+        },
+      },
+    );
+  };
+  const ended = ({ state }: FarJob) => ["finished", "failed", "unsent"].includes(state);
+
+  it("goes there once, and every job after runs with it", () =>
+    withEnvironment(async (h, folder, { packed }) => {
+      const { environment } = await h.call("computers.inputs", { path: SCRIPT });
+      assert.equal(environment?.name, "fatigue-fe");
+      assert.equal(environment?.bytes, 4000);
+      const first = [
+        await sendPlain(h, { environment: true }),
+        await sendPlain(h, { environment: true }),
+      ];
+      for (const id of first) {
+        const { job, printed } = await until(h, id, ended, PLAIN);
+        assert.equal(job.state, "finished", printed);
+        assert.match(printed, /^yes here$/m);
+        assert.deepEqual(job.environment, { name: "fatigue-fe", lock: environment?.lock });
+        assert.equal(job.step, undefined);
+      }
+      const later = await until(h, await sendPlain(h, { environment: true }), ended, PLAIN);
+      assert.match(later.printed, /^yes here$/m);
+      assert.equal(packed.length, 1);
+      // One is left, made by one of the first two, and neither the pack nor what the other began.
+      const [at = ""] = readdirSync(join(folder, "environments"));
+      assert.deepEqual(readdirSync(join(folder, "environments", at)).length, 2);
+      // Without it, a job runs with the Python of there.
+      const without = await until(h, await sendPlain(h), ended, PLAIN);
+      assert.match(without.printed, /^None None$/m);
+    }));
+
+  it("is deleted there when no job uses it, and is sent again when one needs it", () =>
+    withEnvironment(async (h, folder, { packed }) => {
+      await until(h, await sendPlain(h, { environment: true }), ended, PLAIN);
+      const known = await h.call("computers.ask", { name: PLAIN });
+      assert.ok((known.computer.environmentBytes ?? 0) > 0);
+      await script(h, "import time\ntime.sleep(300)\n");
+      const id = await sendPlain(h, { environment: true });
+      await until(h, id, ({ state }) => state === "running", PLAIN);
+      await assert.rejects(h.call("computers.drop", { name: PLAIN }), /uses one of them/);
+      await h.call("computers.stop", { id });
+      await until(h, id, ({ state }) => state === "stopped", PLAIN);
+      await h.call("computers.drop", { name: PLAIN });
+      assert.equal(existsSync(join(folder, "environments")), false);
+      assert.ok(existsSync(join(folder, id)));
+      assert.equal((await h.call("computers.read", { name: PLAIN })).computer.environmentBytes, 0);
+      await script(h, "print('again')\n");
+      const { job } = await until(h, await sendPlain(h, { environment: true }), ended, PLAIN);
+      assert.equal(job.state, "finished");
+      assert.equal(packed.length, 2);
+    }));
+
+  it("says why when it cannot be packed here, or made there", () =>
+    withEnvironment(async (h, folder, { state }) => {
+      state.breaks = true;
+      const { job } = await until(h, await sendPlain(h, { environment: true }), ended, PLAIN);
+      assert.deepEqual(
+        [job.state, job.why, job.said],
+        ["unsent", "environment", "no wheel of mypackage"],
+      );
+      state.breaks = false;
+      await until(h, await sendPlain(h, { environment: true }), ended, PLAIN);
+      const [at = ""] = readdirSync(join(folder, "environments"));
+      rmSync(join(folder, "environments", at), { recursive: true });
+      await mkdir(join(folder, "environments", at));
+      await writeFile(join(folder, "environments", at, "pack.sh"), "echo no room; exit 1\n");
+      const broken = await until(h, await sendPlain(h, { environment: true }), ended, PLAIN);
+      assert.deepEqual([broken.job.state, broken.job.why], ["failed", "environment"]);
+      assert.match(broken.printed, /no room/);
+    }));
+});
 
 it("deletes there only what is named as the folder of a job", () => {
   assert.match(discardScript("J-0000000a", "/w/J-0000000a"), /rm -rf -- '\/w\/J-0000000a' /);

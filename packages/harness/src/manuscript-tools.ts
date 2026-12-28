@@ -207,7 +207,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
             minLength: 1,
             maxLength: 600,
             description:
-              "One or two plain sentences for the person, in their language: what it makes better, and what they should check. Say it when the change makes a statement stronger or weaker.",
+              "One or two plain sentences for the person, in the language of their last message: what it makes better, and what they should check. Say it when the change makes a statement stronger or weaker.",
           },
           asked: {
             type: "string",

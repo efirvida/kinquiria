@@ -1374,6 +1374,11 @@ msgstr ""
 msgid "{0}, row {number}"
 msgstr ""
 
+#. placeholder {0}: job.environment.name
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{0}, with the versions it had when it was sent"
+msgstr ""
+
 #. placeholder {0}: [job.python === undefined ? "" : `Python ${job.python}`, lines].filter(Boolean).join(", ") || job.computer
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{0}; its versions are not pinned"
@@ -4449,6 +4454,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "A job in {queue} cannot take that long."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A job there uses one of them. Wait until it ends."
 msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -8084,6 +8093,10 @@ msgid "Colab does not know who you are yet."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Colab has its own Python, and no environment is sent there."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Colab says: {said}"
 msgstr ""
@@ -8999,6 +9012,18 @@ msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Delete row"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Delete the environments there?"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Delete them"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Delete them…"
 msgstr ""
 
 #: src/renderer/views/library/theme-parts.tsx
@@ -9934,6 +9959,10 @@ msgstr ""
 
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "Environments side panel"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Environments there"
 msgstr ""
 
 #: src/renderer/pdf/useFigureName.ts
@@ -12719,6 +12748,10 @@ msgstr ""
 msgid "It fails"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It frees {all} on {name}. The next job that needs one sends it again. Your files and jobs stay."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "It gives no points: they are measured on the picture."
 msgstr ""
@@ -13158,6 +13191,14 @@ msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "It takes several GB."
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It takes the packages of this project ({name}), about {large} the first time."
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It takes the packages of this project ({name})."
 msgstr ""
 
 #: src/renderer/views/computers/words.ts
@@ -18800,6 +18841,7 @@ msgstr ""
 msgid "packages"
 msgstr ""
 
+#: src/renderer/views/computers/FarFields.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Packages"
 msgstr ""
@@ -24363,6 +24405,38 @@ msgstr ""
 msgid "The environment {name}"
 msgstr ""
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The environment {name} could not be made there. What it printed says why."
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The environment {name} did not get there: {said}"
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The environment {name} is being packed on this computer. It is done once for {computer}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The environment {name} is not ready on this computer."
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The environment {name} is on its way. It is sent once to {computer}."
+msgstr ""
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "The environment goes there the first time, about {large}. The jobs after it use the same one."
+msgstr ""
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "The environment goes there the first time. The jobs after it use the same one."
+msgstr ""
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "The environment is there already."
+msgstr ""
+
 #: src/renderer/views/environments/making.tsx
 msgid "The environment was not made"
 msgstr ""
@@ -27009,6 +27083,10 @@ msgstr ""
 msgid "This project has no environment"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This project has no environment that can be sent."
+msgstr ""
+
 #: src/renderer/ui/PickFile.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This project has no files yet."
@@ -27185,6 +27263,15 @@ msgstr ""
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "This work is not in your library."
+msgstr ""
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Those of {computer}"
+msgstr ""
+
+#. placeholder {0}: environment.name
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Those of this project ({0})"
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx

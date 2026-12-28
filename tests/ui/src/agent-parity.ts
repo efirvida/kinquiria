@@ -115,6 +115,7 @@ const againScript = asks(
   true,
 );
 
+const PACKAGES = { environment: { name: "fatigue-fe", lock: "1afcf942", bytes: 180_000_000 } };
 const jobScript = (more: object = {}) => asks(
   {
     kind: "confirm",
@@ -202,10 +203,10 @@ const STATES: Record<string, State> = {
   command: { session: LIMIT, last: [LIMIT, commandScript], hash: "#permission" },
   run: { session: FIT, fit: runScript, hash: "#command" },
   again: { session: FIT, fit: againScript, hash: "#again" },
-  job: { session: FIT, fit: jobScript(), hash: "#job" },
+  job: { session: FIT, fit: jobScript(PACKAGES), hash: "#job" },
   "job-ssh": { session: FIT, fit: jobScript({ computer: "lab-tower", queue: "no-queue", cores: 16, memoryGb: 251, gpus: 2 }), hash: "#job=ssh" },
   "job-colab": { session: FIT, fit: jobScript({ computer: "Google Colab", queue: "T4", cores: 2, memoryGb: 12, gpus: 1 }), hash: "#job=colab" },
-  "job-new": { session: FIT, fit: jobScript({ fresh: true }), hash: "#job=new" },
+  "job-new": { session: FIT, fit: jobScript({ ...PACKAGES, fresh: true }), hash: "#job=new" },
   literature: { session: SEARCH_QUESTION },
   repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },
   grounded,

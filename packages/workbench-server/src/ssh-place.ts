@@ -235,7 +235,7 @@ export function sshPlace(shell: RemoteShell): FarPlace {
       }
       return { queues: [machine.queue], jobs, ended, numberOf, ...foldersOf(parts) };
     },
-    async deliver(name, { job, folder, packs, own, file, args, runsIn }, signal) {
+    async deliver(name, { job, folder, packs, own, file, args, runsIn, environment }, signal) {
       const [watch, run] = [`.kq-${job.id}.sh`, `.kq-${job.id}-run.sh`];
       writeFileSync(join(own, watch), watchScript(job.id, folder, job.cores));
       writeFileSync(
@@ -248,6 +248,7 @@ export function sshPlace(shell: RemoteShell): FarPlace {
           folder,
           limit: job.maxSeconds,
           measured: true,
+          ...(environment === undefined ? {} : { environment }),
         }),
       );
       const there = quoted(folder);

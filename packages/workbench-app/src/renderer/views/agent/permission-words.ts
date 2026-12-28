@@ -1,4 +1,5 @@
 import { plural, t } from "@lingui/core/macro";
+import { size } from "../../ui/file-size";
 import { COLAB, NO_QUEUE } from "../computers/types";
 import { limit } from "../computers/words";
 import type { OpenDialog } from "./types";
@@ -33,6 +34,14 @@ export function permissionWords({
       ...(gpus === 0 ? [] : [plural(gpus, { one: "# GPU", other: "# GPUs" })]),
     ].join(", ");
     const most = limit(permission.maxSeconds);
+    const { name = "", bytes } = permission.environment ?? {};
+    const large = size(bytes ?? 0);
+    const packages =
+      name === ""
+        ? ""
+        : bytes === undefined
+          ? t`It takes the packages of this project (${name}).`
+          : t`It takes the packages of this project (${name}), about ${large} the first time.`;
     return {
       title: t`May the agent send a job to ${computer}?`,
       note: [
@@ -41,6 +50,7 @@ export function permissionWords({
           : queue === NO_QUEUE
             ? t`It runs ${file} at once, with ${plural(cores, { one: "# core", other: "# cores" })}, for ${most} at most. It runs with your account there, and nothing closes it off.`
             : t`It runs ${file} in the queue ${queue}, with ${asks}, for ${most} at most. It runs with your account there, and nothing closes it off.`,
+        packages,
         permission.fresh === true ? t`The script is added to the project first.` : "",
       ]
         .filter((one) => one !== "")

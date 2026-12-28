@@ -51,7 +51,7 @@ export function slurmPlace(shell: RemoteShell): FarPlace {
         ...foldersOf(parts),
       };
     },
-    async deliver(name, { job, folder, packs, own, file, args, runsIn }, signal) {
+    async deliver(name, { job, folder, packs, own, file, args, runsIn, environment }, signal) {
       const script = `.kq-${job.id}.sh`;
       writeFileSync(
         join(own, script),
@@ -67,6 +67,7 @@ export function slurmPlace(shell: RemoteShell): FarPlace {
           file,
           args,
           runsIn,
+          ...(environment === undefined ? {} : { environment }),
         }),
       );
       const there = quoted(folder);

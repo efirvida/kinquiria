@@ -1374,6 +1374,11 @@ msgstr "{0}, line {line}"
 msgid "{0}, row {number}"
 msgstr "{0}, row {number}"
 
+#. placeholder {0}: job.environment.name
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{0}, with the versions it had when it was sent"
+msgstr "{0}, with the versions it had when it was sent"
+
 #. placeholder {0}: [job.python === undefined ? "" : `Python ${job.python}`, lines].filter(Boolean).join(", ") || job.computer
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{0}; its versions are not pinned"
@@ -4450,6 +4455,10 @@ msgstr "A job goes on in the background until you close the application, even if
 #: src/renderer/i18n/server-sentences.ts
 msgid "A job in {queue} cannot take that long."
 msgstr "A job in {queue} cannot take that long."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A job there uses one of them. Wait until it ends."
+msgstr "A job there uses one of them. Wait until it ends."
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "A judge"
@@ -8084,6 +8093,10 @@ msgid "Colab does not know who you are yet."
 msgstr "Colab does not know who you are yet."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Colab has its own Python, and no environment is sent there."
+msgstr "Colab has its own Python, and no environment is sent there."
+
+#: src/renderer/i18n/server-sentences.ts
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Colab says: {said}"
 msgstr "Colab says: {said}"
@@ -9000,6 +9013,18 @@ msgstr "Delete points and lines"
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Delete row"
 msgstr "Delete row"
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Delete the environments there?"
+msgstr "Delete the environments there?"
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Delete them"
+msgstr "Delete them"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Delete them…"
+msgstr "Delete them…"
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Delete theme"
@@ -9935,6 +9960,10 @@ msgstr "Environments of notebooks and scripts"
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 msgid "Environments side panel"
 msgstr "Environments side panel"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Environments there"
+msgstr "Environments there"
 
 #: src/renderer/pdf/useFigureName.ts
 msgid "Equation"
@@ -12719,6 +12748,10 @@ msgstr "It failed."
 msgid "It fails"
 msgstr "It fails"
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It frees {all} on {name}. The next job that needs one sends it again. Your files and jobs stay."
+msgstr "It frees {all} on {name}. The next job that needs one sends it again. Your files and jobs stay."
+
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 msgid "It gives no points: they are measured on the picture."
 msgstr "It gives no points: they are measured on the picture."
@@ -13159,6 +13192,14 @@ msgstr "it takes only words joined by “and”"
 #: src/renderer/views/settings/Writing.tsx
 msgid "It takes several GB."
 msgstr "It takes several GB."
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It takes the packages of this project ({name}), about {large} the first time."
+msgstr "It takes the packages of this project ({name}), about {large} the first time."
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It takes the packages of this project ({name})."
+msgstr "It takes the packages of this project ({name})."
 
 #: src/renderer/views/computers/words.ts
 msgid "It waits for a node that is free."
@@ -18800,6 +18841,7 @@ msgstr "Package to deposit"
 msgid "packages"
 msgstr "packages"
 
+#: src/renderer/views/computers/FarFields.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "Packages"
 msgstr "Packages"
@@ -24363,6 +24405,38 @@ msgstr "The environment {chosen} has no kernel for {missing}"
 msgid "The environment {name}"
 msgstr "The environment {name}"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The environment {name} could not be made there. What it printed says why."
+msgstr "The environment {name} could not be made there. What it printed says why."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The environment {name} did not get there: {said}"
+msgstr "The environment {name} did not get there: {said}"
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The environment {name} is being packed on this computer. It is done once for {computer}."
+msgstr "The environment {name} is being packed on this computer. It is done once for {computer}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The environment {name} is not ready on this computer."
+msgstr "The environment {name} is not ready on this computer."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The environment {name} is on its way. It is sent once to {computer}."
+msgstr "The environment {name} is on its way. It is sent once to {computer}."
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "The environment goes there the first time, about {large}. The jobs after it use the same one."
+msgstr "The environment goes there the first time, about {large}. The jobs after it use the same one."
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "The environment goes there the first time. The jobs after it use the same one."
+msgstr "The environment goes there the first time. The jobs after it use the same one."
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "The environment is there already."
+msgstr "The environment is there already."
+
 #: src/renderer/views/environments/making.tsx
 msgid "The environment was not made"
 msgstr "The environment was not made"
@@ -27009,6 +27083,10 @@ msgstr "This project has a vocabulary of its own from an earlier version"
 msgid "This project has no environment"
 msgstr "This project has no environment"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This project has no environment that can be sent."
+msgstr "This project has no environment that can be sent."
+
 #: src/renderer/ui/PickFile.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This project has no files yet."
@@ -27186,6 +27264,15 @@ msgstr "This work"
 #: src/renderer/views/systematic/Screening.tsx
 msgid "This work is not in your library."
 msgstr "This work is not in your library."
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Those of {computer}"
+msgstr "Those of {computer}"
+
+#. placeholder {0}: environment.name
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Those of this project ({0})"
+msgstr "Those of this project ({0})"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Thu"

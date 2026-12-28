@@ -119,6 +119,39 @@ test("a script is sent with what it needs, and what it made is brought when the 
   expect(existsSync(made)).toBe(true);
 });
 
+test("a script runs there with the packages of the project, which are sent once and can be deleted", async ({ page, app }) => {
+  await openSweep(page, app, 'import os\nprint("with the packages:", os.environ.get("KQ_SENT"))\n');
+  await askFar(page);
+  const packages = page.getByRole("combobox", { name: "Packages" });
+  await expect(packages.locator("option:checked")).toHaveText(`Those of ${NAME}`);
+  await packages.selectOption({ label: "Those of this project (fatigue-fe)" });
+  await expect(page.getByText(/^The environment goes there the first time/)).toBeVisible();
+  await page.getByRole("button", { name: "Send the job" }).click();
+  await dock(page).getByRole("article", { name: "fit_sn" }).getByRole("link", { name: NAME }).click();
+  const sent = main(page).getByRole("table", { name: "Sent from this project" });
+  await askUntil(page, () => expect(sent.getByRole("row", { name: /fit_sn finished/ })).toBeVisible({ timeout: 1000 }));
+  await dock(page).getByText("What it printed").click();
+  await expect(dock(page).getByText("with the packages: yes")).toBeVisible();
+  await dock(page).getByText("Details", { exact: true }).click();
+  await expect(dock(page).getByText("fatigue-fe, with the versions it had when it was sent")).toBeVisible();
+  // The next one is offered the same, and nothing has to be sent.
+  await page.goto(`${app.origin}/index.html#/notebook`);
+  await openScript(page);
+  await menu(page, "Ways to run", "Run as a job…");
+  await page.getByRole("combobox", { name: "Where it runs" }).selectOption(NAME);
+  await expect(packages.locator("option:checked")).toHaveText("Those of this project (fatigue-fe)");
+  await expect(page.getByText("The environment is there already.")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.goto(`${app.origin}/index.html#/computers`);
+  const there = join(app.cluster, "scratch", "kq", "environments");
+  expect(existsSync(there)).toBe(true);
+  await page.getByRole("tab", { name: "Details" }).click();
+  await main(page).getByRole("button", { name: "Delete them…" }).click();
+  await window(page, "Delete the environments there?").getByRole("button", { name: "Delete them" }).click();
+  await expect(main(page).getByText("Environments there")).toHaveCount(0);
+  expect(existsSync(there)).toBe(false);
+});
+
 test("only the job that was sent from here is stopped", async ({ page, app }) => {
   await openSweep(page, app, 'import time\nprint("begun", flush=True)\ntime.sleep(60)\n');
   await askFar(page);
