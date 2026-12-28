@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { tmpdir } from "node:os";
 import { describe, it } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
 import type { HelperSession, OpenHelperRequest, WorkEvent } from "./helpers.js";
@@ -14,7 +15,7 @@ const request = (extra: Partial<LaunchRequest> = {}): LaunchRequest => ({
   ceiling: "medium",
   context: "fresh",
   background: true,
-  cwd: "/tmp",
+  cwd: tmpdir(),
   ...extra,
 });
 
@@ -154,7 +155,7 @@ describe("a task in a session of its own", () => {
   it("near its limit it reads no more and is told to answer with what it has", async () => {
     const heard: (string | undefined)[] = [];
     const { runtime } = rig(async (one) => {
-      for (const tokens of [50, 15]) {
+      for (const tokens of [50, 30]) {
         one.request.on({ type: "usage", tokens, cached: 0 });
         heard.push(one.request.refuse("read", { path: "a.csv" }));
       }

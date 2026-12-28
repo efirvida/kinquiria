@@ -62,7 +62,7 @@ const instructionsOf = ({ posture }: LaunchRequest): string =>
   withFormat(helperDefinition(posture).instructions, SUBAGENT_REPORT_SCHEMAS[posture]);
 
 /** From this part of its limit a task reads no more: the rest is for its answer. */
-const ENOUGH = 0.6;
+const ENOUGH = 0.75;
 /** And at this many times its limit it is stopped: a last answer that goes a little over is worth more than none. */
 const STOP = 1.5;
 const ENOUGH_WORDS =
