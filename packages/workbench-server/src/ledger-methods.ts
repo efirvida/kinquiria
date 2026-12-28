@@ -1,4 +1,6 @@
 /** The ledger protocol schemas: the claims of the project's ledgers, and what a person writes on them (ADR-0056 decision 9, ADR-0001). Browser-safe. */
+
+import { PROOF_STANDINGS } from "./proofs-methods.js";
 import { array, bool, int, lit, nonEmpty, object, oneOf, record, str } from "./schema.js";
 
 const DIMENSIONS = [
@@ -50,20 +52,6 @@ const evidenceFrom = object(
   { relation: oneOf(["supports", "refutes", "mentions"]) },
   { note: nonEmpty(), result: nonEmpty(), proof: object({ path: nonEmpty(), name: nonEmpty() }) },
 );
-
-/**
- * How a theorem stands now, against what it was when the claim took it. `other`: it is proved, and it states something else.
- * `gap`: in it, or in what it uses (`through`). `refused`: Lean does not accept its file. `lost`: it is not there.
- */
-export const PROOF_STANDINGS = [
-  "proved",
-  "gap",
-  "assumes",
-  "changed",
-  "other",
-  "refused",
-  "lost",
-] as const;
 
 export const LEDGER_METHODS = {
   /**

@@ -37,7 +37,9 @@ const EN = {
   proved: "What is proved",
   provedBy: (versions: string) =>
     `Lean ${versions}, with the Mathlib of its version, accepts the proof of each of these statements, and they rest on no axiom beyond Lean's own unless it is said. It does not say whether a statement is what the article says in words. A theorem of the files that is not here is not proved.`,
-  assumes: (axioms: string) => `It also takes as true ${axioms}.`,
+  equation: (label: string, file: string) => `the equation ${label} of ${file}`,
+  equations: (all: string) => `Its authors say that it states ${all}`,
+  assumes: (axioms: string) => `It also takes as true ${axioms}`,
   columns: "What the columns are",
   columnsOf: (table: string) => `What the columns of ${table} are`,
   unsaid: "not described",
@@ -91,7 +93,9 @@ const ES: DepositWords = {
   proved: "Qué está demostrado",
   provedBy: (versions) =>
     `Lean ${versions}, con el Mathlib de su versión, acepta la demostración de cada uno de estos enunciados, y no se apoyan en ningún axioma aparte de los de Lean salvo que se diga. No dice si un enunciado es lo que el artículo dice con palabras. Un teorema de los archivos que no esté aquí no está demostrado.`,
-  assumes: (axioms) => `Además da por cierto ${axioms}.`,
+  equation: (label, file) => `la ecuación ${label} de ${file}`,
+  equations: (all) => `Sus autores dicen que enuncia ${all}`,
+  assumes: (axioms) => `Además da por cierto ${axioms}`,
   columns: "Qué es cada columna",
   columnsOf: (table) => `Qué es cada columna de ${table}`,
   unsaid: "sin describir",

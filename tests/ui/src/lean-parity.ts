@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { installFakeLean } from "../../../packages/workbench-server/test-fixtures/install-fake-lean.mjs";
 import { openFiles } from "./files-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
@@ -55,6 +55,17 @@ export async function writeLean(app: LibraryApp, text: string, options: { missin
   await writeFile(file, text);
   if (!options.missing) installFakeLean(join(dirname(app.fixture.registry), "tools", "lean"));
   if (!options.asks) await app.call("proofs.allow", {});
+}
+/** Checks the file of the proofs with the stand-in Lean, and waits until it ends. */
+export async function checkedLean(app: LibraryApp, text: string): Promise<void> {
+  await writeLean(app, text);
+  await app.call("proofs.check", { path: LEAN_PATH });
+  await expect
+    .poll(async () => {
+      const read = (await app.call("proofs.read", { path: LEAN_PATH, text })) as { check?: { current: string } };
+      return read.check?.current;
+    })
+    .toBe("yes");
 }
 /** Puts the caret at a line of the text, as "Go to line" does. */
 export async function goToLine(page: Page, line: number): Promise<void> {

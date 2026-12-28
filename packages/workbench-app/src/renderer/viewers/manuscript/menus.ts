@@ -44,6 +44,8 @@ export interface TextActions {
   toUses(label: string): void;
   /** Gives the label another name in every file of the manuscript; a sentence instead when it cannot be done now. */
   rename: ((label: string) => void) | string;
+  /** Shows the theorem that proves the equation of the label, or asks which one does; absent for any other label. */
+  equation?: { readonly tied: boolean; run(): void } | undefined;
   look(): void;
   /** Puts in its place what was kept since from the same cell; absent when nothing was. */
   useNewer?: (() => void) | undefined;
@@ -212,6 +214,16 @@ export function textMenu(
             keys: "F2",
             ...(typeof rename === "string" ? { reason: rename } : { run: () => rename(name) }),
           },
+          ...(act.equation === undefined
+            ? []
+            : [
+                {
+                  label: act.equation.tied
+                    ? i18n._(msg`Show the theorem that proves it`)
+                    : i18n._(msg`Tie it to a theorem…`),
+                  run: act.equation.run,
+                },
+              ]),
           ...rest,
         ],
       };

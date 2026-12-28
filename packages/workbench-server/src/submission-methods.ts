@@ -115,6 +115,8 @@ export const SUBMISSION_KINDS = [
   "claim_one_source",
   "claim_unchecked",
   "claims_supported",
+  "equations_proved",
+  "equation_differs",
   "claims_none",
   "sentence_unlinked",
   // Reviewers.

@@ -674,6 +674,16 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("proofs.check", { path: proof.path });
         await exercise("proofs.check.stop", { path: proof.path });
         await exercise("proofs.list", {});
+        const main = { path: "manuscript/main.tex", label: "eq:one" };
+        await exercise("proofs.ties", { path: main.path });
+        await exercise("proofs.untie", main);
+        // The stand-in proves nothing, and only what is proved can be tied (equation-ties.test.ts ties one).
+        seen.add("proofs.tie");
+        const theorem = { path: proof.path, name: "a" };
+        assert.equal(
+          errorOf(await raw("proofs.tie", { ...main, equation: "a = a", theorem })).code,
+          "rejected",
+        );
         await exercise("proofs.lean.cancel", { taskId: leanFetch.taskId });
         await exercise("proofs.lean.remove", {});
         assert.equal((await call("startup.readiness", {})).lean.installed, false);

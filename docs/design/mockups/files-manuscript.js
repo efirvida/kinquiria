@@ -201,7 +201,20 @@
   const CHECKS = [['check-circle', 'is-supported', 'The passage is in its source', 'yes'], ['check-circle', 'is-supported', 'The passage supports it', 'yes'], ['circle-dashed', 'is-inconclusive', 'The result can be repeated', 'not settled'], ['minus-circle', '', 'The method was reviewed', 'not checked']];
   const FACTS = '<details class="ref-fold"><summary>' + icon('chevron-right', 'i-sm twisty') + '<span class="label">This file</span><span class="meta">14 kB</span></summary><dl class="fx-facts"><dt>Place</dt><dd>main.tex</dd><dt>Words</dt><dd>4,812 in the manuscript, 184 in the abstract</dd><dt>Text</dt><dd>UTF-8, LF</dd><dt>Changed</dt><dd>today, 10:14</dd></dl></details>';
   const ownValue = (since) => `<p class="meta">Value V-3f1a09c2/value</p><p class="fx-title tnum">−0.092</p><p>b · B2</p>${since ? `<p class="rv-check is-warn">${icon('alert')}<span>${since}</span></p>` : ''}<dl class="fx-facts"><dt>Result</dt><dd>Fit parameters by batch</dd><dt>From</dt><dd>fatigue-sn-fit.ipynb, cell 2</dd></dl><div class="det-actions"><button class="btn btn-sm" type="button">Open the result</button><button class="btn btn-sm btn-ghost" type="button" data-leave="Analysis|notebook.html">Open the notebook</button></div>`;
+  /* An equation and the theorem that proves it. Lean says that the proof holds; only the person says that the two state the same. */
+  const EQ = '\\begin{equation}\\label{eq:miner}\n  D = \\sum_{i=1}^{k} \\frac{n_i}{N_i} \\le 1,\n\\end{equation}';
+  const THEOREMS = [
+    { name: 'sum_le_one', at: 'proofs/miner.lean', states: '(hN : ∀ i ∈ s, 0 < N i) (hn : ∀ i ∈ s, n i ≤ w i * N i) (hw : ∑ i ∈ s, w i = 1) :\ndamage s n N ≤ 1', terms: 'def damage (s : Finset ℕ) (n N : ℕ → ℝ) : ℝ :=\n  ∑ i ∈ s, n i / N i' },
+    { name: 'damage_eqStress', at: 'proofs/fatigue.lean', states: '(hC : 0 < C) (hm : 0 < m) (hN : 0 < ∑ i ∈ s, n i) :\n(∑ i ∈ s, n i) / life C m (eqStress s n σ m) = damage s n σ C m', terms: '' },
+  ];
+  const pair = (t) => `<h3>The equation</h3><pre class="pick-code">${esc(EQ)}</pre><h3>The theorem</h3><pre class="pick-code">${esc(t.states)}</pre>${t.terms ? `<h3>The definitions it uses</h3><pre class="pick-code">${esc(t.terms)}</pre>` : ''}`;
+  const equation = (warn, again) => `<p class="meta">Equation eq:miner</p><p class="fx-title">sum_le_one</p><p class="meta">proofs/miner.lean</p>
+    ${warn ? `<p class="rv-check is-warn">${icon('alert')}<span>${warn}</span></p>` : `<p class="rv-check">${icon('check-circle')}<span>Proved, checked by Lean 4.37.1</span></p>`}
+    <div class="ms-pair">${pair(THEOREMS[0])}</div><p class="meta">Eduardo Firvida said on 24 July that they state the same.</p>
+    <div class="det-actions"><button class="btn btn-sm" type="button">Open the theorem</button>${again ? '<button class="btn btn-sm btn-ghost" type="button" data-tie>Compare them again…</button>' : ''}<button class="btn btn-sm btn-ghost" type="button">Untie them</button></div>`;
   const DET = {
+    equation: equation(), 'equation-changed': equation('The equation is not the one that was compared with the theorem', true),
+    'equation-other': equation('It is proved, and it states something else than when it was added', true), 'equation-gap': equation('It has a gap: a line says “sorry”'), 'equation-lost': equation('The theorem is not in its file any more').replace('<button class="btn btn-sm" type="button">Open the theorem</button>', ''),
     own: `<p class="meta">Line 20, put in English</p><p class="fx-title">The text you wrote</p><blockquote class="quote">${OWN}</blockquote><div class="det-actions"><button class="btn btn-sm" type="button">Copy the text</button></div>${FACTS}`,
     '': `<div class="fx-empty">${icon('target')}<p>Select a claim, a value, a citation or a figure in the text to see it here.</p></div>${FACTS}`,
     claim: `<p class="meta">Claim C-004</p><p class="claim-statement">The substantially longer mean life of the bonded coupons holds under variable-amplitude loading.</p><p class="meta">3 passages for it, 1 against. 3 of 4 checks done.</p><ul class="fx-checks" aria-label="Checks">${CHECKS.map(([i, c, t, s]) => `<li>${icon(i, c)}${t}<span class="meta">${s}</span></li>`).join('')}</ul><div class="det-actions"><button class="btn btn-sm" type="button" data-leave="Claims|ledger.html">Open in Claims</button></div>
@@ -215,7 +228,19 @@
     'value-estimate': `<p class="meta">Value V-b81d6e05/value</p><p class="fx-title tnum">41.2 ± 0.3 MPa</p><p>Stress (MPa) · 100000</p><dl class="fx-facts"><dt>Result</dt><dd>Stress against cycles, reference joints</dd><dt>From</dt><dd>Figure 5, Wang and Li 2022</dd><dt>Kind</dt><dd>An estimate, read from a figure</dd></dl><div class="det-actions"><button class="btn btn-sm" type="button">Open the result</button></div>`,
     cite: `<p class="meta">Reference okonkwo2019</p><p class="fx-title">A stiffness-degradation model for glass-fibre adhesive joints under spectrum loading</p><p class="meta">Okonkwo et al., 2019 · Composite Structures</p><div class="det-actions"><button class="btn btn-sm" type="button" data-leave="Library|reader.html">Open the PDF</button><button class="btn btn-sm btn-ghost" type="button" data-leave="Library|library.html">Show in Library</button></div><dl class="fx-facts"><dt>Cited here</dt><dd>2 times: lines 20 and 24</dd><dt>Claims</dt><dd>C-004, C-011</dd></dl>`,
   };
-  function details(kind = '') { FilesDock('details'); const d = $('#details'); d.innerHTML = DET[kind]; $$('[data-leave]', d).forEach((b) => b.addEventListener('click', () => Files.leave(...b.dataset.leave.split('|')))); $$('[data-show]', d).forEach((b) => b.addEventListener('click', () => details(b.dataset.show))); }
+  function details(kind = '') { FilesDock('details'); const d = $('#details'); d.innerHTML = DET[kind]; $$('[data-leave]', d).forEach((b) => b.addEventListener('click', () => Files.leave(...b.dataset.leave.split('|')))); $('[data-tie]', d)?.addEventListener('click', () => tie()); $$('[data-show]', d).forEach((b) => b.addEventListener('click', () => details(b.dataset.show))); }
+
+  /* Which theorem proves the equation: a list that is searched, and the two texts one over the other. */
+  function tie(rows = THEOREMS) {
+    const root = ask({ title: 'Which theorem proves eq:miner?', note: 'Lean checks the proof. It cannot tell whether the theorem is about the same thing: read the hypotheses too.',
+      body: `<div class="field">${icon('search')}<input class="input" type="search" aria-label="Search your theorems" placeholder="Search your theorems"></div>
+        <div class="np-choices np-pick" role="radiogroup" aria-label="Which theorem proves eq:miner?">${rows.map((t, i) => `<label class="np-choice"><input type="radio" name="tie" value="${i}"${i ? '' : ' checked'}><span><b>${t.name}</b><span class="meta">${t.at}</span></span></label>`).join('')}</div>
+        ${rows.length ? '<section class="ms-tied ms-pair" tabindex="0" aria-label="The equation and the theorem"></section>' : '<p class="dialog-note">No proofs yet. A theorem of a Lean file is here once Lean has checked it.</p>'}`,
+      actions: [{ label: 'Cancel' }, { label: 'They state the same', kind: 'btn-primary', run: () => details('equation') }] });
+    const draw = () => { const at = $('[name="tie"]:checked', root); if (at) $('.ms-tied', root).innerHTML = pair(rows[Number(at.value)]); };
+    $$('[name="tie"]', root).forEach((r) => r.addEventListener('change', draw)); draw();
+    $('.btn-primary', root).disabled = rows.length === 0; $('input[type="search"]', root).focus();
+  }
 
   /* ---------- Insert: one window, one list per kind ---------- */
   const PICK = {
@@ -357,6 +382,8 @@
     ref: () => ({ label: 'fig:life', rows: [{ label: 'Go to where it is defined', key: 'F12' }, { label: 'Look at it here', key: 'Alt+F12' }, { label: 'Find where it is used', key: 'Shift+F12' }, { label: 'Rename the label…', key: 'F2', run: () => renameLabel() }, '-', cut[1], COMMENT, PDF, ASK] }),
     text: () => ({ label: 'Text', rows: [...cut, '-', INSERT, FORMAT, '-', COMMENT, ...(translated ? [{ label: 'Show the text you wrote', run: () => details('own') }] : []), PDF, ASK] }),
   };
+  let tied = true;
+  MENUS.equation = () => { const { rows } = MENUS.ref(); return { label: 'eq:miner', rows: [...rows.slice(0, 4), tied ? { label: 'Show the theorem that proves it', run: () => details('equation') } : { label: 'Tie it to a theorem…', run: () => tie() }, ...rows.slice(4)] }; };
   MENUS.label = MENUS.ref; MENUS.figure = () => ({ label: 'Figure R-3f9a1c72', rows: [{ label: 'Look at the figure', run: () => hover() }, { label: 'Open the notebook that made it', run: () => Files.leave('Analysis', 'notebook.html') }, ...(newer ? [{ label: 'Use the newer one', run: () => { newer = false; hover(); } }] : []), { label: 'Choose another figure…', run: () => insert('figure') }, '-', cut[1], COMMENT, PDF, ASK] });
   MENUS.claim = () => ({ label: 'Claim C-004', rows: [{ label: 'Show claim C-004', run: () => details('claim') }, { label: 'Open in Claims', run: () => Files.leave('Claims', 'ledger.html') }, { label: 'Remove the link' }, '-', COMMENT, ASK] });
   const kindOf = (t) => { const o = t.closest('[data-obj]'); return o ? o.dataset.obj : 'text'; };
@@ -425,7 +452,8 @@
 
   /* ---------- States by address ---------- */
   const at = (n) => { $$('.code-line', code).forEach((l) => l.classList.toggle('is-cur', l.dataset.ln === String(n))); $('#sb-pos').textContent = `Ln ${n}, Col 38 · LaTeX`; };
-  const own = { review: () => FilesDock('review'), agent: () => FilesDock('agent'), details: () => details(), claim: () => details('claim'), value: () => details('value'), 'value-own': () => details('value-own'), 'value-newer': () => details('value-newer'), 'value-old-data': () => details('value-old-data'), 'value-changed': () => details('value-changed'), 'value-estimate': () => details('value-estimate'), citation: () => details('cite') };
+  const own = { review: () => FilesDock('review'), agent: () => FilesDock('agent'), details: () => details(), claim: () => details('claim'), value: () => details('value'), 'value-own': () => details('value-own'), 'value-newer': () => details('value-newer'), 'value-old-data': () => details('value-old-data'), 'value-changed': () => details('value-changed'), 'value-estimate': () => details('value-estimate'), citation: () => details('cite'),
+    equation: () => details('equation'), 'equation-changed': () => details('equation-changed'), 'equation-other': () => details('equation-other'), 'equation-gap': () => details('equation-gap'), 'equation-lost': () => details('equation-lost'), 'menu-equation': () => { tied = true; openMenu('equation'); }, 'menu-equation-free': () => { tied = false; openMenu('equation'); }, tie: () => tie(), 'tie-none': () => tie([]) };
   Object.keys(BUILD).forEach((n) => { own[n] = () => { setBuild(n); if (['failed', 'lacks-package', 'lacks-biber', 'timeout', 'unresolved', 'notes'].includes(n)) openPanel('build'); }; });
   Object.keys(PICK).forEach((n) => { own[`insert-${n}`] = () => insert(n); });
   Object.assign(own, { 'insert-citations': () => insert('citation', 1, undefined, false, [0, 1]), 'insert-passage-words': () => insert('passage', 0, undefined, true), 'insert-table-file': () => insert('table', 2), 'insert-value-table': () => insert('value', 4), 'insert-value-cell': () => insert('value', 4, [2, 1]), 'insert-value-estimate': () => insert('value', 5, [1, 2]), 'insert-value-unit': () => insert('value', 6, [2, 1]), 'insert-value-interval': () => insert('value', 7, [1, 1]) });

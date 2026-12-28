@@ -71,6 +71,8 @@ const SECTIONS: Check["sections"] = [
   { id: "claims", findings: [
     finding("claim_unsupported", "look", { id: "C-009", text: "Fatigue life rises with the toughness of the resin.", for: "0", against: "0" }, [at("Life rises with resin toughness by \\kqvalue{C-009/gain}.", RESULTS, 8)]),
     finding("claim_against", "look", { id: "C-004", text: "Mean fatigue life is above the baseline layup by at least 30 %.", for: "3", against: "1" }, [ABSTRACT, { quote: "No difference was found below 40 MPa.", from: "Nakamura 2020, page 9" }]),
+    finding("equation_differs", "look", { label: "eq:miner", name: "sum_le_one", path: "proofs/miner.lean", why: "other" }, [at("D = \\sum_{i=1}^{k} \\frac{n_i}{N_i} \\le 1,", "main.tex", 21)]),
+    finding("equations_proved", "there", { n: "1" }),
     finding("claims_supported", "there", { n: "11" }),
     finding("sentence_unlinked", "look", {}, [at("These results shows that the layup is robust.", "main.tex", 16)]),
   ] },

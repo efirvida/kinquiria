@@ -59,6 +59,20 @@ const checked = object(
 
 const place = { path: nonEmpty(), text: str(), line: int(), column: int() };
 
+/**
+ * How a theorem stands now, against what it was when a claim or an equation took it. `other`: it is proved, and it states something else.
+ * `gap`: in it, or in what it uses (`through`). `refused`: Lean does not accept its file. `lost`: it is not there.
+ */
+export const PROOF_STANDINGS = [
+  "proved",
+  "gap",
+  "assumes",
+  "changed",
+  "other",
+  "refused",
+  "lost",
+] as const;
+
 export const PROOFS_METHODS = {
   // What Lean says of a text, saved or not, once it has read it whole. `restart`: the person asks to start it again.
   "proofs.read": {
@@ -102,9 +116,56 @@ export const PROOFS_METHODS = {
   "proofs.list": {
     params: object({}),
     result: object({
-      theorems: array(object({ path: nonEmpty(), name: nonEmpty(), states: str() })),
+      theorems: array(
+        // `terms`: the definitions of the file it uses.
+        object({ path: nonEmpty(), name: nonEmpty(), states: str(), terms: array(str()) }),
+      ),
     }),
   },
+  /**
+   * The equations of the manuscript of a file and the theorem that proves each one. `equation` and `states` are the two texts
+   * a person compared; `now` is the equation in the saved files, absent when no file has its label.
+   */
+  "proofs.ties": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      ties: array(
+        object(
+          {
+            label: nonEmpty(),
+            equation: str(),
+            path: nonEmpty(),
+            name: nonEmpty(),
+            states: str(),
+            terms: array(str()),
+            state: oneOf(PROOF_STANDINGS),
+            by: nonEmpty(),
+            at: nonEmpty(),
+          },
+          {
+            lean: nonEmpty(),
+            through: array(nonEmpty()),
+            now: str(),
+            /** The place of the equation, and the line of the theorem in its file. */
+            file: nonEmpty(),
+            line: int(),
+            theoremLine: int(),
+          },
+        ),
+      ),
+    }),
+  },
+  // A person says that a theorem that is proved now states what the equation says, as they read it.
+  "proofs.tie": {
+    params: object({
+      path: nonEmpty(),
+      label: nonEmpty(),
+      equation: nonEmpty(),
+      theorem: object({ path: nonEmpty(), name: nonEmpty() }),
+    }),
+    result: object({}),
+  },
+  "proofs.untie": { params: object({ path: nonEmpty(), label: nonEmpty() }), result: object({}) },
   // The person lets Lean read the files of this project, on this computer.
   "proofs.allow": { params: object({}), result: object({}) },
   // Builds the saved file and says what each theorem rests on; `proofs.changed` says it ended.
@@ -117,6 +178,8 @@ export const PROOFS_EVENTS = {
     path: nonEmpty(),
     state: oneOf(["checking", "ended", "stopped"] as const),
   }),
+  /** An equation of this manuscript was tied to its theorem, or not any more. */
+  "proofs.ties.changed": object({ path: nonEmpty() }),
 } as const;
 
 export type ProofTheorem = Infer<typeof theorem>;

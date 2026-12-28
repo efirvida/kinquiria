@@ -224,8 +224,31 @@ export interface ProofStanding {
   readonly meaning?: string;
   readonly states?: string;
   readonly terms?: readonly string[];
+  /** Where it is in the file now. */
+  readonly line?: number;
   /** When its file last changed, or when it was checked if the file is not there. */
   readonly at?: string;
+}
+
+/** How a theorem stands for what took it when it meant `meaning`. */
+export const standingNow = ({ state, ...now }: ProofStanding, meaning: string) => ({
+  ...now,
+  state:
+    state === "rests"
+      ? ("gap" as const)
+      : state === "proved" && now.meaning !== meaning
+        ? ("other" as const)
+        : state,
+});
+
+/** The line that begins a theorem, by the last part of its name: the rest may be of a namespace. */
+function lineOf(text: string, name: string): number | undefined {
+  const own = name.split(".").at(-1) as string;
+  const code = withoutComments(text);
+  for (const match of code.matchAll(/\b(?:theorem|lemma)\s+([^\s:({[]+)/g))
+    if (match[1] === own || match[1]?.endsWith(`.${own}`))
+      return code.slice(0, match.index).split("\n").length;
+  return undefined;
 }
 
 /** A theorem that Lean accepts; with no `axioms` it is proved. */
@@ -233,6 +256,7 @@ export interface AcceptedTheorem {
   readonly path: string;
   readonly name: string;
   readonly states: string;
+  readonly terms: readonly string[];
   readonly lean: string;
   readonly axioms: readonly string[];
 }
@@ -551,7 +575,12 @@ export function createProofs(options: ProofsOptions) {
       text === undefined ? undefined : await stat(join(project, path)).catch(() => undefined);
     // One that was never checked on this computer says nothing of when it changed.
     const at = kept === undefined ? undefined : (changed?.mtime.toISOString() ?? kept.at);
-    return { ...standingOf(kept, name, text), ...(at === undefined ? {} : { at }) };
+    const line = text === undefined ? undefined : lineOf(text, name);
+    return {
+      ...standingOf(kept, name, text),
+      ...(at === undefined ? {} : { at }),
+      ...(line === undefined ? {} : { line }),
+    };
   };
   const saidOf = (kept: Kept, text: string): ProofCheck => ({
     at: kept.at,
@@ -765,9 +794,9 @@ export function createProofs(options: ProofsOptions) {
           // Lean makes theorems of its own for a structure, and no line of the file has them.
           const written = kept.result.theorems.filter(({ end }) => end !== undefined);
           return written.flatMap(({ name, axioms }) => {
-            const { state, meaning, states = "" } = standingOf(kept, name, text);
+            const { state, meaning, states = "", terms = [] } = standingOf(kept, name, text);
             return (state === "proved" || state === "assumes") && meaning !== undefined
-              ? [{ path: kept.path, name, states, lean: kept.lean, axioms }]
+              ? [{ path: kept.path, name, states, terms, lean: kept.lean, axioms }]
               : [];
           });
         }),

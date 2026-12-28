@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Status:** Accepted (2026-12-28), built in parts; what is left is at the end. The maintainer asked for integration with Lean on 2026-12-24 and left the decisions of the work to the one who does it on 2026-12-27.
-**Implementation:** none. A trial was made (below).
+**Implementation:** the trial and what was built are told below, part by part.
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0004](0004-local-first-scientific-extraction.md), [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md), [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), [ADR-0084](0084-a-result-of-the-person-is-evidence-of-a-claim.md)
 
 ## Context
@@ -71,7 +71,7 @@ On one file with an honest theorem, one with `sorry`, one that rests on it, one 
 
 ## A theorem as evidence, as built, 2026-12-28
 
-- **The claim is what a theorem is tied to first.** A theorem that is proved now can be put under a claim, from the claim or from the theorem. The tie of an equation of the manuscript is not built.
+- **The claim is what a theorem is tied to first.** A theorem that is proved now can be put under a claim, from the claim or from the theorem. An equation of the manuscript has a tie of its own (below).
 - **What it states is more than its line.** `damage s n σ C m` says nothing without the definitions of `damage` and what that uses. The tie keeps the statement as Lean holds it with every definition of the file behind it, and with no notation, so a changed definition or symbol shows even when the line reads the same. Another proof of the same statement is the same evidence.
 - **The person compares with the definitions in sight**, as the file has them. The answer is a check with their name on the evidence. In a draft it waits in the draft and enters the record when the claim is accepted. Other words in the claim make it old.
 - **How it stands is read each time**, from the last check and the file as it is saved, with no process of Lean: proved, on a gap, changed since, stating something else, not accepted, or not there.
@@ -84,10 +84,17 @@ On one file with an honest theorem, one with `sorry`, one that rests on it, one 
 - **Tried with three models of different size**, on a file with a theorem that is true and one that is false as written (it said "less damage" where no cycle may have been done). The three proved the first, showed the second false with a counterexample that Lean accepted, and offered the missing hypothesis as a decision of the person. From a sentence in words, the smallest one wrote and proved a theorem; the person accepted the file, and the check of the editor gave *Proved*. What the passes mended: the agent could not read a Lean file, and the smallest model said that a theorem was proved and did not suggest its proof.
 - **Only that answer says that something is proved.** The tool tells the agent not to change a statement to make a proof pass without saying so, and to leave to the person whether it states what the claim says.
 
+## An equation and its theorem, as built, 2026-12-28
+
+- **An equation is known by its label.** One with no label has nothing that stays when the text around it moves, so it is not offered. The menu of the label, or of a reference to it, asks which theorem proves it.
+- **To tie them is to say that they state the same.** The window shows the equation, the statement and the definitions it uses, one over the other, and its button says it. So there is no "proved, not reviewed" for an equation: nobody ties one they have not compared.
+- **Both texts are kept as they were compared.** The Details of the equation say when it is written in another way, and when the theorem has a gap, is not there, or states something else. Another name of the label and spaces are no change. It is said of the text on screen, before it is saved.
+- **The check before submitting says it too**, with the place of the equation.
+- **The list for the supplementary material is in the package to deposit** ([ADR-0093](0093-the-package-to-deposit-is-an-ro-crate-folder.md)): its README has each theorem Lean accepts in the files that go in, with its statement, the version, the axioms beyond Lean's own and the equation it is tied to. A theorem that is not in the list is said not to be proved. The Lean files go in with the code.
+- **An accepted claim waits for the person when the theorem under it changes**, with the claims whose source was retracted or whose data changed. It is told with no page open.
+
 ## What is left
 
-- An equation of the manuscript tied to its theorem (decision 4), and the list of what is proved for the supplementary material (decision 9).
-- A claim that was accepted waits for the person when the theorem under it changes. Today the claim says so when it is opened.
 - A copy of Lean that the person installed is not looked for. Going to a definition of Mathlib does not open it.
 - A derivation from a real paper, with derivatives or integrals.
 - Mac and Windows: built, not tried. There, the agent's texts are asked about one by one.

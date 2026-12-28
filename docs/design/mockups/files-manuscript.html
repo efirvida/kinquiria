@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="files-text.css">
 <link rel="stylesheet" href="manuscript-comment.css">
 <link rel="stylesheet" href="files-shell.css">
+<link rel="stylesheet" href="note-parts.css">
 <link rel="stylesheet" href="files-manuscript-page.css">
 <link rel="stylesheet" href="notifications.css">
 <script src="notify.js" defer></script>
@@ -32,6 +33,8 @@
                with what its table says beside it: #insert-value-unit #insert-value-interval (its level is not said)
      review    #review (default) #comment #comment-me #noted #comment-empty #commented #accepted #rejected #stale #blocked #lost #resolved
      details   #claim #value #citation #details         #agent
+               an equation and the theorem that proves it (ADR-0085): #menu-equation #menu-equation-free (no theorem yet) #tie #tie-none (no theorem is proved yet) #equation #equation-changed
+               #equation-other (the theorem states something else now) #equation-gap #equation-lost
                a number of a result of one's own: #value-own #value-newer #value-old-data #value-changed #value-estimate
      build     #built #waiting #building #building-first #failed #lacks-package #lacks-biber #timeout #unresolved #notes #off #conflict #compare #unavailable #log
      writing   #writing #writing-clean #writing-checking #writing-missing #writing-stopped
@@ -96,7 +99,7 @@
               <div class="code-line" data-ln="18"><span class="ln">18</span><span class="lc"></span></div>
               <div class="code-line" data-ln="19"><span class="ln">19</span><span class="lc"><span class="tk-cmd">\section</span><span class="tk-br">{</span>Introduction<span class="tk-br">}</span><span class="tk-cmd">\label</span><span class="tk-br">{</span><span data-obj="label">sec:intro</span><span class="tk-br">}</span></span></div>
               <div class="code-line" data-ln="20"><span class="ln">20</span><span class="lc"><span>Cumulative fatigue damage is commonly modelled as a linear sum over load blocks</span>~<span class="tk-cmd">\cite</span><span class="tk-br">{</span><span class="ms-key" data-obj="cite">okonkwo2019</span><span class="caret" aria-hidden="true"></span><span class="tk-br">}</span>.<div class="cite-pop menu" id="cite-pop" role="listbox" aria-label="Citations from the library"><button class="menu-item" type="button" role="option" aria-selected="true"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg><span class="cite-id">okonkwo2019</span><span class="hint">Okonkwo et al. · 2019</span></button><button class="menu-item" type="button" role="option" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg><span class="cite-id">haverkamp2018</span><span class="hint">Haverkamp et al. · 2018</span></button><button class="menu-item" type="button" role="option" aria-selected="false"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg><span class="cite-id">nakamura2020</span><span class="hint">Nakamura et al. · 2020</span></button><button class="menu-item pick-row-open" type="button" role="option" aria-selected="false" data-insert="citation"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Search and preview…</span></button></div></span></div>
-              <div class="code-line" data-ln="21"><span class="ln">21</span><span class="lc"><span class="tk-cmd">\begin</span><span class="tk-br">{</span>equation<span class="tk-br">}</span><span class="tk-cmd">\label</span><span class="tk-br">{</span>eq:miner<span class="tk-br">}</span></span></div>
+              <div class="code-line" data-ln="21"><span class="ln">21</span><span class="lc"><span class="tk-cmd">\begin</span><span class="tk-br">{</span>equation<span class="tk-br">}</span><span class="tk-cmd">\label</span><span class="tk-br">{</span><span data-obj="equation">eq:miner</span><span class="tk-br">}</span></span></div>
               <div class="code-line" data-ln="22"><span class="ln">22</span><span class="lc">  <span class="tk-math">D = \sum_{i=1}^{k} \frac{n_i}{N_i} \le 1,</span></span></div>
               <div class="code-line" data-ln="23"><span class="ln">23</span><span class="lc"><span class="tk-cmd">\end</span><span class="tk-br">{</span>equation<span class="tk-br">}</span></span></div>
               <div class="code-line" data-ln="24"><span class="ln">24</span><span class="lc">where <span class="tk-math">$n_i$</span> is the number of cycles at stress range <span class="tk-math">$\Delta\sigma_i$</span> and <span class="tk-math">$N_i$</span> is the life at that range (Figure~<span class="tk-cmd">\ref</span><span class="tk-br">{</span><span data-obj="ref">fig:life</span><span class="tk-br">}</span>).</span></div>

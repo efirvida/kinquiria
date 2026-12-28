@@ -145,10 +145,10 @@
           - text: 3 d
           - paragraph: "/Haverkamp \\d+: 2 claims rest on it/"
         - listitem:
-          - link "3 claims to look at again":
+          - link "4 claims to look at again":
             - /url: ledger.html
           - text: 1 d
-          - paragraph: 1 rests on a retracted source, 1 has a newer result, 1 rests on data that changed
+          - paragraph: 1 rests on a retracted source, 1 has a newer result, 1 rests on data that changed, 1 rests on a proof that changed
         - listitem:
           - link "3 open problems to review":
             - /url: problems.html#proposed

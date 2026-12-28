@@ -13,6 +13,7 @@ import { createHistory } from "../../../packages/workbench-server/dist/history.j
 import { packReview } from "../../../packages/workbench-server/dist/review-file.js";
 import { admit, tamper } from "../../../packages/workbench-server/dist/kq-test-ledger.js";
 import { keepFigure, keepPassage, keepTable, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
+import { answerWith } from "./answer.ts";
 import { importBibliography } from "./bibliography-seed.ts";
 import { button, choose, fileTab, openFiles, seedFilesProject } from "./files-parity.ts";
 import { changeItsData } from "./ledger-parity.ts";
@@ -403,6 +404,47 @@ const build = (name: BuildParityState): ManuscriptScreen =>
     ...(name === "unavailable" || name === "timeout" ? { paper: { built: false } } : {}),
   });
 
+/** An equation and the theorem that proves it, as the mockup has them; the tests of the server make each standing. */
+const THEOREMS = [
+  {
+    path: "proofs/miner.lean",
+    name: "sum_le_one",
+    states: "(hN : ∀ i ∈ s, 0 < N i) (hn : ∀ i ∈ s, n i ≤ w i * N i) (hw : ∑ i ∈ s, w i = 1) :\ndamage s n N ≤ 1",
+    terms: ["def damage (s : Finset ℕ) (n N : ℕ → ℝ) : ℝ :=\n  ∑ i ∈ s, n i / N i"],
+  },
+  {
+    path: "proofs/fatigue.lean",
+    name: "damage_eqStress",
+    states: "(hC : 0 < C) (hm : 0 < m) (hN : 0 < ∑ i ∈ s, n i) :\n(∑ i ∈ s, n i) / life C m (eqStress s n σ m) = damage s n σ C m",
+    terms: [],
+  },
+];
+const equation = (
+  name: string,
+  { tie = {}, theorems = THEOREMS, act }: { tie?: object | null; theorems?: readonly object[]; act(page: Page): Promise<void> },
+): ManuscriptScreen => ({
+  ...state(name, act),
+  open: async (page) => {
+    const now = PAPER.slice(20, 23).join("\n");
+    const at = new Date(new Date().getFullYear(), 6, 24, 12).toISOString();
+    const one = { ...THEOREMS[0], label: "eq:miner", equation: now, now, file: "main.tex", line: 21, state: "proved", lean: "4.37.1", by: "Eduardo Firvida", at, ...tie };
+    await answerWith(page, (method) =>
+      method === "proofs.ties" ? { ties: tie === null ? [] : [one] } : method === "proofs.list" ? { theorems } : undefined,
+    );
+    await openPaper(page, {});
+    await act(page);
+  },
+});
+const pressEquation = async (page: Page) => {
+  await words(page, "eq:miner").click();
+  await button(page, "Untie them").waitFor();
+};
+const tieDialog = async (page: Page) => {
+  await menuOn(page, 21, "eq:miner");
+  await choose(page, "Tie it to a theorem…");
+  await page.getByRole("dialog").waitFor();
+};
+
 /** Rests the pointer on the figure of line 28 until its card says `what`: a text that is still scrolling takes the card away. */
 async function rest(page: Page, what: Locator): Promise<void> {
   await expect(async () => {
@@ -743,6 +785,15 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await words(page, "okonkwo2019").click();
     await button(page, "Open the PDF").waitFor();
   }),
+  equation("equation", { act: pressEquation }),
+  equation("equation-changed", { tie: { equation: "D = 1" }, act: pressEquation }),
+  equation("equation-other", { tie: { state: "other" }, act: pressEquation }),
+  equation("equation-gap", { tie: { state: "gap" }, act: pressEquation }),
+  equation("equation-lost", { tie: { state: "lost" }, act: pressEquation }),
+  equation("menu-equation", { act: (page) => menuOn(page, 21, "eq:miner") }),
+  equation("menu-equation-free", { tie: null, act: (page) => menuOn(page, 21, "eq:miner") }),
+  equation("tie", { tie: null, act: tieDialog }),
+  equation("tie-none", { tie: null, theorems: [], act: tieDialog }),
   state("complete", async (page) => {
     await caret(page, 20, 100);
     await page.keyboard.press("ArrowLeft");

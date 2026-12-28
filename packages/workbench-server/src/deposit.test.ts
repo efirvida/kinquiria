@@ -10,7 +10,7 @@ import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
 import { isOrcid } from "./deposit-methods.js";
 import { availabilityOf, contributionsOf } from "./deposit-words.js";
 import { crateMetadata } from "./ro-crate.js";
-import { errorOf, withHarness } from "./test-support.js";
+import { checkProofs, errorOf, withHarness } from "./test-support.js";
 import { fitsInZip } from "./zip-file.js";
 
 type Entity = { "@id": string; "@type": string | string[]; [key: string]: unknown };
@@ -398,7 +398,7 @@ test(
   { skip: process.platform === "win32" ? "the stand-in Lean is a script" : false },
   () =>
     withHarness(async (harness) => {
-      const { call, events, fixture } = harness;
+      const { call, fixture } = harness;
       installFakeLean(join(dirname(fixture.registry), "tools", "lean"));
       await put(harness, {
         "decay.lean":
@@ -409,14 +409,7 @@ test(
         return readFileSync(join(fixture.projectDir, package_?.folder ?? "", "README.md"), "utf8");
       };
       assert.doesNotMatch(await readme(), /What is proved/, "nobody checked it");
-      await call("proofs.check", { path: "decay.lean" });
-      const ended = () =>
-        events.some(
-          ({ event, data }) =>
-            event === "proofs.changed" && (data as { state: string }).state === "ended",
-        );
-      for (let n = 0; n < 200 && !ended(); n++)
-        await new Promise((resolve) => setTimeout(resolve, 25));
+      await checkProofs(harness, "decay.lean");
       assert.equal((await call("deposit.read", {})).made?.changed, true);
       const text = await readme();
       assert.match(text, /## What is proved\n\nLean 4\.37\.1, with the Mathlib/);

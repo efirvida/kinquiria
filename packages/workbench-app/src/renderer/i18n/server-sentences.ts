@@ -107,6 +107,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "The file of the study plan cannot be read.": msg({ message: "The file of the study plan cannot be read." }),
   "The file of what is to read cannot be read.": msg({ message: "The file of what is to read cannot be read." }),
   "The file that says what the columns are cannot be read.": msg({ message: "The file that says what the columns are cannot be read." }),
+  "The file that says which theorem proves each equation cannot be read.": msg({ message: "The file that says which theorem proves each equation cannot be read." }),
   "The file {path} is not there any more.": msg({ message: "The file {path} is not there any more." }),
   "The files could not be brought: {said}": msg({ message: "The files could not be brought: {said}" }),
   "The files of the environment in the project cannot be read.": msg({ message: "The files of the environment in the project cannot be read." }),

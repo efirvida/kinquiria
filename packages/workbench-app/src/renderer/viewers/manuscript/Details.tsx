@@ -21,6 +21,8 @@ export type Subject =
   | { readonly kind: "claim"; readonly name: string }
   | { readonly kind: "value"; readonly name: string }
   | { readonly kind: "cite"; readonly name: string }
+  /** An equation that is tied to the theorem that proves it, by its label. */
+  | { readonly kind: "equation"; readonly name: string }
   /** The text of the person under one that was put in another language; `name` is the suggestion they accepted. */
   | { readonly kind: "own"; readonly name: string };
 
@@ -418,6 +420,7 @@ export function Details({
   values,
   lines,
   translations,
+  equation,
   host,
   onSubject,
 }: {
@@ -427,6 +430,8 @@ export function Details({
   /** The lines of the open text the source is cited in. */
   lines: readonly number[];
   translations: readonly Translation[];
+  /** What is said of the equation, when one was pressed. */
+  equation: ReactNode;
   host: HostApi;
   onSubject(subject: Subject): void;
 }) {
@@ -437,6 +442,8 @@ export function Details({
       return <ValueDetails name={subject.name} values={values} host={host} onSubject={onSubject} />;
     case "cite":
       return <CiteDetails name={subject.name} lines={lines} host={host} />;
+    case "equation":
+      return equation;
     case "own":
       return <OwnText of={translations.find(({ id }) => id === subject.name)} />;
     case undefined:

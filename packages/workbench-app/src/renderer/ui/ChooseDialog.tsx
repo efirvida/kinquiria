@@ -36,6 +36,9 @@ export function ChooseDialog<T extends Choice>({
   empty,
   note,
   children,
+  first,
+  ready = true,
+  beside,
   onPick,
   onClose,
 }: {
@@ -58,11 +61,18 @@ export function ChooseDialog<T extends Choice>({
   note?: string | undefined;
   /** What else is asked, under the list. */
   children?: ReactNode;
-  onPick?(row: T): void;
+  /** The one that is chosen as it opens. */
+  first?: string | undefined;
+  /** Whether what it is chosen for is known yet. */
+  ready?: boolean;
+  /** What the one that is chosen is, under the list. */
+  beside?(row: T): ReactNode;
+  /** The dialog stays open, and says why, when it cannot be done. */
+  onPick?(row: T): unknown;
   onClose(): void;
 }) {
   const { t } = useLingui();
-  const [chosen, setChosen] = useState<string>();
+  const [chosen, setChosen] = useState(first);
   const [basket, setBasket] = useState<readonly T[]>([]);
   const picked = rows.find(({ key }) => key === chosen) ?? rows[0];
   const isIn = (key: string) => basket.some((one) => one.key === key);
@@ -71,10 +81,10 @@ export function ChooseDialog<T extends Choice>({
     <AskDialog
       title={title}
       action={several?.action(basket.length) ?? action ?? t`Add`}
-      ready={several ? basket.length > 0 : picked !== undefined}
+      ready={ready && (several ? basket.length > 0 : picked !== undefined)}
       act={async () => {
         if (several) await several.pick(basket);
-        else if (picked !== undefined) onPick?.(picked);
+        else if (picked !== undefined) await onPick?.(picked);
       }}
       onClose={onClose}
     >
@@ -121,6 +131,7 @@ export function ChooseDialog<T extends Choice>({
           );
         })}
       </div>
+      {picked !== undefined && beside?.(picked)}
       {children}
       {note !== undefined && <p className="meta">{note}</p>}
       {failure !== undefined ? (

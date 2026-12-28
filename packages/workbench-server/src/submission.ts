@@ -16,6 +16,7 @@ import {
   joinDocument,
   type LatexDocument,
   type Span,
+  sameEquation,
   sectionsOf,
   titleOf,
 } from "@kinquiria/formats";
@@ -31,6 +32,7 @@ import type { AgentOptions } from "./agent.js";
 import { type AskOnceOptions, askOnce } from "./ask-once.js";
 import type { Citable } from "./bibliography.js";
 import { collectCitations } from "./citations-scan.js";
+import type { EquationTies } from "./equation-ties.js";
 import { domainAsync, refusal } from "./errors.js";
 import { figureChoices, tableChoices, valueChoices } from "./kq-references.js";
 import { listValues } from "./kq-values.js";
@@ -90,6 +92,7 @@ export interface SubmissionOptions {
     claims(): Promise<Methods["ledger.claims"]["result"]>;
     claim(id: string): Promise<Methods["ledger.claim"]["result"]>;
   };
+  readonly equationTies: Pick<EquationTies, "tiesOf">;
   readonly reviews: Pick<ReturnType<typeof createReviewsService>, "list" | "get">;
   readonly work: () => readonly AgentWork[];
   readonly agent: AgentOptions;
@@ -344,11 +347,37 @@ export function createSubmissionService(options: SubmissionOptions) {
         say("claim_unchecked", "unchecked", [at], { dimensions: notRun.join(",") });
     }
     if (supported > 0) out.push(finding("claims_supported", "there", { n: `${supported}` }));
+    out.push(...(await equations(text)));
     if (bound.length === 0) out.push(finding("claims_none", "unchecked"));
     for (const span of claimLikeSentences(text.document, MOST_SENTENCES)) {
       const passage = passageOf(text, span);
       out.push(finding("sentence_unlinked", "look", {}, [passage], passage.quote));
     }
+    return out;
+  }
+
+  /** The equations that a person tied to a theorem: whether each of the two is still what they compared. */
+  async function equations(text: Read): Promise<Finding[]> {
+    const out: Finding[] = [];
+    let proved = 0;
+    for (const tie of await options.equationTies.tiesOf(text.path)) {
+      const { label, name, path, equation, now, state, file, line } = tie;
+      // Its label is in no file: the text does not have it any more.
+      if (now === undefined || file === undefined || line === undefined) continue;
+      const why = !sameEquation(equation, now) ? "equation" : state;
+      if (why === "proved") proved++;
+      else
+        out.push(
+          finding(
+            "equation_differs",
+            "look",
+            { label, name, path, why },
+            [{ quote: now.replace(/\s+/g, " ").trim().slice(0, 600), path: file, line }],
+            label,
+          ),
+        );
+    }
+    if (proved > 0) out.push(finding("equations_proved", "there", { n: `${proved}` }));
     return out;
   }
 

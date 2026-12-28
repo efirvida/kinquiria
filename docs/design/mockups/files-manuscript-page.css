@@ -118,5 +118,10 @@ html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #inser
 .ms-mention { margin-top: 4px; border: 1px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-float); background: var(--surface); padding: var(--s-1); }
 details.rv-fold > summary { display: flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; list-style: none; font-weight: 600; }
 details.rv-fold > .stack { margin-top: var(--s-2); }
+/* An equation beside the theorem that proves it. */
+.ms-tied { max-height: 260px; margin-top: var(--s-3); overflow: auto; padding: var(--s-3); border-radius: var(--radius-control); background: var(--sunken); }
+.ms-tied:focus-visible { box-shadow: var(--focus-ring); }
+.ms-pair h3 { margin: var(--s-3) 0 2px; font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
+.ms-tied h3:first-child { margin-top: 0; }
 .det-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .ms-err { display: inline-flex; margin-right: 4px; vertical-align: -2px; color: var(--refuted); }

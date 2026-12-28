@@ -1,4 +1,4 @@
-import { type LabelUse, scanLabels, scanLatex } from "@kinquiria/formats";
+import { type LabelUse, labelledText, scanLabels, scanLatex } from "@kinquiria/formats";
 
 /** What a word of the text stands for: a source, a value of the ledger, something the project keeps, or a label. */
 export type ObjectKind = "cite" | "value" | "figure" | "table" | "passage" | "ref" | "label";
@@ -73,31 +73,8 @@ export const objectAt = (objects: readonly TextObject[], offset: number): TextOb
 /** The most lines of LaTeX a label is shown with. */
 const SHOWN = 14;
 
-/** The LaTeX a label names: the environment it is in, or its line. Nothing when the text no longer has the label. */
+/** The LaTeX a label names, as short as it can be shown. */
 export function latexOf(text: string, label: string): string | undefined {
-  const at = text.indexOf(`\\label{${label}}`);
-  if (at < 0) return undefined;
-  const open: { name: string; from: number }[] = [];
-  let shown: string | undefined;
-  for (const found of text.matchAll(/\\(begin|end)\{([^}]*)\}/g)) {
-    const [whole, way, name = ""] = found;
-    if (way === "begin") {
-      if (found.index > at && open.length === 0) break;
-      open.push({ name, from: found.index });
-      continue;
-    }
-    const last = open.pop();
-    if (last === undefined || last.name !== name) break;
-    if (found.index < at) continue;
-    if (last.from < at && name !== "document")
-      shown = text.slice(last.from, found.index + whole.length);
-    break;
-  }
-  if (shown === undefined || /^\\begin\{(abstract|appendix|appendices)\}/.test(shown)) {
-    const from = text.lastIndexOf("\n", at) + 1;
-    const to = text.indexOf("\n", at);
-    shown = text.slice(from, to < 0 ? undefined : to).trim();
-  }
-  const lines = shown.split("\n");
-  return lines.length > SHOWN ? [...lines.slice(0, SHOWN), "…"].join("\n") : shown;
+  const lines = labelledText(text, label)?.split("\n");
+  return lines && (lines.length > SHOWN ? [...lines.slice(0, SHOWN), "…"] : lines).join("\n");
 }

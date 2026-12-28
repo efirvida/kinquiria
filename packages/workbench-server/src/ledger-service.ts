@@ -52,7 +52,7 @@ import { themesByRef } from "./library-rows.js";
 import type { Methods } from "./methods.js";
 import type { OldData } from "./own-results.js";
 import { createProblems } from "./problems.js";
-import type { ProofStanding } from "./proofs.js";
+import { type ProofStanding, standingNow } from "./proofs.js";
 import type { StudyPlan } from "./study-plan.js";
 
 /** A person reads a sentence, not a file: the longest text served for a claim, a reason or a quote. */
@@ -151,17 +151,6 @@ const shortened = <T extends { text: string; estimated: boolean }>({ estimated, 
   ...row,
   text: cut(row.text),
   ...(estimated ? { estimated } : {}),
-});
-
-/** How a theorem stands for a claim that took it when it meant `meaning`. */
-const standingNow = ({ state, ...now }: ProofStanding, meaning: string) => ({
-  ...now,
-  state:
-    state === "rests"
-      ? ("gap" as const)
-      : state === "proved" && now.meaning !== meaning
-        ? ("other" as const)
-        : state,
 });
 
 export function createLedgerService(options: LedgerServiceOptions) {

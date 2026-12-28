@@ -33,6 +33,7 @@ import {
   type Shared,
 } from "./deposit-words.js";
 import type { EnvironmentPackage, EnvironmentSummary } from "./environments.js";
+import { type EquationTies, theoremKey } from "./equation-ties.js";
 import { domainAsync, refusal, safeMessage } from "./errors.js";
 import { sha256OfFile } from "./file-io.js";
 import type { createManuscriptService } from "./manuscript.js";
@@ -134,6 +135,8 @@ export interface DepositOptions {
   readonly plan: () => Pick<Methods["plan.read"]["result"], "versions">;
   /** What Lean accepts in the files of proofs, as they are now. */
   readonly theorems: () => Promise<readonly AcceptedTheorem[]>;
+  /** The equations each theorem proves, by `theoremKey`. */
+  readonly equations: () => ReturnType<EquationTies["held"]>;
   readonly environment: () => EnvironmentSummary | undefined;
   readonly packages: (name: string) => Promise<readonly EnvironmentPackage[]>;
   readonly manuscript: Pick<ReturnType<typeof createManuscriptService>, "list" | "read">;
@@ -154,10 +157,14 @@ interface Result {
   /** The data it was made with that are others now (ADR-0094). */
   readonly old: readonly string[];
 }
+/** A theorem, and the equations of the manuscripts it proves. */
+type Theorem = AcceptedTheorem & {
+  readonly equations: readonly { readonly manuscript: string; readonly label: string }[];
+};
 interface Looked {
   readonly read: Read;
   readonly results: readonly Result[];
-  readonly theorems: readonly AcceptedTheorem[];
+  readonly theorems: readonly Theorem[];
   readonly reads: ReadonlyMap<string, readonly string[]>;
   /** What would go, by where it is in the project, with the date it was changed. */
   readonly stamp: string;
@@ -402,7 +409,14 @@ export function createDeposit(options: DepositOptions) {
         [...going].sort().map(async (path) => [path, await options.describedTable(path)] as const),
       )
     ).filter(([, table]) => table !== undefined);
-    const theorems = (await options.theorems()).filter(({ path }) => going.has(path));
+    const accepted = (await options.theorems()).filter(({ path }) => going.has(path));
+    const equations = accepted.length === 0 ? undefined : await options.equations();
+    const theorems = accepted.map(
+      (one): Theorem => ({
+        ...one,
+        equations: equations?.get(theoremKey(one.path, one.name)) ?? [],
+      }),
+    );
     // Where it is comes after it was made, and the package does not change for it.
     const { place: _place, reason: _reason, way: _way, ...inPackage } = said;
     const stamp = JSON.stringify([
@@ -843,7 +857,7 @@ function readmeText({
   readonly day: string;
   readonly language: string;
   readonly runs: readonly CrateRun[];
-  readonly theorems: readonly AcceptedTheorem[];
+  readonly theorems: readonly Theorem[];
   readonly tables: readonly { readonly to: string; readonly table: DescribedTable }[];
   readonly count: (part: PartId) => number;
   readonly resultsFolder: string;
@@ -892,8 +906,23 @@ function readmeText({
           words.provedBy(listed([...new Set(theorems.map(({ lean }) => lean))].sort(), words)),
           theorems
             .map(
-              ({ path, name, states, axioms }) =>
-                `- ${file(name)}, ${file(path)}: ${file(states.replace(/\s+/g, " ").trim())}${axioms.length === 0 ? "" : `. ${words.assumes(listed(axioms.map(file), words))}`}`,
+              ({ path, name, states, axioms, equations }) =>
+                `- ${[
+                  `${file(name)}, ${file(path)}: ${file(states.replace(/\s+/g, " ").trim())}`,
+                  ...(equations.length === 0
+                    ? []
+                    : [
+                        words.equations(
+                          listed(
+                            equations.map((one) =>
+                              words.equation(file(one.label), file(one.manuscript)),
+                            ),
+                            words,
+                          ),
+                        ),
+                      ]),
+                  ...(axioms.length === 0 ? [] : [words.assumes(listed(axioms.map(file), words))]),
+                ].join(". ")}`,
             )
             .join("\n"),
         ]),

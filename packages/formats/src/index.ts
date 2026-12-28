@@ -227,7 +227,14 @@ export {
   invariantChanges,
   type Translated,
 } from "./latex-invariants.js";
-export { type LabelKind, type LabelUse, type NameUse, scanLabels } from "./latex-labels.js";
+export {
+  type LabelKind,
+  type LabelUse,
+  labelledText,
+  type NameUse,
+  sameEquation,
+  scanLabels,
+} from "./latex-labels.js";
 export { declaredLanguage, languageCode } from "./latex-language.js";
 export {
   type CiteUse,

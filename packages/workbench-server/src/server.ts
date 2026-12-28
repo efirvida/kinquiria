@@ -52,6 +52,7 @@ import { createDocumentService } from "./documents.js";
 import { createDoiMatchService } from "./doi-matching.js";
 import { createEndedWork } from "./ended-work.js";
 import { createEnrichmentService } from "./enrichment.js";
+import { createEquationTies } from "./equation-ties.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { createFigures } from "./figures.js";
 import { createFilesService } from "./files.js";
@@ -1378,7 +1379,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     language: grammarLanguage,
   });
   const printed = createPrinted(documents, pictures);
+  const equationTies = createEquationTies({
+    projectDir: options.projectDir,
+    now,
+    signer,
+    manuscript,
+    standing: (path, name) => proofs.standing(path, name),
+    changed: (path) => emit({ event: "proofs.ties.changed", data: { path } }),
+  });
   const submission = createSubmissionService({
+    equationTies,
     projectDir: options.projectDir,
     now,
     signer,
@@ -1515,6 +1525,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     results: () => resultsCheck.read(),
     plan: () => studyPlan.read([]),
     theorems: () => proofs.accepted(),
+    equations: () => equationTies.held(),
     environment: () => environments.defaultEnvironment(),
     packages: (name) => environments.packages(name),
     manuscript,
@@ -1849,6 +1860,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const renamed = await documents.rename(params);
       await manuscript.moved(params);
       await submission.moved(pathAfter(params));
+      equationTies.moved(pathAfter(params));
       return renamed;
     },
     "files.delete": (params) => documents.delete(params),
@@ -2036,7 +2048,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         return saidOf(options.projectDir, value, library.citable());
       }),
     "manuscript.definitions": (params) => manuscript.definitions(params),
-    "manuscript.label.rename": (params) => manuscript.renameLabel(params),
+    "manuscript.label.rename": async (params) => {
+      const renamed = await manuscript.renameLabel(params);
+      await equationTies.renamed(params.path, params.from, params.to);
+      return renamed;
+    },
     "manuscript.sync.forward": (params) => manuscript.syncForward(params),
     "manuscript.sync.inverse": (params) => manuscript.syncInverse(params),
     "manuscript.structure": (params) => manuscript.structure(params),
@@ -2080,8 +2096,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "proofs.list": async () => ({
       theorems: (await proofs.accepted())
         .filter(({ axioms }) => axioms.length === 0)
-        .map(({ path, name, states }) => ({ path, name, states })),
+        .map(({ path, name, states, terms }) => ({ path, name, states, terms: [...terms] })),
     }),
+    "proofs.ties": (params) => equationTies.list(params),
+    "proofs.tie": (params) => equationTies.tie(params),
+    "proofs.untie": (params) => equationTies.untie(params),
     "proofs.check": ({ path }) => proofs.start(path),
     "proofs.check.stop": ({ path }) => proofs.stop(path),
     "manuscript.grammar.check": (params) => grammar.check(params),

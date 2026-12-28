@@ -14,6 +14,7 @@ import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { baseName } from "../../ui/paths";
+import { proofWords } from "../../ui/proof-words";
 import { relativeTime } from "../../ui/relativeTime";
 import { setUpReview } from "../agent/review/review-model";
 import { DraftTag } from "./ClaimsTable";
@@ -78,21 +79,6 @@ function ProofState({
       </>
     );
   }
-  const list = listOf(through ?? []);
-  const words = {
-    gap:
-      through === undefined
-        ? t`It has a gap: a line says “sorry”`
-        : plural(through.length, {
-            one: `Rests on a gap: ${list} is not proved`,
-            other: `Rests on a gap: ${list} are not proved`,
-          }),
-    assumes: t`It rests on something its file takes as true`,
-    changed: t`The theorem changed since it was checked`,
-    other: t`It is proved, and it states something else than when it was added`,
-    refused: t`Lean does not accept its file`,
-    lost: t`The theorem is not in its file any more`,
-  }[state];
   const check = async () => {
     setFailure(undefined);
     setChecking(true);
@@ -107,7 +93,7 @@ function ProofState({
     <>
       <span className="st st-sm lg-bad">
         <Icon name="alert" />
-        {words}
+        {proofWords({ state, through })}
       </span>
       {state === "changed" &&
         (checking ? (

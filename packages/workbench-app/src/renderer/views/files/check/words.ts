@@ -547,6 +547,25 @@ export function wordsOf(finding: Finding): Words {
         }),
         body: [say(msg`What each one still lacks is in Claims.`)],
       };
+    case "equations_proved":
+      return {
+        title: plural(n, {
+          one: "# equation is proved by its theorem",
+          other: "# equations are proved by their theorems",
+        }),
+      };
+    case "equation_differs": {
+      const why = v("why");
+      return {
+        title:
+          why === "equation"
+            ? say(msg`${v("label")} changed since it was compared with its theorem`)
+            : why === "other"
+              ? say(msg`The theorem of ${v("label")} states something else now`)
+              : say(msg`The theorem of ${v("label")} is not proved now`),
+        body: [say(msg`${v("name")}, in ${v("path")}.`)],
+      };
+    }
     case "claims_none":
       return {
         title: say(msg`No claim of the project is used in the text: not checked`),

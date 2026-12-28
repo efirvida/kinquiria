@@ -13,6 +13,7 @@ import {
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEvent, useRequest } from "../../bridge/bridge";
 import { messageOf } from "../../bridge/refusal";
 import type { OpenedPdf } from "../../pdf/pdf";
 import { HREF } from "../../route";
@@ -43,6 +44,7 @@ import {
   useDefinitions,
   useMissingDefinitions,
 } from "./definitions";
+import { EquationDetails, TieTheorem } from "./EquationProof";
 import { FigureCard } from "./FigureCard";
 import { GrammarTooltip } from "./GrammarTooltip";
 import { type Finding, grammarStatus, suggestionsOf, wordOf, writingOf } from "./grammar";
@@ -159,6 +161,8 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   const [pdfShown, setPdfShown] = useState(true);
   const [pdf, setPdf] = useState<OpenedPdf>();
   const [subject, setSubject] = useState<Subject>();
+  /** The equation whose theorem is being chosen, by its label. */
+  const [tying, setTying] = useState<string>();
   const [inserting, setInserting] = useState<{
     kind: InsertKind;
     /** Another one takes the place of this one. */
@@ -257,6 +261,17 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     });
 
   const { objects, labels } = useMemo(() => objectsOf(text), [text]);
+  const isEquation = (label: string) =>
+    [...labels, ...structure.labels].some(
+      ({ name, kind }) => name === label && kind === "equation",
+    );
+  const equations = [...labels, ...structure.labels].some(({ kind }) => kind === "equation");
+  const ties = useRequest("proofs.ties", equations ? { path } : null);
+  useEvent("proofs.ties.changed", ties.reload);
+  useEvent("proofs.changed", ({ state }) => state === "ended" && ties.reload());
+  // An equation in another file, or the theorem itself, may be written again meanwhile.
+  useEvent("files.changed", ties.reload);
+  const tieOf = (label: string) => ties.data?.ties.find((one) => one.label === label);
   const values = useReferenceList(
     host,
     "value",
@@ -383,6 +398,8 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   };
   const press = (offset: number) => {
     const object = objectAt(objects, offset);
+    if ((object?.kind === "ref" || object?.kind === "label") && tieOf(object.name) !== undefined)
+      return show("equation", object.name);
     if (object?.kind === "value" || object?.kind === "cite") return show(object.kind, object.name);
     const card = [...review.comments, ...review.suggestions].find((item) => {
       const at = "comment" in item ? item.at : item.suggestion.at;
@@ -662,6 +679,21 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     [objects, subject],
   );
   const lineKey = lines.join();
+  const tie = subject?.kind === "equation" ? tieOf(subject.name) : undefined;
+  const equation = useMemo(
+    () =>
+      tie && (
+        <EquationDetails
+          tie={tie}
+          text={text}
+          path={path}
+          host={host}
+          onCompare={() => setTying(tie.label)}
+          onUntied={() => setSubject(undefined)}
+        />
+      ),
+    [tie, text, path, host],
+  );
   const details = useMemo(
     () => (
       <Details
@@ -670,11 +702,12 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         values={values}
         lines={lineKey === "" ? [] : lineKey.split(",").map(Number)}
         translations={translations}
+        equation={equation}
         host={host}
         onSubject={setSubject}
       />
     ),
-    [subject, structure, values, lineKey, translations, host],
+    [subject, structure, values, lineKey, translations, equation, host],
   );
   const writing = grammarStatus(grammar.view, {
     open: () => setPanel("writing"),
@@ -1148,6 +1181,12 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             toDefinition: menu.object && definitionOf(menu.object.name),
             toUses: (label) => host.search(label),
             rename: renameLabel,
+            equation: (() => {
+              const label = menu.object?.name;
+              if (label === undefined || !isEquation(label)) return undefined;
+              const tied = tieOf(label) !== undefined;
+              return { tied, run: () => (tied ? show("equation", label) : setTying(label)) };
+            })(),
             look: () => menu.object && showAt({ figure: menu.object.name }, menu.object.from),
             useNewer: (() => {
               const { object } = menu;
@@ -1239,6 +1278,25 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           path={path}
           versions={versions}
           onClose={() => setDrafting(undefined)}
+        />
+      )}
+      {tying !== undefined && (
+        <TieTheorem
+          label={tying}
+          text={text}
+          file={
+            labels.some(({ name }) => name === tying)
+              ? undefined
+              : structure.labels.find(({ name }) => name === tying)?.file
+          }
+          path={path}
+          before={tieOf(tying)}
+          host={host}
+          onTied={() => {
+            ties.reload();
+            show("equation", tying);
+          }}
+          onClose={() => setTying(undefined)}
         />
       )}
       {inserting !== undefined && (

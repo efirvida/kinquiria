@@ -329,3 +329,20 @@ export async function markPassage(
   assert.ok(annotation);
   return annotation;
 }
+
+/** Asks Lean about a file of proofs and waits until it has answered. */
+export async function checkProofs(
+  { call, events }: Pick<Harness, "call" | "events">,
+  path: string,
+): Promise<void> {
+  const ended = () =>
+    events.filter(
+      ({ event, data }) =>
+        event === "proofs.changed" && (data as { state: string }).state === "ended",
+    ).length;
+  const before = ended();
+  await call("proofs.check", { path });
+  for (let n = 0; n < 200 && ended() === before; n++)
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.equal(ended(), before + 1);
+}

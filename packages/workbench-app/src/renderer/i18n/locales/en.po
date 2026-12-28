@@ -762,7 +762,7 @@ msgid "{0, plural, one {Only # reference about {about}} other {Only # references
 msgstr "{0, plural, one {Only # reference about {about}} other {Only # references about {about}}}"
 
 #. placeholder {0}: through.length
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/ui/proof-words.ts
 msgid "{0, plural, one {Rests on a gap: {list} is not proved} other {Rests on a gap: {list} are not proved}}"
 msgstr "{0, plural, one {Rests on a gap: {list} is not proved} other {Rests on a gap: {list} are not proved}}"
 
@@ -886,6 +886,11 @@ msgstr "{0} cells hold more than one row; the number in brackets says how many."
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "{0} changed since"
 msgstr "{0} changed since"
+
+#. placeholder {0}: v("label")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} changed since it was compared with its theorem"
+msgstr "{0} changed since it was compared with its theorem"
 
 #. placeholder {0}: checks.checked
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -1350,6 +1355,12 @@ msgstr "{0}, column {1}"
 msgid "{0}, for {file}"
 msgstr "{0}, for {file}"
 
+#. placeholder {0}: v("name")
+#. placeholder {1}: v("path")
+#: src/renderer/views/files/check/words.ts
+msgid "{0}, in {1}."
+msgstr "{0}, in {1}."
+
 #. placeholder {0}: baseName(file)
 #. placeholder {0}: baseName(path)
 #: src/renderer/viewers/manuscript/Details.tsx
@@ -1583,6 +1594,10 @@ msgstr "{batch, plural, one {# reference} other {# references}}"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "{blockedCount, plural, one {# blocked suggestion} other {# blocked suggestions}}"
 msgstr "{blockedCount, plural, one {# blocked suggestion} other {# blocked suggestions}}"
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "{by} said on {day} that they state the same."
+msgstr "{by} said on {day} that they state the same."
 
 #: src/renderer/views/agent/Suggested.tsx
 msgid "{by}, point {point}"
@@ -2522,6 +2537,10 @@ msgstr "{n, plural, one {# claim has passages from two sources or more} other {#
 #: src/renderer/views/files/check/words.ts
 msgid "{n, plural, one {# concern was settled} other {# concerns were settled}}"
 msgstr "{n, plural, one {# concern was settled} other {# concerns were settled}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# equation is proved by its theorem} other {# equations are proved by their theorems}}"
+msgstr "{n, plural, one {# equation is proved by its theorem} other {# equations are proved by their theorems}}"
 
 #: src/renderer/views/files/check/words.ts
 msgid "{n, plural, one {# figure is in a format the journal does not take} other {# figures are in a format the journal does not take}}"
@@ -8230,6 +8249,10 @@ msgstr "Compare"
 msgid "Compare again…"
 msgstr "Compare again…"
 
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "Compare them again…"
+msgstr "Compare them again…"
+
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
 #: src/renderer/views/files/FileGroup.tsx
 msgid "Compare with"
@@ -9912,6 +9935,10 @@ msgstr "Environments side panel"
 #: src/renderer/pdf/useFigureName.ts
 msgid "Equation"
 msgstr "Equation"
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "Equation {label}"
+msgstr "Equation {label}"
 
 #: src/renderer/pdf/useFigureName.ts
 msgid "Equation {printed}"
@@ -12706,7 +12733,7 @@ msgstr "It goes to the review queue as a new keyword. If it is accepted there, e
 msgid "It goes to the trash of this computer."
 msgstr "It goes to the trash of this computer."
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/ui/proof-words.ts
 msgid "It has a gap: a line says “sorry”"
 msgstr "It has a gap: a line says “sorry”"
 
@@ -12874,7 +12901,7 @@ msgstr "It is on its way since {sent}."
 msgid "It is one of the keywords of this theme."
 msgstr "It is one of the keywords of this theme."
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/ui/proof-words.ts
 msgid "It is proved, and it states something else than when it was added"
 msgstr "It is proved, and it states something else than when it was added"
 
@@ -13033,7 +13060,7 @@ msgstr "It reads, searches and writes with you. It needs a model provider, with 
 msgid "It rests on nothing but the usual axioms of Lean."
 msgstr "It rests on nothing but the usual axioms of Lean."
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/ui/proof-words.ts
 msgid "It rests on something its file takes as true"
 msgstr "It rests on something its file takes as true"
 
@@ -13922,7 +13949,11 @@ msgstr "Lean checks a derivation step by step, from the hypotheses you write to 
 msgid "Lean checks the file…"
 msgstr "Lean checks the file…"
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "Lean checks the proof. It cannot tell whether the theorem is about the same thing: read the hypotheses too."
+msgstr "Lean checks the proof. It cannot tell whether the theorem is about the same thing: read the hypotheses too."
+
+#: src/renderer/ui/proof-words.ts
 msgid "Lean does not accept its file"
 msgstr "Lean does not accept its file"
 
@@ -16403,6 +16434,7 @@ msgstr "No problems found."
 msgid "No project is open, so these are the settings of all your projects."
 msgstr "No project is open, so these are the settings of all your projects."
 
+#: src/renderer/viewers/manuscript/EquationProof.tsx
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "No proofs yet. A theorem of a Lean file is here once Lean has checked it."
 msgstr "No proofs yet. A theorem of a Lean file is here once Lean has checked it."
@@ -18535,6 +18567,10 @@ msgstr "Open the table"
 msgid "Open the text"
 msgstr "Open the text"
 
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "Open the theorem"
+msgstr "Open the theorem"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Open the vocabulary"
 msgstr "Open the vocabulary"
@@ -19457,6 +19493,7 @@ msgstr "Protocol version {version}"
 msgid "Proved"
 msgstr "Proved"
 
+#: src/renderer/viewers/manuscript/EquationProof.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Proved, checked by Lean {lean}"
 msgstr "Proved, checked by Lean {lean}"
@@ -21606,6 +21643,7 @@ msgstr "Search your references"
 msgid "Search your results"
 msgstr "Search your results"
 
+#: src/renderer/viewers/manuscript/EquationProof.tsx
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Search your theorems"
 msgstr "Search your theorems"
@@ -22418,6 +22456,10 @@ msgstr "Show the small map"
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Show the text you wrote"
 msgstr "Show the text you wrote"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Show the theorem that proves it"
+msgstr "Show the theorem that proves it"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Show themes"
@@ -24232,6 +24274,7 @@ msgstr "The decisions and the values are in the project: {where}."
 msgid "The default for every note."
 msgstr "The default for every note."
 
+#: src/renderer/viewers/manuscript/EquationProof.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "The definitions it uses"
 msgstr "The definitions it uses"
@@ -24319,6 +24362,18 @@ msgstr "The environment {name}"
 #: src/renderer/views/environments/making.tsx
 msgid "The environment was not made"
 msgstr "The environment was not made"
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "The equation"
+msgstr "The equation"
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "The equation and the theorem"
+msgstr "The equation and the theorem"
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "The equation is not the one that was compared with the theorem"
+msgstr "The equation is not the one that was compared with the theorem"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the exclusion was refused"
@@ -24467,6 +24522,10 @@ msgstr "The file takes {axioms} as true, without a proof."
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file that says what the columns are cannot be read."
 msgstr "The file that says what the columns are cannot be read."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file that says which theorem proves each equation cannot be read."
+msgstr "The file that says which theorem proves each equation cannot be read."
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -25722,17 +25781,28 @@ msgstr "The theme includes this keyword."
 msgid "The themes"
 msgstr "The themes"
 
+#: src/renderer/viewers/manuscript/EquationProof.tsx
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "The theorem"
 msgstr "The theorem"
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/ui/proof-words.ts
 msgid "The theorem changed since it was checked"
 msgstr "The theorem changed since it was checked"
 
-#: src/renderer/views/ledger/ClaimPanel.tsx
+#: src/renderer/ui/proof-words.ts
 msgid "The theorem is not in its file any more"
 msgstr "The theorem is not in its file any more"
+
+#. placeholder {0}: v("label")
+#: src/renderer/views/files/check/words.ts
+msgid "The theorem of {0} is not proved now"
+msgstr "The theorem of {0} is not proved now"
+
+#. placeholder {0}: v("label")
+#: src/renderer/views/files/check/words.ts
+msgid "The theorem of {0} states something else now"
+msgstr "The theorem of {0} states something else now"
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "The three components have to say the same amount at their corners."
@@ -26323,6 +26393,10 @@ msgstr "They reach only the folders and hosts below. Notebook cells run with you
 #: src/renderer/views/settings/Library.tsx
 msgid "They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files."
 msgstr "They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files."
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "They state the same"
+msgstr "They state the same"
 
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "They stay in Zotero too"
@@ -27117,6 +27191,10 @@ msgstr "Thu"
 msgid "Tick what you want to search and add it."
 msgstr "Tick what you want to search and add it."
 
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Tie it to a theorem…"
+msgstr "Tie it to a theorem…"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Tighten to the drawing"
 msgstr "Tighten to the drawing"
@@ -27598,6 +27676,10 @@ msgstr "Unsaved changes"
 #: src/renderer/views/analysis/OpenTabs.tsx
 msgid "Unsaved changes. Ctrl+S saves; every run saves first"
 msgstr "Unsaved changes. Ctrl+S saves; every run saves first"
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "Untie them"
+msgstr "Untie them"
 
 #: src/renderer/views/discover/found.ts
 msgid "until {to}"
@@ -28733,6 +28815,10 @@ msgstr "Which references"
 #: src/renderer/views/settings/Agent.tsx
 msgid "Which services the agent uses, and which model does what. Changes apply to new work."
 msgstr "Which services the agent uses, and which model does what. Changes apply to new work."
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "Which theorem proves {label}?"
+msgstr "Which theorem proves {label}?"
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Which versions"

@@ -35,6 +35,8 @@ export interface LayoutTable {
   readonly resultsCheck: string;
   /** What Lean said of each file of proofs the last time it was checked (ADR-0085). */
   readonly proofs: string;
+  /** Which theorem proves each equation of the manuscripts, and the two texts that were compared (ADR-0085). */
+  readonly equationTies: string;
   /** The plan of the study, every version as it was fixed, and what each claim says of it (ADR-0092). */
   readonly studyPlan: string;
   /** What each column of a table is, and its unit (ADR-0097). */
@@ -100,6 +102,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   originals: ".workbench/originals.json",
   resultsCheck: ".workbench/results-check",
   proofs: ".workbench/proofs",
+  equationTies: ".workbench/equation-ties.json",
   studyPlan: ".workbench/study-plan.json",
   reading: ".workbench/reading.json",
   columns: ".workbench/columns.json",
@@ -150,6 +153,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   originals: ".kinquiria/originals.json",
   resultsCheck: ".kinquiria/results-check",
   proofs: ".kinquiria/proofs",
+  equationTies: ".kinquiria/equation-ties.json",
   studyPlan: ".kinquiria/study-plan.json",
   reading: ".kinquiria/reading.json",
   columns: ".kinquiria/columns.json",

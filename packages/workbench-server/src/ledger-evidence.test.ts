@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { layoutRelative } from "@kinquiria/core";
 import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
-import { errorOf, markPassage as mark, withHarness } from "./test-support.js";
+import { checkProofs, errorOf, markPassage as mark, withHarness } from "./test-support.js";
 
 const FOUND = "Fixture full text number 1 about wave propagation";
 
@@ -247,21 +247,11 @@ test(
     skip: process.platform === "win32" ? "the stand-in Lean is a script" : false,
   },
   () =>
-    withHarness(async ({ call, raw, fixture, events }) => {
+    withHarness(async (harness) => {
+      const { call, raw, fixture } = harness;
       installFakeLean(join(dirname(fixture.registry), "tools", "lean"));
       const save = (text: string) => writeFileSync(join(fixture.projectDir, "f.lean"), text);
-      const check = async () => {
-        const ended = () =>
-          events.filter(
-            (one) =>
-              one.event === "proofs.changed" && (one.data as { state: string }).state === "ended",
-          ).length;
-        const before = ended();
-        await call("proofs.check", { path: "f.lean" });
-        for (let n = 0; n < 200 && ended() === before; n++)
-          await new Promise((resolve) => setTimeout(resolve, 25));
-        assert.equal(ended(), before + 1);
-      };
+      const check = () => checkProofs(harness, "f.lean");
       save(LEAN);
       const proof = { path: "f.lean", name: "grows" };
       const evidence = [{ proof, relation: "supports" as const }];
