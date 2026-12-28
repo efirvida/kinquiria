@@ -98,15 +98,16 @@ export function WorkLine({
   );
 }
 
-type Sort = "look" | "search" | "write" | "run" | "other";
+type Sort = "look" | "search" | "write" | "run" | "proof" | "other";
 /** The sort of work a tool does, from its name: a line speaks of the work, its steps name the tool. */
 function sortOf(tool: string): Sort {
+  if (tool === "proof_check") return "proof";
   if (/write|edit|patch|create|propose|curat|rename|promote|bind/i.test(tool)) return "write";
   if (/run|bash|exec|test|shell|terminal|python|compute/i.test(tool) && !/discover/i.test(tool))
     return "run";
   if (/discover|candidate|openalex|crossref|web/i.test(tool)) return "search";
   if (
-    /library|retriev|passage|reference|source|workspace|note|manuscript|script_read|kept_results|claim|ledger|trace|check|verify/i.test(
+    /library|retriev|passage|reference|source|workspace|note|manuscript|script_read|proof_read|kept_results|claim|ledger|trace|check|verify/i.test(
       tool,
     )
   )
@@ -118,6 +119,7 @@ const ICON: Record<Sort, IconName> = {
   search: "search",
   write: "pencil",
   run: "terminal",
+  proof: "check-circle",
   other: "sparkle",
 };
 
@@ -130,6 +132,7 @@ function placesOf(steps: readonly ToolItem[]): string {
     ...(looked(/notebook/i) ? [t`notebooks`] : []),
     ...(looked(/manuscript/i) ? [t`manuscript`] : []),
     ...(looked(/script_read/i) && !looked(/manuscript/i) ? [t`scripts`] : []),
+    ...(looked(/proof_read/i) ? [t`proofs`] : []),
     ...(looked(/claim|ledger|trace|check|verify/i) ? [t`claims`] : []),
     ...(looked(/kept_results/i) ? [t`results`] : []),
   ];
@@ -148,6 +151,8 @@ function wordsOf(sort: Sort, steps: readonly ToolItem[], running: boolean): stri
       return running ? t`Writing in the project` : t`Wrote in the project`;
     case "run":
       return running ? t`Running a calculation` : t`Ran a calculation`;
+    case "proof":
+      return running ? t`Checking the proof with Lean` : t`Checked the proof with Lean`;
     case "other":
       return running ? t`Working in the project` : t`Worked in the project`;
   }

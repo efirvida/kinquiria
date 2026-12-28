@@ -13,6 +13,7 @@ const GOOD: ProofVerdict = {
 const rig = (options: { isolated?: boolean; verdict?: ProofVerdict } = {}) => {
   const checked: string[] = [];
   const port: ProofPort = {
+    list: async () => ["f.lean"],
     read: async (path) => (path === "f.lean" ? "saved" : undefined),
     isolated: async () => options.isolated !== false,
     check: async (text) => {
@@ -20,13 +21,17 @@ const rig = (options: { isolated?: boolean; verdict?: ProofVerdict } = {}) => {
       return options.verdict ?? GOOD;
     },
   };
-  const [tool] = proofTools(port);
-  assert.ok(tool);
+  const [reads, tool] = proofTools(port);
+  assert.ok(reads !== undefined && tool !== undefined);
   const run = async (params: object, context?: object) => {
     const { content } = await tool.execute(params as never, context as never);
     return JSON.parse(content[0]?.text ?? "") as Record<string, unknown>;
   };
-  return { run, checked };
+  const read = async (params: object) => {
+    const { content } = await reads.execute(params as never, undefined);
+    return JSON.parse(content[0]?.text ?? "") as Record<string, unknown>;
+  };
+  return { run, read, checked };
 };
 
 describe("the agent asks Lean", () => {
@@ -45,6 +50,13 @@ describe("the agent asks Lean", () => {
     assert.equal((await run({ path: "gone.lean" })).status, "not_found");
     assert.equal((await run({ path: "f.py" })).status, "invalid");
     assert.equal(checked.length, 2);
+  });
+
+  it("reads the Lean files of the project", async () => {
+    const { read } = rig();
+    assert.deepEqual(await read({}), { files: ["f.lean"] });
+    assert.deepEqual(await read({ path: "f.lean" }), { path: "f.lean", text: "1: saved" });
+    assert.equal((await read({ path: "gone.lean" })).status, "not_found");
   });
 
   it("asks the person, with the text, where nothing isolates it", async () => {

@@ -727,6 +727,9 @@ export function createProofs(options: ProofsOptions) {
             lean: place,
             workDir: options.workDir,
             env: environment(),
+            free: async () => {
+              if (running !== undefined) await ending;
+            },
           });
     },
     keptOf,

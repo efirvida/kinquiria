@@ -7133,6 +7133,10 @@ msgstr "Comprobado ahora: bubblewrap sigue sin estar instalado."
 msgid "Checked now: the system still does not let bubblewrap work."
 msgstr "Comprobado ahora: el sistema sigue sin dejar que bubblewrap funcione."
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Checked the proof with Lean"
+msgstr "Comprobó la demostración con Lean"
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Checked: citations, numbers and formulas did not change."
 msgstr "Comprobado: las citas, los números y las fórmulas no cambiaron."
@@ -7148,6 +7152,10 @@ msgstr "Comprobando si hay retractaciones"
 #: src/renderer/views/agent/AgentShell.tsx
 msgid "Checking the agent…"
 msgstr "Comprobando el agente…"
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Checking the proof with Lean"
+msgstr "Comprobando la demostración con Lean"
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "Checking the spelling…"
@@ -18704,6 +18712,10 @@ msgstr "project.yaml es demasiado grande"
 #: src/renderer/i18n/server-sentences.ts
 msgid "project.yaml must be a regular file"
 msgstr "project.yaml tiene que ser un archivo normal"
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "proofs"
+msgstr "demostraciones"
 
 #: src/renderer/setup/setup-items.ts
 #: src/renderer/views/settings/Notebooks.tsx

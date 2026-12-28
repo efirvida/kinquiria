@@ -1,7 +1,7 @@
 ---
 name: analyst
 description: Writes and runs calculations, scripts and notebook cells in the project's own environment; the person allows each change and each run. Returns what was made and its results, not a scientific verdict.
-tools: read, grep, find, ls, use_notebook, notebook_read, notebook_edit, notebook_insert, execute_cell, script_read, script_edit, run_script, proof_check, library_sources, library_retrieve, library_read, workspace_search, workspace_read, raise_thinking, memory_search, memory_get, memory_save
+tools: read, grep, find, ls, use_notebook, notebook_read, notebook_edit, notebook_insert, execute_cell, script_read, script_edit, run_script, proof_read, proof_check, library_sources, library_retrieve, library_read, workspace_search, workspace_read, raise_thinking, memory_search, memory_get, memory_save
 extensions: application:analysis, ../extensions/library.js, ../extensions/workspace.js, ../extensions/memory.js
 ---
 

@@ -2,14 +2,15 @@
  * What the agent's tool for proofs reaches (ADR-0085 decision 8). A Lean text runs what is written in it, so one of the agent
  * runs isolated: no network, Lean and its libraries to read, and its own empty folder to write.
  */
-import { readFile } from "node:fs/promises";
-import { resolve, sep } from "node:path";
+import { readFile, realpath } from "node:fs/promises";
 import { RuntimeSandbox, type Sandbox } from "@kinquiria/compute";
 import { endTree } from "@kinquiria/core/process-tree";
 import type { ProofPort } from "@kinquiria/harness";
 import { toSay } from "./errors.js";
+import { projectFiles } from "./files.js";
 import { checkLean, type LeanPlace, type RunLean, runLean } from "./lean-check.js";
 import { guardMemory } from "./memory-guard.js";
+import { confineToProject } from "./project-path.js";
 
 const MOST_SECONDS = 300;
 const quoted = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
@@ -62,23 +63,41 @@ export function createProofPort(options: {
   readonly workDir: string;
   readonly env: Readonly<Record<string, string>>;
   readonly sandbox?: Sandbox;
+  /** Ends when the check that the person asked for does: two at once may not fit in the memory. */
+  readonly free?: () => Promise<void>;
 }): ProofPort {
-  const project = resolve(options.projectDir);
   const sandbox = options.sandbox ?? new RuntimeSandbox();
   return {
+    async list() {
+      const found: string[] = [];
+      for await (const file of projectFiles(options.projectDir))
+        if (file !== undefined && /\.lean$/i.test(file.name)) found.push(file.path);
+      return found;
+    },
     async read(path) {
-      const file = resolve(project, path);
-      if (!file.startsWith(project + sep)) return undefined;
-      return readFile(file, "utf8").catch(() => undefined);
+      try {
+        // As the page of files does: a link out of the project is not followed.
+        const { target } = confineToProject(options.projectDir, path, "files");
+        return await readFile(target, "utf8");
+      } catch {
+        return undefined;
+      }
     },
     isolated: () => sandbox.available(),
     async check(text, signal) {
+      await options.free?.();
+      signal?.throwIfAborted();
+      // Isolated, only the real folders are there: a link to them is not.
+      const lean = {
+        root: await realpath(options.lean.root),
+        libraries: await Promise.all(options.lean.libraries.map((at) => realpath(at))),
+      };
       const found = await checkLean({
-        lean: options.lean,
+        lean,
         text,
         workDir: options.workDir,
         env: options.env,
-        run: (await sandbox.available()) ? isolatedLean(sandbox, options.lean) : runLean,
+        run: (await sandbox.available()) ? isolatedLean(sandbox, lean) : runLean,
         ...(signal === undefined ? {} : { signal }),
       });
       return {

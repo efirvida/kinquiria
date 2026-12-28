@@ -3,7 +3,7 @@
  * `KINQUIRIA_LEAN_LIBRARIES` its compiled libraries. It takes about 2 GB of memory and a minute.
  */
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { after, describe, it } from "node:test";
@@ -84,13 +84,19 @@ theorem t (l : Load) (h : 0 < l.stress) : 0 < half l.stress := by
   }, async () => {
     const secret = join(workDir, "secret.txt");
     writeFileSync(secret, "a key");
+    const linked = join(workDir, "lean-link");
+    symlinkSync(root as string, linked);
     const port = createProofPort({
       projectDir: workDir,
-      lean: { root: root as string, libraries },
+      lean: { root: linked, libraries },
       workDir: join(workDir, "agent"),
       env: { PATH: process.env.PATH ?? "" },
     });
     assert.equal(await port.isolated(), true);
+    writeFileSync(join(workDir, "one.lean"), "-- one");
+    assert.ok((await port.list()).includes("one.lean"));
+    assert.equal(await port.read("one.lean"), "-- one");
+    assert.equal(await port.read("../one.lean"), undefined);
     const found = await port.check(
       `import Mathlib
 #eval show IO Unit from do IO.println (← IO.FS.readFile ${JSON.stringify(secret)})

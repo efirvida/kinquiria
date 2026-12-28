@@ -7133,6 +7133,10 @@ msgstr ""
 msgid "Checked now: the system still does not let bubblewrap work."
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Checked the proof with Lean"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Checked: citations, numbers and formulas did not change."
 msgstr ""
@@ -7147,6 +7151,10 @@ msgstr ""
 
 #: src/renderer/views/agent/AgentShell.tsx
 msgid "Checking the agent…"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Checking the proof with Lean"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/grammar.ts
@@ -18703,6 +18711,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "project.yaml must be a regular file"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "proofs"
 msgstr ""
 
 #: src/renderer/setup/setup-items.ts

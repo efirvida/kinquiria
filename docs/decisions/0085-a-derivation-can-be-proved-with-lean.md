@@ -1,7 +1,7 @@
 # ADR-0085 — A derivation can be proved with Lean
 
 **Date:** 2026-12-24
-**Status:** Proposed. The maintainer asked for integration with Lean on 2026-12-24. The details are a first proposal and wait for the maintainer.
+**Status:** Accepted (2026-12-28), built in parts; what is left is at the end. The maintainer asked for integration with Lean on 2026-12-24 and left the decisions of the work to the one who does it on 2026-12-27.
 **Implementation:** none. A trial was made (below).
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0004](0004-local-first-scientific-extraction.md), [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md), [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), [ADR-0084](0084-a-result-of-the-person-is-evidence-of-a-claim.md)
 
@@ -81,13 +81,16 @@ On one file with an honest theorem, one with `sorry`, one that rests on it, one 
 
 - **One tool: what Lean says of a whole text**, saved or only tried. The agent mends its text by the answer and then suggests the change, which the person accepts or not. It is there only when Lean is on the computer.
 - **What the agent writes runs isolated**, for reading a Lean text runs it: no network, Lean and its libraries to read, its own folder to write. A text that tried to read a file of the person was stopped, and what it wrote elsewhere did not reach the disk. Where a computer cannot isolate it, which today is all but Linux, the person is asked each time with the text in sight.
+- **Tried with three models of different size**, on a file with a theorem that is true and one that is false as written (it said "less damage" where no cycle may have been done). The three proved the first, showed the second false with a counterexample that Lean accepted, and offered the missing hypothesis as a decision of the person. From a sentence in words, the smallest one wrote and proved a theorem; the person accepted the file, and the check of the editor gave *Proved*. What the passes mended: the agent could not read a Lean file, and the smallest model said that a theorem was proved and did not suggest its proof.
 - **Only that answer says that something is proved.** The tool tells the agent not to change a statement to make a proof pass without saying so, and to leave to the person whether it states what the claim says.
 
-## To find out before it is accepted
+## What is left
 
-- A derivation from a real paper, with derivatives or integrals, whose statement a person reviews.
-- Whether one copy of Mathlib can be shared safely between projects, on the three systems.
-- Mockups: the Lean file with its goals, the tie from the manuscript, the two marks, and the page in Settings.
+- An equation of the manuscript tied to its theorem (decision 4), and the list of what is proved for the supplementary material (decision 9).
+- A claim that was accepted waits for the person when the theorem under it changes. Today the claim says so when it is opened.
+- A copy of Lean that the person installed is not looked for. Going to a definition of Mathlib does not open it.
+- A derivation from a real paper, with derivatives or integrals.
+- Mac and Windows: built, not tried. There, the agent's texts are asked about one by one.
 
 ## Sources
 
