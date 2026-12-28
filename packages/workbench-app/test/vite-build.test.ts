@@ -42,7 +42,12 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
         );
         // The text editor is its own lazy chunk (ADR-0060 §6, ui/TextEditor.tsx): 3.3 MB, loaded when a text file opens. M8b added
         // Monaco's quick-fix modules (Ctrl+. on a grammar finding), which took the chunk to 3,300,110 bytes: the budget and the warning limit of vite.config.ts went from 3.30 to 3.40 MB.
-        const budget = /^monaco-[\w-]+\.js$/.test(name) ? 3_400_000 : 500_000;
+        // The made-up language is longer than any other and only the tests load it.
+        const budget = /^monaco-[\w-]+\.js$/.test(name)
+          ? 3_400_000
+          : /^pseudo-/.test(name)
+            ? 700_000
+            : 500_000;
         assert.ok(
           Buffer.byteLength(code) <= budget,
           `${path} exceeds its chunk budget (${budget} bytes)`,

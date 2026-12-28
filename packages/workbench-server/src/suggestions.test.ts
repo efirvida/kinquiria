@@ -31,6 +31,12 @@ test("a change is told in whole lines, with how many lines stay", () => {
   });
 });
 
+/** What went by, for a test where the order counts. */
+let passed = 0;
+const later = (ms: number) => {
+  passed += ms;
+};
+
 async function withProject(
   run: (h: {
     dir: string;
@@ -42,6 +48,7 @@ async function withProject(
   }) => Promise<void>,
   script?: () => AgentScript,
 ) {
+  passed = 0;
   const root = await mkdtemp(join(tmpdir(), "wb-suggest-"));
   const fixture = await createFixtureProject(root, { now: () => NOW });
   const maps = createMapService({
@@ -59,7 +66,7 @@ async function withProject(
     projectDir: fixture.projectDir,
     maps: createMapSuggestions({ map: maps, waiting: () => [] }),
     proposalsRoot: fixture.proposalsRoot,
-    now: () => NOW,
+    now: () => new Date(NOW.getTime() + passed),
     documents: { announce: () => undefined },
     signer: createSigner(() => "human:test"),
     changed: () => undefined,
@@ -356,6 +363,19 @@ test("a card suggested for a map is on it only once the person accepts, joined w
     assert.equal((await call("map.read", { path: map })).canvas.nodes?.length, 3);
   });
 });
+
+test("of several suggestions of one new file, the last one is what runs", () =>
+  withProject(async ({ dir, offers, waitingFile }) => {
+    const path = "analysis/interval.py";
+    for (let at = 0; at < 8; at += 1) {
+      later(1000);
+      const change = { type: "create" as const, content: `print(${at})\n` };
+      await offers.file({ path, change, why: "The interval." });
+      assert.equal(waitingFile(path)?.text, `print(${at})\n`);
+    }
+    await waitingFile(path)?.accept();
+    assert.equal(await readFile(join(dir, path), "utf8"), "print(7)\n");
+  }));
 
 test("a new file that waits is accepted by who runs it, and then waits no more", () =>
   withProject(async ({ dir, offers, waitingFile, call }) => {

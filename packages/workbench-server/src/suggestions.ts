@@ -171,9 +171,11 @@ export function createSuggestionsService(options: SuggestionsOptions) {
         : { changed: decision.changed.map((c) => ({ ...c })) }),
     };
   };
+  /** The oldest first: they are kept by an id that says nothing of when. */
   const rows = (accepts: (path: string) => boolean = () => true): ProposalRow[] =>
     listProposals(where)
       .proposals.filter((view) => accepts(view.proposal.target.path))
+      .sort((a, b) => a.proposal.ts.localeCompare(b.proposal.ts))
       .map(rowOf);
 
   /** Each tag, and whether some note of the project has it already. */

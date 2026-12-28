@@ -123,6 +123,20 @@ A look at a real national centre, which only read, settled what was open.
 
 It needs a real job, and a computer the maintainer gives permission to use, to try the first part on.
 
+## State of 2026-12-28
+
+The first part is built: a cluster with Slurm, its page, and scripts and notebooks sent to it, followed, stopped and brought back. It was tried on one real centre, with two jobs of a few seconds: one ended and brought its result, and one was stopped by its number.
+
+**How the agent does it (decision 8).** It has two tools: one reads the computers, their queues and the jobs of the project, and one proposes a job. The card shows what it asks for, the code and the files, and it is asked again when a file changed meanwhile. Each job is asked about on its own: the answer is never remembered, because what runs there has the person's whole account. The agent cannot stop a job, change one or bring its files. It is told how many other jobs the person has, and not what they are.
+
+**What is left:**
+
+- The run of a notebook sent there is not in the record of runs, as one of a script is.
+- The environment of the project is not sent (amendment, 5): the one of the cluster is used, and the record says so.
+- *Delete there* is not offered yet.
+- An approval for several runs until a date (decision 8) is not offered: each one is asked about.
+- Google Colab, a computer by SSH with no queue, and the remote kernel.
+
 ## Review of 2026-12-25 (past)
 
 Not built, by the maintainer's word (written and thought, outside the first version). It needs a computer of the maintainer's to run on, which nobody has allowed.
