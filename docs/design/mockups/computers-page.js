@@ -10,14 +10,19 @@
   const printed = (text) => fold('What it printed', '', `<pre class="out-text">${text}</pre>`);
   const about = (rows) => fold('Details', '', `<div class="run-details"><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`);
   const stop = '<button class="btn btn-sm" type="button" data-act="stop">Stop the job…</button>';
-  const forget = '<button class="btn btn-sm btn-ghost" type="button">Take out of the list</button>';
+  // What was never sent has nothing to delete, and goes at once.
+  const forgetNow = '<button class="btn btn-sm btn-ghost" type="button">Take out of the list</button>';
+  const forget = '<button class="btn btn-sm btn-ghost" type="button" data-act="forget">Take out of the list…</button>', forgetColab = forget.replace('"forget"', '"forget-colab"');
   const JOBS = {
     running: ['sweep', 'Fatigue sweep, B1 to B3', 'running', '', 'clock', 'Started today 12:08. It stops at 16:08 at the latest, in 2 h 48 min.', stop, printed('B1: 46 coupons\nB2: 44 coupons') + went + about([['Script', '<a class="cite" href="analysis.html">sweep.py</a>'], ['Queue', 'cpu'], ['Asked for', '8 cores, 16 GB, 4 h'], ['Number there', '11482907'], ['Node', 'n6085']])],
     waiting: ['boot', 'Bootstrap of the interval', 'waiting', '', 'clock', 'Sent today 12:55. Others with more priority go first.', stop, went + about([['Script', '<a class="cite" href="analysis.html">bootstrap.py</a>'], ['Queue', 'cpu'], ['Asked for', '4 cores, 8 GB, 2 h'], ['Number there', '11482951']])],
     finished: ['mesh', 'Mesh of the scarf joint', 'finished', ' is-ok', 'check', '2 h 14 min. It made 3 files, 2.4 MB, which are still there.', `<button class="btn btn-sm btn-primary" type="button" data-act="bring">Bring its files…</button>${forget}`, printed('level 1: 12 400 elements\nlevel 2: 48 900 elements') + went + about([['Script', '<a class="cite" href="analysis.html">scarf_mesh.py</a>'], ['Queue', 'cpu'], ['Asked for', '8 cores, 16 GB, 4 h'], ['Most memory', '3.1 GB'], ['Waited', '18 min'], ['Number there', '11479210'], ['Node', 'n6102'], ['Environment', 'Python 3.12.4, module load python/3.12; its versions are not pinned']])],
     training: ['train', 'Training of the surrogate', 'running', '', 'clock', 'Started today 12:08. It stops at 16:08 at the latest, in 2 h 48 min.', '<button class="btn btn-sm" type="button" data-act="stop-colab">Stop the job…</button>', printed('epoch 1: 0.412\nepoch 2: 0.305') + went + about([['Script', '<a class="cite" href="analysis.html">train.py</a>'], ['Machine', 'T4'], ['Asked for', '2 cores, 12 GB, 1 GPU, 4 h']])],
-    trained: ['first', 'First training', 'finished', ' is-ok', 'check', '2 h 14 min. It made 2 files, 1.7 MB. They are on this computer, and not in the project yet.', `<button class="btn btn-sm btn-primary" type="button" data-act="bring-colab">Bring its files…</button>${forget}`, printed('epoch 9: 0.118') + went + about([['Script', '<a class="cite" href="analysis.html">train.py</a>'], ['Machine', 'T4'], ['Asked for', '2 cores, 12 GB, 1 GPU, 4 h'], ['Most memory', '3.1 GB'], ['Environment', 'Python 3.13.18; its versions are not pinned']])],
-    refused: ['large', 'Training, all batches', 'not sent', ' is-fail', 'alert', 'Colab did not take it. It says: Backend rejected accelerator \'A100\'.', `<button class="btn btn-sm" type="button" data-act="again">Send it again…</button>${forget}`, went + about([['Script', '<a class="cite" href="analysis.html">train.py</a>'], ['Machine', 'A100'], ['Asked for', '1 GPU, 4 h']])],
+    trained: ['first', 'First training', 'finished', ' is-ok', 'check', '2 h 14 min. It made 2 files, 1.7 MB. They are on this computer, and not in the project yet.', `<button class="btn btn-sm btn-primary" type="button" data-act="bring-colab">Bring its files…</button>${forgetColab}`, printed('epoch 9: 0.118') + went + about([['Script', '<a class="cite" href="analysis.html">train.py</a>'], ['Machine', 'T4'], ['Asked for', '2 cores, 12 GB, 1 GPU, 4 h'], ['Most memory', '3.1 GB'], ['Environment', 'Python 3.13.18; its versions are not pinned']])],
+    refused: ['large', 'Training, all batches', 'not sent', ' is-fail', 'alert', 'Colab did not take it. It says: Backend rejected accelerator \'A100\'.', `<button class="btn btn-sm" type="button" data-act="again">Send it again…</button>${forgetNow}`, went + about([['Script', '<a class="cite" href="analysis.html">train.py</a>'], ['Machine', 'A100'], ['Asked for', '1 GPU, 4 h']])],
+    fitting: ['fit', 'Fit of all batches', 'running', '', 'clock', 'Started today 12:08. It stops at 16:08 at the latest, in 2 h 48 min.', stop, printed('batch 1 of 6\nbatch 2 of 6') + went + about([['Script', '<a class="cite" href="analysis.html">sweep.py</a>'], ['Asked for', '16 cores, 4 h'], ['Process there', '48213']])],
+    fitted: ['mesh', 'Mesh of the scarf joint', 'finished', ' is-ok', 'check', '2 h 14 min. It made 3 files, 2.4 MB, which are still there.', `<button class="btn btn-sm btn-primary" type="button" data-act="bring">Bring its files…</button>${forget}`, printed('level 1: 12 400 elements\nlevel 2: 48 900 elements') + went + about([['Script', '<a class="cite" href="analysis.html">scarf_mesh.py</a>'], ['Asked for', '8 cores, 4 h'], ['Most memory', '3.1 GB'], ['Process there', '40127'], ['Environment', 'Python 3.12.4; its versions are not pinned']])],
+    restarted: ['cohesive', 'Cohesive fit', 'failed', ' is-fail', 'alert', 'The computer was restarted after 41 s. Send it again.', `<button class="btn btn-sm" type="button" data-act="again">Send it again…</button>${forget}`, printed('batch 1 of 6') + went + about([['Script', '<a class="cite" href="analysis.html">cohesive.py</a>'], ['Asked for', '1 core, 20 min'], ['Process there', '39004'], ['Environment', 'lab-tower; its versions are not pinned']])],
     failed: ['cohesive', 'Cohesive fit', 'failed', ' is-fail', 'alert', 'It ran out of memory after 41 s: it had 2 GB. Send it again with more.', `<button class="btn btn-sm" type="button" data-act="again">Send it again…</button>${forget}`, printed('Traceback (most recent call last):\nMemoryError') + went + about([['Script', '<a class="cite" href="analysis.html">cohesive.py</a>'], ['Queue', 'short'], ['Asked for', '1 core, 2 GB, 20 min'], ['Number there', '11481377']])],
   };
   const choose = (state) => {
@@ -30,18 +35,22 @@
   window.AnalysisMenus = { computer: ['Computer', () => [{ label: 'Change…', icon: 'pencil', act: 'edit' }, { label: 'Add a computer…', icon: 'plus', act: 'new' }, null, { label: 'Take it out…', icon: 'trash', act: 'remove' }]] };
   const field = (id, label, value, mono = true, hint = '') => `<div class="dialog-field"><label class="field-label" for="${id}">${label}</label><input class="input${mono ? ' mono' : ''}" id="${id}" value="${value}">${hint ? `<p class="meta">${hint}</p>` : ''}</div>`;
   // What is added: the same window for both, with this choice first.
-  const kind = (on) => `<div class="dialog-field"><label class="field-label" for="cp-kind">What it is</label><select class="select" id="cp-kind">${['A cluster with Slurm', 'Google Colab'].map((o) => `<option${o === on ? ' selected' : ''}>${o}</option>`).join('')}</select></div>`;
+  const kind = (on) => `<div class="dialog-field"><label class="field-label" for="cp-kind">What it is</label><select class="select" id="cp-kind">${['A computer by SSH', 'Google Colab'].map((o) => `<option${o === on ? ' selected' : ''}>${o}</option>`).join('')}</select></div>`;
   const command = (line) => `<div class="command"><code class="mono">${line}</code><button class="btn btn-sm" type="button">${use('copy')}Copy</button></div>`;
   const google = kind('Google Colab') + '<p class="meta">Each job has a machine of Google, with your Google account. The files that the job needs go to Google. The machine ends with the job.</p>';
   const lines = '<div class="dialog-field"><label class="field-label" for="cp-before">Lines before each job</label><textarea class="textarea mono" id="cp-before" rows="2"></textarea></div>';
-  const how = kind('A cluster with Slurm') + field('cp-host', 'What you write after ssh', 'campus-cluster', true, 'It connects as your terminal does, with your keys and your settings. They are not read or kept here.');
+  const how = kind('A computer by SSH') + field('cp-host', 'What you write after ssh', 'campus-cluster', true, 'It connects as your terminal does, with your keys and your settings. They are not read or kept here.');
   const rest = field('cp-folder', 'Folder for the work there', '/scratch/blades/kinquiria', true, 'It is made if it is not there. The nodes have to see it, which many do not do with your home folder.') + '<div class="dialog-field"><label class="field-label" for="cp-before">Lines before each job</label><textarea class="textarea mono" id="cp-before" rows="2">module load python/3.12</textarea></div>';
+  // With no queue there are no nodes that have to see the folder.
+  const plainRest = rest.replace(' The nodes have to see it, which many do not do with your home folder.', '').replace('/scratch/blades/kinquiria', '/home/blades/kinquiria').replace('>module load python/3.12<', '><');
   const say = (icon, tone, text) => `<p class="notice${tone}" role="status">${use(icon)}<span>${text}</span></p>`;
   const cancel = ['Cancel'];
   window.AnalysisDialogs = {
     new: { title: 'Add a computer', first: '.input', inner: how, actions: [cancel, ['Connect', true, 'new-found']] },
     'new-asking': { title: 'Add a computer', first: '.input', inner: how + say('clock', '', 'Asking campus-cluster what it has…'), actions: [cancel, ['Connect', true, '', true]] },
     'new-found': { title: 'Add a computer', first: '#cp-folder', inner: how + say('check', ' is-ok', 'It has Slurm 23.11, and your account can use 4 queues.') + rest, actions: [cancel, ['Add it', true, 'no-jobs']] },
+    'new-ssh-found': { title: 'Add a computer', first: '#cp-folder', inner: how.replaceAll('campus-cluster', 'lab-tower') + say('check', ' is-ok', 'It has no queue: a job starts at once. Ubuntu 24.04.1 LTS, 64 cores and 251 GB of memory.') + plainRest, actions: [cancel, ['Add it', true, 'ssh']] },
+    'ssh-edit': { title: 'Change lab-tower', first: '#cp-folder', inner: plainRest, actions: [cancel, ['Save', true]] },
     'new-refused': { title: 'Add a computer', first: '.input', inner: how + say('alert', ' is-error', 'ssh says: Permission denied (publickey). It needs a key: nobody can type a password here. Try ssh campus-cluster in a terminal until it does not ask you anything.'), actions: [cancel, ['Connect', true]] },
     'new-colab': { title: 'Add a computer', first: '.select', inner: google, actions: [cancel, ['Connect', true, 'new-colab-found']] },
     'new-colab-found': { title: 'Add a computer', first: '#cp-before', inner: google + say('check', ' is-ok', 'colab 0.8.1 is here, and you are signed in.') + lines, actions: [cancel, ['Add it', true, 'colab']] },
@@ -52,7 +61,29 @@
     edit: { title: 'Change campus-cluster', first: '#cp-folder', inner: rest, actions: [cancel, ['Save', true]] },
     stop: { title: 'Stop this job?', role: 'alertdialog', note: '“Fatigue sweep, B1 to B3” ends on campus-cluster now. What it had written stays there. Your other jobs are not touched.', actions: [cancel, ['Stop the job', true]] },
     bring: { title: 'Bring its files', note: 'They are copied into the project. The copies there stay until you delete them.', inner: `<ul class="dialog-list" aria-label="Files">${[['results/mesh_l1.vtu', '0.6 MB', ''], ['results/mesh_l2.vtu', '1.7 MB', ''], ['results/summary.csv', '9 KB', 'you changed the one here']].map(([n, s, w], i) => `<li><label class="ask-remember"><input type="checkbox"${w ? '' : ' checked'}><span class="mono">${n}</span></label><span class="year">${w ? w + ', ' : ''}${s}</span></li>`).join('')}</ul>`, actions: [cancel, ['Bring 2 files', true, 'brought']] },
+    forget: { title: 'Take it out of the list?', role: 'alertdialog', note: '“Mesh of the scarf joint” is forgotten here. It made 3 files, and 2 of them are in the project; those stay.', inner: '<label class="ask-remember"><input type="checkbox"><span>Delete its folder on campus-cluster too</span></label>', actions: [cancel, ['Take it out', true]] },
+    'forget-colab': { title: 'Take it out of the list?', role: 'alertdialog', note: '“First training” is forgotten, and the copies that the application keeps of its files are deleted. It made 2 files, and 0 of them are in the project; those stay.', actions: [cancel, ['Take it out', true]] },
     remove: { title: 'Take campus-cluster out?', role: 'alertdialog', note: 'It is forgotten here. Nothing changes there: the 2 jobs go on, and the files stay in /scratch/blades/kinquiria.', actions: [cancel, ['Take it out', true, 'none']] },
+  };
+  const rows = (list, choose) => {
+    $('#cp-sent tbody').innerHTML = list.map(([id, name, tone, icon, word, third, time]) => `<tr class="is-link" data-job="${id}" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">${name}</button></td><td><span class="job-state${tone}">${use(icon)}${word}</span></td><td>${third}</td><td class="tnum">${time}</td></tr>`).join('');
+    $$('#cp-sent [data-job]').forEach((r) => r.addEventListener('click', () => choose(r.dataset.job)));
+  };
+  const facts = (list) => list.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  // A computer with no queue (ADR-0087 decision 2): the same page, with what the computer has in the place of queues.
+  const ssh = (state = 'fitting') => {
+    $('.env-name').textContent = $('.env-title-row h1').textContent = 'lab-tower';
+    $('.env-desc').textContent = 'No queue, 1 running';
+    $('.main').setAttribute('aria-label', 'Computer lab-tower');
+    $('#cp-meta').textContent = 'Ubuntu 24.04.1 LTS, asked at 13:20';
+    $('#t-queues').textContent = 'Computer';
+    $$('#cp-jobs th:nth-child(3)').forEach((c) => { c.textContent = 'Cores'; });
+    rows([['fit', 'Fit of all batches', '', 'clock', 'running', '16', '1 h 12 min of 4 h'], ['mesh', 'Mesh of the scarf joint', ' is-ok', 'check', 'finished', '8', '2 h 14 min'], ['cohesive', 'Cohesive fit', ' is-fail', 'alert', 'failed', '1', '41 s']], (id) => choose({ fit: 'fitting', mesh: 'fitted', cohesive: 'restarted' }[id]));
+    $('[aria-labelledby="cp-other-t"]').remove();
+    $('#cp-queues').innerHTML = `<p class="meta">It has no queue: a job starts at once, beside what others do there. Nothing shares out the cores, so ask for some of the free ones.</p><div class="run-details"><dl>${facts([['System', 'Ubuntu 24.04.1 LTS'], ['Cores', '64, 19 in use'], ['Memory', '251 GB, 180 GB free'], ['GPUs', '2']])}</dl></div>`;
+    $('#cp-details dl').innerHTML = facts([['Connection', '<code>ssh lab-tower</code>, with your keys and your settings'], ['Folder there', '<code>/home/blades/kinquiria</code>, 61 MB'], ['Before each job', 'nothing'], ['Asked', 'once a minute, while a job runs'], ['Runs with', 'your account there; it is not a sandbox']]);
+    $('#cp-details [data-act="edit"]').dataset.act = 'ssh-edit';
+    choose(state);
   };
   // Google Colab (ADR-0087 decision 2): the same page, with machines in the place of queues.
   const colab = () => {
@@ -62,16 +93,16 @@
     $('#cp-meta').textContent = 'colab 0.8.1, asked at 13:20';
     $('#t-queues').textContent = 'Machines';
     $$('#cp-jobs th:nth-child(3)').forEach((c) => { c.textContent = 'Machine'; });
-    const row = (id, name, tone, icon, word, machine, time) => `<tr class="is-link" data-job="${id}" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">${name}</button></td><td><span class="job-state${tone}">${use(icon)}${word}</span></td><td>${machine}</td><td class="tnum">${time}</td></tr>`;
-    $('#cp-sent tbody').innerHTML = row('train', 'Training of the surrogate', '', 'clock', 'running', 'T4', '1 h 12 min of 4 h') + row('first', 'First training', ' is-ok', 'check', 'finished', 'T4', '2 h 14 min') + row('large', 'Training, all batches', ' is-fail', 'alert', 'not sent', 'A100', '');
-    $$('#cp-sent [data-job]').forEach((r) => r.addEventListener('click', () => choose(Object.keys(JOBS).find((k) => JOBS[k][0] === r.dataset.job))));
+    rows([['train', 'Training of the surrogate', '', 'clock', 'running', 'T4', '1 h 12 min of 4 h'], ['first', 'First training', ' is-ok', 'check', 'finished', 'T4', '2 h 14 min'], ['large', 'Training, all batches', ' is-fail', 'alert', 'not sent', 'A100', '']], (id) => choose({ train: 'training', first: 'trained', large: 'refused' }[id]));
     $('[aria-labelledby="cp-other-t"]').remove();
     $('#cp-queues').innerHTML = '<p class="meta">Each job has a machine of its own, which ends with it. Google gives CPU and T4 to any account when there are some free. The others need a plan that you pay.</p><div class="tbl"><table class="table" aria-label="Machines"><colgroup><col><col style="width:220px"><col style="width:190px"></colgroup><thead><tr><th scope="col">Machine</th><th scope="col">What it has</th><th scope="col">Longest time</th></tr></thead><tbody>' + [['CPU', '2 cores, 12 GB'], ['T4', '2 cores, 12 GB, 1 GPU'], ['L4', '1 GPU'], ['A100', '1 GPU']].map(([a, b]) => `<tr><td class="cell-title">${a}</td><td>${b}</td><td>12 hours</td></tr>`).join('') + '</tbody></table></div>';
-    $('#cp-details dl').innerHTML = [['Connection', '<code>colab</code>, the program of Google, with your Google account'], ['Before each job', 'nothing'], ['Asked', 'once a minute, while a job runs'], ['When a job ends', 'what it made is copied to this computer, and its machine is given back'], ['If the application is closed then', 'Google ends a machine that does nothing after a while, and what the job made is lost']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+    $('#cp-details dl').innerHTML = facts([['Connection', '<code>colab</code>, the program of Google, with your Google account'], ['Before each job', 'nothing'], ['Asked', 'once a minute, while a job runs'], ['When a job ends', 'what it made is copied to this computer, and its machine is given back'], ['If the application is closed then', 'Google ends a machine that does nothing after a while, and what the job made is lost']]);
     choose('training');
   };
   window.AnalysisActs = {
     stays() { $('#cp-stays').hidden = false; },
+    ssh() { ssh(); }, 'ssh-finished'() { ssh('fitted'); }, 'ssh-failed'() { ssh('restarted'); },
+    'ssh-computer'() { ssh(); tab($('#t-queues')); }, 'ssh-details'() { ssh(); tab($('#t-det')); },
     colab, 'colab-finished'() { colab(); choose('trained'); }, 'colab-refused'() { colab(); choose('refused'); },
     'colab-machines'() { colab(); tab($('#t-queues')); }, 'colab-details'() { colab(); tab($('#t-det')); },
     running() { choose('running'); }, waiting() { choose('waiting'); }, finished() { choose('finished'); }, failed() { choose('failed'); },
@@ -83,5 +114,5 @@
     none() { page('cp-none'); $('#cp-list').hidden = true; $('.main').setAttribute('aria-label', 'Computers'); $('.dock').hidden = true; },
     again() { location.href = 'analysis.html#job-cluster'; },
   };
-  if (/^#(stop|bring)-colab$/.test(location.hash)) { colab(); if (location.hash === '#bring-colab') choose('trained'); } else choose(location.hash === '#bring' ? 'finished' : 'running');
+  if (location.hash === '#ssh-edit') ssh(); else if (location.hash === '#forget') window.AnalysisActs.brought(); else if (/^#(stop|bring|forget)-colab$/.test(location.hash)) { colab(); if (location.hash !== '#stop-colab') choose('trained'); } else choose(location.hash === '#bring' ? 'finished' : 'running');
 })();

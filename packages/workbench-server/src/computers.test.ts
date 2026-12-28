@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,9 +10,11 @@ import { installFakeColab } from "../test-fixtures/install-fake-colab.mjs";
 import { colabPlace, saidByColab } from "./colab-place.js";
 import { createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
+import { discardScript, partsOf } from "./far-script.js";
 import { isHost, sshShell } from "./remote-shell.js";
-import { endedOf, jobScript, partsOf, queuesOf, secondsOf, stopScript } from "./slurm.js";
+import { endedOf, jobScript, queuesOf, secondsOf, stopScript } from "./slurm.js";
 import { slurmPlace } from "./slurm-place.js";
+import { sshPlace } from "./ssh-place.js";
 import { withHarness } from "./test-support.js";
 
 type Harness = Parameters<Parameters<typeof withHarness>[0]>[0];
@@ -149,16 +152,158 @@ describe("what is said to a cluster", () => {
 });
 
 const linux = process.platform === "linux" ? false : "the stand-in cluster is of Linux";
+const PLAIN = "plain";
+/** The same stand-in, reached by a name that has no Slurm: its jobs are processes of here. */
+const withPlain = (work: (h: Harness, folder: string) => Promise<void>) =>
+  withCluster(async (h, cluster) => {
+    const folder = `${cluster}/scratch/kq`;
+    await h.call("computers.add", { name: PLAIN, folder, before: "" });
+    await work(h, folder);
+  }, false);
+const sendPlain = (h: Harness, more: object = {}) =>
+  send(h, { computer: PLAIN, queue: "no-queue", cores: 1, ...more });
+/** As somebody there would: nothing of it is left. */
+const endSession = (pid = "") => execFileSync("pkill", ["-KILL", "-s", String(Number(pid))]);
+const processOf = (folder: string, id: string) =>
+  readFileSync(join(folder, id, "process"), "utf8").split(" ");
+
+it("deletes there only what is named as the folder of a job", () => {
+  assert.match(discardScript("J-0000000a", "/w/J-0000000a"), /rm -rf -- '\/w\/J-0000000a' /);
+  for (const [id, folder] of [
+    ["J-0000000a", "/w"],
+    ["J-0000000a", "J-0000000a"],
+    ["", "/w/"],
+    ["../..", "/w/../.."],
+  ] as const)
+    assert.throws(() => discardScript(id, folder));
+});
+
+describe("a computer with no queue", { skip: linux }, () => {
+  it("says what it has, and runs a script at once, measured and with the cores that were asked for", () =>
+    withPlain(async (h, folder) => {
+      const found = await h.call("computers.look", { name: PLAIN });
+      assert.equal(found.kind, "ssh");
+      assert.ok((found.cores ?? 0) > 0 && (found.memoryGb ?? 0) > 0);
+      await script(
+        h,
+        "import os\nprint(os.environ['OMP_NUM_THREADS'], open('data/coupons.csv').read())\nx = bytearray(60_000_000)\nopen('out.txt', 'w').write('made')\n",
+      );
+      const id = await sendPlain(h);
+      const { job, printed } = await until(h, id, ({ state }) => state === "finished", PLAIN);
+      assert.match(printed, /^1 a,b/);
+      assert.ok((job.peakRssKb ?? 0) > 50_000, String(job.peakRssKb));
+      assert.deepEqual(job.files, [{ path: "out.txt", bytes: 4 }]);
+      await h.call("computers.bring", { id, paths: ["out.txt"] });
+      assert.equal(await readFile(join(h.fixture.projectDir, "out.txt"), "utf8"), "made");
+      assert.ok(existsSync(join(folder, id)));
+      const kept = await sendPlain(h);
+      await until(h, kept, ({ state }) => state === "finished", PLAIN);
+      await h.call("computers.forget", { id, there: true });
+      await h.call("computers.forget", { id: kept });
+      assert.deepEqual(
+        [existsSync(join(folder, id)), existsSync(join(folder, kept))],
+        [false, true],
+      );
+      const about = await h.call("computers.ask", { name: PLAIN });
+      assert.deepEqual(about.others, []);
+      assert.equal(about.queues[0]?.name, "no-queue");
+      assert.equal(typeof about.queues[0]?.freeMemoryGb, "number");
+    }));
+
+  it("ends all that a job started, and only that", () =>
+    withPlain(async (h, folder) => {
+      await script(
+        h,
+        "import subprocess, time\nsubprocess.Popen(['sleep', '300'])\nprint('up', flush=True)\ntime.sleep(300)\n",
+      );
+      const [id, other] = [await sendPlain(h), await sendPlain(h)];
+      for (const one of [id, other]) await until(h, one, ({ state }) => state === "running", PLAIN);
+      const [pid = "", began = ""] = processOf(folder, id);
+      await h.call("computers.stop", { id });
+      const { job } = await until(h, id, ({ state }) => state === "stopped", PLAIN);
+      assert.equal(job.why, undefined);
+      const left = readdirSync("/proc").filter((one) => {
+        if (!/^\d+$/.test(one)) return false;
+        try {
+          return (
+            readFileSync(`/proc/${one}/stat`, "utf8")
+              .replace(/^.*\) /s, "")
+              .split(" ")[3] === pid
+          );
+        } catch {
+          return false;
+        }
+      });
+      assert.deepEqual(left, []);
+      assert.match(began, /^\d+$/);
+      assert.equal((await h.call("computers.job", { id: other })).job.state, "running");
+      await h.call("computers.stop", { id: other });
+    }));
+
+  it("does not end a process that has the number of ours and is another", () =>
+    withPlain(async (h, folder) => {
+      await script(h, "import time\ntime.sleep(300)\n");
+      const id = await sendPlain(h);
+      await until(h, id, ({ state }) => state === "running", PLAIN);
+      const file = join(folder, id, "process");
+      const was = readFileSync(file, "utf8");
+      const [pid = "", began = "", ...rest] = was.split(" ");
+      writeFileSync(file, [pid, `${began}1`, ...rest].join(" "));
+      await h.call("computers.stop", { id });
+      assert.ok(existsSync(`/proc/${pid}`));
+      const { job } = await until(h, id, ({ state }) => state === "failed", PLAIN);
+      assert.equal(job.why, "cancelled");
+      endSession(pid);
+    }));
+
+  it("says why one failed: its script, the lines before, somebody there, or the computer that began again", () =>
+    withPlain(async (h, folder) => {
+      await script(h, "import sys\nsys.exit(3)\n");
+      const bad = await sendPlain(h);
+      const before = await sendPlain(h, { before: "false" });
+      const { job } = await until(h, bad, ({ state }) => state === "failed", PLAIN);
+      assert.deepEqual([job.why, job.exitCode], ["script", 3]);
+      assert.equal(
+        (await until(h, before, ({ state }) => state === "failed", PLAIN)).job.why,
+        "before",
+      );
+      // What `timeout` ends with when the time is over.
+      await script(h, "import sys\nsys.exit(124)\n");
+      const late = await sendPlain(h);
+      assert.equal(
+        (await until(h, late, ({ state }) => state === "failed", PLAIN)).job.why,
+        "time",
+      );
+      await script(h, "import time\ntime.sleep(300)\n");
+      const [killed, restarted] = [await sendPlain(h), await sendPlain(h)];
+      for (const one of [killed, restarted])
+        await until(h, one, ({ state }) => state === "running", PLAIN);
+      const again = join(folder, restarted, "process");
+      const was = processOf(folder, restarted);
+      writeFileSync(again, [was[0], was[1], "another-boot", was[3]].join(" "));
+      endSession(processOf(folder, killed)[0]);
+      endSession(was[0]);
+      assert.equal(
+        (await until(h, killed, ({ state }) => state === "failed", PLAIN)).job.why,
+        "cancelled",
+      );
+      assert.equal(
+        (await until(h, restarted, ({ state }) => state === "failed", PLAIN)).job.why,
+        "node",
+      );
+    }));
+});
+
 describe("a cluster", { skip: linux }, () => {
   it("is added after it says what it has, and a refusal of ssh is said in its words", () =>
     withCluster(async (h, cluster) => {
       assert.deepEqual(await h.call("computers.look", { name: NAME }), {
+        kind: "slurm",
         version: "23.11.1",
         folder: `${cluster}/scratch/kinquiria`,
         queues: 4,
       });
       await assert.rejects(h.call("computers.look", { name: "nokey" }), /ssh says: .*publickey/);
-      await assert.rejects(h.call("computers.look", { name: "plain" }), /has no Slurm/);
       await assert.rejects(
         h.call("computers.look", { name: "-oProxyCommand=touch x" }),
         /only what goes after ssh/,
@@ -373,16 +518,16 @@ print("sent:", sorted(os.listdir(".")))
     await mkdir(join(projectDir, "analysis"), { recursive: true });
     await writeFile(join(projectDir, SCRIPT), "print(1)\n");
     await writeFile(join(projectDir, "analysis/more.txt"), "1");
+    const shell = sshShell({
+      env: { PATH: process.env.PATH ?? "", HOME: own },
+      ssh: installFakeCluster(cluster),
+    });
     const computers = createComputers({
       projectDir,
       configDir: join(own, "settings"),
       places: {
-        slurm: slurmPlace(
-          sshShell({
-            env: { PATH: process.env.PATH ?? "", HOME: own },
-            ssh: installFakeCluster(cluster),
-          }),
-        ),
+        slurm: slurmPlace(shell),
+        ssh: sshPlace(shell),
         colab: colabPlace({ env: {}, configDir: own, keepDir: own }),
       },
       now: () => new Date(),
@@ -457,10 +602,11 @@ print("sent:", sorted(os.listdir(".")))
   });
 });
 
-describe("Google Colab", () => {
+describe("Google Colab", { skip: linux }, () => {
   const COLAB = "Google Colab";
   const add = async (h: Harness) => {
     assert.deepEqual(await h.call("computers.look", { name: COLAB }), {
+      kind: "colab",
       version: "0.8.1",
       folder: "/content/kq",
       queues: 4,

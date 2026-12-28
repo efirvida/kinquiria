@@ -48,33 +48,47 @@ const machine = (name: string, cores: number, memoryGb: number, gpus: number) =>
 const MACHINES = [machine("CPU", 2, 12, 0), machine("T4", 2, 12, 1), machine("L4", 0, 0, 1), machine("A100", 0, 0, 1)];
 const COLAB_COMPUTER = { kind: "colab", name: COLAB, folder: "/content/kq", before: "", version: "0.8.1" };
 
+/** A computer with no queue: the cores it has, and what is in use. */
+const TOWER = "lab-tower";
+const onTower = (one: ReturnType<typeof job>, name: string, more: object) => ({ ...one, name, computer: TOWER, queue: "no-queue", memoryGb: 251, gpus: 2, before: "", node: undefined, waited: undefined, ...more });
+const TOWER_JOBS = [
+  onTower(JOBS.sweep, "Fit of all batches", { number: "48213", cores: 16 }),
+  onTower(JOBS.mesh, "Mesh of the scarf joint", { number: "40127" }),
+  onTower(JOBS.cohesive, "Cohesive fit", { number: "39004", why: "node" }),
+];
+const TOWER_COMPUTER = { kind: "ssh", name: TOWER, folder: "/home/blades/kinquiria", before: "", version: "Ubuntu 24.04.1 LTS", bytes: 61_000_000 };
+const TOWER_HAS = [{ name: "no-queue", cores: 64, busyCores: 19, memoryGb: 251, freeMemoryGb: 180, gpus: 2, freeNodes: 0 }];
+
 /** The states of computers.html, and the parts of a script that are of another computer (`script`). */
 const STATES = [
   "rest", "waiting", "finished", "failed", "no-answer", "brought", "queues", "details", "menu-computer", "no-jobs", "none", "stays",
-  "new", "new-asking", "new-found", "new-refused", "edit", "stop", "bring", "remove",
+  "new", "new-asking", "new-found", "new-refused", "edit", "stop", "bring", "forget", "remove",
+  "ssh", "ssh-finished", "ssh-failed", "ssh-computer", "ssh-details", "new-ssh-found", "ssh-edit",
   "colab", "colab-finished", "colab-refused", "colab-machines", "colab-details",
-  "new-colab", "new-colab-found", "new-colab-missing", "new-colab-out", "stop-colab", "bring-colab",
+  "new-colab", "new-colab-found", "new-colab-missing", "new-colab-out", "stop-colab", "bring-colab", "forget-colab",
 ] as const;
 type State = (typeof STATES)[number];
 
 /** What is behind these answers is tested in the server, against a stand-in cluster (computers.test.ts). */
 export async function answerComputers(page: Page, state: State | "script"): Promise<void> {
   const silent = state === "no-answer";
-  const google = /^colab|^(stop|bring)-colab$/.test(state);
-  const jobs = google ? COLAB_JOBS : state === "no-jobs" ? [] : Object.values(JOBS).map((one) => (state === "brought" && one === JOBS.mesh ? { ...one, brought: MADE.slice(0, 2).map(({ path }) => path) } : one));
-  const computer = { ...(google ? COLAB_COMPUTER : COMPUTER), answered: silent ? today(13, 2) : new Date().toISOString(), ...(silent ? { silent: { since: today(13, 2), said: "Connection timed out" } } : {}) };
+  const google = /^colab|^(stop|bring|forget)-colab$/.test(state);
+  const tower = state.startsWith("ssh");
+  const jobs = google ? COLAB_JOBS : tower ? TOWER_JOBS : state === "no-jobs" ? [] : Object.values(JOBS).map((one) => (/^(brought|forget)$/.test(state) && one === JOBS.mesh ? { ...one, brought: MADE.slice(0, 2).map(({ path }) => path) } : one));
+  const computer = { ...(google ? COLAB_COMPUTER : tower ? TOWER_COMPUTER : COMPUTER), answered: silent ? today(13, 2) : new Date().toISOString(), ...(silent ? { silent: { since: today(13, 2), said: "Connection timed out" } } : {}) };
   const of = (id: unknown) => jobs.find((one) => one.id === id) ?? JOBS.sweep;
   const made = google ? MODEL : MADE;
   await answerWith(page, (method, params) => {
     switch (method) {
-      case "computers.list": return { offersColab: true, stays: state === "stays", computers: state === "none" ? [] : [{ computer, running: jobs.length === 0 ? 0 : 1, waiting: google || jobs.length === 0 ? 0 : 1 }] };
-      case "computers.read": return { computer, asking: false, jobs, others: google ? [] : OTHERS, queues: google ? MACHINES : QUEUES };
+      case "computers.list": return { offersColab: true, stays: state === "stays", computers: state === "none" ? [] : [{ computer, running: jobs.length === 0 ? 0 : 1, waiting: google || tower || jobs.length === 0 ? 0 : 1 }] };
+      case "computers.read": return { computer, asking: false, jobs, others: google || tower ? [] : OTHERS, queues: google ? MACHINES : tower ? TOWER_HAS : QUEUES };
       case "computers.job": return { job: of(params.id), printed: PRINTED[String(params.id)] ?? "" };
       case "computers.jobs": return { jobs: state === "script" ? [{ ...JOBS.sweep, name: "Fatigue sweep, all batches", path: params.path }] : [] };
       case "computers.inputs": return { files: [{ path: params.path, bytes: 4000 }, { path: "data/coupons.csv", bytes: 44_000 }] };
       case "computers.files": return { files: made.map((file, at) => ({ ...file, here: at === 2 ? "changed" : "none" })) };
-      case "computers.look": if (params.name === COLAB) return { version: "0.8.1", folder: "/content/kq", queues: 4 };
-        return { version: "23.11", folder: FOLDER, queues: 4 };
+      case "computers.look": if (params.name === COLAB) return { kind: "colab", version: "0.8.1", folder: "/content/kq", queues: 4 };
+        if (params.name === TOWER) return { kind: "ssh", version: TOWER_COMPUTER.version, folder: TOWER_COMPUTER.folder, queues: 1, cores: 64, memoryGb: 251 };
+        return { kind: "slurm", version: "23.11", folder: FOLDER, queues: 4 };
       default: return undefined;
     }
   });
@@ -86,12 +100,13 @@ const press = (page: Page, name: string) => dockOf(page).getByRole("button", { n
 
 async function driveColab(page: Page, state: State): Promise<void> {
   await expect(main(page).getByRole("heading", { name: COLAB, exact: true })).toBeVisible();
-  const chosen = { "colab-finished": "First training", "bring-colab": "First training", "colab-refused": "Training, all batches" }[state as string] ?? "Training of the surrogate";
+  const chosen = { "colab-finished": "First training", "bring-colab": "First training", "forget-colab": "First training", "colab-refused": "Training, all batches" }[state as string] ?? "Training of the surrogate";
   await main(page).getByRole("button", { name: chosen }).click();
   await expect(dockOf(page).getByRole("article", { name: chosen })).toBeVisible();
   if (state === "colab-machines") await page.getByRole("tab", { name: "Machines" }).click();
   if (state === "colab-details") await page.getByRole("tab", { name: "Details" }).click();
   if (state === "stop-colab") await press(page, "Stop the job…");
+  if (state === "forget-colab") await press(page, "Take out of the list…");
   if (state === "bring-colab") {
     await press(page, "Bring its files…");
     await expect(page.getByRole("button", { name: "Bring 2 files" })).toBeVisible();
@@ -106,9 +121,22 @@ const refuse = (page: Page, code: string, message: string) =>
     await route.fulfill({ json: { id: call.id, ok: false, error: { code, message } } });
   });
 
+async function driveTower(page: Page, state: State): Promise<void> {
+  await expect(main(page).getByRole("heading", { name: TOWER, exact: true })).toBeVisible();
+  const chosen = { "ssh-finished": "Mesh of the scarf joint", "ssh-failed": "Cohesive fit" }[state as string] ?? "Fit of all batches";
+  await main(page).getByRole("button", { name: chosen }).click();
+  await expect(dockOf(page).getByRole("article", { name: chosen })).toBeVisible();
+  if (state === "ssh-computer") await page.getByRole("tab", { name: "Computer" }).click();
+  if (state === "ssh-details") await page.getByRole("tab", { name: "Details" }).click();
+  if (state !== "ssh-edit") return;
+  await main(page).getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Change…" }).click();
+}
+
 async function drive(page: Page, state: State): Promise<void> {
-  if (/^colab|^(stop|bring)-colab$/.test(state)) return driveColab(page, state);
-  const chosen = { waiting: "Bootstrap of the interval", finished: "Mesh of the scarf joint", bring: "Mesh of the scarf joint", brought: "Mesh of the scarf joint", failed: "Cohesive fit" }[state as string];
+  if (state.startsWith("ssh")) return driveTower(page, state);
+  if (/^colab|^(stop|bring|forget)-colab$/.test(state)) return driveColab(page, state);
+  const chosen = { waiting: "Bootstrap of the interval", finished: "Mesh of the scarf joint", bring: "Mesh of the scarf joint", forget: "Mesh of the scarf joint", brought: "Mesh of the scarf joint", failed: "Cohesive fit" }[state as string];
   if (state === "none") {
     await expect(main(page).getByRole("heading", { name: "Run on another computer" })).toBeVisible();
     return;
@@ -122,6 +150,7 @@ async function drive(page: Page, state: State): Promise<void> {
   if (state === "details") await page.getByRole("tab", { name: "Details" }).click();
   if (state === "menu-computer") await main(page).getByRole("button", { name: "More actions" }).click();
   if (state === "stop") await press(page, "Stop the job…");
+  if (state === "forget") await press(page, "Take out of the list…");
   if (state === "bring") {
     await press(page, "Bring its files…");
     await expect(page.getByRole("button", { name: "Bring 2 files" })).toBeVisible();
@@ -141,7 +170,7 @@ async function drive(page: Page, state: State): Promise<void> {
     await expect(state === "new-colab-found" ? page.getByRole("button", { name: "Add it" }) : page.getByRole("alert")).toBeVisible();
     return;
   }
-  await page.getByRole("textbox", { name: "What you write after ssh" }).fill(NAME);
+  await page.getByRole("textbox", { name: "What you write after ssh" }).fill(state === "new-ssh-found" ? TOWER : NAME);
   if (state === "new") return;
   if (state === "new-asking") await page.route("**/rpc", (route) => ((route.request().postDataJSON() as { method: string }).method === "computers.look" ? undefined : route.fallback()));
   if (state === "new-refused") await refuse(page, "rejected", "ssh says: Permission denied (publickey).");

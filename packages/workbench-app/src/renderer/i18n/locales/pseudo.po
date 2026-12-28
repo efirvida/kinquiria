@@ -88,6 +88,14 @@ msgstr ""
 msgid "“{name}” ends on {computer} now. What it had written stays there. Your other jobs are not touched."
 msgstr ""
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "“{name}” is forgotten here."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "“{name}” is forgotten, and the copies that the application keeps of its files are deleted."
+msgstr ""
+
 #: src/renderer/views/analysis/useJobsAsk.tsx
 msgid "“{name}” is stopped when the project closes. It has a few seconds to save what it has, and what it had written is kept."
 msgstr ""
@@ -224,6 +232,13 @@ msgstr ""
 #. placeholder {0}: data.confirmed
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{0, plural, one {# confirmed reference goes to Not sorted yet} other {# confirmed references go to Not sorted yet}}"
+msgstr ""
+
+#. placeholder {0}: job.cores
+#. placeholder {0}: one.cores
+#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{0, plural, one {# core} other {# cores}}"
 msgstr ""
 
 #. placeholder {0}: trace.knots.length
@@ -1669,6 +1684,10 @@ msgstr ""
 msgid "{cores, plural, one {# core} other {# cores}}"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{cores}, {busyCores} in use"
+msgstr ""
+
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "{count, plural, =0 {Bring them} one {Bring # file} other {Bring # files}}"
 msgstr ""
@@ -2400,6 +2419,10 @@ msgstr ""
 msgid "{memoryGb} GB of memory"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{memoryGb} GB, {freeMemoryGb} GB free"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{min, plural, one {# shared reference} other {# shared references}}"
 msgstr ""
@@ -2593,7 +2616,11 @@ msgid "{name} already exists"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "{name} answers, and it has no Slurm."
+msgid "{name} answers, and it does not have {programs}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} answers, and it does not have Linux."
 msgstr ""
 
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
@@ -2606,6 +2633,10 @@ msgstr ""
 
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} can be changed from this project."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} could not delete {folder}."
 msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
@@ -4273,7 +4304,7 @@ msgid "A claim…"
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "A cluster with Slurm"
+msgid "A computer by SSH"
 msgstr ""
 
 #. placeholder {0}: match.concept
@@ -7983,10 +8014,6 @@ msgstr ""
 msgid "Closing now loses the changes in these files."
 msgstr ""
 
-#: src/renderer/views/settings/Notebooks.tsx
-msgid "Clusters with Slurm, and Google Colab"
-msgstr ""
-
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Co-authorship"
 msgstr ""
@@ -8602,6 +8629,7 @@ msgstr ""
 msgid "Copy: {title}"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/FarFields.tsx
 msgid "Cores"
 msgstr ""
@@ -8912,6 +8940,10 @@ msgstr ""
 
 #: src/renderer/ui/useTrash.ts
 msgid "Delete for good"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Delete its folder on {computer} too"
 msgstr ""
 
 #: src/renderer/views/map/CardDetails.tsx
@@ -10933,7 +10965,7 @@ msgid "For example: thesis"
 msgstr ""
 
 #: src/renderer/views/settings/Notebooks.tsx
-msgid "For jobs that need more than this computer. A cluster is reached with ssh, and Colab with your Google account."
+msgid "For jobs that need more than this computer. The first two are reached with ssh, and Colab with your Google account."
 msgstr ""
 
 #: src/renderer/views/library/MergeReference.tsx
@@ -11451,6 +11483,7 @@ msgstr ""
 msgid "GPL 3.0: what is made with it stays open"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/FarFields.tsx
 msgid "GPUs"
 msgstr ""
@@ -12581,6 +12614,10 @@ msgstr ""
 msgid "It could not run {at}. {problem}"
 msgstr ""
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "It could not start there. The computer says: {said}"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "It describes the line of the picture, between those two values only. It is not the fit of the authors."
 msgstr ""
@@ -12685,6 +12722,16 @@ msgstr ""
 msgid "It has no licence for the data, so nobody may use them again."
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "It has no queue: a job starts at once, beside what others do there. Nothing shares out the cores, so ask for some of the free ones."
+msgstr ""
+
+#. placeholder {0}: found.cores ?? 0
+#. placeholder {1}: found.memoryGb ?? 0
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It has no queue: a job starts at once. {version}, {0, plural, one {# core} other {# cores}} and {1} GB of memory."
+msgstr ""
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It has no references; nothing else changes"
 msgstr ""
@@ -12759,6 +12806,10 @@ msgstr ""
 
 #: src/renderer/setup/SetupItem.tsx
 msgid "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It is made if it is not there."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
@@ -12879,6 +12930,11 @@ msgstr ""
 msgid "It keeps the whole manuscript as it is now. It is never thinned out."
 msgstr ""
 
+#. placeholder {0}: files.length
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It made {0, plural, one {# file} other {# files}}, and {kept} of them are in the project; those stay."
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "It may still exist: old reports and theses are often not listed."
 msgstr ""
@@ -12923,6 +12979,10 @@ msgstr ""
 
 #: src/renderer/views/computers/FarJob.tsx
 msgid "It ran out of memory after {took}: it had {memoryGb} GB. Send it again with more."
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "It ran out of memory after {took}: the computer has {memoryGb} GB, for all that runs there."
 msgstr ""
 
 #: src/renderer/views/analysis/Jobs.tsx
@@ -12978,6 +13038,10 @@ msgid "It runs {analyses} from the beginning, in a copy of the project, and comp
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
+msgid "It runs {file} at once, with {cores, plural, one {# core} other {# cores}}, for {most} at most. It runs with your account there, and nothing closes it off."
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
 msgid "It runs {file} in the queue {queue}, with {asks}, for {most} at most. It runs with your account there, and nothing closes it off."
 msgstr ""
 
@@ -13015,6 +13079,10 @@ msgstr ""
 
 #: src/renderer/views/reader/Reader.tsx
 msgid "It starts as a draft with this passage as its first evidence."
+msgstr ""
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "It starts at once. It has {all}, {busyCores} in use now, and {freeMemoryGb} GB of memory free."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
@@ -13115,7 +13183,7 @@ msgid "It will not find all of them: read the discussion of your main works too.
 msgstr ""
 
 #: src/renderer/views/computers/ComputersShell.tsx
-msgid "It works with a cluster that has Slurm and that you reach with ssh, and with Google Colab."
+msgid "It works with any computer with Linux that you reach with ssh, such as a workstation or a cluster with Slurm, and with Google Colab."
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -14971,6 +15039,10 @@ msgstr ""
 msgid "Medium"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Memory"
+msgstr ""
+
 #: src/renderer/views/settings/Memory.tsx
 msgid "Memory belongs to one project. Choose <0>This project</0> to see it."
 msgstr ""
@@ -16329,6 +16401,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "No proofs yet. A theorem of a Lean file is here once Lean has checked it."
+msgstr ""
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "No queue"
 msgstr ""
 
 #: src/renderer/views/library/ThemePage.tsx
@@ -19275,6 +19351,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 msgid "Problems and log"
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Process there"
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
@@ -23133,6 +23213,7 @@ msgid "Switch project"
 msgstr ""
 
 #: src/renderer/ui/ThemeMenu.tsx
+#: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "System"
 msgstr ""
@@ -23258,6 +23339,10 @@ msgstr ""
 msgid "Take it out"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Take it out of the list?"
+msgstr ""
+
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Take it out…"
 msgstr ""
@@ -23273,6 +23358,10 @@ msgstr ""
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
 msgid "Take out of the list"
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Take out of the list…"
 msgstr ""
 
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
@@ -24089,6 +24178,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The computer {name} is not in the list any more."
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "The computer was restarted after {took}. Send it again."
 msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -26076,6 +26169,10 @@ msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "There is nothing here yet. You can still type it in the search."
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "There is nothing of it there any more, and it is not known how it ended."
 msgstr ""
 
 #: src/renderer/views/notebook/menus.ts
@@ -29001,6 +29098,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
 msgid "works without a key, with lower limits"
+msgstr ""
+
+#: src/renderer/views/settings/Notebooks.tsx
+msgid "Workstations, clusters and Google Colab"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsCountries.tsx

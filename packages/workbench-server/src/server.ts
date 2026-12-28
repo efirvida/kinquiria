@@ -145,6 +145,7 @@ import { createScanText, type ScanTextOptions } from "./scan-text.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { prefersManagedLatex } from "./settings.js";
 import { slurmPlace } from "./slurm-place.js";
+import { sshPlace } from "./ssh-place.js";
 import { createStudyPlan } from "./study-plan.js";
 import { createSubmissionService } from "./submission.js";
 import { createSuggestionsService } from "./suggestions.js";
@@ -965,16 +966,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const ownEnv = Object.fromEntries(
     Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
   );
+  const bySsh = sshShell({
+    env: ownEnv,
+    ...(env.KINQUIRIA_SSH === undefined ? {} : { ssh: env.KINQUIRIA_SSH }),
+  });
   const computers = createComputers({
     projectDir: options.projectDir,
     configDir,
     places: {
-      slurm: slurmPlace(
-        sshShell({
-          env: ownEnv,
-          ...(env.KINQUIRIA_SSH === undefined ? {} : { ssh: env.KINQUIRIA_SSH }),
-        }),
-      ),
+      slurm: slurmPlace(bySsh),
+      ssh: sshPlace(bySsh),
       colab: colabPlace({
         env: ownEnv,
         configDir,
@@ -2133,7 +2134,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "computers.jobs": ({ path }) => computers.jobs(path),
     "computers.job": ({ id }) => computers.job(id),
     "computers.stop": ({ id }) => computers.stop(id),
-    "computers.forget": ({ id }) => computers.forget(id),
+    "computers.forget": ({ id, there }) => computers.forget(id, there),
     "computers.files": ({ id }) => computers.files(id),
     "computers.bring": (params) => computers.bring(params),
     "jobs.start": (params) => jobs.start(params),

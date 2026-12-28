@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useEvent, useRequest } from "../../bridge/bridge";
-import { type Item, type OpenDialog, upsert } from "./types";
+import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { type Answer, type Item, type OpenDialog, upsert } from "./types";
 
 /**
  * The conversation of one session: the transcript the server holds, kept current by `agent.item`
@@ -10,11 +10,29 @@ export function useConversation(sessionId: string): {
   items: readonly Item[];
   dialogs: readonly OpenDialog[];
   error: string | undefined;
+  /** The question whose answer is on its way: it cannot be answered twice. */
+  answering: string | undefined;
+  /** Answers a question, which goes away as soon as the answer is taken. */
+  answer(dialogId: string, answer: Answer): Promise<void>;
   reload(): void;
 } {
+  const bridge = useBridge();
   const transcript = useRequest("agent.transcript", { sessionId });
   const [items, setItems] = useState<readonly Item[]>([]);
+  const [answering, setAnswering] = useState<string>();
+  const [answered, setAnswered] = useState<readonly string[]>([]);
   const { data, error, reload } = transcript;
+
+  const answer = async (dialogId: string, given: Answer) => {
+    setAnswering(dialogId);
+    try {
+      await bridge.request("agent.dialog.answer", { sessionId, dialogId, answer: given });
+      setAnswered((before) => [...before, dialogId]);
+    } finally {
+      setAnswering(undefined);
+      reload();
+    }
+  };
 
   useEffect(() => {
     if (data) setItems(data.items);
@@ -31,5 +49,6 @@ export function useConversation(sessionId: string): {
     if (event.sessionId === sessionId) reload();
   });
 
-  return { items, dialogs: data?.dialogs ?? [], error, reload };
+  const dialogs = (data?.dialogs ?? []).filter(({ dialogId }) => !answered.includes(dialogId));
+  return { items, dialogs, error, answering, answer, reload };
 }

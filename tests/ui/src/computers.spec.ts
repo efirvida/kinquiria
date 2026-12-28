@@ -104,6 +104,19 @@ test("a script is sent with what it needs, and what it made is brought when the 
   expect(readFileSync(made, "utf8")).toBe("one\none\n");
   await dock(page).getByRole("button", { name: "Open its files" }).click();
   await expect(page.getByRole("tab", { name: "out.txt" })).toBeVisible();
+  // Its folder there is deleted only when the person ticks it, and what was brought stays.
+  await page.goto(`${app.origin}/index.html#/computers`);
+  const there = () => readdirSync(join(app.cluster, "scratch", "kq")).length;
+  expect(there()).toBe(1);
+  await sent.getByRole("button", { name: "fit_sn" }).click();
+  await dock(page).getByRole("button", { name: "Take out of the list…" }).click();
+  const asked = window(page, "Take it out of the list?");
+  await expect(asked).toContainText("It made 1 file, and 1 of them are in the project; those stay.");
+  await asked.getByRole("checkbox", { name: `Delete its folder on ${NAME} too` }).check();
+  await asked.getByRole("button", { name: "Take it out" }).click();
+  await expect(sent).toHaveCount(0);
+  expect(there()).toBe(0);
+  expect(existsSync(made)).toBe(true);
 });
 
 test("only the job that was sent from here is stopped", async ({ page, app }) => {
@@ -205,4 +218,36 @@ test("a job is sent to a machine of Google Colab, which is given back when it en
   await page.getByRole("button", { name: "Bring 1 file" }).click();
   await expect(dock(page).getByText("1 is in the project")).toBeVisible();
   expect(readFileSync(join(app.fixture.projectDir, "results", "out.txt"), "utf8")).toBe("made there");
+});
+
+test("a computer with no queue runs a script at once, and all that the script started ends with it", async ({ page, app }) => {
+  await seedAnalysis(app, "script");
+  script(app, 'import subprocess, time\nsubprocess.Popen(["sleep", "60"])\nprint("begun", flush=True)\ntime.sleep(60)\n');
+  await openApp(page, app, "#/computers");
+  await main(page).getByRole("button", { name: "Add a computer" }).click();
+  const adding = window(page, "Add a computer");
+  await adding.getByRole("textbox", { name: "What you write after ssh" }).fill("plain");
+  await adding.getByRole("button", { name: "Connect" }).click();
+  await expect(adding.getByText(/It has no queue: a job starts at once\. .*\d+ cores? and \d+ GB of memory\./)).toBeVisible();
+  await adding.getByRole("button", { name: "Add it" }).click();
+  await expect(main(page).getByRole("heading", { name: "plain" })).toBeVisible();
+  await page.getByRole("tab", { name: "Computer" }).click();
+  await expect(main(page).getByText(/^\d+ GB, \d+ GB free$/)).toBeVisible();
+
+  await openApp(page, app, "#/notebook");
+  await openScript(page);
+  await menu(page, "Ways to run", "Run as a job…");
+  await page.getByRole("combobox", { name: "Where it runs" }).selectOption("plain");
+  await expect(page.getByText(/^It starts at once\. It has \d+ cores?/)).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Queue" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Memory, in GB" })).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Cores" }).fill("1");
+  await page.getByRole("button", { name: "Send the job" }).click();
+  await expect(dock(page).getByRole("article", { name: "fit_sn" })).toBeVisible();
+  await page.goto(`${app.origin}/index.html#/computers`);
+  const sent = main(page).getByRole("table", { name: "Sent from this project" });
+  await askUntil(page, () => expect(sent.getByRole("row", { name: /fit_sn running 1/ })).toBeVisible({ timeout: 1000 }));
+  await dock(page).getByRole("button", { name: "Stop the job…" }).click();
+  await window(page, "Stop this job?").getByRole("button", { name: "Stop the job" }).click();
+  await expect(sent.getByRole("row", { name: /fit_sn stopped 1/ })).toBeVisible();
 });

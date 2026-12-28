@@ -131,11 +131,9 @@ The first part is built: a cluster with Slurm, its page, and scripts and noteboo
 
 **What is left:**
 
-- The run of a notebook sent there is not in the record of runs, as one of a script is.
 - The environment of the project is not sent (amendment, 5): the one of the cluster is used, and the record says so.
-- *Delete there* is not offered yet.
 - An approval for several runs until a date (decision 8) is not offered: each one is asked about.
-- A computer by SSH with no queue, and the remote kernel.
+- The remote kernel.
 
 **Google Colab** was built the same day, as decision 2 says, and tried with a free account: a job on a CPU, one on a T4 and one that was stopped. Each job has a machine of its own.
 
@@ -145,6 +143,18 @@ The first part is built: a cluster with Slurm, its page, and scripts and noteboo
 - **What is chosen.** A machine, and not its cores. Those that need a paid plan are offered, and Google's refusal is shown in its words.
 - **Limits.** 200 MB can be sent, in pieces, because the program gives up on one large file; 1 GB of what a job made is brought. An address in an error is never shown, since it carries the key of the machine.
 - **Not on Windows**, where Google's program does not run: there it is not offered.
+
+**A computer by SSH with no queue** (decision 2) was built the same day, and tried with a real SSH server and with the agent. The person adds it as a cluster; the application sees that it has no Slurm. It has to have Linux.
+
+- **A job starts at once** and goes on with nobody connected. Its folder says its process, when it began and with what it ended, so nothing has to stay running to watch it.
+- **Whose process it is.** The numbers of processes are used again, so ours is the one that also began at the instant written down, since the same start of the computer. Only then is it stopped, with all that it started.
+- **What is asked for** is a number of cores, which the job is told to use; nothing there makes it. The window and the agent see how many are in use, by anybody. The memory is not chosen.
+- **Its time** ends it here too, since there is no queue to do it.
+- **Why it failed**: also that the computer was restarted. Only a job that the system ended for lack of memory is said to have run out of it.
+
+**Delete there.** To take a job out of the list asks first, and can delete its folder on the other computer. It says how many of its files are in the project.
+
+**A notebook that was sent is not written in the record of runs**, and will not be: neither is one that runs here as a job. That record is of the scripts, and a notebook keeps its own in its cells, which a job does not touch. The job itself keeps what was sent, what it printed and what it made.
 
 **A project that stays here** (decision 4): *Settings, Notebooks and environments, Do not send jobs to other computers*, for one project or for all. With it on no job is sent, neither by the person nor by the agent, and the pages say why. It is about jobs: what the agent reads still goes to its model, and the setting says so.
 

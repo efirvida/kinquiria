@@ -181,14 +181,10 @@ export function SessionTranscript({
           <DialogCard
             key={dialog.dialogId}
             dialog={dialog}
-            busy={false}
+            busy={conversation.answering === dialog.dialogId}
             onAnswer={(answer) =>
               void attempt(async () => {
-                await bridge.request("agent.dialog.answer", {
-                  sessionId,
-                  dialogId: dialog.dialogId,
-                  answer,
-                });
+                await conversation.answer(dialog.dialogId, answer);
                 const request = dialog.request;
                 if (request.kind === "confirm" && request.remember !== undefined)
                   setAnswered(
@@ -199,7 +195,6 @@ export function SessionTranscript({
                         : answer === true,
                     ),
                   );
-                conversation.reload();
               })
             }
           />

@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { size } from "../../ui/file-size";
@@ -50,6 +50,39 @@ function JobTable({
 }
 
 /** One computer (computers.html): the jobs that were sent, the others of the account, its queues, and how it is reached. */
+/** What a computer with no queue has, and what is in use there (computers.html#ssh-computer). */
+function OneMachine({ system, machine }: { system: string; machine: Queue | undefined }) {
+  const { t } = useLingui();
+  if (machine === undefined) return null;
+  const { cores, busyCores = 0, memoryGb, freeMemoryGb = 0, gpus } = machine;
+  const rows = [
+    [t`System`, system],
+    [t`Cores`, t`${cores}, ${busyCores} in use`],
+    [t`Memory`, t`${memoryGb} GB, ${freeMemoryGb} GB free`],
+    ...(gpus === 0 ? [] : [[t`GPUs`, String(gpus)]]),
+  ];
+  return (
+    <>
+      <p className="meta">
+        <Trans>
+          It has no queue: a job starts at once, beside what others do there. Nothing shares out the
+          cores, so ask for some of the free ones.
+        </Trans>
+      </p>
+      <div className="run-details">
+        <dl>
+          {rows.map(([label, value]) => (
+            <Fragment key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      </div>
+    </>
+  );
+}
+
 /** The machines of Google Colab, one for each job (computers.html#colab-machines). */
 function Machines({ machines }: { machines: readonly Queue[] }) {
   const { t } = useLingui();
@@ -120,8 +153,11 @@ export function ComputerPage({
   const { name, folder, version, answered, silent } = computer;
   const before = computer.before.trim();
   const colab = computer.kind === "colab";
-  const where = colab ? t`Machine` : t`Queue`;
-  const program = colab ? `colab ${version}` : `Slurm ${version}`;
+  const plain = computer.kind === "ssh";
+  const where = { colab: t`Machine`, ssh: t`Cores`, slurm: t`Queue` }[computer.kind];
+  const program = { colab: `colab ${version}`, ssh: version, slurm: `Slurm ${version}` }[
+    computer.kind
+  ];
   const at = answered === undefined ? "" : hourOf(answered);
   const since = silent === undefined ? "" : hourOf(silent.since);
   const said = silent?.said ?? "";
@@ -161,7 +197,11 @@ export function ComputerPage({
       {children}
     </section>
   );
-  const names = { jobs: t`Jobs`, queues: colab ? t`Machines` : t`Queues`, details: t`Details` };
+  const names = {
+    jobs: t`Jobs`,
+    queues: { colab: t`Machines`, ssh: t`Computer`, slurm: t`Queues` }[computer.kind],
+    details: t`Details`,
+  };
   const taken = (many: number | undefined, most: number | undefined) => {
     const now = many ?? 0;
     return most === undefined ? String(now) : t`${now} of ${most}`;
@@ -276,7 +316,7 @@ export function ComputerPage({
                     <td>
                       <StateOf job={job} silent={silent !== undefined} />
                     </td>
-                    <td>{job.queue}</td>
+                    <td>{plain ? job.cores : job.queue}</td>
                     <td className="tnum">{timeOf(job)}</td>
                   </tr>
                 ))}
@@ -316,6 +356,8 @@ export function ComputerPage({
         <>
           {colab ? (
             <Machines machines={queues} />
+          ) : plain ? (
+            <OneMachine system={version} machine={queues[0]} />
           ) : (
             <>
               <p className="meta">
@@ -438,7 +480,11 @@ export function ComputerPage({
                     <Trans>Asked</Trans>
                   </dt>
                   <dd>
-                    <Trans>once a minute, while a job waits or runs</Trans>
+                    {plain ? (
+                      <Trans>once a minute, while a job runs</Trans>
+                    ) : (
+                      <Trans>once a minute, while a job waits or runs</Trans>
+                    )}
                   </dd>
                   <dt>
                     <Trans>Runs with</Trans>

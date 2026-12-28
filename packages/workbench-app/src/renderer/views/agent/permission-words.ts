@@ -1,5 +1,5 @@
 import { plural, t } from "@lingui/core/macro";
-import { COLAB } from "../computers/types";
+import { COLAB, NO_QUEUE } from "../computers/types";
 import { limit } from "../computers/words";
 import type { OpenDialog } from "./types";
 
@@ -38,7 +38,9 @@ export function permissionWords({
       note: [
         computer === COLAB
           ? t`It runs ${file} on a machine of Google, ${queue}, for ${most} at most. The files that are sent go to Google, with your Google account.`
-          : t`It runs ${file} in the queue ${queue}, with ${asks}, for ${most} at most. It runs with your account there, and nothing closes it off.`,
+          : queue === NO_QUEUE
+            ? t`It runs ${file} at once, with ${plural(cores, { one: "# core", other: "# cores" })}, for ${most} at most. It runs with your account there, and nothing closes it off.`
+            : t`It runs ${file} in the queue ${queue}, with ${asks}, for ${most} at most. It runs with your account there, and nothing closes it off.`,
         permission.fresh === true ? t`The script is added to the project first.` : "",
       ]
         .filter((one) => one !== "")

@@ -1,5 +1,6 @@
 /**
- * Other computers where a job of the project can run (ADR-0087): a cluster with Slurm, or Google Colab. A job is
+ * Other computers where a job of the project can run (ADR-0087): a cluster with Slurm, a computer
+ * by SSH with no queue, or Google Colab. A job is
  * written down here before it is sent, with a name that no other has, so that it is found again and never sent twice. The
  * person has other jobs on the same account: they are read, to be shown, and nothing here can end or change one.
  */
@@ -15,6 +16,7 @@ import { COLAB } from "./colab-place.js";
 import type { Computer, FarJob } from "./computers-methods.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { FarPlace, PlaceAnswer } from "./far-place.js";
+import { type FileThere, nameThere, type Queue, type QueuedJob } from "./far-script.js";
 import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
@@ -22,7 +24,6 @@ import { confineToProject } from "./project-path.js";
 import { isHost } from "./remote-shell.js";
 import type { StoredRun } from "./run-record.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
-import { type FileThere, nameThere, type Queue, type QueuedJob } from "./slurm.js";
 
 /** While something waits or runs, the queue is asked this often: a centre does not want more. */
 const ASK_EVERY_MS = 60_000;
@@ -65,7 +66,7 @@ interface Known {
 export interface ComputersOptions {
   readonly projectDir: string;
   readonly configDir: string;
-  readonly places: { readonly slurm: FarPlace; readonly colab: FarPlace };
+  readonly places: Readonly<Record<Computer["kind"], FarPlace>>;
   readonly now: () => Date;
   /** Reads what a job will run, or refuses it. */
   readonly code: (path: string, cells: number | undefined) => Promise<JobCode>;
@@ -113,7 +114,12 @@ export function createComputers(options: ComputersOptions) {
         )
       : [];
   };
-  const placeOf = (name: string): FarPlace => places[name === COLAB ? "colab" : "slurm"];
+  /** One that was taken out is a cluster: what is left to do with its files is the same by SSH. */
+  const placeOf = (name: string): FarPlace =>
+    places[
+      computers().find((one) => one.name === name)?.kind ?? (name === COLAB ? "colab" : "slurm")
+    ];
+
   const find = (name: string) => {
     const found = computers().find((one) => one.name === name);
     if (found === undefined)
@@ -474,20 +480,39 @@ export function createComputers(options: ComputersOptions) {
     const computer = find(params.computer);
     const queue = knownOf(computer.name).queues.find(({ name }) => name === params.queue);
     if (!/^[\w.-]+$/.test(params.queue)) throw new InvalidParams("params.queue: not a queue");
-    if (computer.kind === "colab" && queue === undefined)
+    if (computer.kind !== "slurm" && queue === undefined)
       throw new InvalidParams("params.queue: not a machine");
-    // The machine of Colab is as it is: nobody chooses its cores.
+    // A machine with no queue is as it is: of one of Colab not even the cores are chosen.
     for (const [what, value, least] of [
       ["maxSeconds", params.maxSeconds, 60],
       ["cores", params.cores, 1],
       ["memoryGb", params.memoryGb, 1],
       ["gpus", params.gpus, 0],
     ] as const)
-      if (value < least && (what === "maxSeconds" || computer.kind !== "colab"))
+      if (
+        value < least &&
+        (computer.kind === "slurm" ||
+          what === "maxSeconds" ||
+          (what === "cores" && computer.kind === "ssh"))
+      )
         throw new InvalidParams(`params.${what}: at least ${least}`);
     if (queue?.maxSeconds !== undefined && params.maxSeconds > queue.maxSeconds)
       throw refusal("rejected", "A job in {queue} cannot take that long.", { queue: queue.name });
     return computer;
+  }
+  /** What a job will have: what was asked for in a queue, and what the machine has where there is none. */
+  function whatItHas(
+    { name, kind }: ReturnType<typeof find>,
+    { queue, cores, memoryGb, gpus }: Pick<FarJob, "queue" | "cores" | "memoryGb" | "gpus">,
+  ): Pick<FarJob, "cores" | "memoryGb" | "gpus"> {
+    const machine =
+      kind === "slurm" ? undefined : knownOf(name).queues.find((one) => one.name === queue);
+    if (machine === undefined) return { cores, memoryGb, gpus };
+    return {
+      cores: kind === "ssh" ? Math.min(cores, machine.cores) : machine.cores,
+      memoryGb: machine.memoryGb,
+      gpus: machine.gpus,
+    };
   }
   async function filesToSend(names: readonly string[], most: number): Promise<SentFile[]> {
     let bytes = 0;
@@ -527,10 +552,7 @@ export function createComputers(options: ComputersOptions) {
     params: Methods["computers.send"]["params"],
   ): Promise<Methods["computers.send"]["result"]> {
     const { computer, code, main, text, sent } = await prepare(params);
-    const machine =
-      computer.kind === "colab"
-        ? knownOf(computer.name).queues.find(({ name }) => name === params.queue)
-        : undefined;
+    const asks = whatItHas(computer, params);
     const id = `J-${randomUUID().slice(0, 8)}`;
     const at = `${computer.folder}/${id}`;
     const script = code.parts[0]?.script;
@@ -544,9 +566,7 @@ export function createComputers(options: ComputersOptions) {
         at: now().toISOString(),
         queue: params.queue,
         maxSeconds: params.maxSeconds,
-        ...(machine === undefined
-          ? { cores: params.cores, memoryGb: params.memoryGb, gpus: params.gpus }
-          : { cores: machine.cores, memoryGb: machine.memoryGb, gpus: machine.gpus }),
+        ...asks,
         before: params.before,
         sent: sent.map(({ path, bytes: size }) => ({ path, bytes: size })),
         files: [],
@@ -720,14 +740,7 @@ export function createComputers(options: ComputersOptions) {
           name: computer.name,
           queue: request.queue,
         });
-      if (computer.kind === "colab") {
-        // What the machine has, whatever was asked for.
-        const machine = queues.find(({ name }) => name === request.queue);
-        if (machine !== undefined) {
-          const { cores, memoryGb, gpus } = machine;
-          request = { ...request, cores, memoryGb, gpus };
-        }
-      }
+      request = { ...request, ...whatItHas(computer, request) };
       const lines = before ?? computer.before;
       const waiting = extname(request.path).toLowerCase() === ".py" && waitingFor(request.path);
       if (waiting) {
@@ -787,13 +800,24 @@ export function createComputers(options: ComputersOptions) {
       }),
     }),
     async look(name: string): Promise<Methods["computers.look"]["result"]> {
-      const {
-        version,
-        folder: at,
-        queues,
-      } = await inTurn(name, () => placeOf(name).look(name, over.signal));
-      knownOf(name).queues = queues;
-      return { version, folder: at, queues: queues.length };
+      const kinds = name === COLAB ? (["colab"] as const) : (["slurm", "ssh"] as const);
+      for (const kind of kinds) {
+        const found = await inTurn(name, () => places[kind].look(name, over.signal));
+        if (found === undefined) continue;
+        const { version, folder: at, queues } = found;
+        knownOf(name).queues = queues;
+        const [machine] = queues;
+        return {
+          kind,
+          version,
+          folder: at,
+          queues: queues.length,
+          ...(kind === "ssh" && machine !== undefined
+            ? { cores: machine.cores, memoryGb: machine.memoryGb }
+            : {}),
+        };
+      }
+      throw refusal("rejected", "{name} does not answer.", { name });
     },
     async add({
       name,
@@ -801,11 +825,11 @@ export function createComputers(options: ComputersOptions) {
       before,
     }: Methods["computers.add"]["params"]): Promise<Record<string, never>> {
       const place = folderOf(at);
-      const { version } = await this.look(name);
+      const { version, kind } = await this.look(name);
       await makeFolder(name, place);
       keep([
         ...computers().filter((one) => one.name !== name),
-        { kind: name === COLAB ? "colab" : "slurm", name, folder: place, before, version },
+        { kind, name, folder: place, before, version },
       ]);
       void ask(name);
       return {};
@@ -861,13 +885,13 @@ export function createComputers(options: ComputersOptions) {
       return { job: one, printed };
     },
     async stop(id: string): Promise<Record<string, never>> {
-      const { job: one } = job(id);
+      const { job: one, folder: at } = job(id);
       if (!ACTIVE.includes(one.state)) return {};
       const { number, computer } = one;
       if (number === undefined)
         throw refusal("rejected", "It is being sent. Stop it when it is in the queue.");
       if (
-        await inTurn(computer, () => placeOf(computer).stop(computer, one, number, over.signal))
+        await inTurn(computer, () => placeOf(computer).stop(computer, one, number, at, over.signal))
       ) {
         const kept = job(id);
         if (ACTIVE.includes(kept.job.state))
@@ -877,10 +901,19 @@ export function createComputers(options: ComputersOptions) {
       await ask(computer);
       return {};
     },
-    forget(id: string): Record<string, never> {
-      const { job: one } = job(id);
+    async forget(id: string, there = false): Promise<Record<string, never>> {
+      const { job: one, folder: at } = job(id);
       if (ACTIVE.includes(one.state) && computers().some(({ name }) => name === one.computer))
         throw refusal("rejected", "The job is running. Stop it first.");
+      const { discard } = placeOf(one.computer);
+      if (there && discard !== undefined) {
+        const gone = await inTurn(one.computer, () => discard(one.computer, id, at, over.signal));
+        if (!gone)
+          throw refusal("rejected", "{name} could not delete {folder}.", {
+            name: one.computer,
+            folder: at,
+          });
+      }
       memory.delete(id);
       rmSync(fileOf(id), { force: true });
       placeOf(one.computer).forget?.(id);

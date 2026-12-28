@@ -99,7 +99,9 @@ export function ComputersShell() {
                     <span className="env-name">{computer.name}</span>
                     <span className="env-desc">
                       {[
-                        computer.kind === "colab" ? t`With your Google account` : "Slurm",
+                        { colab: t`With your Google account`, ssh: t`No queue`, slurm: "Slurm" }[
+                          computer.kind
+                        ],
                         ...(running === 0
                           ? []
                           : [plural(running, { one: "# running", other: "# running" })]),
@@ -155,8 +157,8 @@ export function ComputersShell() {
                 </p>
                 <p className="dialog-note">
                   <Trans>
-                    It works with a cluster that has Slurm and that you reach with ssh, and with
-                    Google Colab.
+                    It works with any computer with Linux that you reach with ssh, such as a
+                    workstation or a cluster with Slurm, and with Google Colab.
                   </Trans>
                 </p>
                 <div className="dialog-actions">

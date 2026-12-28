@@ -42,8 +42,9 @@
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 </defs></svg>
 <!-- Computers (ADR-0087): reached from "where this runs" in Analysis and from Settings; never a place of the rail. States by address: #running, #waiting, #finished,
-     #failed, #unknown, #brought, #queues, #details, #menu-computer, #no-answer, #no-jobs, #none, #new, #new-asking, #new-found, #new-refused, #stop, #bring, #remove, #agent, #stays (the project sends no jobs). Google Colab: #colab,
-     #colab-finished, #colab-refused, #colab-machines, #colab-details, #new-colab, #new-colab-found, #new-colab-missing, #new-colab-out, #stop-colab, #bring-colab. -->
+     #failed, #unknown, #brought, #queues, #details, #menu-computer, #no-answer, #no-jobs, #none, #new, #new-asking, #new-found, #new-refused, #stop, #bring, #forget, #remove, #agent, #stays (the project sends no jobs). A computer with no queue: #ssh, #ssh-finished, #ssh-failed,
+     #ssh-computer, #ssh-details, #new-ssh-found, #ssh-edit. Google Colab: #colab,
+     #colab-finished, #colab-refused, #colab-machines, #colab-details, #new-colab, #new-colab-found, #new-colab-missing, #new-colab-out, #stop-colab, #bring-colab, #forget-colab. -->
 <div class="app">
   <header class="titlebar">
     <div class="titlebar-start">
@@ -98,7 +99,7 @@
           <div class="card-actions"><button class="btn btn-sm" type="button" data-act="edit">Change…</button></div>
         </section>
       </div>
-      <div class="env-scroll" id="cp-none" hidden><div class="first-env-screen"><section class="dialog is-inline" aria-labelledby="cp-none-t"><h1 class="dialog-title" id="cp-none-t">Run on another computer</h1><p class="dialog-note">For work that takes days, or more memory than this computer has. You choose the script, what it needs and how long it may take; the results come back tied to the code that made them.</p><p class="dialog-note">It works with a cluster that has Slurm and that you reach with ssh, and with Google Colab.</p><div class="dialog-actions"><button class="btn btn-primary" type="button" data-act="new">Add a computer</button></div></section></div></div>
+      <div class="env-scroll" id="cp-none" hidden><div class="first-env-screen"><section class="dialog is-inline" aria-labelledby="cp-none-t"><h1 class="dialog-title" id="cp-none-t">Run on another computer</h1><p class="dialog-note">For work that takes days, or more memory than this computer has. You choose the script, what it needs and how long it may take; the results come back tied to the code that made them.</p><p class="dialog-note">It works with any computer with Linux that you reach with ssh, such as a workstation or a cluster with Slurm, and with Google Colab.</p><div class="dialog-actions"><button class="btn btn-primary" type="button" data-act="new">Add a computer</button></div></section></div></div>
     </main>
     <aside class="dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">

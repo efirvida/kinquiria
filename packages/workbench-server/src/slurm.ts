@@ -3,17 +3,23 @@
  * answers are read. Nothing here connects to anything. A person has other jobs on the same account, so the only thing
  * that ends one is `stopScript`, which names a single job by its number and first asks whose it is.
  */
+import {
+  BEGIN,
+  type Ended,
+  foldersPart,
+  nameThere,
+  placePart,
+  type Queue,
+  type QueuedJob,
+  quoted,
+  runScript,
+  usedPart,
+  type Why,
+  type Work,
+} from "./far-script.js";
 
-/** Quoted for `sh`. */
-export const quoted = (text: string): string => `'${text.replaceAll("'", "'\\''")}'`;
-
-/** The name of a job of ours there: no other has it. */
-export const nameThere = (id: string): string => `kq-${id}`;
 export const isNumber = (text: string): boolean => /^\d+$/.test(text);
-/** What starts what we asked for: a centre may greet with its own text before it. */
-export const BEGIN = "@@kinquiria";
-
-export interface JobAsk {
+export interface JobAsk extends Work {
   readonly id: string;
   /** The folder of the job there. */
   readonly folder: string;
@@ -22,13 +28,6 @@ export interface JobAsk {
   readonly cores: number;
   readonly memoryGb: number;
   readonly gpus: number;
-  /** The lines of the person before it. */
-  readonly before: string;
-  /** What runs, from the folder `work`: the file, and its arguments. */
-  readonly file: string;
-  readonly args: readonly string[];
-  /** The folder it runs in, inside of `work`. */
-  readonly runsIn: string;
 }
 
 const timeOf = (seconds: number): string => {
@@ -37,34 +36,6 @@ const timeOf = (seconds: number): string => {
   const two = (value: number) => String(value).padStart(2, "0");
   return `${days}-${two(Math.floor((minutes % 1440) / 60))}:${two(minutes % 60)}:00`;
 };
-
-/** The lines before and the script, in the folder of a job. `limit`: nobody else ends it when its time is over. */
-export function runScript(
-  ask: Pick<JobAsk, "before" | "file" | "args" | "runsIn"> & {
-    /** Without one, it is where the script begins. */
-    readonly folder?: string;
-    readonly limit?: number;
-  },
-): string {
-  return `kq=${ask.folder === undefined ? '"$PWD"' : quoted(ask.folder)}
-echo "before" > "$kq/stage"
-{
-${ask.before.trim() === "" ? ":" : ask.before}
-}
-code=$?
-if [ $code -ne 0 ]; then echo "before $code" > "$kq/stage"; exit $code; fi
-python=$(command -v python3 || command -v python)
-if [ -z "$python" ]; then echo "There is no Python here: write the lines that load it."; echo "before 127" > "$kq/stage"; exit 127; fi
-"$python" -c 'import platform; print(platform.python_version())' > "$kq/python" 2>/dev/null
-export OMP_NUM_THREADS=\${OMP_NUM_THREADS:-\${SLURM_CPUS_PER_TASK:-$(nproc)}} MPLBACKEND=Agg PYTHONUNBUFFERED=1
-cd "$kq/work"${ask.runsIn === "" ? "" : `/${quoted(ask.runsIn)}`} || exit 1
-echo "script" > "$kq/stage"
-${ask.limit === undefined ? "" : `timeout -k 60 ${ask.limit} `}"$python" "$kq/work/"${[ask.file, ...ask.args].map(quoted).join(" ")}
-code=$?
-echo "script $code" > "$kq/stage"
-exit $code
-`;
-}
 
 /** `folder/stage` says how far it came: the lines before, or the script, and with what they ended. */
 export function jobScript(ask: JobAsk): string {
@@ -85,10 +56,7 @@ ${runScript(ask)}`;
 export const lookScript = `echo ${BEGIN}
 echo @@version
 sinfo --version 2>/dev/null
-echo @@folder
-for place in "$SCRATCH" "/scratch/$(id -gn)/$(id -un)" "/scratch/$(id -un)" "$WORK" "$HOME"; do
-  if [ -n "$place" ] && [ -d "$place" ] && [ -w "$place" ]; then echo "$place/kinquiria"; break; fi
-done
+${placePart}
 ${queuesPart()}`;
 
 function queuesPart(): string {
@@ -99,13 +67,6 @@ sacctmgr -nP show assoc where user="$(id -un)" format=partition,maxjobs,maxsubmi
 `;
 }
 
-/** Makes the folder of the work, and says whether it can be written. */
-export const folderScript = (folder: string): string => `echo ${BEGIN}
-echo @@folder
-mkdir -p -- ${quoted(folder)} && [ -w ${quoted(folder)} ] && echo yes
-`;
-
-const MOST_PRINTED = 200_000;
 /** Everything that is asked at once: the jobs of the account, and how those of ours are. */
 export function askScript(
   ours: readonly { readonly id: string; readonly number?: string; readonly folder: string }[],
@@ -125,20 +86,9 @@ squeue -h -u "$(id -un)" -o '%A|%T|%P|%M|%l|%r|%S|%N|%V|%j' || exit 9
 echo @@ended
 ${numbers.length > 0 ? `sacct -nP -j ${numbers.join(",")} ${ACCOUNTED} 2>/dev/null` : ""}
 ${names.length > 0 ? `sacct -nP -u "$(id -un)" -S now-7days --name=${names.join(",")} ${ACCOUNTED} 2>/dev/null` : ""}
-${ours
-  .map(({ id, folder }) => {
-    const at = quoted(folder);
-    return `echo @@stage ${id}
-cat ${at}/stage ${at}/python 2>/dev/null
-echo @@printed ${id}
-tail -c ${MOST_PRINTED} ${at}/out.txt 2>/dev/null
-echo
-echo @@files ${id}
-[ -d ${at}/work ] && (cd ${at}/work && find . -type f -printf '%s %T@ %P\\n' 2>/dev/null | head -n 2000)`;
-  })
-  .join("\n")}
+${foldersPart(ours)}
 ${queues ? queuesPart() : ""}
-${measured === undefined ? "" : `echo @@used\ndu -sk ${quoted(measured)} 2>/dev/null | cut -f1`}`;
+${usedPart(measured)}`;
 }
 
 /** Ends one job, by its number, and only while that number has the name we gave it: the numbers are used again. */
@@ -148,40 +98,6 @@ export function stopScript(id: string, number: string): string {
 echo @@stop
 if [ "$(squeue -h -j ${number} -o %j 2>/dev/null)" = ${quoted(nameThere(id))} ]; then scancel ${number} && echo stopped; else echo other; fi
 `;
-}
-
-/** The parts of an answer, each by the words of its mark. */
-export function partsOf(text: string): Map<string, string[]> | undefined {
-  const lines = text.split("\n");
-  const from = lines.findIndex((line) => line.trim() === BEGIN);
-  if (from < 0) return undefined;
-  const parts = new Map<string, string[]>();
-  let now: string[] = [];
-  let free = false;
-  for (const line of lines.slice(from + 1)) {
-    const mark =
-      /^@@(version|folder|clock|used|queues|limits|jobs|ended|stop|(?:stage|printed|files) J-[0-9a-f]{8})$/.exec(
-        line,
-      )?.[1];
-    // What a script prints is anything: only the mark that follows it ends it.
-    if (mark !== undefined && !(free && !mark.startsWith("files "))) {
-      now = [];
-      parts.set(mark, now);
-      free = mark.startsWith("printed ");
-    } else now.push(line);
-  }
-  return parts;
-}
-
-export interface Queue {
-  readonly name: string;
-  readonly maxSeconds?: number;
-  readonly freeNodes: number;
-  readonly cores: number;
-  readonly memoryGb: number;
-  readonly gpus: number;
-  readonly mostRunning?: number;
-  readonly mostInAll?: number;
 }
 
 /** `4-00:00:00`, `20:00`, `infinite`. */
@@ -242,19 +158,6 @@ export function queuesOf(parts: ReadonlyMap<string, readonly string[]>): Queue[]
   return [...queues.values()];
 }
 
-export interface QueuedJob {
-  readonly number: string;
-  readonly name: string;
-  readonly state: "waiting" | "running";
-  readonly queue: string;
-  /** How long it has run, or has waited. */
-  readonly seconds: number;
-  readonly maxSeconds?: number;
-  /** Why it waits, as Slurm says it. */
-  readonly reason?: string;
-  readonly node?: string;
-}
-
 /** Slurm writes the time of its own clock with no zone, so the zone is asked too. */
 const stampOf = (parts: ReadonlyMap<string, readonly string[]>) => {
   const zone = /^([+-]\d\d)(\d\d)$/.exec(parts.get("clock")?.[0]?.trim() ?? "");
@@ -297,30 +200,6 @@ export function jobsOf(parts: ReadonlyMap<string, readonly string[]>, now: Date)
       },
     ];
   });
-}
-
-export const WHY = [
-  "memory",
-  "time",
-  "node",
-  "before",
-  "script",
-  "cancelled",
-  "refused",
-  "lost",
-] as const;
-export type Why = (typeof WHY)[number];
-
-export interface Ended {
-  readonly number: string;
-  readonly ok: boolean;
-  readonly why?: Why;
-  readonly exitCode?: number;
-  readonly seconds: number;
-  readonly endedAt?: string;
-  readonly cpuSeconds?: number;
-  readonly peakRssKb?: number;
-  readonly node?: string;
 }
 
 const kilobytes = (text: string): number | undefined => {
@@ -404,33 +283,3 @@ export function endedOf(parts: ReadonlyMap<string, readonly string[]>): {
   }
   return { byNumber, numberOf };
 }
-
-export interface StageRead {
-  readonly part?: "before" | "script";
-  readonly code?: number;
-  readonly python?: string;
-}
-export function stageOf(lines: readonly string[] | undefined): StageRead {
-  const [first = "", python] = lines ?? [];
-  const found = /^(before|script)(?: (\d+))?$/.exec(first.trim());
-  if (found === null) return {};
-  return {
-    part: found[1] as "before" | "script",
-    ...(found[2] === undefined ? {} : { code: Number(found[2]) }),
-    ...(python && /^[\w.+-]+$/.test(python.trim()) ? { python: python.trim() } : {}),
-  };
-}
-
-export interface FileThere {
-  readonly path: string;
-  readonly bytes: number;
-  /** The seconds of its last change there. */
-  readonly changed: number;
-}
-export const filesOf = (lines: readonly string[] | undefined): FileThere[] =>
-  (lines ?? []).flatMap((line) => {
-    const found = /^(\d+) (\d+(?:\.\d+)?) (.+)$/.exec(line);
-    return found === null
-      ? []
-      : [{ bytes: Number(found[1]), changed: Number(found[2]), path: found[3] ?? "" }];
-  });

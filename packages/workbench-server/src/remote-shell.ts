@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { type Readable, Transform, type Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
-import { BEGIN, quoted } from "./slurm.js";
+import { BEGIN, quoted } from "./far-script.js";
 
 /** What a person writes after `ssh`: a name of their settings, or `user@host`. Never an option. */
 export const isHost = (text: string): boolean =>

@@ -1,9 +1,9 @@
 /**
- * What a kind of computer does for the jobs that are sent to it (ADR-0087 decision 2): a cluster with Slurm, or Google
- * Colab. What is written down, when it is asked and what is shown is the same for all, and lives in `computers.ts`.
+ * What a kind of computer does for the jobs that are sent to it (ADR-0087 decision 2): a cluster with Slurm, a
+ * computer by SSH with no queue, or Google Colab. What is written down, when it is asked and what is shown is the same for all, and lives in `computers.ts`.
  */
 import type { FarJob } from "./computers-methods.js";
-import type { Ended, FileThere, Queue, QueuedJob, StageRead } from "./slurm.js";
+import type { Ended, FileThere, Queue, QueuedJob, StageRead } from "./far-script.js";
 
 /** What a computer says of everything at once. */
 export interface PlaceAnswer {
@@ -40,10 +40,13 @@ export interface Parcel {
 export type Delivered = { readonly number: string } | { readonly refused: string } | undefined;
 
 export interface FarPlace {
+  /** What it has, or `undefined` when it answers and is not of this kind. */
   look(
     name: string,
     signal: AbortSignal,
-  ): Promise<{ readonly version: string; readonly folder: string; readonly queues: Queue[] }>;
+  ): Promise<
+    { readonly version: string; readonly folder: string; readonly queues: Queue[] } | undefined
+  >;
   /** Makes the folder of the work there; false when it cannot be written. */
   makeFolder(name: string, folder: string, signal: AbortSignal): Promise<boolean>;
   ask(
@@ -56,7 +59,14 @@ export interface FarPlace {
   ): Promise<PlaceAnswer>;
   deliver(name: string, parcel: Parcel, signal: AbortSignal): Promise<Delivered>;
   /** Ends one of ours, by its number; false when that number is not ours any more. */
-  stop(name: string, job: FarJob, number: string, signal: AbortSignal): Promise<boolean>;
+  stop(
+    name: string,
+    job: FarJob,
+    number: string,
+    /** Its folder there. */
+    folder: string,
+    signal: AbortSignal,
+  ): Promise<boolean>;
   /** Copies files of its folder `work` to a folder of here; the answer is why it could not. */
   bring(
     name: string,
@@ -66,6 +76,8 @@ export interface FarPlace {
     into: string,
     signal: AbortSignal,
   ): Promise<string | undefined>;
+  /** Deletes its folder there, with all that is in it; false when it could not. Colab has none that outlives its job. */
+  discard?(name: string, id: string, folder: string, signal: AbortSignal): Promise<boolean>;
   /** The job is taken out of the list. */
   forget?(id: string): void;
   /** The most that can be sent at once. */

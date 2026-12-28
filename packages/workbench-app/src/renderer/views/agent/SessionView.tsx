@@ -52,9 +52,8 @@ export function SessionView({ session }: { session: Session }) {
   const answer = (dialog: OpenDialog, given: Answer) =>
     void attempt(async () => {
       const { dialogId, request } = dialog;
-      await bridge.request("agent.dialog.answer", { sessionId, dialogId, answer: given });
+      await conversation.answer(dialogId, given);
       setSaid((before) => [...before, { key: dialogId, ...saidOf(request, given) }]);
-      conversation.reload();
     });
   const saidOf = (request: OpenDialog["request"], given: Answer): Omit<Said, "key"> => {
     const { title } = request;
@@ -189,6 +188,7 @@ export function SessionView({ session }: { session: Session }) {
           ) : undefined
         }
         onAnswer={answer}
+        answering={conversation.answering}
         onCancel={() => void attempt(() => bridge.request("agent.abort", { sessionId }))}
       />
       {shown !== undefined && (

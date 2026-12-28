@@ -247,6 +247,7 @@ export function Conversation({
   after,
   asking,
   onAnswer,
+  answering,
   onCancel,
 }: {
   items: readonly Item[];
@@ -261,6 +262,8 @@ export function Conversation({
   /** A question of the page itself, drawn as the agent's are. */
   asking?: ReactNode;
   onAnswer(dialog: OpenDialog, answer: Answer): void;
+  /** The question whose answer is on its way. */
+  answering: string | undefined;
   onCancel(): void;
 }) {
   const { t } = useLingui();
@@ -354,7 +357,7 @@ export function Conversation({
               <DialogCard
                 key={dialog.dialogId}
                 dialog={dialog}
-                busy={false}
+                busy={answering === dialog.dialogId}
                 onAnswer={(answer) => onAnswer(dialog, answer)}
               />
             ))}

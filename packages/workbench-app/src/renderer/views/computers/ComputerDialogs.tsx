@@ -1,3 +1,4 @@
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
@@ -13,14 +14,14 @@ const LOOK = "an-dialog";
 
 /** The folder of the work there, and the lines before each job. Colab has no folder to choose. */
 function Place({
-  colab,
+  kind,
   focused = false,
   folder,
   before,
   onFolder,
   onBefore,
 }: {
-  colab: boolean;
+  kind: Computer["kind"];
   /** It appears in a window that is open already, and is what is written next. */
   focused?: boolean;
   folder: string;
@@ -29,6 +30,7 @@ function Place({
   onBefore(text: string): void;
 }) {
   const { t } = useLingui();
+  const colab = kind === "colab";
   const first = useRef<HTMLInputElement>(null);
   const lines = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -39,7 +41,11 @@ function Place({
       {!colab && (
         <Field
           label={t`Folder for the work there`}
-          help={t`It is made if it is not there. The nodes have to see it, which many do not do with your home folder.`}
+          help={
+            kind === "ssh"
+              ? t`It is made if it is not there.`
+              : t`It is made if it is not there. The nodes have to see it, which many do not do with your home folder.`
+          }
         >
           {(id) => (
             <input
@@ -82,7 +88,7 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
   const [host, setHost] = useState("");
   const [asking, setAsking] = useState(false);
   const [refused, setRefused] = useState<{ said: string; code?: string | undefined }>();
-  const [found, setFound] = useState<{ version: string; queues: number }>();
+  const [found, setFound] = useState<Methods["computers.look"]["result"]>();
   const [folder, setFolder] = useState("");
   const [before, setBefore] = useState("");
   const field = useRef<HTMLInputElement>(null);
@@ -133,7 +139,7 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
               className="select"
               id={id}
               ref={kind}
-              value={colab ? "colab" : "slurm"}
+              value={colab ? "colab" : "ssh"}
               onChange={(event) => {
                 setColab(event.target.value === "colab");
                 setFound(undefined);
@@ -141,7 +147,7 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
                 setBefore("");
               }}
             >
-              <option value="slurm">{t`A cluster with Slurm`}</option>
+              <option value="ssh">{t`A computer by SSH`}</option>
               <option value="colab">{COLAB}</option>
             </select>
           )}
@@ -216,11 +222,13 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
             <span>
               {colab
                 ? t`colab ${version} is here, and you are signed in.`
-                : t`It has Slurm ${version}, and your account can use ${plural(found.queues, { one: "# queue", other: "# queues" })}.`}
+                : found.kind === "ssh"
+                  ? t`It has no queue: a job starts at once. ${version}, ${plural(found.cores ?? 0, { one: "# core", other: "# cores" })} and ${found.memoryGb ?? 0} GB of memory.`
+                  : t`It has Slurm ${version}, and your account can use ${plural(found.queues, { one: "# queue", other: "# queues" })}.`}
             </span>
           </p>
           <Place
-            colab={colab}
+            kind={found.kind}
             focused
             folder={folder}
             before={before}
@@ -251,7 +259,7 @@ export function ChangeComputer({ computer, onClose }: { computer: Computer; onCl
       }}
     >
       <Place
-        colab={name === COLAB}
+        kind={computer.kind}
         folder={folder}
         before={before}
         onFolder={setFolder}
@@ -296,6 +304,50 @@ export function RemoveComputer({
       }}
     >
       {null}
+    </Asking>
+  );
+}
+
+/** Takes a job that ended out of the list (computers.html#forget), and its folder there when the person says so. */
+export function ForgetJob({ job, onClose }: { job: FarJob; onClose(): void }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [there, setThere] = useState(false);
+  const { id, name, computer, files, brought } = job;
+  const colab = computer === COLAB;
+  const kept = files.filter(({ path }) => brought.includes(path)).length;
+  const made =
+    files.length === 0
+      ? ""
+      : t`It made ${plural(files.length, { one: "# file", other: "# files" })}, and ${kept} of them are in the project; those stay.`;
+  const gone = colab
+    ? t`“${name}” is forgotten, and the copies that the application keeps of its files are deleted.`
+    : t`“${name}” is forgotten here.`;
+  return (
+    <Asking
+      title={t`Take it out of the list?`}
+      alert
+      look={LOOK}
+      note={[gone, made].filter(Boolean).join(" ")}
+      go={t`Take it out`}
+      onCancel={onClose}
+      onGo={async () => {
+        await bridge.request("computers.forget", { id, there });
+        onClose();
+      }}
+    >
+      {colab ? null : (
+        <label className="ask-remember">
+          <input
+            type="checkbox"
+            checked={there}
+            onChange={(event) => setThere(event.target.checked)}
+          />
+          <span>
+            <Trans>Delete its folder on {computer} too</Trans>
+          </span>
+        </label>
+      )}
     </Asking>
   );
 }

@@ -23,7 +23,6 @@ import { appendFile, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { MethodError, refusal } from "./errors.js";
 import type { Delivered, FarPlace, PlaceAnswer } from "./far-place.js";
-import { lastWords, type RemoteAnswer, startProgram } from "./remote-shell.js";
 import {
   type Ended,
   type FileThere,
@@ -33,7 +32,8 @@ import {
   runScript,
   type StageRead,
   type Why,
-} from "./slurm.js";
+} from "./far-script.js";
+import { lastWords, type RemoteAnswer, startProgram } from "./remote-shell.js";
 
 /** The only name it has: there is one account. */
 export const COLAB = "Google Colab";
@@ -460,7 +460,7 @@ export function colabPlace(options: {
         return { refused: String(error.said?.values?.said ?? error.message) };
       }
     },
-    async stop(_name, job, number, signal) {
+    async stop(_name, job, number, _folder, signal) {
       if (number !== nameThere(job.id)) return false;
       return (await end(number, signal)).code === 0;
     },

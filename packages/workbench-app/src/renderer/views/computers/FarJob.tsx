@@ -11,8 +11,8 @@ import { when } from "../../ui/when";
 import { hourOf } from "../analysis/hour";
 import { OpenFiles } from "../analysis/OpenFiles";
 import { memory } from "../notebook/runrecord";
-import { BringFiles, StopJob } from "./ComputerDialogs";
-import { COLAB, type FarJob } from "./types";
+import { BringFiles, ForgetJob, StopJob } from "./ComputerDialogs";
+import { COLAB, type FarJob, NO_QUEUE } from "./types";
 import { goSendAgain } from "./wanted-job";
 import { has, isActive, limit, span, whyWaits } from "./words";
 
@@ -53,6 +53,7 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
   const sent = when(job.at);
   const since = hourOf(answered ?? job.at);
   const colab = job.computer === COLAB;
+  const plain = job.queue === NO_QUEUE;
   if (silent && isActive(job))
     return job.state === "running"
       ? t`Not known since ${since}. Then it was running, since ${began}.`
@@ -86,24 +87,32 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
       return job.why === "refused"
         ? colab
           ? t`Colab did not take it. It says: ${said}`
-          : t`The queue did not take it. It says: ${said}`
+          : plain
+            ? t`It could not start there. The computer says: ${said}`
+            : t`The queue did not take it. It says: ${said}`
         : t`It did not get there. Send it again.`;
     case "failed":
       switch (job.why) {
         case "memory":
-          return t`It ran out of memory after ${took}: it had ${memoryGb} GB. Send it again with more.`;
+          return plain
+            ? t`It ran out of memory after ${took}: the computer has ${memoryGb} GB, for all that runs there.`
+            : t`It ran out of memory after ${took}: it had ${memoryGb} GB. Send it again with more.`;
         case "time":
           return t`It reached its limit of ${most}. Send it again with more time.`;
         case "node":
           return colab
             ? t`Google ended its machine after ${took}, and what it had made is lost. Send it again.`
-            : t`The node where it ran failed after ${took}. Send it again.`;
+            : plain
+              ? t`The computer was restarted after ${took}. Send it again.`
+              : t`The node where it ran failed after ${took}. Send it again.`;
         case "before":
           return t`The lines before the job failed. What it printed says why.`;
         case "cancelled":
           return t`It was stopped there after ${took}, and not from here.`;
         case "lost":
-          return t`The queue does not know it any more, and does not say how it ended.`;
+          return plain
+            ? t`There is nothing of it there any more, and it is not known how it ended.`
+            : t`The queue does not know it any more, and does not say how it ended.`;
         default:
           return t`It failed after ${took}.`;
       }
@@ -130,14 +139,21 @@ function DetailsOf({ job }: { job: FarJob }) {
   const { t } = useLingui();
   const { before } = job;
   const colab = job.computer === COLAB;
+  const plain = job.queue === NO_QUEUE;
   const lines = before.trim();
-  const asked = [has(job), span(job.maxSeconds)].join(", ");
+  const asked = [
+    plain ? plural(job.cores, { one: "# core", other: "# cores" }) : has(job),
+    span(job.maxSeconds),
+  ].join(", ");
   const rows: (readonly [string, string | undefined])[] = [
-    [colab ? t`Machine` : t`Queue`, job.queue],
+    [colab ? t`Machine` : t`Queue`, plain ? undefined : job.queue],
     [t`Asked for`, asked],
     [t`Most memory`, job.peakRssKb === undefined ? undefined : memory(job.peakRssKb)],
-    [t`Waited`, colab || job.waited === undefined || isActive(job) ? undefined : span(job.waited)],
-    [t`Number there`, colab ? undefined : job.number],
+    [
+      t`Waited`,
+      colab || plain || job.waited === undefined || isActive(job) ? undefined : span(job.waited),
+    ],
+    [plain ? t`Process there` : t`Number there`, colab ? undefined : job.number],
     [t`Node`, colab ? undefined : job.node],
     [
       t`Environment`,
@@ -197,7 +213,7 @@ export function FarJobCard({
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const [asking, setAsking] = useState<"stop" | "bring">();
+  const [asking, setAsking] = useState<"stop" | "bring" | "forget">();
   const [open, setOpen] = useState(false);
   const { id, name, state, computer, files, brought, sent } = job;
   const about = useStory(job, answered, silent);
@@ -254,9 +270,17 @@ export function FarJobCard({
               <button
                 className="btn btn-sm btn-ghost"
                 type="button"
-                onClick={() => void bridge.request("computers.forget", { id }).catch(onFailure)}
+                onClick={() =>
+                  state === "unsent"
+                    ? void bridge.request("computers.forget", { id }).catch(onFailure)
+                    : setAsking("forget")
+                }
               >
-                <Trans>Take out of the list</Trans>
+                {state === "unsent" ? (
+                  <Trans>Take out of the list</Trans>
+                ) : (
+                  <Trans>Take out of the list…</Trans>
+                )}
               </button>
             </>
           )}
@@ -285,6 +309,7 @@ export function FarJobCard({
         </>
       )}
       {asking === "stop" && <StopJob job={job} onClose={() => setAsking(undefined)} />}
+      {asking === "forget" && <ForgetJob job={job} onClose={() => setAsking(undefined)} />}
       {asking === "bring" && <BringFiles job={job} onClose={() => setAsking(undefined)} />}
     </article>
   );

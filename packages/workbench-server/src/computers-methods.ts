@@ -66,10 +66,11 @@ const farJob = object(
 );
 export type FarJob = Infer<typeof farJob>;
 
+const COMPUTER_KINDS = ["slurm", "ssh", "colab"] as const;
 const computer = object(
   {
-    // `colab`: Google Colab, one machine for each job.
-    kind: oneOf(["slurm", "colab"]),
+    // `ssh`: a computer with no queue. `colab`: Google Colab, one machine for each job.
+    kind: oneOf(COMPUTER_KINDS),
     name: nonEmpty(),
     folder: nonEmpty(),
     before: str(),
@@ -95,6 +96,9 @@ const queue = object(
     mostInAll: int(),
     running: int(),
     inAll: int(),
+    /** Of a computer with no queue: what is in use there now, by anybody. */
+    busyCores: int(),
+    freeMemoryGb: int(),
   },
 );
 const other = object(
@@ -133,7 +137,11 @@ export const COMPUTERS_METHODS = {
   // Connects for the first time: what it has, and a folder that its nodes may see. Nothing is written there.
   "computers.look": {
     params: named,
-    result: object({ version: nonEmpty(), folder: str(), queues: int() }),
+    result: object(
+      { kind: oneOf(COMPUTER_KINDS), version: nonEmpty(), folder: str(), queues: int() },
+      // Of a computer with no queue.
+      { cores: int(), memoryGb: int() },
+    ),
   },
   // Makes the folder there, and keeps the computer.
   "computers.add": { params: kept, result: empty },
@@ -175,7 +183,8 @@ export const COMPUTERS_METHODS = {
   "computers.job": { params: byId, result: object({ job: farJob, printed: str() }) },
   // Ends one job that was sent from here, by its number.
   "computers.stop": { params: byId, result: empty },
-  "computers.forget": { params: byId, result: empty },
+  // Takes it out of the list; with `there`, its folder on its computer is deleted first.
+  "computers.forget": { params: object({ id: nonEmpty() }, { there: bool() }), result: empty },
   // What it made, beside what the project has: `changed`, the one here is another and was not the one sent.
   "computers.files": {
     params: byId,

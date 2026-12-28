@@ -6,7 +6,7 @@ import { Field } from "../../ui/Field";
 import { Fold } from "../../ui/Fold";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import { COLAB, type FarJob, type Queue } from "./types";
+import { COLAB, type FarJob, NO_QUEUE, type Queue } from "./types";
 import { has, limit } from "./words";
 
 const MINUTE = 60;
@@ -82,6 +82,7 @@ export function useFarJob(computer: string | undefined, path: string, again: Far
   return {
     asks,
     colab: computer === COLAB,
+    plain: queue?.name === NO_QUEUE,
     queue,
     queues,
     times,
@@ -134,6 +135,11 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
         ? t`${name}: ${has(one)}, up to ${most}. Only if your plan has it.`
         : t`${name}: ${has(one)}, up to ${most}.`;
     }
+    if (far.plain) {
+      const { busyCores = 0, freeMemoryGb = 0 } = one;
+      const all = plural(one.cores, { one: "# core", other: "# cores" });
+      return t`It starts at once. It has ${all}, ${busyCores} in use now, and ${freeMemoryGb} GB of memory free.`;
+    }
     const free = plural(one.freeNodes, { one: "# node free", other: "# nodes free" });
     const time = one.maxSeconds === undefined ? undefined : limit(one.maxSeconds);
     return [
@@ -158,25 +164,29 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
   return (
     <>
       <div className="cp-pair">
-        <Field label={far.colab ? t`Machine` : t`Queue`}>
-          {(id) => (
-            <select
-              className="select"
-              id={id}
-              value={queue?.name ?? ""}
-              onChange={(event) => {
-                far.setPicked(event.target.value);
-                far.setGpus(undefined);
-              }}
-            >
-              {far.queues.map(({ name }) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        {far.plain ? (
+          number(t`Cores`, far.cores, far.setCores)
+        ) : (
+          <Field label={far.colab ? t`Machine` : t`Queue`}>
+            {(id) => (
+              <select
+                className="select"
+                id={id}
+                value={queue?.name ?? ""}
+                onChange={(event) => {
+                  far.setPicked(event.target.value);
+                  far.setGpus(undefined);
+                }}
+              >
+                {far.queues.map(({ name }) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
         <Field label={t`Stop it at the latest after`}>
           {(id) => (
             <select
@@ -193,7 +203,7 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
             </select>
           )}
         </Field>
-        {!far.colab && (
+        {!far.colab && !far.plain && (
           <>
             {number(t`Cores`, far.cores, far.setCores)}
             {number(t`Memory, in GB`, far.memoryGb, far.setMemoryGb)}
@@ -246,7 +256,7 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
         </button>
       </Fold>
       <Fold label={t`More`} end={<span className="meta">{t`lines before the job`}</span>}>
-        {!far.colab && number(t`GPUs`, far.gpus, far.setGpus)}
+        {!far.colab && !far.plain && number(t`GPUs`, far.gpus, far.setGpus)}
         <Field label={t`Lines before the job`}>
           {(id) => (
             <textarea
