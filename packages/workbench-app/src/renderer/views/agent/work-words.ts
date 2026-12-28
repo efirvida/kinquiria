@@ -43,6 +43,11 @@ function did({ kind, count, places }: Done): string {
       return plural(count, { one: "Ran a notebook cell.", other: "Ran notebook cells # times." });
     case "run-script":
       return plural(count, { one: "Ran a script.", other: "Ran scripts # times." });
+    case "proof":
+      return plural(count, {
+        one: "Checked a proof with Lean.",
+        other: "Checked proofs with Lean # times.",
+      });
     case "build":
       return plural(count, { one: "Built a draft.", other: "Built # drafts." });
   }

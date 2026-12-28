@@ -1738,6 +1738,10 @@ msgid "{count, plural, one {Changed a script.} other {Changed scripts # times.}}
 msgstr ""
 
 #: src/renderer/views/agent/work-words.ts
+msgid "{count, plural, one {Checked a proof with Lean.} other {Checked proofs with Lean # times.}}"
+msgstr ""
+
+#: src/renderer/views/agent/work-words.ts
 msgid "{count, plural, one {Checked a quotation.} other {Checked # quotations.}}"
 msgstr ""
 

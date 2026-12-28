@@ -35,6 +35,8 @@ import {
   type NotebookPort,
   type NotebookTool,
   notebookExtension,
+  type ProofPort,
+  proofTools,
   readingExtension,
   type ScriptPort,
   type SuggestionPort,
@@ -217,6 +219,8 @@ export function configuredAgent(options: {
   notebookPort?: (conversation?: ConversationFacts) => NotebookPort;
   /** The same for the scripts of Analysis (ADR-0073); offered with the notebooks. */
   scriptPort?: ScriptPort;
+  /** Lean, for the agent (ADR-0085). Nothing while the person has not added it: nobody sees Lean until then. */
+  proofPort?: () => Promise<ProofPort | undefined>;
   /** What a command of the agent runs with. */
   commandEnvironment?: () => CommandEnvironment | undefined;
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
@@ -286,7 +290,9 @@ export function configuredAgent(options: {
           ? { provider: chosen.value.provider, id: chosen.value.id }
           : undefined;
       });
+      const proofs = await options.proofPort?.();
       const workplaces = {
+        proofs,
         notebook: options.notebookPort?.(conversation),
         scripts: options.scriptPort,
         commands: options.commandEnvironment,
@@ -400,6 +406,7 @@ const readyTools =
 function piExtension(ports: {
   notebook?: NotebookPort | undefined;
   scripts?: ScriptPort | undefined;
+  proofs?: ProofPort | undefined;
   commands?: (() => CommandEnvironment | undefined) | undefined;
   permissions?: NotebookPermissions | undefined;
   grounded?: GroundedPort | undefined;
@@ -412,6 +419,7 @@ function piExtension(ports: {
   const {
     notebook,
     scripts,
+    proofs,
     commands,
     permissions,
     grounded,
@@ -424,6 +432,7 @@ function piExtension(ports: {
   const parts = [
     notebook &&
       notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
+    proofs && readingExtension(proofTools(proofs)),
     commands && commandEnvironmentExtension(commands),
     grounded && groundedExtension(grounded),
     cites && citedExtension(cites),

@@ -271,6 +271,7 @@ export {
   rollbackMigration,
 } from "./project-migration.js";
 export * from "./project-selection.js";
+export { type ProofPort, type ProofVerdict, proofTools } from "./proof-tools.js";
 export type { ProposalStatus, ProposalView } from "./proposals.js";
 export {
   decideProposal,

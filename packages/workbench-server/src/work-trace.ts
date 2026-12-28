@@ -21,6 +21,7 @@ const KINDS = {
   suggest: /^manuscript_suggest$/,
   "run-cell": /^execute_cell$/,
   "run-script": /^run_(script|results_check)$/,
+  proof: /^proof_check$/,
   build: /^writing_build$/,
 } as const;
 export const WORK_DONE = Object.keys(KINDS) as (keyof typeof KINDS)[];

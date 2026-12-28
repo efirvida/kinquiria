@@ -1184,6 +1184,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         notebookPort: (conversation) => createNotebookPort(notebook, conversation),
         manuscriptPort: manuscript.portFor,
         suggestionPort: suggestions.portFor,
+        proofPort: proofs.port,
         commandEnvironment: () => environments.commandEnvironment(),
         scriptPort: createScriptPort(
           scripts,

@@ -15,6 +15,7 @@ import { delimiter, dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
+import type { ProofPort } from "@kinquiria/harness";
 import { MethodError, refusal, safeMessage, toSay } from "./errors.js";
 import { createLanguageSession } from "./language-session.js";
 import {
@@ -26,6 +27,7 @@ import {
 } from "./lean-check.js";
 import { type LspClient, LspClosed, LspError } from "./lsp.js";
 import { guardMemory, leanMemoryLimit } from "./memory-guard.js";
+import { createProofPort } from "./proof-port.js";
 import type { ProofCheck, ProofMessage, ProofTheorem } from "./proofs-methods.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 import { lineStarts, offsetOf, type Position } from "./text-places.js";
@@ -715,6 +717,18 @@ export function createProofs(options: ProofsOptions) {
       return {};
     },
     check,
+    /** Lean for the agent; nothing while it is not on this computer. */
+    async port(): Promise<ProofPort | undefined> {
+      const place = await lean.place();
+      return place === undefined
+        ? undefined
+        : createProofPort({
+            projectDir,
+            lean: place,
+            workDir: options.workDir,
+            env: environment(),
+          });
+    },
     keptOf,
     /** How a theorem of a file stands, with no process of Lean: from the last check and the file as it is saved. */
     standing,

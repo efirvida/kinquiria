@@ -3,11 +3,12 @@
  * `KINQUIRIA_LEAN_LIBRARIES` its compiled libraries. It takes about 2 GB of memory and a minute.
  */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { after, describe, it } from "node:test";
 import { checkLean } from "./lean-check.js";
+import { createProofPort } from "./proof-port.js";
 import { createProofs } from "./proofs.js";
 
 const root = process.env.KINQUIRIA_LEAN_ROOT;
@@ -76,6 +77,47 @@ theorem t (l : Load) (h : 0 < l.stress) : 0 < half l.stress := by
     const changed = await read(file("x / 3", "unfold half; positivity"));
     assert.equal(changed?.states, one.states);
     assert.notEqual(changed?.meaning, one.meaning);
+  });
+
+  it("reads what the agent wrote where it reaches nothing of the person", {
+    skip: process.platform === "linux" ? false : "only Linux isolates it",
+  }, async () => {
+    const secret = join(workDir, "secret.txt");
+    writeFileSync(secret, "a key");
+    const port = createProofPort({
+      projectDir: workDir,
+      lean: { root: root as string, libraries },
+      workDir: join(workDir, "agent"),
+      env: { PATH: process.env.PATH ?? "" },
+    });
+    assert.equal(await port.isolated(), true);
+    const found = await port.check(
+      `import Mathlib
+#eval show IO Unit from do IO.println (← IO.FS.readFile ${JSON.stringify(secret)})
+#eval show IO Unit from do IO.FS.writeFile ${JSON.stringify(join(workDir, "made.txt"))} "x"
+theorem half (x : ℝ) (h : 0 < x) : 0 < x / 2 := by
+  trace_state
+  exact?
+`,
+      undefined,
+    );
+    assert.equal(found.state, "errors", JSON.stringify(found));
+    const said = found.messages.map(({ severity, line, text }) => `${line} ${severity} ${text}`);
+    assert.doesNotMatch(said.join("\n"), /a key/);
+    // A write outside its folder may seem to work in there: it is lost with it.
+    assert.ok(found.messages.some(({ severity, line }) => severity === "error" && line === 2));
+    assert.equal(existsSync(join(workDir, "made.txt")), false);
+    assert.match(said.join("\n"), /⊢ 0 < x \/ 2/);
+    assert.match(said.join("\n"), /Try this/);
+    const good = await port.check(
+      "import Mathlib\ntheorem half (x : ℝ) (h : 0 < x) : 0 < x / 2 := half_pos h\n",
+      undefined,
+    );
+    assert.deepEqual(
+      good.theorems.map(({ name, state, states }) => [name, state, states]),
+      [["half", "proved", "∀ (x : ℝ), 0 < x → 0 < x / 2"]],
+      JSON.stringify(good),
+    );
   });
 
   it("the editor and the check agree on where each theorem is", async () => {

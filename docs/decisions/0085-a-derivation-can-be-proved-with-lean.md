@@ -77,6 +77,12 @@ On one file with an honest theorem, one with `sorry`, one that rests on it, one 
 - **How it stands is read each time**, from the last check and the file as it is saved, with no process of Lean: proved, on a gap, changed since, stating something else, not accepted, or not there.
 - **Lean makes theorems of its own** for each structure (`Load.mk.inj`). No line of the file has them, so they are not offered.
 
+## The help of the agent, as built, 2026-12-28
+
+- **One tool: what Lean says of a whole text**, saved or only tried. The agent mends its text by the answer and then suggests the change, which the person accepts or not. It is there only when Lean is on the computer.
+- **What the agent writes runs isolated**, for reading a Lean text runs it: no network, Lean and its libraries to read, its own folder to write. A text that tried to read a file of the person was stopped, and what it wrote elsewhere did not reach the disk. Where a computer cannot isolate it, which today is all but Linux, the person is asked each time with the text in sight.
+- **Only that answer says that something is proved.** The tool tells the agent not to change a statement to make a proof pass without saying so, and to leave to the person whether it states what the claim says.
+
 ## To find out before it is accepted
 
 - A derivation from a real paper, with derivatives or integrals, whose statement a person reviews.

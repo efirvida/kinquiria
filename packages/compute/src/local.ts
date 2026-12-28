@@ -29,6 +29,8 @@ export interface SandboxRequest {
   readonly writes: readonly string[];
   readonly networkHosts: readonly string[];
   readonly wallSeconds: number;
+  /** The process that holds it all, for who watches its memory or has to stop it. */
+  readonly started?: (pid: number) => void;
 }
 export interface SandboxResult {
   readonly exitCode: number;
@@ -125,7 +127,7 @@ export function localSpec(
 ): RunSpec {
   const environment: EnvironmentDescriptor = request.environment ?? { kind: "none" };
   const environmentSnapshot = describeEnvironment(environment);
-  const { environment: _environment, ...sandboxRequest } = request;
+  const { environment: _environment, started: _started, ...sandboxRequest } = request;
   const checked = validate(sandboxRequest);
   for (const output of checked.writes) fileHash(output);
   return {
@@ -325,6 +327,7 @@ export class RuntimeSandbox implements Sandbox {
             ...(this.prefix === undefined ? {} : { CONDA_PREFIX: this.prefix }),
           },
         });
+        if (child.pid !== undefined) request.started?.(child.pid);
         let stdout = "";
         let stderr = "";
         let failure: string | undefined;
