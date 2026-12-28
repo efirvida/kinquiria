@@ -50,7 +50,7 @@ const COLAB_COMPUTER = { kind: "colab", name: COLAB, folder: "/content/kq", befo
 
 /** The states of computers.html, and the parts of a script that are of another computer (`script`). */
 const STATES = [
-  "rest", "waiting", "finished", "failed", "no-answer", "brought", "queues", "details", "menu-computer", "no-jobs", "none",
+  "rest", "waiting", "finished", "failed", "no-answer", "brought", "queues", "details", "menu-computer", "no-jobs", "none", "stays",
   "new", "new-asking", "new-found", "new-refused", "edit", "stop", "bring", "remove",
   "colab", "colab-finished", "colab-refused", "colab-machines", "colab-details",
   "new-colab", "new-colab-found", "new-colab-missing", "new-colab-out", "stop-colab", "bring-colab",
@@ -67,7 +67,7 @@ export async function answerComputers(page: Page, state: State | "script"): Prom
   const made = google ? MODEL : MADE;
   await answerWith(page, (method, params) => {
     switch (method) {
-      case "computers.list": return { offersColab: true, computers: state === "none" ? [] : [{ computer, running: jobs.length === 0 ? 0 : 1, waiting: google || jobs.length === 0 ? 0 : 1 }] };
+      case "computers.list": return { offersColab: true, stays: state === "stays", computers: state === "none" ? [] : [{ computer, running: jobs.length === 0 ? 0 : 1, waiting: google || jobs.length === 0 ? 0 : 1 }] };
       case "computers.read": return { computer, asking: false, jobs, others: google ? [] : OTHERS, queues: google ? MACHINES : QUEUES };
       case "computers.job": return { job: of(params.id), printed: PRINTED[String(params.id)] ?? "" };
       case "computers.jobs": return { jobs: state === "script" ? [{ ...JOBS.sweep, name: "Fatigue sweep, all batches", path: params.path }] : [] };

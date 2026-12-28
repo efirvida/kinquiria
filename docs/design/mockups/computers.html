@@ -31,6 +31,7 @@
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
 <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
 <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
 <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="12" cy="12" r="1.2" style="fill:currentColor;stroke:none"/><circle cx="18.5" cy="12" r="1.2" style="fill:currentColor;stroke:none"/></symbol>
@@ -41,7 +42,7 @@
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 </defs></svg>
 <!-- Computers (ADR-0087): reached from "where this runs" in Analysis and from Settings; never a place of the rail. States by address: #running, #waiting, #finished,
-     #failed, #unknown, #brought, #queues, #details, #menu-computer, #no-answer, #no-jobs, #none, #new, #new-asking, #new-found, #new-refused, #stop, #bring, #remove, #agent. Google Colab: #colab,
+     #failed, #unknown, #brought, #queues, #details, #menu-computer, #no-answer, #no-jobs, #none, #new, #new-asking, #new-found, #new-refused, #stop, #bring, #remove, #agent, #stays (the project sends no jobs). Google Colab: #colab,
      #colab-finished, #colab-refused, #colab-machines, #colab-details, #new-colab, #new-colab-found, #new-colab-missing, #new-colab-out, #stop-colab, #bring-colab. -->
 <div class="app">
   <header class="titlebar">
@@ -80,6 +81,7 @@
         </div>
         <section class="env-panel cp-panel" id="cp-jobs" role="tabpanel" aria-labelledby="t-jobs">
           <div class="notice is-warn" id="cp-silent" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div class="conflict-body"><h2 class="conflict-title">campus-cluster has not answered since 13:02</h2><p>What its jobs do now is not known. They go on there without this computer. ssh says: Connection timed out</p></div></div>
+          <p class="notice" id="cp-stays" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>No job is sent from this project: its settings say so. <a class="cite" href="settings-notebooks.html#computers">Change it in Settings</a></span></p>
           <section aria-labelledby="cp-sent-t"><h2 class="section-label" id="cp-sent-t">Sent from this project</h2>
             <div class="tbl" id="cp-sent"><table class="table" aria-labelledby="cp-sent-t"><colgroup><col><col style="width:120px"><col style="width:90px"><col style="width:170px"></colgroup><thead><tr><th scope="col">Job</th><th scope="col">State</th><th scope="col">Queue</th><th scope="col">Time</th></tr></thead><tbody><tr class="is-link" data-job="sweep" aria-selected="true"><td class="cell-title"><button class="cp-name" type="button">Fatigue sweep, B1 to B3</button></td><td><span class="job-state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>running</span></td><td>cpu</td><td class="tnum">1 h 12 min of 4 h</td></tr><tr class="is-link" data-job="boot" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">Bootstrap of the interval</button></td><td><span class="job-state"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>waiting</span></td><td>cpu</td><td class="tnum">for 25 min</td></tr><tr class="is-link" data-job="mesh" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">Mesh of the scarf joint</button></td><td><span class="job-state is-ok"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>finished</span></td><td>cpu</td><td class="tnum">2 h 14 min</td></tr><tr class="is-link" data-job="cohesive" aria-selected="false"><td class="cell-title"><button class="cp-name" type="button">Cohesive fit</button></td><td><span class="job-state is-fail"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>failed</span></td><td>short</td><td class="tnum">41 s</td></tr></tbody></table></div>
             <p class="meta" id="cp-nothing" hidden>None yet. Send one from a script or a notebook: Run, More ways to run, Run as a job.</p></section>

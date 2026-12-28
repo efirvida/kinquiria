@@ -9185,6 +9185,11 @@ msgstr ""
 msgid "Do not send {here}"
 msgstr ""
 
+#: src/renderer/views/settings/Notebooks.tsx
+#: src/renderer/views/settings/sections.ts
+msgid "Do not send jobs to other computers"
+msgstr ""
+
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
@@ -10893,6 +10898,10 @@ msgstr ""
 
 #: src/renderer/viewers/figure-panels/CaptionStep.tsx
 msgid "For a person who cannot see it."
+msgstr ""
+
+#: src/renderer/views/settings/Notebooks.tsx
+msgid "For data that may not leave this computer. It is about jobs: what the agent reads still goes to its model."
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
@@ -16051,6 +16060,10 @@ msgstr ""
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "No folder chosen"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "No job is sent from this project: its settings say so. <0>Change it in Settings</0>"
 msgstr ""
 
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
@@ -25423,6 +25436,11 @@ msgstr ""
 
 #: src/renderer/setup/setup-items.ts
 msgid "the server"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+#: src/renderer/views/analysis/JobDialog.tsx
+msgid "The settings of this project say that no job is sent to another computer."
 msgstr ""
 
 #: src/renderer/views/settings/ProviderDialog.tsx

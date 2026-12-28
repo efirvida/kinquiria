@@ -79,10 +79,10 @@ export function JobDialog({
   const [grace, setGrace] = useState(MINUTE);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const computers = (useRequest("computers.list", {}).data?.computers ?? []).map(
-    ({ computer }) => computer.name,
-  );
-  const computer = computers.find((one) => one === where);
+  const others = useRequest("computers.list", {}).data;
+  const stays = others?.stays === true;
+  const computers = (others?.computers ?? []).map(({ computer }) => computer.name);
+  const computer = stays ? undefined : computers.find((one) => one === where);
   const far = useFarJob(computer, path, again);
   const start = async (event: FormEvent) => {
     event.preventDefault();
@@ -146,11 +146,19 @@ export function JobDialog({
             />
           </div>
           {computers.length > 0 && (
-            <Field label={t`Where it runs`}>
+            <Field
+              label={t`Where it runs`}
+              {...(stays
+                ? {
+                    help: t`The settings of this project say that no job is sent to another computer.`,
+                  }
+                : {})}
+            >
               {(field) => (
                 <select
                   className="select"
                   id={field}
+                  disabled={stays}
                   value={computer ?? HERE}
                   onChange={(event) => setWhere(event.target.value)}
                 >

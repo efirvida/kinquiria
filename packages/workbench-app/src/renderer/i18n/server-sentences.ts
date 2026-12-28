@@ -151,6 +151,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "The review is running.": msg({ message: "The review is running." }),
   "The run could not be stopped.": msg({ message: "The run could not be stopped." }),
   "The selected text is not in this answer.": msg({ message: "The selected text is not in this answer." }),
+  "The settings of this project say that no job is sent to another computer.": msg({ message: "The settings of this project say that no job is sent to another computer." }),
   "The source's text changed since this answer; the passage can no longer be anchored.": msg({ message: "The source's text changed since this answer; the passage can no longer be anchored." }),
   "The text of that work is not in your library.": msg({ message: "The text of that work is not in your library." }),
   "The text of this version is missing or damaged.": msg({ message: "The text of this version is missing or damaged." }),

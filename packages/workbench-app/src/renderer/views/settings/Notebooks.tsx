@@ -6,7 +6,16 @@ import { HREF } from "../../route";
 import { SetupItem } from "../../setup/SetupItem";
 import { useSetup } from "../../setup/useSetup";
 import { runtime, runtimeOf } from "../notebook/language";
-import { Advanced, Block, PageHead, Say, Subject, TextSetting, TimeSetting } from "./page";
+import {
+  Advanced,
+  Block,
+  PageHead,
+  Say,
+  Subject,
+  SwitchSetting,
+  TextSetting,
+  TimeSetting,
+} from "./page";
 import { useSettings } from "./shared";
 import { useWork } from "./useWork";
 
@@ -163,6 +172,18 @@ export function Notebooks() {
             </div>
           </li>
         </ul>
+        <div className="card rows">
+          <SwitchSetting
+            name="computers.stay"
+            label={t`Do not send jobs to other computers`}
+            note={
+              <Trans>
+                For data that may not leave this computer. It is about jobs: what the agent reads
+                still goes to its model.
+              </Trans>
+            }
+          />
+        </div>
       </Block>
       <Block id="proofs" title={t`Proofs`}>
         <ul className="rows card" aria-label={t`Proofs`}>

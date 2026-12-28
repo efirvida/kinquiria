@@ -129,6 +129,7 @@ export function ComputersShell() {
           <ComputerPage
             key={name}
             about={about}
+            stays={list.data?.stays === true}
             chosen={shown?.id}
             onChoose={(id) => {
               setJob(id);

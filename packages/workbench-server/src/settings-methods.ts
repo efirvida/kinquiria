@@ -120,6 +120,8 @@ export const SETTING_KEYS = [
   // The notebook kernel's limits, in seconds (ADR-0053); ranges are enforced in settings.ts.
   "notebook.idleSeconds",
   "notebook.cellSeconds",
+  // No job of the project is sent to another computer (ADR-0087 decision 4).
+  "computers.stay",
   ...NOTIFICATION_KINDS.flatMap((kind) =>
     ["inApp", "toast", "native", "sound"].map((channel) => `notifications.${kind}.${channel}`),
   ),

@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { HREF } from "../../route";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -97,11 +98,14 @@ function Machines({ machines }: { machines: readonly Queue[] }) {
 
 export function ComputerPage({
   about,
+  stays,
   chosen,
   onChoose,
   onNew,
 }: {
   about: About;
+  /** The settings say that no job of this project is sent. */
+  stays: boolean;
   chosen: string | undefined;
   onChoose(id: string): void;
   onNew(): void;
@@ -228,6 +232,19 @@ export function ComputerPage({
                 </p>
               </div>
             </div>
+          )}
+          {stays && (
+            <p className="notice" role="status">
+              <Icon name="lock" />
+              <span>
+                <Trans>
+                  No job is sent from this project: its settings say so.{" "}
+                  <a className="cite" href={HREF["settings-notebooks"]}>
+                    Change it in Settings
+                  </a>
+                </Trans>
+              </span>
+            </p>
           )}
           <section aria-labelledby="cp-sent-t">
             <h2 className="section-label" id="cp-sent-t">

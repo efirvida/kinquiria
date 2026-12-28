@@ -146,6 +146,8 @@ The first part is built: a cluster with Slurm, its page, and scripts and noteboo
 - **Limits.** 200 MB can be sent, in pieces, because the program gives up on one large file; 1 GB of what a job made is brought. An address in an error is never shown, since it carries the key of the machine.
 - **Not on Windows**, where Google's program does not run: there it is not offered.
 
+**A project that stays here** (decision 4): *Settings, Notebooks and environments, Do not send jobs to other computers*, for one project or for all. With it on no job is sent, neither by the person nor by the agent, and the pages say why. It is about jobs: what the agent reads still goes to its model, and the setting says so.
+
 ## Review of 2026-12-25 (past)
 
 Not built, by the maintainer's word (written and thought, outside the first version). It needs a computer of the maintainer's to run on, which nobody has allowed.

@@ -988,6 +988,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ? scripts.jobCode(path)
         : notebook.jobCode(path, cells),
     files: filesOfAnalysis,
+    stays: () => settings.get({ scope: "project" }).values["computers.stay"]?.value === true,
     waiting: (path) => suggestions.waitingFile(path),
     changed: (path) =>
       emit({ event: "computers.changed", data: path === undefined ? {} : { path } }),

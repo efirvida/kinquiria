@@ -125,6 +125,8 @@ export const COMPUTERS_METHODS = {
     result: object({
       // Google's program does not run on Windows.
       offersColab: bool(),
+      // The settings say that no job of the project leaves this computer.
+      stays: bool(),
       computers: array(object({ computer, running: int(), waiting: int() })),
     }),
   },

@@ -71,6 +71,7 @@
     choose('training');
   };
   window.AnalysisActs = {
+    stays() { $('#cp-stays').hidden = false; },
     colab, 'colab-finished'() { colab(); choose('trained'); }, 'colab-refused'() { colab(); choose('refused'); },
     'colab-machines'() { colab(); tab($('#t-queues')); }, 'colab-details'() { colab(); tab($('#t-det')); },
     running() { choose('running'); }, waiting() { choose('waiting'); }, finished() { choose('finished'); }, failed() { choose('failed'); },

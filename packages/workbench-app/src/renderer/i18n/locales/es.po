@@ -9185,6 +9185,11 @@ msgstr "No volver a preguntar"
 msgid "Do not send {here}"
 msgstr "No enviar {here}"
 
+#: src/renderer/views/settings/Notebooks.tsx
+#: src/renderer/views/settings/sections.ts
+msgid "Do not send jobs to other computers"
+msgstr "No enviar trabajos a otros ordenadores"
+
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
@@ -10894,6 +10899,10 @@ msgstr "Para una red que bloquea conda-forge. Los paquetes de tus entornos viene
 #: src/renderer/viewers/figure-panels/CaptionStep.tsx
 msgid "For a person who cannot see it."
 msgstr "Para quien no puede verla."
+
+#: src/renderer/views/settings/Notebooks.tsx
+msgid "For data that may not leave this computer. It is about jobs: what the agent reads still goes to its model."
+msgstr "Para datos que no pueden salir de este ordenador. Se refiere a los trabajos: lo que lee el agente sigue yendo a su modelo."
 
 #: src/renderer/views/files/questions.tsx
 msgid "For every file of this kind in this project."
@@ -16052,6 +16061,10 @@ msgstr "No hay ningún archivo abierto a su derecha."
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "No folder chosen"
 msgstr "Ninguna carpeta elegida"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "No job is sent from this project: its settings say so. <0>Change it in Settings</0>"
+msgstr "Desde este proyecto no se envía ningún trabajo: lo dicen sus ajustes. <0>Cámbialo en Ajustes</0>"
 
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
 msgid "No journal with sizes for figures is chosen for {file}."
@@ -25424,6 +25437,11 @@ msgstr "La variable seleccionada"
 #: src/renderer/setup/setup-items.ts
 msgid "the server"
 msgstr "el servidor"
+
+#: src/renderer/i18n/server-sentences.ts
+#: src/renderer/views/analysis/JobDialog.tsx
+msgid "The settings of this project say that no job is sent to another computer."
+msgstr "Los ajustes de este proyecto dicen que no se envía ningún trabajo a otro ordenador."
 
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "The sign-in could not start."

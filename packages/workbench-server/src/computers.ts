@@ -71,6 +71,8 @@ export interface ComputersOptions {
   readonly code: (path: string, cells: number | undefined) => Promise<JobCode>;
   /** The files it opened the last time it ran. */
   readonly files: (path: string) => Promise<readonly RunFile[]>;
+  /** Whether the settings say that no job of this project leaves this computer. */
+  readonly stays?: () => boolean;
   /** A new file that the agent suggested and that still waits, and what adds it to the project. */
   readonly waiting?: (
     path: string,
@@ -93,6 +95,7 @@ export function createComputers(options: ComputersOptions) {
   const folder = join(layoutPath(projectDir, "jobs"), "elsewhere");
   const known = new Map<string, Known>();
   const over = new AbortController();
+  const stays = (): boolean => options.stays?.() ?? false;
   const waitingFor = (path: string) => options.waiting?.(path);
 
   // --- the computers
@@ -463,6 +466,11 @@ export function createComputers(options: ComputersOptions) {
   function allowed(
     params: Omit<Methods["computers.send"]["params"], "name" | "before" | "files">,
   ): ReturnType<typeof find> {
+    if (stays())
+      throw refusal(
+        "rejected",
+        "The settings of this project say that no job is sent to another computer.",
+      );
     const computer = find(params.computer);
     const queue = knownOf(computer.name).queues.find(({ name }) => name === params.queue);
     if (!/^[\w.-]+$/.test(params.queue)) throw new InvalidParams("params.queue: not a queue");
@@ -674,6 +682,9 @@ export function createComputers(options: ComputersOptions) {
       await Promise.all(names.map(fresh));
       signal?.throwIfAborted();
       return {
+        ...(stays()
+          ? { noJobsFromHere: "the person set that no job of this project is sent" }
+          : {}),
         computers: names.map((name) => {
           const { computer, queues, jobs, others } = about(name);
           return {
@@ -764,6 +775,7 @@ export function createComputers(options: ComputersOptions) {
     port: (): ComputersPort | undefined => (computers().length === 0 ? undefined : port),
     list: (): Methods["computers.list"]["result"] => ({
       offersColab: process.platform !== "win32",
+      stays: stays(),
       computers: computers().map(({ name }) => {
         const { computer, jobs } = about(name);
         const count = (state: FarJob["state"]) => jobs.filter((one) => one.state === state).length;

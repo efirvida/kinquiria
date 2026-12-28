@@ -354,6 +354,18 @@ print("sent:", sorted(os.listdir(".")))
       await assert.rejects(send(h, { path: "analysis/fit.ipynb" }), /Cell 1 has a command/);
     }));
 
+  it("sends nothing from a project that stays on this computer, and says so to the agent", () =>
+    withCluster(async (h, cluster) => {
+      await h.call("computers.add", { name: NAME, folder: `${cluster}/scratch/kq`, before: "" });
+      await script(h, "print(1)\n");
+      await h.call("settings.set", { scope: "project", key: "computers.stay", value: true });
+      await assert.rejects(send(h), /no job is sent to another computer/);
+      assert.equal((await h.call("computers.list", {})).stays, true);
+      await h.call("settings.set", { scope: "project", key: "computers.stay", reset: true });
+      const id = await send(h);
+      await until(h, id, ({ state }) => state === "finished");
+    }));
+
   it("is offered to the agent only when there is one, with what would be sent and none of the person's other jobs", async () => {
     const own = await mkdtemp(join(tmpdir(), "kq-port-"));
     const cluster = join(own, "cluster");
