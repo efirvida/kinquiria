@@ -94,7 +94,7 @@ export function LibraryShell() {
     window.addEventListener("kinquiria-reference", onReference);
     return () => window.removeEventListener("kinquiria-reference", onReference);
   }, []);
-  const [dock, setDock] = useState<LibraryDockTab>(() =>
+  const [wanted, setDock] = useState<LibraryDockTab>(() =>
     takePendingReview() ? "review" : "reference",
   );
   // What waits for a decision about the reference selected: a retraction somebody reports, or a DOI found by its title.
@@ -107,9 +107,8 @@ export function LibraryShell() {
   const reported = looked?.metadata.retraction?.mark === "reported" ? looked : undefined;
   const match = reported === undefined ? looked?.metadata.doiMatch : undefined;
   const settled = looked !== undefined && reported === undefined && match === undefined;
-  useEffect(() => {
-    if (settled) setDock((tab) => (tab === "review" ? "reference" : tab));
-  }, [settled]);
+  // Nothing waits: Review has nothing to show. It is not left behind, for the next reference may have something.
+  const dock = settled && wanted === "review" ? "reference" : wanted;
   const [about, setAbout] = useState<AgentContext>();
   const [dialog, setDialog] = useState<"add" | "complete" | "zotero">();
   const actions = useReferenceActions();
