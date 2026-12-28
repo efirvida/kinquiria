@@ -1,5 +1,5 @@
 /**
- * Other computers where a job of the project can run (ADR-0087): today, a cluster with Slurm reached by `ssh`. A job is
+ * Other computers where a job of the project can run (ADR-0087): a cluster with Slurm, or Google Colab. A job is
  * written down here before it is sent, with a name that no other has, so that it is found again and never sent twice. The
  * person has other jobs on the same account: they are read, to be shown, and nothing here can end or change one.
  */
@@ -11,33 +11,18 @@ import { layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { ComputersPort } from "@kinquiria/harness";
+import { COLAB } from "./colab-place.js";
 import type { Computer, FarJob } from "./computers-methods.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
+import type { FarPlace, PlaceAnswer } from "./far-place.js";
 import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
 import { confineToProject } from "./project-path.js";
-import { isHost, type RemoteAnswer, type RemoteShell } from "./remote-shell.js";
+import { isHost } from "./remote-shell.js";
 import type { StoredRun } from "./run-record.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
-import {
-  askScript,
-  endedOf,
-  filesOf,
-  folderScript,
-  isNumber,
-  jobScript,
-  jobsOf,
-  lookScript,
-  nameThere,
-  partsOf,
-  type Queue,
-  type QueuedJob,
-  queuesOf,
-  quoted,
-  stageOf,
-  stopScript,
-} from "./slurm.js";
+import { type FileThere, nameThere, type Queue, type QueuedJob } from "./slurm.js";
 
 /** While something waits or runs, the queue is asked this often: a centre does not want more. */
 const ASK_EVERY_MS = 60_000;
@@ -47,7 +32,6 @@ const FRESH_MS = 5_000;
 const LOST_AFTER_MS = 3 * 60_000;
 /** A queue forgets a job a while before its accounts have it. */
 const GONE_AFTER_MS = 10 * 60_000;
-const MOST_SENT_BYTES = 2 * 1024 ** 3;
 const ID = /^J-[0-9a-f]{8}$/;
 const ACTIVE: readonly FarJob["state"][] = ["sending", "waiting", "running"];
 const MARKED = /(^|\/)(__pycache__|\.ipynb_checkpoints)\/|^\.kq-/;
@@ -81,7 +65,7 @@ interface Known {
 export interface ComputersOptions {
   readonly projectDir: string;
   readonly configDir: string;
-  readonly shell: RemoteShell;
+  readonly places: { readonly slurm: FarPlace; readonly colab: FarPlace };
   readonly now: () => Date;
   /** Reads what a job will run, or refuses it. */
   readonly code: (path: string, cells: number | undefined) => Promise<JobCode>;
@@ -103,14 +87,8 @@ const forAgent = ({ sent, files, ...job }: FarJob) => ({
   made: files.slice(0, 50).map(({ path }) => path),
 });
 
-/** What `ssh` said, without the greeting of the centre. */
-const lastWords = ({ err, out }: RemoteAnswer): string => {
-  const said = (err.trim() || out.trim()).split("\n").filter((line) => line.trim() !== "");
-  return said.slice(-3).join(" ").slice(0, 400);
-};
-
 export function createComputers(options: ComputersOptions) {
-  const { projectDir, shell, now } = options;
+  const { projectDir, places, now } = options;
   const listFile = join(options.configDir, "computers.json");
   const folder = join(layoutPath(projectDir, "jobs"), "elsewhere");
   const known = new Map<string, Known>();
@@ -119,22 +97,27 @@ export function createComputers(options: ComputersOptions) {
 
   // --- the computers
 
-  const computers = (): Omit<Computer, "answered" | "silent">[] => {
+  type Listed = Omit<Computer, "answered" | "silent" | "bytes">;
+  const computers = (): Listed[] => {
     const read = readConfiguration(listFile) as { computers?: unknown };
     return Array.isArray(read.computers)
-      ? (read.computers as Omit<Computer, "answered" | "silent">[]).filter(
-          (one) => typeof one?.name === "string" && isHost(one.name),
+      ? (read.computers as (Omit<Listed, "kind"> & Partial<Pick<Listed, "kind">>)[]).flatMap(
+          ({ kind = "slurm", ...one }) =>
+            typeof one.name === "string" &&
+            (kind === "colab" ? one.name === COLAB : isHost(one.name))
+              ? [{ kind, ...one }]
+              : [],
         )
       : [];
   };
+  const placeOf = (name: string): FarPlace => places[name === COLAB ? "colab" : "slurm"];
   const find = (name: string) => {
     const found = computers().find((one) => one.name === name);
     if (found === undefined)
       throw refusal("not_found", "The computer {name} is not in the list any more.", { name });
     return found;
   };
-  const keep = (list: readonly Omit<Computer, "answered" | "silent">[]) =>
-    writeConfiguration(listFile, { computers: list });
+  const keep = (list: readonly Listed[]) => writeConfiguration(listFile, { computers: list });
   const knownOf = (name: string): Known => {
     const found = known.get(name) ?? { queues: [], jobs: [] };
     known.set(name, found);
@@ -152,27 +135,6 @@ export function createComputers(options: ComputersOptions) {
     return mine;
   }
 
-  /** Runs a text there and answers its parts, or says what `ssh` said. */
-  async function answerOf(name: string, script: string): Promise<Map<string, string[]>> {
-    let answer: RemoteAnswer;
-    try {
-      answer = await shell.run(name, script, over.signal);
-    } catch (error) {
-      if (over.signal.aborted) throw error;
-      if ((error as NodeJS.ErrnoException).code === "ENOENT")
-        throw refusal("rejected", "This computer has no ssh. Install OpenSSH and try again.");
-      throw refusal("rejected", "{name} does not answer.", { name });
-    }
-    const parts = partsOf(answer.out);
-    if (parts === undefined || answer.code === 255) {
-      const said = lastWords(answer);
-      throw said === ""
-        ? refusal("rejected", "{name} does not answer.", { name })
-        : refusal("rejected", "ssh says: {said}", { said });
-    }
-    return parts;
-  }
-
   const folderOf = (text: string): string => {
     const at = text.trim().replace(/\/+$/, "");
     if (!/^\/[^\0\n\r]+$/.test(at) || at.split("/").includes(".."))
@@ -180,8 +142,7 @@ export function createComputers(options: ComputersOptions) {
     return at;
   };
   async function makeFolder(name: string, at: string): Promise<void> {
-    const parts = await inTurn(name, () => answerOf(name, folderScript(at)));
-    if (parts.get("folder")?.[0] !== "yes")
+    if (!(await inTurn(name, () => placeOf(name).makeFolder(name, at, over.signal))))
       throw refusal("rejected", "{name} does not let you write in {folder}.", { name, folder: at });
   }
 
@@ -226,7 +187,7 @@ export function createComputers(options: ComputersOptions) {
     all().filter((kept) => kept.job.computer === name && ACTIVE.includes(kept.job.state));
 
   /** What is new or changed in its folder there. */
-  function madeOf(kept: Kept, there: ReturnType<typeof filesOf>): FarJob["files"] {
+  function madeOf(kept: Kept, there: readonly FileThere[]): FarJob["files"] {
     const sent = new Map(kept.sent.map((file) => [file.path, file]));
     return there.flatMap(({ path, bytes, changed }) => {
       const was = sent.get(path);
@@ -236,9 +197,9 @@ export function createComputers(options: ComputersOptions) {
   }
 
   /** What the answer says of one of ours. */
-  function told(kept: Kept, parts: Map<string, string[]>, queued: readonly QueuedJob[]): Kept {
+  function told(kept: Kept, answer: PlaceAnswer): Kept {
     const { job: was } = kept;
-    const { byNumber, numberOf } = endedOf(parts);
+    const { jobs: queued, ended: byNumber, numberOf } = answer;
     const called = nameThere(was.id);
     const number =
       was.number ??
@@ -250,9 +211,10 @@ export function createComputers(options: ComputersOptions) {
       return at.getTime() - Date.parse(was.at) < LOST_AFTER_MS
         ? kept
         : { ...kept, job: { ...was, state: "unsent", why: "lost" } };
-    const stage = stageOf(parts.get(`stage ${was.id}`));
-    const printed = (parts.get(`printed ${was.id}`) ?? []).join("\n").replace(/\n$/, "");
-    const files = madeOf(kept, filesOf(parts.get(`files ${was.id}`)));
+    const stage = answer.stage(was.id);
+    // A machine that is gone says nothing of what it had said before.
+    const printed = answer.printed(was.id) || kept.printed;
+    const files = madeOf(kept, answer.files(was.id));
     const { reason: _reason, ...rest } = was;
     const { goneSince: _gone, ...still } = kept;
     const base = {
@@ -375,30 +337,22 @@ export function createComputers(options: ComputersOptions) {
       asking.add(name);
       try {
         const ours = activeIn(name);
-        const parts = await answerOf(
+        const answer = await placeOf(name).ask(
           name,
-          askScript(
-            ours.map(({ job: { id, number }, folder: at }) => ({
-              id,
-              folder: at,
-              ...(number === undefined ? {} : { number }),
-            })),
-            true,
-            measured ? find(name).folder : undefined,
-          ),
+          ours.map(({ job: one, folder: at }) => ({ job: one, folder: at })),
+          now(),
+          measured ? find(name).folder : undefined,
+          over.signal,
         );
-        if (!parts.has("ended")) throw refusal("rejected", "{name} does not answer.", { name });
-        state.jobs = jobsOf(parts, now());
-        state.queues = queuesOf(parts);
-        const kilobytes = Number(parts.get("used")?.[0]);
-        if (kilobytes > 0) state.bytes = kilobytes * 1024;
+        state.jobs = answer.jobs;
+        state.queues = answer.queues;
+        if (answer.bytes !== undefined) state.bytes = answer.bytes;
         state.answered = now();
         delete state.silent;
         // One may have been stopped or forgotten while it was asked.
         for (const { job: one } of ours) {
           const kept = load(one.id);
-          if (kept !== undefined && ACTIVE.includes(kept.job.state))
-            say(kept, told(kept, parts, state.jobs));
+          if (kept !== undefined && ACTIVE.includes(kept.job.state)) say(kept, told(kept, answer));
         }
       } catch (error) {
         if (over.signal.aborted) return;
@@ -512,18 +466,22 @@ export function createComputers(options: ComputersOptions) {
     const computer = find(params.computer);
     const queue = knownOf(computer.name).queues.find(({ name }) => name === params.queue);
     if (!/^[\w.-]+$/.test(params.queue)) throw new InvalidParams("params.queue: not a queue");
+    if (computer.kind === "colab" && queue === undefined)
+      throw new InvalidParams("params.queue: not a machine");
+    // The machine of Colab is as it is: nobody chooses its cores.
     for (const [what, value, least] of [
       ["maxSeconds", params.maxSeconds, 60],
       ["cores", params.cores, 1],
       ["memoryGb", params.memoryGb, 1],
       ["gpus", params.gpus, 0],
     ] as const)
-      if (value < least) throw new InvalidParams(`params.${what}: at least ${least}`);
+      if (value < least && (what === "maxSeconds" || computer.kind !== "colab"))
+        throw new InvalidParams(`params.${what}: at least ${least}`);
     if (queue?.maxSeconds !== undefined && params.maxSeconds > queue.maxSeconds)
       throw refusal("rejected", "A job in {queue} cannot take that long.", { queue: queue.name });
     return computer;
   }
-  async function filesToSend(names: readonly string[]): Promise<SentFile[]> {
+  async function filesToSend(names: readonly string[], most: number): Promise<SentFile[]> {
     let bytes = 0;
     return Promise.all(
       [...new Set(names)].map(async (name): Promise<SentFile> => {
@@ -532,8 +490,12 @@ export function createComputers(options: ComputersOptions) {
         if (info?.isFile() !== true)
           throw refusal("not_found", "The file {path} is not there any more.", { path: name });
         bytes += info.size;
-        if (bytes > MOST_SENT_BYTES)
-          throw refusal("rejected", "More than 2 GB cannot be sent. Copy large data there first.");
+        if (bytes > most)
+          throw most < 1024 ** 3
+            ? refusal("rejected", "More than {most} MB cannot be sent to Colab from here.", {
+                most: Math.round(most / 1024 ** 2),
+              })
+            : refusal("rejected", "More than 2 GB cannot be sent. Copy large data there first.");
         const hash = contentHash(await readFile(target));
         return { path: rel, bytes: info.size, hash, changed: Math.floor(info.mtimeMs / 1000) };
       }),
@@ -544,13 +506,23 @@ export function createComputers(options: ComputersOptions) {
     const code = await options.code(params.path, params.cells);
     const main = confineToProject(projectDir, params.path, "files").rel;
     const text = textOf(main, code);
-    return { computer, code, main, text, sent: await filesToSend([main, ...params.files]) };
+    return {
+      computer,
+      code,
+      main,
+      text,
+      sent: await filesToSend([main, ...params.files], placeOf(computer.name).mostSentBytes),
+    };
   }
 
   async function send(
     params: Methods["computers.send"]["params"],
   ): Promise<Methods["computers.send"]["result"]> {
     const { computer, code, main, text, sent } = await prepare(params);
+    const machine =
+      computer.kind === "colab"
+        ? knownOf(computer.name).queues.find(({ name }) => name === params.queue)
+        : undefined;
     const id = `J-${randomUUID().slice(0, 8)}`;
     const at = `${computer.folder}/${id}`;
     const script = code.parts[0]?.script;
@@ -564,9 +536,9 @@ export function createComputers(options: ComputersOptions) {
         at: now().toISOString(),
         queue: params.queue,
         maxSeconds: params.maxSeconds,
-        cores: params.cores,
-        memoryGb: params.memoryGb,
-        gpus: params.gpus,
+        ...(machine === undefined
+          ? { cores: params.cores, memoryGb: params.memoryGb, gpus: params.gpus }
+          : { cores: machine.cores, memoryGb: machine.memoryGb, gpus: machine.gpus }),
         before: params.before,
         sent: sent.map(({ path, bytes: size }) => ({ path, bytes: size })),
         files: [],
@@ -598,24 +570,18 @@ export function createComputers(options: ComputersOptions) {
     mkdirSync(folder, { recursive: true });
     const own = mkdtempSync(join(folder, "sending-"));
     try {
-      const job = `.kq-${id}.sh`;
       const cells = `.kq-${id}.py`;
-      const files = [job];
-      if (text !== undefined) {
-        writeFileSync(join(own, cells), text);
-        files.push(cells);
-      }
-      writeFileSync(
-        join(own, job),
-        jobScript({
-          id,
+      if (text !== undefined) writeFileSync(join(own, cells), text);
+      const answer = await placeOf(computer).deliver(
+        computer,
+        {
+          job: kept.job,
           folder: kept.folder,
-          queue: kept.job.queue,
-          maxSeconds: kept.job.maxSeconds,
-          cores: kept.job.cores,
-          memoryGb: kept.job.memoryGb,
-          gpus: kept.job.gpus,
-          before: kept.job.before.replaceAll("\r", ""),
+          packs: [
+            ...(text === undefined ? [] : [{ from: own, files: [cells] }]),
+            { from: projectDir, files: kept.sent.map(({ path }) => path) },
+          ],
+          own,
           file: text === undefined ? kept.job.path : cells,
           args,
           runsIn:
@@ -624,34 +590,20 @@ export function createComputers(options: ComputersOptions) {
               : dirname(kept.job.path) === "."
                 ? ""
                 : dirname(kept.job.path),
-        }),
-      );
-      const there = quoted(kept.folder);
-      const answer = await shell.send(
-        computer,
-        [
-          { from: own, files },
-          { from: projectDir, files: kept.sent.map(({ path }) => path) },
-        ],
-        `mkdir -p ${there}/work && tar -xf - -C ${there}/work && cd ${there} && mv work/${job} job.sh && echo && echo @@sent && sbatch --parsable job.sh`,
+        },
         over.signal,
       );
-      const lines = answer.out.split("\n");
-      const number = lines[lines.lastIndexOf("@@sent") + 1]?.split(";")[0]?.trim() ?? "";
       const now_ = load(id);
-      if (now_ === undefined) return;
-      if (lines.includes("@@sent") && isNumber(number))
-        say(now_, { ...now_, job: { ...now_.job, state: "waiting", number, seconds: 0 } });
-      // With no answer at all it may be there: the next question looks for its name.
-      else if (answer.code !== 255 && answer.code !== null)
+      if (now_ === undefined || answer === undefined) return;
+      if ("number" in answer)
         say(now_, {
           ...now_,
-          job: {
-            ...now_.job,
-            state: "unsent",
-            why: "refused",
-            said: lastWords(answer).replace(/sbatch: error: /g, "") || "?",
-          },
+          job: { ...now_.job, state: "waiting", number: answer.number, seconds: 0 },
+        });
+      else
+        say(now_, {
+          ...now_,
+          job: { ...now_.job, state: "unsent", why: "refused", said: answer.refused },
         });
     } finally {
       rmSync(own, { recursive: true, force: true });
@@ -685,18 +637,11 @@ export function createComputers(options: ComputersOptions) {
     mkdirSync(folder, { recursive: true });
     const own = mkdtempSync(join(folder, "bringing-"));
     try {
-      const answer = await inTurn(done.computer, () =>
-        shell.bring(
-          done.computer,
-          `cd ${quoted(at)}/work && tar -cf - -- ${wanted.map((path) => quoted(`./${path}`)).join(" ")}`,
-          own,
-          over.signal,
-        ),
+      const said = await inTurn(done.computer, () =>
+        placeOf(done.computer).bring(done.computer, done, at, wanted, own, over.signal),
       );
-      if (answer.code !== 0)
-        throw refusal("rejected", "The files could not be brought: {said}", {
-          said: lastWords(answer) || "?",
-        });
+      if (said !== undefined)
+        throw refusal("rejected", "The files could not be brought: {said}", { said });
       const hashes: Record<string, string> = {};
       for (const [path, target] of targets) {
         const from = join(own, path);
@@ -733,6 +678,7 @@ export function createComputers(options: ComputersOptions) {
           const { computer, queues, jobs, others } = about(name);
           return {
             name,
+            kind: computer.kind,
             before: computer.before,
             ...(computer.answered === undefined ? {} : { answered: computer.answered }),
             ...(computer.silent === undefined
@@ -763,11 +709,19 @@ export function createComputers(options: ComputersOptions) {
           name: computer.name,
           queue: request.queue,
         });
+      if (computer.kind === "colab") {
+        // What the machine has, whatever was asked for.
+        const machine = queues.find(({ name }) => name === request.queue);
+        if (machine !== undefined) {
+          const { cores, memoryGb, gpus } = machine;
+          request = { ...request, cores, memoryGb, gpus };
+        }
+      }
       const lines = before ?? computer.before;
       const waiting = extname(request.path).toLowerCase() === ".py" && waitingFor(request.path);
       if (waiting) {
         allowed(request);
-        const others = await filesToSend(files);
+        const others = await filesToSend(files, placeOf(computer.name).mostSentBytes);
         return {
           ...request,
           before: lines,
@@ -809,6 +763,7 @@ export function createComputers(options: ComputersOptions) {
     /** Nothing while there is no computer: the agent does not hear of it until then. */
     port: (): ComputersPort | undefined => (computers().length === 0 ? undefined : port),
     list: (): Methods["computers.list"]["result"] => ({
+      offersColab: process.platform !== "win32",
       computers: computers().map(({ name }) => {
         const { computer, jobs } = about(name);
         const count = (state: FarJob["state"]) => jobs.filter((one) => one.state === state).length;
@@ -820,15 +775,13 @@ export function createComputers(options: ComputersOptions) {
       }),
     }),
     async look(name: string): Promise<Methods["computers.look"]["result"]> {
-      if (!isHost(name))
-        throw refusal("rejected", "Write only what goes after ssh: a name, or user@computer.");
-      const parts = await inTurn(name, () => answerOf(name, lookScript));
-      const version = /^slurm\S*\s+(\d+(?:\.\d+)*)/.exec(parts.get("version")?.[0] ?? "")?.[1];
-      if (version === undefined)
-        throw refusal("rejected", "{name} answers, and it has no Slurm.", { name });
-      const queues = queuesOf(parts);
+      const {
+        version,
+        folder: at,
+        queues,
+      } = await inTurn(name, () => placeOf(name).look(name, over.signal));
       knownOf(name).queues = queues;
-      return { version, folder: parts.get("folder")?.[0]?.trim() ?? "", queues: queues.length };
+      return { version, folder: at, queues: queues.length };
     },
     async add({
       name,
@@ -840,7 +793,7 @@ export function createComputers(options: ComputersOptions) {
       await makeFolder(name, place);
       keep([
         ...computers().filter((one) => one.name !== name),
-        { name, folder: place, before, version },
+        { kind: name === COLAB ? "colab" : "slurm", name, folder: place, before, version },
       ]);
       void ask(name);
       return {};
@@ -901,8 +854,9 @@ export function createComputers(options: ComputersOptions) {
       const { number, computer } = one;
       if (number === undefined)
         throw refusal("rejected", "It is being sent. Stop it when it is in the queue.");
-      const parts = await inTurn(computer, () => answerOf(computer, stopScript(id, number)));
-      if (parts.get("stop")?.[0] === "stopped") {
+      if (
+        await inTurn(computer, () => placeOf(computer).stop(computer, one, number, over.signal))
+      ) {
         const kept = job(id);
         if (ACTIVE.includes(kept.job.state))
           store({ ...kept, job: { ...kept.job, why: "cancelled" } });
@@ -917,6 +871,7 @@ export function createComputers(options: ComputersOptions) {
         throw refusal("rejected", "The job is running. Stop it first.");
       memory.delete(id);
       rmSync(fileOf(id), { force: true });
+      placeOf(one.computer).forget?.(id);
       options.changed(one.path);
       return {};
     },

@@ -147,10 +147,13 @@ export function Notebooks() {
           <li>
             <div className="grow">
               <p className="row-title">
-                <Trans>Clusters with Slurm</Trans>
+                <Trans>Clusters with Slurm, and Google Colab</Trans>
               </p>
               <p className="meta">
-                <Trans>For jobs that need more than this computer. You reach them with ssh.</Trans>
+                <Trans>
+                  For jobs that need more than this computer. A cluster is reached with ssh, and
+                  Colab with your Google account.
+                </Trans>
               </p>
             </div>
             <div className="acts">

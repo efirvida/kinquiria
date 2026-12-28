@@ -14,7 +14,7 @@ export const NOTEBOOK_STATES = [
   "menu-new", "menu-run", "menu-add", "menu-where", "menu-more", "menu-cell",
 ] as const;
 /** The states of analysis.html that the application can reach. */
-export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "job", "jobs", "job-cluster", "jobs-cluster", "note", "variables", "agent", "ask", "ask-edit", "ask-moved", "ask-new"] as const;
+export const SCRIPT_STATES = ["menu-new", "menu-run", "menu-where", "menu-more", "restart", "restart-run", "shutdown", "arguments", "runs", "job", "jobs", "job-cluster", "job-colab", "jobs-cluster", "note", "variables", "agent", "ask", "ask-edit", "ask-moved", "ask-new"] as const;
 /** The states of environments.html that the application can reach. */
 export const ENVIRONMENT_STATES = ["details", "add", "adding", "new", "installing", "offline", "failed", "no-pixi"] as const;
 
@@ -203,6 +203,7 @@ export async function openFitAlone(page: Page): Promise<void> {
 
 /** From the page as it opens to a state of analysis.html: fit_sn.py ran, a line was typed in the console, and the caret is in the fit. */
 export async function driveScript(page: Page, state: string): Promise<void> {
+  if (state === "job-colab") await answerComputers(page, "colab");
   if (state.endsWith("-cluster")) await answerComputers(page, state === "jobs-cluster" ? "script" : "rest");
   await openFitAlone(page);
   await page.getByRole("tab", { name: "fit_sn.py" }).click();
@@ -236,9 +237,10 @@ export async function driveScript(page: Page, state: string): Promise<void> {
   else if (state === "restart-run") await menu(page, "Ways to run", "Run the file from a clean start…");
   else if (state === "arguments") await menu(page, "Ways to run", "Arguments and folder…");
   else if (state === "job") await menu(page, "Ways to run", "Run as a job…");
-  else if (state === "job-cluster") {
+  else if (state === "job-cluster" || state === "job-colab") {
     await menu(page, "Ways to run", "Run as a job…");
-    await page.getByRole("combobox", { name: "Where it runs" }).selectOption("campus-cluster");
+    await page.getByRole("combobox", { name: "Where it runs" }).selectOption(state === "job-colab" ? "Google Colab" : "campus-cluster");
+    if (state === "job-colab") await page.getByRole("combobox", { name: "Machine" }).selectOption("CPU");
     await expect(page.getByRole("button", { name: "Send the job" })).toBeEnabled();
   } else if (state === "jobs-cluster") {
     await expect(dock(page).getByRole("article")).toHaveCount(4);

@@ -81,6 +81,10 @@ msgid "“{name}” already exists in the project."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "“{name}” ends now, and its machine is given back. What it had written is lost. Your other machines are not touched."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "“{name}” ends on {computer} now. What it had written stays there. Your other jobs are not touched."
 msgstr ""
 
@@ -1661,7 +1665,7 @@ msgid "{confirmed} confirmed"
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
-#: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "{cores, plural, one {# core} other {# cores}}"
 msgstr ""
 
@@ -2123,7 +2127,7 @@ msgid "{good} yours"
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
-#: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "{gpus, plural, one {# GPU} other {# GPUs}}"
 msgstr ""
 
@@ -2390,10 +2394,6 @@ msgstr ""
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}"
-msgstr ""
-
-#: src/renderer/views/computers/FarJob.tsx
-msgid "{memoryGb} GB"
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
@@ -2796,6 +2796,16 @@ msgstr ""
 msgid "{name}: {0} times"
 msgstr ""
 
+#. placeholder {0}: has(one)
+#: src/renderer/views/computers/FarFields.tsx
+msgid "{name}: {0}, up to {most}."
+msgstr ""
+
+#. placeholder {0}: has(one)
+#: src/renderer/views/computers/FarFields.tsx
+msgid "{name}: {0}, up to {most}. Only if your plan has it."
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "{name}: {claims, plural, one {# claim rests on it} other {# claims rest on it}}"
 msgstr ""
@@ -3101,6 +3111,18 @@ msgstr ""
 
 #: src/renderer/views/settings/About.tsx
 msgid "{PRODUCT_NAME}: from first question to scientific work. Human-led. AI-assisted."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{program}, asked at {at}"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{program}, asking it now"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{program}, last answer at {at}"
 msgstr ""
 
 #: src/renderer/views/library/vocabulary-migration.ts
@@ -3460,6 +3482,11 @@ msgstr ""
 #. placeholder {0}: brought.length
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{took}. It made {made}, {all}; {0, plural, one {# is in the project} other {# are in the project}}."
+msgstr ""
+
+#. placeholder {0}: files.length
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{took}. It made {made}, {all}. {0, plural, one {It is on this computer, and not in the project yet.} other {They are on this computer, and not in the project yet.}}"
 msgstr ""
 
 #: src/renderer/views/computers/FarJob.tsx
@@ -3952,6 +3979,10 @@ msgstr ""
 msgid "<0>Citations.</0> How often other works cite a paper, as OpenAlex or Crossref say. The two are never added."
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "<0>colab</0>, the program of Google, with your Google account"
+msgstr ""
+
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Countries.</0> Where the authors work, not their nationality. The borders of the map (Natural Earth) are only for orientation."
 msgstr ""
@@ -4239,6 +4270,10 @@ msgstr ""
 
 #: src/renderer/views/map/MapShell.tsx
 msgid "A claim…"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "A cluster with Slurm"
 msgstr ""
 
 #. placeholder {0}: match.concept
@@ -7949,7 +7984,7 @@ msgid "Closing now loses the changes in these files."
 msgstr ""
 
 #: src/renderer/views/settings/Notebooks.tsx
-msgid "Clusters with Slurm"
+msgid "Clusters with Slurm, and Google Colab"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -7980,6 +8015,27 @@ msgstr ""
 
 #: src/renderer/views/notebook/words.ts
 msgid "Code cell {number}"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "colab {version} is here, and you are signed in."
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Colab did not take it. It says: {said}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Colab does not know who you are yet."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Colab says: {said}"
+msgstr ""
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "Colab says: {silent}"
 msgstr ""
 
 #: src/renderer/views/agent/StartPage.tsx
@@ -9508,6 +9564,14 @@ msgstr ""
 msgid "Each channel, days, long tasks, test"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Each job has a machine of Google, with your Google account. The files that the job needs go to Google. The machine ends with the job."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Each job has a machine of its own, which ends with it. Google gives CPU and T4 to any account when there are some free. The others need a plan that you pay."
+msgstr ""
+
 #: src/renderer/views/agent/SuggestedWorks.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Each one becomes a reference in the library you choose. Nothing else is added."
@@ -10860,7 +10924,7 @@ msgid "For example: thesis"
 msgstr ""
 
 #: src/renderer/views/settings/Notebooks.tsx
-msgid "For jobs that need more than this computer. You reach them with ssh."
+msgid "For jobs that need more than this computer. A cluster is reached with ssh, and Colab with your Google account."
 msgstr ""
 
 #: src/renderer/views/library/MergeReference.tsx
@@ -11362,6 +11426,18 @@ msgstr ""
 msgid "Goes to Notes, in this project"
 msgstr ""
 
+#: src/renderer/views/settings/sections.ts
+msgid "Google Colab"
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Google ended its machine after {took}, and what it had made is lost. Send it again."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Google ends a machine that does nothing after a while, and what the job made is lost"
+msgstr ""
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "GPL 3.0: what is made with it stays open"
 msgstr ""
@@ -11758,6 +11834,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/words.ts
 msgid "idle"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "If the application is closed then"
 msgstr ""
 
 #: src/renderer/setup/setup-items.ts
@@ -12645,6 +12725,14 @@ msgid "It is built when you change the text, or with Build now."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It is forgotten here. {going, plural, one {The job goes on} other {The # jobs go on}} until Google ends the machine, and what it makes will not come here."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It is forgotten here. Nothing changes in your Google account."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It is forgotten here. Nothing changes there: {going, plural, one {the job goes on} other {the # jobs go on}}, and the files stay in {folder}."
 msgstr ""
 
@@ -12732,6 +12820,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/JobDialog.tsx
 msgid "It is sent to {computer} and goes on there, even with this computer off. It starts clean."
+msgstr ""
+
+#: src/renderer/views/analysis/JobDialog.tsx
+msgid "It is sent to Google with the files below, and runs on a machine of its own. It starts clean. When it ends, what it made is copied here: if the application is closed for long then, Google ends the machine and that is lost."
 msgstr ""
 
 #: src/renderer/outputs/HtmlOutput.tsx
@@ -12881,6 +12973,10 @@ msgid "It runs {file} in the queue {queue}, with {asks}, for {most} at most. It 
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
+msgid "It runs {file} on a machine of Google, {queue}, for {most} at most. The files that are sent go to Google, with your Google account."
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
 msgid "It runs closed off from the rest of the computer, for {longest} at most."
 msgstr ""
 
@@ -13010,7 +13106,7 @@ msgid "It will not find all of them: read the discussion of your main works too.
 msgstr ""
 
 #: src/renderer/views/computers/ComputersShell.tsx
-msgid "It works with a cluster that has Slurm and that you reach with ssh."
+msgid "It works with a cluster that has Slurm and that you reach with ssh, and with Google Colab."
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -14440,6 +14536,16 @@ msgstr ""
 msgid "LTeX+ checks your manuscripts as you write. It works without the network."
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
+#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/FarJob.tsx
+msgid "Machine"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Machines"
+msgstr ""
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Made {madeAt}: {files}, {weight}."
 msgstr ""
@@ -15238,6 +15344,10 @@ msgstr ""
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "More rows"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "More than {most} MB cannot be sent to Colab from here."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -17761,6 +17871,10 @@ msgstr ""
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "on this computer"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "once a minute, while a job runs"
 msgstr ""
 
 #: src/renderer/views/computers/ComputerPage.tsx
@@ -20745,6 +20859,14 @@ msgstr ""
 msgid "Run this in a terminal and come back:"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Run this in a terminal, and connect again:"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Run this in a terminal, sign in, and connect again:"
+msgstr ""
+
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Run this in a terminal:"
@@ -22290,18 +22412,6 @@ msgstr ""
 
 #: src/renderer/views/settings/sections.ts
 msgid "Slurm"
-msgstr ""
-
-#: src/renderer/views/computers/ComputerPage.tsx
-msgid "Slurm {version}, asked at {at}"
-msgstr ""
-
-#: src/renderer/views/computers/ComputerPage.tsx
-msgid "Slurm {version}, asking it now"
-msgstr ""
-
-#: src/renderer/views/computers/ComputerPage.tsx
-msgid "Slurm {version}, last answer at {at}"
 msgstr ""
 
 #: src/renderer/views/map/MapCanvas.tsx
@@ -26019,6 +26129,10 @@ msgid "They are copied into the project folder."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "They are copied into the project. The application keeps its own copy until you take the job out of the list."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "They are copied into the project. The copies there stay until you delete them."
 msgstr ""
 
@@ -26263,6 +26377,10 @@ msgstr ""
 
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "This computer has another {name}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This computer has no colab, the program of Google that this uses."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -28126,8 +28244,13 @@ msgstr ""
 msgid "What it had printed is kept. From 10 s to 24 h."
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "What it has"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/computers/ComputerDialogs.tsx
 #: src/renderer/views/files/Columns.tsx
 msgid "What it is"
 msgstr ""
@@ -28138,6 +28261,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 msgid "What it knows"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "what it made is copied to this computer, and its machine is given back"
 msgstr ""
 
 #: src/renderer/views/settings/Project.tsx
@@ -28387,6 +28514,10 @@ msgstr ""
 msgid "When"
 msgstr ""
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "When a job ends"
+msgstr ""
+
 #: src/renderer/views/analysis/JobDialog.tsx
 msgid "When the time is over, wait this long so that it can save"
 msgstr ""
@@ -28619,6 +28750,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "With the size of the interface, {effective} px on screen."
+msgstr ""
+
+#: src/renderer/views/computers/ComputersShell.tsx
+msgid "With your Google account"
 msgstr ""
 
 #: src/renderer/views/settings/Permissions.tsx

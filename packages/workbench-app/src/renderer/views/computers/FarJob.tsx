@@ -12,9 +12,9 @@ import { hourOf } from "../analysis/hour";
 import { OpenFiles } from "../analysis/OpenFiles";
 import { memory } from "../notebook/runrecord";
 import { BringFiles, StopJob } from "./ComputerDialogs";
-import type { FarJob } from "./types";
+import { COLAB, type FarJob } from "./types";
 import { goSendAgain } from "./wanted-job";
-import { isActive, limit, span, whyWaits } from "./words";
+import { has, isActive, limit, span, whyWaits } from "./words";
 
 export { isActive } from "./words";
 
@@ -52,6 +52,7 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
   const most = limit(maxSeconds);
   const sent = when(job.at);
   const since = hourOf(answered ?? job.at);
+  const colab = job.computer === COLAB;
   if (silent && isActive(job))
     return job.state === "running"
       ? t`Not known since ${since}. Then it was running, since ${began}.`
@@ -71,6 +72,8 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
       if (files.length === 0) return t`${took}. It made no files.`;
       const made = plural(files.length, { one: "# file", other: "# files" });
       const all = size(files.reduce((sum, file) => sum + file.bytes, 0));
+      if (colab && brought.length === 0)
+        return t`${took}. It made ${made}, ${all}. ${plural(files.length, { one: "It is on this computer, and not in the project yet.", other: "They are on this computer, and not in the project yet." })}`;
       return brought.length === 0
         ? t`${took}. It made ${made}, ${all}, ${plural(files.length, { one: "which is still there", other: "which are still there" })}.`
         : t`${took}. It made ${made}, ${all}; ${plural(brought.length, { one: "# is in the project", other: "# are in the project" })}.`;
@@ -81,7 +84,9 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
         : t`You stopped it after ${took}. What it had written is still there.`;
     case "unsent":
       return job.why === "refused"
-        ? t`The queue did not take it. It says: ${said}`
+        ? colab
+          ? t`Colab did not take it. It says: ${said}`
+          : t`The queue did not take it. It says: ${said}`
         : t`It did not get there. Send it again.`;
     case "failed":
       switch (job.why) {
@@ -90,7 +95,9 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
         case "time":
           return t`It reached its limit of ${most}. Send it again with more time.`;
         case "node":
-          return t`The node where it ran failed after ${took}. Send it again.`;
+          return colab
+            ? t`Google ended its machine after ${took}, and what it had made is lost. Send it again.`
+            : t`The node where it ran failed after ${took}. Send it again.`;
         case "before":
           return t`The lines before the job failed. What it printed says why.`;
         case "cancelled":
@@ -121,21 +128,17 @@ function PrintedThere({ id, version }: { id: string; version: string }) {
 
 function DetailsOf({ job }: { job: FarJob }) {
   const { t } = useLingui();
-  const { cores, memoryGb, gpus, before } = job;
+  const { before } = job;
+  const colab = job.computer === COLAB;
   const lines = before.trim();
-  const asked = [
-    t`${plural(cores, { one: "# core", other: "# cores" })}`,
-    t`${memoryGb} GB`,
-    ...(gpus === 0 ? [] : [t`${plural(gpus, { one: "# GPU", other: "# GPUs" })}`]),
-    span(job.maxSeconds),
-  ].join(", ");
+  const asked = [has(job), span(job.maxSeconds)].join(", ");
   const rows: (readonly [string, string | undefined])[] = [
-    [t`Queue`, job.queue],
+    [colab ? t`Machine` : t`Queue`, job.queue],
     [t`Asked for`, asked],
     [t`Most memory`, job.peakRssKb === undefined ? undefined : memory(job.peakRssKb)],
-    [t`Waited`, job.waited === undefined || isActive(job) ? undefined : span(job.waited)],
-    [t`Number there`, job.number],
-    [t`Node`, job.node],
+    [t`Waited`, colab || job.waited === undefined || isActive(job) ? undefined : span(job.waited)],
+    [t`Number there`, colab ? undefined : job.number],
+    [t`Node`, colab ? undefined : job.node],
     [
       t`Environment`,
       isActive(job)

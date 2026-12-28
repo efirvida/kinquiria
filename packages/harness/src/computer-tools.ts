@@ -62,7 +62,7 @@ export const computerTools = (port: ComputersPort): readonly NotebookTool[] => [
     name: "computers_read",
     label: "Look at other computers",
     description:
-      "How the other computers of the person are: a cluster with its queues (the longest time each allows, the cores and memory of its nodes, how many nodes are free, how many jobs the account has there and the most it can have), and the jobs sent from this project with their state. With the id of a job, that job and the last lines it printed. `waiting` is in the queue, with the reason; `unsent` never got there, and `said` is what the queue answered; `failed` says why: memory, time, node, before (the lines before the script failed), script, cancelled, lost. What a job made stays there until the person brings it with the button of the job: say so, and do not read a result of it from the project before.",
+      "How the other computers of the person are: a cluster with its queues (the longest time each allows, the cores and memory of its nodes, how many nodes are free, how many jobs the account has there and the most it can have), and the jobs sent from this project with their state. One of kind `colab` is Google Colab: each job has a machine of its own, and what it calls queues are the machines: CPU and T4 are given to any account when there are some free, the others only with a paid plan; cores or memory of 0 are not known before the machine is given. With the id of a job, that job and the last lines it printed. `waiting` is in the queue, with the reason; `unsent` never got there, and `said` is what the queue answered; `failed` says why: memory, time, node, before (the lines before the script failed), script, cancelled, lost. What a job made is not in the project until the person brings it with the button of the job: say so, and do not read a result of it from the project before.",
     parameters: {
       type: "object",
       properties: {
@@ -87,7 +87,7 @@ export const computerTools = (port: ComputersPort): readonly NotebookTool[] => [
     name: "computers_send",
     label: "Propose a job for another computer",
     description:
-      "Propose to run a saved Python script or notebook of the project on another computer of the person. It can be a new script that you suggested with file_suggest and that still waits: the person is asked once, to add it and send it. The person sees the computer, what it asks for, the files and the code, and sends it or not; each job is asked about. It answers as soon as it is in the way there: the job waits its turn and may take hours, so do not wait for it or ask again and again; tell the person that it was sent and where they see it (Analysis, Other computers). Use it when the person asks for it, or when the work does not fit in this computer and they agree. Before: call computers_read, choose a queue that allows the time, and ask for no more than the work needs, since a large request waits longer and spends the account's share. Run it here first with a small case. It runs with the Python of that computer, after the lines of `before`: a package that it imports and is not there ends it at that import, before anything is written, so take out one that only shows things here (IPython). The nodes usually have no internet: it cannot download anything. What the script read the last time it ran here goes with it; name in `files` any other file it needs. A path outside the project does not exist there. Never write a loop that sends many jobs.",
+      "Propose to run a saved Python script or notebook of the project on another computer of the person. It can be a new script that you suggested with file_suggest and that still waits: the person is asked once, to add it and send it. The person sees the computer, what it asks for, the files and the code, and sends it or not; each job is asked about. It answers as soon as it is in the way there: the job waits its turn and may take hours, so do not wait for it or ask again and again; tell the person that it was sent and where they see it (Analysis, Other computers). Use it when the person asks for it, or when the work does not fit in this computer and they agree. Before: call computers_read, choose a queue that allows the time, and ask for no more than the work needs, since a large request waits longer and spends the account's share. Run it here first with a small case. It runs with the Python of that computer, after the lines of `before`: a package that it imports and is not there ends it at that import, before anything is written, so take out one that only shows things here (IPython). The nodes of a cluster usually have no internet: it cannot download anything there. On Google Colab the machine is as it is, so cores and memory_gb change nothing; it has internet, numpy, scipy, pandas, matplotlib and the usual packages of machine learning, and `before` can be `pip install -q` of another. There the files that are sent go to Google: say it to the person when the data may be private. Propose a GPU machine only for code that uses it. What the script read the last time it ran here goes with it; name in `files` any other file it needs. A path outside the project does not exist there. Never write a loop that sends many jobs.",
     parameters: {
       type: "object",
       properties: {
@@ -97,7 +97,11 @@ export const computerTools = (port: ComputersPort): readonly NotebookTool[] => [
           minLength: 1,
           description: "Project path of the .py or .ipynb, for example analysis/fit.py",
         },
-        queue: { type: "string", minLength: 1 },
+        queue: {
+          type: "string",
+          minLength: 1,
+          description: "A queue, or a machine of Google Colab",
+        },
         minutes: whole(1, "The longest it may take; it is ended there when it goes over"),
         cores: whole(1, "Cores of one node"),
         memory_gb: whole(1, "Memory in GB"),

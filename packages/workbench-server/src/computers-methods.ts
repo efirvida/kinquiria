@@ -67,7 +67,14 @@ const farJob = object(
 export type FarJob = Infer<typeof farJob>;
 
 const computer = object(
-  { name: nonEmpty(), folder: nonEmpty(), before: str(), version: nonEmpty() },
+  {
+    // `colab`: Google Colab, one machine for each job.
+    kind: oneOf(["slurm", "colab"]),
+    name: nonEmpty(),
+    folder: nonEmpty(),
+    before: str(),
+    version: nonEmpty(),
+  },
   {
     /** What its folder there holds. */
     bytes: num(),
@@ -116,6 +123,8 @@ export const COMPUTERS_METHODS = {
   "computers.list": {
     params: empty,
     result: object({
+      // Google's program does not run on Windows.
+      offersColab: bool(),
       computers: array(object({ computer, running: int(), waiting: int() })),
     }),
   },

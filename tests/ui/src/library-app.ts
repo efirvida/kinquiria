@@ -8,6 +8,7 @@ import { type FakeMode, type FakeRelease, serveFakeRelease } from "../../../pack
 import type { PackagePort } from "../../../packages/workbench-server/src/plugins.ts";
 import { chmod, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { installFakeCluster } from "../../../packages/workbench-server/test-fixtures/install-fake-cluster.mjs";
+import { installFakeColab } from "../../../packages/workbench-server/test-fixtures/install-fake-colab.mjs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import {
@@ -264,7 +265,7 @@ export async function startLibraryApp(
     registry: fixture.registry,
     now: options.now ?? (() => NOW),
     ...(options.savedWatch ? { savedWatch: options.savedWatch } : {}),
-    env: { PATH: join(dir, "bin"), WORKBENCH_OS_RELEASE: await osRelease(dir), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin, KINQUIRIA_SSH: installFakeCluster(cluster) },
+    env: { PATH: join(dir, "bin"), WORKBENCH_OS_RELEASE: await osRelease(dir), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin, KINQUIRIA_SSH: installFakeCluster(cluster), KINQUIRIA_COLAB: installFakeColab(join(cluster, "colab")) },
     credentialsPath,
     packages,
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),

@@ -14798,6 +14798,34 @@
     "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
   },
   {
+    "screen": "agent job-colab",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent job-colab",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {} icons=[\"i-arrow-up\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent job-colab",
+    "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true,\"expanded\":false} icons=[\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
+    "screen": "agent job-colab",
+    "item": "button \"Send message\" in main \"Agent session\" > region \"Research session\" {\"disabled\":true} icons=[\"i-arrow-up\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-2",
+    "reason": "While the agent waits for an answer nothing else can be sent and the model cannot change: drawn disabled, with the reason."
+  },
+  {
     "screen": "study-plan",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",

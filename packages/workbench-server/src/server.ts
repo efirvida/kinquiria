@@ -34,6 +34,7 @@ import { createCitationsService } from "./citations.js";
 import { citedWho, familyName } from "./cite-name.js";
 import { createCitingService } from "./citing.js";
 import { createClaimPort } from "./claim-port.js";
+import { colabPlace } from "./colab-place.js";
 import { createColumns, type DescribedTable } from "./columns.js";
 import { createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
@@ -143,6 +144,7 @@ import { createSavedWatch } from "./saved-watch.js";
 import { createScanText, type ScanTextOptions } from "./scan-text.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
 import { prefersManagedLatex } from "./settings.js";
+import { slurmPlace } from "./slurm-place.js";
 import { createStudyPlan } from "./study-plan.js";
 import { createSubmissionService } from "./submission.js";
 import { createSuggestionsService } from "./suggestions.js";
@@ -960,15 +962,26 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     path,
     far: true,
   });
+  const ownEnv = Object.fromEntries(
+    Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
+  );
   const computers = createComputers({
     projectDir: options.projectDir,
     configDir,
-    shell: sshShell({
-      env: Object.fromEntries(
-        Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
+    places: {
+      slurm: slurmPlace(
+        sshShell({
+          env: ownEnv,
+          ...(env.KINQUIRIA_SSH === undefined ? {} : { ssh: env.KINQUIRIA_SSH }),
+        }),
       ),
-      ...(env.KINQUIRIA_SSH === undefined ? {} : { ssh: env.KINQUIRIA_SSH }),
-    }),
+      colab: colabPlace({
+        env: ownEnv,
+        configDir,
+        keepDir: join(layoutPath(options.projectDir, "jobs"), "elsewhere"),
+        ...(env.KINQUIRIA_COLAB === undefined ? {} : { program: env.KINQUIRIA_COLAB }),
+      }),
+    },
     now,
     code: (path, cells) =>
       cells === undefined && extname(path).toLowerCase() === ".py"

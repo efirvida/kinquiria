@@ -8,13 +8,22 @@ import { Tabs } from "../../ui/Tabs";
 import { hourOf } from "../analysis/hour";
 import { ChangeComputer, RemoveComputer } from "./ComputerDialogs";
 import { StateOf } from "./FarJob";
-import type { About, FarJob } from "./types";
-import { isActive, longest, sofar, span } from "./words";
+import type { About, FarJob, Queue } from "./types";
+import { has, isActive, limit, longest, sofar, span } from "./words";
 
 type Tab = "jobs" | "queues" | "details";
 const WIDTHS = [undefined, 120, 90, 170];
 
-function JobTable({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
+function JobTable({
+  labelledBy,
+  where,
+  children,
+}: {
+  labelledBy: string;
+  /** What the third column is called: a queue, or a machine. */
+  where: string;
+  children: ReactNode;
+}) {
   const { t } = useLingui();
   return (
     <div className="tbl">
@@ -26,7 +35,7 @@ function JobTable({ labelledBy, children }: { labelledBy: string; children: Reac
         </colgroup>
         <thead>
           <tr>
-            {[t`Job`, t`State`, t`Queue`, t`Time`].map((name) => (
+            {[t`Job`, t`State`, where, t`Time`].map((name) => (
               <th key={name} scope="col">
                 {name}
               </th>
@@ -40,6 +49,52 @@ function JobTable({ labelledBy, children }: { labelledBy: string; children: Reac
 }
 
 /** One computer (computers.html): the jobs that were sent, the others of the account, its queues, and how it is reached. */
+/** The machines of Google Colab, one for each job (computers.html#colab-machines). */
+function Machines({ machines }: { machines: readonly Queue[] }) {
+  const { t } = useLingui();
+  return (
+    <>
+      <p className="meta">
+        <Trans>
+          Each job has a machine of its own, which ends with it. Google gives CPU and T4 to any
+          account when there are some free. The others need a plan that you pay.
+        </Trans>
+      </p>
+      <div className="tbl">
+        <table className="table" aria-label={t`Machines`}>
+          <colgroup>
+            <col />
+            <col style={{ width: 220 }} />
+            <col style={{ width: 190 }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">
+                <Trans>Machine</Trans>
+              </th>
+              <th scope="col">
+                <Trans>What it has</Trans>
+              </th>
+              <th scope="col">
+                <Trans>Longest time</Trans>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {machines.map((machine) => (
+              <tr key={machine.name}>
+                <td className="cell-title">{machine.name}</td>
+                <td>{has(machine)}</td>
+                <td>{machine.maxSeconds === undefined ? "" : limit(machine.maxSeconds)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 export function ComputerPage({
   about,
   chosen,
@@ -60,6 +115,9 @@ export function ComputerPage({
   const { computer, jobs, others, queues } = about;
   const { name, folder, version, answered, silent } = computer;
   const before = computer.before.trim();
+  const colab = computer.kind === "colab";
+  const where = colab ? t`Machine` : t`Queue`;
+  const program = colab ? `colab ${version}` : `Slurm ${version}`;
   const at = answered === undefined ? "" : hourOf(answered);
   const since = silent === undefined ? "" : hourOf(silent.since);
   const said = silent?.said ?? "";
@@ -99,7 +157,7 @@ export function ComputerPage({
       {children}
     </section>
   );
-  const names = { jobs: t`Jobs`, queues: t`Queues`, details: t`Details` };
+  const names = { jobs: t`Jobs`, queues: colab ? t`Machines` : t`Queues`, details: t`Details` };
   const taken = (many: number | undefined, most: number | undefined) => {
     const now = many ?? 0;
     return most === undefined ? String(now) : t`${now} of ${most}`;
@@ -113,10 +171,10 @@ export function ComputerPage({
           </div>
           <p className="meta">
             {silent !== undefined && at !== ""
-              ? t`Slurm ${version}, last answer at ${at}`
+              ? t`${program}, last answer at ${at}`
               : at === ""
-                ? t`Slurm ${version}, asking it now`
-                : t`Slurm ${version}, asked at ${at}`}
+                ? t`${program}, asking it now`
+                : t`${program}, asked at ${at}`}
           </p>
         </div>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void ask()}>
@@ -166,7 +224,7 @@ export function ComputerPage({
                   <Trans>
                     What its jobs do now is not known. They go on there without this computer.
                   </Trans>{" "}
-                  {said !== "" && t`ssh says: ${said}`}
+                  {said !== "" && (colab ? t`Colab says: ${said}` : t`ssh says: ${said}`)}
                 </p>
               </div>
             </div>
@@ -183,7 +241,7 @@ export function ComputerPage({
                 </Trans>
               </p>
             ) : (
-              <JobTable labelledBy="cp-sent-t">
+              <JobTable labelledBy="cp-sent-t" where={where}>
                 {jobs.map((job) => (
                   // biome-ignore lint/a11y/useKeyWithClickEvents: the name in the row is a button
                   <tr
@@ -219,7 +277,7 @@ export function ComputerPage({
                   page stops or changes them.
                 </Trans>
               </p>
-              <JobTable labelledBy="cp-other-t">
+              <JobTable labelledBy="cp-other-t" where={where}>
                 {others.map((job) => (
                   <tr key={job.number}>
                     <td className="cell-title">{job.name}</td>
@@ -239,53 +297,59 @@ export function ComputerPage({
         "queues",
         names.queues,
         <>
-          <p className="meta">
-            <Trans>
-              The places are of your account: a job sent from here takes one of them from your
-              others.
-            </Trans>
-          </p>
-          <div className="tbl">
-            <table className="table" aria-label={t`Queues`}>
-              <colgroup>
-                <col />
-                <col style={{ width: 190 }} />
-                <col style={{ width: 110 }} />
-                <col style={{ width: 120 }} />
-                <col style={{ width: 120 }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">
-                    <Trans>Queue</Trans>
-                  </th>
-                  <th scope="col">
-                    <Trans>Longest time</Trans>
-                  </th>
-                  <th scope="col" className="r">
-                    <Trans>Free nodes</Trans>
-                  </th>
-                  <th scope="col">
-                    <Trans>Yours running</Trans>
-                  </th>
-                  <th scope="col">
-                    <Trans>Yours in all</Trans>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {queues.map((queue) => (
-                  <tr key={queue.name}>
-                    <td className="cell-title">{queue.name}</td>
-                    <td>{longest(queue)}</td>
-                    <td className="r tnum">{queue.freeNodes}</td>
-                    <td className="tnum">{taken(queue.running, queue.mostRunning)}</td>
-                    <td className="tnum">{taken(queue.inAll, queue.mostInAll)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {colab ? (
+            <Machines machines={queues} />
+          ) : (
+            <>
+              <p className="meta">
+                <Trans>
+                  The places are of your account: a job sent from here takes one of them from your
+                  others.
+                </Trans>
+              </p>
+              <div className="tbl">
+                <table className="table" aria-label={t`Queues`}>
+                  <colgroup>
+                    <col />
+                    <col style={{ width: 190 }} />
+                    <col style={{ width: 110 }} />
+                    <col style={{ width: 120 }} />
+                    <col style={{ width: 120 }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        <Trans>Queue</Trans>
+                      </th>
+                      <th scope="col">
+                        <Trans>Longest time</Trans>
+                      </th>
+                      <th scope="col" className="r">
+                        <Trans>Free nodes</Trans>
+                      </th>
+                      <th scope="col">
+                        <Trans>Yours running</Trans>
+                      </th>
+                      <th scope="col">
+                        <Trans>Yours in all</Trans>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {queues.map((queue) => (
+                      <tr key={queue.name}>
+                        <td className="cell-title">{queue.name}</td>
+                        <td>{longest(queue)}</td>
+                        <td className="r tnum">{queue.freeNodes}</td>
+                        <td className="tnum">{taken(queue.running, queue.mostRunning)}</td>
+                        <td className="tnum">{taken(queue.inAll, queue.mostInAll)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </>,
       )}
       {panel(
@@ -294,37 +358,79 @@ export function ComputerPage({
         <>
           <div className="run-details">
             <dl>
-              <dt>
-                <Trans>Connection</Trans>
-              </dt>
-              <dd>
-                <Trans>
-                  <code>ssh {name}</code>, with your keys and your settings
-                </Trans>
-              </dd>
-              <dt>
-                <Trans>Folder there</Trans>
-              </dt>
-              <dd>
-                <code>{folder}</code>
-                {held === undefined ? "" : `, ${held}`}
-              </dd>
-              <dt>
-                <Trans>Before each job</Trans>
-              </dt>
-              <dd>{before === "" ? t`nothing` : <code>{before}</code>}</dd>
-              <dt>
-                <Trans>Asked</Trans>
-              </dt>
-              <dd>
-                <Trans>once a minute, while a job waits or runs</Trans>
-              </dd>
-              <dt>
-                <Trans>Runs with</Trans>
-              </dt>
-              <dd>
-                <Trans>your account there; it is not a sandbox</Trans>
-              </dd>
+              {colab ? (
+                <>
+                  <dt>
+                    <Trans>Connection</Trans>
+                  </dt>
+                  <dd>
+                    <Trans>
+                      <code>colab</code>, the program of Google, with your Google account
+                    </Trans>
+                  </dd>
+                  <dt>
+                    <Trans>Before each job</Trans>
+                  </dt>
+                  <dd>{before === "" ? t`nothing` : <code>{before}</code>}</dd>
+                  <dt>
+                    <Trans>Asked</Trans>
+                  </dt>
+                  <dd>
+                    <Trans>once a minute, while a job runs</Trans>
+                  </dd>
+                  <dt>
+                    <Trans>When a job ends</Trans>
+                  </dt>
+                  <dd>
+                    <Trans>
+                      what it made is copied to this computer, and its machine is given back
+                    </Trans>
+                  </dd>
+                  <dt>
+                    <Trans>If the application is closed then</Trans>
+                  </dt>
+                  <dd>
+                    <Trans>
+                      Google ends a machine that does nothing after a while, and what the job made
+                      is lost
+                    </Trans>
+                  </dd>
+                </>
+              ) : (
+                <>
+                  <dt>
+                    <Trans>Connection</Trans>
+                  </dt>
+                  <dd>
+                    <Trans>
+                      <code>ssh {name}</code>, with your keys and your settings
+                    </Trans>
+                  </dd>
+                  <dt>
+                    <Trans>Folder there</Trans>
+                  </dt>
+                  <dd>
+                    <code>{folder}</code>
+                    {held === undefined ? "" : `, ${held}`}
+                  </dd>
+                  <dt>
+                    <Trans>Before each job</Trans>
+                  </dt>
+                  <dd>{before === "" ? t`nothing` : <code>{before}</code>}</dd>
+                  <dt>
+                    <Trans>Asked</Trans>
+                  </dt>
+                  <dd>
+                    <Trans>once a minute, while a job waits or runs</Trans>
+                  </dd>
+                  <dt>
+                    <Trans>Runs with</Trans>
+                  </dt>
+                  <dd>
+                    <Trans>your account there; it is not a sandbox</Trans>
+                  </dd>
+                </>
+              )}
             </dl>
           </div>
           <div className="card-actions">

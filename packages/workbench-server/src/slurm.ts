@@ -38,6 +38,34 @@ const timeOf = (seconds: number): string => {
   return `${days}-${two(Math.floor((minutes % 1440) / 60))}:${two(minutes % 60)}:00`;
 };
 
+/** The lines before and the script, in the folder of a job. `limit`: nobody else ends it when its time is over. */
+export function runScript(
+  ask: Pick<JobAsk, "before" | "file" | "args" | "runsIn"> & {
+    /** Without one, it is where the script begins. */
+    readonly folder?: string;
+    readonly limit?: number;
+  },
+): string {
+  return `kq=${ask.folder === undefined ? '"$PWD"' : quoted(ask.folder)}
+echo "before" > "$kq/stage"
+{
+${ask.before.trim() === "" ? ":" : ask.before}
+}
+code=$?
+if [ $code -ne 0 ]; then echo "before $code" > "$kq/stage"; exit $code; fi
+python=$(command -v python3 || command -v python)
+if [ -z "$python" ]; then echo "There is no Python here: write the lines that load it."; echo "before 127" > "$kq/stage"; exit 127; fi
+"$python" -c 'import platform; print(platform.python_version())' > "$kq/python" 2>/dev/null
+export OMP_NUM_THREADS=\${OMP_NUM_THREADS:-\${SLURM_CPUS_PER_TASK:-$(nproc)}} MPLBACKEND=Agg PYTHONUNBUFFERED=1
+cd "$kq/work"${ask.runsIn === "" ? "" : `/${quoted(ask.runsIn)}`} || exit 1
+echo "script" > "$kq/stage"
+${ask.limit === undefined ? "" : `timeout -k 60 ${ask.limit} `}"$python" "$kq/work/"${[ask.file, ...ask.args].map(quoted).join(" ")}
+code=$?
+echo "script $code" > "$kq/stage"
+exit $code
+`;
+}
+
 /** `folder/stage` says how far it came: the lines before, or the script, and with what they ended. */
 export function jobScript(ask: JobAsk): string {
   return `#!/bin/bash
@@ -50,24 +78,7 @@ export function jobScript(ask: JobAsk): string {
 #SBATCH --mem=${ask.memoryGb}G
 ${ask.gpus > 0 ? `#SBATCH --gres=gpu:${ask.gpus}\n` : ""}#SBATCH --no-requeue
 #SBATCH --output=out.txt
-kq=${quoted(ask.folder)}
-echo "before" > "$kq/stage"
-{
-${ask.before.trim() === "" ? ":" : ask.before}
-}
-code=$?
-if [ $code -ne 0 ]; then echo "before $code" > "$kq/stage"; exit $code; fi
-python=$(command -v python3 || command -v python)
-if [ -z "$python" ]; then echo "There is no Python here: write the lines that load it."; echo "before 127" > "$kq/stage"; exit 127; fi
-"$python" -c 'import platform; print(platform.python_version())' > "$kq/python" 2>/dev/null
-export OMP_NUM_THREADS=\${OMP_NUM_THREADS:-$SLURM_CPUS_PER_TASK} MPLBACKEND=Agg PYTHONUNBUFFERED=1
-cd "$kq/work"${ask.runsIn === "" ? "" : `/${quoted(ask.runsIn)}`} || exit 1
-echo "script" > "$kq/stage"
-"$python" "$kq/work/"${[ask.file, ...ask.args].map(quoted).join(" ")}
-code=$?
-echo "script $code" > "$kq/stage"
-exit $code
-`;
+${runScript(ask)}`;
 }
 
 /** What a computer has: its Slurm, and a folder that the nodes may see. */

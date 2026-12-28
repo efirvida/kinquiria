@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { installFakeCluster } from "../test-fixtures/install-fake-cluster.mjs";
+import { installFakeColab } from "../test-fixtures/install-fake-colab.mjs";
+import { colabPlace, saidByColab } from "./colab-place.js";
 import { createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
 import { isHost, sshShell } from "./remote-shell.js";
 import { endedOf, jobScript, partsOf, queuesOf, secondsOf, stopScript } from "./slurm.js";
+import { slurmPlace } from "./slurm-place.js";
 import { withHarness } from "./test-support.js";
 
 type Harness = Parameters<Parameters<typeof withHarness>[0]>[0];
@@ -27,6 +30,7 @@ async function withCluster(
     HOME: join(own, "home"),
     KINQUIRIA_HOME: join(own, "settings"),
     KINQUIRIA_SSH: installFakeCluster(cluster),
+    KINQUIRIA_COLAB: installFakeColab(join(own, "colab")),
   };
   try {
     await withHarness(
@@ -68,10 +72,10 @@ const send = async (h: Harness, more: object = {}): Promise<string> => {
   return id;
 };
 /** Asks until the job says so. */
-async function until(h: Harness, id: string, ready: (job: FarJob) => boolean) {
+async function until(h: Harness, id: string, ready: (job: FarJob) => boolean, name = NAME) {
   const end = Date.now() + 20_000;
   for (;;) {
-    await h.call("computers.ask", { name: NAME });
+    await h.call("computers.ask", { name });
     const found = await h.call("computers.job", { id });
     if (ready(found.job)) return found;
     if (Date.now() > end) throw new Error(`it did not get there: ${JSON.stringify(found)}`);
@@ -163,7 +167,7 @@ describe("a cluster", { skip: linux }, () => {
         h.call("computers.add", { name: NAME, folder: "relative", before: "" }),
         /whole path/,
       );
-      assert.deepEqual(await h.call("computers.list", {}), { computers: [] });
+      assert.deepEqual((await h.call("computers.list", {})).computers, []);
       await h.call("computers.add", { name: NAME, folder: `${cluster}/scratch/kq/`, before: "" });
       const about = await h.call("computers.ask", { name: NAME });
       assert.equal(about.computer.folder, `${cluster}/scratch/kq`);
@@ -262,7 +266,7 @@ print("sent:", sorted(os.listdir(".")))
       const { computer } = await h.call("computers.read", { name: NAME });
       assert.deepEqual([computer.folder, computer.before], [folder, "module load x"]);
       await h.call("computers.remove", { name: NAME });
-      assert.deepEqual(await h.call("computers.list", {}), { computers: [] });
+      assert.deepEqual((await h.call("computers.list", {})).computers, []);
       assert.equal(readFileSync(join(cluster, "cancelled"), "utf8"), `${job.number}\n`);
     }));
 
@@ -360,10 +364,15 @@ print("sent:", sorted(os.listdir(".")))
     const computers = createComputers({
       projectDir,
       configDir: join(own, "settings"),
-      shell: sshShell({
-        env: { PATH: process.env.PATH ?? "", HOME: own },
-        ssh: installFakeCluster(cluster),
-      }),
+      places: {
+        slurm: slurmPlace(
+          sshShell({
+            env: { PATH: process.env.PATH ?? "", HOME: own },
+            ssh: installFakeCluster(cluster),
+          }),
+        ),
+        colab: colabPlace({ env: {}, configDir: own, keepDir: own }),
+      },
       now: () => new Date(),
       code: async (path) =>
         ({
@@ -434,4 +443,109 @@ print("sent:", sorted(os.listdir(".")))
       rmSync(own, { recursive: true, force: true });
     }
   });
+});
+
+describe("Google Colab", () => {
+  const COLAB = "Google Colab";
+  const add = async (h: Harness) => {
+    assert.deepEqual(await h.call("computers.look", { name: COLAB }), {
+      version: "0.8.1",
+      folder: "/content/kq",
+      queues: 4,
+    });
+    await h.call("computers.add", { name: COLAB, folder: "/content/kq", before: "" });
+  };
+  const toColab = { computer: COLAB, queue: "CPU", cores: 0, memoryGb: 0 };
+  const machines = (cluster: string) =>
+    readdirSync(join(cluster, "../colab/machines")).filter((one) => one !== "mine");
+
+  it("never shows the address of a machine, which carries its key", () => {
+    const err =
+      "[colab] Upload failed: 500 Server Error: Internal Server Error for url: https://m.colab.dev/api/x?authuser=0&colab-runtime-proxy-token=abc.def";
+    assert.equal(
+      saidByColab({ code: 1, out: "", err }),
+      "Upload failed: 500 Server Error: Internal Server Error",
+    );
+  });
+
+  it("gives each job a machine, copies what it made when it ends and gives the machine back", () =>
+    withCluster(async (h, cluster) => {
+      await add(h);
+      await script(
+        h,
+        "import os, sys\nos.makedirs('results', exist_ok=True)\nopen('results/out.txt','w').write(open('data/coupons.csv').read().upper())\nprint('done', len(sys.argv))\n",
+      );
+      const id = await send(h, toColab);
+      const { job, printed } = await until(h, id, ({ state }) => state === "finished", COLAB);
+      assert.equal(printed, "done 1");
+      assert.deepEqual([job.cores, job.memoryGb, job.gpus, job.number], [2, 12, 0, `kq-${id}`]);
+      assert.deepEqual(job.files, [{ path: "results/out.txt", bytes: 8 }]);
+      // Its machine is given back, and what it made is here, but not in the project until the person says so.
+      assert.deepEqual(machines(cluster), []);
+      const made = join(h.fixture.projectDir, "results/out.txt");
+      assert.equal(existsSync(made), false);
+      await h.call("computers.bring", { id, paths: ["results/out.txt"] });
+      assert.equal(await readFile(made, "utf8"), "A,B\n1,2\n");
+      await h.call("computers.forget", { id });
+      assert.equal(
+        readFileSync(join(cluster, "../colab/stopped"), "utf8"),
+        `kq-${id}\n`,
+        "only ours is ended",
+      );
+      const { others } = await h.call("computers.read", { name: COLAB });
+      assert.deepEqual(
+        others.map(({ name }) => name),
+        ["m-mine"],
+      );
+    }));
+
+  it("says that nobody is signed in, also when it was added before", () =>
+    withCluster(async (h, cluster) => {
+      await add(h);
+      const out = join(cluster, "../colab/out");
+      writeFileSync(out, "");
+      await assert.rejects(
+        h.call("computers.look", { name: COLAB }),
+        /Colab does not know who you are yet/,
+      );
+      await script(h, "print(1)\n");
+      const id = await send(h, toColab);
+      const { job } = await until(h, id, ({ state }) => state === "unsent", COLAB);
+      assert.match(job.said ?? "", /nobody is signed in/);
+      const { computer } = await h.call("computers.read", { name: COLAB });
+      assert.match(computer.silent?.said ?? "", /nobody is signed in/);
+    }));
+
+  it("says what Colab refuses, how a script failed, and that a machine was ended", () =>
+    withCluster(async (h, cluster) => {
+      await add(h);
+      await script(h, "print('x')\nraise SystemExit(3)\n");
+      const refused = await send(h, { ...toColab, queue: "A100" });
+      const no = await until(h, refused, ({ state }) => state === "unsent", COLAB);
+      assert.match(no.job.said ?? "", /^Creating session .* Backend rejected accelerator 'A100'/);
+      const failed = await until(
+        h,
+        await send(h, toColab),
+        ({ state }) => state === "failed",
+        COLAB,
+      );
+      assert.deepEqual([failed.job.why, failed.job.exitCode, failed.printed], ["script", 3, "x"]);
+      await script(h, "import time\nprint('begun', flush=True)\ntime.sleep(60)\n");
+      const long = await send(h, toColab);
+      await until(h, long, ({ state }) => state === "running", COLAB);
+      writeFileSync(join(cluster, "../colab/gone"), "");
+      const gone = await until(h, long, ({ state }) => state === "failed", COLAB);
+      assert.equal(gone.job.why, "node");
+    }));
+
+  it("ends only the machine of a job, and it is said as stopped", () =>
+    withCluster(async (h, cluster) => {
+      await add(h);
+      await script(h, "import time\ntime.sleep(60)\n");
+      const id = await send(h, toColab);
+      await until(h, id, ({ state }) => state === "running", COLAB);
+      await h.call("computers.stop", { id });
+      await until(h, id, ({ state }) => state === "stopped", COLAB);
+      assert.equal(readFileSync(join(cluster, "../colab/stopped"), "utf8"), `kq-${id}\n`);
+    }));
 });

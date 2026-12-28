@@ -6,8 +6,8 @@ import { Field } from "../../ui/Field";
 import { Fold } from "../../ui/Fold";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import type { FarJob, Queue } from "./types";
-import { limit } from "./words";
+import { COLAB, type FarJob, type Queue } from "./types";
+import { has, limit } from "./words";
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -81,6 +81,7 @@ export function useFarJob(computer: string | undefined, path: string, again: Far
         };
   return {
     asks,
+    colab: computer === COLAB,
     queue,
     queues,
     times,
@@ -127,6 +128,12 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
   );
   const facts = (one: Queue): string => {
     const { name, running = 0, inAll = 0, mostRunning, mostInAll } = one;
+    if (far.colab) {
+      const most = limit(one.maxSeconds ?? 0);
+      return one.cores === 0
+        ? t`${name}: ${has(one)}, up to ${most}. Only if your plan has it.`
+        : t`${name}: ${has(one)}, up to ${most}.`;
+    }
     const free = plural(one.freeNodes, { one: "# node free", other: "# nodes free" });
     const time = one.maxSeconds === undefined ? undefined : limit(one.maxSeconds);
     return [
@@ -145,11 +152,13 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
       ? undefined
       : silent === ""
         ? t`It does not answer now.`
-        : t`ssh says: ${silent}`);
+        : far.colab
+          ? t`Colab says: ${silent}`
+          : t`ssh says: ${silent}`);
   return (
     <>
       <div className="cp-pair">
-        <Field label={t`Queue`}>
+        <Field label={far.colab ? t`Machine` : t`Queue`}>
           {(id) => (
             <select
               className="select"
@@ -184,8 +193,12 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
             </select>
           )}
         </Field>
-        {number(t`Cores`, far.cores, far.setCores)}
-        {number(t`Memory, in GB`, far.memoryGb, far.setMemoryGb)}
+        {!far.colab && (
+          <>
+            {number(t`Cores`, far.cores, far.setCores)}
+            {number(t`Memory, in GB`, far.memoryGb, far.setMemoryGb)}
+          </>
+        )}
       </div>
       {problem !== undefined ? (
         <p className="notice is-error" role="alert">
@@ -233,7 +246,7 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
         </button>
       </Fold>
       <Fold label={t`More`} end={<span className="meta">{t`lines before the job`}</span>}>
-        {number(t`GPUs`, far.gpus, far.setGpus)}
+        {!far.colab && number(t`GPUs`, far.gpus, far.setGpus)}
         <Field label={t`Lines before the job`}>
           {(id) => (
             <textarea

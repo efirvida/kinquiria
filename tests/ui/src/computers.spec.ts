@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { dock, menu, openScript, seedAnalysis } from "./analysis-parity.ts";
@@ -157,4 +157,52 @@ test("one that ran out of memory is sent again with more, and a silent computer 
   await page.getByRole("menuitem", { name: "Take it out…" }).click();
   await window(page, `Take ${NAME} out?`).getByRole("button", { name: "Take it out" }).click();
   await expect(page.getByRole("heading", { name: "Run on another computer" })).toBeVisible();
+});
+
+test("a job is sent to a machine of Google Colab, which is given back when it ends, and what it made is brought", async ({ page, app }) => {
+  const colab = join(app.cluster, "colab");
+  await openSweep(page, app, 'import os\nos.makedirs("results", exist_ok=True)\nopen("results/out.txt", "w").write("made there")\nprint("trained")\n');
+  await page.goto(`${app.origin}/index.html#/computers`);
+  await page.getByRole("button", { name: "Add a computer" }).click();
+  const adding = window(page, "Add a computer");
+  // Nobody is signed in: the line to run is said, and the application does not run it.
+  writeFileSync(join(colab, "out"), "");
+  await adding.getByRole("combobox", { name: "What it is" }).selectOption("Google Colab");
+  await adding.getByRole("button", { name: "Connect" }).click();
+  await expect(adding.getByRole("alert")).toContainText("Colab does not know who you are yet.");
+  await expect(adding.getByText("colab sessions")).toBeVisible();
+  unlinkSync(join(colab, "out"));
+  await adding.getByRole("button", { name: "Connect" }).click();
+  await expect(adding.getByText("colab 0.8.1 is here, and you are signed in.")).toBeVisible();
+  await expect(adding.getByRole("textbox", { name: "Lines before each job" })).toBeFocused();
+  await adding.getByRole("button", { name: "Add it" }).click();
+  await expect(main(page).getByRole("heading", { name: "Google Colab" })).toBeVisible();
+
+  await openApp(page, app, "#/notebook");
+  await openScript(page);
+  const send = async (machine: string) => {
+    await menu(page, "Ways to run", "Run as a job…");
+    await page.getByRole("combobox", { name: "Where it runs" }).selectOption("Google Colab");
+    await expect(page.getByRole("textbox", { name: "Cores" })).toHaveCount(0);
+    await page.getByRole("combobox", { name: "Machine" }).selectOption(machine);
+    await page.getByRole("button", { name: "Send the job" }).click();
+  };
+  await send("T4");
+  await expect(dock(page).getByRole("article", { name: "fit_sn" })).toHaveCount(1);
+  await send("A100");
+  await expect(dock(page).getByRole("article", { name: "fit_sn" })).toHaveCount(2);
+  await page.goto(`${app.origin}/index.html#/computers`);
+  await page.getByRole("option", { name: /Google Colab/ }).click();
+  const sent = main(page).getByRole("table", { name: "Sent from this project" });
+  await askUntil(page, () => expect(sent.getByRole("row", { name: /fit_sn finished T4/ })).toBeVisible({ timeout: 1000 }));
+  await sent.getByRole("row", { name: /fit_sn not sent A100/ }).getByRole("button").click();
+  await expect(dock(page).getByText(/Colab did not take it.*Backend rejected accelerator 'A100'/)).toBeVisible();
+  await sent.getByRole("row", { name: /fit_sn finished T4/ }).getByRole("button").click();
+  await expect(dock(page).getByText("It is on this computer, and not in the project yet.")).toBeVisible();
+  // Only the machine that is not ours goes on.
+  expect(readdirSync(join(colab, "machines"))).toEqual(["mine"]);
+  await dock(page).getByRole("button", { name: "Bring its files…" }).click();
+  await page.getByRole("button", { name: "Bring 1 file" }).click();
+  await expect(dock(page).getByText("1 is in the project")).toBeVisible();
+  expect(readFileSync(join(app.fixture.projectDir, "results", "out.txt"), "utf8")).toBe("made there");
 });

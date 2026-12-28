@@ -156,7 +156,7 @@
               <div class="dialog-head"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div><h2 class="dialog-title" id="again-title">May the agent run your analyses again?</h2><p class="dialog-note">It runs clean_coupons.py, fit_sn.py from the beginning, in a copy of the project, and compares what comes out with your kept results. It changes none of your files.</p></div></div><div class="dialog-field ag-remember"><label class="field-label" for="again-next">Next time</label><select class="select" id="again-next"><option>Ask every time</option><option>Allow it in this session</option></select></div>
               <div class="dialog-actions"><button class="btn" type="button" data-said="Not allowed. The agent goes on without it.">Deny</button><button class="btn btn-primary" type="button" data-said="Allowed: the analyses run again">Allow</button></div>
             </section><section class="dialog is-inline" role="group" aria-labelledby="job-title" data-card="job" hidden>
-              <div class="dialog-head"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div><h2 class="dialog-title" id="job-title">May the agent send a job to hpc.example.org?</h2><p class="dialog-note">It runs sn_fit.py in the queue cpu, with 4 cores, 16 GB of memory, for 2 hours at most. It runs with your account there, and nothing closes it off.<span data-new hidden> The script is added to the project first.</span></p></div></div><details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">What runs</span><span class="meta">2 lines</span></summary><pre class="ag-command"><code>module load python/3.12
+              <div class="dialog-head"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div><h2 class="dialog-title" id="job-title">May the agent send a job to <span data-far>hpc.example.org</span>?</h2><p class="dialog-note"><span data-asks>It runs sn_fit.py in the queue cpu, with 4 cores, 16 GB of memory, for 2 hours at most. It runs with your account there, and nothing closes it off.</span><span data-new hidden> The script is added to the project first.</span></p></div></div><details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">What runs</span><span class="meta">2 lines</span></summary><pre class="ag-command"><code>module load python/3.12
 
 import numpy as np
 print(np.log10(4.1e5))</code></pre></details><details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">What is sent</span><span class="meta">2 files, 48 KB</span></summary><ul class="dialog-list" aria-label="Files that are sent"><li><span class="mono">analysis/sn_fit.py</span><span class="year">4 KB</span></li><li><span class="mono">data/table3.csv</span><span class="year">44 KB</span></li></ul></details>
@@ -389,7 +389,7 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
 <script src="setup-items.js"></script>
 <script>
 /* Mockup only. One page, one session at a time: #analysis (the default), #research, #literature, #grounded, #review, #start.
-   States: #command, #again, #job (another computer; #job=new: a script that the agent suggested), #file, #note and #results (analysis: a later answer, with what it names drawn as cards; #results=long, =apart, =missing, =changed, =large, =unreadable say what a card cannot show); #question, #import, #change, #permission (research); #repeat (literature);
+   States: #command, #again, #job (another computer; #job=new: a script that the agent suggested; #job=colab: a machine of Google), #file, #note and #results (analysis: a later answer, with what it names drawn as cards; #results=long, =apart, =missing, =changed, =large, =unreadable say what a card cannot show); #question, #import, #change, #permission (research); #repeat (literature);
    #unsourced, #make-note, #retracted (a source it cites) and #meaning (grounded; #meaning=confirm, #meaning=downloading, #meaning=failed, #meaning=ready…); #checks (review); #empty (a project with no sessions); #about, #mention, #attached (files that go with the message). */
 (function () {
   var TITLES = { analysis: 'Research session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session', review: 'Independent review', start: 'New session' };
@@ -423,6 +423,10 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
     AgentPanel.empty(name === 'empty');
     if (flows[view]) flows[view](state[1]);
     document.querySelector('[data-new]').hidden = location.hash !== '#job=new';
+    if (location.hash === '#job=colab') {
+      document.querySelector('[data-far]').textContent = 'Google Colab';
+      document.querySelector('[data-asks]').textContent = 'It runs sn_fit.py on a machine of Google, T4, for 2 hours at most. The files that are sent go to Google, with your Google account.';
+    }
     answer(name === 'unsourced' ? 'unsourced' : 'sourced');
     document.querySelectorAll('[data-turn]').forEach(function (turn) { turn.hidden = turn.dataset.turn !== name; });
     document.querySelectorAll('[data-foot]').forEach(function (foot) {

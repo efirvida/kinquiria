@@ -135,7 +135,16 @@ The first part is built: a cluster with Slurm, its page, and scripts and noteboo
 - The environment of the project is not sent (amendment, 5): the one of the cluster is used, and the record says so.
 - *Delete there* is not offered yet.
 - An approval for several runs until a date (decision 8) is not offered: each one is asked about.
-- Google Colab, a computer by SSH with no queue, and the remote kernel.
+- A computer by SSH with no queue, and the remote kernel.
+
+**Google Colab** was built the same day, as decision 2 says, and tried with a free account: a job on a CPU, one on a T4 and one that was stopped. Each job has a machine of its own.
+
+- **How it goes on alone.** Google's program starts the job and is then ended; the machine goes on, and its files can be read while it works. When the job ends, what it made is copied to this computer, and only then is the machine given back. It is not in the project until the person brings it.
+- **What can be lost.** With the application closed for long after the end, Google ends the idle machine, and the files with it. The window says it before the job is sent.
+- **Which machines are touched.** The application has its own list of machines, apart from the person's, and ends only those in it, by their exact name.
+- **What is chosen.** A machine, and not its cores. Those that need a paid plan are offered, and Google's refusal is shown in its words.
+- **Limits.** 200 MB can be sent, in pieces, because the program gives up on one large file; 1 GB of what a job made is brought. An address in an error is never shown, since it carries the key of the machine.
+- **Not on Windows**, where Google's program does not run: there it is not offered.
 
 ## Review of 2026-12-25 (past)
 

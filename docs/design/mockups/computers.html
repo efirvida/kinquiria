@@ -28,6 +28,7 @@
 <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
 <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
 <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>
 <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
@@ -40,7 +41,8 @@
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 </defs></svg>
 <!-- Computers (ADR-0087): reached from "where this runs" in Analysis and from Settings; never a place of the rail. States by address: #running, #waiting, #finished,
-     #failed, #unknown, #brought, #queues, #details, #menu-computer, #no-answer, #no-jobs, #none, #new, #new-asking, #new-found, #new-refused, #stop, #bring, #remove, #agent. -->
+     #failed, #unknown, #brought, #queues, #details, #menu-computer, #no-answer, #no-jobs, #none, #new, #new-asking, #new-found, #new-refused, #stop, #bring, #remove, #agent. Google Colab: #colab,
+     #colab-finished, #colab-refused, #colab-machines, #colab-details, #new-colab, #new-colab-found, #new-colab-missing, #new-colab-out, #stop-colab, #bring-colab. -->
 <div class="app">
   <header class="titlebar">
     <div class="titlebar-start">
@@ -94,7 +96,7 @@
           <div class="card-actions"><button class="btn btn-sm" type="button" data-act="edit">Change…</button></div>
         </section>
       </div>
-      <div class="env-scroll" id="cp-none" hidden><div class="first-env-screen"><section class="dialog is-inline" aria-labelledby="cp-none-t"><h1 class="dialog-title" id="cp-none-t">Run on another computer</h1><p class="dialog-note">For work that takes days, or more memory than this computer has. You choose the script, what it needs and how long it may take; the results come back tied to the code that made them.</p><p class="dialog-note">It works with a cluster that has Slurm and that you reach with ssh.</p><div class="dialog-actions"><button class="btn btn-primary" type="button" data-act="new">Add a computer</button></div></section></div></div>
+      <div class="env-scroll" id="cp-none" hidden><div class="first-env-screen"><section class="dialog is-inline" aria-labelledby="cp-none-t"><h1 class="dialog-title" id="cp-none-t">Run on another computer</h1><p class="dialog-note">For work that takes days, or more memory than this computer has. You choose the script, what it needs and how long it may take; the results come back tied to the code that made them.</p><p class="dialog-note">It works with a cluster that has Slurm and that you reach with ssh, and with Google Colab.</p><div class="dialog-actions"><button class="btn btn-primary" type="button" data-act="new">Add a computer</button></div></section></div></div>
     </main>
     <aside class="dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">

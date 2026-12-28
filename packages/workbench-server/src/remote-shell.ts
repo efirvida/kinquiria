@@ -17,6 +17,11 @@ export interface RemoteAnswer {
   readonly out: string;
   readonly err: string;
 }
+/** What a program said, without the greeting of a centre. */
+export const lastWords = ({ err, out }: RemoteAnswer): string => {
+  const said = (err.trim() || out.trim()).split("\n").filter((line) => line.trim() !== "");
+  return said.slice(-3).join(" ").slice(0, 400);
+};
 export interface RemoteShell {
   /** Runs a text of `sh` there. */
   run(host: string, script: string, signal?: AbortSignal): Promise<RemoteAnswer>;
@@ -61,13 +66,14 @@ function afterGreeting(): Transform {
   });
 }
 
-interface Running {
+export interface Running {
   readonly stdin: Writable;
   readonly stdout: Readable;
   readonly ended: Promise<RemoteAnswer>;
 }
 
-function start(
+/** Starts a program of here, that ends with its whole group when it is told to. */
+export function startProgram(
   program: string,
   args: readonly string[],
   options: {
@@ -121,7 +127,7 @@ export function sshShell(options: {
     AbortSignal.any([AbortSignal.timeout(seconds * 1000), ...(signal ? [signal] : [])]);
   const connect = (host: string, line: string, keep: boolean, signal: AbortSignal | undefined) => {
     if (!isHost(host)) throw new Error("not the name of a computer");
-    return start(ssh, [...QUIET, host, line], { env: options.env, keep, signal });
+    return startProgram(ssh, [...QUIET, host, line], { env: options.env, keep, signal });
   };
   const both = async (
     from: Running,
@@ -142,7 +148,7 @@ export function sshShell(options: {
     },
     async send(host, packs, line, signal) {
       const time = limited(3600, signal);
-      const pack = start(
+      const pack = startProgram(
         "tar",
         [
           "-cf",
@@ -160,7 +166,7 @@ export function sshShell(options: {
       const time = limited(3600, signal);
       const there = connect(host, `sh -c ${quoted(`echo; echo ${BEGIN}; ${line}`)}`, false, time);
       there.stdin.end();
-      const unpack = start("tar", ["-xf", "-", "-C", into], {
+      const unpack = startProgram("tar", ["-xf", "-", "-C", into], {
         env: options.env,
         keep: false,
         signal: time,

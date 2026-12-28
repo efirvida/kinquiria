@@ -203,6 +203,7 @@ const STATES: Record<string, State> = {
   run: { session: FIT, fit: runScript, hash: "#command" },
   again: { session: FIT, fit: againScript, hash: "#again" },
   job: { session: FIT, fit: jobScript(), hash: "#job" },
+  "job-colab": { session: FIT, fit: jobScript({ computer: "Google Colab", queue: "T4", cores: 2, memoryGb: 12, gpus: 1 }), hash: "#job=colab" },
   "job-new": { session: FIT, fit: jobScript({ fresh: true }), hash: "#job=new" },
   literature: { session: SEARCH_QUESTION },
   repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },

@@ -69,6 +69,7 @@ export const SECTIONS: readonly SettingsSection[] = [
       [msg({ message: "pixi" }), "environments"],
       [msg`Other computers`, "computers"],
       [msg({ message: "Slurm" }), "computers"],
+      [msg({ message: "Google Colab" }), "computers"],
       [msg`Stop an idle kernel`, "limits"],
       [msg`Time limit for a cell`, "limits"],
       [msg`Mirror for the packages`, "mirror"],

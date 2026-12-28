@@ -1,0 +1,73 @@
+/**
+ * What a kind of computer does for the jobs that are sent to it (ADR-0087 decision 2): a cluster with Slurm, or Google
+ * Colab. What is written down, when it is asked and what is shown is the same for all, and lives in `computers.ts`.
+ */
+import type { FarJob } from "./computers-methods.js";
+import type { Ended, FileThere, Queue, QueuedJob, StageRead } from "./slurm.js";
+
+/** What a computer says of everything at once. */
+export interface PlaceAnswer {
+  readonly queues: readonly Queue[];
+  /** What waits or runs in the account, ours or not. */
+  readonly jobs: readonly QueuedJob[];
+  /** The jobs that ended, by their number there. */
+  readonly ended: ReadonlyMap<string, Ended>;
+  /** The number of one whose number never came, by its name there. */
+  readonly numberOf: ReadonlyMap<string, string>;
+  readonly stage: (id: string) => StageRead;
+  readonly printed: (id: string) => string;
+  /** The files of its folder there. */
+  readonly files: (id: string) => readonly FileThere[];
+  /** What the folder of the application holds there, when it was asked. */
+  readonly bytes?: number;
+}
+
+export interface Parcel {
+  readonly job: FarJob;
+  /** The folder of the job there. */
+  readonly folder: string;
+  /** What goes to its folder `work`. */
+  readonly packs: readonly { readonly from: string; readonly files: readonly string[] }[];
+  /** An empty folder of here, for what has to be written first. */
+  readonly own: string;
+  /** What runs, from `work`. */
+  readonly file: string;
+  readonly args: readonly string[];
+  readonly runsIn: string;
+}
+
+/** `refused` is what it said. With neither, it is not known: the next question looks for its name. */
+export type Delivered = { readonly number: string } | { readonly refused: string } | undefined;
+
+export interface FarPlace {
+  look(
+    name: string,
+    signal: AbortSignal,
+  ): Promise<{ readonly version: string; readonly folder: string; readonly queues: Queue[] }>;
+  /** Makes the folder of the work there; false when it cannot be written. */
+  makeFolder(name: string, folder: string, signal: AbortSignal): Promise<boolean>;
+  ask(
+    name: string,
+    ours: readonly { readonly job: FarJob; readonly folder: string }[],
+    now: Date,
+    /** The folder of the application there, when its size is asked too. */
+    measured: string | undefined,
+    signal: AbortSignal,
+  ): Promise<PlaceAnswer>;
+  deliver(name: string, parcel: Parcel, signal: AbortSignal): Promise<Delivered>;
+  /** Ends one of ours, by its number; false when that number is not ours any more. */
+  stop(name: string, job: FarJob, number: string, signal: AbortSignal): Promise<boolean>;
+  /** Copies files of its folder `work` to a folder of here; the answer is why it could not. */
+  bring(
+    name: string,
+    job: FarJob,
+    folder: string,
+    paths: readonly string[],
+    into: string,
+    signal: AbortSignal,
+  ): Promise<string | undefined>;
+  /** The job is taken out of the list. */
+  forget?(id: string): void;
+  /** The most that can be sent at once. */
+  readonly mostSentBytes: number;
+}

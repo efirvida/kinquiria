@@ -33,6 +33,18 @@ export function limit(seconds: number): string {
     : span(seconds);
 }
 
+/** What a machine of Colab has. Of some it is not known before one is given. */
+export const has = ({
+  cores,
+  memoryGb,
+  gpus,
+}: Pick<Queue, "cores" | "memoryGb" | "gpus">): string =>
+  [
+    ...(cores === 0 ? [] : [plural(cores, { one: "# core", other: "# cores" })]),
+    ...(memoryGb === 0 ? [] : [`${memoryGb} GB`]),
+    ...(gpus === 0 ? [] : [plural(gpus, { one: "# GPU", other: "# GPUs" })]),
+  ].join(", ");
+
 /** The longest time of a queue, in its table: `20 min`, `4 days`. */
 export const longest = ({ maxSeconds, gpus }: Queue): string => {
   const time =

@@ -1,23 +1,26 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { messageOf, refusalOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Asking } from "../../ui/Asking";
+import { Command } from "../../ui/Command";
 import { Field } from "../../ui/Field";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import type { Computer, FarJob } from "./types";
+import { COLAB, type Computer, type FarJob } from "./types";
 
 const LOOK = "an-dialog";
 
-/** The folder of the work there, and the lines before each job. */
+/** The folder of the work there, and the lines before each job. Colab has no folder to choose. */
 function Place({
+  colab,
   focused = false,
   folder,
   before,
   onFolder,
   onBefore,
 }: {
+  colab: boolean;
   /** It appears in a window that is open already, and is what is written next. */
   focused?: boolean;
   folder: string;
@@ -27,33 +30,38 @@ function Place({
 }) {
   const { t } = useLingui();
   const first = useRef<HTMLInputElement>(null);
+  const lines = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (focused) first.current?.focus();
+    if (focused) (first.current ?? lines.current)?.focus();
   }, [focused]);
   return (
     <>
-      <Field
-        label={t`Folder for the work there`}
-        help={t`It is made if it is not there. The nodes have to see it, which many do not do with your home folder.`}
-      >
-        {(id) => (
-          <input
-            className="input mono"
-            id={id}
-            required
-            data-autofocus
-            ref={first}
-            spellCheck={false}
-            value={folder}
-            onChange={(event) => onFolder(event.target.value)}
-          />
-        )}
-      </Field>
+      {!colab && (
+        <Field
+          label={t`Folder for the work there`}
+          help={t`It is made if it is not there. The nodes have to see it, which many do not do with your home folder.`}
+        >
+          {(id) => (
+            <input
+              className="input mono"
+              id={id}
+              required
+              data-autofocus
+              ref={first}
+              spellCheck={false}
+              value={folder}
+              onChange={(event) => onFolder(event.target.value)}
+            />
+          )}
+        </Field>
+      )}
       <Field label={t`Lines before each job`}>
         {(id) => (
           <textarea
             className="textarea mono"
             id={id}
+            data-autofocus={colab ? true : undefined}
+            ref={lines}
             rows={2}
             spellCheck={false}
             value={before}
@@ -69,18 +77,21 @@ function Place({
 export function AddComputer({ onClose }: { onClose(added?: string): void }) {
   const { t } = useLingui();
   const bridge = useBridge();
+  const offersColab = useRequest("computers.list", {}).data?.offersColab === true;
+  const [colab, setColab] = useState(false);
   const [host, setHost] = useState("");
   const [asking, setAsking] = useState(false);
-  const [refused, setRefused] = useState<string>();
+  const [refused, setRefused] = useState<{ said: string; code?: string | undefined }>();
   const [found, setFound] = useState<{ version: string; queues: number }>();
   const [folder, setFolder] = useState("");
   const [before, setBefore] = useState("");
   const field = useRef<HTMLInputElement>(null);
+  const kind = useRef<HTMLSelectElement>(null);
   // The answer comes with the button that asked for it switched off: the keyboard goes to what is written next.
   useEffect(() => {
-    if (refused !== undefined) field.current?.focus();
+    if (refused !== undefined) (field.current ?? kind.current)?.focus();
   }, [refused]);
-  const name = host.trim().replace(/^ssh\s+/, "");
+  const name = colab ? COLAB : host.trim().replace(/^ssh\s+/, "");
   const connect = async () => {
     setRefused(undefined);
     setAsking(true);
@@ -89,12 +100,20 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
       setFound(answer);
       setFolder(answer.folder);
     } catch (error) {
-      setRefused(messageOf(error));
+      setRefused({ said: messageOf(error), code: refusalOf(error).code });
     } finally {
       setAsking(false);
     }
   };
   const version = found?.version ?? "";
+  // What a person of Colab has to do is one line for a terminal, that the application never runs.
+  const line = !colab
+    ? undefined
+    : refused?.code === "colab_missing"
+      ? "uv tool install google-colab-cli"
+      : refused?.code === "colab_signed_out"
+        ? "colab sessions"
+        : undefined;
   return (
     <Asking
       title={t`Add a computer`}
@@ -107,28 +126,58 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
         onClose(name);
       }}
     >
-      <Field
-        label={t`What you write after ssh`}
-        help={t`It connects as your terminal does, with your keys and your settings. They are not read or kept here.`}
-      >
-        {(id) => (
-          <input
-            className="input mono"
-            id={id}
-            required
-            data-autofocus
-            spellCheck={false}
-            autoCapitalize="none"
-            ref={field}
-            value={host}
-            onChange={(event) => {
-              setHost(event.target.value);
-              setFound(undefined);
-              setRefused(undefined);
-            }}
-          />
-        )}
-      </Field>
+      {offersColab && (
+        <Field label={t`What it is`}>
+          {(id) => (
+            <select
+              className="select"
+              id={id}
+              ref={kind}
+              value={colab ? "colab" : "slurm"}
+              onChange={(event) => {
+                setColab(event.target.value === "colab");
+                setFound(undefined);
+                setRefused(undefined);
+                setBefore("");
+              }}
+            >
+              <option value="slurm">{t`A cluster with Slurm`}</option>
+              <option value="colab">{COLAB}</option>
+            </select>
+          )}
+        </Field>
+      )}
+      {colab ? (
+        <p className="meta">
+          <Trans>
+            Each job has a machine of Google, with your Google account. The files that the job needs
+            go to Google. The machine ends with the job.
+          </Trans>
+        </p>
+      ) : (
+        <Field
+          label={t`What you write after ssh`}
+          help={t`It connects as your terminal does, with your keys and your settings. They are not read or kept here.`}
+        >
+          {(id) => (
+            <input
+              className="input mono"
+              id={id}
+              required
+              data-autofocus
+              spellCheck={false}
+              autoCapitalize="none"
+              ref={field}
+              value={host}
+              onChange={(event) => {
+                setHost(event.target.value);
+                setFound(undefined);
+                setRefused(undefined);
+              }}
+            />
+          )}
+        </Field>
+      )}
       {asking && (
         <p className="notice" role="status">
           <Icon name="clock" />
@@ -141,29 +190,37 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
         <p className="notice is-error" role="alert">
           <Icon name="alert" />
           <span>
-            {refused}{" "}
-            {/publickey|password|denied/i.test(refused) ? (
+            {refused.said}{" "}
+            {line === "colab sessions" ? (
+              <Trans>Run this in a terminal, sign in, and connect again:</Trans>
+            ) : line !== undefined ? (
+              <Trans>Run this in a terminal, and connect again:</Trans>
+            ) : colab ? null : /publickey|password|denied/i.test(refused.said) ? (
               <Trans>
                 It needs a key: nobody can type a password here. Try ssh {name} in a terminal until
                 it does not ask you anything.
               </Trans>
             ) : (
-              /^ssh /.test(refused) && (
+              /^ssh /.test(refused.said) && (
                 <Trans>Try ssh {name} in a terminal until it does not ask you anything.</Trans>
               )
             )}
           </span>
         </p>
       )}
+      {line !== undefined && <Command line={line} />}
       {found !== undefined && (
         <>
           <p className="notice is-ok" role="status">
             <Icon name="check" />
             <span>
-              {t`It has Slurm ${version}, and your account can use ${plural(found.queues, { one: "# queue", other: "# queues" })}.`}
+              {colab
+                ? t`colab ${version} is here, and you are signed in.`
+                : t`It has Slurm ${version}, and your account can use ${plural(found.queues, { one: "# queue", other: "# queues" })}.`}
             </span>
           </p>
           <Place
+            colab={colab}
             focused
             folder={folder}
             before={before}
@@ -193,7 +250,13 @@ export function ChangeComputer({ computer, onClose }: { computer: Computer; onCl
         onClose();
       }}
     >
-      <Place folder={folder} before={before} onFolder={setFolder} onBefore={setBefore} />
+      <Place
+        colab={name === COLAB}
+        folder={folder}
+        before={before}
+        onFolder={setFolder}
+        onBefore={setBefore}
+      />
     </Asking>
   );
 }
@@ -217,9 +280,13 @@ export function RemoveComputer({
       alert
       look={LOOK}
       note={
-        going === 0
-          ? t`It is forgotten here. Nothing changes there: the files stay in ${folder}.`
-          : t`It is forgotten here. Nothing changes there: ${plural(going, { one: "the job goes on", other: "the # jobs go on" })}, and the files stay in ${folder}.`
+        name === COLAB
+          ? going === 0
+            ? t`It is forgotten here. Nothing changes in your Google account.`
+            : t`It is forgotten here. ${plural(going, { one: "The job goes on", other: "The # jobs go on" })} until Google ends the machine, and what it makes will not come here.`
+          : going === 0
+            ? t`It is forgotten here. Nothing changes there: the files stay in ${folder}.`
+            : t`It is forgotten here. Nothing changes there: ${plural(going, { one: "the job goes on", other: "the # jobs go on" })}, and the files stay in ${folder}.`
       }
       go={t`Take it out`}
       onCancel={onClose}
@@ -242,7 +309,11 @@ export function StopJob({ job, onClose }: { job: FarJob; onClose(): void }) {
       title={t`Stop this job?`}
       alert
       look={LOOK}
-      note={t`“${name}” ends on ${computer} now. What it had written stays there. Your other jobs are not touched.`}
+      note={
+        computer === COLAB
+          ? t`“${name}” ends now, and its machine is given back. What it had written is lost. Your other machines are not touched.`
+          : t`“${name}” ends on ${computer} now. What it had written stays there. Your other jobs are not touched.`
+      }
       go={t`Stop the job`}
       onCancel={onClose}
       onGo={async () => {
@@ -273,7 +344,11 @@ export function BringFiles({ job, onClose }: { job: FarJob; onClose(): void }) {
     <Asking
       title={t`Bring its files`}
       look={LOOK}
-      note={t`They are copied into the project. The copies there stay until you delete them.`}
+      note={
+        job.computer === COLAB
+          ? t`They are copied into the project. The application keeps its own copy until you take the job out of the list.`
+          : t`They are copied into the project. The copies there stay until you delete them.`
+      }
       go={plural(count, { 0: "Bring them", one: "Bring # file", other: "Bring # files" })}
       blocked={count === 0}
       onCancel={onClose}

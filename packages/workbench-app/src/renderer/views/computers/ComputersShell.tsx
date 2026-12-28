@@ -99,7 +99,7 @@ export function ComputersShell() {
                     <span className="env-name">{computer.name}</span>
                     <span className="env-desc">
                       {[
-                        "Slurm",
+                        computer.kind === "colab" ? t`With your Google account` : "Slurm",
                         ...(running === 0
                           ? []
                           : [plural(running, { one: "# running", other: "# running" })]),
@@ -153,7 +153,10 @@ export function ComputersShell() {
                   </Trans>
                 </p>
                 <p className="dialog-note">
-                  <Trans>It works with a cluster that has Slurm and that you reach with ssh.</Trans>
+                  <Trans>
+                    It works with a cluster that has Slurm and that you reach with ssh, and with
+                    Google Colab.
+                  </Trans>
                 </p>
                 <div className="dialog-actions">
                   <button className="btn btn-primary" type="button" onClick={() => setAdding(true)}>

@@ -1,0 +1,55 @@
+// A stand-in for `colab`, Google's program: its machines are folders of `home`, and what is sent to them really runs, also
+// after the program that began it is ended. `<home>/out` makes that nobody is signed in; `<home>/gone` ends a machine by
+// itself, as Google does. One machine of the account is not ours. Only `CPU` and `T4` are given.
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const PROGRAM = `
+[ "$1" = --config ] && { LIST=$2; shift 2; }
+what=$1; shift
+[ "$what" = version ] && { echo "Version: 0.8.1"; exit; }
+[ -e "$CL/out" ] && { printf 'To authorize colab-cli, visit this URL in any browser:\n\n  https://example.org\n\nEnter the authorization code: \nAborted.\n'; exit 1; }
+say() { echo "[colab] $*"; }
+name= gpu= file= rest=
+while [ $# -gt 0 ]; do case "$1" in
+  --session) name=$2; shift;; --gpu) gpu=$2; shift;; --file) file=$2; shift;; --timeout) shift;;
+  *) rest="$rest $1";; esac; shift; done
+M="$CL/machines/$name"
+[ -e "$CL/gone" ] && { for d in "$CL"/machines/kq-*; do pkill -s "$(cat "$d/pid")" 2>/dev/null; rm -rf "$d"; done; rm "$CL/gone"; }
+here() { [ -n "$name" ] && [ -d "$M" ] && grep -qx "$name" "$LIST.names" 2>/dev/null || { say "Session '$name' not found."; exit 1; }; }
+set -- $rest
+case $what in
+  sessions)
+    n=0
+    for d in "$CL"/machines/*/; do [ -d "$d" ] || continue; n=1; s=$(basename "$d")
+      grep -qx "$s" "$LIST.names" 2>/dev/null && l=$s || l='?'
+      echo "[$l] m-$s | Hardware: $(cat "$d/hardware") | Shape: Standard | Variant: DEFAULT"; done
+    [ $n = 0 ] && say "No active sessions found on server."; exit 0;;
+  new)
+    say "Creating session '$name'..."
+    case "$gpu" in ''|T4) ;; *) say "Backend rejected accelerator '$gpu'. You may not have quota or entitlement for this accelerator on your account."; exit 1;; esac
+    mkdir -p "$M/content"; echo "\${gpu:-CPU}" > "$M/hardware"; echo "$name" >> "$LIST.names"; say "Session READY.";;
+  upload)
+    here; [ -d "$(dirname "$M$2")" ] || { say "Upload failed: 500 Server Error: Internal Server Error for url: https://example.org/api/contents$2?token=SECRET"; exit 1; }
+    cp "$1" "$M$2"; say "Uploaded";;
+  download) here; [ -f "$M$1" ] || { say "Download failed: File or directory not found: $1"; exit 1; }; cp "$M$1" "$2"; say "Downloaded";;
+  exec)
+    here; sed "s#/content/#$M/content/#g" "$file" > "$M/code.py"; : > "$M/said"
+    (setsid nohup sh -c 'echo $$ > "$1/pid"; python3 "$1/code.py" > "$1/said" 2>&1; echo $? > "$1/over"' sh "$M" > /dev/null 2>&1 < /dev/null &)
+    while ! grep -q @@begun "$M/said"; do [ -e "$M/over" ] && { cat "$M/said" >&2; exit 1; }; sleep 0.05; done
+    cat "$M/said"; while [ ! -e "$M/over" ] && [ -d "$M" ]; do sleep 0.1; done;;
+  stop) here; echo "$name" >> "$CL/stopped"; [ -e "$M/pid" ] && pkill -s "$(cat "$M/pid")" 2>/dev/null; rm -rf "$M"; say "Session terminated.";;
+  *) exit 2;;
+esac
+exit 0
+`;
+
+export function installFakeColab(home) {
+  mkdirSync(join(home, "machines", "mine", "content"), { recursive: true });
+  writeFileSync(join(home, "machines", "mine", "hardware"), "CPU\n");
+  const file = join(home, "colab");
+  const quoted = `'${home.replaceAll("'", "'\\''")}'`;
+  writeFileSync(file, `#!/bin/sh\nCL=${quoted}; PATH="$PATH:/usr/bin:/bin"; export CL PATH${PROGRAM}`);
+  chmodSync(file, 0o755);
+  return file;
+}

@@ -8,7 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { PickFile } from "../../ui/PickFile";
 import { FarFields, useFarJob } from "../computers/FarFields";
-import type { FarJob } from "../computers/types";
+import { COLAB, type FarJob } from "../computers/types";
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -123,11 +123,13 @@ export function JobDialog({
         onCancel={() => onClose(false)}
       >
         <p className="dialog-note">
-          {computer !== undefined
-            ? t`It is sent to ${computer} and goes on there, even with this computer off. It starts clean.`
-            : cell === undefined
-              ? t`A job goes on in the background until you close the application, even if you close this file. It starts clean: it does not see the variables you have now.`
-              : t`A job goes on in the background until you close the application, even if you close this notebook. It starts clean and runs the cells above first: it does not see the variables you have now.`}
+          {computer === COLAB
+            ? t`It is sent to Google with the files below, and runs on a machine of its own. It starts clean. When it ends, what it made is copied here: if the application is closed for long then, Google ends the machine and that is lost.`
+            : computer !== undefined
+              ? t`It is sent to ${computer} and goes on there, even with this computer off. It starts clean.`
+              : cell === undefined
+                ? t`A job goes on in the background until you close the application, even if you close this file. It starts clean: it does not see the variables you have now.`
+                : t`A job goes on in the background until you close the application, even if you close this notebook. It starts clean and runs the cells above first: it does not see the variables you have now.`}
         </p>
         <form onSubmit={(event) => void start(event)}>
           <div className="dialog-field">
