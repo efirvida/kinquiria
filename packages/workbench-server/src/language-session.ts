@@ -88,22 +88,30 @@ export function createLanguageSession(options: LanguageSessionOptions) {
     if (found === undefined) return { state: "not_installed" };
     if ("refused" in found) return { state: "unavailable", reason: found.refused };
     let unwatch: (() => void) | undefined;
-    const client = startLsp({
-      ...found,
-      ...(options.onNotification === undefined ? {} : { onNotification: options.onNotification }),
-      ...(options.onServerRequest === undefined
-        ? {}
-        : { onServerRequest: options.onServerRequest }),
-      onStderr: (line) => log(`${id}: ${line}`),
-      onExit({ code, signal, asked }) {
-        unwatch?.();
-        if (live?.client === client) live = undefined;
-        if (!asked && !closed) {
-          crashes++;
-          log(`${id}: ended by itself (${signal ?? code}), crash ${crashes} of ${maxRestarts}`);
-        }
-      },
-    });
+    let client: LspClient;
+    try {
+      client = startLsp({
+        ...found,
+        ...(options.onNotification === undefined ? {} : { onNotification: options.onNotification }),
+        ...(options.onServerRequest === undefined
+          ? {}
+          : { onServerRequest: options.onServerRequest }),
+        onStderr: (line) => log(`${id}: ${line}`),
+        onExit({ code, signal, asked }) {
+          unwatch?.();
+          if (live?.client === client) live = undefined;
+          if (!asked && !closed) {
+            crashes++;
+            log(`${id}: ended by itself (${signal ?? code}), crash ${crashes} of ${maxRestarts}`);
+          }
+        },
+      });
+    } catch (error) {
+      // What is not a program of this system is refused at once, before there is a process (macOS and Windows).
+      crashes++;
+      log(`${id}: could not be started: ${error instanceof Error ? error.message : error}`);
+      return { state: "unavailable", reason: `${label} could not start.` };
+    }
     booting = client;
     unwatch = options.watch?.(client.pid);
     let timer: NodeJS.Timeout | undefined;

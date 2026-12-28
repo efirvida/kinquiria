@@ -217,7 +217,8 @@ describe("the download", () => {
     assert.deepEqual(readdirSync(join(home, "bin")), ["tectonic"]);
     const status = await tool.status();
     assert.equal(status.installed, true);
-    assert.equal(status.version, "0.99.0");
+    // Nor does Windows run the stand-in, which is a script.
+    if (process.platform !== "win32") assert.equal(status.version, "0.99.0");
     assert.equal(status.path, binary);
     assert.equal(status.programBytes, PROGRAM.length);
     assert.equal(status.cacheBytes, 0);
