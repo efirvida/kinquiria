@@ -15,6 +15,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
+import { guardMemory, leanMemoryLimit } from "./memory-guard.js";
 
 /** The axioms of Lean itself, which nearly every proof of Mathlib rests on. */
 export const USUAL_AXIOMS: readonly string[] = ["propext", "Classical.choice", "Quot.sound"];
@@ -54,6 +55,8 @@ export interface CheckedTheorem {
   readonly through: readonly string[];
   readonly states?: string;
   readonly line?: number;
+  /** Where it ends: a line from 1 and a UTF-16 column from 0. */
+  readonly end?: { readonly line: number; readonly column: number };
 }
 
 export type LeanCheck =
@@ -121,8 +124,9 @@ unsafe def main (args : List String) : IO UInt32 := do
       if n.isInternalDetail || isPrivateName n || n.hasMacroScopes then continue
       if reads then
         let states ← MetaM.run' do return toString (← ppExpr t.type)
-        let line := (← findDeclarationRanges? n).map (·.range.pos.line)
-        say [("name", toJson n.toString), ("states", toJson states), ("line", toJson line)]
+        let range := (← findDeclarationRanges? n).map (·.range)
+        say [("name", toJson n.toString), ("states", toJson states), ("line", toJson (range.map (·.pos.line))),
+          ("lastLine", toJson (range.map (·.endPos.line))), ("lastColumn", toJson (range.map (·.endCharUtf16)))]
       else
         let (named, gap) := (uses env own t.value).run' {} |>.run
         say [("name", toJson n.toString), ("axioms", toJson ((← collectAxioms n).map toString)),
@@ -164,7 +168,9 @@ export function messagesOf(lines: readonly string[]): LeanMessage[] {
 }
 
 /** The verdict on each theorem, from the axioms it rests on and what it uses of its own file. */
-export function verdicts(lines: readonly string[]): Omit<CheckedTheorem, "states" | "line">[] {
+export function verdicts(
+  lines: readonly string[],
+): Omit<CheckedTheorem, "states" | "line" | "end">[] {
   const read = lines.flatMap((line) => {
     const said = record(line);
     if (typeof said?.name !== "string") return [];
@@ -205,6 +211,12 @@ export const runLean: RunLean = (program, args, { cwd, env, signal }) =>
     });
     const out: string[] = [];
     let err = "";
+    let over = false;
+    const unguard = guardMemory(child.pid, {
+      over: () => {
+        over = true;
+      },
+    });
     const lines = createInterface({ input: child.stdout });
     lines.on("line", (line) => {
       if (out.length < MAX_LINES) out.push(line);
@@ -219,6 +231,8 @@ export const runLean: RunLean = (program, args, { cwd, env, signal }) =>
       reject(error);
     });
     child.once("close", (code) => {
+      unguard();
+      if (over) err = "It needed more memory than this computer can give it.";
       signal?.removeEventListener("abort", stop);
       if (signal?.aborted) reject(signal.reason);
       else resolve({ code, out, err });
@@ -233,7 +247,6 @@ export interface LeanCheckOptions {
   readonly workDir: string;
   readonly env?: Readonly<Record<string, string>>;
   readonly signal?: AbortSignal;
-  readonly memoryMb?: number;
   readonly run?: RunLean;
 }
 
@@ -243,7 +256,7 @@ const why = ({ out, err, code }: Ran): string =>
   `It ended with ${code ?? "a signal"}.`;
 
 export async function checkLean(options: LeanCheckOptions): Promise<LeanCheck> {
-  const { lean, signal, run = runLean, memoryMb = 6144 } = options;
+  const { lean, signal, run = runLean } = options;
   await mkdir(options.workDir, { recursive: true });
   const folder = await mkdtemp(join(options.workDir, "check-"));
   // The programs of Lean look for `lean` in the PATH.
@@ -257,13 +270,13 @@ export async function checkLean(options: LeanCheckOptions): Promise<LeanCheck> {
   const step = (name: string, args: readonly string[]) =>
     run(program(name), args, { cwd: folder, env, ...(signal === undefined ? {} : { signal }) });
   const audit = (what: "axioms" | "statements") =>
-    step("lean", [`--memory=${memoryMb}`, "--run", "Audit.lean", lean.root, MODULE, what]);
+    step("lean", [...leanMemoryLimit(), "--run", "Audit.lean", lean.root, MODULE, what]);
   const whole = ({ code, out }: Ran) => code === 0 && record(out.at(-1) ?? "")?.end === true;
   try {
     await writeFile(join(folder, `${MODULE}.lean`), options.text);
     await writeFile(join(folder, "Audit.lean"), AUDIT);
     const built = await step("lean", [
-      `--memory=${memoryMb}`,
+      ...leanMemoryLimit(),
       "--json",
       "-o",
       `${MODULE}.olean`,
@@ -295,6 +308,9 @@ export async function checkLean(options: LeanCheckOptions): Promise<LeanCheck> {
           ...theorem,
           ...(typeof said?.states === "string" ? { states: said.states } : {}),
           ...(typeof said?.line === "number" ? { line: said.line } : {}),
+          ...(typeof said?.lastLine === "number" && typeof said.lastColumn === "number"
+            ? { end: { line: said.lastLine, column: said.lastColumn } }
+            : {}),
         };
       })
       .sort((a, b) => (a.line ?? 0) - (b.line ?? 0));

@@ -3,11 +3,12 @@
  * `KINQUIRIA_LEAN_LIBRARIES` its compiled libraries. It takes about 2 GB of memory and a minute.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { after, describe, it } from "node:test";
 import { checkLean } from "./lean-check.js";
+import { createProofs } from "./proofs.js";
 
 const root = process.env.KINQUIRIA_LEAN_ROOT;
 const libraries = (process.env.KINQUIRIA_LEAN_LIBRARIES ?? "").split(delimiter).filter(Boolean);
@@ -43,6 +44,69 @@ theorem inner : (2:ℝ) + 2 = 5 ∧ True := by
     );
     assert.deepEqual(result.theorems[1]?.through, ["gap"]);
     assert.equal(result.theorems[2]?.states, "∀ (x : ℝ), 0 < x → 0 < x / 2");
+  });
+
+  it("the editor and the check agree on where each theorem is", async () => {
+    const projectDir = join(workDir, "project");
+    mkdirSync(join(projectDir, ".kinquiria"), { recursive: true });
+    const text = `import Mathlib
+namespace Fatigue
+/-- Half of what is positive. -/
+@[simp] theorem half (x : ℝ) (h : 0 < x) :
+    0 < x / 2 := by
+  have k : (0:ℝ) < 2 := by norm_num
+  exact div_pos h k
+
+theorem 𝔸 (x : ℝ) : x = x := by rfl -- a comment
+lemma last : (2:ℝ) + 2 = 5 := by sorry
+end Fatigue
+`;
+    writeFileSync(join(projectDir, "f.lean"), text);
+    const proofs = createProofs({
+      projectDir,
+      configDir: join(workDir, "config"),
+      workDir: join(workDir, "work"),
+      lean: {
+        place: async () => ({ root: root as string, libraries }),
+        status: async () => ({ version: "4.37.1" }),
+      },
+      env: process.env,
+      now: () => new Date(),
+      changed: () => undefined,
+    });
+    try {
+      proofs.allow();
+      const states = async (now: string) => {
+        const read = await proofs.read({ path: "f.lean", text: now });
+        assert.equal(read.state, "read", JSON.stringify(read));
+        return read.state === "read" ? read.theorems.map(({ name, state }) => [name, state]) : [];
+      };
+      assert.deepEqual(await states(text), [
+        ["Fatigue.half", "none"],
+        ["Fatigue.𝔸", "none"],
+        ["Fatigue.last", "gap"],
+      ]);
+      const goals = await proofs.goals({ path: "f.lean", text, line: 7, column: 3 });
+      assert.deepEqual(goals, {
+        state: "read",
+        goals: ["x : ℝ\nh : 0 < x\nk : 0 < 2\n⊢ 0 < x / 2"],
+      });
+      const known = await proofs.definition({ path: "f.lean", text, line: 7, column: 19 });
+      assert.deepEqual(known, { state: "read", line: 6, column: 8 });
+      await proofs.check("f.lean");
+      assert.deepEqual(await states(text), [
+        ["Fatigue.half", "proved"],
+        ["Fatigue.𝔸", "proved"],
+        ["Fatigue.last", "gap"],
+      ]);
+      assert.deepEqual(await states(text.replace("by rfl", "by simp")), [
+        ["Fatigue.half", "proved"],
+        ["Fatigue.𝔸", "changed"],
+        ["Fatigue.last", "gap"],
+      ]);
+    } finally {
+      await proofs.close();
+    }
   });
 
   it("refuses a theorem put in without the kernel", async () => {

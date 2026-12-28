@@ -115,6 +115,7 @@ import { createProblemSearch } from "./problems.js";
 import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
+import { createProofs } from "./proofs.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { assetFile, createReaderService } from "./reader.js";
 import { createReading } from "./reading.js";
@@ -287,7 +288,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   });
   const { settings, routing, credentials, credentialsPath, plugins, providers } = application;
-  const { embeddings, embeddingSupport, tectonic, ltex, pandoc, environments } = application;
+  const { embeddings, embeddingSupport, tectonic, ltex, lean, pandoc, environments } = application;
   const library = createLibraryService({
     projectDir: options.projectDir,
     registry: registryPath,
@@ -553,6 +554,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       const launcher = await ltex.launcher();
       return launcher === undefined ? undefined : { command: launcher, args: [] };
     },
+  });
+  // The files of proofs (ADR-0085): one Lean at most while they are written, and the check of what is proved.
+  const proofs = createProofs({
+    projectDir: options.projectDir,
+    configDir,
+    workDir: join(dataDir, "proofs"),
+    lean,
+    env,
+    now,
+    changed: (path, state) => emit({ event: "proofs.changed", data: { path, state } }),
   });
   // Each needs the other: a card waits as a suggestion, and an accepted one is put on its map.
   const mapSuggestions = createMapSuggestions({
@@ -1992,6 +2003,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.memory.edit": (params) => memory.edit(params),
     "agent.memory.delete": (params) => memory.delete(params),
     "agent.memory.note": (params) => memory.note(params),
+    "proofs.lean.remove": async () => {
+      await proofs.release();
+      return application.table["proofs.lean.remove"]();
+    },
+    "proofs.read": (params) => proofs.read(params),
+    "proofs.goals": (params) => proofs.goals(params),
+    "proofs.complete": (params) => proofs.complete(params),
+    "proofs.hover": (params) => proofs.hover(params),
+    "proofs.definition": (params) => proofs.definition(params),
+    "proofs.allow": () => proofs.allow(),
+    "proofs.check": ({ path }) => proofs.start(path),
+    "proofs.check.stop": ({ path }) => proofs.stop(path),
     "manuscript.grammar.check": (params) => grammar.check(params),
     "manuscript.grammar.addWord": (params) => grammar.addWord(params.word),
     "manuscript.grammar.words": () => grammar.words(),
@@ -2177,6 +2200,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       await citationCounts.close();
       await savedWatch?.close();
       await grammar.close();
+      await proofs.close();
       await application.close();
       await reviews.close();
       await agent.close();

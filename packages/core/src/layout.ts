@@ -33,6 +33,8 @@ export interface LayoutTable {
   readonly originals: string;
   /** The last time the analyses ran from the beginning, and what came out other than what was kept. */
   readonly resultsCheck: string;
+  /** What Lean said of each file of proofs the last time it was checked (ADR-0085). */
+  readonly proofs: string;
   /** The plan of the study, every version as it was fixed, and what each claim says of it (ADR-0092). */
   readonly studyPlan: string;
   /** What each column of a table is, and its unit (ADR-0097). */
@@ -97,6 +99,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   history: ".workbench/history",
   originals: ".workbench/originals.json",
   resultsCheck: ".workbench/results-check",
+  proofs: ".workbench/proofs",
   studyPlan: ".workbench/study-plan.json",
   reading: ".workbench/reading.json",
   columns: ".workbench/columns.json",
@@ -146,6 +149,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   history: ".kinquiria/history",
   originals: ".kinquiria/originals.json",
   resultsCheck: ".kinquiria/results-check",
+  proofs: ".kinquiria/proofs",
   studyPlan: ".kinquiria/study-plan.json",
   reading: ".kinquiria/reading.json",
   columns: ".kinquiria/columns.json",

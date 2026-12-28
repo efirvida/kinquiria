@@ -658,6 +658,20 @@ test("every method's real response and every emitted event pass the protocol val
         const leanTask = await finished(leanFetch.taskId, "managed_tool");
         assert.equal(leanTask.state, "done", JSON.stringify(leanTask));
         assert.equal((await call("startup.readiness", {})).lean.installed, true);
+        // The stand-in is no program: every question answers why, and a check ends with nothing found.
+        const proof = { path: "proofs.lean", text: "theorem a : 1 = 1 := rfl" };
+        writeFileSync(join(fixture.projectDir, proof.path), proof.text);
+        assert.equal(((await exercise("proofs.read", proof)) as { state: string }).state, "ask");
+        await exercise("proofs.allow", {});
+        for (const method of [
+          "proofs.goals",
+          "proofs.complete",
+          "proofs.hover",
+          "proofs.definition",
+        ] as const)
+          await exercise(method, { ...proof, line: 1, column: 1 });
+        await exercise("proofs.check", { path: proof.path });
+        await exercise("proofs.check.stop", { path: proof.path });
         await exercise("proofs.lean.cancel", { taskId: leanFetch.taskId });
         await exercise("proofs.lean.remove", {});
         assert.equal((await call("startup.readiness", {})).lean.installed, false);

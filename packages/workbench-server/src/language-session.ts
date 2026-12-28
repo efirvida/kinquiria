@@ -34,6 +34,8 @@ export interface LanguageSessionOptions
   /** Whether something waits for it now: it is not stopped for idleness then. */
   readonly busy: () => boolean;
   readonly maxOpen: number;
+  /** Once its process is there; the answer is called when it ends. */
+  readonly watch?: (pid: number | undefined) => () => void;
   readonly idleMs: number;
   readonly maxRestarts: number;
   readonly startTimeoutMs: number;
@@ -51,6 +53,8 @@ export function createLanguageSession(options: LanguageSessionOptions) {
     readonly documents: Map<string, { version: number; text: string }>;
   }
   let live: Live | undefined;
+  /** Never the same twice, not even in another process: an answer about an old text is told by its version. */
+  let versions = 0;
   let starting: Promise<LspClient | SessionFailure> | undefined;
   /** The process of a start that is not ready yet, so that `close` can end it. */
   let booting: LspClient | undefined;
@@ -83,6 +87,7 @@ export function createLanguageSession(options: LanguageSessionOptions) {
     const found = await options.launch();
     if (found === undefined) return { state: "not_installed" };
     if ("refused" in found) return { state: "unavailable", reason: found.refused };
+    let unwatch: (() => void) | undefined;
     const client = startLsp({
       ...found,
       ...(options.onNotification === undefined ? {} : { onNotification: options.onNotification }),
@@ -91,6 +96,7 @@ export function createLanguageSession(options: LanguageSessionOptions) {
         : { onServerRequest: options.onServerRequest }),
       onStderr: (line) => log(`${id}: ${line}`),
       onExit({ code, signal, asked }) {
+        unwatch?.();
         if (live?.client === client) live = undefined;
         if (!asked && !closed) {
           crashes++;
@@ -99,6 +105,7 @@ export function createLanguageSession(options: LanguageSessionOptions) {
       },
     });
     booting = client;
+    unwatch = options.watch?.(client.pid);
     let timer: NodeJS.Timeout | undefined;
     try {
       await Promise.race([
@@ -160,7 +167,7 @@ export function createLanguageSession(options: LanguageSessionOptions) {
         documents.set(uri, known);
         return known.version;
       }
-      const version = (known?.version ?? 0) + 1;
+      const version = ++versions;
       documents.set(uri, { version, text });
       if (known === undefined)
         client.notify("textDocument/didOpen", {

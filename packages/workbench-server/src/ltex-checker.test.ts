@@ -16,8 +16,8 @@ import {
   findingsOf,
   LTEX_MAX_CHARS,
   type LtexCheckerOptions,
-  lineStarts,
 } from "./ltex-checker.js";
+import { lineStarts } from "./text-places.js";
 
 const FAKE = fileURLToPath(new URL("../test-fixtures/fake-ltex.mjs", import.meta.url));
 let root: string;

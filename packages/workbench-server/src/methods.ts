@@ -35,6 +35,7 @@ import { bindPreparedReadSchemas, SERVER_PROJECT_METHODS } from "./methods/proje
 import { NOTEBOOK_EVENTS, NOTEBOOK_METHODS } from "./notebook-methods.js";
 import { NOTES_TAG_METHODS } from "./notes-tags-methods.js";
 import { PROBLEMS_METHODS } from "./problems-methods.js";
+import { PROOFS_EVENTS, PROOFS_METHODS } from "./proofs-methods.js";
 import { PROVIDERS_EVENTS, PROVIDERS_METHODS } from "./providers-methods.js";
 import { READER_METHODS, scanReading } from "./reader-methods.js";
 import { READING_EVENTS, READING_METHODS } from "./reading-methods.js";
@@ -122,6 +123,7 @@ export const METHODS = {
   ...VOCABULARY_TAXONOMY_METHODS,
   ...READER_METHODS,
   ...GRAMMAR_METHODS,
+  ...PROOFS_METHODS,
   ...MEMORY_METHODS,
   ...ANNOTATION_METHODS,
   ...NOTES_TAG_METHODS,
@@ -153,6 +155,7 @@ export const EVENTS = {
   ...SCRIPTS_EVENTS,
   ...JOBS_EVENTS,
   ...RESULTS_CHECK_EVENTS,
+  ...PROOFS_EVENTS,
   ...LEDGER_EVENTS,
   ...REVIEW_EVENTS,
   ...SYSTEMATIC_EVENTS,
