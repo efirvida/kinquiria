@@ -3,6 +3,7 @@ import { RuntimeSandbox } from "@kinquiria/compute";
 import { EMBEDDING_MODEL_HOST, type EmbeddingSupport } from "./embedding-tasks.js";
 import type { Environments } from "./environments.js";
 import type { createToolchainReport } from "./latex-environment.js";
+import type { LeanTool } from "./lean-tool.js";
 import type { LtexTool } from "./ltex-tool.js";
 import type { Methods } from "./methods.js";
 import type { PandocTool } from "./pandoc-tool.js";
@@ -44,6 +45,7 @@ export async function readReadiness(services: {
   readonly toolchain: ReturnType<typeof createToolchainReport>;
   readonly ltex: Pick<LtexTool, "status">;
   readonly pandoc: Pick<PandocTool, "status">;
+  readonly lean: Pick<LeanTool, "status">;
   readonly embedding: Pick<EmbeddingSupport, "model" | "models" | "installed">;
   /** Default: this one. */
   readonly system?: SystemName;
@@ -56,11 +58,12 @@ export async function readReadiness(services: {
       timer = setTimeout(resolve, PLUGINS_MS);
     }),
   ]).finally(() => clearTimeout(timer));
-  const [pixi, latex, ltex, word, sandbox] = await Promise.all([
+  const [pixi, latex, ltex, word, lean, sandbox] = await Promise.all([
     services.environments.locatePixi(),
     services.toolchain({ refresh: true }),
     services.ltex.status(),
     services.pandoc.status(),
+    services.lean.status(),
     new RuntimeSandbox().problem().catch(() => "missing" as const),
     pluginsKnown,
   ]);
@@ -130,6 +133,12 @@ export async function readReadiness(services: {
     },
     /** What writes Word documents. */
     word,
+    /** What checks derivations. */
+    lean: {
+      installed: lean.installed,
+      ...given("version", lean.version),
+      ...given("release", lean.release),
+    },
     model: {
       name: services.embedding.model,
       installed: services.embedding.installed(),

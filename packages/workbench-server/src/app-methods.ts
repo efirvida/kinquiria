@@ -203,7 +203,7 @@ const managedToolTask = object(
     kind: lit("managed_tool"),
     owner: lit("app"),
     state: oneOf(TASK_STATES),
-    tool: oneOf(["tectonic", "ltex-plus", "pixi", "pandoc"]),
+    tool: oneOf(["tectonic", "ltex-plus", "pixi", "pandoc", "lean"]),
   },
   {
     progress: object({ done: int(), total: int() }),

@@ -6,7 +6,7 @@ import { size as formatSize } from "../ui/file-size.ts";
 
 /** What the application can download for a person (setup-items.js of the mockups): its state on this computer, in words. */
 export type Readiness = Methods["startup.readiness"]["result"];
-export type SetupId = "pixi" | "tectonic" | "ltex" | "word" | "meaning";
+export type SetupId = "pixi" | "tectonic" | "ltex" | "word" | "lean" | "meaning";
 export type SetupState =
   "missing" | "downloading" | "failed" | "mismatch" | "offline" | "ready" | "own";
 type Release = NonNullable<Readiness["pixi"]["release"]>;
@@ -33,13 +33,24 @@ export const METHODS_OF = {
     cancel: "manuscript.pandoc.cancel",
     remove: "manuscript.pandoc.remove",
   },
+  lean: {
+    download: "proofs.lean.download",
+    cancel: "proofs.lean.cancel",
+    remove: "proofs.lean.remove",
+  },
   meaning: {
     download: "settings.index.model.download",
     cancel: "settings.index.embed.cancel",
     remove: "settings.index.model.remove",
   },
 } as const;
-const TOOL = { pixi: "pixi", tectonic: "tectonic", ltex: "ltex-plus", word: "pandoc" } as const;
+const TOOL = {
+  pixi: "pixi",
+  tectonic: "tectonic",
+  ltex: "ltex-plus",
+  word: "pandoc",
+  lean: "lean",
+} as const;
 
 export type SetupTask = Extract<Task, { kind: "managed_tool" | "embedding" }>;
 export const isTaskOf = (id: SetupId, task: Task): task is SetupTask =>
@@ -58,6 +69,8 @@ function found(id: SetupId, on: Readiness): "ready" | "own" | undefined {
       return on.grammar.installed ? "ready" : undefined;
     case "word":
       return on.word.installed ? "ready" : undefined;
+    case "lean":
+      return on.lean.installed ? "ready" : undefined;
     case "meaning":
       return on.model.installed ? "ready" : undefined;
   }
@@ -88,7 +101,9 @@ const releaseOf = (id: SetupId, on: Readiness): Release | undefined =>
         ? on.grammar.release
         : id === "word"
           ? on.word.release
-          : undefined;
+          : id === "lean"
+            ? on.lean.release
+            : undefined;
 
 export interface SetupChoice {
   readonly id: string;
@@ -157,7 +172,7 @@ export function setupWords(id: SetupId, on: Readiness): SetupWords {
           size: formatSize(on.model.choices[0]?.bytes ?? 0),
         }
       : release && {
-          from: release.host,
+          from: id === "lean" ? i18n._(msg`github.com and the store of Mathlib`) : release.host,
           size: formatSize(release.bytes),
           ...(release.programBytes === undefined ? {} : { disk: formatSize(release.programBytes) }),
         };
@@ -225,6 +240,22 @@ export function setupWords(id: SetupId, on: Readiness): SetupWords {
         ),
         without: i18n._(msg`Until then, a manuscript cannot be exported to Word.`),
         here: keptText(what),
+        ...given,
+      };
+    }
+    case "lean": {
+      const what = ["Lean", on.lean.version].filter(Boolean).join(" ");
+      return {
+        title: i18n._(msg`Proofs`),
+        name: "Lean",
+        need: i18n._(
+          msg`Checking a derivation needs Lean and Mathlib, its library of mathematics.`,
+        ),
+        what: i18n._(
+          msg`Lean checks a derivation step by step, from the hypotheses you write to the conclusion. It says nothing about whether the hypotheses hold for your data.`,
+        ),
+        without: i18n._(msg`Until then, Lean files open as text.`),
+        here: keptText(i18n._(msg`${{ what }} with Mathlib`)),
         ...given,
       };
     }
@@ -296,7 +327,7 @@ export const onlyTectonic = (on: Readiness): Readiness => {
 export const NEEDED: readonly SetupId[] = ["pixi", "tectonic"];
 /** What Welcome shows. The rest is offered where it is needed. */
 export const START_IDS: readonly SetupId[] = ["pixi", "tectonic", "ltex", "meaning"];
-export const SETUP_IDS: readonly SetupId[] = [...START_IDS, "word"];
+export const SETUP_IDS: readonly SetupId[] = [...START_IDS, "word", "lean"];
 
 /** Where each row of "Getting ready" goes: in view, folded as optional, or folded as ready (welcome.js, `sort`). */
 export function sortSetup(

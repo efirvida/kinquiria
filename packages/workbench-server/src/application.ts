@@ -19,6 +19,7 @@ import {
 import { createEnvironments, type EnvironmentsOptions } from "./environments.js";
 import { domainAsync, refusal } from "./errors.js";
 import { createToolchainReport } from "./latex-environment.js";
+import { createLeanTool } from "./lean-tool.js";
 import { createLtexTool } from "./ltex-tool.js";
 import { systemToolchain } from "./manuscript-build.js";
 import { ENDPOINT_PROVIDERS, METHODS, type Methods, type Task } from "./methods.js";
@@ -174,6 +175,13 @@ export function createApplicationServices(
     ...ids("PD"),
     emit: updated,
   });
+  // The Lean, with Mathlib, that checks a derivation (ADR-0085).
+  const lean = createLeanTool({
+    home: join(dataDir, "tools", "lean"),
+    env,
+    ...ids("LN"),
+    emit: updated,
+  });
   const toolchain = createToolchainReport({
     toolchain: systemToolchain(env),
     managed: tectonic,
@@ -234,6 +242,7 @@ export function createApplicationServices(
         toolchain,
         ltex,
         pandoc,
+        lean,
         embedding: embeddingSupport,
         system: thisSystem(env),
       }),
@@ -298,6 +307,12 @@ export function createApplicationServices(
     "manuscript.ltex.cancel": (params: P<"manuscript.ltex.cancel">) => ltex.cancel(params),
     "manuscript.ltex.remove": async () => {
       await ltex.remove();
+      return {};
+    },
+    "proofs.lean.download": (params: P<"proofs.lean.download">) => lean.download(params),
+    "proofs.lean.cancel": (params: P<"proofs.lean.cancel">) => lean.cancel(params),
+    "proofs.lean.remove": async () => {
+      await lean.remove();
       return {};
     },
     "environments.status": () => domainAsync(environmentsStatus),
@@ -370,6 +385,7 @@ export function createApplicationServices(
       ...tectonic.list(),
       ...ltex.list(),
       ...pandoc.list(),
+      ...lean.list(),
       ...pixi.list(),
     ],
     settings,
@@ -386,6 +402,7 @@ export function createApplicationServices(
     tectonic,
     ltex,
     pandoc,
+    lean,
     environments,
     usage,
     async close(): Promise<void> {
@@ -394,6 +411,7 @@ export function createApplicationServices(
       await pixi.close();
       await ltex.close();
       await pandoc.close();
+      await lean.close();
     },
   };
 }

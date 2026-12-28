@@ -24,6 +24,8 @@ export interface ManagedTreeOptions extends Omit<DownloadsOptions, "install"> {
   /** What that file is called when it is missing: "its launcher". */
   readonly programName: string;
   readonly limits?: TreeLimits;
+  /** What a tool adds to the unpacked tree before it is moved into place. */
+  complete?(tree: string, context: InstallContext): Promise<void>;
 }
 
 export function createManagedTree(options: ManagedTreeOptions) {
@@ -47,7 +49,8 @@ export function createManagedTree(options: ManagedTreeOptions) {
     return found;
   }
 
-  async function install({ archivePath, partial, asset, signal }: InstallContext): Promise<void> {
+  async function install(context: InstallContext): Promise<void> {
+    const { archivePath, partial, asset, signal } = context;
     const tree = join(partial, "tree");
     await extractTree(asset.archive, archivePath, tree, options.limits ?? TREE_LIMITS, signal);
     const names = await readdir(tree);
@@ -59,6 +62,8 @@ export function createManagedTree(options: ManagedTreeOptions) {
       throw new Refused(
         `The archive does not hold ${top} with ${options.programName}. Nothing was installed.`,
       );
+    await options.complete?.(join(tree, top), context);
+    signal.throwIfAborted();
     // What was installed before goes aside first, so a failed move gives it back.
     const aside: { from: string; to: string }[] = [];
     try {

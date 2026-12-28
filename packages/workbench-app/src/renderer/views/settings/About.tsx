@@ -55,6 +55,14 @@ function useTools(): readonly Tool[] {
       source: "github.com",
     },
     {
+      id: "lean",
+      name: "Lean",
+      what: t`Checks derivations`,
+      offer: t`Checks a derivation step by step`,
+      licence: "Apache-2.0",
+      source: "github.com",
+    },
+    {
       id: "meaning",
       name: t`Search model`,
       what: t`Search by meaning`,
@@ -76,6 +84,8 @@ const kept = (id: SetupId, on: Readiness): { here: boolean; version?: string | u
       return { here: on.tex.found && on.tex.managed === true, version: on.tex.version };
     case "word":
       return { here: on.word.installed, version: on.word.version };
+    case "lean":
+      return { here: on.lean.installed, version: on.lean.version };
     case "meaning":
       return { here: on.model.installed };
   }
@@ -92,7 +102,9 @@ const bytesOf = (id: SetupId, on: Readiness): number | undefined =>
         ? on.tex.release?.bytes
         : id === "word"
           ? on.word.release?.bytes
-          : on.grammar.release?.bytes;
+          : id === "lean"
+            ? on.lean.release?.bytes
+            : on.grammar.release?.bytes;
 
 /** Settings › About (settings-about.html). */
 export function About() {
@@ -122,7 +134,9 @@ export function About() {
           ? on && modelBytes(on)
           : id === "word"
             ? on?.word.release?.programBytes
-            : undefined;
+            : id === "lean"
+              ? on?.lean.release?.programBytes
+              : undefined;
   return (
     <>
       <PageHead title={t`About`}>

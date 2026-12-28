@@ -779,6 +779,16 @@ export const MANUSCRIPT_METHODS = {
   },
   // Deletes LTeX+, its Java runtime and any partial download from the application's folder; refused while a download runs.
   "manuscript.ltex.remove": { params: empty, result: empty },
+  // The Lean that checks derivations, with Mathlib (ADR-0085): the same three. What is installed is in `startup.readiness`.
+  "proofs.lean.download": {
+    params: object({ consent: lit(true) }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "proofs.lean.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  "proofs.lean.remove": { params: empty, result: empty },
 } as const;
 
 export const MANUSCRIPT_EVENTS = {

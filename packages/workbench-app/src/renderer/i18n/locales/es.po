@@ -3520,6 +3520,10 @@ msgstr "{what} · tu propia copia, la aplicación no la cambia"
 msgid "{what} is running"
 msgstr "Se ejecuta {what}"
 
+#: src/renderer/setup/setup-items.ts
+msgid "{what} with Mathlib"
+msgstr "{what} con Mathlib"
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "{who} filled: {fields}."
 msgstr "{who} rellenó: {fields}."
@@ -7073,6 +7077,10 @@ msgstr "Comprobado ahora: el sistema sigue sin dejar que bubblewrap funcione."
 msgid "Checked: citations, numbers and formulas did not change."
 msgstr "Comprobado: las citas, los números y las fórmulas no cambiaron."
 
+#: src/renderer/setup/setup-items.ts
+msgid "Checking a derivation needs Lean and Mathlib, its library of mathematics."
+msgstr "Para comprobar una derivación hacen falta Lean y Mathlib, su biblioteca de matemáticas."
+
 #: src/renderer/shell/useForYou.ts
 msgid "Checking for retractions"
 msgstr "Comprobando si hay retractaciones"
@@ -7101,6 +7109,14 @@ msgstr "Lista de comprobación"
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "Checks"
 msgstr "Comprobaciones"
+
+#: src/renderer/views/settings/About.tsx
+msgid "Checks a derivation step by step"
+msgstr "Comprueba una derivación paso a paso"
+
+#: src/renderer/views/settings/About.tsx
+msgid "Checks derivations"
+msgstr "Comprueba derivaciones"
 
 #: src/renderer/views/ledger/LedgerSummary.tsx
 msgid "Checks of all claims, by kind"
@@ -10827,6 +10843,10 @@ msgstr "Preparativos"
 msgid "Getting the full texts"
 msgstr "Obteniendo los textos completos"
 
+#: src/renderer/setup/setup-items.ts
+msgid "github.com and the store of Mathlib"
+msgstr "github.com y el almacén de Mathlib"
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Give it a name…"
 msgstr "Ponerle un nombre…"
@@ -11748,6 +11768,10 @@ msgstr "Herramientas instaladas"
 #: src/renderer/shell/useForYou.ts
 msgid "Installing environment {creating}"
 msgstr "Instalando el entorno {creating}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Installing Lean"
+msgstr "Instalando Lean"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Installing LTeX+"
@@ -13204,6 +13228,10 @@ msgstr "Latin 1 no tiene «{missing}», que está en este texto."
 #: src/renderer/i18n/server-sentences.ts
 msgid "Latin 1 does not have the character “{missing}”: choose UTF-8 for this file"
 msgstr "Latin 1 no tiene el carácter “{missing}”: elige UTF-8 para este archivo"
+
+#: src/renderer/setup/setup-items.ts
+msgid "Lean checks a derivation step by step, from the hypotheses you write to the conclusion. It says nothing about whether the hypotheses hold for your data."
+msgstr "Lean comprueba una derivación paso a paso, desde las hipótesis que escribes hasta la conclusión. No dice nada sobre si las hipótesis se cumplen en tus datos."
 
 #: src/renderer/views/settings/Voice.tsx
 msgid "Learn from texts…"
@@ -18485,6 +18513,11 @@ msgstr "project.yaml es demasiado grande"
 #: src/renderer/i18n/server-sentences.ts
 msgid "project.yaml must be a regular file"
 msgstr "project.yaml tiene que ser un archivo normal"
+
+#: src/renderer/setup/setup-items.ts
+#: src/renderer/views/settings/Notebooks.tsx
+msgid "Proofs"
+msgstr "Demostraciones"
 
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Proposal"
@@ -26379,6 +26412,10 @@ msgstr "Hasta {yearTo}."
 #: src/renderer/setup/setup-items.ts
 msgid "Until then, a manuscript cannot be exported to Word."
 msgstr "Hasta entonces, un manuscrito no se puede exportar a Word."
+
+#: src/renderer/setup/setup-items.ts
+msgid "Until then, Lean files open as text."
+msgstr "Hasta entonces, los archivos de Lean se abren como texto."
 
 #: src/renderer/setup/setup-items.ts
 msgid "Until then, manuscripts are not checked."

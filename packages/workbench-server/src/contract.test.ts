@@ -33,7 +33,11 @@ import { scriptAgent } from "./agent.js";
 import { fakeEngram } from "./fake-engram.js";
 import { createFixtureProject } from "./fixture.js";
 import { seedLedger } from "./ledger-test-fixture.js";
-import { serveFakeLtexRelease, serveFakePixiRelease } from "./managed-tool-fake.js";
+import {
+  serveFakeLeanRelease,
+  serveFakeLtexRelease,
+  serveFakePixiRelease,
+} from "./managed-tool-fake.js";
 import { EVENTS, METHODS } from "./methods.js";
 import type { Kernel } from "./notebook.js";
 import { keepFile } from "./notebook-notes.js";
@@ -366,6 +370,7 @@ test("every method's real response and every emitted event pass the protocol val
   const fakeLtex = await serveFakeLtexRelease("good");
   const fakePixi = await serveFakePixiRelease("good");
   const pandoc = await servePandoc();
+  const lean = await serveFakeLeanRelease("good");
   try {
     await withHarness(
       async ({ raw, call, finished, events, fixture }) => {
@@ -646,6 +651,16 @@ test("every method's real response and every emitted event pass the protocol val
         assert.equal(pixiTask.tool, "pixi");
         await exercise("environments.pixi.cancel", { taskId: pixiFetch.taskId });
         await exercise("environments.pixi.remove", {});
+        // The managed Lean, the same way.
+        const leanFetch = (await exercise("proofs.lean.download", { consent: true })) as {
+          taskId: string;
+        };
+        const leanTask = await finished(leanFetch.taskId, "managed_tool");
+        assert.equal(leanTask.state, "done", JSON.stringify(leanTask));
+        assert.equal((await call("startup.readiness", {})).lean.installed, true);
+        await exercise("proofs.lean.cancel", { taskId: leanFetch.taskId });
+        await exercise("proofs.lean.remove", {});
+        assert.equal((await call("startup.readiness", {})).lean.installed, false);
         // The managed LTeX+: not installed, fetched with consent from the stand-in release, then removed.
         assert.equal(
           ((await exercise("manuscript.ltex.status", {})) as { installed: boolean }).installed,
@@ -1705,6 +1720,7 @@ test("every method's real response and every emitted event pass the protocol val
           ...fakeLtex.env,
           ...fakePixi.env,
           ...pandoc.env,
+          ...lean.env,
           KINQUIRIA_ZOTERO: zotero.origin,
         },
       },
@@ -1716,6 +1732,7 @@ test("every method's real response and every emitted event pass the protocol val
     await fakeLtex.close();
     await fakePixi.close();
     await pandoc.close();
+    await lean.close();
   }
 });
 

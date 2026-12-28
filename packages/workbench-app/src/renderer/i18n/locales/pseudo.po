@@ -3520,6 +3520,10 @@ msgstr ""
 msgid "{what} is running"
 msgstr ""
 
+#: src/renderer/setup/setup-items.ts
+msgid "{what} with Mathlib"
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "{who} filled: {fields}."
 msgstr ""
@@ -7073,6 +7077,10 @@ msgstr ""
 msgid "Checked: citations, numbers and formulas did not change."
 msgstr ""
 
+#: src/renderer/setup/setup-items.ts
+msgid "Checking a derivation needs Lean and Mathlib, its library of mathematics."
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "Checking for retractions"
 msgstr ""
@@ -7100,6 +7108,14 @@ msgstr ""
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "Checks"
+msgstr ""
+
+#: src/renderer/views/settings/About.tsx
+msgid "Checks a derivation step by step"
+msgstr ""
+
+#: src/renderer/views/settings/About.tsx
+msgid "Checks derivations"
 msgstr ""
 
 #: src/renderer/views/ledger/LedgerSummary.tsx
@@ -10827,6 +10843,10 @@ msgstr ""
 msgid "Getting the full texts"
 msgstr ""
 
+#: src/renderer/setup/setup-items.ts
+msgid "github.com and the store of Mathlib"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Give it a name…"
 msgstr ""
@@ -11747,6 +11767,10 @@ msgstr ""
 
 #: src/renderer/shell/useForYou.ts
 msgid "Installing environment {creating}"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "Installing Lean"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -13203,6 +13227,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Latin 1 does not have the character “{missing}”: choose UTF-8 for this file"
+msgstr ""
+
+#: src/renderer/setup/setup-items.ts
+msgid "Lean checks a derivation step by step, from the hypotheses you write to the conclusion. It says nothing about whether the hypotheses hold for your data."
 msgstr ""
 
 #: src/renderer/views/settings/Voice.tsx
@@ -18484,6 +18512,11 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "project.yaml must be a regular file"
+msgstr ""
+
+#: src/renderer/setup/setup-items.ts
+#: src/renderer/views/settings/Notebooks.tsx
+msgid "Proofs"
 msgstr ""
 
 #: src/renderer/views/ledger/Problems.tsx
@@ -26378,6 +26411,10 @@ msgstr ""
 
 #: src/renderer/setup/setup-items.ts
 msgid "Until then, a manuscript cannot be exported to Word."
+msgstr ""
+
+#: src/renderer/setup/setup-items.ts
+msgid "Until then, Lean files open as text."
 msgstr ""
 
 #: src/renderer/setup/setup-items.ts

@@ -15,7 +15,7 @@ import { createReadStream } from "node:fs";
 import { type FileHandle, mkdir, open, realpath, symlink } from "node:fs/promises";
 import { dirname, isAbsolute, join, posix, relative, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { crc32, createGunzip, createInflateRaw } from "node:zlib";
+import { crc32, createGunzip, createInflateRaw, createZstdDecompress } from "node:zlib";
 import { Refused, shown } from "./managed-tool.js";
 
 export interface TreeLimits {
@@ -173,12 +173,13 @@ type Body =
   | { kind: "meta"; type: string; remaining: number; padding: number; chunks: Buffer[] }
   | { kind: "file"; remaining: number; padding: number; handle: FileHandle };
 
-/** Unpacks a `.tar.gz` of any size into `root`. */
+/** Unpacks a `.tar.gz` (or a `.tar.zst`, by its `decompress`) of any size into `root`. */
 export async function extractTarGz(
   archivePath: string,
   root: string,
   limits: TreeLimits,
   signal: AbortSignal,
+  decompress: () => NodeJS.ReadWriteStream = createGunzip,
 ): Promise<void> {
   const tree = new Tree(root, limits, signal);
   let state = { kind: "header" } as Body;
@@ -284,7 +285,7 @@ export async function extractTarGz(
   try {
     await pipeline(
       createReadStream(archivePath),
-      createGunzip(),
+      decompress(),
       (source: AsyncIterable<Buffer>) =>
         unpack(source).catch((error: unknown) => {
           if (error instanceof Refused) refused = error;
@@ -296,7 +297,7 @@ export async function extractTarGz(
     if (state.kind === "file") await state.handle.close().catch(() => undefined);
     if (refused !== undefined) throw refused;
     if (signal.aborted) throw error;
-    // gzip's own words ("unexpected end of file", "incorrect header check") are not for the person.
+    // The decompressor's own words ("unexpected end of file", "incorrect header check") are not for the person.
     throw damaged("it cannot be read to the end");
   }
   if (!finished && (state.kind === "file" || state.kind === "meta" || buffer.length > 0))
@@ -408,7 +409,7 @@ export async function extractZip(
 }
 
 export const extractTree = (
-  kind: "tar.gz" | "zip",
+  kind: "tar.gz" | "tar.zst" | "zip",
   archivePath: string,
   root: string,
   limits: TreeLimits,
@@ -416,4 +417,10 @@ export const extractTree = (
 ) =>
   kind === "zip"
     ? extractZip(archivePath, root, limits, signal)
-    : extractTarGz(archivePath, root, limits, signal);
+    : extractTarGz(
+        archivePath,
+        root,
+        limits,
+        signal,
+        kind === "tar.zst" ? createZstdDecompress : createGunzip,
+      );

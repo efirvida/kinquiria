@@ -3520,6 +3520,10 @@ msgstr "{what} · your own copy, never changed by the application"
 msgid "{what} is running"
 msgstr "{what} is running"
 
+#: src/renderer/setup/setup-items.ts
+msgid "{what} with Mathlib"
+msgstr "{what} with Mathlib"
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "{who} filled: {fields}."
 msgstr "{who} filled: {fields}."
@@ -7073,6 +7077,10 @@ msgstr "Checked now: the system still does not let bubblewrap work."
 msgid "Checked: citations, numbers and formulas did not change."
 msgstr "Checked: citations, numbers and formulas did not change."
 
+#: src/renderer/setup/setup-items.ts
+msgid "Checking a derivation needs Lean and Mathlib, its library of mathematics."
+msgstr "Checking a derivation needs Lean and Mathlib, its library of mathematics."
+
 #: src/renderer/shell/useForYou.ts
 msgid "Checking for retractions"
 msgstr "Checking for retractions"
@@ -7101,6 +7109,14 @@ msgstr "Checklist"
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "Checks"
 msgstr "Checks"
+
+#: src/renderer/views/settings/About.tsx
+msgid "Checks a derivation step by step"
+msgstr "Checks a derivation step by step"
+
+#: src/renderer/views/settings/About.tsx
+msgid "Checks derivations"
+msgstr "Checks derivations"
 
 #: src/renderer/views/ledger/LedgerSummary.tsx
 msgid "Checks of all claims, by kind"
@@ -10827,6 +10843,10 @@ msgstr "Getting ready"
 msgid "Getting the full texts"
 msgstr "Getting the full texts"
 
+#: src/renderer/setup/setup-items.ts
+msgid "github.com and the store of Mathlib"
+msgstr "github.com and the store of Mathlib"
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Give it a name…"
 msgstr "Give it a name…"
@@ -11748,6 +11768,10 @@ msgstr "Installed tools"
 #: src/renderer/shell/useForYou.ts
 msgid "Installing environment {creating}"
 msgstr "Installing environment {creating}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "Installing Lean"
+msgstr "Installing Lean"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Installing LTeX+"
@@ -13204,6 +13228,10 @@ msgstr "Latin 1 does not have “{missing}”, which is in this text."
 #: src/renderer/i18n/server-sentences.ts
 msgid "Latin 1 does not have the character “{missing}”: choose UTF-8 for this file"
 msgstr "Latin 1 does not have the character “{missing}”: choose UTF-8 for this file"
+
+#: src/renderer/setup/setup-items.ts
+msgid "Lean checks a derivation step by step, from the hypotheses you write to the conclusion. It says nothing about whether the hypotheses hold for your data."
+msgstr "Lean checks a derivation step by step, from the hypotheses you write to the conclusion. It says nothing about whether the hypotheses hold for your data."
 
 #: src/renderer/views/settings/Voice.tsx
 msgid "Learn from texts…"
@@ -18485,6 +18513,11 @@ msgstr "project.yaml is too large"
 #: src/renderer/i18n/server-sentences.ts
 msgid "project.yaml must be a regular file"
 msgstr "project.yaml must be a regular file"
+
+#: src/renderer/setup/setup-items.ts
+#: src/renderer/views/settings/Notebooks.tsx
+msgid "Proofs"
+msgstr "Proofs"
 
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Proposal"
@@ -26379,6 +26412,10 @@ msgstr "Until {yearTo}."
 #: src/renderer/setup/setup-items.ts
 msgid "Until then, a manuscript cannot be exported to Word."
 msgstr "Until then, a manuscript cannot be exported to Word."
+
+#: src/renderer/setup/setup-items.ts
+msgid "Until then, Lean files open as text."
+msgstr "Until then, Lean files open as text."
 
 #: src/renderer/setup/setup-items.ts
 msgid "Until then, manuscripts are not checked."

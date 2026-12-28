@@ -123,6 +123,7 @@ const CANCEL_TOOL = {
   "ltex-plus": "manuscript.ltex.cancel",
   pixi: "environments.pixi.cancel",
   pandoc: "manuscript.pandoc.cancel",
+  lean: "proofs.lean.cancel",
 } as const;
 const cancelOf = (task: Exclude<Task, { kind: "job" | "check" }>) =>
   task.kind === "managed_tool" ? CANCEL_TOOL[task.tool] : CANCEL[task.kind];
@@ -457,9 +458,14 @@ export function useForYou(): ForYou {
                 ? t`Installing pixi`
                 : task.tool === "pandoc"
                   ? t`Installing Pandoc`
-                  : t`Installing LTeX+`,
+                  : task.tool === "lean"
+                    ? t`Installing Lean`
+                    : t`Installing LTeX+`,
           icon: "download",
-          href: task.tool === "pixi" ? HREF["settings-notebooks"] : HREF["settings-latex"],
+          href:
+            task.tool === "pixi" || task.tool === "lean"
+              ? HREF["settings-notebooks"]
+              : HREF["settings-latex"],
         };
     }
   };

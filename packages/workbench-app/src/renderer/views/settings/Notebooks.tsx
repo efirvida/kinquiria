@@ -142,6 +142,11 @@ export function Notebooks() {
           {on?.pixi.found === true && !closed && <Environments />}
         </ul>
       </Block>
+      <Block id="proofs" title={t`Proofs`}>
+        <ul className="rows card" aria-label={t`Proofs`}>
+          {on !== undefined && <SetupItem id="lean" title="Lean" on={on} setup={setup} />}
+        </ul>
+      </Block>
       <Block id="limits" title={t`Time limits`}>
         <div className="card rows">
           <TimeSetting

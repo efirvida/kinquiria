@@ -7,6 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { crc32, deflateRawSync, gzipSync } from "node:zlib";
+import { LEAN_FOLDER, RELEASE_OVERRIDE_ENV as LEAN_OVERRIDE_ENV } from "./lean-tool.js";
 import { RELEASE_OVERRIDE_ENV as LTEX_OVERRIDE_ENV } from "./ltex-tool.js";
 import { PIXI_RELEASE_OVERRIDE_ENV } from "./pixi-tool.js";
 
@@ -256,5 +257,23 @@ export async function serveFakePixiRelease(mode: FakeMode): Promise<FakeRelease>
     mode,
     envName: PIXI_RELEASE_OVERRIDE_ENV,
     name: "pixi-fake.tar.gz",
+  });
+}
+
+// ---- the Lean release ------------------------------------------------------------------------------------------------------
+
+/** A stand-in for the Lean release of this computer, without Mathlib. */
+export async function serveFakeLeanRelease(mode: FakeMode): Promise<FakeRelease> {
+  const top = mode === "bad-entry" ? "not-lean" : LEAN_FOLDER();
+  const program = process.platform === "win32" ? "lean.exe" : "lean";
+  return serveArchive({
+    archive: tarGzTree([
+      { name: `${top}/` },
+      { name: `${top}/bin/` },
+      { name: `${top}/bin/${program}`, body: randomBytes(4_000_000), mode: 0o755 },
+    ]),
+    mode,
+    envName: LEAN_OVERRIDE_ENV,
+    name: "lean-fake.tar.gz",
   });
 }

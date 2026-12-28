@@ -13,7 +13,7 @@
  * What each tool does with the verified archive is its own `install`.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { type FileHandle, lstat, mkdir, open, readdir, rm, rmdir } from "node:fs/promises";
+import { type FileHandle, lstat, mkdir, open, readdir, rm, rmdir, statfs } from "node:fs/promises";
 import { join } from "node:path";
 import { refusal, safeMessage } from "./errors.js";
 
@@ -22,7 +22,7 @@ export interface ReleaseAsset {
   readonly url: string;
   readonly bytes: number;
   readonly sha256: string;
-  readonly archive: "tar.gz" | "zip";
+  readonly archive: "tar.gz" | "tar.zst" | "zip";
   /** The size of what is unpacked, when it was measured from the pinned asset; absent for a platform nobody measured. */
   readonly programBytes?: number;
 }
@@ -33,7 +33,7 @@ export interface PinnedRelease {
   readonly assets: Readonly<Record<string, ReleaseAsset>>;
 }
 
-export type ManagedToolName = "tectonic" | "ltex-plus" | "pixi" | "pandoc";
+export type ManagedToolName = "tectonic" | "ltex-plus" | "pixi" | "pandoc" | "lean";
 
 export interface ToolTask<Tool extends string = ManagedToolName> {
   readonly id: string;
@@ -104,7 +104,7 @@ export function overrideFrom(
       url: url.href,
       bytes,
       sha256,
-      archive: value.archive === "zip" ? "zip" : "tar.gz",
+      archive: value.archive === "zip" || value.archive === "tar.zst" ? value.archive : "tar.gz",
       ...(typeof programBytes === "number" && Number.isInteger(programBytes) && programBytes > 0
         ? { programBytes }
         : {}),
@@ -114,14 +114,15 @@ export function overrideFrom(
   }
 }
 
-export const releaseFacts = (version: string, asset: ReleaseAsset | undefined) =>
+/** `more`: the bytes a tool fetches besides its asset. */
+export const releaseFacts = (version: string, asset: ReleaseAsset | undefined, more = 0) =>
   asset === undefined
     ? {}
     : {
         release: {
           version,
           host: new URL(asset.url).hostname,
-          bytes: asset.bytes,
+          bytes: asset.bytes + more,
           ...(asset.programBytes === undefined ? {} : { programBytes: asset.programBytes }),
         } satisfies ReleaseFacts,
       };
@@ -141,8 +142,9 @@ const OFFLINE_CODES: ReadonlySet<string> = new Set([
 /** A refusal whose words are for the person: the message is shown as it is. */
 export class Refused extends Error {}
 /** What arrived is not the pinned file: its size or its checksum is another. */
-class Mismatch extends Refused {}
+export class Mismatch extends Refused {}
 export const megabytes = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
+const gigabytes = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`;
 export const shown = (name: string) => JSON.stringify(name.slice(0, 80));
 
 function codeOf(error: unknown): string | undefined {
@@ -168,6 +170,22 @@ export async function sizeOfTree(path: string): Promise<number> {
   return total;
 }
 
+/** Refuses what would fill the disk, before any of it is fetched. A disk that does not say is not refused. */
+export async function assertRoom(
+  folder: string,
+  bytes: number,
+  freeOf: (folder: string) => Promise<number> = async (at) => {
+    const { bavail, bsize } = await statfs(at);
+    return bavail * bsize;
+  },
+): Promise<void> {
+  const free = await freeOf(folder).catch(() => Number.POSITIVE_INFINITY);
+  if (free < bytes)
+    throw new Refused(
+      `This needs ${gigabytes(bytes)} of disk and there are ${gigabytes(free)} free. Nothing was downloaded.`,
+    );
+}
+
 /** Deletes the partial downloads a crash or a failure may have left in a tool's folder. They are ours and they are nothing. */
 export async function sweepPartials(home: string): Promise<void> {
   for (const name of await readdir(home).catch(() => [] as string[]))
@@ -181,6 +199,8 @@ export interface InstallContext {
   readonly partial: string;
   readonly asset: ReleaseAsset;
   readonly signal: AbortSignal;
+  /** Says how many of the `more` bytes have arrived. */
+  fetched(bytes: number): void;
 }
 
 export interface DownloadsOptions<Tool extends string = ManagedToolName> {
@@ -194,6 +214,8 @@ export interface DownloadsOptions<Tool extends string = ManagedToolName> {
   readonly platform: string;
   readonly arch: string;
   readonly asset: ReleaseAsset | undefined;
+  /** The bytes `install` fetches besides the asset; they count in the progress. */
+  readonly more?: number;
   /** Unpacks and moves into place what was downloaded, or throws `Refused`. Nothing is left in `home` but what is kept. */
   install(context: InstallContext): Promise<void>;
   readonly emit?: (task: ToolTask<Tool>) => void;
@@ -256,12 +278,14 @@ export function createDownloads<Tool extends string = ManagedToolName>(
     const host = new URL(wanted.url).hostname;
     const partial = join(home, `.partial-${randomBytes(6).toString("hex")}`);
     let received = 0;
-    publish(entry, { state: "running", progress: { done: 0, total: wanted.bytes }, host });
+    const total = wanted.bytes + (options.more ?? 0);
+    publish(entry, { state: "running", progress: { done: 0, total }, host });
     let file: FileHandle | undefined;
     try {
       await mkdir(home, { recursive: true });
       await sweepPartials(home);
       await mkdir(partial);
+      await assertRoom(home, total + (wanted.programBytes ?? 0));
       if (signal.aborted) return void publish(entry, { state: "cancelled" });
       const response = await fetchAsset(wanted.url, signal).catch((error: unknown) => {
         if (error instanceof Refused || signal.aborted) throw error;
@@ -300,12 +324,12 @@ export function createDownloads<Tool extends string = ManagedToolName>(
             last = at;
             clearTimeout(trailing);
             trailing = undefined;
-            publish(entry, { progress: { done: received, total: wanted.bytes } });
+            publish(entry, { progress: { done: received, total } });
           } else if (trailing === undefined) {
             trailing = setTimeout(() => {
               trailing = undefined;
               last = Date.now();
-              publish(entry, { progress: { done: received, total: wanted.bytes } });
+              publish(entry, { progress: { done: received, total } });
             }, PROGRESS_INTERVAL_MS);
           }
         }
@@ -329,8 +353,15 @@ export function createDownloads<Tool extends string = ManagedToolName>(
         throw new Mismatch(
           "The download does not match the checksum this version of the application expects. Nothing was installed.",
         );
-      publish(entry, { progress: { done: received, total: wanted.bytes } });
-      await options.install({ archivePath, partial, asset: wanted, signal });
+      publish(entry, { progress: { done: received, total } });
+      let told = 0;
+      const fetched = (bytes: number) => {
+        const at = Date.now();
+        if (at - told < PROGRESS_INTERVAL_MS && wanted.bytes + bytes < total) return;
+        told = at;
+        publish(entry, { progress: { done: wanted.bytes + bytes, total } });
+      };
+      await options.install({ archivePath, partial, asset: wanted, signal, fetched });
       if (signal.aborted) return void publish(entry, { state: "cancelled" });
       publish(entry, { state: "done" });
     } catch (error) {
