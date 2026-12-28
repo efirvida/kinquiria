@@ -27,6 +27,8 @@ function host() {
   return { pi, tools, hooks, all };
 }
 
+const start = () => ({ systemPromptOptions: { sections: {} } });
+
 test("project_describe is read-only, starts inactive and is found under doc", async () => {
   const { pi, tools } = host();
   projectExtension(pi);
@@ -38,7 +40,7 @@ test("project_describe is read-only, starts inactive and is found under doc", as
 });
 
 test("with no project.yaml the tool derives one and says so; the brief reaches the turn", async () => {
-  const { pi, tools, hooks } = host();
+  const { pi, tools, hooks, all } = host();
   projectExtension(pi);
   const workspace = mkdtempSync(join(tmpdir(), "project-tool-"));
   const state = join(workspace, "state.json");
@@ -49,11 +51,11 @@ test("with no project.yaml the tool derives one and says so; the brief reaches t
     assert.equal(out.details.project.notes.path, layoutRelative("notes"));
     writeFileSync(state, JSON.stringify({ workspace }));
     process.env.KINQUIRIA_UI_STATE = state;
-    const hook = await hooks.before_agent_start({ systemPrompt: "base" });
-    assert.match(hook.systemPrompt, /^base\nThe research project/);
-    assert.match(hook.systemPrompt, /derived from the folder/);
+    const { message } = await all.before_agent_start[1](start());
+    assert.match(message.content, /^The research project/);
+    assert.match(message.content, /derived from the folder/);
     delete process.env.KINQUIRIA_UI_STATE;
-    assert.equal(await hooks.before_agent_start({ systemPrompt: "base" }), undefined);
+    assert.equal(await hooks.before_agent_start(start()), undefined);
   } finally {
     delete process.env.KINQUIRIA_UI_STATE;
     rmSync(workspace, { recursive: true, force: true });
@@ -61,15 +63,15 @@ test("with no project.yaml the tool derives one and says so; the brief reaches t
 });
 
 test("a broken project.yaml is said in the brief and does not fail the turn", async () => {
-  const { pi, hooks } = host();
+  const { pi, hooks, all } = host();
   projectExtension(pi);
   const workspace = mkdtempSync(join(tmpdir(), "project-bad-"));
   try {
     writeDescriptor(workspace, "schema: kinquiria.project/9\nproject:\n  title: x\n");
     writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
     process.env.KINQUIRIA_UI_STATE = join(workspace, "state.json");
-    const hook = await hooks.before_agent_start({ systemPrompt: "base" });
-    assert.match(hook.systemPrompt, /project.yaml could not be read: .*not supported/);
+    const { message } = await all.before_agent_start[1](start());
+    assert.match(message.content, /project.yaml could not be read: .*not supported/);
   } finally {
     delete process.env.KINQUIRIA_UI_STATE;
     rmSync(workspace, { recursive: true, force: true });
@@ -79,7 +81,7 @@ test("a broken project.yaml is said in the brief and does not fail the turn", as
 test("the grounding rule is the first thing the turn receives, whole, however crowded the brief", async () => {
   const { GROUNDING_RULE } = await import("../dist/delegation/grounding.js");
   assert.ok(GROUNDING_RULE.length <= 900, `the rule is short (${GROUNDING_RULE.length})`);
-  const { pi, hooks } = host();
+  const { pi, all } = host();
   projectExtension(pi);
   const workspace = mkdtempSync(join(tmpdir(), "project-rule-"));
   try {
@@ -87,11 +89,12 @@ test("the grounding rule is the first thing the turn receives, whole, however cr
     writeDescriptor(workspace, `schema: kinquiria.project/1\nproject:\n  title: Crowded\n  description: ${"x".repeat(1500)}\nlibraries:\n${libraries}\n`);
     writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
     process.env.KINQUIRIA_UI_STATE = join(workspace, "state.json");
-    const { systemPrompt, message } = await hooks.before_agent_start({ systemPrompt: "base" });
-    assert.deepEqual(message, { customType: "grounding-rule", content: GROUNDING_RULE, display: false }, "and it joins the turn as a message, for providers that forward no system prompt");
-    assert.ok(systemPrompt.startsWith(`${GROUNDING_RULE}\nbase\n`), "the rule precedes the base prompt and the project title");
-    assert.equal(systemPrompt.split(GROUNDING_RULE).length, 2, "present once, uncut");
-    assert.match(systemPrompt, /… \(cut; use project_describe\)/, "the brief itself was crowded enough to be cut");
+    const event = start();
+    const { message } = await all.before_agent_start[0](event);
+    assert.deepEqual(message, { customType: "grounding-rule", content: GROUNDING_RULE, display: false }, "it joins the turn as a message, for providers that forward no instructions");
+    assert.deepEqual(event.systemPromptOptions.sections, { grounding_rule: GROUNDING_RULE }, "and the instructions, where the project's own words, which change, are not");
+    const brief = await all.before_agent_start[1](start());
+    assert.match(brief.message.content, /… \(cut; use project_describe\)/, "the brief itself was crowded enough to be cut");
   } finally {
     delete process.env.KINQUIRIA_UI_STATE;
     rmSync(workspace, { recursive: true, force: true });
@@ -99,17 +102,16 @@ test("the grounding rule is the first thing the turn receives, whole, however cr
 });
 
 test("without libraries there is nothing to consult, so no rule", async () => {
-  const { GROUNDING_RULE } = await import("../dist/delegation/grounding.js");
-  const { pi, hooks } = host();
+  const { pi, all } = host();
   projectExtension(pi);
   const workspace = mkdtempSync(join(tmpdir(), "project-norule-"));
   try {
     writeDescriptor(workspace, "schema: kinquiria.project/1\nproject:\n  title: Bare\n");
     writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
     process.env.KINQUIRIA_UI_STATE = join(workspace, "state.json");
-    const result = await hooks.before_agent_start({ systemPrompt: "base" });
-    assert.ok(!result.systemPrompt.includes(GROUNDING_RULE));
-    assert.equal(result.message, undefined);
+    const event = start();
+    assert.equal(await all.before_agent_start[0](event), undefined);
+    assert.deepEqual(event.systemPromptOptions.sections, {});
   } finally {
     delete process.env.KINQUIRIA_UI_STATE;
     rmSync(workspace, { recursive: true, force: true });
@@ -124,7 +126,7 @@ test("the brief joins the session once as a message, again only when it changes,
   const entries = [];
   const ctx = { sessionManager: { getBranch: () => entries } };
   const turn = async () => {
-    const out = await briefHook({ systemPrompt: "base" }, ctx);
+    const out = await briefHook(start(), ctx);
     if (out?.message) entries.push({ type: "custom_message", ...out.message });
     return out;
   };
@@ -140,7 +142,7 @@ test("the brief joins the session once as a message, again only when it changes,
     assert.equal(await turn(), undefined, "the second turn adds nothing");
     assert.equal(await turn(), undefined);
     const resumed = [...entries];
-    assert.equal(await briefHook({ systemPrompt: "base" }, { sessionManager: { getBranch: () => resumed } }), undefined, "a resumed session already holds it");
+    assert.equal(await briefHook(start(), { sessionManager: { getBranch: () => resumed } }), undefined, "a resumed session already holds it");
     writeDescriptor(workspace, "schema: kinquiria.project/1\nproject:\n  title: Brief\n  description: wind turbines\nlibraries:\n  - id: a\n    root: libs/a\n  - id: b\n    root: libs/b\n");
     const changed = await turn();
     assert.match(changed.message.content, /\bb\b/);
@@ -156,13 +158,13 @@ test("with no workspace the brief message is not sent, and the grounding rule st
   const { GROUNDING_RULE } = await import("../dist/delegation/grounding.js");
   const { pi, all } = host();
   projectExtension(pi);
-  assert.equal(await all.before_agent_start[1]({ systemPrompt: "base" }, {}), undefined);
+  assert.equal(await all.before_agent_start[1](start(), {}), undefined);
   const workspace = mkdtempSync(join(tmpdir(), "project-rule-turns-"));
   try {
     writeDescriptor(workspace, "schema: kinquiria.project/1\nproject:\n  title: T\nlibraries:\n  - id: a\n    root: libs/a\n");
     writeFileSync(join(workspace, "state.json"), JSON.stringify({ workspace }));
     process.env.KINQUIRIA_UI_STATE = join(workspace, "state.json");
-    for (let i = 0; i < 3; i++) assert.equal((await all.before_agent_start[0]({ systemPrompt: "base" }, {})).message.content, GROUNDING_RULE);
+    for (let i = 0; i < 3; i++) assert.equal((await all.before_agent_start[0](start(), {})).message.content, GROUNDING_RULE);
   } finally {
     delete process.env.KINQUIRIA_UI_STATE;
     rmSync(workspace, { recursive: true, force: true });

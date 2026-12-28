@@ -139,4 +139,10 @@ test("each answer says what it used; without a price in the catalogue there is n
     { type: "usage", tokens: 120, cached: 20 },
     { type: "error", message: "stopped" },
   ]);
+  // What is spent to keep the provider's cache while nobody writes is counted as well.
+  const usage = { totalTokens: 9001, cacheRead: 9000, cost: { total: 0.01 } };
+  const kept = { type: "entry_appended", entry: { type: "usage", kind: "cache_warm", usage } };
+  assert.deepEqual(normalizePiEventCompat(kept as never), [
+    { type: "usage", tokens: 9001, cached: 9000, cost: 0.01 },
+  ]);
 });

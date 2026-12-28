@@ -13,6 +13,7 @@ import {
   loadLibraryState,
   storeAsset,
 } from "@kinquiria/library";
+import { GROUNDED_BRIEF } from "./delegation/grounding.js";
 import {
   annotateResult,
   authorsYear,
@@ -408,13 +409,17 @@ test("the extension is hooks only: it scopes the call, annotates the result and 
     }),
     undefined,
   );
+  const sections: Record<string, string> = {};
   const brief = (
     hooks.before_agent_start as (e: unknown) => {
       message: { content: string };
-      systemPrompt: string;
     }
-  )({ systemPrompt: "BASE" });
-  assert.ok(brief.systemPrompt.endsWith("BASE"));
+  )({ systemPromptOptions: { sections } });
+  assert.deepEqual(
+    sections,
+    { grounded: GROUNDED_BRIEF },
+    "the sources, which change, are not there",
+  );
   assert.ok(brief.message.content.includes(GAP_MARKER));
   assert.match(brief.message.content, /Library ‘thesis library’ \(thesis, root /);
   assert.match(brief.message.content, /Notes · P/);

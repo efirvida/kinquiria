@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { buildContextCard, envSetting, buildWorkspaceIndex, WORKSPACE_KINDS, workspaceNeighbors, workspaceRead, workspaceSearch } from "../dist/index.js";
-import { result } from "./_shared.js";
+import { result, tellOnce } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const where = {
@@ -41,11 +41,12 @@ export default function workspace(pi) {
   pi.registerTool(tool("workspace_neighbors", "Workspace links",
     "One step of links and backlinks from a workspace item, as one line per item.",
     { id: string, kinds }, ["id"], (p) => workspaceNeighbors(p)));
-  pi.on("before_agent_start", (event) => {
+  pi.on("before_agent_start", (_event, ctx) => {
     const file = envSetting("UI_STATE");
     const state = globalThis[Symbol.for("kinquiria.looking")]?.() ?? (file ? JSON.parse(readFileSync(file, "utf8")) : undefined);
     if (typeof state?.workspace !== "string") return undefined;
     const card = buildContextCard(state, buildWorkspaceIndex({ workspace: state.workspace, ...(state.proposalsRoot ? { proposalsRoot: state.proposalsRoot } : {}) }));
-    return { systemPrompt: `${event.systemPrompt}\nWhat the person is looking at (ids and counts only; read items with workspace_read):\n${card.text}` };
+    // A message, and only when the person moved: in the instructions it would make the provider read everything again.
+    return tellOnce(ctx, "looking", `What the person is looking at from now on (ids and counts only; read items with workspace_read):\n${card.text}`);
   });
 }

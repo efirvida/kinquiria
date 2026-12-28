@@ -159,6 +159,10 @@ abstract class SessionDriver implements PiDriver {
   abstract dispose(): Promise<void>;
 }
 
+/** The first words of the instructions of a session that has our tools; what the work asks is in the sections after them. */
+const WHO =
+  "You help a researcher with a project of theirs, in a desktop application. You act through the tools you are given.";
+
 export class SdkDriver extends SessionDriver {
   private session!: AgentSession;
   private helpers!: Helpers;
@@ -244,6 +248,8 @@ export class SdkDriver extends SessionDriver {
       noPromptTemplates: true,
       noThemes: true,
       noContextFiles: true,
+      // Pi's own first words are those of a programming agent, with where its manual is.
+      ...(options.harnessPackage === undefined ? {} : { systemPromptOverride: () => WHO }),
     });
     await resourceLoader.reload();
     if (resourceLoader.getExtensions().errors.length)

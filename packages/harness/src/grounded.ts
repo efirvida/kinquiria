@@ -496,9 +496,8 @@ export interface GroundedExtensionHost {
   ): void;
   on(
     event: "before_agent_start",
-    handler: (event: { systemPrompt?: string }) => {
+    handler: (event: { systemPromptOptions: { sections: Record<string, string> } }) => {
       message: { customType: string; content: string; display: boolean };
-      systemPrompt: string;
     },
   ): void;
 }
@@ -577,13 +576,12 @@ export function groundedExtension(port: GroundedPort): (pi: GroundedExtensionHos
   return (pi) => {
     pi.on("tool_call", (event) => scopeCall(port, event.toolName, event.input));
     pi.on("tool_result", (event) => withHandles(port, event, false));
-    // The brief joins the system prompt and the turn as a message: a provider bridge may forward only one of them.
+    // The rule is an instruction too; the sources of this turn go only in its message. In the instructions, choosing others
+    // would make the provider read the whole conversation again; and a provider bridge may forward only the messages.
     pi.on("before_agent_start", (event) => {
+      event.systemPromptOptions.sections.grounded = GROUNDED_BRIEF;
       const brief = groundedBrief(port.scope());
-      return {
-        message: { customType: "grounded-brief", content: brief, display: false },
-        systemPrompt: `${brief}\n${event.systemPrompt ?? ""}`,
-      };
+      return { message: { customType: "grounded-brief", content: brief, display: false } };
     });
   };
 }

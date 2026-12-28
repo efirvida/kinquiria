@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { GROUNDING_RULE } from "../dist/delegation/grounding.js";
 import { checkProject, envSetting, deriveProject, describeProject, libraryLanguages, PROJECT_SECTIONS, readProject, renderProjectBrief } from "../dist/index.js";
-import { result } from "./_shared.js";
+import { instruct, result, tellOnce } from "./_shared.js";
 
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const string = { type: "string", minLength: 1 };
@@ -15,7 +15,7 @@ function load(workspace, registry) {
 }
 
 /**
- * The agent knows the project (ADR-0025). The rendered brief joins the system prompt each turn and the session once as a message, for the session's
+ * The agent knows the project (ADR-0025). The rendered brief joins the session as a message, once and when it changes, for the session's
  * project directory (or the workspace KINQUIRIA_UI_STATE names); project_describe returns a section.
  */
 export default function project(pi) {
@@ -52,8 +52,8 @@ export default function project(pi) {
     let rule = "";
     try {
       const { descriptor, derived } = load(workspace);
-      // The rule leads the whole prompt, outside the brief and its cap, so nothing can cut it or push it down.
-      if ((descriptor.libraries ?? []).length > 0) rule = `${GROUNDING_RULE}\n`;
+      // The rule goes apart from the brief and its cap, so nothing can cut it.
+      if ((descriptor.libraries ?? []).length > 0) rule = GROUNDING_RULE;
       // What each library holds, by language: from the index when there is one, nothing when there is not or it cannot be read.
       const languages = {};
       for (const entry of descriptor.libraries ?? []) {
@@ -77,20 +77,16 @@ export default function project(pi) {
   }
   pi.on("before_agent_start", async (event, ctx) => {
     const t = await turn(ctx);
-    if (!t) return undefined;
-    // A provider may forward only part of the system prompt (the Claude bridge forwards none of it, tests/live/retrieval-agent.mjs
+    if (!t || t.rule === "") return undefined;
+    instruct(event, "grounding_rule", t.rule);
+    // A provider may forward only part of the instructions (the Claude bridge forwards none of them, tests/live/retrieval-agent.mjs
     // --reach), so the rule also joins the turn as a message, which every provider sends. Uncapped, first-hand, one line.
-    const message = t.rule === "" ? undefined : { customType: "grounding-rule", content: GROUNDING_RULE, display: false };
-    return { ...(message ? { message } : {}), systemPrompt: `${t.rule}${event.systemPrompt}\n${t.text}` };
+    return { message: { customType: "grounding-rule", content: t.rule, display: false } };
   });
-  // The brief joins the session as a message too, once, not each turn (issue #245): the history would grow by the brief every turn.
-  // Pi keeps one message per handler result, so this is its own handler. The session itself says whether the brief is already
-  // there (a resumed session holds it); a changed brief is sent again, an unchanged one never.
+  // The brief joins the session as a message, once and again when it changes, not each turn (issue #245): the history would
+  // grow by the brief every turn. Pi keeps one message per handler result, so this is its own handler.
   pi.on("before_agent_start", async (_event, ctx) => {
     const t = await turn(ctx);
-    if (!t) return undefined;
-    const sent = (ctx?.sessionManager?.getBranch?.() ?? []).filter((e) => e.type === "custom_message" && e.customType === BRIEF_TYPE);
-    if (sent.at(-1)?.content === t.text) return undefined;
-    return { message: { customType: BRIEF_TYPE, content: t.text, display: false } };
+    return t && tellOnce(ctx, BRIEF_TYPE, t.text);
   });
 }

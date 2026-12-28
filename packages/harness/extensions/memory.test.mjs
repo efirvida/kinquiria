@@ -48,8 +48,8 @@ test("without project.yaml the tool and the turn both say memory is unavailable"
   try {
     const out = await tools.get("memory_search").execute("c", { query: "x" }, undefined, undefined, { cwd });
     assert.equal(out.details.status, "unavailable");
-    const turn = await hooks.before_agent_start({ systemPrompt: "base" }, { cwd });
-    assert.match(turn.systemPrompt, /^base\nProject memory: unavailable \(the project has no project.yaml/);
+    const { message } = await hooks.before_agent_start({}, { cwd });
+    assert.match(message.content, /^Project memory: unavailable \(the project has no project.yaml/);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

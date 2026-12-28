@@ -1,5 +1,5 @@
 import { MEMORY_LIMITS, MEMORY_TYPES, memoryLine, openMemory } from "../dist/index.js";
-import { result } from "./_shared.js";
+import { result, tellOnce } from "./_shared.js";
 
 const string = { type: "string", minLength: 1 };
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -41,9 +41,10 @@ export function memoryTools(pi, workspaceOf) {
 
 export default function memory(pi) {
   memoryTools(pi, (ctx) => ctx?.cwd ?? process.cwd());
-  pi.on("before_agent_start", async (event, ctx) => {
+  pi.on("before_agent_start", async (_event, ctx) => {
     const opened = openMemory(ctx?.cwd ?? process.cwd(), { timeoutMs: 500 });
     const state = "status" in opened ? opened : await opened.available();
-    return { systemPrompt: `${event.systemPrompt}\n${memoryLine(state)}` };
+    // Its program can be running in one turn and not in the next: that is told, not written into the instructions.
+    return tellOnce(ctx, "memory", memoryLine(state));
   });
 }

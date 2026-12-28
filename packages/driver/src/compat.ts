@@ -196,6 +196,9 @@ export function normalizePiEventCompat(event: AgentSessionEvent): DriverEvent[] 
       }
       return [];
     }
+    // While nobody writes, Pi asks for one word so that the provider keeps what it has read: that is paid too.
+    case "entry_appended":
+      return event.entry.type === "usage" ? [usageCompat(event.entry.usage)] : [];
     default:
       return [];
   }
