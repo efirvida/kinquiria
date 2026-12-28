@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -239,6 +240,36 @@ describe("a computer with no queue", { skip: linux }, () => {
       assert.equal((await h.call("computers.job", { id: other })).job.state, "running");
       await h.call("computers.stop", { id: other });
     }));
+
+  it("does not take for running one that ended and that its parent has not taken yet", async () => {
+    const own = await mkdtemp(join(tmpdir(), "kq-ended-"));
+    // What `exec` puts in the place of the shell never asks how its child ended.
+    const parent = spawn("sh", ["-c", "true & echo $!; exec sleep 60"]);
+    try {
+      const [said] = (await once(parent.stdout, "data")) as [Buffer];
+      const number = String(said).trim();
+      const stat = () =>
+        readFileSync(`/proc/${number}/stat`, "utf8")
+          .replace(/^.*\) /s, "")
+          .split(" ");
+      while (stat()[0] !== "Z") await new Promise((done) => setTimeout(done, 10));
+      const boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
+      await writeFile(join(own, "process"), `${number} ${stat()[19]} ${boot} 1\n`);
+      const place = sshPlace(
+        sshShell({
+          env: { PATH: process.env.PATH ?? "", HOME: own },
+          ssh: installFakeCluster(join(own, "cluster")),
+        }),
+      );
+      const job = { id: "J-0000000a", number, maxSeconds: 60 } as FarJob;
+      const none = new AbortController().signal;
+      const answer = await place.ask(PLAIN, [{ job, folder: own }], new Date(), undefined, none);
+      assert.deepEqual(answer.jobs, []);
+    } finally {
+      parent.kill();
+      await rm(own, { recursive: true, force: true });
+    }
+  });
 
   it("does not end a process that has the number of ours and is another", () =>
     withPlain(async (h, folder) => {

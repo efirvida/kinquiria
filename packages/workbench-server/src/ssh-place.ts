@@ -40,8 +40,8 @@ const lookScript = `echo ${BEGIN}
 ${placePart}
 ${machinePart}`;
 
-/** When a process began, as the kernel counts it: with the number, no other has it until the computer starts again. */
-const BORN = `born() { sed 's/.*) //' "/proc/$1/stat" 2>/dev/null | cut -d' ' -f20; }
+/** When a process began, as the kernel counts it: with the number, no other has it until the computer starts again. Nothing of one that ended and that its parent has not taken yet. */
+const BORN = `born() { sed 's/.*) //; /^Z/d' "/proc/$1/stat" 2>/dev/null | cut -d' ' -f20; }
 boot=$(cat /proc/sys/kernel/random/boot_id)
 `;
 /** Reads the folder of a job: `how` is `alive`, `stopped` from here, `ended`, `gone`, or `restarted` with the computer. */
