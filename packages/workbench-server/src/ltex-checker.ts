@@ -28,7 +28,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GRAMMAR_COMMANDS, GRAMMAR_ENVIRONMENTS } from "@kinquiria/formats";
 import type { GrammarStore } from "./grammar-store.js";
-import { type LspClient, LspClosed, startLsp } from "./lsp.js";
+import { createLanguageSession } from "./language-session.js";
+import { LspClosed } from "./lsp.js";
 
 /** Minutes without a check after which the process is stopped. */
 export const LTEX_IDLE_MINUTES = 10;
@@ -196,14 +197,6 @@ export function findingsOf(
   return findings;
 }
 
-interface Session {
-  readonly client: LspClient;
-  readonly ready: Promise<void>;
-  readonly documents: Map<string, { version: number; text: string }>;
-  /** The diagnostics lists published for the file being checked, since its check began. */
-  collecting: { uri: string; lists: Diagnostic[][] } | undefined;
-}
-
 interface Job {
   readonly path: string;
   readonly text: string;
@@ -214,19 +207,8 @@ interface Job {
 }
 
 export function createLtexChecker(options: LtexCheckerOptions) {
-  const idleMs = options.idleMs ?? LTEX_IDLE_MINUTES * 60_000;
-  const maxRestarts = options.maxRestarts ?? LTEX_MAX_RESTARTS;
-  const startTimeoutMs = options.startTimeoutMs ?? 120_000;
   const checkTimeoutMs = options.checkTimeoutMs ?? 120_000;
   const platform = options.platform ?? process.platform;
-  const log = options.log ?? (() => undefined);
-  let session: Session | undefined;
-  let starting: Promise<Session | { failed: string }> | undefined;
-  /** The process of a start that is not ready yet, so that `close` can end it. */
-  let booting: LspClient | undefined;
-  let crashes = 0;
-  let closed = false;
-  let idleTimer: NodeJS.Timeout | undefined;
   let chain: Promise<void> = Promise.resolve();
   const jobs = new Map<string, Job>();
 
@@ -247,178 +229,66 @@ export function createLtexChecker(options: LtexCheckerOptions) {
       languageToolOrg: { username: "", apiKey: "" },
     };
   };
-  const pushConfiguration = () => {
-    session?.client.notify("workspace/didChangeConfiguration", {
-      settings: { ltex: configuration() },
-    });
-  };
-
-  const stopSession = async (): Promise<void> => {
-    const current = session;
-    session = undefined;
-    starting = undefined;
-    if (current) await current.client.close().catch(() => undefined);
-  };
-
-  const armIdle = () => {
-    if (idleTimer) clearTimeout(idleTimer);
-    if (closed) return;
-    idleTimer = setTimeout(() => {
-      idleTimer = undefined;
-      // Never while a check is queued or running: the next touch re-arms it.
-      if (jobs.size > 0) return armIdle();
-      log("ltex: idle, stopping");
-      void stopSession();
-    }, idleMs);
-    idleTimer.unref();
-  };
-
-  async function start(): Promise<Session | { failed: string }> {
-    const found = await options.launch();
-    if (found === undefined) return { failed: "not_installed" };
-    if (platform === "win32" && /\.(bat|cmd)$/i.test(found.command))
-      return { failed: "LTeX+ is not started on Windows yet: its launcher is a batch file." };
-    const documents = new Map<string, { version: number; text: string }>();
-    let created: Session | undefined;
-    const client = startLsp({
-      command: found.command,
-      args: found.args,
-      env: checkerEnvironment(options.env ?? process.env, platform),
-      cwd: tmpdir(),
-      onNotification(method, params) {
-        if (method !== "textDocument/publishDiagnostics" || !created?.collecting) return;
-        const p = params as { uri?: string; diagnostics?: Diagnostic[] };
-        if (p.uri === created.collecting.uri && Array.isArray(p.diagnostics))
-          created.collecting.lists.push(p.diagnostics);
-      },
-      onStderr: (line) => log(`ltex: ${line}`),
-      onServerRequest(method, params) {
-        if (method === "workspace/configuration") {
-          const items = (params as { items?: { section?: string }[] }).items ?? [];
-          return items.map((item) => (item.section === "ltex" ? configuration() : null));
-        }
-        return null;
-      },
-      onExit({ code, signal, asked }) {
-        if (created && session === created) session = undefined;
-        if (!asked && !closed) {
-          crashes++;
-          log(`ltex: ended by itself (${signal ?? code}), crash ${crashes} of ${maxRestarts}`);
-        }
-      },
-    });
-    const ready = (async () => {
-      const timeout = new Promise<never>((_, reject) => {
-        const timer = setTimeout(
-          () => reject(new Error("LTeX+ did not start in time.")),
-          startTimeoutMs,
-        );
-        timer.unref();
-        void client.exited.then(() => clearTimeout(timer));
-      });
-      await Promise.race([
-        (async () => {
-          await client.request("initialize", {
-            processId: process.pid,
-            // No workspace: LTeX+ looks through a workspace folder it is given (a project holds libraries, PDFs and kernels, and the
-            // start took 45 s over one), and everything it needs is pushed as configuration.
-            rootUri: null,
-            capabilities: {
-              workspace: { configuration: true, didChangeConfiguration: {} },
-              textDocument: {
-                publishDiagnostics: {},
-                codeAction: {
-                  codeActionLiteralSupport: { codeActionKind: { valueSet: ["quickfix"] } },
-                },
-              },
-            },
-            workspaceFolders: null,
-          });
-          client.notify("initialized", {});
-          client.notify("workspace/didChangeConfiguration", {
-            settings: { ltex: configuration() },
-          });
-        })(),
-        timeout,
-      ]);
-    })();
-    created = { client, ready, documents, collecting: undefined };
-    booting = client;
-    try {
-      await ready;
-      booting = undefined;
-    } catch (error) {
-      booting = undefined;
-      client.kill();
-      await client.exited;
-      // An end by itself already counted; a start that only timed out or was refused counts here.
-      if (!(error instanceof LspClosed)) crashes++;
+  /** The diagnostics lists published for the file being checked, since its check began. */
+  let collecting: { uri: string; lists: Diagnostic[][] } | undefined;
+  const session = createLanguageSession({
+    label: "LTeX+",
+    id: "ltex",
+    languageId: "latex",
+    async launch() {
+      const found = await options.launch();
+      if (found === undefined) return undefined;
+      if (platform === "win32" && /\.(bat|cmd)$/i.test(found.command))
+        return { refused: "LTeX+ is not started on Windows yet: its launcher is a batch file." };
       return {
-        failed: error instanceof Error ? error.message : "LTeX+ could not start.",
+        ...found,
+        env: checkerEnvironment(options.env ?? process.env, platform),
+        cwd: tmpdir(),
       };
-    }
-    session = created;
-    log(`ltex: started, pid ${client.pid}`);
-    return created;
-  }
-
-  async function ensure(): Promise<Session | { failed: string }> {
-    if (session) return session;
-    if (crashes > maxRestarts)
-      return {
-        failed: `LTeX+ ended unexpectedly ${crashes} times in a row.`,
-      };
-    starting ??= start().finally(() => {
-      starting = undefined;
-    });
-    return starting;
-  }
-
-  /** Gives the server the text of `uri` (opened at the first, changed after) and closes the least recently used when too many are open. */
-  function sync(current: Session, uri: string, text: string): void {
-    const known = current.documents.get(uri);
-    if (known?.text === text) {
-      // Most recently used goes last.
-      current.documents.delete(uri);
-      current.documents.set(uri, known);
-      return;
-    }
-    if (known === undefined) {
-      current.documents.set(uri, { version: 1, text });
-      current.client.notify("textDocument/didOpen", {
-        textDocument: { uri, languageId: "latex", version: 1, text },
-      });
-      while (current.documents.size > LTEX_MAX_OPEN_DOCUMENTS) {
-        const oldest = current.documents.keys().next().value as string;
-        current.documents.delete(oldest);
-        current.client.notify("textDocument/didClose", { textDocument: { uri: oldest } });
-      }
-      return;
-    }
-    const version = known.version + 1;
-    current.documents.delete(uri);
-    current.documents.set(uri, { version, text });
-    current.client.notify("textDocument/didChange", {
-      textDocument: { uri, version },
-      contentChanges: [{ text }],
-    });
-  }
+    },
+    capabilities: {
+      workspace: { configuration: true, didChangeConfiguration: {} },
+      textDocument: {
+        publishDiagnostics: {},
+        codeAction: {
+          codeActionLiteralSupport: { codeActionKind: { valueSet: ["quickfix"] } },
+        },
+      },
+    },
+    started: () => pushConfiguration(),
+    onNotification(method, params) {
+      if (method !== "textDocument/publishDiagnostics" || collecting === undefined) return;
+      const p = params as { uri?: string; diagnostics?: Diagnostic[] };
+      if (p.uri === collecting.uri && Array.isArray(p.diagnostics))
+        collecting.lists.push(p.diagnostics);
+    },
+    onServerRequest(method, params) {
+      if (method !== "workspace/configuration") return null;
+      const items = (params as { items?: { section?: string }[] }).items ?? [];
+      return items.map((item) => (item.section === "ltex" ? configuration() : null));
+    },
+    busy: () => jobs.size > 0,
+    maxOpen: LTEX_MAX_OPEN_DOCUMENTS,
+    idleMs: options.idleMs ?? LTEX_IDLE_MINUTES * 60_000,
+    maxRestarts: options.maxRestarts ?? LTEX_MAX_RESTARTS,
+    startTimeoutMs: options.startTimeoutMs ?? 120_000,
+    ...(options.log === undefined ? {} : { log: options.log }),
+  });
+  const pushConfiguration = () =>
+    session.notify("workspace/didChangeConfiguration", { settings: { ltex: configuration() } });
 
   async function run(job: Job): Promise<CheckResult> {
     const base = { revision: job.revision };
     for (;;) {
-      const got = await ensure();
-      if ("failed" in got)
-        return got.failed === "not_installed"
-          ? { state: "not_installed", ...base }
-          : { state: "unavailable", reason: got.failed, ...base };
+      const client = await session.ensure();
+      if ("state" in client) return { ...client, ...base };
       const uri = pathToFileURL(join(options.projectDir, job.path)).href;
       try {
-        sync(got, uri, job.text);
-        const collecting = { uri, lists: [] as Diagnostic[][] };
-        got.collecting = collecting;
+        session.sync(uri, job.text);
+        const lists: Diagnostic[][] = [];
+        collecting = { uri, lists };
         try {
-          await got.client.request(
+          await client.request(
             "workspace/executeCommand",
             {
               command: "_ltex.checkDocument",
@@ -427,9 +297,9 @@ export function createLtexChecker(options: LtexCheckerOptions) {
             { timeoutMs: checkTimeoutMs },
           );
         } finally {
-          got.collecting = undefined;
+          collecting = undefined;
         }
-        const diagnostics = collecting.lists.at(-1) ?? [];
+        const diagnostics = lists.at(-1) ?? [];
         // LTeX+ offers the replacements of a diagnostic when it is asked about that diagnostic's own range: one request
         // over the whole text answers only for the first sentences. Sixteen at a time, within a time budget; a finding
         // that is not reached has no replacements, and is still a finding.
@@ -439,7 +309,7 @@ export function createLtexChecker(options: LtexCheckerOptions) {
           const batch = diagnostics.slice(at, at + 16);
           const answers = await Promise.all(
             batch.map((diagnostic) =>
-              got.client
+              client
                 .request<CodeAction[] | null>(
                   "textDocument/codeAction",
                   {
@@ -457,7 +327,7 @@ export function createLtexChecker(options: LtexCheckerOptions) {
           );
           for (const answer of answers) actions.push(...(answer ?? []));
         }
-        crashes = 0;
+        session.worked();
         return {
           state: "checked",
           ...base,
@@ -465,14 +335,8 @@ export function createLtexChecker(options: LtexCheckerOptions) {
           findings: findingsOf(job.text, diagnostics, actions),
         };
       } catch (error) {
-        if (error instanceof LspClosed && !closed && crashes <= maxRestarts) continue;
-        await stopSession();
-        if (!(error instanceof LspClosed)) crashes++;
-        const reason =
-          error instanceof LspClosed
-            ? `LTeX+ ended unexpectedly ${crashes} times in a row.`
-            : "LTeX+ did not answer in time and was stopped.";
-        return { state: "unavailable", reason, ...base };
+        const again = await session.failed(error);
+        if (again !== true) return { ...again, ...base };
       }
     }
   }
@@ -489,8 +353,8 @@ export function createLtexChecker(options: LtexCheckerOptions) {
       /** The person asked for it to be started again after it stopped: the count of crashes begins anew. */
       restart?: boolean;
     }): Promise<CheckResult> {
-      if (input.restart === true) crashes = 0;
-      if (closed)
+      if (input.restart === true) session.forgive();
+      if (session.isClosed())
         return Promise.resolve({
           state: "unavailable",
           revision: input.revision,
@@ -502,7 +366,7 @@ export function createLtexChecker(options: LtexCheckerOptions) {
           revision: input.revision,
           reason: `this text is longer than ${LTEX_MAX_CHARS.toLocaleString("en-US")} characters, which is more than it checks.`,
         });
-      armIdle();
+      session.touch();
       return new Promise<CheckResult>((resolve) => {
         const job: Job = {
           ...input,
@@ -529,7 +393,7 @@ export function createLtexChecker(options: LtexCheckerOptions) {
             }),
           );
           job.done(result);
-          armIdle();
+          session.touch();
         });
       });
     },
@@ -568,22 +432,16 @@ export function createLtexChecker(options: LtexCheckerOptions) {
 
     /** Stops the process now (LTeX+ is being removed); the next check starts it again if it is still installed. */
     async stop(): Promise<void> {
-      await stopSession();
+      await session.stop();
     },
 
     status(): CheckerStatus {
-      return {
-        running: session !== undefined || starting !== undefined,
-        crashes,
-        pid: session?.client.pid,
-      };
+      return session.status();
     },
 
     /** Stops the process and waits for it to be gone; checks that are waiting are answered. */
     async close(): Promise<void> {
-      closed = true;
-      if (idleTimer) clearTimeout(idleTimer);
-      idleTimer = undefined;
+      const ended = session.close();
       for (const job of jobs.values())
         job.done({
           state: "unavailable",
@@ -591,11 +449,7 @@ export function createLtexChecker(options: LtexCheckerOptions) {
           reason: "The project is closed.",
         });
       jobs.clear();
-      // A start in flight ends too.
-      booting?.kill();
-      const pending = starting;
-      if (pending) await pending.catch(() => undefined);
-      await stopSession();
+      await ended;
       await chain.catch(() => undefined);
     },
   };
