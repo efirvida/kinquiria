@@ -231,6 +231,12 @@ test("the difficulty of a task says how much its helper thinks, and a harder one
   const levels = [];
   for (const difficulty of ["light", "usual", "hard"]) levels.push(shown((await delegated({}, ask("reader", { difficulty }))).spawned[0]));
   assert.deepEqual(levels, ["p/agent:low", "p/agent:medium", "p/agent:high"]);
+  const cap = async (posture, thinking) => {
+    let asked;
+    await new DelegationService({ launch: async r => { asked = r; return { runId: "r" }; }, wait: async () => ({}), reply: async () => ({}) }, { ceiling: "high", tokenCap: 10 }).delegate({ ...launch, posture, thinking });
+    return asked.tokenCap;
+  };
+  assert.deepEqual([await cap("analyst", "medium"), await cap("analyst", "high"), await cap("reader", "low")], [10, 30, 30]);
   const again = async (...asked) => {
     const service = new DelegationService({ launch: async () => ({ runId: "r" }), wait: async () => ({}), reply: async () => ({}) }, { ceiling: "high" });
     for (const [model, thinking] of asked) await service.delegate({ ...launch, model, thinking });

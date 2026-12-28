@@ -12,7 +12,7 @@ The kind of a task says who does it. It says nothing of how hard it is: to read 
 ## Decision
 
 1. **The agent gives each task a difficulty:** light, usual or hard. It is the only thing it says of what is spent; it never names a model.
-2. **The difficulty sets how much the helper thinks:** low, medium or high.
+2. **The difficulty sets how much the helper thinks:** low, medium or high. A hard task may also read three times as much before it is stopped, as reading does: the first one that was tried ended at the common limit with its sources read and nothing said.
 3. **The person chooses a model for light tasks and one for hard tasks,** in Settings, beside the models for each kind of work. Until then both use the agent's model, and only the thinking changes.
 4. **What the person chose for a kind of work goes first,** its model and its thinking. The highest thinking level holds over all.
 5. **Who reviews and who judges is never made cheaper by this.** They exist to find what others missed.
