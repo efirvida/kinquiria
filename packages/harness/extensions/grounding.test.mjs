@@ -59,7 +59,7 @@ test("code_delegate loads the grounding pack into gentle-pi, bound to the resear
     const deps = { git: async (cwd, args) => args.includes("--show-toplevel") ? cwd : args.includes("--is-inside-work-tree") ? "true" : "", run: async (command, args, options) => { calls.push({ args, options }); return { exitCode: 0, timedOut: false }; } };
     await codeDelegate({ researchDir: research, repo, brief: "implement eq. 3", gentlePi: "/installed/gentle-pi", grounding: { ledgerRoot: "ledger", libraryRoot: "library" } }, deps);
     const { args, options } = calls[0];
-    assert.ok(args.some((a) => a.endsWith("/extensions/grounding.js")), "grounding extension loaded");
+    assert.ok(args.some((a) => /[\\/]extensions[\\/]grounding\.js$/.test(a)), "grounding extension loaded");
     assert.equal(args[args.indexOf("--append-system-prompt") + 1], GROUNDING_BRIEF);
     assert.equal(options.env.KINQUIRIA_GROUNDING_WORKSPACE, research);
     assert.equal(options.env.KINQUIRIA_GROUNDING_LEDGER, "ledger");

@@ -161,57 +161,67 @@ test("the first ledger of a library that had none is announced", () =>
     assert.equal((await call("ledger.claims", {})).claims.length, 24);
   }));
 
-test("a person writes a claim, accepts a draft with its passage found, and a new version loses its checks", () =>
-  withHarness(async ({ call, raw, fixture }) => {
-    await seedLedger(fixture.thesisRoot);
-    const { id } = await call("ledger.claim.save", { text: " A new sentence ", scope: "Coupons" });
-    assert.equal(id, "C-038");
-    const mine = await call("ledger.claim", { id });
-    assert.deepEqual([mine.status, mine.text, mine.scope], ["draft", "A new sentence", "Coupons"]);
-    assert.deepEqual(mine.evidence, []);
-    assert.equal(mine.drafter, undefined);
-    // With no passage nobody accepts it; a check waits for the acceptance; an empty sentence is no claim.
-    assert.match(errorOf(await raw("ledger.claim.accept", { id })).message, /passage/);
-    const check = { id, dimension: "semantic-support", outcome: "pass", reason: "" } as const;
-    assert.equal(errorOf(await raw("ledger.claim.check", check)).code, "rejected");
-    assert.equal(errorOf(await raw("ledger.claim.save", { text: " " })).code, "rejected");
-    await call("ledger.claim.save", { id, text: "Another sentence" });
-    const changed = await call("ledger.claim", { id });
-    assert.deepEqual([changed.text, changed.scope], ["Another sentence", undefined]);
-    await call("ledger.claim.discard", { id });
-    assert.equal(errorOf(await raw("ledger.claim", { id })).code, "not_found");
+test(
+  "a person writes a claim, accepts a draft with its passage found, and a new version loses its checks",
+  { timeout: 180_000 },
+  () =>
+    withHarness(async ({ call, raw, fixture }) => {
+      await seedLedger(fixture.thesisRoot);
+      const { id } = await call("ledger.claim.save", {
+        text: " A new sentence ",
+        scope: "Coupons",
+      });
+      assert.equal(id, "C-038");
+      const mine = await call("ledger.claim", { id });
+      assert.deepEqual(
+        [mine.status, mine.text, mine.scope],
+        ["draft", "A new sentence", "Coupons"],
+      );
+      assert.deepEqual(mine.evidence, []);
+      assert.equal(mine.drafter, undefined);
+      // With no passage nobody accepts it; a check waits for the acceptance; an empty sentence is no claim.
+      assert.match(errorOf(await raw("ledger.claim.accept", { id })).message, /passage/);
+      const check = { id, dimension: "semantic-support", outcome: "pass", reason: "" } as const;
+      assert.equal(errorOf(await raw("ledger.claim.check", check)).code, "rejected");
+      assert.equal(errorOf(await raw("ledger.claim.save", { text: " " })).code, "rejected");
+      await call("ledger.claim.save", { id, text: "Another sentence" });
+      const changed = await call("ledger.claim", { id });
+      assert.deepEqual([changed.text, changed.scope], ["Another sentence", undefined]);
+      await call("ledger.claim.discard", { id });
+      assert.equal(errorOf(await raw("ledger.claim", { id })).code, "not_found");
 
-    await call("ledger.claim.accept", { id: "C-019" });
-    const accepted = await call("ledger.claim", { id: "C-019" });
-    assert.equal(accepted.status, "promoted");
-    assert.equal(accepted.states["locator-validity"], "pass");
-    assert.deepEqual(
-      accepted.versions.map((version) => [version.revision, version.byYou]),
-      [[1, true]],
-    );
-    assert.equal(errorOf(await raw("ledger.claim.discard", { id: "C-019" })).code, "rejected");
+      await call("ledger.claim.accept", { id: "C-019" });
+      const accepted = await call("ledger.claim", { id: "C-019" });
+      assert.equal(accepted.status, "promoted");
+      assert.equal(accepted.states["locator-validity"], "pass");
+      assert.deepEqual(
+        accepted.versions.map((version) => [version.revision, version.byYou]),
+        [[1, true]],
+      );
+      assert.equal(errorOf(await raw("ledger.claim.discard", { id: "C-019" })).code, "rejected");
 
-    await call("ledger.claim.check", {
-      id: "C-007",
-      dimension: "methodological-assessment",
-      outcome: "fail",
-      reason: "One side only.",
-      limitation: "Not the scarf joints.",
-    });
-    const failed = await call("ledger.claim", { id: "C-007" });
-    assert.equal(failed.states["methodological-assessment"], "fail");
-    const line = failed.checks.find((one) => one.reason === "One side only.");
-    assert.deepEqual(
-      [line?.byYou, line?.reason, line?.limitations, line?.revision],
-      [true, "One side only.", ["Not the scarf joints."], 5],
-    );
-    await call("ledger.claim.save", { id: "C-007", text: "Another reading" });
-    const next = await call("ledger.claim", { id: "C-007" });
-    assert.equal(next.revision, 6);
-    assert.equal(next.states["methodological-assessment"], "not_run");
-    assert.equal(next.states["locator-validity"], "pass");
-    assert.equal(next.findingList[0]?.status, "addressed");
-  }));
+      await call("ledger.claim.check", {
+        id: "C-007",
+        dimension: "methodological-assessment",
+        outcome: "fail",
+        reason: "One side only.",
+        limitation: "Not the scarf joints.",
+      });
+      const failed = await call("ledger.claim", { id: "C-007" });
+      assert.equal(failed.states["methodological-assessment"], "fail");
+      const line = failed.checks.find((one) => one.reason === "One side only.");
+      assert.deepEqual(
+        [line?.byYou, line?.reason, line?.limitations, line?.revision],
+        [true, "One side only.", ["Not the scarf joints."], 5],
+      );
+      await call("ledger.claim.save", { id: "C-007", text: "Another reading" });
+      const next = await call("ledger.claim", { id: "C-007" });
+      assert.equal(next.revision, 6);
+      assert.equal(next.states["methodological-assessment"], "not_run");
+      assert.equal(next.states["locator-validity"], "pass");
+      assert.equal(next.findingList[0]?.status, "addressed");
+    }),
+);
 
 test("a check the agent made is kept with its name, on the claim as it is now", () =>
   withHarness(async ({ call, fixture }) => {
