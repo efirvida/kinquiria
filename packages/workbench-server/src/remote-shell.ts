@@ -1,0 +1,172 @@
+/**
+ * The other computer, by the `ssh` of this one (ADR-0087 decision 3): with the person's keys and settings, which are
+ * neither read nor kept. Nobody is asked anything: a connection that needs a password ends and says so.
+ */
+import { spawn } from "node:child_process";
+import { type Readable, Transform, type Writable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
+import { BEGIN, quoted } from "./slurm.js";
+
+/** What a person writes after `ssh`: a name of their settings, or `user@host`. Never an option. */
+export const isHost = (text: string): boolean =>
+  /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:@[A-Za-z0-9_][A-Za-z0-9_.-]*)?$/.test(text) && text.length <= 200;
+
+export interface RemoteAnswer {
+  readonly code: number | null;
+  readonly out: string;
+  readonly err: string;
+}
+export interface RemoteShell {
+  /** Runs a text of `sh` there. */
+  run(host: string, script: string, signal?: AbortSignal): Promise<RemoteAnswer>;
+  /** Packs files of here, and gives them to a line of `sh` there. */
+  send(
+    host: string,
+    packs: readonly { readonly from: string; readonly files: readonly string[] }[],
+    line: string,
+    signal?: AbortSignal,
+  ): Promise<RemoteAnswer>;
+  /** Unpacks here, in an empty folder, what a line of `sh` there packs. */
+  bring(host: string, line: string, into: string, signal?: AbortSignal): Promise<RemoteAnswer>;
+}
+
+const MOST_ANSWER = 16 * 1024 * 1024;
+const QUIET = [
+  "-o",
+  "BatchMode=yes",
+  "-o",
+  "ConnectTimeout=20",
+  "-o",
+  "ServerAliveInterval=15",
+  "-o",
+  "ServerAliveCountMax=4",
+  "-T",
+] as const;
+
+/** What comes after our mark: a centre may greet first, also when what is asked for are files. */
+function afterGreeting(): Transform {
+  const mark = Buffer.from(`${BEGIN}\n`);
+  let held: Buffer | undefined = Buffer.alloc(0);
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      if (held === undefined) return done(null, chunk);
+      held = Buffer.concat([held, chunk]);
+      const at = held.indexOf(mark);
+      if (at < 0) return held.length > 1024 * 1024 ? done(new Error("no answer")) : done();
+      const rest = held.subarray(at + mark.length);
+      held = undefined;
+      done(null, rest);
+    },
+  });
+}
+
+interface Running {
+  readonly stdin: Writable;
+  readonly stdout: Readable;
+  readonly ended: Promise<RemoteAnswer>;
+}
+
+function start(
+  program: string,
+  args: readonly string[],
+  options: {
+    readonly env: Readonly<Record<string, string>>;
+    readonly keep: boolean;
+    readonly signal: AbortSignal | undefined;
+  },
+): Running {
+  options.signal?.throwIfAborted();
+  const child = spawn(program, [...args], {
+    ...OWN_GROUP,
+    env: { ...options.env },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  const stop = () => endTree(child.pid);
+  options.signal?.addEventListener("abort", stop, { once: true });
+  const out: Buffer[] = [];
+  let size = 0;
+  let err = "";
+  if (options.keep)
+    child.stdout.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size <= MOST_ANSWER) out.push(chunk);
+    });
+  child.stderr.on("data", (chunk: Buffer) => {
+    err = (err + chunk.toString("utf8")).slice(-8000);
+  });
+  // Who reads it may end first: that is seen in how it ended.
+  child.stdin.on("error", () => undefined);
+  const ended = new Promise<RemoteAnswer>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", (code) => {
+      options.signal?.removeEventListener("abort", stop);
+      if (options.signal?.aborted) reject(options.signal.reason);
+      else resolve({ code, out: Buffer.concat(out).toString("utf8"), err });
+    });
+  });
+  // It is awaited later than it may fail.
+  ended.catch(() => undefined);
+  return { stdin: child.stdin, stdout: child.stdout, ended };
+}
+
+export function sshShell(options: {
+  readonly env: Readonly<Record<string, string>>;
+  /** For the tests: another program in the place of `ssh`. */
+  readonly ssh?: string;
+  readonly seconds?: number;
+}): RemoteShell {
+  const ssh = options.ssh ?? "ssh";
+  const limited = (seconds: number, signal: AbortSignal | undefined): AbortSignal =>
+    AbortSignal.any([AbortSignal.timeout(seconds * 1000), ...(signal ? [signal] : [])]);
+  const connect = (host: string, line: string, keep: boolean, signal: AbortSignal | undefined) => {
+    if (!isHost(host)) throw new Error("not the name of a computer");
+    return start(ssh, [...QUIET, host, line], { env: options.env, keep, signal });
+  };
+  const both = async (
+    from: Running,
+    to: Running,
+    greeted = false,
+  ): Promise<readonly RemoteAnswer[]> => {
+    await (greeted
+      ? pipeline(from.stdout, afterGreeting(), to.stdin)
+      : pipeline(from.stdout, to.stdin)
+    ).catch(() => to.stdin.destroy());
+    return Promise.all([from.ended, to.ended]);
+  };
+  return {
+    async run(host, script, signal) {
+      const there = connect(host, "sh -s", true, limited(options.seconds ?? 60, signal));
+      there.stdin.end(script);
+      return there.ended;
+    },
+    async send(host, packs, line, signal) {
+      const time = limited(3600, signal);
+      const pack = start(
+        "tar",
+        [
+          "-cf",
+          "-",
+          ...packs.flatMap(({ from, files }) => ["-C", from, ...files.map((f) => `./${f}`)]),
+        ],
+        { env: { ...options.env, COPYFILE_DISABLE: "1" }, keep: false, signal: time },
+      );
+      const [packed, there] = await both(pack, connect(host, `sh -c ${quoted(line)}`, true, time));
+      if (packed?.code !== 0 && there?.code === 0)
+        return { code: 1, out: there.out, err: packed?.err ?? "" };
+      return there as RemoteAnswer;
+    },
+    async bring(host, line, into, signal) {
+      const time = limited(3600, signal);
+      const there = connect(host, `sh -c ${quoted(`echo; echo ${BEGIN}; ${line}`)}`, false, time);
+      there.stdin.end();
+      const unpack = start("tar", ["-xf", "-", "-C", into], {
+        env: options.env,
+        keep: false,
+        signal: time,
+      });
+      const [sent, unpacked] = await both(there, unpack, true);
+      return (sent?.code !== 0 ? sent : unpacked) as RemoteAnswer;
+    },
+  };
+}

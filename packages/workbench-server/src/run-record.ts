@@ -16,6 +16,13 @@ export interface StoredRun {
   readonly language?: string;
   readonly version?: string;
   readonly lockfile?: string;
+  /** It ran on another computer (ADR-0087): its name here, its number in the queue there, and the lines before it. */
+  readonly computer?: {
+    readonly name: string;
+    readonly number?: string;
+    readonly node?: string;
+    readonly before?: string;
+  };
   /** The agent ran it; without it, a person did. */
   readonly by?: "agent";
 }

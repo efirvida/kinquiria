@@ -216,14 +216,20 @@ const managedToolTask = object(
 );
 
 /** A script or the cells of a notebook that run as a job (ADR-0053 decision 4); `path` is what it is of. */
-const jobTask = object({
-  id: nonEmpty(),
-  kind: lit("job"),
-  owner: lit("app"),
-  state: oneOf(TASK_STATES),
-  name: nonEmpty(),
-  path: nonEmpty(),
-});
+const jobTask = object(
+  {
+    id: nonEmpty(),
+    kind: lit("job"),
+    owner: lit("app"),
+    state: oneOf(TASK_STATES),
+    name: nonEmpty(),
+    path: nonEmpty(),
+  },
+  {
+    /** It is on another computer (ADR-0087): it goes on when the application is closed. */
+    far: bool(),
+  },
+);
 
 /** The analyses run from the beginning, to compare what comes out with what was kept; `progress` counts analyses. */
 const checkTask = object({

@@ -551,7 +551,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     const args = splitArguments(settings.arguments);
     return {
       parts: [{ source: text, script: { path, whole: true, args, folder } }],
-      record: ({ at, name, status, stored }) =>
+      record: ({ at, name, status, stored, source }) =>
         record({
           path,
           at,
@@ -559,7 +559,7 @@ export function createScriptsService(options: ScriptsServiceOptions) {
           job: name,
           status,
           ...settings,
-          source: revision,
+          source: source ?? revision,
           ...stored,
         }),
     };

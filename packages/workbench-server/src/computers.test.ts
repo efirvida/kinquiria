@@ -1,0 +1,349 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { installFakeCluster } from "../test-fixtures/install-fake-cluster.mjs";
+import type { FarJob } from "./computers-methods.js";
+import { isHost } from "./remote-shell.js";
+import { endedOf, jobScript, partsOf, queuesOf, secondsOf, stopScript } from "./slurm.js";
+import { withHarness } from "./test-support.js";
+
+type Harness = Parameters<Parameters<typeof withHarness>[0]>[0];
+const NAME = "campus-cluster";
+const SCRIPT = "analysis/sweep.py";
+
+/** An application with the stand-in cluster, already added; its settings and its cluster are of the test. */
+async function withCluster(
+  work: (h: Harness, cluster: string) => Promise<void>,
+  added = true,
+): Promise<void> {
+  const own = await mkdtemp(join(tmpdir(), "kq-cluster-"));
+  const cluster = join(own, "cluster");
+  const env = {
+    PATH: process.env.PATH,
+    HOME: join(own, "home"),
+    KINQUIRIA_HOME: join(own, "settings"),
+    KINQUIRIA_SSH: installFakeCluster(cluster),
+  };
+  try {
+    await withHarness(
+      async (h) => {
+        const project = h.fixture.projectDir;
+        await mkdir(join(project, "analysis"), { recursive: true });
+        await mkdir(join(project, "data"), { recursive: true });
+        await writeFile(join(project, "data/coupons.csv"), "a,b\n1,2\n");
+        if (added)
+          await h.call("computers.add", {
+            name: NAME,
+            folder: `${cluster}/scratch/kq`,
+            before: "",
+          });
+        await work(h, cluster);
+      },
+      { env, now: () => new Date() },
+    );
+  } finally {
+    rmSync(own, { recursive: true, force: true });
+  }
+}
+const script = (h: Harness, text: string, path = SCRIPT) =>
+  writeFile(join(h.fixture.projectDir, path), text);
+const send = async (h: Harness, more: object = {}): Promise<string> => {
+  const { id } = await h.call("computers.send", {
+    computer: NAME,
+    path: SCRIPT,
+    name: "Fatigue sweep",
+    queue: "cpu",
+    maxSeconds: 3600,
+    cores: 2,
+    memoryGb: 4,
+    gpus: 0,
+    before: "",
+    files: ["data/coupons.csv"],
+    ...more,
+  });
+  return id;
+};
+/** Asks until the job says so. */
+async function until(h: Harness, id: string, ready: (job: FarJob) => boolean) {
+  const end = Date.now() + 20_000;
+  for (;;) {
+    await h.call("computers.ask", { name: NAME });
+    const found = await h.call("computers.job", { id });
+    if (ready(found.job)) return found;
+    if (Date.now() > end) throw new Error(`it did not get there: ${JSON.stringify(found)}`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+const over = (job: FarJob) => !["sending", "waiting", "running"].includes(job.state);
+
+describe("what is said to a cluster", () => {
+  it("ends a job only by its number, and only while it has our name", () => {
+    const text = stopScript("J-0123abcd", "123");
+    assert.deepEqual(text.match(/scancel .*?(?= &&)/g), ["scancel 123"]);
+    assert.match(text, /squeue -h -j 123 -o %j[^\n]*= 'kq-J-0123abcd'/);
+    for (const wrong of ["", "123 456", "-u me", "12*", "1;ls"])
+      assert.throws(() => stopScript("J-0123abcd", wrong));
+  });
+  it("takes only the name of a computer, never an option of ssh", () => {
+    assert.ok(isHost("campus-cluster") && isHost("me@login.example.org"));
+    for (const wrong of ["-oProxyCommand=x", "a b", "a;b", "me@-x", "", "$(x)"])
+      assert.equal(isHost(wrong), false, wrong);
+  });
+  it("writes a job that the queue never sends again on its own", () => {
+    const text = jobScript({
+      id: "J-0123abcd",
+      folder: "/scratch/it's/J-0123abcd",
+      queue: "cpu",
+      maxSeconds: 90_000,
+      cores: 4,
+      memoryGb: 8,
+      gpus: 1,
+      before: "module load python",
+      file: "analysis/a b.py",
+      args: ["--x", "it's"],
+      runsIn: "",
+    });
+    assert.match(text, /#SBATCH --time=1-01:00:00\n/);
+    assert.match(text, /#SBATCH --no-requeue\n/);
+    assert.match(text, /#SBATCH --gres=gpu:1\n/);
+    assert.match(text, /'analysis\/a b\.py' '--x' 'it'\\''s'/);
+  });
+  it("reads the times of Slurm, and which queues the person has", () => {
+    assert.deepEqual(
+      ["20:00", "1:02:03", "4-00:00:00", "2-03", "infinite", "00:01.5"].map(secondsOf),
+      [1200, 3723, 345_600, 183_600, undefined, 1],
+    );
+    const parts = partsOf(
+      "hello\n@@kinquiria\n@@queues\na|up|infinite|gpu:v100:4|1/2/0/3|48|384000\nb|up|20:00|(null)|0/1/0/1|8|16000\n@@limits\na|4|24|4-00:00:00\n",
+    );
+    assert.ok(parts);
+    assert.deepEqual(queuesOf(parts), [
+      {
+        name: "a",
+        maxSeconds: 345_600,
+        freeNodes: 2,
+        cores: 48,
+        memoryGb: 384,
+        gpus: 4,
+        mostRunning: 4,
+        mostInAll: 24,
+      },
+    ]);
+  });
+  it("says that the memory was not enough when only the step says it", () => {
+    const parts = partsOf(
+      "@@kinquiria\n@@ended\n7|FAILED|1:0|41|00:40||x|y|n1|kq-J-0123abcd\n7.batch|OUT_OF_MEMORY|0:125|41|00:40|2097152K|||n1|batch\n",
+    );
+    assert.ok(parts);
+    const seven = endedOf(parts).byNumber.get("7");
+    assert.deepEqual([seven?.why, seven?.peakRssKb], ["memory", 2_097_152]);
+  });
+});
+
+const linux = process.platform === "linux" ? false : "the stand-in cluster is of Linux";
+describe("a cluster", { skip: linux }, () => {
+  it("is added after it says what it has, and a refusal of ssh is said in its words", () =>
+    withCluster(async (h, cluster) => {
+      assert.deepEqual(await h.call("computers.look", { name: NAME }), {
+        version: "23.11.1",
+        folder: `${cluster}/scratch/kinquiria`,
+        queues: 4,
+      });
+      await assert.rejects(h.call("computers.look", { name: "nokey" }), /ssh says: .*publickey/);
+      await assert.rejects(h.call("computers.look", { name: "plain" }), /has no Slurm/);
+      await assert.rejects(
+        h.call("computers.look", { name: "-oProxyCommand=touch x" }),
+        /only what goes after ssh/,
+      );
+      await assert.rejects(
+        h.call("computers.add", { name: NAME, folder: "relative", before: "" }),
+        /whole path/,
+      );
+      assert.deepEqual(await h.call("computers.list", {}), { computers: [] });
+      await h.call("computers.add", { name: NAME, folder: `${cluster}/scratch/kq/`, before: "" });
+      const about = await h.call("computers.ask", { name: NAME });
+      assert.equal(about.computer.folder, `${cluster}/scratch/kq`);
+      assert.deepEqual(
+        about.others.map(({ name, state }) => [name, state]),
+        [
+          ["wake_fine_03", "running"],
+          ["wake_fine_04", "waiting"],
+        ],
+      );
+      const long = about.queues.find(({ name }) => name === "long");
+      assert.deepEqual([long?.running, long?.inAll, long?.mostRunning], [1, 2, 3]);
+      assert.equal(
+        about.queues.some(({ name }) => name === "closed" || name === "old"),
+        false,
+      );
+    }, false));
+
+  it("runs a script with the files that were sent, and brings what it made", () =>
+    withCluster(async (h, cluster) => {
+      const project = h.fixture.projectDir;
+      await script(
+        h,
+        `import os
+rows = open("data/coupons.csv").read()
+os.makedirs("results", exist_ok=True)
+open("results/out.csv", "w").write(rows * 2)
+open("data/coupons.csv", "a").write("3,4\\n")
+print("sent:", sorted(os.listdir(".")))
+`,
+      );
+      writeFileSync(join(cluster, "hold"), "");
+      const id = await send(h);
+      const waiting = await until(h, id, ({ state }) => state === "waiting");
+      assert.equal(waiting.job.reason, "Priority");
+      const tasks = (await h.call("tasks.list", {})).tasks;
+      assert.ok(tasks.some((task) => task.id === id && task.kind === "job" && task.far === true));
+      rmSync(join(cluster, "hold"));
+      const { job, printed } = await until(h, id, over);
+      assert.equal(job.state, "finished", printed);
+      assert.match(printed, /sent: \['analysis', 'data', 'results'\]/);
+      assert.deepEqual(job.files.map(({ path }) => path).sort(), [
+        "data/coupons.csv",
+        "results/out.csv",
+      ]);
+      assert.equal(job.peakRssKb, 3_145_728);
+      assert.match(job.python ?? "", /^3\./);
+      // Nothing comes back by itself.
+      assert.equal(existsSync(join(project, "results/out.csv")), false);
+      await writeFile(join(project, "data/coupons.csv"), "mine\n");
+      const { files } = await h.call("computers.files", { id });
+      assert.deepEqual(Object.fromEntries(files.map(({ path, here }) => [path, here])), {
+        "data/coupons.csv": "changed",
+        "results/out.csv": "none",
+      });
+      const { brought } = await h.call("computers.bring", {
+        id,
+        paths: ["results/out.csv", "../../etc/passwd", "jobs.txt"],
+      });
+      assert.deepEqual(brought, ["results/out.csv"]);
+      assert.equal(
+        await readFile(join(project, "results/out.csv"), "utf8"),
+        "a,b\n1,2\na,b\n1,2\n",
+      );
+      assert.equal(await readFile(join(project, "data/coupons.csv"), "utf8"), "mine\n");
+      const { runs } = await h.call("scripts.runs", { path: SCRIPT });
+      assert.equal(runs[0]?.status, "ok");
+      // What it read the last time is what is offered to send.
+      const inputs = await h.call("computers.inputs", { path: SCRIPT });
+      assert.deepEqual(
+        inputs.files.map(({ path }) => path),
+        [SCRIPT, "data/coupons.csv"],
+      );
+      await h.call("computers.forget", { id });
+      assert.deepEqual(await h.call("computers.jobs", { path: SCRIPT }), { jobs: [] });
+      assert.equal(existsSync(join(cluster, "cancelled")), false);
+    }));
+
+  it("stops only the job that was sent from here", () =>
+    withCluster(async (h, cluster) => {
+      await script(h, "import time\nprint('begun')\ntime.sleep(60)\n");
+      const id = await send(h, { files: [] });
+      const { job } = await until(h, id, ({ state }) => state === "running");
+      await assert.rejects(h.call("computers.forget", { id }), /Stop it first/);
+      await assert.rejects(h.call("computers.stop", { id: "11400001" }), /no such job/);
+      await h.call("computers.stop", { id });
+      assert.equal((await until(h, id, over)).job.state, "stopped");
+      assert.equal(readFileSync(join(cluster, "cancelled"), "utf8"), `${job.number}\n`);
+      const { others } = await h.call("computers.read", { name: NAME });
+      assert.equal(others.length, 2);
+      // Changed and taken out, nothing changes there.
+      const folder = `${cluster}/scratch/other`;
+      await h.call("computers.change", { name: NAME, folder, before: "module load x" });
+      const { computer } = await h.call("computers.read", { name: NAME });
+      assert.deepEqual([computer.folder, computer.before], [folder, "module load x"]);
+      await h.call("computers.remove", { name: NAME });
+      assert.deepEqual(await h.call("computers.list", {}), { computers: [] });
+      assert.equal(readFileSync(join(cluster, "cancelled"), "utf8"), `${job.number}\n`);
+    }));
+
+  it("does not stop a number that the centre gave to another job", () =>
+    withCluster(async (h, cluster) => {
+      await script(h, "import time\ntime.sleep(60)\n");
+      const id = await send(h, { files: [] });
+      const { job } = await until(h, id, ({ state }) => state === "running");
+      writeFileSync(join(cluster, "jobs", job.number ?? "", "name"), "wake_fine_05\n");
+      await h.call("computers.stop", { id });
+      assert.equal(existsSync(join(cluster, "cancelled")), false);
+      const pid = Number(readFileSync(join(cluster, "jobs", job.number ?? "", "pid"), "utf8"));
+      process.kill(-pid, "SIGKILL");
+    }));
+
+  it("says why it failed: the memory, the time, the lines before, the script, the queue", () =>
+    withCluster(async (h) => {
+      await script(h, "import sys\nsys.exit(int(sys.argv[1]) if len(sys.argv) > 1 else 3)\n");
+      await script(h, "raise SystemExit(137)\n", "analysis/m.py");
+      await script(h, "raise SystemExit(124)\n", "analysis/t.py");
+      const ids = await Promise.all([
+        send(h, { files: [] }),
+        send(h, { files: [], path: "analysis/m.py" }),
+        send(h, { files: [], path: "analysis/t.py" }),
+        send(h, { files: [], before: "module load nothing" }),
+        send(h, { files: [], queue: "closed" }),
+      ]);
+      const jobs: FarJob[] = [];
+      for (const id of ids) jobs.push((await until(h, id, over)).job);
+      assert.deepEqual(
+        jobs.map(({ state, why, exitCode }) => [state, why, exitCode]),
+        [
+          ["failed", "script", 3],
+          ["failed", "memory", 137],
+          ["failed", "time", 124],
+          ["failed", "before", 127],
+          ["unsent", "refused", undefined],
+        ],
+      );
+      assert.match(jobs[4]?.said ?? "", /Invalid account/);
+    }));
+
+  it("does not know what its jobs do while it does not answer, and finds them again", () =>
+    withCluster(async (h, cluster) => {
+      await script(h, "print(1)\n");
+      writeFileSync(join(cluster, "hold"), "");
+      const id = await send(h, { files: [] });
+      await until(h, id, ({ state }) => state === "waiting");
+      writeFileSync(join(cluster, "down"), "");
+      const about = await h.call("computers.ask", { name: NAME });
+      assert.match(about.computer.silent?.said ?? "", /Connection timed out/);
+      assert.equal(about.jobs[0]?.state, "waiting");
+      rmSync(join(cluster, "down"));
+      rmSync(join(cluster, "hold"));
+      assert.equal((await until(h, id, over)).job.state, "finished");
+      assert.equal((await h.call("computers.read", { name: NAME })).computer.silent, undefined);
+    }));
+
+  it("runs the cells of a notebook, and refuses its commands", () =>
+    withCluster(async (h) => {
+      const cell = (source: string) => ({
+        cell_type: "code",
+        source,
+        metadata: {},
+        outputs: [],
+        execution_count: null,
+      });
+      const book = (...sources: string[]) =>
+        script(
+          h,
+          JSON.stringify({
+            nbformat: 4,
+            nbformat_minor: 5,
+            metadata: {},
+            cells: sources.map(cell),
+          }),
+          "analysis/fit.ipynb",
+        );
+      await book("x = 2", "print(open('../data/coupons.csv').readline().strip(), x)", "1 / 0");
+      const id = await send(h, { path: "analysis/fit.ipynb", cells: 2 });
+      const { job, printed } = await until(h, id, over);
+      assert.deepEqual([job.state, printed.trim()], ["finished", "a,b 2"], printed);
+      assert.deepEqual(job.files, []);
+      await book("%matplotlib inline");
+      await assert.rejects(send(h, { path: "analysis/fit.ipynb" }), /Cell 1 has a command/);
+    }));
+});

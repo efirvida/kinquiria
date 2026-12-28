@@ -128,3 +128,7 @@
 .an-main .agent-actions[hidden], .tab-count[hidden], .side-panel .trail[hidden] { display: none; }
 .an-main .is-agent .agent-bar ~ .src { padding-right: var(--s-6); }
 .an-main .is-agent .cell-tools { top: 38px; background: var(--agent-soft); }
+
+/* A job on another computer (ADR-0087): what it asks for, two by two. */
+.cp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s-3); }
+.an-dialog .dialog-field > .meta { margin-top: var(--s-1); }

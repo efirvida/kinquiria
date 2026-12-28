@@ -239,6 +239,7 @@ const needsKernel = (name: string) =>
   name.startsWith("scripts.") ||
   name.startsWith("console.") ||
   name.startsWith("jobs.") ||
+  name.startsWith("computers.") ||
   [
     "notebook.cancel",
     "notebook.input",

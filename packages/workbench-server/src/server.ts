@@ -35,6 +35,8 @@ import { citedWho, familyName } from "./cite-name.js";
 import { createCitingService } from "./citing.js";
 import { createClaimPort } from "./claim-port.js";
 import { createColumns, type DescribedTable } from "./columns.js";
+import { createComputers } from "./computers.js";
+import type { FarJob } from "./computers-methods.js";
 import { createDeposit, type Deposit } from "./deposit.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
@@ -129,6 +131,7 @@ import {
   passagesCiting,
 } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
+import { sshShell } from "./remote-shell.js";
 import { resultCard } from "./result-card.js";
 import { createResultsCheck } from "./results-check.js";
 import type { ResultsCheck } from "./results-check-methods.js";
@@ -939,6 +942,42 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       emit({ event: "results.check.changed", data: {} });
       emit({ event: "task.updated", data: { task: checkTask(check) } });
     },
+  });
+
+  const farTask = ({ id, name, path, state }: FarJob) => ({
+    id,
+    kind: "job" as const,
+    owner: "app" as const,
+    state:
+      state === "finished"
+        ? ("done" as const)
+        : state === "stopped"
+          ? ("cancelled" as const)
+          : state === "failed" || state === "unsent"
+            ? ("failed" as const)
+            : ("running" as const),
+    name,
+    path,
+    far: true,
+  });
+  const computers = createComputers({
+    projectDir: options.projectDir,
+    configDir,
+    shell: sshShell({
+      env: Object.fromEntries(
+        Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
+      ),
+      ...(env.KINQUIRIA_SSH === undefined ? {} : { ssh: env.KINQUIRIA_SSH }),
+    }),
+    now,
+    code: (path, cells) =>
+      cells === undefined && extname(path).toLowerCase() === ".py"
+        ? scripts.jobCode(path)
+        : notebook.jobCode(path, cells),
+    files: filesOfAnalysis,
+    changed: (path) =>
+      emit({ event: "computers.changed", data: path === undefined ? {} : { path } }),
+    emit: (job) => emit({ event: "task.updated", data: { task: farTask(job) } }),
   });
 
   /** A result was kept: there is one more to compare. */
@@ -2066,6 +2105,21 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "scripts.configure": (params) => scripts.configure(params),
     "scripts.run": (params) => scripts.run(params),
     "scripts.runs": ({ path }) => scripts.runs(path),
+    "computers.list": () => computers.list(),
+    "computers.look": ({ name }) => computers.look(name),
+    "computers.add": (params) => computers.add(params),
+    "computers.change": (params) => computers.change(params),
+    "computers.remove": ({ name }) => computers.remove(name),
+    "computers.read": ({ name }) => computers.read(name),
+    "computers.ask": ({ name }) => computers.ask(name),
+    "computers.inputs": (params) => computers.inputs(params),
+    "computers.send": (params) => computers.send(params),
+    "computers.jobs": ({ path }) => computers.jobs(path),
+    "computers.job": ({ id }) => computers.job(id),
+    "computers.stop": ({ id }) => computers.stop(id),
+    "computers.forget": ({ id }) => computers.forget(id),
+    "computers.files": ({ id }) => computers.files(id),
+    "computers.bring": (params) => computers.bring(params),
     "jobs.start": (params) => jobs.start(params),
     "jobs.list": ({ path }) => jobs.list(path),
     "jobs.read": ({ id }) => jobs.read(id),
@@ -2105,6 +2159,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...citationCounts.tasks(),
         ...application.tasks(),
         ...jobs.running().map(jobTask),
+        ...computers.active().map(farTask),
         ...[resultsCheck.running() ?? []].flat().map(checkTask),
       ],
     }),
@@ -2188,11 +2243,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   // At start, catch up on libraries whose vectors are behind (nothing happens without the model).
   embeddings.scheduleAll();
 
+  // Jobs that were sent another day are followed again.
+  computers.resume();
+
   return {
     handle: createDispatcher({ table, closed: () => closed, read: named }),
     subscribe: listeners.subscribe,
     async close() {
       closed = true;
+      computers.close();
       await Promise.all([jobs.close(), resultsCheck.close(), deposit.close()]);
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();

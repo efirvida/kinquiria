@@ -43,6 +43,8 @@ export interface JobCode {
     readonly name: string;
     readonly status: RunStatus;
     readonly stored: StoredRun;
+    /** The revision that ran, when it is not the one that is read now. */
+    readonly source?: string | undefined;
   }) => Promise<unknown>;
 }
 

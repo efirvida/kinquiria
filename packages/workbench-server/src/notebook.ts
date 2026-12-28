@@ -173,10 +173,11 @@ export interface RunFile {
 
 /**
  * What a kernel saw of a run's files, and how it saw it. `python-audit-hook` is Python's own `open` events in
- * the kernel process: files a subprocess or native code opens are not seen, and this record says so.
+ * the kernel process: files a subprocess or native code opens are not seen, and this record says so. `sent-and-found`: it
+ * ran on another computer, and these are the files that were sent to it and the ones found there that were new or changed.
  */
 export interface RunFiles {
-  readonly via: "python-audit-hook";
+  readonly via: "python-audit-hook" | "sent-and-found";
   /** In the order the run first touched them, at most 100. */
   readonly entries: readonly RunFile[];
   /** How many more distinct files the run touched than the list holds. */

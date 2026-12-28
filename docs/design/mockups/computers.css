@@ -1,0 +1,12 @@
+/* Computers (ADR-0087). Loaded after environments.css and analysis.css. */
+.cp-panel { display: flex; flex-direction: column; gap: var(--s-5); }
+.cp-panel > section { display: flex; flex-direction: column; gap: var(--s-2); }
+.cp-panel tr[data-job] { cursor: pointer; }
+.cp-panel tr[aria-selected="true"] { background: var(--primary-soft); }
+.cp-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cp-name:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-control); }
+.cp-job h2 { font-size: var(--text-md); font-weight: 600; }
+.cp-job .run-details { margin-top: var(--s-3); }
+.cp-panel .section-label { padding: 0; }
+.dock[hidden], .env-list[hidden] { display: none; }
+.cp-job .card-actions[hidden] { display: none; }

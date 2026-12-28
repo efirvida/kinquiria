@@ -1,0 +1,99 @@
+// A stand-in cluster with Slurm: an `ssh` that runs here what it is asked, in a home of its own, where `sbatch`, `squeue`,
+// `sacct`, `sinfo`, `sacctmgr` and `scancel` keep their jobs in files. The jobs really run. Two of them are not ours.
+// `<home>/hold` keeps what is sent waiting; `<home>/down` makes it not answer; every `scancel` leaves a line in
+// `<home>/cancelled`. A script that ends with 137 ran out of memory, with 124 out of time. The host `nokey` refuses.
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const PROGRAMS = {
+  ssh: `
+while [ $# -gt 2 ]; do shift; done
+[ "$1" = nokey ] && { echo "me@nokey: Permission denied (publickey)." >&2; exit 255; }
+[ -e "$CL/down" ] && { echo "ssh: connect to host $1 port 22: Connection timed out" >&2; exit 255; }
+[ "$1" = plain ] || PATH="$CL/bin:$PATH"
+export PATH HOME="$CL/home" SCRATCH="$CL/scratch"
+echo "Welcome to the campus cluster"
+exec sh -c "$2"`,
+  sinfo: `
+[ "$1" = --version ] && { echo "slurm 23.11.1"; exit; }
+echo "short|up|20:00|(null)|40/9/1/50|48|192000"
+echo "cpu|up|infinite|(null)|210/12/2/224|48|384000"
+echo "long|up|infinite|(null)|210/12/2/224|48|384000"
+echo "gpu|up|infinite|gpu:v100:4|40/5/0/45|48|384000"
+echo "closed|up|infinite|(null)|0/3/0/3|48|384000"
+echo "old|inactive|infinite|(null)|0/3/0/3|48|384000"`,
+  sacctmgr: `
+echo "short|1|1|"; echo "cpu|4|24|4-00:00:00"; echo "long|3|18|31-00:00:00"; echo "gpu|4|24|4-00:00:00"`,
+  squeue: `
+only=; format=
+while [ $# -gt 0 ]; do case "$1" in -j) only=$2; shift;; -o) format=$2; shift;; esac; shift; done
+now=$(date +%s)
+for d in "$CL"/jobs/*/; do
+  n=$(basename "$d"); [ -e "$d/ended" ] && continue
+  [ -n "$only" ] && [ "$only" != "$n" ] && continue
+  name=$(cat "$d/name"); [ "$format" = %j ] && { echo "$name"; continue; }
+  q=$(cat "$d/queue"); most=$(cat "$d/most"); sent=$(cat "$d/sent")
+  if [ -e "$d/started" ]; then
+    s=$((now - $(cat "$d/started"))); used=$((s / 86400))-$(printf '%02d:%02d:%02d' $((s % 86400 / 3600)) $((s % 3600 / 60)) $((s % 60)))
+    echo "$n|RUNNING|$q|$used|$most|None|N/A|n6085|$(date -d @$sent +%Y-%m-%dT%H:%M:%S)|$name"
+  else echo "$n|PENDING|$q|0:00|$most|Priority|N/A||$(date -d @$sent +%Y-%m-%dT%H:%M:%S)|$name"; fi
+done`,
+  sacct: `
+nums=; names=
+while [ $# -gt 0 ]; do case "$1" in -j) nums=$2; shift;; --name=*) names=\${1#--name=};; esac; shift; done
+for d in "$CL"/jobs/*/; do
+  n=$(basename "$d"); name=$(cat "$d/name")
+  case ",$nums," in *",$n,"*) ;; *) case ",$names," in *",$name,"*) ;; *) continue;; esac;; esac
+  if [ -e "$d/ended" ]; then
+    read -r state code took < "$d/ended"
+    echo "$n|$state|$code:0|$took|00:01.5||$(date +%Y-%m-%dT%H:%M:%S)|$(date +%Y-%m-%dT%H:%M:%S)|n6085|$name"
+    echo "$n.batch|$state|$code:0|$took|00:01.5|3145728K|||n6085|batch"
+  else echo "$n|RUNNING|0:0|1|00:00|||Unknown|n6085|$name"; fi
+done`,
+  sbatch: `
+[ "$1" = --parsable ] && shift
+q=$(sed -n 's/^#SBATCH --partition=//p' "$1")
+[ "$q" = closed ] && { echo "sbatch: error: Batch job submission failed: Invalid account or account/partition combination specified" >&2; exit 1; }
+n=$(($(cat "$CL/next") + 1)); echo $n > "$CL/next"; d="$CL/jobs/$n"; mkdir -p "$d"
+echo "$q" > "$d/queue"; date +%s > "$d/sent"; pwd > "$d/folder"
+sed -n 's/^#SBATCH --time=//p' "$1" > "$d/most"; sed -n 's/^#SBATCH --job-name=//p' "$1" > "$d/name"
+setsid nohup sh "$CL/bin/kq-run" "$n" "$1" > /dev/null 2>&1 < /dev/null &
+echo "$n"`,
+  "kq-run": `
+d="$CL/jobs/$1"
+while [ -e "$CL/hold" ]; do sleep 0.05; [ -e "$d/ended" ] && exit; done
+start=$(date +%s); echo $start > "$d/started"
+echo $$ > "$d/pid"
+SLURM_CPUS_PER_TASK=1 bash "$2" > out.txt 2>&1; code=$?
+[ -e "$d/ended" ] && exit
+case $code in 0) state=COMPLETED;; 137) state=OUT_OF_MEMORY;; 124) state=TIMEOUT;; *) state=FAILED;; esac
+echo "$state $code $(($(date +%s) - start))" > "$d/ended"`,
+  scancel: `
+echo "$*" >> "$CL/cancelled"
+d="$CL/jobs/$1"; [ -d "$d" ] || exit 1
+echo "CANCELLED 0 1" > "$d/ended"
+[ -e "$d/pid" ] && kill -- -"$(cat "$d/pid")" 2>/dev/null; exit 0`,
+};
+
+export function installFakeCluster(home) {
+  for (const folder of ["bin", "home", "scratch", "jobs"]) mkdirSync(join(home, folder), { recursive: true });
+  const quoted = `'${home.replaceAll("'", "'\\''")}'`;
+  for (const [name, text] of Object.entries(PROGRAMS)) {
+    const file = join(home, "bin", name);
+    writeFileSync(file, `#!/bin/sh\nCL=${quoted}; export CL${text}\n`);
+    chmodSync(file, 0o755);
+  }
+  writeFileSync(join(home, "next"), "11482900");
+  const now = Math.floor(Date.now() / 1000);
+  const others = [
+    ["11400001", "wake_fine_03", "long", "10-00:00:00", now - 273_600, now - 273_600],
+    ["11400002", "wake_fine_04", "long", "10-00:00:00", now - 172_800, undefined],
+  ];
+  for (const [number, name, queue, most, sent, started] of others) {
+    const folder = join(home, "jobs", number);
+    mkdirSync(folder, { recursive: true });
+    for (const [file, text] of Object.entries({ name, queue, most, sent, started }))
+      if (text !== undefined) writeFileSync(join(folder, file), `${text}\n`);
+  }
+  return join(home, "bin", "ssh");
+}

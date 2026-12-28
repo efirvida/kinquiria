@@ -1,7 +1,7 @@
 # ADR-0087 — An analysis can run on another computer
 
 **Date:** 2026-12-25
-**Status:** Proposed. The maintainer asked for it on 2026-12-25: run analyses remotely, with or without the agent, on a cluster, on Google Colab or on a computer reached by SSH. The maintainer, the same day: leave it written and thought out. It is not work of the first version.
+**Status:** Accepted (2026-12-28). Proposed on 2026-12-25, when the maintainer asked for it and left it for later; on 2026-12-28 the maintainer gave a cluster to build it against and asked for pages to manage these computers and to see the state of the jobs. The amendment of that day, below, comes before what it contradicts.
 **Implementation:** none against a real computer. `packages/compute` has the contract (grants, recoverable runs) and a simulated remote backend.
 **Supersedes:** the closing of M5 "for lack of demand" (the milestone of extensions and remote compute, 2026-10-23): the maintainer's request is the demand.
 **Related:** [ADR-0003](0003-incremental-validation-roadmap.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (Jobs); [ADR-0046](0046-a-confirmation-shows-the-change-it-asks-for.md); [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md); [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md); issue #35 (Slurm)
@@ -46,6 +46,22 @@ Checked on 2026-12-25: Google publishes a [Colab CLI](https://github.com/googlec
 9. **An interactive notebook on another computer comes last.** The kernel is one more process at the end of an `ssh`, but a session that depends on the connection is another problem than a job: variables are lost when it falls. Runs of a whole notebook come first.
 
 **Order:** SSH; Slurm; Colab; the remote kernel. Each is useful alone. The *Jobs* card of ADR-0043 is where they are seen. Mockups before building.
+
+## Amendment, 2026-12-28: a cluster with Slurm first
+
+A look at a real national centre, which only read, settled what was open.
+
+1. **The order is Slurm, Colab, a computer by SSH, the remote kernel.** The first is what the maintainer has and needs.
+2. **Only what was sent from here can be stopped from here.** The person has real jobs on the same account. They are shown, in a list apart, and have no control. To stop one of ours the application uses its number, after asking the queue that this number still has the name that we gave it: a centre uses its numbers again. No command that chooses jobs by person, name or state is ever sent.
+3. **The limits are of the account, and the page says so.** A queue can let a person have three jobs running, or only one. A job sent from here takes one of those places from the person's others, so the queue shows how many are taken before one is sent.
+4. **The folder of the work is chosen, and tried.** The home folder is often not seen by the nodes. The application proposes the scratch folder when there is one, makes in it a folder of its own, and works nowhere else.
+5. **The first version takes the environment of the cluster**: the lines that the person writes (`module load …`), kept with the computer and with each run, which is recorded as *not pinned* (decision 5). Sending the packed lock comes after.
+6. **What is sent is known from the last run here**: the script, and the files of the project that it read. The person adds or takes away. Nothing else goes.
+7. **Bringing the results is a press.** The application says which files are new or changed, and their size. One that would replace a file that the person has changed since is asked about.
+8. **A job is written down before it is sent**, with a name that no other has. If the connection falls in between, it is looked for by that name and not sent twice. It is never sent again by the queue on its own (`--no-requeue`).
+9. **Why it failed is said in words**: it ran out of memory, or of time; the node failed; the lines before the script failed; the script ended with an error; somebody cancelled it.
+10. **One question for all.** While a job waits or runs and the project is open, the queue is asked once a minute, in one connection, for everything at once.
+11. **The pages.** *Computers*, reached from *Where this runs* and from Settings, as *Environments* is: the jobs sent, the others of the account, the queues and the details. The job itself also stays beside its script, with those that run here. Mockup: `computers.html`.
 
 ## Options considered
 
@@ -107,6 +123,6 @@ Checked on 2026-12-25: Google publishes a [Colab CLI](https://github.com/googlec
 
 It needs a real job, and a computer the maintainer gives permission to use, to try the first part on.
 
-## Review of 2026-12-25
+## Review of 2026-12-25 (past)
 
 Not built, by the maintainer's word (written and thought, outside the first version). It needs a computer of the maintainer's to run on, which nobody has allowed.
