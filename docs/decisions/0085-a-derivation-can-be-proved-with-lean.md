@@ -51,6 +51,16 @@ With Lean 4.37.1 and Mathlib v4.37.1 on a computer of 8 cores and 23 GB, on prob
 - **The server is fast enough for the editor:** 7.5 s to open, 1.1 s after an edit, 0.02 s for the goals.
 - **Lean's server is used directly, without `lean4monaco`.** Its licence is good (Apache-2.0), but it brings its own packaging of Monaco (`monaco-editor-wrapper`) beside the application's, and a plain client gave the errors and the goals.
 
+## Trial of the check, 2026-12-28
+
+On one file with an honest theorem, one with `sorry`, one that rests on it, one on an axiom of its own and one by `native_decide`; and on a file that puts a false theorem in without the kernel.
+
+- **The list of axioms is not enough.** The false theorem put in with the kernel's check turned off rests on no axiom at all, so decision 5 as first written would call it proved. `leanchecker`, which comes with Lean, passes the compiled file through the kernel again and rejects it. What counts as proved needs both.
+- **The axioms tell the others apart:** `sorry` in the theorem itself or through another, an axiom of the file, and the one `native_decide` adds.
+- **They are read before any code of the file is loaded.** How each theorem reads, with its notation, needs that code, so it is asked after and apart.
+- **One process for each step, one after another.** Reading the axioms and the statements took 1.9 GB each; both in one process went past 5 GB, and near 10 GB with no limit. The kernel's check took under 0.1 GB. Each step took 4 to 11 s.
+- **One copy of Mathlib serves several projects** on Linux, by `LEAN_PATH`.
+
 ## To find out before it is accepted
 
 - A derivation from a real paper, with derivatives or integrals, whose statement a person reviews.
