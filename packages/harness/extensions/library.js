@@ -6,6 +6,8 @@ import { result } from "./_shared.js";
 const cited = { type: "boolean", description: "Also return `cited`: works that the sources of the library cite about the query, for a part of the question that the passages do not support. They come without asking when nothing firm is found." };
 /** The passages of one answer, in characters. A provider bridge puts away an answer above 50,000 and the model reads only its beginning. */
 const MOST = 40_000;
+/** The most pages of a source that one reading gives. */
+const MOST_PAGES = 5;
 /** The best passages that fit, and how many were left out. */
 export const thatFit = (found) => {
   let size = 0;
@@ -199,7 +201,7 @@ export default function library(pi) {
         ...location,
         sourceId: { ...string, description: "The source, as a hit names it: S-0002" },
         page: { type: "integer", minimum: 1, description: "First page to read" },
-        pages: { type: "integer", minimum: 1, maximum: 5, description: "How many pages, 1 by default" },
+        pages: { type: "integer", minimum: 1, description: `How many pages, 1 by default; at most ${MOST_PAGES} come at once` },
         section: { ...string, description: "Words of a heading, to read only that section" },
         after: { type: "integer", minimum: 0, description: "The `next` of an earlier answer, to go on" },
       },
@@ -208,8 +210,9 @@ export default function library(pi) {
     },
     async execute(_id, params, signal) {
       signal?.throwIfAborted();
-      const details = await readFromLibrary(params);
-      return result(details);
+      if (!(params.pages > MOST_PAGES)) return result(await readFromLibrary(params));
+      const details = await readFromLibrary({ ...params, pages: MOST_PAGES });
+      return result({ ...details, omitted: `at most ${MOST_PAGES} pages come at once: go on from page ${(params.page ?? 1) + MOST_PAGES}` });
     },
   });
   host.registerTool({

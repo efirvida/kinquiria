@@ -2,7 +2,6 @@ import { DelegationService, thinkingCeiling } from "../dist/delegation/service.j
 import { HelperRuntime } from "../dist/delegation/helper-runtime.js";
 import { helperHost } from "../dist/delegation/helpers.js";
 import { modelCaller } from "../dist/delegation/nested.js";
-import { codeDelegate } from "../dist/delegation/code.js";
 import { CONVERSATION_PROMPT, ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
 import { parentModel, personOverride } from "../dist/delegation/override.js";
 import { DIFFICULTIES, KIND_OF, THINKING_OF, childThinking, panelModels, routeFor, routedCeiling } from "../dist/delegation/routes.js";
@@ -79,9 +78,6 @@ export default function delegation(pi) {
       const own = { models: panelModels(reviewing?.models ?? [], agent), thinking: childThinking(reviewing?.thinking), judgeModel: judging?.models[0] ?? agent, judgeThinking: childThinking(judging?.thinking) };
       return getService(ctx).panel({ brief: p.brief, subjects: p.subjects, lenses: p.lenses, ...own, personApprovedOverride: await personOverride(p.personApprovedOverride, ctx, KIND_OF.reviewer, p.brief), cwd: ctx.cwd });
     }, () => KIND_OF.reviewer);
-  register("code_delegate", "Run gentle-pi as a separate timed pi process in a separate git code subject; return exit code, handoff path and changed paths.",
-    { repo: string, researchDir: string, brief: { ...string, maxLength: 16000 }, timeoutMs: { type: "integer", minimum: 1, maximum: 600000 }, grounding: { type: "object", properties: { ledgerRoot: string, libraryRoot: string, notesDir: string, proposalsRoot: string }, additionalProperties: false, description: "Where the code process's read-only grounding tools read, relative to researchDir" } }, ["repo", "researchDir", "brief"],
-    p => codeDelegate(p));
   register("ledger_record_checks", "Record a batch of revision-bound CheckRecords through the ledger transaction API after one person confirmation; refuses without UI.",
     { workspace: string, ledgerRoot: string, checks: { type: "array", items: { type: "object" }, minItems: 1, maxItems: 160 } }, ["workspace", "ledgerRoot", "checks"],
     (p, ctx) => recordChecks(p, { ui: { hasUI: ctx.hasUI, confirm: (title, message) => ctx.ui.confirm(title, message) }, session: ctx.sessionManager.getSessionId() }));

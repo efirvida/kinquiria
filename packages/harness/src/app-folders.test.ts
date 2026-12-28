@@ -52,7 +52,7 @@ it("the app and the agent's tools name one file of provider keys", () => {
   assert.equal(credentialsFile(home, "/own"), join("/own", "secrets", "credentials.json"));
   assert.equal(credentialsFile({ ...home, KINQUIRIA_CREDENTIALS: "/keys.json" }), "/keys.json");
   // The tools must not build the path themselves: they once read a folder the app does not write.
-  for (const tool of ["discover", "discovery", "grounding"]) {
+  for (const tool of ["discover", "discovery"]) {
     const source = readFileSync(new URL(`../extensions/${tool}.js`, import.meta.url), "utf8");
     assert.doesNotMatch(source, /credentials\.json/, tool);
   }

@@ -1,8 +1,8 @@
 # ADR-0077 — An analysis role of our own instead of a programming agent
 
 **Date:** 2026-12-23
-**Status:** Accepted (decisions 1 and 6 by the maintainer, 2026-12-23; decisions 2, 3, 4, 5 and 8 on 2026-12-25, by the maintainer's order to build the proposed records that add value). Decision 7 stays proposed: it removes work that is done, and that is the maintainer's to say.
-**Implementation:** partial (2026-12-23). Built: decision 6 (no code session can be started; old ones can be read) and the role of decision 1, with the limits of *First version*. Built 2026-12-25: decision 3 (the analyst has `library_retrieve`, `library_read`, `workspace_search` and `workspace_read`, reads and never writes there, and names the reference with its page, or the note, beside the code; what the sources do not give is said as "not found in the project's sources") and decision 4 as far as a brief can ask (units, one case whose answer is known, a second run of a numerical method, the residuals of a fit, each named in the report with what it gave or as not run). Not built: decision 7. Not measured: the role against real tasks (open question 1).
+**Status:** Accepted (decisions 1 and 6 by the maintainer, 2026-12-23; decisions 2, 3, 4, 5 and 8 on 2026-12-25, by the maintainer's order to build the proposed records that add value). Decision 7 on 2026-12-28, under the maintainer's order of the day before to take the decisions that were waiting.
+**Implementation:** built, all decisions (decision 7 on 2026-12-28). Built: decision 6 (no code session can be started; old ones can be read) and the role of decision 1, with the limits of *First version*. Built 2026-12-25: decision 3 (the analyst has `library_retrieve`, `library_read`, `workspace_search` and `workspace_read`, reads and never writes there, and names the reference with its page, or the note, beside the code; what the sources do not give is said as "not found in the project's sources") and decision 4 as far as a brief can ask (units, one case whose answer is known, a second run of a numerical method, the residuals of a fit, each named in the report with what it gave or as not run). Not measured: the role against real tasks (open question 1).
 **Supersedes** (the code sessions now, the rest when accepted): [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 7; [ADR-0013](0013-desktop-workbench.md) decision 17 (the code session) and the code part of decision 21; [ADR-0016](0016-ledger-and-code-harness.md) decision 4 and the review receipt of decision 1; [ADR-0026](0026-knowledge-access-for-code-agents.md) where it names gentle-pi; [ADR-0035](0035-agent-session-proposal-cards-not-built.md) for findings of a code session; [ADR-0059](0059-code-session-grounding-chip-says-not-reported.md)
 **Related:** [ADR-0045](0045-acp-driver-for-external-agents.md), [ADR-0073](0073-analysis-scripts-beside-notebooks.md), [ADR-0078](0078-seven-roles-and-one-setting-for-each.md)
 
@@ -65,3 +65,13 @@ Not measured: the tasks of point 1.
 ## Review of what was only proposed (2026-12-25)
 
 The maintainer asked which proposed decisions can be built and add value. Decisions 2, 5 and 8 needed no building: 2 is how the role already works (each change and run is shown, ADR-0052), 5 restates ADR-0016 decision 3, 8 is a policy. Decision 3 gives the most for the least: every analysis that takes an equation or a parameter from a paper, with tools that already existed; it is built. Decision 4 is built as instructions and as what the report must name; the application does not yet check by itself that a known case was run. Decision 7 is not built: `code_delegate` works and the *First version* keeps it, so removing it is asked of the maintainer and not decided here.
+
+## Decision 7, 2026-12-28
+
+Removed: `code_delegate`, the read-only tools it gave to the other process, its brief, and `KINQUIRIA_GENTLE_PI`, `KINQUIRIA_CODE_MODEL`, `KINQUIRIA_CODE_THINKING` and `KINQUIRIA_GROUNDING_*`. Why:
+
+- **Nobody can reach it.** It needed a program installed by hand and a path in an environment variable. No screen offers it, and in the application no trial ever used it.
+- **It costs on every request.** Its description went to the model with each one.
+- **It worked outside the rules of the rest.** It was a process of its own, with its own models and no question to the person about each change (ADR-0052).
+
+The analyst writes the code of the study. A program with its own repository is left to the person's tools (decision 8).

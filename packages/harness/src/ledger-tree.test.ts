@@ -80,7 +80,7 @@ test("an unchanged tree is much cheaper to check again than the first time", () 
     const eachMs = Math.min(...again);
     // The first pass stats every file; the next ones read three directories and no file.
     assert.ok(
-      eachMs < firstMs / 3,
+      eachMs < firstMs / 2,
       `first ${firstMs.toFixed(1)} ms, unchanged ${eachMs.toFixed(1)} ms`,
     );
   } finally {

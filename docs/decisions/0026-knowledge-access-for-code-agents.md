@@ -1,7 +1,7 @@
 # ADR-0026 — The orchestrator briefs the coding agent with exact access to the knowledge bases
 
 **Date:** 2026-10-26
-**Status:** Accepted (intent; architecture only, no spike run)
+**Status:** Superseded by [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md) where it names a programming agent: its tools and its brief were removed on 2026-12-28. The order of where to look for an answer stays, in the agent's own rules.
 **Implementation (2026-10-26):** mostly built before this record, by #186: `code_delegate` (`packages/harness/src/delegation/code.ts`) launches gentle-pi with the grounding pack `extensions/grounding.js`, bound to the research workspace through `GS_GROUNDING_*` variables (`workspace_search`, `workspace_read`, `library_retrieve`, `ledger_lineage`, `ledger_findings`, `discovery_search`, `propose_change`), plus an appended grounding brief. Added now: the memory tools of ADR-0024 in the pack, the order of decision 1 in the brief, and the project's brief (ADR-0025) appended after it. Not built: the task part of decision 3 is still the orchestrator's free text (the grounding and project briefs around it are fixed), and decision 4's audit of tool use in the handoff. Not observed live with gentle-pi.
 **Supersedes:** —
 **Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) decision 7; [ADR-0007](0007-grounded-retrieval.md); [ADR-0018](0018-semantic-retrieval-accelerator.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0024](0024-shared-agent-memory-per-project.md); [ADR-0025](0025-project-descriptor.md)

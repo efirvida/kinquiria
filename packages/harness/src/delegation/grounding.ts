@@ -1,11 +1,4 @@
-/**
- * What an agent is told about answering from the project's sources (ADR-0026, ADR-0029).
- *
- * `code_delegate` hands a separate repository to gentle-pi, a Pi process of its own; it gets a read-only grounding
- * pack (extensions/grounding.js) bound to the research workspace, and the brief below in its system prompt.
- */
-
-import { fileURLToPath } from "node:url";
+/** What an agent is told about answering from the project's sources (ADR-0026, ADR-0029). */
 
 /** How to ask library_retrieve and library_search_across, and what to do with the answer; shared by every brief. */
 export const RETRIEVAL_ADVICE =
@@ -24,20 +17,6 @@ export const GAP_STEPS =
  */
 export const GROUNDING_RULE =
   "OWN STUDY RULE: a question about the person's own work (their results, an analysis, what to write in their manuscript) starts with what the project holds: study_plan, kept_results, then the manuscript and the analyses; the library comes after, to compare. GROUNDING RULE: a scientific statement (a finding, a measured value, an effect, a conclusion of this field) rests on the library: call library_retrieve first (question as asked in query, library languages in queries). What the passages do not support is a gap: before you infer, look for it with cited: true, then online with discover_run, and propose with discover_propose the works that would fill it. Name an inference as such. General knowledge (arithmetic, a textbook definition, how a program is used) needs no search.";
-
-/** Appended to the delegated code process's system prompt. */
-export const GROUNDING_BRIEF = `Project grounding (research harness).
-This code belongs to a research project whose sources, notes and ledger you can read with the grounding tools: workspace_search, workspace_read, library_retrieve, library_read, ledger_lineage, ledger_findings and discovery_search.
-- Look in this order and say which answered: memory_search (what the person already said), library_retrieve and workspace_search (the project's sources and notes), discovery_search (online, only when those have nothing). Your own knowledge comes last and is labelled as such.
-- library_retrieve and library_search_across: ${RETRIEVAL_ADVICE}
-- Take equations, parameters, constants and methods from the project's sources and notes, not from memory.
-- Cite the source and its locator (reference id and page or section, or note id) in a code comment or docstring next to what you implement.
-- When the sources do not give what you need, write "not found in the project's sources" in the comment and in your handoff, and do not fill the gap from memory.
-- You cannot change the ledger, the library or the notes. To record a finding for the project, use propose_change; a person decides it.`;
-
-export const GROUNDING_EXTENSION = fileURLToPath(
-  new URL("../../extensions/grounding.js", import.meta.url),
-);
 
 /**
  * The brief of a grounded Research session (ADR-0029): joins the system prompt and the turn (groundedExtension). The

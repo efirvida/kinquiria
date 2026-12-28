@@ -159,7 +159,7 @@ const instructions = (hooks) => {
 test("orchestrator has exact always-visible tools and prompt invariants", () => {
   const tools = []; const hooks = {};
   delegation({ registerTool: t => tools.push(t), on: (n, f) => { hooks[n] = f; }, events: bus(), getActiveTools: () => ["delegate"], setActiveTools: () => {} });
-  assert.deepEqual(tools.map(t => t.name), ["delegate", "delegate_wait", "delegate_reply", "review_panel", "code_delegate", "ledger_record_checks"]);
+  assert.deepEqual(tools.map(t => t.name), ["delegate", "delegate_wait", "delegate_reply", "review_panel", "ledger_record_checks"]);
   assert.ok(tools.every(t => t.defaultActive !== false));
   const prompt = instructions(hooks).work;
   assert.ok(prompt.includes(ORCHESTRATOR_PROMPT.trim())); assert.ok(prompt.includes(CONVERSATION_PROMPT.trim()));
@@ -311,7 +311,7 @@ test("thinking only raises, within the ceiling and with a reason; a refusal reco
 test("no definition gives a shell, a file write, the way to hand work over, nor a change of the record", () => {
   for (const posture of ["scout", "reader", "analyst", "writer", "reviewer", "judge"]) {
     const { tools, extensions } = helperDefinition(posture);
-    for (const name of ["bash", "write", "edit", "delegate", "review_panel", "code_delegate", "capability_call", "ledger_record_checks", "ledger_promote_draft"]) assert.ok(!tools.includes(name), `${posture}: ${name}`);
+    for (const name of ["bash", "write", "edit", "delegate", "review_panel", "capability_call", "ledger_record_checks", "ledger_promote_draft"]) assert.ok(!tools.includes(name), `${posture}: ${name}`);
     assert.ok(extensions.some(path => path.endsWith("application-folder.js")), posture);
   }
   assert.deepEqual(helperDefinition("judge").tools, []);

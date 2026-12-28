@@ -78,8 +78,6 @@ Read through `envSetting` (`packages/harness/src/env.ts`): each is `KINQUIRIA_<N
 | `KINQUIRIA_ENGRAM_URL` | The address of the agent's memory service (Engram, ADR-0024). | `http://127.0.0.1:7437` |
 | `ENGRAM_HTTP_TOKEN` | The token for that service, if it needs one. | not set |
 | `KINQUIRIA_UI_STATE` | A JSON file that says what the person has in front, for the agent's context when the tools run outside the application. Inside the application this is passed in memory. | not set |
-| `KINQUIRIA_GENTLE_PI`, `KINQUIRIA_CODE_MODEL`, `KINQUIRIA_CODE_THINKING` | For handing programming work to a separate coding agent (`packages/harness/src/delegation/code.ts`): its installed path (absolute), the model and the thinking level. | none, a built-in model name, `low` |
-| `KINQUIRIA_GROUNDING_WORKSPACE`, `_LEDGER`, `_LIBRARY`, `_NOTES`, `_PROPOSALS` | Set by the code delegation for the process it starts, so that process can read the project. Not for a person to set. | |
 | `KINQUIRIA_LIBRARY_REGISTRY`, `KINQUIRIA_LIBRARY_ROOTS` | Set by the server for the agent's tools: the registry file, and the library folders outside the project that a tool may read (separated like `PATH`). | |
 
 ## Diagnosis
