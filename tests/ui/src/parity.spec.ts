@@ -277,13 +277,13 @@ for (const pair of [...screens, ...withoutModel]) {
         await driveEnvironments(page, app, pair.screen.slice("environments ".length));
       } else if (placed !== undefined) {
         await placed.open(page, app);
-        // A message that comes and goes on its own is not part of the page; on a slow computer it is still there.
-        await page.addStyleTag({ content: ".workbench > .toasts { display: none; }" });
       } else if (pair.screen.startsWith("Settings")) {
         await driveSettings(page, pair.screen, () => changeByHand(app, "from two batches", "from three batches"));
       } else if (discoverState !== undefined) {
         await openDiscoverParity(page, mockup, discoverState);
       }
+      // A message that comes and goes on its own is not part of these pages; on a slow computer it is still there.
+      if (placed !== undefined || pair.screen.startsWith("environments")) await page.addStyleTag({ content: ".workbench > .toasts { display: none; }" });
       await page.evaluate(() => document.fonts.ready);
       // PARITY_SHOTS=<dir> saves the app and the mockup for a person to look at side by side.
       if (process.env.PARITY_SHOTS) {
