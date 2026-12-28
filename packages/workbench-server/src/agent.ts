@@ -180,13 +180,19 @@ export function delegatedWork(
   routing: ReturnType<ReturnType<typeof createRoutingService>["get"]>,
   kind: string,
   reached: ReadonlySet<string>,
+  difficulty?: string,
 ): WorkRoute {
-  const row = routing.rows.find((one) => one.kind === kind);
+  const of = (wanted: string | undefined) => routing.rows.find((one) => one.kind === wanted);
+  const own = of(kind);
+  // What the person chose for this work goes before how hard the task is (ADR-0100). Who reviews is never a cheaper one.
+  const reviews = kind === "reviewing" || kind === "judging";
+  const settled = reviews || (own !== undefined && chosenOf(own).length > 0);
+  const row = settled ? own : (of(difficulty) ?? own);
   const chosen = row === undefined ? [] : chosenOf(row);
   const missing = chosen.find(({ provider }) => !reached.has(provider));
   return {
     models: chosen.map(({ provider, id }) => `${provider}/${id}`),
-    ...(row?.thinking.value ? { thinking: row.thinking.value } : {}),
+    ...(own?.thinking.value ? { thinking: own.thinking.value } : {}),
     ceiling: routing.ceiling.value,
     ...(missing === undefined
       ? {}
@@ -264,8 +270,13 @@ export function configuredAgent(options: {
       const reach = reachable(options, model.provider);
       setPort(
         "kinquiria.delegated-work",
-        (kind: string): WorkRoute =>
-          delegatedWork(options.routing.get({ scope: "project" }), kind, reach.providers),
+        (kind: string, difficulty?: string): WorkRoute =>
+          delegatedWork(
+            options.routing.get({ scope: "project" }),
+            kind,
+            reach.providers,
+            difficulty,
+          ),
       );
       // The independent judges, one call for each work, use the model of their own row: that of searching screens what a
       // search found, that of reading reads the articles. When this session cannot reach it, the conversation's does.
@@ -448,7 +459,7 @@ export function parseAgentScript(text: string): AgentScript {
 const FALLBACK_LABEL = "Background work";
 const labelFor = (work: string | undefined): string =>
   work !== undefined && Object.hasOwn(WORK_LABELS, work)
-    ? WORK_LABELS[work as WorkKind]
+    ? (WORK_LABELS[work as WorkKind] as string)
     : FALLBACK_LABEL;
 /** The tools that hand work over: the trace draws the work, not them. */
 const HANDS_OVER: ReadonlySet<string> = new Set([

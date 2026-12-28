@@ -5932,6 +5932,11 @@ msgstr ""
 msgid "As BibTeX"
 msgstr ""
 
+#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/models.tsx
+msgid "As each task needs"
+msgstr ""
+
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "As it is"
 msgstr ""
@@ -14434,6 +14439,14 @@ msgstr ""
 msgid "Model for each kind of work"
 msgstr ""
 
+#: src/renderer/views/settings/models.tsx
+msgid "Model for hard tasks"
+msgstr ""
+
+#: src/renderer/views/settings/models.tsx
+msgid "Model for light tasks"
+msgstr ""
+
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Model provider"
 msgstr ""
@@ -21627,6 +21640,10 @@ msgstr ""
 msgid "Sources claims rest on"
 msgstr ""
 
+#: src/renderer/views/settings/models.tsx
+msgid "Sources that disagree, methods, causes. The one that reasons best."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Space the versions use"
 msgstr ""
@@ -26002,6 +26019,10 @@ msgstr ""
 msgid "To do"
 msgstr ""
 
+#: src/renderer/views/settings/models.tsx
+msgid "To find, copy, count or list. A small model spends much less here."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "To install it, run this in a terminal and build again:"
 msgstr ""
@@ -27196,7 +27217,7 @@ msgid "What the agent suggests about your keywords and themes waits here until y
 msgstr ""
 
 #: src/renderer/views/settings/Agent.tsx
-msgid "What the agent uses when it hands work to a helper. Until you change them, all use the agent’s model."
+msgid "What the agent uses when it hands work to a helper. It says how hard each task is: a light one thinks little, a hard one more. What you choose for a kind of work goes first."
 msgstr ""
 
 #: src/renderer/views/agent/Conversation.tsx

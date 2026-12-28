@@ -14,14 +14,23 @@ export const KIND_OF: Readonly<Record<Posture, string>> = {
 export interface WorkRoute {
   /** `provider/id`, in the person's order; empty when the work uses the agent's model. */
   readonly models: readonly string[];
-  /** Absent: the thinking the agent asks for. */
+  /** Absent: the thinking that the difficulty of the task asks for. */
   readonly thinking?: string;
   /** No work thinks above it. */
   readonly ceiling: string;
   /** The chosen model cannot be used now, in words for the person. Another is never used in its place. */
   readonly blocked?: string;
 }
-type Port = (kind: string) => WorkRoute;
+type Port = (kind: string, difficulty?: string) => WorkRoute;
+
+/** How hard the agent says that a task is, and how much its helper thinks (ADR-0100). */
+export const DIFFICULTIES = ["light", "usual", "hard"] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+export const THINKING_OF: Readonly<Record<Difficulty, Thinking>> = {
+  light: "low",
+  usual: "medium",
+  hard: "high",
+};
 
 /** The host's settings; without them every task uses the model of the conversation. */
 const port = (): Port | undefined =>
@@ -30,8 +39,8 @@ const port = (): Port | undefined =>
     | undefined;
 
 /** The route of a posture's work; throws, with the reason, when its model cannot be used. */
-export function routeFor(posture: Posture): WorkRoute | undefined {
-  const route = port()?.(KIND_OF[posture]);
+export function routeFor(posture: Posture, difficulty?: Difficulty): WorkRoute | undefined {
+  const route = port()?.(KIND_OF[posture], difficulty);
   if (route?.blocked !== undefined) throw new Error(route.blocked);
   return route;
 }

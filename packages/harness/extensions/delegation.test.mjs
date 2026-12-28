@@ -149,15 +149,22 @@ test("a panel question resumes through delegate_wait without relaunching reviewe
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+/** The sections that the extension gives to the instructions. It never answers with the whole text: that loses the provider's cache. */
+const instructions = (hooks) => {
+  const sections = {};
+  assert.equal(hooks.before_agent_start({ systemPromptOptions: { sections } }), undefined);
+  return sections;
+};
+
 test("orchestrator has exact always-visible tools and prompt invariants", () => {
   const tools = []; const hooks = {};
   delegation({ registerTool: t => tools.push(t), on: (n, f) => { hooks[n] = f; }, events: bus(), getActiveTools: () => ["delegate"], setActiveTools: () => {} });
   assert.deepEqual(tools.map(t => t.name), ["delegate", "delegate_wait", "delegate_reply", "review_panel", "code_delegate", "ledger_record_checks"]);
   assert.ok(tools.every(t => t.defaultActive !== false));
-  const prompt = hooks.before_agent_start({ systemPrompt: "base" }).systemPrompt;
-  assert.ok(prompt.startsWith("base")); assert.ok(prompt.includes(ORCHESTRATOR_PROMPT)); assert.ok(prompt.includes(CONVERSATION_PROMPT));
+  const prompt = instructions(hooks).work;
+  assert.ok(prompt.includes(ORCHESTRATOR_PROMPT.trim())); assert.ok(prompt.includes(CONVERSATION_PROMPT.trim()));
   assert.match(CONVERSATION_PROMPT, /never name tools/); assert.match(CONVERSATION_PROMPT, /never ask permission to read/);
-  for (const s of ["scout", "reader", "analyst", "writer", "reviewer", "judge", "calculation-and-code", "other-explanations", "clarity", "task kind", "conversation", "planning", "synthesis", "direct ledger queries", "no posture", "on demand", "final writing", "low", "medium", "high", "research_id", "question", "content_hash", "Never pass the author's rationale", "person"]) assert.ok(prompt.includes(s), s);
+  for (const s of ["scout", "reader", "analyst", "writer", "reviewer", "judge", "calculation-and-code", "other-explanations", "clarity", "kind of the task", "difficulty", "light", "usual", "hard", "conversation", "planning", "synthesis", "direct ledger queries", "no posture", "on demand", "final writing", "research_id", "question", "content_hash", "Never pass the author's rationale", "person"]) assert.ok(prompt.includes(s), s);
 });
 
 test("a relaunch override takes effect only when a person confirms it in the UI", async () => {
@@ -200,7 +207,7 @@ async function delegated(routes, call) {
   } finally { hooks.session_shutdown?.(); delete globalThis[PORT]; }
 }
 const ctx = { cwd: "/tmp", hasUI: false, modelRegistry: {}, sessionManager: { getSessionId: () => "s" }, model: { provider: "p", id: "agent" } };
-const ask = (posture, extra = {}) => tools => tools.get("delegate").execute("t", { posture, brief: `task for ${posture}`, thinking: "low", background: true, ...extra }, undefined, undefined, ctx);
+const ask = (posture, extra = {}) => tools => tools.get("delegate").execute("t", { posture, brief: `task for ${posture}`, difficulty: "light", background: true, ...extra }, undefined, undefined, ctx);
 
 test("delegated work runs with the model and thinking of its row in Settings, and the model cannot choose another", async () => {
   const { spawned, tools } = await delegated({ writing: { models: ["q/pen"], thinking: "high" } }, ask("writer", { model: "p/other" }));
@@ -217,7 +224,21 @@ test("each role takes its own row; with none chosen it uses the agent's model, a
   }
   assert.equal(shown((await delegated({}, ask("reader"))).spawned[0]), "p/agent:low");
   const low = { models: [], ceiling: "low" };
-  assert.equal(shown((await delegated({ searching: low, writing: low }, ask("writer", { thinking: "high" }))).spawned[0]), "p/agent:low");
+  assert.equal(shown((await delegated({ searching: low, writing: low }, ask("writer", { difficulty: "hard" }))).spawned[0]), "p/agent:low");
+});
+
+test("the difficulty of a task says how much its helper thinks, and a harder one can follow a lighter that fell short", async () => {
+  const levels = [];
+  for (const difficulty of ["light", "usual", "hard"]) levels.push(shown((await delegated({}, ask("reader", { difficulty }))).spawned[0]));
+  assert.deepEqual(levels, ["p/agent:low", "p/agent:medium", "p/agent:high"]);
+  const again = async (...asked) => {
+    const service = new DelegationService({ launch: async () => ({ runId: "r" }), wait: async () => ({}), reply: async () => ({}) }, { ceiling: "high" });
+    for (const [model, thinking] of asked) await service.delegate({ ...launch, model, thinking });
+  };
+  await again(["p/small", "low"], ["p/big", "high"]);
+  await again(["p/small", "medium"], ["p/big", "medium"]);
+  await assert.rejects(again(["p/m", "low"], ["p/m", "low"]), /already ran/);
+  await assert.rejects(again(["p/big", "high"], ["p/small", "low"]), /already ran/);
 });
 
 test("a chosen model that cannot be used blocks the work with the reason, and nothing is launched", async () => {
@@ -239,9 +260,9 @@ test("a panel uses the reviewers of Settings, or the agent's model twice", async
 test("a session with another list of tools is not told to hand work over", async () => {
   const hooks = {}; let active = ["delegate", "review_panel", "read"];
   delegation({ registerTool: () => {}, on: (name, fn) => { hooks[name] = fn; }, events: bus(), getActiveTools: () => active });
-  assert.match(hooks.before_agent_start({ systemPrompt: "base" }).systemPrompt, /Research orchestration/);
+  assert.match(instructions(hooks).work, /Research orchestration/);
   active = ["read"];
-  assert.equal(hooks.before_agent_start({ systemPrompt: "base" }), undefined);
+  assert.deepEqual(instructions(hooks), {});
   const { parentModel } = await import("../dist/delegation/override.js");
   assert.equal(parentModel({ model: { provider: "nan", id: "glm5.3-flash" } }), "nan/glm5.3-flash");
   assert.equal(parentModel({}), undefined);
@@ -250,7 +271,7 @@ test("a session with another list of tools is not told to hand work over", async
 test("in Pi alone, handing work over says that it needs the application", async () => {
   const tools = new Map();
   delegation({ registerTool: t => tools.set(t.name, t), on: () => {}, events: bus() });
-  const params = { delegate: { posture: "analyst", brief: "x", thinking: "low", background: true }, delegate_wait: { runId: "r" }, delegate_reply: { runId: "r", requestId: "q", message: "x" }, review_panel: { brief: "x", subjects: [review().judgements[0].subject] } };
+  const params = { delegate: { posture: "analyst", brief: "x", difficulty: "light", background: true }, delegate_wait: { runId: "r" }, delegate_reply: { runId: "r", requestId: "q", message: "x" }, review_panel: { brief: "x", subjects: [review().judgements[0].subject] } };
   for (const [name, one] of Object.entries(params)) {
     const reply = await tools.get(name).execute("t", one, undefined, undefined, ctx);
     assert.equal(reply.isError, true); assert.match(reply.details.reason, /needs the application/, name);

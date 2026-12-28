@@ -31,6 +31,17 @@ export const KINDS = {
   ],
   judging: [msg`Judging`, msg`judging`, msg`Weighs what the reviewers still dispute`],
 } as const;
+/** What each task needs (ADR-0100): the models for what is easy and for what is not. */
+export const DIFFICULTIES = {
+  light: [
+    msg`Model for light tasks`,
+    msg`To find, copy, count or list. A small model spends much less here.`,
+  ],
+  hard: [
+    msg`Model for hard tasks`,
+    msg`Sources that disagree, methods, causes. The one that reasons best.`,
+  ],
+} as const;
 export const LEVELS = {
   off: msg`Off`,
   minimal: msg`Minimal`,
@@ -114,7 +125,7 @@ export function LevelSelect({
   value: Level | null;
   /** Nothing goes above the highest level, so what is above it is not offered. */
   ceiling: Level;
-  /** The kinds of work can follow the agent. */
+  /** The kinds of work can leave it to what each task needs. */
   same?: boolean;
   id?: string;
   "aria-label"?: string;
@@ -129,7 +140,7 @@ export function LevelSelect({
       value={value ?? ""}
       onChange={({ target }) => onChoose(levels.find((one) => one === target.value) ?? null)}
     >
-      {same && <option value="">{t`Same as the agent`}</option>}
+      {same && <option value="">{t`As each task needs`}</option>}
       {levels.slice(0, levels.indexOf(ceiling) + 1).map((level) => (
         <option key={level} value={level}>
           {t(LEVELS[level])}

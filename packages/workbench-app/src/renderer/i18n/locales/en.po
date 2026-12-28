@@ -5932,6 +5932,11 @@ msgstr "as a variant of {term}"
 msgid "As BibTeX"
 msgstr "As BibTeX"
 
+#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/models.tsx
+msgid "As each task needs"
+msgstr "As each task needs"
+
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "As it is"
 msgstr "As it is"
@@ -14434,6 +14439,14 @@ msgstr "Model for {task}"
 msgid "Model for each kind of work"
 msgstr "Model for each kind of work"
 
+#: src/renderer/views/settings/models.tsx
+msgid "Model for hard tasks"
+msgstr "Model for hard tasks"
+
+#: src/renderer/views/settings/models.tsx
+msgid "Model for light tasks"
+msgstr "Model for light tasks"
+
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Model provider"
 msgstr "Model provider"
@@ -21627,6 +21640,10 @@ msgstr "Sources cited in this answer"
 msgid "Sources claims rest on"
 msgstr "Sources claims rest on"
 
+#: src/renderer/views/settings/models.tsx
+msgid "Sources that disagree, methods, causes. The one that reasons best."
+msgstr "Sources that disagree, methods, causes. The one that reasons best."
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Space the versions use"
 msgstr "Space the versions use"
@@ -26002,6 +26019,10 @@ msgstr "To decide"
 msgid "To do"
 msgstr "To do"
 
+#: src/renderer/views/settings/models.tsx
+msgid "To find, copy, count or list. A small model spends much less here."
+msgstr "To find, copy, count or list. A small model spends much less here."
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "To install it, run this in a terminal and build again:"
 msgstr "To install it, run this in a terminal and build again:"
@@ -27196,8 +27217,8 @@ msgid "What the agent suggests about your keywords and themes waits here until y
 msgstr "What the agent suggests about your keywords and themes waits here until you accept or reject it."
 
 #: src/renderer/views/settings/Agent.tsx
-msgid "What the agent uses when it hands work to a helper. Until you change them, all use the agent’s model."
-msgstr "What the agent uses when it hands work to a helper. Until you change them, all use the agent’s model."
+msgid "What the agent uses when it hands work to a helper. It says how hard each task is: a light one thinks little, a hard one more. What you choose for a kind of work goes first."
+msgstr "What the agent uses when it hands work to a helper. It says how hard each task is: a light one thinks little, a hard one more. What you choose for a kind of work goes first."
 
 #: src/renderer/views/agent/Conversation.tsx
 msgid "What the agent writes appears in this conversation."

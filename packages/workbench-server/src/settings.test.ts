@@ -104,7 +104,7 @@ test("settings: defaults, per-value override and reset; needs-you cannot be disa
     }
   }));
 
-test("routing: seven kinds, the ceiling, several reviewers with their warning, and reset", () =>
+test("routing: seven kinds and two difficulties, the ceiling, several reviewers with their warning, and reset", () =>
   fixture(async ({ call }) => {
     const row = async (kind: string) =>
       (await call("routing.get", { scope: "project" })).rows.find(
@@ -113,10 +113,20 @@ test("routing: seven kinds, the ceiling, several reviewers with their warning, a
     const initial = await call("routing.get", { scope: "project" });
     assert.deepEqual(
       initial.rows.map((r: { kind: string }) => r.kind),
-      ["conversation", "searching", "reading", "analysis", "writing", "reviewing", "judging"],
+      [
+        "conversation",
+        "searching",
+        "reading",
+        "analysis",
+        "writing",
+        "reviewing",
+        "judging",
+        "light",
+        "hard",
+      ],
     );
     assert.equal((await row("conversation"))?.thinking.value, "medium");
-    assert.equal((await row("writing"))?.thinking.value, null, "the same as the agent");
+    assert.equal((await row("writing"))?.thinking.value, null, "as each task needs");
     const model = { provider: "openai", id: "gpt-fixture", family: "gpt" };
     await call("settings.set", { scope: "user", key: "thinkingCeiling", value: "low" });
     // The agent's own model has nothing to go back to; a kind of work goes back to the agent's.
@@ -418,12 +428,13 @@ test("the model of each kind of work reaches the driver and the delegated work; 
     ) as unknown as SdkDriver;
   });
   type Route = { models: string[]; thinking?: string; ceiling: string; blocked?: string };
-  const route = (kind: string) =>
+  const route = (kind: string, difficulty?: string) =>
     (
       (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.delegated-work")] as (
         kind: string,
+        difficulty?: string,
       ) => Route
-    )(kind);
+    )(kind, difficulty);
   await fixture(async ({ call }) => {
     const connect = (id: string) =>
       call("providers.connect", {
@@ -456,6 +467,17 @@ test("the model of each kind of work reaches the driver and the delegated work; 
     });
     assert.deepEqual(route("reviewing").models, ["openai/a", "anthropic/b"]);
     assert.deepEqual(route("reading").models, [], "the agent's own");
+    // With no model of its own, a kind of work takes that of the difficulty; who reviews is never a cheaper one.
+    await set("light", { model: model("openai", "small") });
+    await set("hard", { model: model("anthropic", "big") });
+    assert.deepEqual(route("reading", "light").models, ["openai/small"]);
+    assert.deepEqual(route("reading", "hard").models, ["anthropic/big"]);
+    assert.deepEqual(route("reading", "usual").models, []);
+    assert.deepEqual(route("writing", "light").models, ["anthropic/pen"], "what was chosen stands");
+    await set("reviewing", { reset: true });
+    assert.deepEqual(route("reviewing", "light").models, []);
+    await set("light", { model: model("google", "far") });
+    assert.match(route("reading", "light").blocked ?? "", /for light tasks, far, .*connect google/);
     // Settings are read when the work is handed over, not when the session opened.
     await set("writing", { model: model("openai", "other"), thinking: null });
     assert.deepEqual(route("writing"), { models: ["openai/other"], ceiling: "high" });

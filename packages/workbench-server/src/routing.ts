@@ -1,7 +1,7 @@
-import { type Methods, THINKING_LEVELS, WORK_KINDS, type WorkKind } from "./methods.js";
+import { type Methods, ROUTE_KINDS, type RouteKind, THINKING_LEVELS } from "./methods.js";
 import type { SettingsStore } from "./settings.js";
 
-export const WORK_LABELS: Record<WorkKind, string> = {
+export const WORK_LABELS: Record<RouteKind, string> = {
   conversation: "Conversation",
   searching: "Searching",
   reading: "Reading",
@@ -9,6 +9,8 @@ export const WORK_LABELS: Record<WorkKind, string> = {
   writing: "Writing",
   reviewing: "Reviewing",
   judging: "Judging",
+  light: "Light tasks",
+  hard: "Hard tasks",
 };
 type Result = Methods["routing.get"]["result"];
 
@@ -34,7 +36,7 @@ export function createRoutingService(store: SettingsStore) {
     return {
       scope,
       ceiling,
-      rows: WORK_KINDS.map((kind) => {
+      rows: ROUTE_KINDS.map((kind) => {
         const u = user.routing[kind];
         const p = project.routing[kind];
         // A kind of work with no model of its own takes the agent's; only the agent itself has nothing to go back to.

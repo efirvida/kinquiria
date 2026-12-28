@@ -5932,6 +5932,11 @@ msgstr "como variante de {term}"
 msgid "As BibTeX"
 msgstr "Como BibTeX"
 
+#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/models.tsx
+msgid "As each task needs"
+msgstr "Lo que pida cada tarea"
+
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "As it is"
 msgstr "Como es"
@@ -14434,6 +14439,14 @@ msgstr "Modelo para {task}"
 msgid "Model for each kind of work"
 msgstr "Modelo de cada tipo de trabajo"
 
+#: src/renderer/views/settings/models.tsx
+msgid "Model for hard tasks"
+msgstr "Modelo para tareas difíciles"
+
+#: src/renderer/views/settings/models.tsx
+msgid "Model for light tasks"
+msgstr "Modelo para tareas ligeras"
+
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Model provider"
 msgstr "Proveedor de modelos"
@@ -21627,6 +21640,10 @@ msgstr "Fuentes citadas en esta respuesta"
 msgid "Sources claims rest on"
 msgstr "Fuentes en las que se apoyan las afirmaciones"
 
+#: src/renderer/views/settings/models.tsx
+msgid "Sources that disagree, methods, causes. The one that reasons best."
+msgstr "Fuentes que no coinciden, métodos, causas. El que mejor razone."
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Space the versions use"
 msgstr "Espacio que ocupan las versiones"
@@ -26002,6 +26019,10 @@ msgstr "Por decidir"
 msgid "To do"
 msgstr "Por hacer"
 
+#: src/renderer/views/settings/models.tsx
+msgid "To find, copy, count or list. A small model spends much less here."
+msgstr "Buscar, copiar, contar o listar. Un modelo pequeño gasta mucho menos aquí."
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "To install it, run this in a terminal and build again:"
 msgstr "Para instalarlo, ejecuta esto en una terminal y vuelve a compilar:"
@@ -27196,8 +27217,8 @@ msgid "What the agent suggests about your keywords and themes waits here until y
 msgstr "Lo que el agente sugiere sobre tus palabras clave y temas espera aquí hasta que lo aceptes o lo rechaces."
 
 #: src/renderer/views/settings/Agent.tsx
-msgid "What the agent uses when it hands work to a helper. Until you change them, all use the agent’s model."
-msgstr "Lo que usa el agente cuando delega un trabajo. Mientras no los cambies, todos usan el modelo del agente."
+msgid "What the agent uses when it hands work to a helper. It says how hard each task is: a light one thinks little, a hard one more. What you choose for a kind of work goes first."
+msgstr "Lo que usa el agente cuando encarga trabajo a un ayudante. Él dice lo difícil que es cada tarea: en una ligera se piensa poco y en una difícil, más. Lo que elijas para un tipo de trabajo va primero."
 
 #: src/renderer/views/agent/Conversation.tsx
 msgid "What the agent writes appears in this conversation."

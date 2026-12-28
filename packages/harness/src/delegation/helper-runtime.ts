@@ -18,6 +18,9 @@ export class HelperRuntime implements SubagentRuntime {
     { of: SubagentRuntime; shown: string; request: LaunchRequest }
   >();
 
+  /** The tasks that are at work now. */
+  private readonly atWork = new Set<string>();
+
   constructor(
     host: Pick<HelperHost, "open">,
     ask: AskModel,
@@ -42,9 +45,11 @@ export class HelperRuntime implements SubagentRuntime {
   ): void {
     const { of, shown, request } = task;
     this.tasks.set(runId, task);
+    this.atWork.add(runId);
     this.announce({ type: "subagent_start", id: shown, work: KIND_OF[request.posture] });
     const end = of === this.sessions ? this.sessions.ended(runId) : of.wait(runId);
     void end.then((result: RunResult) => {
+      this.atWork.delete(runId);
       const reason =
         result.status === "failed"
           ? result.reason
@@ -75,6 +80,11 @@ export class HelperRuntime implements SubagentRuntime {
   stop(runId: string): void {
     this.find(runId).of.stop?.(runId);
   }
+  /** Whether some task has not ended: the agent will be asked again, for its result. */
+  get busy(): boolean {
+    return this.atWork.size > 0;
+  }
+
   stopAll(): void {
     for (const runId of this.tasks.keys()) this.stop(runId);
   }

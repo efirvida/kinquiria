@@ -101,7 +101,7 @@ async function inSession(
 }
 const hand = (brief: string, extra: object = {}) => ({
   call: "delegate",
-  input: { posture: "reader", brief, thinking: "low", background: false, ...extra },
+  input: { posture: "reader", brief, difficulty: "light", background: false, ...extra },
 });
 
 /** What the model of each kind of work was sent. */

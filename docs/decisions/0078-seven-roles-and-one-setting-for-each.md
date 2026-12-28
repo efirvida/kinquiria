@@ -36,7 +36,7 @@ A role exists only when its **permissions** or its **context** must differ. A wa
 2. **The reviewer takes a lens:** sources, method, statistics, calculation and code, other explanations, clarity. Three exist; three are new. The two dimensions of ADR-0001 stay apart in the record: a lens names its dimension.
 3. **Where reviewers agree is computed,** not told by a model; judges weigh what is disputed.
 4. **Settings have seven rows, one for each role;** *Reviewer* and *Judge* take several models. A new installation has one choice, the agent's model; the others say *Same as the agent* until changed.
-5. **The choice is applied.** A delegated helper runs with the model and thinking level of its row. The conversation agent does not choose models.
+5. **The choice is applied.** A delegated helper runs with the model and thinking level of its row. The conversation agent does not choose models. (Amended by [ADR-0100](0100-the-difficulty-of-a-task-says-what-is-spent-on-it.md): it says how hard a task is, and that picks among the models of the person.)
 6. **On screen the work is named, never the helper** (ADR-0013 decision 17): Searching, Reading, Analysis, Writing, Reviewing, Judging.
 7. **The agent answers small things itself.** Delegate when the work needs other permissions, a fresh view, or a lot of reading; not for every task that falls in a charter. This changes ADR-0012 decision 1, whose cost was measured at about 6.6 times the tokens in one sample.
 8. **Stored choices move:** verification and method review to *Reviewer*; comparing reviews to *Judge*; extraction to *Reader*; writing code to *Analyst*; the rest is dropped.

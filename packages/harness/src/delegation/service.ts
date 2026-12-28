@@ -81,6 +81,8 @@ interface PanelState {
   failures?: RunResult[];
   reviewers: { id: string; model: string }[];
 }
+/** Who does a task: with no model named, the helper's own. */
+type Doer = { readonly model: string | undefined; readonly thinking: Thinking };
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -92,7 +94,8 @@ const comparison = (): TaskContract => ({
 });
 
 export class DelegationService {
-  private launches = new Set<string>();
+  /** The tasks given out, with who did each: its model and how much it thought. */
+  private launches = new Map<string, Doer[]>();
   private runs = new Map<
     string,
     {
@@ -117,14 +120,24 @@ export class DelegationService {
     return this.options.artifactDir ?? mkdtempSync(join(tmpdir(), "gs-delegation-"));
   }
 
-  private reserve(posture: Posture, brief: string, override = false): void {
+  /**
+   * The same task is not given out twice. It is given once more to who can do more: a light task that came back without
+   * what was asked can be a hard one.
+   */
+  private reserve(posture: Posture, brief: string, who: Doer, override = false): void {
     const key = `${posture}:${createHash("sha256").update(brief).digest("hex")}`;
-    if (this.launches.has(key) && !override)
+    const before = this.launches.get(key) ?? [];
+    const rank = (level: Thinking) => THINKING_LEVELS.indexOf(level);
+    const noMore = (one: Doer) =>
+      one.model === who.model
+        ? rank(who.thinking) <= rank(one.thinking)
+        : rank(who.thinking) < rank(one.thinking);
+    if (!override && before.some(noMore))
       throw new Error(
         "This same task already ran in this session. Only the person can approve repeating it.",
       );
     // Reserve before awaiting launch: a lost RPC receipt never permits redispatch.
-    this.launches.add(key);
+    this.launches.set(key, [...before, who]);
   }
 
   async delegate(request: LaunchRequest): Promise<RunResult | { runId: string }> {
@@ -132,7 +145,9 @@ export class DelegationService {
     const limit = request.contract ? MAX_CONTRACT_BRIEF : 16000;
     if (!request.brief.trim() || Buffer.byteLength(request.brief) > limit)
       throw new Error(`brief must be 1–${limit} bytes`);
-    this.reserve(request.posture, request.brief, request.personApprovedOverride);
+    const thinking = capThinking(request.thinking, this.options.ceiling);
+    const who = { model: request.model, thinking };
+    this.reserve(request.posture, request.brief, who, request.personApprovedOverride);
     const reportPath = join(this.directory(), `${randomUUID()}.report.json`);
     const { contract } = request;
     // What a model adds of its own to an answer of a given shape is left out before it is looked at.
@@ -146,7 +161,7 @@ export class DelegationService {
       // The writer is given the voice the person saved for the project (ADR-0080): manner, under its rule.
       ...(request.posture === "writer" ? { brief: withVoice(request.brief, request.cwd) } : {}),
       context: "fresh",
-      thinking: capThinking(request.thinking, this.options.ceiling),
+      thinking,
       ceiling: this.options.ceiling,
       validate,
       tokenCap:
@@ -248,7 +263,8 @@ export class DelegationService {
       ? `\n\n${lensBrief(loadLenses().lenses, request.lenses)}`
       : "";
     const brief = `${request.brief}${lensSection}\nSubjects: ${JSON.stringify(request.subjects)}`;
-    this.reserve("reviewer", brief, request.personApprovedOverride);
+    const who = { model: request.models.join(" "), thinking: request.thinking ?? "medium" };
+    this.reserve("reviewer", brief, who, request.personApprovedOverride);
     const runs = await Promise.all(
       request.models.map((model, index) =>
         this.delegate({

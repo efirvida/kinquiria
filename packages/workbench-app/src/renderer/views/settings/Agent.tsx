@@ -8,6 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Memory } from "./Memory";
 import {
   choicesOf,
+  DIFFICULTIES,
   KINDS,
   type Kind,
   keyOf,
@@ -212,8 +213,9 @@ export function Agent() {
   const rowOf = (kind: Kind) => rows.find((row) => row.kind === kind);
   const sharedOf = (kind: Kind) => shared.data?.rows.find((row) => row.kind === kind);
   const main = rowOf("conversation");
-  const work = rows.filter(({ kind }) => kind !== "conversation");
-  const changed = work
+  const byDifficulty = rows.filter(({ kind }) => kind === "light" || kind === "hard");
+  const work = rows.filter((row) => row.kind !== "conversation" && !byDifficulty.includes(row));
+  const changed = [...work, ...byDifficulty]
     .flatMap(({ model, models, thinking }) => [model, models, thinking])
     .filter(({ overridden }) => overridden).length;
 
@@ -238,6 +240,7 @@ export function Agent() {
         .map((other) => ({ kind: row.kind, [other]: row[other].value })),
     ]);
   const same = t`Same as the agent`;
+  const byTask = t`As each task needs`;
   const modelWord = (model: Model | null | undefined, none: string) =>
     model ? (choices.find((one) => keyOf(one) === keyOf(model))?.label ?? model.id) : none;
   const modelsWord = (models: readonly Model[] = []) =>
@@ -246,7 +249,8 @@ export function Agent() {
       : new Intl.ListFormat(i18n.locale === "es" ? "es" : "en").format(
           models.map((model) => modelWord(model, "")),
         );
-  const levelWord = (level: Level | null | undefined) => (level ? t(LEVELS[level]) : same);
+  const levelWord = (level: Level | null | undefined) =>
+    level ? t(LEVELS[level]) : t`As each task needs`;
   const loaded = plugins.data?.plugins ?? [];
   const broken = loaded.filter(({ error }) => error !== undefined).length;
   const working = loaded.length - broken;
@@ -384,8 +388,9 @@ export function Agent() {
         >
           <p className="meta">
             <Trans>
-              What the agent uses when it hands work to a helper. Until you change them, all use the
-              agent’s model.
+              What the agent uses when it hands work to a helper. It says how hard each task is: a
+              light one thinks little, a hard one more. What you choose for a kind of work goes
+              first.
             </Trans>
           </p>
           <div className="tbl">
@@ -449,7 +454,7 @@ export function Agent() {
                             aria-label={t`Model for ${task}`}
                             value={row.model.value}
                             choices={choices}
-                            empty={same}
+                            empty={byTask}
                             disabled={!connected}
                             onChoose={(model) => void route([{ kind, model }])}
                           />
@@ -461,7 +466,7 @@ export function Agent() {
                             back={
                               many
                                 ? modelsWord(sharedOf(kind)?.models.value)
-                                : modelWord(sharedOf(kind)?.model.value, same)
+                                : modelWord(sharedOf(kind)?.model.value, byTask)
                             }
                             onBack={() => undo(row, many ? "models" : "model")}
                           />
@@ -492,6 +497,36 @@ export function Agent() {
             </table>
           </div>
           <div className="card rows" id="ceiling">
+            {byDifficulty.map((row) => {
+              const kind = row.kind as keyof typeof DIFFICULTIES;
+              const [label, note] = DIFFICULTIES[kind];
+              return (
+                <Row
+                  key={kind}
+                  label={t(label)}
+                  labelFor={`model-${kind}`}
+                  note={t(note)}
+                  below={
+                    row.model.overridden && (
+                      <Over
+                        label={t(label)}
+                        back={modelWord(sharedOf(kind)?.model.value, same)}
+                        onBack={() => undo(row, "model")}
+                      />
+                    )
+                  }
+                >
+                  <ModelSelect
+                    id={`model-${kind}`}
+                    value={row.model.value}
+                    choices={choices}
+                    empty={same}
+                    disabled={!connected}
+                    onChoose={(model) => void route([{ kind, model }])}
+                  />
+                </Row>
+              );
+            })}
             <Row
               label={t`Highest thinking level`}
               labelFor="ceil"

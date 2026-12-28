@@ -367,7 +367,13 @@ test("Models with providers: each kind of work takes its own model, reviewing ta
   await openApp(page, app, "#/settings/models/kinds");
   const reading = page.getByRole("combobox", { name: "Model for reading", exact: true });
   await expect(reading).toBeEnabled();
-  await expect(reading.locator("option").first()).toHaveText("Same as the agent");
+  await expect(reading.locator("option").first()).toHaveText("As each task needs");
+  const light = page.getByRole("combobox", { name: "Model for light tasks", exact: true });
+  await expect(light.locator("option").first()).toHaveText("Same as the agent");
+  await light.selectOption({ index: 1 });
+  await expect.poll(async () => (await rows()).find(({ kind }) => kind === "light")?.model.value !== null).toBe(true);
+  await page.getByRole("button", { name: /^Go back to .*Model for light tasks/i }).click();
+  await expect(light).toHaveValue("");
   await reading.selectOption({ index: 1 });
   await expect.poll(async () => (await rows()).find(({ kind }) => kind === "reading")?.model.value !== null).toBe(true);
   await page.getByRole("button", { name: "Change the models for reviewing", exact: true }).click();

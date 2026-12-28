@@ -37,6 +37,14 @@ export const WORK_KINDS = [
 
 export type WorkKind = (typeof WORK_KINDS)[number];
 
+/** How hard a task is, when it is not usual: each can have a model of its own (ADR-0100). */
+export const TASK_DIFFICULTIES = ["light", "hard"] as const;
+
+/** What a model is chosen for. */
+export const ROUTE_KINDS = [...WORK_KINDS, ...TASK_DIFFICULTIES] as const;
+
+export type RouteKind = (typeof ROUTE_KINDS)[number];
+
 export const NOTIFICATION_KINDS = ["needs_you", "agent_done", "app_done", "failed"] as const;
 
 /** ADR-0065 decision 4: the scheme ids. The four built in, then the seven classics a person may install. */
@@ -152,10 +160,10 @@ const routingResult = object({
   rows: array(
     object(
       {
-        kind: oneOf(WORK_KINDS),
+        kind: oneOf(ROUTE_KINDS),
         label: str(),
         model: marked(nullable(model)),
-        /** Null: the same as the agent. */
+        /** Null: what each task needs, for the work that is handed over; the agent's, for the rest. */
         thinking: marked(nullable(thinking)),
         /** The models of `reviewing` and `judging`, in order; empty for the others and when none is chosen. */
         models: marked(array(model)),
@@ -226,7 +234,7 @@ export const SETTINGS_METHODS = {
   "routing.get": { params: scoped, result: routingResult },
   "routing.set": {
     params: object(
-      { scope, kind: oneOf(WORK_KINDS) },
+      { scope, kind: oneOf(ROUTE_KINDS) },
       { model: nullable(model), models: array(model), thinking: nullable(thinking), reset: bool() },
     ),
     result: routingResult,
