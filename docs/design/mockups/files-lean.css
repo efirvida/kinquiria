@@ -1,0 +1,19 @@
+/* A Lean file (files-lean.html, ADR-0085): what is still to be proved at the cursor, and what the file proves. */
+.ln-sec { margin-top: var(--s-4); }
+.ln-sec:first-child { margin-top: 0; }
+.ln-head { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-2); }
+.ln-head h2.ref-label { min-height: 0; margin: 0; font-size: var(--text-md); font-weight: 600; color: var(--ink); }
+#lean-setup, .ln-setup { margin: var(--s-3); }
+.ln-goal { margin: 0; padding: var(--s-2) var(--s-3); overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--sunken); font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.6; white-space: pre-wrap; }
+.ln-goal b { font-weight: 600; }
+.ln-list { margin: 0; padding: 0; list-style: none; }
+.ln-list li { padding: var(--s-2) 0; border-top: 1px solid var(--border); }
+.ln-list li:first-child { border-top: 0; }
+.ln-list .mono { overflow-wrap: anywhere; }
+.ln-top { display: flex; align-items: center; gap: var(--s-2); }
+.ln-err { text-decoration: underline wavy var(--refuted); text-underline-offset: 3px; }
+.ln-warn { text-decoration: underline wavy var(--inconclusive); text-underline-offset: 3px; }
+.ln-act { margin: var(--s-3) 0 0; }
+.cm-tooltip.ln-tip { position: fixed; z-index: 60; max-width: 560px; padding: var(--s-2) var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--text-sm); box-shadow: var(--shadow-float); }
+.ln-tip p { margin: 0; white-space: pre-wrap; }
+.ln-tip pre { margin: var(--s-1) 0; font-family: var(--font-mono); font-size: var(--text-sm); white-space: pre-wrap; }

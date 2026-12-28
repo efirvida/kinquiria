@@ -687,6 +687,11 @@ msgstr "{0, plural, one {Si aceptas, hay que repetir las comprobaciones de la af
 msgid "{0, plural, one {It stays as it is, and its links are not updated.} other {They stay as they are, and their links are not updated.}}"
 msgstr "{0, plural, one {Se queda como está y sus enlaces no se actualizan.} other {Se quedan como están y sus enlaces no se actualizan.}}"
 
+#. placeholder {0}: theorem.through?.length ?? 0
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "{0, plural, one {It uses {through}, which has a gap.} other {It uses {through}, which have a gap.}}"
+msgstr "{0, plural, one {Usa {through}, que tiene un hueco.} other {Usa {through}, que tienen un hueco.}}"
+
 #. placeholder {0}: record.notes
 #: src/renderer/views/library/MergeReference.tsx
 msgid "{0, plural, one {keeps the note made since} other {keeps the # notes made since}}"
@@ -3428,6 +3433,10 @@ msgstr "{venues} de {works} tienen una"
 msgid "{venues} of {works} works; {0} have no venue."
 msgstr "{venues} de {works} obras; {0} sin publicación."
 
+#: src/renderer/viewers/text/lean/LeanViewer.tsx
+msgid "{version}, with Mathlib {version}"
+msgstr "{version}, con Mathlib {version}"
+
 #: src/renderer/views/library/review-queue.ts
 msgid "{vocabulary} lists them as names of one subject."
 msgstr "{vocabulary} los da como nombres de una misma materia."
@@ -4221,6 +4230,10 @@ msgstr "Un trabajo posterior lo resuelve solo si vale en estas condiciones."
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "A line of one colour"
 msgstr "Una línea de un color"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "A line says “sorry”: this step is left without a proof."
+msgstr "Una línea dice «sorry»: ese paso está sin demostrar."
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "A logarithmic axis has numbers above zero."
@@ -6954,6 +6967,10 @@ msgstr "Cambiado fuera de Kinquiria"
 msgid "changed since"
 msgstr "ha cambiado"
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Changed since it was checked"
+msgstr "Cambió desde que se comprobó"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "changed since it was kept"
 msgstr "cambió desde que se guardó"
@@ -7002,6 +7019,7 @@ msgstr "Datos del gráfico"
 msgid "Charts"
 msgstr "Gráficos"
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
@@ -7039,6 +7057,10 @@ msgstr "Comprobar antes de enviar: {0}"
 msgid "Check before submitting…"
 msgstr "Comprobar antes de enviar…"
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Check builds the whole file and says what each theorem rests on."
+msgstr "Comprobar compila el archivo entero y dice en qué se apoya cada teorema."
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Check it against its sources"
@@ -7056,6 +7078,22 @@ msgstr "Comprobar los datos"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Check the plan"
 msgstr "Revisa el plan"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Checked {at} with Lean {version} and Mathlib {version}."
+msgstr "Comprobado {at} con Lean {version} y Mathlib {version}."
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Checked {at}, before the last change."
+msgstr "Comprobado {at}, antes del último cambio."
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Checked {at}: Lean does not accept this file, so nothing in it counts as proved."
+msgstr "Comprobado {at}: Lean no acepta este archivo, así que nada de él cuenta como demostrado."
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Checked {at}: the kernel of Lean refuses what this file builds, so nothing in it counts as proved."
+msgstr "Comprobado {at}: el núcleo de Lean rechaza lo que construye este archivo, así que nada de él cuenta como demostrado."
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "checked again in version {confirmedOn}"
@@ -8172,6 +8210,10 @@ msgstr "Copiar cita"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Copy DOI"
 msgstr "Copiar DOI"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Copy its name"
+msgstr "Copiar su nombre"
 
 #: src/renderer/views/reader/Printed.tsx
 msgid "Copy LaTeX"
@@ -9746,6 +9788,10 @@ msgstr "Explicar este pasaje"
 msgid "Explain this passage: what it claims, what it rests on, and anything in it that needs checking."
 msgstr "Explica este pasaje: qué afirma, en qué se apoya y qué habría que comprobar."
 
+#: src/renderer/viewers/text/lean/LeanViewer.tsx
+msgid "Explain this step"
+msgstr "Explica este paso"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Exponential"
 msgstr "Exponencial"
@@ -10244,6 +10290,10 @@ msgstr "Encuentra fuentes; no cambia nada"
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Finish the update"
 msgstr "Terminar la actualización"
+
+#: src/renderer/viewers/text/lean/LeanViewer.tsx
+msgid "Finish this proof"
+msgstr "Termina esta demostración"
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Finish updating this project"
@@ -10963,8 +11013,18 @@ msgid "Go to row"
 msgstr "Ir a la fila"
 
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/text/lean/LeanViewer.tsx
 msgid "Go to where it is defined"
 msgstr "Ir a donde se define"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Goal"
+msgstr "Meta"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+#: src/renderer/viewers/text/lean/LeanViewer.tsx
+msgid "Goals"
+msgstr "Metas"
 
 #: src/renderer/views/library/RemoveReference.tsx
 msgid "Goes"
@@ -11069,6 +11129,10 @@ msgstr "tiene “{keyword}”"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "has a folder of your computer"
 msgstr "tiene una carpeta de tu ordenador"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Has a gap"
+msgstr "Tiene un hueco"
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "has changed files"
@@ -12336,6 +12400,10 @@ msgstr "Conserva todo el manuscrito como está ahora. No se elimina nunca con el
 msgid "It may still exist: old reports and theses are often not listed."
 msgstr "Puede que exista: los informes y las tesis antiguos a menudo no figuran."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It needed more memory than this computer can give it."
+msgstr "Necesitó más memoria de la que este ordenador puede darle."
+
 #: src/renderer/views/settings/Library.tsx
 msgid "It needs a key."
 msgstr "Necesita una clave."
@@ -12401,6 +12469,10 @@ msgstr "Lee su título y su resumen, 25 referencias cada vez."
 #: src/renderer/setup/SetupGuide.tsx
 msgid "It reads, searches and writes with you. It needs a model provider, with a key or your account. Without it, everything you do by hand works."
 msgstr "Lee, busca y escribe contigo. Necesita un proveedor de modelos, con una clave o con tu cuenta. Sin él, todo lo que haces a mano funciona."
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "It rests on nothing but the usual axioms of Lean."
+msgstr "Solo se apoya en los axiomas habituales de Lean."
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs {analyses} from the beginning, in a copy of the project, and compares what comes out with your kept results. It changes none of your files."
@@ -13232,6 +13304,30 @@ msgstr "Latin 1 no tiene el carácter “{missing}”: elige UTF-8 para este arc
 #: src/renderer/setup/setup-items.ts
 msgid "Lean checks a derivation step by step, from the hypotheses you write to the conclusion. It says nothing about whether the hypotheses hold for your data."
 msgstr "Lean comprueba una derivación paso a paso, desde las hipótesis que escribes hasta la conclusión. No dice nada sobre si las hipótesis se cumplen en tus datos."
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Lean checks the file…"
+msgstr "Lean comprueba el archivo…"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Lean does not accept line {errorLine}."
+msgstr "Lean no acepta la línea {errorLine}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Lean ended by itself while it read this file. It may need more memory."
+msgstr "Lean se cerró solo mientras leía este archivo. Puede que necesite más memoria."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Lean is checking {path}. Wait until it ends."
+msgstr "Lean está comprobando {path}. Espera a que termine."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Lean is not installed. Add it in Settings."
+msgstr "Lean no está instalado. Añádelo en Ajustes."
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Lean is reading the file. The first time takes some seconds."
+msgstr "Lean está leyendo el archivo. La primera vez tarda unos segundos."
 
 #: src/renderer/views/settings/Voice.tsx
 msgid "Learn from texts…"
@@ -14521,6 +14617,7 @@ msgid "Monospace"
 msgstr "Monoespaciada"
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/toolbar.tsx
 #: src/renderer/views/discover/Results.tsx
@@ -14551,6 +14648,12 @@ msgstr "Monoespaciada"
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "More"
 msgstr "Más"
+
+#. placeholder {0}: menu.name
+#. placeholder {0}: theorem.name
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "More about {0}"
+msgstr "Más sobre {0}"
 
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "More about this keyword"
@@ -16193,6 +16296,7 @@ msgid "not checked"
 msgstr "sin comprobar"
 
 #: src/renderer/ui/claim-words.ts
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Not checked"
@@ -16330,6 +16434,10 @@ msgstr "No está en el mapa con estos filtros"
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "Not only from conda-forge"
 msgstr "No solo de conda-forge"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Not proved"
+msgstr "Sin demostrar"
 
 #: src/renderer/viewers/chart-data/PartStep.tsx
 msgid "not read"
@@ -16802,6 +16910,14 @@ msgstr "Aquí no hay nada escrito todavía"
 #: src/renderer/views/settings/Memory.tsx
 msgid "Nothing it remembers has those words."
 msgstr "Nada de lo que recuerda tiene esas palabras."
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Nothing left to prove here."
+msgstr "Aquí no queda nada por demostrar."
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Nothing left: this proof is complete."
+msgstr "No queda nada: esta demostración está completa."
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Nothing links these works in this way."
@@ -18549,6 +18665,10 @@ msgstr "Protocolo"
 msgid "Protocol version {version}"
 msgstr "Protocolo versión {version}"
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Proved"
+msgstr "Demostrado"
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Provider"
 msgstr "Proveedor"
@@ -18775,6 +18895,10 @@ msgstr "Leyó fuentes"
 #: src/renderer/viewers/chart-data/ReadMap.tsx
 msgid "Read the cells"
 msgstr "Leer las celdas"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Read the files of this project"
+msgstr "Leer los archivos de este proyecto"
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Read the folder again"
@@ -19550,10 +19674,18 @@ msgstr "Reiniciar…"
 msgid "Restore the layout (Esc)"
 msgstr "Restaurar la vista (Esc)"
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Rests on a gap"
+msgstr "Se apoya en un hueco"
+
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Rests on a retracted source"
 msgstr "Se apoya en una fuente retractada"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Rests on an assumption"
+msgstr "Se apoya en una suposición"
 
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "Rests on estimated data"
@@ -20361,6 +20493,10 @@ msgstr "Dicen que sigue sin saberse"
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Say they solve it"
 msgstr "Dicen que lo resuelven"
+
+#: src/renderer/viewers/text/lean/LeanViewer.tsx
+msgid "Say what the theorem states, in words"
+msgstr "Di con palabras qué afirma el teorema"
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Say what to change. The agent answers with a new suggestion."
@@ -21858,6 +21994,7 @@ msgstr "Sigue en la p. {0}. Las palabras son las mismas."
 msgid "Still open"
 msgstr "Aún abiertas"
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
@@ -23053,6 +23190,10 @@ msgstr "El gráfico: {problem}"
 msgid "the chart: it cannot be read"
 msgstr "El gráfico: no se puede leer"
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "The check of {at} did not end. {why}"
+msgstr "La comprobación de {at} no terminó. {why}"
+
 #: src/renderer/views/files/check/words.ts
 msgid "The check reads text only."
 msgstr "La comprobación solo lee texto."
@@ -23136,6 +23277,10 @@ msgstr "Se elimina la conversación. Lo que cambió en el proyecto se queda."
 #: src/renderer/i18n/server-sentences.ts
 msgid "the copy was refused"
 msgstr "Se rechazó la copia"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "The cursor is not in a proof."
+msgstr "El cursor no está en una demostración."
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "The curve you drew"
@@ -23269,6 +23414,10 @@ msgstr "la figura: no se puede leer"
 msgid "The file"
 msgstr "El archivo"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file {path} is not there any more."
+msgstr "El archivo {path} ya no está."
+
 #: src/renderer/views/files/Compare.tsx
 msgid "the file as it came"
 msgstr "el archivo como llegó"
@@ -23376,6 +23525,10 @@ msgstr "El archivo de este resultado no es el mismo del que se leyó el número.
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file of what is to read cannot be read."
 msgstr "No se puede leer el archivo de lo que está por leer."
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "The file takes {axioms} as true, without a proof."
+msgstr "El archivo da por cierto {axioms}, sin demostrarlo."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file that says what the columns are cannot be read."
@@ -24834,6 +24987,10 @@ msgstr "Después por esta, de mayor a menor"
 msgid "Then by this, smallest first"
 msgstr "Después por esta, de menor a mayor"
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "Theorems of this file"
+msgstr "Teoremas de este archivo"
+
 #: src/renderer/views/files/check/words.ts
 msgid "there"
 msgstr "está"
@@ -25383,6 +25540,10 @@ msgstr "Este archivo no se puede ejecutar"
 msgid "This file could not be read as HDF5."
 msgstr "Este archivo no se pudo leer como HDF5."
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "This file has no theorems yet."
+msgstr "Este archivo aún no tiene teoremas."
+
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "This file has no viewer"
 msgstr "Este archivo no tiene visor"
@@ -25418,6 +25579,10 @@ msgstr "Este archivo no está abierto como un texto que se pueda cambiar."
 #: src/renderer/i18n/server-sentences.ts
 msgid "This file is not written as HDF5."
 msgstr "Este archivo no está escrito como HDF5."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file is too long for Lean to read it here."
+msgstr "Este archivo es demasiado largo para que Lean lo lea aquí."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "This file was not made by the application, so it was left as it is and the bibliography was not written. Rename it, or point {command} at another name."
@@ -26064,10 +26229,18 @@ msgstr "Para instalarlo, ejecuta esto en una terminal y vuelve a compilar:"
 msgid "To install it, run this in a terminal and come back:"
 msgstr "Para instalarlo, ejecuta esto en una terminal y vuelve:"
 
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "To prove at line {line}"
+msgstr "Por demostrar en la línea {line}"
+
 #: src/renderer/views/library/LibraryFilters.tsx
 #: src/renderer/views/library/Reading.tsx
 msgid "To read"
 msgstr "Por leer"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "To read this file, Lean runs what is written in it, as a notebook does. Do it only with files you trust."
+msgstr "Para leer este archivo, Lean ejecuta lo que hay escrito en él, como hace un cuaderno. Hazlo solo con archivos en los que confíes."
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "to review"
@@ -26159,6 +26332,7 @@ msgid "Tried now: it is still not available."
 msgstr "Se intentó ahora: sigue sin estar disponible."
 
 #: src/renderer/setup/SetupItem.tsx
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -27184,6 +27358,10 @@ msgstr "Qué dice sobre el problema"
 #: src/renderer/views/settings/Writing.tsx
 msgid "What LaTeX provides"
 msgstr "Lo que ofrece LaTeX"
+
+#: src/renderer/viewers/text/lean/GoalsPanel.tsx
+msgid "What Lean says"
+msgstr "Lo que dice Lean"
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "What moved"

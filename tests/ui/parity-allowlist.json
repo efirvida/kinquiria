@@ -14768,5 +14768,47 @@
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
     "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files lean proved",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files lean proved",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files lean proved",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files lean proved",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files lean theorem-menu",
+    "item": "menuitem \"Use it in a claim…\" in menu \"More about damage_eqStress\" {} icons=[\"i-target\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0085-a-derivation-can-be-proved-with-lean.md#decision",
+    "reason": "Not built yet: a theorem as the evidence of a claim comes with unit L3 (d) of the plan."
+  },
+  {
+    "screen": "files lean theorem-menu",
+    "item": "separator \"\" in menu \"More about damage_eqStress\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0085-a-derivation-can-be-proved-with-lean.md#decision",
+    "reason": "Not built yet: a theorem as the evidence of a claim comes with unit L3 (d) of the plan."
   }
 ]

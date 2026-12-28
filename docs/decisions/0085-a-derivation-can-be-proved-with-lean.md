@@ -61,6 +61,14 @@ On one file with an honest theorem, one with `sorry`, one that rests on it, one 
 - **One process for each step, one after another.** Reading the axioms and the statements took 1.9 GB each; both in one process went past 5 GB, and near 10 GB with no limit. The kernel's check took under 0.1 GB. Each step took 4 to 11 s.
 - **One copy of Mathlib serves several projects** on Linux, by `LEAN_PATH`.
 
+## The editor, as built, 2026-12-28
+
+- **Reading a file runs it.** Lean runs what is written in a file to read it, as `#eval` or a macro. A notebook does not run when it is opened, so a Lean file does not either: the person says yes once in each project, and the answer is kept on their computer and not in the project, so that one that is received cannot bring it.
+- **A mark holds only while the proof does.** Each check keeps the text it was made on. A theorem keeps its mark after a change when the file is the same from its beginning to the end of the theorem, for nothing after it can change it.
+- **Lean's list of declarations leaves out what is written with `lemma`**, a word of Mathlib. Those are found in the text.
+- **The memory that counts is Lean's own.** Lean's limit (`--memory`) counts the pages of Mathlib too, which are shared and given back: it stopped files that were right, depending on what else had been read. On Linux the application watches what is of the process alone, and ends it at 4 GB or half of the computer's memory. On the other systems, which do not say it, Lean's own limit is used, higher.
+- **Symbols are written by their names** (`\R` is ℝ), with the table of Lean's own editor (`@leanprover/unicode-input`, Apache-2.0).
+
 ## To find out before it is accepted
 
 - A derivation from a real paper, with derivatives or integrals, whose statement a person reviews.

@@ -1,85 +1,22 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
-import type { RunLean } from "./lean-check.js";
+import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
 import { createProofs, markTheorems, theoremsOf } from "./proofs.js";
 
-/** A stand-in for `lean --server`: a line with `bad` is an error, one with `sorry` a warning, `die` ends the process. */
-const FAKE = `#!/usr/bin/env node
-let buffer = Buffer.alloc(0); const texts = new Map();
-const send = (m) => { const b = Buffer.from(JSON.stringify({ jsonrpc: "2.0", ...m })); process.stdout.write("Content-Length: " + b.length + "\\r\\n\\r\\n"); process.stdout.write(b); };
-const range = (l, a, b) => ({ start: { line: l, character: a }, end: { line: l, character: b } });
-const read = (uri, version, text) => {
-  texts.set(uri, text); if (text.includes("die")) process.exit(3);
-  if (text.includes("crash")) return send({ method: "$/lean/fileProgress", params: { textDocument: { uri, version }, processing: [{ kind: 2 }] } });
-  const diagnostics = text.split("\\n").flatMap((l, i) => l.includes("bad") ? [{ range: range(i, l.indexOf("bad"), l.indexOf("bad") + 3), severity: 1, message: "unknown" }] : l.includes("sorry") ? [{ range: range(i, 0, 5), severity: 2, message: "declaration uses \`sorry\`" }] : []);
-  setTimeout(() => { send({ method: "textDocument/publishDiagnostics", params: { uri, version, diagnostics } }); send({ method: "$/lean/fileProgress", params: { textDocument: { uri, version }, processing: [] } }); }, 40);
-};
-const on = (m) => {
-  const p = m.params, uri = p?.textDocument?.uri, text = texts.get(uri) ?? "";
-  if (m.method === "textDocument/didOpen") return read(uri, p.textDocument.version, p.textDocument.text);
-  if (m.method === "textDocument/didChange") return read(uri, p.textDocument.version, p.contentChanges[0].text);
-  if (m.method === "exit") process.exit(0);
-  if (m.id === undefined) return;
-  let result = null;
-  if (m.method === "initialize") result = { capabilities: {} };
-  if (m.method === "textDocument/documentSymbol") result = text.split("\\n").flatMap((l, i) => { const f = /^theorem (\\w+)/.exec(l); return f ? [{ name: f[1], kind: 6, range: range(i, 0, l.length), selectionRange: range(i, 8, 8 + f[1].length) }] : []; });
-  if (m.method === "$/lean/plainGoal" && p.position.line > 0) result = { goals: ["⊢ line " + p.position.line] };
-  if (m.method === "textDocument/hover") result = { contents: { value: process.env.SECRET ?? "no secret" } };
-  if (m.method === "textDocument/completion") result = { items: [{ label: "div_pos", kind: 3, detail: "0 < a / b" }] };
-  if (m.method === "textDocument/definition") result = [{ uri: "file:///other.lean", range: range(9, 0, 1) }, { targetUri: uri, targetSelectionRange: range(0, 8, 9) }];
-  send({ id: m.id, result });
-};
-process.stdin.on("data", (c) => { buffer = Buffer.concat([buffer, c]); for (;;) { const s = buffer.toString("latin1"); const h = /Content-Length: (\\d+)\\r\\n\\r\\n/.exec(s); if (!h) return; const at = h.index + h[0].length, n = Number(h[1]); if (buffer.length < at + n) return; const m = JSON.parse(buffer.subarray(at, at + n)); buffer = buffer.subarray(at + n); on(m); } });
-`;
 const A = "theorem a : 1 = 1 := rfl";
 const B = "theorem b : 2 = 2 := rfl";
-
-/** The programs of the check: they find every theorem of the text proved, and each ends where its line does. */
-const run: RunLean = async (program, args, { cwd }) => {
-  const said = (lines: object[]) => ({
-    code: 0,
-    out: lines.map((l) => JSON.stringify(l)),
-    err: "",
-  });
-  const { readFileSync } = await import("node:fs");
-  const lines = readFileSync(join(cwd, "KinquiriaChecked.lean"), "utf8").split("\n");
-  const found = lines.flatMap((l, i) => {
-    const name = /^theorem (\w+)/.exec(l)?.[1];
-    return name === undefined ? [] : [{ name, i, length: l.length }];
-  });
-  if (args.includes("axioms"))
-    return said([
-      ...found.map(({ name }) => ({ name, axioms: [], uses: [], gap: false })),
-      { end: true },
-    ]);
-  if (args.includes("statements"))
-    return said([
-      ...found.map(({ name, i, length }) => ({
-        name,
-        states: "s",
-        line: i + 1,
-        lastLine: i + 1,
-        lastColumn: length,
-      })),
-      { end: true },
-    ]);
-  return said([]);
-};
 
 function rig(
   t: TestContext,
   options: { installed?: boolean; readMs?: number; idleMs?: number } = {},
 ) {
   const home = mkdtempSync(join(tmpdir(), "kq-proofs-"));
-  const root = join(home, "lean");
+  const root = installFakeLean(join(home, "lean"));
   const projectDir = join(home, "project");
-  mkdirSync(join(root, "bin"), { recursive: true });
   mkdirSync(join(projectDir, ".kinquiria"), { recursive: true });
-  writeFileSync(join(root, "bin", "lean"), FAKE);
-  chmodSync(join(root, "bin", "lean"), 0o755);
   writeFileSync(join(projectDir, "f.lean"), `${A}\n${B}\n`);
   const events: string[] = [];
   const make = () =>
@@ -94,7 +31,6 @@ function rig(
       env: { PATH: process.env.PATH, SECRET: "a key" },
       now: () => new Date("2026-12-28T09:41:00Z"),
       changed: (path, state) => events.push(`${path} ${state}`),
-      run,
       ...(options.readMs === undefined ? {} : { readMs: options.readMs }),
       ...(options.idleMs === undefined ? {} : { idleMs: options.idleMs }),
     });
@@ -128,21 +64,28 @@ describe("the files of proofs", { skip: windows }, () => {
   it("gives the errors, the goals, the names and where they are, with none of the application's keys", async (t) => {
     const { proofs } = rig(t);
     proofs.allow();
-    const text = `${A}\ntheorem b : bad\ntheorem c : sorry`;
+    const text = `${A}\ntheorem b : bad\ntheorem c : x := by\n  sorry`;
     const read = await proofs.read({ path: "f.lean", text });
     assert.deepEqual(states(read), ["a none", "b error", "c gap"]);
     assert.ok(read.state === "read");
     const [error] = read.messages;
     assert.equal(text.slice(error?.from, error?.to), "bad");
-    const at = { path: "f.lean", text, line: 2, column: 3 };
-    assert.deepEqual(await proofs.goals(at), { state: "read", goals: ["⊢ line 1"] });
+    const at = { path: "f.lean", text, line: 4, column: 3 };
+    assert.deepEqual(await proofs.goals(at), { state: "read", goals: ["h0 : 0 ≤ x\n⊢ goal of c"] });
     assert.deepEqual(await proofs.goals({ ...at, line: 1 }), { state: "outside" });
-    assert.deepEqual(await proofs.hover(at), { state: "read", text: "no secret" });
-    assert.deepEqual(await proofs.definition(at), { state: "read", line: 1, column: 9 });
-    assert.deepEqual(await proofs.complete(at), {
+    assert.deepEqual(await proofs.hover(at), {
       state: "read",
-      items: [{ label: "div_pos", kind: "function", detail: "0 < a / b" }],
+      text: "```lean\ndiv_pos : 0 < a / b\n```\n***\nOf two positive numbers.",
     });
+    assert.deepEqual(await proofs.definition(at), { state: "read", line: 1, column: 9 });
+    const names = await proofs.complete({ ...at, text: `${text} div_`, column: 13 });
+    assert.deepEqual(
+      names.state === "read" && names.items.map(({ label, kind }) => [label, kind]),
+      [
+        ["div_pos", "function"],
+        ["div_nonneg", "function"],
+      ],
+    );
   });
 
   it("answers an older text as replaced, and the newer one with its own", async (t) => {
@@ -162,6 +105,11 @@ describe("the files of proofs", { skip: windows }, () => {
     proofs.allow();
     const crashed = await proofs.read({ path: "f.lean", text: "crash" });
     assert.ok(crashed.state === "unavailable" && /memory/.test(crashed.reason));
+    // It ended while only the goals were asked for: who reads the file later is told too.
+    await proofs.goals({ path: "f.lean", text: "crash 2", line: 1, column: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const later = await proofs.read({ path: "f.lean", text: "crash 2" });
+    assert.equal(later.state, "unavailable");
     const died = await proofs.read({ path: "f.lean", text: "die" });
     assert.ok(died.state === "unavailable" && /times in a row/.test(died.reason));
     assert.deepEqual(states(await proofs.read({ path: "f.lean", text: A, restart: true })), [

@@ -15,6 +15,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
+import { toSay } from "./errors.js";
 import { guardMemory, leanMemoryLimit } from "./memory-guard.js";
 
 /** The axioms of Lean itself, which nearly every proof of Mathlib rests on. */
@@ -232,7 +233,7 @@ export const runLean: RunLean = (program, args, { cwd, env, signal }) =>
     });
     child.once("close", (code) => {
       unguard();
-      if (over) err = "It needed more memory than this computer can give it.";
+      if (over) err = toSay("It needed more memory than this computer can give it.");
       signal?.removeEventListener("abort", stop);
       if (signal?.aborted) reject(signal.reason);
       else resolve({ code, out, err });

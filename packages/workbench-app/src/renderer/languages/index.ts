@@ -56,6 +56,7 @@ export const LANGUAGES: readonly LanguageDef[] = [
       return { conf, language };
     },
   },
+  { id: "lean4", label: "Lean", extensions: [".lean"], code: true, load: () => import("./lean") },
   { id: "bibtex", label: "BibTeX", extensions: [".bib"], load: () => import("./bibtex") },
   {
     id: "r",

@@ -252,6 +252,8 @@ export interface EditorMarker {
   readonly message: string;
   /** Who found it and by which rule, as the tooltip says it under the message (`LTeX+ · SUBJECT_VERB_AGREEMENT`). */
   readonly source: string;
+  /** What is written there is wrong, and not only a warning. */
+  readonly error?: boolean;
 }
 
 /** One way to mend a finding: write `replace`, or call `run` (Quick fix, Ctrl+.). */
@@ -500,7 +502,7 @@ export function TextEditor(props: TextEditorProps) {
         const start = model.getPositionAt(Math.min(marker.from, length));
         const end = model.getPositionAt(Math.min(Math.max(marker.to, marker.from), length));
         return {
-          severity: monaco.MarkerSeverity.Warning,
+          severity: marker.error ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
           message: marker.message,
           source: marker.source,
           startLineNumber: start.lineNumber,

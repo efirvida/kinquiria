@@ -15,7 +15,7 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
-import { MethodError, refusal } from "./errors.js";
+import { MethodError, refusal, safeMessage, toSay } from "./errors.js";
 import { createLanguageSession } from "./language-session.js";
 import {
   type CheckedTheorem,
@@ -224,6 +224,19 @@ const COMPLETION_KINDS: Readonly<Record<number, string>> = {
   23: "function",
 };
 
+/** What is written of a name before a place, after its last dot. */
+const typedAt = ({ text, line, column }: { text: string; line: number; column: number }) =>
+  /[^\s()[\]{}⟨⟩,:;.|@¬]*$/.exec(
+    (text.split(/\r\n|\r|\n/)[line - 1] ?? "").slice(0, column - 1),
+  )?.[0] ?? "";
+/** Lean offers thousands of names in an order of its own: those that begin as what is written, then those that have it. */
+function likely<T extends { readonly label: string }>(items: readonly T[], typed: string): T[] {
+  const low = typed.toLowerCase();
+  const has = items.filter(({ label }) => label.toLowerCase().includes(low));
+  const begins = ({ label }: T) => label.toLowerCase().startsWith(low);
+  return [...has.filter(begins), ...has.filter((one) => !begins(one))];
+}
+
 export interface ProofsOptions {
   readonly projectDir: string;
   readonly configDir: string;
@@ -294,6 +307,8 @@ export function createProofs(options: ProofsOptions) {
     diagnostics: readonly Diagnostic[];
     /** Lean ended with the text of this version. */
     done: number;
+    /** The process of the file ended by itself on the text of this version. */
+    ended: number;
     waiting: { version: number; answer(how: "done" | "superseded" | "ended"): void }[];
   }
   const readings = new Map<string, Reading>();
@@ -301,14 +316,14 @@ export function createProofs(options: ProofsOptions) {
   const readingOf = (uri: string): Reading => {
     const known = readings.get(uri);
     if (known !== undefined) return known;
-    const made: Reading = { version: 0, diagnostics: [], done: 0, waiting: [] };
+    const made: Reading = { version: 0, diagnostics: [], done: 0, ended: 0, waiting: [] };
     readings.set(uri, made);
     return made;
   };
-  const settle = (reading: Reading, how?: "ended") => {
+  const settle = (reading: Reading) => {
     const still = [];
     for (const one of reading.waiting)
-      if (how !== undefined) one.answer(how);
+      if (one.version <= reading.ended) one.answer("ended");
       else if (one.version < reading.version) one.answer("superseded");
       else if (one.version <= reading.done) one.answer("done");
       else still.push(one);
@@ -363,7 +378,10 @@ export function createProofs(options: ProofsOptions) {
         const reading = readings.get(said.textDocument.uri);
         if (reading === undefined) return;
         // The process of this file ended by itself (kind 2).
-        if (said.processing?.some(({ kind }) => kind === 2)) return settle(reading, "ended");
+        if (said.processing?.some(({ kind }) => kind === 2)) {
+          reading.ended = said.textDocument.version ?? reading.version;
+          return settle(reading);
+        }
         if (said.processing?.length === 0) {
           reading.done = said.textDocument.version ?? reading.version;
           settle(reading);
@@ -388,7 +406,10 @@ export function createProofs(options: ProofsOptions) {
     if (session.isClosed()) return { state: "superseded" };
     if (!allowed()) return { state: (await lean.place()) === undefined ? "not_installed" : "ask" };
     if (text.length > MAX_CHARS)
-      return { state: "unavailable", reason: "This file is too long for Lean to read it here." };
+      return {
+        state: "unavailable",
+        reason: toSay("This file is too long for Lean to read it here."),
+      };
     const uri = pathToFileURL(join(project, path)).href;
     asking++;
     session.touch();
@@ -488,13 +509,20 @@ export function createProofs(options: ProofsOptions) {
         throw refusal("rejected", "This file is too long for Lean to read it here.");
       options.changed(path, "checking");
       try {
-        const result = await checkLean({
+        const result: LeanCheck = await checkLean({
           lean: place,
           text,
           workDir: options.workDir,
           env: environment(),
           signal: stopped,
           ...(options.run === undefined ? {} : { run: options.run }),
+        }).catch((error: unknown) => {
+          if (stopped.aborted) throw error;
+          return {
+            state: "failed" as const,
+            step: "start",
+            why: safeMessage(error, "Lean could not be started."),
+          };
         });
         const kept: Kept = { path, at: options.now().toISOString(), lean: version, text, result };
         mkdirSync(dirname(fileOf(path)), { recursive: true });
@@ -512,14 +540,18 @@ export function createProofs(options: ProofsOptions) {
   return {
     async read(params: { path: string; text: string; restart?: true }) {
       const { path, text } = params;
-      if (params.restart === true) session.forgive();
+      if (params.restart === true) {
+        session.forgive();
+        // The same text is read again only by another process.
+        await session.stop();
+      }
       return ask(path, text, async (client, uri, reading) => {
         const how = await whole(client, reading);
         if (how === "superseded") return { state: "superseded" as const };
         if (how === "ended")
           return {
             state: "unavailable" as const,
-            reason: "Lean ended by itself while it read this file. It may need more memory.",
+            reason: toSay("Lean ended by itself while it read this file. It may need more memory."),
           };
         const { version } = reading;
         const symbols = await client.request<readonly LeanSymbol[] | null>(
@@ -567,11 +599,13 @@ export function createProofs(options: ProofsOptions) {
         } | null>("textDocument/completion", at(uri, params), { timeoutMs: readMs });
         return {
           state: "read" as const,
-          items: (said?.items ?? []).slice(0, MAX_ITEMS).map(({ label, kind, detail }) => ({
-            label,
-            kind: COMPLETION_KINDS[kind ?? 0] ?? "text",
-            ...(detail === undefined ? {} : { detail }),
-          })),
+          items: likely(said?.items ?? [], typedAt(params))
+            .slice(0, MAX_ITEMS)
+            .map(({ label, kind, detail }) => ({
+              label,
+              kind: COMPLETION_KINDS[kind ?? 0] ?? "text",
+              ...(detail === undefined ? {} : { detail }),
+            })),
         };
       }),
 
@@ -644,7 +678,10 @@ export function createProofs(options: ProofsOptions) {
       running?.stop.abort();
       await ending;
       await session.close();
-      for (const reading of readings.values()) settle(reading, "ended");
+      for (const reading of readings.values()) {
+        reading.ended = reading.version;
+        settle(reading);
+      }
     },
   };
 }

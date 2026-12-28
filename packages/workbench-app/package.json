@@ -29,10 +29,11 @@
     "@kinquiria/workbench-server": "workspace:*"
   },
   "devDependencies": {
-    "@kinquiria/discovery": "workspace:*",
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/ibm-plex-sans": "5.3.1",
     "@fontsource/ibm-plex-serif": "5.3.1",
+    "@kinquiria/discovery": "workspace:*",
+    "@leanprover/unicode-input": "0.1.13",
     "@lingui/cli": "6.13.0",
     "@lingui/conf": "6.13.0",
     "@lingui/core": "6.13.0",

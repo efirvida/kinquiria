@@ -1,9 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, type RefObject, useRef } from "react";
+import type { MenuRow } from "../../../ui/Menu";
 import { baseName } from "../../../ui/paths";
 import { TextEditor, type TextEditorHandle, type TextEditorProps } from "../../../ui/TextEditor";
 import type { LiveContributions, TextHost, ViewerProps } from "../../types";
-import { useTextTools } from "./useTextTools";
+import { type TextToolsMore, useTextTools } from "./useTextTools";
 import { useWholeText } from "./useWholeText";
 
 /**
@@ -30,9 +31,15 @@ export function TextBody({
   kind?: string;
   facts?: Pick<LiveContributions, "size" | "facts" | "columns">;
   /** What a text that runs adds to its editor (a script of Analysis): keys, names from the kernel, its blocks, and a card over it. */
-  code?: Pick<TextEditorProps, "onKey" | "complete" | "lines"> & {
+  code?: Partial<
+    Pick<TextEditorProps, "onKey" | "complete" | "lines" | "diagnostics" | "onHover" | "onCursor">
+  > & {
     readonly handle: RefObject<TextEditorHandle | null>;
     readonly over?: ReactNode;
+    /** Rows of the right-click menu, before the search, and what the agent can be asked of this text. */
+    readonly rows?: readonly MenuRow[];
+    readonly asks?: readonly string[];
+    readonly more?: TextToolsMore;
   };
 }) {
   const { t } = useLingui();
@@ -51,6 +58,9 @@ export function TextBody({
     menuName,
     kindName: kind,
     facts,
+    rows: code?.rows,
+    asks: code?.asks,
+    more: code?.more,
   });
   if (text === undefined) return instead;
   const locked = document.text === undefined || document.read.limit !== undefined;
@@ -66,10 +76,15 @@ export function TextBody({
           label={label ?? (locked ? t`${name}, read only` : name)}
           onChange={document.setText}
           onSave={() => void document.save()}
-          onCursor={host.publishSelection}
+          onCursor={(caret, pressed) => {
+            host.publishSelection(caret);
+            code?.onCursor?.(caret, pressed);
+          }}
           onKey={(event) => code?.onKey?.(event) === true || tools.editorProps.onKey(event)}
           {...(code?.complete === undefined ? {} : { complete: code.complete })}
           {...(code?.lines === undefined ? {} : { lines: code.lines })}
+          {...(code?.diagnostics === undefined ? {} : { diagnostics: code.diagnostics })}
+          {...(code?.onHover === undefined ? {} : { onHover: code.onHover })}
         />
         {code?.over}
       </div>

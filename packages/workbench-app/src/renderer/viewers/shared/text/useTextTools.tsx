@@ -19,6 +19,15 @@ interface TextView {
 }
 const views = new Map<string, TextView>();
 
+/** What a viewer with more to offer than a text puts around it, over what any text has. */
+export interface TextToolsMore {
+  readonly live: Partial<LiveContributions>;
+  /** The nodes in `live`, each made with `useMemo` (`useContribution`). */
+  readonly nodes: readonly unknown[];
+  /** All of `live` that is not a node, as text. */
+  readonly key: string;
+}
+
 /**
  * What every text of Files has around it, whichever viewer shows it: the "…" and the right-click menu, the menu of the
  * status bar (place, language, indentation, line endings) and the keys that go with them.
@@ -36,6 +45,8 @@ export function useTextTools({
   goTo,
   wrap = languageOf(document.path).id === "markdown",
   more,
+  rows = [],
+  asks,
 }: {
   document: DocumentHandle;
   host: TextHost;
@@ -51,14 +62,11 @@ export function useTextTools({
   goTo?: GoTo | undefined;
   /** Whether long lines start wrapped, as prose is written: Markdown and a manuscript do. */
   wrap?: boolean;
-  /** What a viewer with more to offer than a text puts around it, over what any text has. */
-  more?: {
-    readonly live: Partial<LiveContributions>;
-    /** The nodes in `live`, each made with `useMemo` (`useContribution`). */
-    readonly nodes: readonly unknown[];
-    /** All of `live` that is not a node, as text. */
-    readonly key: string;
-  };
+  more?: TextToolsMore | undefined;
+  /** Rows of the right-click menu of this kind of text, before the search. */
+  rows?: readonly MenuRow[] | undefined;
+  /** What the agent can be asked of this kind of text, in place of what any text has. */
+  asks?: readonly string[] | undefined;
 }): {
   /** What the editor is given. */
   editorProps: {
@@ -129,6 +137,7 @@ export function useTextTools({
           : document.setText(text.replace(/\r?\n/g, value === "CRLF" ? "\r\n" : "\n")),
     })),
   };
+  const tasks = asks ?? [t`Explain it`, t`Make it clearer`, t`Check it against its sources`];
   const kindRows = (): readonly MenuRow[] => [
     { label: t`Go to line…`, keys: "Ctrl+G", run: () => editor.current?.run("goToLine") },
     "-",
@@ -198,9 +207,7 @@ export function useTextTools({
               },
             ]
           : []),
-        askRow([t`Explain it`, t`Make it clearer`, t`Check it against its sources`], (task) =>
-          host.ask(task, editor.current?.selected()),
-        ),
+        askRow(tasks, (task) => host.ask(task, editor.current?.selected())),
       ],
     },
   };
@@ -212,9 +219,8 @@ export function useTextTools({
   );
 
   const contextRows = (): readonly MenuRow[] => {
-    const ask = askRow(
-      [t`Explain it`, t`Make it clearer`, t`Check it against its sources`],
-      (task) => host.ask(task, act?.selected() || window.getSelection()?.toString()),
+    const ask = askRow(tasks, (task) =>
+      host.ask(task, act?.selected() || window.getSelection()?.toString()),
     );
     const copy: MenuRow = {
       label: t`Copy`,
@@ -228,6 +234,7 @@ export function useTextTools({
       copy,
       { label: t`Paste`, keys: "Ctrl+V", run: () => act.run("paste") },
       "-",
+      ...rows,
       findRow,
       {
         label: t`Change every one like this`,

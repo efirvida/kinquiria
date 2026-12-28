@@ -147,6 +147,9 @@ importers:
       '@kinquiria/discovery':
         specifier: workspace:*
         version: link:../discovery
+      '@leanprover/unicode-input':
+        specifier: 0.1.13
+        version: 0.1.13
       '@lingui/cli':
         specifier: 6.13.0
         version: 6.13.0(rolldown@1.2.19)
@@ -822,6 +825,9 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@leanprover/unicode-input@0.1.13':
+    resolution: {integrity: sha512-MzE7MoYAuBsHlvilu+GYMo7XW/5aICqH3l2f80WgYfxO6sptQ3L7wgCeqghnPtd4flncAPYXx0duE+BYu6lROw==}
 
   '@lingui/babel-plugin-extract-messages@6.13.0':
     resolution: {integrity: sha512-0sy8z6wZc3PK3Hf2UXqANPp7PDh6mUieS7ppSSKaajntgP8r0VDBUQs514eUPDNvpUL3wvksZ3TKvB+VvW0jXQ==}
@@ -4180,6 +4186,8 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@leanprover/unicode-input@0.1.13': {}
 
   '@lingui/babel-plugin-extract-messages@6.13.0':
     dependencies:

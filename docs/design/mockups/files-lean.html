@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Files, Lean file</title>
+<script src="theme.js"></script>
+<script src="shared-ui.js"></script>
+<script src="menu.js"></script>
+<script src="file-icons.js"></script>
+<script src="files-shell.js"></script>
+<!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="mockup.css">
+<link rel="stylesheet" href="files.css">
+<link rel="stylesheet" href="files-text.css">
+<link rel="stylesheet" href="files-lean.css">
+
+<link rel="stylesheet" href="files-shell.css">
+<link rel="stylesheet" href="files-viewers.css">
+<link rel="stylesheet" href="notifications.css">
+<script src="notify.js" defer></script>
+<script src="palette.js" defer></script>
+</head>
+<!-- A Lean file (ADR-0085): the editor, and in the dock the goals at the cursor and the theorems of the file. States:
+     #goals (default: a proof being written, with an error) #proved #gap (a theorem with a "sorry") #rests (one that rests on another with a gap)
+     #changed (changed since it was checked) #reading (Lean opens the file) #checking #outside #after-gap #empty #assumes #refused #check-failed #ask (once in each project) #stopped #hover #missing (Lean is not installed; see also lean=confirm, lean=downloading in setup-items.js) #theorem-menu -->
+<body>
+<script>Files.chrome();</script>
+<div class="app">
+  <header class="titlebar">
+    <div class="titlebar-start">
+      <a class="mark-link" href="welcome.html" aria-label="Welcome screen" title="Welcome screen"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg></a>
+      <span class="lockup"><span class="b">Kinquiria</span></span>
+      <a class="project-switch" href="welcome.html" title="Switch project">Blade fatigue study <svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></a>
+    </div>
+    <button class="palette-trigger" type="button" title="Command palette"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span class="grow">Search everything</span><kbd>Ctrl K</kbd></button>
+    <div class="titlebar-end"><div class="theme-select"></div></div>
+  </header>
+
+  <div class="workbench">
+    <nav class="activitybar" aria-label="Activities" data-current="files"></nav>
+    <script src="activitybar.js"></script>
+    <aside class="sidepanel" aria-label="Files side panel" data-open="data/fatigue.lean"></aside>
+
+    <main class="main" aria-label="File viewer">
+      <h1 class="sr-only" id="page-title">data/fatigue.lean</h1>
+      <div class="tabbar fx-head">
+        <div class="fx-tabs" role="tablist" aria-label="Open files" id="tabs"><button class="tab" role="tab" aria-selected="true" type="button" data-name="fatigue.lean" id="tab-open" title="proofs/fatigue.lean"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="trunc">fatigue.lean</span> <span class="mod-dot" role="img" aria-label="Unsaved changes" title="Unsaved changes"></span><span class="tab-close" role="img" aria-label="Close fatigue.lean"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button></div>
+        <div class="tabbar-end"><div class="seg" role="group" aria-label="Show as" id="md-mode" hidden><button type="button" aria-pressed="true" data-mode="page">Page</button><button type="button" aria-pressed="false" data-mode="source">Source</button><button type="button" aria-pressed="false" data-mode="split">Both</button></div><button class="btn btn-sm" type="button" id="save" title="Save (Ctrl+S)">Save</button><button class="btn btn-sm btn-ghost btn-icon" type="button" id="more" aria-label="More for this file" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button></div>
+      </div>
+      <div id="notices"></div>
+      <div class="md-split is-one" id="doc"></div>
+    </main>
+
+    <aside class="dock" aria-label="Dock">
+      <div class="tabbar" role="tablist" aria-label="Dock panels">
+        <button class="tab" data-kind="agent" role="tab" data-tab="agent" id="tab-agent" aria-controls="panel-agent" type="button"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
+        <button class="tab" role="tab" data-tab="goals" id="tab-goals" aria-controls="panel-goals" type="button"><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>Goals</button>
+        <button class="tab" role="tab" data-tab="details" id="tab-details" aria-controls="panel-details" type="button"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>Details</button>
+      </div>
+      <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" data-panel="agent" data-about="fatigue.lean"><p class="fx-empty"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg><br>Ask about this file, or ask for a change. Changes come back as suggestions.</p></div>
+      <div class="dock-body" role="tabpanel" id="panel-goals" aria-labelledby="tab-goals" data-panel="goals"><ul class="rows card" aria-label="Lean" id="lean-setup" hidden><li data-setup="lean" data-state="missing" data-title="Lean"></li></ul><div class="dock-scroll" id="goals"></div></div>
+      <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details" data-panel="details"><div class="dock-scroll" id="details"></div></div>
+    </aside>
+  </div>
+
+  <footer class="statusbar" aria-label="Status bar">
+    <div id="sb-left"></div>
+    <div><button class="sb-item" id="sb-pos" type="button" title="Place in the text and kind of file">Ln 24, Col 7 · Lean</button></div>
+  </footer>
+</div>
+<script src="setup-items.js"></script>
+<script src="files-lean.js"></script>
+</body>
+</html>
