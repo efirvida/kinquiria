@@ -95,7 +95,9 @@ test.describe("writing and running", () => {
     await expect(help).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
     await expect(help).toHaveCount(0);
-    await write(page, "np.poly");
+    // The caret is moved after the name: while a name is typed the list may open by itself, and then Tab accepts.
+    await write(page, "np.poly(");
+    await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("Tab");
     await expect(page.locator(".suggest-widget .monaco-list-row").first()).toBeVisible();
   });
