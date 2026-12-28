@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { crc32, inflateRawSync } from "node:zlib";
 import { depositTools } from "@kinquiria/harness";
+import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
 import { isOrcid } from "./deposit-methods.js";
 import { availabilityOf, contributionsOf } from "./deposit-words.js";
 import { crateMetadata } from "./ro-crate.js";
@@ -391,3 +392,35 @@ test("the agent reads the package, and a long list is cut and counted", async ()
   const answer = JSON.stringify(await tool?.execute({} as never, {} as never));
   assert.match(answer, /\\?"more\\?":\s*10/);
 });
+
+test(
+  "the package says what Lean accepts in the files that go in, and it is another when that changes",
+  { skip: process.platform === "win32" ? "the stand-in Lean is a script" : false },
+  () =>
+    withHarness(async (harness) => {
+      const { call, events, fixture } = harness;
+      installFakeLean(join(dirname(fixture.registry), "tools", "lean"));
+      await put(harness, {
+        "decay.lean":
+          "theorem base (n : Nat) : 0 ≤ n := by\n  exact div_pos\n\ntheorem open_one (n : Nat) : n < 9 := by\n  sorry\n",
+      });
+      const readme = async () => {
+        const { made: package_ } = await made(harness);
+        return readFileSync(join(fixture.projectDir, package_?.folder ?? "", "README.md"), "utf8");
+      };
+      assert.doesNotMatch(await readme(), /What is proved/, "nobody checked it");
+      await call("proofs.check", { path: "decay.lean" });
+      const ended = () =>
+        events.some(
+          ({ event, data }) =>
+            event === "proofs.changed" && (data as { state: string }).state === "ended",
+        );
+      for (let n = 0; n < 200 && !ended(); n++)
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      assert.equal((await call("deposit.read", {})).made?.changed, true);
+      const text = await readme();
+      assert.match(text, /## What is proved\n\nLean 4\.37\.1, with the Mathlib/);
+      assert.match(text, /- `base`, `decay\.lean`: `\(n : Nat\) : 0 ≤ n`/);
+      assert.doesNotMatch(text, /open_one/);
+    }),
+);

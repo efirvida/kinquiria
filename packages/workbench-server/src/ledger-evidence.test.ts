@@ -321,17 +321,22 @@ test(
       assert.equal((await read()).states["semantic-support"], "fail");
 
       const now = async () => (await read()).line.target.proof?.state;
+      const waits = async () => (await call("ledger.waiting", {})).claims.map(({ why }) => why);
+      assert.deepEqual(await waits(), []);
       // What is written after it changes nothing; a change before it has to be checked.
       save(`${LEAN}\ntheorem more : 1 = 1 := rfl\n`);
       assert.equal(await now(), "proved");
       save(LEAN.replace("exact div_pos", "exact div_nonneg"));
       assert.equal(await now(), "changed");
+      assert.deepEqual(await waits(), [["proof"]], "the person hears of it with no page open");
       await check();
+      assert.deepEqual(await waits(), []);
       assert.equal(await now(), "proved", "another proof of the same is the same evidence");
       assert.equal((await read()).line.compared?.outcome, "fail", "and what was compared stays");
       save(LEAN.replace("n + 1", "n + 2"));
       await check();
       assert.equal(await now(), "other", "a definition behind it says something else");
+      assert.deepEqual(await waits(), [["proof"]]);
       save(LEAN.replace("exact div_pos", "sorry"));
       await check();
       assert.deepEqual((await read()).line.target.proof?.through, ["base"]);

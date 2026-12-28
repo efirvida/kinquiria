@@ -8,6 +8,8 @@ const CHANGED = {
   newer: "a result it rests on was kept again and is not the same",
   data: "the data a result it rests on was made with changed since",
   lost: "a passage or a file it rests on was not found",
+  proof:
+    "a theorem it rests on changed: it is not proved as it is now, or it states something else",
 } as const;
 
 export function createClaimPort(ledger: {

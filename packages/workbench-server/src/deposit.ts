@@ -42,9 +42,11 @@ import { listArtifacts, slug } from "./notebook-notes.js";
 import { newerResult, oldData } from "./own-results.js";
 import type { Signer } from "./person.js";
 import { skippedName } from "./project-scan.js";
+import type { AcceptedTheorem } from "./proofs.js";
 import { listReferences } from "./reference-index.js";
 import { type CrateFile, type CrateRun, crateMetadata, LICENCES } from "./ro-crate.js";
 import type { SuggestionsService } from "./suggestions.js";
+import { listed } from "./systematic-words.js";
 import { suggestStatement } from "./written-statement.js";
 import { fitsInZip, writeZip } from "./zip-file.js";
 
@@ -60,7 +62,7 @@ const LOOKED_BYTES = 2 * 1024 * 1024;
 /** What must stay free on the disk. */
 const SPARE_BYTES = 256 * 1024 * 1024;
 const CODE = new Set(
-  ".py .ipynb .r .rmd .jl .m .sh .bat .ps1 .c .h .cpp .hpp .f .f90 .f95 .js .ts .java .sql .stan .do .inp .geo".split(
+  ".py .ipynb .r .rmd .jl .m .sh .bat .ps1 .c .h .cpp .hpp .f .f90 .f95 .js .ts .java .sql .stan .do .inp .geo .lean".split(
     " ",
   ),
 );
@@ -130,6 +132,8 @@ export interface DepositOptions {
   readonly files: (path: string) => Promise<readonly RunFile[]>;
   readonly results: () => Promise<Methods["results.check.read"]["result"]>;
   readonly plan: () => Pick<Methods["plan.read"]["result"], "versions">;
+  /** What Lean accepts in the files of proofs, as they are now. */
+  readonly theorems: () => Promise<readonly AcceptedTheorem[]>;
   readonly environment: () => EnvironmentSummary | undefined;
   readonly packages: (name: string) => Promise<readonly EnvironmentPackage[]>;
   readonly manuscript: Pick<ReturnType<typeof createManuscriptService>, "list" | "read">;
@@ -153,6 +157,7 @@ interface Result {
 interface Looked {
   readonly read: Read;
   readonly results: readonly Result[];
+  readonly theorems: readonly AcceptedTheorem[];
   readonly reads: ReadonlyMap<string, readonly string[]>;
   /** What would go, by where it is in the project, with the date it was changed. */
   readonly stamp: string;
@@ -397,11 +402,13 @@ export function createDeposit(options: DepositOptions) {
         [...going].sort().map(async (path) => [path, await options.describedTable(path)] as const),
       )
     ).filter(([, table]) => table !== undefined);
+    const theorems = (await options.theorems()).filter(({ path }) => going.has(path));
     // Where it is comes after it was made, and the package does not change for it.
     const { place: _place, reason: _reason, way: _way, ...inPackage } = said;
     const stamp = JSON.stringify([
       inPackage,
       described,
+      theorems,
       people,
       stamps.sort(),
       has("environment") ? usable?.digest : "",
@@ -451,6 +458,7 @@ export function createDeposit(options: DepositOptions) {
     ];
     return {
       results,
+      theorems,
       reads,
       stamp,
       read: {
@@ -492,7 +500,7 @@ export function createDeposit(options: DepositOptions) {
   };
 
   async function build(
-    { read, results, reads, stamp }: Looked,
+    { read, results, theorems, reads, stamp }: Looked,
     signal: AbortSignal,
   ): Promise<Kept["made"]> {
     const going = read.parts.filter(({ goes }) => goes);
@@ -646,6 +654,7 @@ export function createDeposit(options: DepositOptions) {
         day: day(at),
         language: options.language(),
         runs,
+        theorems,
         tables,
         count: (id) => chosen.filter(({ part }) => part === id).length,
         resultsFolder,
@@ -823,6 +832,7 @@ function readmeText({
   day,
   language,
   runs,
+  theorems,
   tables,
   count,
   resultsFolder,
@@ -833,6 +843,7 @@ function readmeText({
   readonly day: string;
   readonly language: string;
   readonly runs: readonly CrateRun[];
+  readonly theorems: readonly AcceptedTheorem[];
   readonly tables: readonly { readonly to: string; readonly table: DescribedTable }[];
   readonly count: (part: PartId) => number;
   readonly resultsFolder: string;
@@ -871,6 +882,18 @@ function readmeText({
             .map(
               (run) =>
                 `- ${file(run.result)}, ${run.title}: ${words.by(file(run.program), run.cell)}${run.reads.length === 0 ? "" : `, ${words.reads(run.reads.map(file).join(", "))}`}`,
+            )
+            .join("\n"),
+        ]),
+    ...(theorems.length === 0
+      ? []
+      : [
+          `## ${words.proved}`,
+          words.provedBy(listed([...new Set(theorems.map(({ lean }) => lean))].sort(), words)),
+          theorems
+            .map(
+              ({ path, name, states, axioms }) =>
+                `- ${file(name)}, ${file(path)}: ${file(states.replace(/\s+/g, " ").trim())}${axioms.length === 0 ? "" : `. ${words.assumes(listed(axioms.map(file), words))}`}`,
             )
             .join("\n"),
         ]),

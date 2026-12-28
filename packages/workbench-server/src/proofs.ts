@@ -10,7 +10,7 @@
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
-import { access, readdir, readFile } from "node:fs/promises";
+import { access, readdir, readFile, stat } from "node:fs/promises";
 import { delimiter, dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { layoutPath } from "@kinquiria/core";
@@ -224,6 +224,17 @@ export interface ProofStanding {
   readonly meaning?: string;
   readonly states?: string;
   readonly terms?: readonly string[];
+  /** When its file last changed, or when it was checked if the file is not there. */
+  readonly at?: string;
+}
+
+/** A theorem that Lean accepts; with no `axioms` it is proved. */
+export interface AcceptedTheorem {
+  readonly path: string;
+  readonly name: string;
+  readonly states: string;
+  readonly lean: string;
+  readonly axioms: readonly string[];
 }
 
 function standingOf(kept: Kept | undefined, name: string, text: string | undefined): ProofStanding {
@@ -533,8 +544,15 @@ export function createProofs(options: ProofsOptions) {
     if (!file.startsWith(project + sep)) return undefined;
     return readFile(file, "utf8").catch(() => undefined);
   };
-  const standing = async (path: string, name: string): Promise<ProofStanding> =>
-    standingOf(keptOf(path), name, await textOf(path));
+  const standing = async (path: string, name: string): Promise<ProofStanding> => {
+    const kept = keptOf(path);
+    const text = await textOf(path);
+    const changed =
+      text === undefined ? undefined : await stat(join(project, path)).catch(() => undefined);
+    // One that was never checked on this computer says nothing of when it changed.
+    const at = kept === undefined ? undefined : (changed?.mtime.toISOString() ?? kept.at);
+    return { ...standingOf(kept, name, text), ...(at === undefined ? {} : { at }) };
+  };
   const saidOf = (kept: Kept, text: string): ProofCheck => ({
     at: kept.at,
     lean: kept.lean,
@@ -735,8 +753,8 @@ export function createProofs(options: ProofsOptions) {
     keptOf,
     /** How a theorem of a file stands, with no process of Lean: from the last check and the file as it is saved. */
     standing,
-    /** The theorems that are proved as the files are now, for the evidence of a claim. */
-    async proved(): Promise<{ path: string; name: string; states: string }[]> {
+    /** The theorems Lean accepts as the files are now, with what each takes as true beyond Lean's own axioms. */
+    async accepted(): Promise<AcceptedTheorem[]> {
       const folder = layoutPath(projectDir, "proofs");
       const files = await readdir(folder).catch(() => []);
       const found = await Promise.all(
@@ -746,10 +764,10 @@ export function createProofs(options: ProofsOptions) {
           const text = await textOf(kept.path);
           // Lean makes theorems of its own for a structure, and no line of the file has them.
           const written = kept.result.theorems.filter(({ end }) => end !== undefined);
-          return written.flatMap(({ name }) => {
-            const { state, meaning, states } = standingOf(kept, name, text);
-            return state === "proved" && meaning !== undefined
-              ? [{ path: kept.path, name, states: states ?? "" }]
+          return written.flatMap(({ name, axioms }) => {
+            const { state, meaning, states = "" } = standingOf(kept, name, text);
+            return (state === "proved" || state === "assumes") && meaning !== undefined
+              ? [{ path: kept.path, name, states, lean: kept.lean, axioms }]
               : [];
           });
         }),

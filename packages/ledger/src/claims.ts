@@ -174,6 +174,12 @@ export interface ClaimSince {
   readonly lostAt?: string;
   /** The kept files its results are. */
   readonly files: readonly string[];
+  /** The theorems it rests on, with what each one meant when it was taken. */
+  readonly proofs: readonly {
+    readonly file: string;
+    readonly name: string;
+    readonly meaning: string;
+  }[];
 }
 
 export interface ClaimCounts {
@@ -567,6 +573,14 @@ export class ClaimBook {
                 ? this.resultOf(String(target.id)).file
                 : undefined;
             return file === undefined ? [] : [file];
+          }),
+          proofs: links.flatMap(({ record: { target } }) => {
+            if (!isRecord(target) || target.kind !== "artifact") return [];
+            const { file, proof } = this.resultOf(String(target.id));
+            const name = this.titleOf("artifact", String(target.id));
+            return file === undefined || proof === undefined || name === undefined
+              ? []
+              : [{ file, name, meaning: proof.meaning }];
           }),
         };
       });

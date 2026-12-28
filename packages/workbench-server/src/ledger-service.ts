@@ -654,15 +654,23 @@ export function createLedgerService(options: LedgerServiceOptions) {
           retractedAt = "",
           lostAt = "",
           files,
+          proofs,
         } of book.changesOfClaims()) {
           const newerAt = files.map((file) => options.newerResult(file)?.keptAt ?? "");
           const dataAt = files.map((file) => options.oldData(file)?.at ?? "");
+          const proofAt = await Promise.all(
+            proofs.map(async ({ file, name, meaning }) => {
+              const now = await options.standing(file, name);
+              return standingNow(now, meaning).state === "proved" ? "" : (now.at ?? "");
+            }),
+          );
           const why = (
             [
               ["retracted", retractedAt],
               ["newer", newerAt.sort().at(-1) ?? ""],
               ["data", dataAt.sort().at(-1) ?? ""],
               ["lost", lostAt],
+              ["proof", proofAt.sort().at(-1) ?? ""],
             ] as const
           ).filter(([, at]) => at > looked);
           if (why.length > 0 && !claims.some((one) => one.id === id))

@@ -3156,6 +3156,10 @@ msgstr "{program}, preguntándole ahora"
 msgid "{program}, last answer at {at}"
 msgstr "{program}, última respuesta a las {at}"
 
+#: src/renderer/shell/useForYou.ts
+msgid "{proof, plural, one {# rests on a proof that changed} other {# rest on a proof that changed}}"
+msgstr "{proof, plural, one {# se apoya en una demostración que cambió} other {# se apoyan en una demostración que cambió}}"
+
 #: src/renderer/views/library/vocabulary-migration.ts
 msgid "{proposals} to review"
 msgstr "{proposals} por revisar"

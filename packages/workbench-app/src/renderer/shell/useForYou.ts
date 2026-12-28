@@ -156,6 +156,7 @@ export function useForYou(): ForYou {
   const keywords = useRequest("vocabulary.proposals.list", {});
   const retractions = useRequest("library.retractions.list", {});
   const claims = useRequest("ledger.waiting", {});
+  useEvent("proofs.changed", claims.reload);
   const problems = useRequest("problems.list", {});
   useEvent("ledger.changed", () => {
     claims.reload();
@@ -318,7 +319,8 @@ export function useForYou(): ForYou {
   if (shaken.length > 0) {
     const of = (reason: (typeof shaken)[number]["why"][number]) =>
       shaken.filter(({ why }) => why.includes(reason)).length;
-    const [retracted, newer, data, lost] = [of("retracted"), of("newer"), of("data"), of("lost")];
+    const [retracted, newer, data] = [of("retracted"), of("newer"), of("data")];
+    const [lost, proof] = [of("lost"), of("proof")];
     const [only] = shaken;
     decide.push({
       key: "claims",
@@ -334,6 +336,8 @@ export function useForYou(): ForYou {
           t`${plural(data, { one: "# rests on data that changed", other: "# rest on data that changed" })}`,
         lost > 0 &&
           t`${plural(lost, { one: "# lost a passage or a file", other: "# lost a passage or a file" })}`,
+        proof > 0 &&
+          t`${plural(proof, { one: "# rests on a proof that changed", other: "# rest on a proof that changed" })}`,
       ]
         .filter((part) => part !== false)
         .join(", "),

@@ -1514,6 +1514,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     files: filesOfAnalysis,
     results: () => resultsCheck.read(),
     plan: () => studyPlan.read([]),
+    theorems: () => proofs.accepted(),
     environment: () => environments.defaultEnvironment(),
     packages: (name) => environments.packages(name),
     manuscript,
@@ -2076,7 +2077,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "proofs.hover": (params) => proofs.hover(params),
     "proofs.definition": (params) => proofs.definition(params),
     "proofs.allow": () => proofs.allow(),
-    "proofs.list": async () => ({ theorems: await proofs.proved() }),
+    "proofs.list": async () => ({
+      theorems: (await proofs.accepted())
+        .filter(({ axioms }) => axioms.length === 0)
+        .map(({ path, name, states }) => ({ path, name, states })),
+    }),
     "proofs.check": ({ path }) => proofs.start(path),
     "proofs.check.stop": ({ path }) => proofs.stop(path),
     "manuscript.grammar.check": (params) => grammar.check(params),
