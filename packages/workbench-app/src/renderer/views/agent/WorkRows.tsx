@@ -4,6 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode } from "react";
 import { listOf } from "../../i18n/list";
 import { Icon, type IconName } from "../../ui/Icon";
+import { StatusLabel } from "../../ui/StatusLabel";
 import { duration, useElapsed } from "../../ui/when";
 import { RunStateLabel } from "./SessionState";
 import type { Item, RunState } from "./types";
@@ -50,7 +51,11 @@ export function WorkLine({
         <span className="trunc">{words}</span>
         {state === "error" ? (
           <span className="end">
-            <RunStateLabel state="error" />
+            {task ? (
+              <StatusLabel tone="error" icon="x-circle">{t`Not done`}</StatusLabel>
+            ) : (
+              <RunStateLabel state="error" />
+            )}
           </span>
         ) : (
           <span className="end tnum">
@@ -212,32 +217,47 @@ export function StepLines({
   });
 }
 
-/** What the agent handed on, by the work it is: never by who does it. */
-function taskWords(label: string, running: boolean): { words: string; icon: IconName } {
+/** What the agent handed on, by the work it is: never by who does it. What was not done is not told as done. */
+function taskWords({ label, state, did }: WorkItem): { words: string; icon: IconName } {
+  const say = (running: string, done: string, not: string) =>
+    state === "running" ? running : state === "error" ? not : done;
   switch (label) {
     case "Searching":
       return {
-        words: running ? t`Searching the literature` : t`Searched the literature`,
+        words: say(
+          t`Searching the literature`,
+          t`Searched the literature`,
+          t`Search of the literature`,
+        ),
         icon: "search",
       };
     case "Reading":
-      return { words: running ? t`Reading sources` : t`Read sources`, icon: "book-open" };
+      return {
+        words: say(t`Reading sources`, t`Read sources`, t`Reading of sources`),
+        icon: "book-open",
+      };
     case "Analysis":
       return {
-        words: running ? t`Running a calculation` : t`Ran a calculation`,
+        words: say(
+          t`Working on the analysis`,
+          did.some(({ kind }) => kind === "run-cell" || kind === "run-script")
+            ? t`Ran a calculation`
+            : t`Worked on the analysis`,
+          t`Analysis`,
+        ),
         icon: "terminal",
       };
     case "Writing":
-      return { words: running ? t`Writing` : t`Wrote`, icon: "pencil" };
+      return { words: say(t`Writing`, t`Wrote`, t`Writing`), icon: "pencil" };
     case "Reviewing":
-      return { words: running ? t`Reviewing` : t`Reviewed`, icon: "list-checks" };
+      return { words: say(t`Reviewing`, t`Reviewed`, t`Review`), icon: "list-checks" };
     case "Judging":
       return {
-        words: running ? t`Weighing the reviews` : t`Weighed the reviews`,
+        words: say(t`Weighing the reviews`, t`Weighed the reviews`, t`Comparison of the reviews`),
         icon: "list-checks",
       };
     default:
-      return { words: running ? t`Working` : t`Worked`, icon: "sparkle" };
+      return { words: say(t`Working`, t`Worked`, t`Piece of work`), icon: "sparkle" };
   }
 }
 
@@ -249,7 +269,7 @@ export function TaskLine({
   item: WorkItem;
   onCancel?: (() => void) | undefined;
 }) {
-  const { words, icon } = taskWords(item.label, item.state === "running");
+  const { words, icon } = taskWords(item);
   return (
     <WorkLine
       icon={icon}

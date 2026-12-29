@@ -6355,6 +6355,7 @@ msgstr "analizar"
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
@@ -8817,6 +8818,10 @@ msgstr "Compara resultados"
 #: src/renderer/shell/useForYou.ts
 msgid "Comparing the kept results"
 msgstr "Comparando los resultados guardados"
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Comparison of the reviews"
+msgstr "Comparación de las revisiones"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Complete this library"
@@ -18541,6 +18546,10 @@ msgstr "sin describir"
 msgid "Not discarded."
 msgstr "No se descartó."
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Not done"
+msgstr "No se hizo"
+
 #: src/renderer/setup/SetupItem.tsx
 msgid "Not downloaded"
 msgstr "No se descargó"
@@ -20753,6 +20762,10 @@ msgstr "Imagen de {name}"
 msgid "Pictures"
 msgstr "Imágenes"
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Piece of work"
+msgstr "Una parte del trabajo"
+
 #: src/renderer/pdf/HighlightColours.tsx
 msgid "Pink"
 msgstr "Rosa"
@@ -21548,6 +21561,7 @@ msgid "Reading its text… {done} of {total} pages"
 msgstr "Leyendo su texto… {done} de {total} páginas"
 
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 msgid "Reading of sources"
 msgstr "Lectura de fuentes"
 
@@ -22386,6 +22400,7 @@ msgstr "Invertir"
 #: src/renderer/views/agent/AboutSession.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/ReviewPage.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
@@ -23361,6 +23376,7 @@ msgid "Search model"
 msgstr "Modelo de búsqueda"
 
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 msgid "Search of the literature"
 msgstr "Búsqueda bibliográfica"
 
@@ -31638,6 +31654,10 @@ msgstr "Trabajó"
 msgid "Worked in the project"
 msgstr "Trabajó en el proyecto"
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Worked on the analysis"
+msgstr "Trabajó en el análisis"
+
 #: src/renderer/shell/ForYou.tsx
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/agent/review/ReviewPage.tsx
@@ -31649,6 +31669,10 @@ msgstr "En curso"
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Working in the project"
 msgstr "Trabajando en el proyecto"
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Working on the analysis"
+msgstr "Trabajando en el análisis"
 
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "Working out what would change…"

@@ -6355,6 +6355,7 @@ msgstr ""
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
@@ -8816,6 +8817,10 @@ msgstr ""
 
 #: src/renderer/shell/useForYou.ts
 msgid "Comparing the kept results"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Comparison of the reviews"
 msgstr ""
 
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -18541,6 +18546,10 @@ msgstr ""
 msgid "Not discarded."
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Not done"
+msgstr ""
+
 #: src/renderer/setup/SetupItem.tsx
 msgid "Not downloaded"
 msgstr ""
@@ -20753,6 +20762,10 @@ msgstr ""
 msgid "Pictures"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Piece of work"
+msgstr ""
+
 #: src/renderer/pdf/HighlightColours.tsx
 msgid "Pink"
 msgstr ""
@@ -21548,6 +21561,7 @@ msgid "Reading its text… {done} of {total} pages"
 msgstr ""
 
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 msgid "Reading of sources"
 msgstr ""
 
@@ -22386,6 +22400,7 @@ msgstr ""
 #: src/renderer/views/agent/AboutSession.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/ReviewPage.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/LibraryDock.tsx
@@ -23361,6 +23376,7 @@ msgid "Search model"
 msgstr ""
 
 #: src/renderer/views/agent/AboutSession.tsx
+#: src/renderer/views/agent/WorkRows.tsx
 msgid "Search of the literature"
 msgstr ""
 
@@ -31638,6 +31654,10 @@ msgstr ""
 msgid "Worked in the project"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Worked on the analysis"
+msgstr ""
+
 #: src/renderer/shell/ForYou.tsx
 #: src/renderer/views/agent/Conversation.tsx
 #: src/renderer/views/agent/review/ReviewPage.tsx
@@ -31648,6 +31668,10 @@ msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Working in the project"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Working on the analysis"
 msgstr ""
 
 #: src/renderer/views/environments/PackageSuggestions.tsx
