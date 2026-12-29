@@ -5,6 +5,7 @@
  * because the file must survive the app (D7). Problems come in file order.
  */
 import { isPlainObject } from "@kinquiria/core/guards";
+import { type Check, type Fields, fields, nonEmpty, string } from "./json-fields.js";
 
 type Extra = { readonly [extra: string]: unknown };
 
@@ -58,10 +59,6 @@ const STREAMS = ["stdout", "stderr"];
 
 const oneOf = (values: readonly string[]) => `expected one of ${values.join(", ")}`;
 
-type Check = (value: unknown) => string | undefined;
-const string: Check = (v) => (typeof v === "string" ? undefined : "expected a string");
-const nonEmpty: Check = (v) =>
-  typeof v === "string" && v !== "" ? undefined : "expected a non-empty string";
 const object: Check = (v) => (isPlainObject(v) ? undefined : "expected an object");
 const text: Check = (v) =>
   typeof v === "string" || (Array.isArray(v) && v.every((line) => typeof line === "string"))
@@ -73,30 +70,6 @@ const strings: Check = (v) =>
   Array.isArray(v) && v.every((line) => typeof line === "string")
     ? undefined
     : "expected an array of strings";
-
-type Fields = Readonly<Record<string, Check>>;
-
-/** Check `value`'s known fields in the order given: required ones first, then optional ones. */
-function fields(
-  value: Record<string, unknown>,
-  path: string,
-  required: Fields,
-  optional: Fields,
-  problems: string[],
-): void {
-  for (const [key, check] of Object.entries(required)) {
-    if (value[key] === undefined) problems.push(`${path}.${key}: required`);
-    else {
-      const problem = check(value[key]);
-      if (problem !== undefined) problems.push(`${path}.${key}: ${problem}`);
-    }
-  }
-  for (const [key, check] of Object.entries(optional)) {
-    if (value[key] === undefined) continue;
-    const problem = check(value[key]);
-    if (problem !== undefined) problems.push(`${path}.${key}: ${problem}`);
-  }
-}
 
 const OUTPUT_BY_TYPE: Readonly<Record<string, Fields>> = {
   stream: {

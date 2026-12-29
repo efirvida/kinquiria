@@ -10,7 +10,7 @@ import {
   toFlow,
 } from "../../ui/canvas";
 import { useSaving } from "../../ui/useSaving";
-import { type UnsavedDocument, unsavedGuard } from "../../unsaved";
+import { useUnsavedDocument } from "../../useUnsavedDocument";
 
 /** What the file holds on disk right now, as far as this view knows. */
 interface Disk {
@@ -176,37 +176,7 @@ export function useMapSession(
   }, []);
   const reload = () => (path === undefined ? undefined : load(path));
 
-  // What the guard reads is the latest of the map, whichever render the guard was registered in.
-  const latest = useRef({ path, dirty, save, reload });
-  latest.current = { path, dirty, save, reload };
-  /** A question about the map's own tab is open (the view says so). */
-  const asking = useRef(false);
-  useEffect(() => {
-    return unsavedGuard.register({
-      documents: () => {
-        const { path: target, dirty: unsaved } = latest.current;
-        if (target === undefined || !unsaved) return [];
-        let saved = false;
-        const document: UnsavedDocument = {
-          kind: "map",
-          path: target,
-          // A save that happened is not unsaved, before the next render shows it.
-          dirty: () => !saved && latest.current.dirty,
-          async save() {
-            const reason = await latest.current.save();
-            if (reason === undefined) saved = true;
-            return reason;
-          },
-          discard: () => void latest.current.reload(),
-        };
-        return [document];
-      },
-      asking: () => asking.current,
-    });
-  }, []);
-  // An edit, a save or a map opened or closed changes what is unsaved.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `dirty` and `path` are the triggers.
-  useEffect(() => unsavedGuard.changed(), [dirty, path]);
+  const asking = useUnsavedDocument("map", { path, dirty, save, reload });
 
   return {
     maps,

@@ -112,7 +112,7 @@ export const FAR_NOTEBOOK_SCREENS: readonly PlaceScreen[] = STATES.map((state) =
   mockup: "notebook.html",
   mockupHash: `#${state}`,
   route: "#/notebook",
-  ...(state === "far-agent" || state === "far-ask" ? { script: notebookAgent(state === "far-ask" ? askThere({ folder: FOLDER.id, computer: FOLDER.computer }).cell : undefined) } : {}),
+  ...(state === "far-agent" || state === "far-ask" ? { script: notebookAgent(state === "far-ask" ? askThere({ folder: FOLDER.id, computer: FOLDER.computer, path: FOLDER.path }).cell : undefined) } : {}),
   seed: () => Promise.resolve(),
   async open(page: Page) {
     await answerNotebooks(page, state);

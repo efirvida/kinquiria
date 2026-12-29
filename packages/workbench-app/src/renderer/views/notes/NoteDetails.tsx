@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { goNotebook, noteHref } from "../../route";
 import { AgentButton } from "../../ui/AgentModel";
@@ -107,8 +107,12 @@ function Tags({
   const [held, setHeld] = useState<readonly string[]>();
   const [failure, setFailure] = useState<string>();
   const tags = held ?? note.tags;
+  const saving = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: what the server says of the note takes over when it changes
-  useEffect(() => setHeld(undefined), [note.tags.join("\n")]);
+  useEffect(() => {
+    // What it says while a later change is on its way is of the one before.
+    if (saving.current === 0) setHeld(undefined);
+  }, [note.tags.join("\n")]);
   const act = async (run: () => Promise<unknown>) => {
     try {
       await before(note.path);
@@ -121,7 +125,10 @@ function Tags({
   };
   const save = (next: string[]) => {
     setHeld(next);
-    return act(() => bridge.request("notes.tag", { path: note.path, tags: next }));
+    saving.current += 1;
+    return act(() => bridge.request("notes.tag", { path: note.path, tags: next })).finally(() => {
+      saving.current -= 1;
+    });
   };
   return (
     <section className="ref-sec" aria-label={t`Tags`}>

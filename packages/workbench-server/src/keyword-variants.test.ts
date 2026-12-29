@@ -5,7 +5,8 @@ import { test } from "node:test";
 import type { PiDriver } from "@kinquiria/driver";
 import { listConcepts, proposeVariantsInLibrary } from "@kinquiria/harness";
 import { type AgentOptions, routeOf } from "./agent-setup.js";
-import { buildVariantsPrompt, VARIANTS_WORK } from "./keyword-variants.js";
+import { buildVariantsPrompt } from "./keyword-variants.js";
+import { PROPOSING_WORK } from "./proposing.js";
 
 /** Dev and tests run this feature on Haiku 5.5 only (the owner's rule); the product takes the model from routing. */
 const HAIKU = "claude-haiku-5-5";
@@ -92,7 +93,7 @@ test("asking starts a background task routed as extraction; the proposals it rec
       )
         await new Promise((resolve) => setTimeout(resolve, 10));
       assert.deepEqual(seen.pins, ["reading"]);
-      assert.equal(VARIANTS_WORK, "reading");
+      assert.equal(PROPOSING_WORK, "reading");
       const { proposals } = await h.call("vocabulary.proposals.list", { state: "pending" });
       assert.equal(proposals.length, 1);
       const [proposal] = proposals;

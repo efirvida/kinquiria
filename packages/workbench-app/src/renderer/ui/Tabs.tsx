@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { Icon, type IconName } from "./Icon";
+import { tabTo } from "./roving";
 
 export interface TabSpec<Id extends string> {
   id: Id;
@@ -42,17 +43,8 @@ export function Tabs<Id extends string>({
     // The focused tab is the one the key acts on; `selected` may lag a render behind fast key repeats.
     const focused = tabs.findIndex((tab) => tabId(prefix, tab.id) === document.activeElement?.id);
     const index = focused >= 0 ? focused : tabs.findIndex((tab) => tab.id === selected);
-    const next =
-      event.key === "ArrowRight"
-        ? (index + 1) % tabs.length
-        : event.key === "ArrowLeft"
-          ? (index - 1 + tabs.length) % tabs.length
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? tabs.length - 1
-              : -1;
-    const target = tabs[next];
+    const next = tabTo(event.key, index, tabs.length);
+    const target = next === undefined ? undefined : tabs[next];
     if (!target) return;
     event.preventDefault();
     onSelect(target.id);

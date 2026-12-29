@@ -19,23 +19,26 @@ export interface FarAnalysesOptions {
   readonly wrote: (folder: string, path: string, revision: string) => void;
 }
 
+const notStarted = (computer: string) =>
+  `Python is not started on ${computer}, where it takes a place of the queue. The person starts it: they run a cell or a block of this file. Then it can run.`;
+
 /** Why nothing of the agent runs in a kernel now; nothing when it can. */
 function notReady(kernel: KernelInfo, computer: string, queued: boolean): string | undefined {
   if (kernel.waitsFor !== undefined)
     return `Python waits for its turn in the queue of ${computer}. Tell the person; it can run when it begins.`;
-  if (queued && kernel.running !== true)
-    return `Python is not started on ${computer}, where it takes a place of the queue. The person starts it: they run a cell or a block of this file. Then it can run.`;
+  if (queued && kernel.running !== true) return notStarted(computer);
   return kernel.available ? undefined : (kernel.reason ?? "there is no Python there");
 }
 
 export function createFarAnalyses(options: FarAnalysesOptions) {
   const { folders, notebooks, inside, wrote } = options;
   return (id: string, writtenIn?: WrittenIn): AnalysesThere => {
-    const { computer } = folders.find(id);
+    const { computer, path: root } = folders.find(id);
     const { service, begin, consoleKernel, queued } = notebooks.forAgent(id);
     /** What the agent asks is of a file that is really in the folder, and that no name hides. */
     const its = (path: string) => inside(id, path, async () => undefined);
-    const own = createNotebookPort(service, writtenIn);
+    const onlyIfRunning = () => (queued() ? notStarted(computer) : undefined);
+    const own = createNotebookPort(service, writtenIn, onlyIfRunning);
     const read: NotebookPort["read"] = async (path) => {
       await its(path);
       const notebook = await own.read(path);
@@ -54,6 +57,7 @@ export function createFarAnalyses(options: FarAnalysesOptions) {
     };
     return {
       computer,
+      path: root,
       notebooks: {
         list: async () => [],
         read,
@@ -104,7 +108,13 @@ export function createFarAnalyses(options: FarAnalysesOptions) {
                 { path },
               );
             await its(path);
-            const { started, end } = await begin({ path, ...(lines && { lines }) }, "agent");
+            // It can have ended while the person was answering.
+            const reason = notReady(consoleKernel(), computer, queued());
+            if (reason !== undefined) return { status: "kernel_unavailable" as const, reason };
+            const { started, end } = await begin(
+              { path, ...(lines && { lines }) },
+              onlyIfRunning(),
+            );
             if (!("runId" in started) || end === undefined) return started;
             const { status, outputs } = await end;
             return { runId: started.runId, status, outputs: textOfOutputs(outputs) };

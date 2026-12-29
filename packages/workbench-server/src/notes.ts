@@ -41,6 +41,7 @@ import {
 } from "@kinquiria/library";
 import { type DocumentService, revisionOf } from "./documents.js";
 import { InvalidParams, MethodError, type NoteUse, refusal } from "./errors.js";
+import { inTurn } from "./in-turn.js";
 import { describeNote, splitFrontMatter, wikilinkTargets } from "./map.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, writeNote, writeNoteFile } from "./notebook-notes.js";
@@ -478,8 +479,12 @@ export function createNotesService(options: {
       throw refusal("rejected", "This note is in use. Remove it there first.", undefined, { uses });
   }
 
-  /** Writes the note's next text at the revision just read; a change meanwhile is a conflict, never overwritten. */
-  async function rewrite(path: string, next: (text: string) => string): Promise<string> {
+  // Two changes asked one after the other are not a conflict of the person with themselves: the second is of what the first left.
+  const serial = inTurn();
+  /** Writes the note's next text at the revision just read; a change of another program meanwhile is a conflict, never overwritten. */
+  const rewrite = (path: string, next: (text: string) => string): Promise<string> =>
+    serial(() => rewriteNow(path, next));
+  async function rewriteNow(path: string, next: (text: string) => string): Promise<string> {
     const { target, rel } = confine(path);
     const { bytes } = await bytesOf(target);
     const { revision } = await options.documents.commit({

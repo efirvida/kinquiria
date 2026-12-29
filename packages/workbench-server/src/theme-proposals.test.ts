@@ -5,7 +5,7 @@ import { test } from "node:test";
 import type { PiDriver } from "@kinquiria/driver";
 import { listThemeProposals, proposeThemesInLibrary, readTaxonomy } from "@kinquiria/harness";
 import type { AgentOptions } from "./agent-setup.js";
-import { INFERENCE_WORK } from "./keyword-inference.js";
+import { PROPOSING_WORK } from "./proposing.js";
 import { errorOf, type Harness, importBibliography, withHarness } from "./test-support.js";
 
 const HAIKU = "claude-haiku-5-5";
@@ -101,7 +101,7 @@ test("a scripted model's grounded theme is a pending proposal routed as extracti
       assert.ok(ask.keywordCount >= 3);
       assert.ok(ask.sampleCount >= 2);
       await changed(h);
-      assert.deepEqual(seen.pins, [INFERENCE_WORK]);
+      assert.deepEqual(seen.pins, [PROPOSING_WORK]);
       assert.match(seen.prompts[0] ?? "", /Fatigue \(2\)/);
       assert.match(seen.prompts[0] ?? "", /cyclic loading of bonded joints/);
       assert.match(seen.prompts[0] ?? "", /only proposes/);

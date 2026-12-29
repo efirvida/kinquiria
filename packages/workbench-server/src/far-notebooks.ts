@@ -222,7 +222,8 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
     /** Some lines of a script, in its console. The whole file is run as a program, by the lines of the person (`folders.run`). */
     async function begin(
       { path, lines }: Pick<Methods["scripts.run"]["params"], "path" | "lines">,
-      by: "person" | "agent",
+      /** The agent asks: it runs only where Python runs already, and this says why when it does not; or false. */
+      agent: string | undefined | false,
     ): Promise<{ readonly started: Started; readonly end?: Promise<Ended> }> {
       const none = consoles.unavailable();
       if (none !== undefined) return { started: none };
@@ -238,13 +239,14 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
         console: CONSOLE,
         source,
         script: { path, whole: false, args: [], folder: "" },
-        entry: { kind: "lines", path, from, to, ...(by === "agent" ? { by } : {}) },
+        entry: { kind: "lines", path, from, to, ...(agent === false ? {} : { by: "agent" }) },
+        ...(typeof agent === "string" ? { onlyIfRunning: agent } : {}),
       });
     }
     async function runLines(params: Methods["scripts.run"]["params"]) {
       if (params.lines === undefined)
         throw new InvalidParams("only lines of a script run in its console");
-      return (await begin(params, "person")).started;
+      return (await begin(params, false)).started;
     }
     const answers: { [M in Asked]: (params: Methods[M]["params"]) => unknown } = {
       "notebook.read": service.read,

@@ -7,6 +7,28 @@ export function rowTo(key: string, at: number, count: number): number | undefine
   return to === undefined || count === 0 ? undefined : Math.max(0, Math.min(count - 1, to));
 }
 
+/** The tab to which a key goes from this one: left and right go round. Nothing for another key. */
+export function tabTo(key: string, at: number, count: number): number | undefined {
+  const to = { ArrowRight: at + 1, ArrowLeft: at - 1 + count, Home: 0, End: count - 1 }[key];
+  return to === undefined || count === 0 ? undefined : to % count;
+}
+
+/** The keys of a list whose rows are only chosen: Enter and Space choose this one; the arrows, Home and End, the one they go to. */
+export function onRowKey(
+  event: KeyboardEvent<HTMLElement>,
+  at: number,
+  count: number,
+  choose: (row: number) => void,
+): void {
+  const pressed = event.key === "Enter" || event.key === " ";
+  const to = pressed ? at : rowTo(event.key, at, count);
+  if (to === undefined) return;
+  event.preventDefault();
+  const rows = event.currentTarget.parentElement?.children;
+  choose(to);
+  (rows?.[to] as HTMLElement | undefined)?.focus();
+}
+
 /**
  * Chooses a row and gives it the focus before the key that asked for it ends: the next key, however soon it comes, is of the row that is seen
  * chosen. Focus given a frame later would send that key to the row before, or take the focus from the dialog it opened.

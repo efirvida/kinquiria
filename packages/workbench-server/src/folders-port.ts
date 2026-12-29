@@ -146,15 +146,22 @@ export function createFoldersPort(there: {
     },
     copy: ({ folder, path, to }, signal) =>
       inOne(signal, (copy) => copies.bring({ copy, id: folder, path, to })),
-    async planSend({ folder, path, to }) {
+    async planSend({ folder, path: asked, to }) {
+      const path = asked.trim();
       const { computer, path: root } = folders.find(folder);
       if (isHidden(path.replaceAll("\\", "/")))
         throw refusal("rejected", "What begins with a dot is not copied by the agent.");
-      const { to: whole, files, bytes } = await copies.weigh({ path, to });
+      const { to: whole, files, bytes, folders: inside } = await copies.weigh({ path, to });
       // Where it goes is really inside of the folder, as far as it is there already.
-      const parts = whole.split("/").slice(0, -1);
-      for (let n = 0; n <= parts.length; n += 1) {
-        const above = parts.slice(0, n).join("/");
+      const parts = whole.split("/");
+      const ways = [...parts.keys(), parts.length].map((n) => parts.slice(0, n).join("/"));
+      const missing = new Set<string>();
+      for (const above of [...ways, ...inside.map((one) => `${whole}/${one}`)]) {
+        // In what is not there yet there is no link.
+        if (missing.has(above.split("/").slice(0, -1).join("/")) && above !== "") {
+          missing.add(above);
+          continue;
+        }
         const isThere = await folders.at(folder, above, (its, one) =>
           its.stat(one).then(
             () => true,
@@ -164,13 +171,13 @@ export function createFoldersPort(there: {
             },
           ),
         );
-        if (!isThere) break;
-        await at(folder, above, async () => undefined);
+        if (isThere) await at(folder, above, async () => undefined);
+        else missing.add(above);
       }
       return { computer, path, to: `${root.replace(/\/$/, "")}/${whole}`, files, bytes };
     },
     send: ({ folder, path, to }, signal) =>
-      inOne(signal, (copy) => copies.send({ copy, id: folder, path, to })),
+      inOne(signal, (copy) => copies.send({ copy, id: folder, path: path.trim(), to })),
   };
   return (conversation) =>
     folders.list().folders.length === 0

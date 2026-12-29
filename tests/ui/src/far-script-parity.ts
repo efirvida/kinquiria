@@ -99,7 +99,7 @@ export const FAR_SCRIPT_SCREENS: readonly PlaceScreen[] = STATES.map((state) => 
   mockup: "analysis.html",
   mockupHash: `#${state}`,
   route: "#/notebook",
-  ...(state === "far-agent" || state === "far-ask" ? { script: notebookAgent(state === "far-ask" ? askThere({ folder: FOLDER.id, computer: FOLDER.computer }).line : undefined) } : {}),
+  ...(state === "far-agent" || state === "far-ask" ? { script: notebookAgent(state === "far-ask" ? askThere({ folder: FOLDER.id, computer: FOLDER.computer, path: FOLDER.path }).line : undefined) } : {}),
   seed: () => Promise.resolve(),
   async open(page: Page) {
     await answerScripts(page, state);

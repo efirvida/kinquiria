@@ -5,7 +5,6 @@ import { useRequest } from "../../bridge/bridge";
 import { Field } from "../../ui/Field";
 import { Fold } from "../../ui/Fold";
 import { size } from "../../ui/file-size";
-import { Icon } from "../../ui/Icon";
 import { NumberField, QueueFields, useQueueAsks } from "./QueueFields";
 import type { Computer, FarJob } from "./types";
 

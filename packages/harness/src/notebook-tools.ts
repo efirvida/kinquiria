@@ -73,6 +73,8 @@ export type NotebookRun =
       readonly status?: "ok" | "error" | "cancelled";
       /** What the cell printed and returned, as text, capped; the cell keeps the full outputs. */
       readonly outputs?: string;
+      /** Why the file does not have what it printed. */
+      readonly notKept?: string;
     }
   | { readonly status: "kernel_unavailable"; readonly reason: string };
 
@@ -157,6 +159,8 @@ export interface NotebookToolOptions {
 
 export interface AnalysesThere {
   readonly computer: string;
+  /** The whole path of the folder there. */
+  readonly path: string;
   readonly notebooks: NotebookPort;
   readonly scripts: ScriptPort;
 }
@@ -193,7 +197,10 @@ export function workIn<P>(
   const there = options.there(folder);
   return {
     port: of(there),
-    asking: { permissions: undefined, there: { folder, computer: there.computer } },
+    asking: {
+      permissions: undefined,
+      there: { folder, computer: there.computer, path: there.path },
+    },
   };
 }
 

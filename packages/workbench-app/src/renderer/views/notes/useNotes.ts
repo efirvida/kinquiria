@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { useSaving } from "../../ui/useSaving";
-import { type UnsavedDocument, unsavedGuard } from "../../unsaved";
+import { useUnsavedDocument } from "../../useUnsavedDocument";
 
 export type { NoteEntry } from "./note-list";
 
@@ -134,37 +134,7 @@ export function useNotes(enabled = true) {
 
   const reload = useCallback(() => (path === undefined ? undefined : load(path)), [path, load]);
 
-  // What the guard reads is the latest of the note, whichever render the guard was registered in.
-  const latest = useRef({ path, dirty, save, reload });
-  latest.current = { path, dirty, save, reload };
-  /** A question about the note's own tab is open (the view says so). */
-  const asking = useRef(false);
-  useEffect(() => {
-    return unsavedGuard.register({
-      documents: () => {
-        const { path: target, dirty: unsaved } = latest.current;
-        if (target === undefined || !unsaved) return [];
-        let saved = false;
-        const document: UnsavedDocument = {
-          kind: "note",
-          path: target,
-          // A save that happened is not unsaved, before the next render shows it.
-          dirty: () => !saved && latest.current.dirty,
-          async save() {
-            const reason = await latest.current.save();
-            if (reason === undefined) saved = true;
-            return reason;
-          },
-          discard: () => void latest.current.reload(),
-        };
-        return [document];
-      },
-      asking: () => asking.current,
-    });
-  }, []);
-  // An edit, a save or a note opened or closed changes what is unsaved.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `dirty` and `path` are the triggers.
-  useEffect(() => unsavedGuard.changed(), [dirty, path]);
+  const asking = useUnsavedDocument("note", { path, dirty, save, reload });
 
   return {
     notes,

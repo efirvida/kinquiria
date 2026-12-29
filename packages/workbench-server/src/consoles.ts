@@ -50,6 +50,8 @@ export interface Work {
     readonly args: readonly string[];
     readonly folder: string;
   };
+  /** Why it does not run when no process is running (`RunHooks`). */
+  readonly onlyIfRunning?: string;
   readonly ended?: (entry: ConsoleEntry, report: RunReport | undefined) => Promise<void>;
 }
 
@@ -175,7 +177,10 @@ export function createConsoles(options: ConsolesOptions) {
             });
         },
       },
-      work.script === undefined ? {} : { script: work.script },
+      {
+        ...(work.script === undefined ? {} : { script: work.script }),
+        ...(work.onlyIfRunning === undefined ? {} : { onlyIfRunning: work.onlyIfRunning }),
+      },
     );
     at(work.console).used = true;
     update({ runId });

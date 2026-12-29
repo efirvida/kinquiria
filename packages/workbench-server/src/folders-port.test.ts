@@ -62,6 +62,7 @@ it("reads what is in the folder and nothing else", {
         to: [to, path].filter(Boolean).join("/"),
         files: 1,
         bytes: 3,
+        folders: path === "data" ? ["raw", "raw/old"] : [],
       }),
     } as never,
   });
@@ -100,4 +101,11 @@ it("reads what is in the folder and nothing else", {
   await assert.rejects(send("peel.py", "other"), /outside of the folder/);
   await assert.rejects(send("peel.py", ".ssh"), /begins with a dot/);
   await assert.rejects(send(".env", "scripts"), /begins with a dot/);
+  await assert.rejects(send(" .env", "scripts"), /begins with a dot/);
+  // Nor where it lands, or one of its folders, is a link to another place.
+  assert.equal((await send("data", "")).to, `${root}/data`);
+  await assert.rejects(send("other", ""), /outside of the folder/);
+  mkdirSync(join(root, "data"));
+  symlinkSync(join(home, "home", "joint-other"), join(root, "data", "raw"));
+  await assert.rejects(send("data", ""), /outside of the folder/);
 });

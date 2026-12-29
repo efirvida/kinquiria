@@ -5,6 +5,7 @@ import { useBridge, useRequest } from "../../bridge/bridge";
 import { Asking } from "../../ui/Asking";
 import { added, EvidenceField, type Line } from "./EvidenceField";
 import { type Problem, WORK_RELATIONS, type WorkRelation } from "./problems-model";
+import { StatementFields } from "./StatementFields";
 
 /** A new open problem, or the sentence, the conditions and the works of one (problems.html #new, #edit). */
 export function EditProblem({
@@ -58,33 +59,15 @@ export function EditProblem({
         onDone(id);
       }}
     >
-      <div className="dialog-field">
-        <label className="field-label" htmlFor="e-text">
-          {t`What is not known?`}
-        </label>
-        <textarea
-          className="textarea"
-          id="e-text"
-          rows={3}
-          ref={box}
-          data-autofocus
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </div>
-      <div className="dialog-field">
-        <label className="field-label" htmlFor="e-scope">
-          {t`Applies to`}
-        </label>
-        <input
-          className="input"
-          id="e-scope"
-          ref={limits}
-          value={scope}
-          onChange={(event) => setScope(event.target.value)}
-        />
-        <p className="field-help">{t`A later work solves it only if it holds under these conditions.`}</p>
-      </div>
+      <StatementFields
+        text={{ value: text, onChange: setText, label: t`What is not known?`, box }}
+        scope={{
+          value: scope,
+          onChange: setScope,
+          box: limits,
+          help: t`A later work solves it only if it holds under these conditions.`,
+        }}
+      />
       <EvidenceField
         label={t`Works`}
         bears={t`What it says about the problem`}

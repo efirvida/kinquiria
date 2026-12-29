@@ -38,8 +38,9 @@ export function rememberOffer(options: unknown): RememberOffer | undefined {
   if (before !== undefined && typeof before !== "string") return undefined;
   const lines = scriptLines(script);
   if (script !== undefined && lines === undefined) return undefined;
-  const { folder, computer } = isRecord(there) ? there : {};
-  const isThere = typeof folder === "string" && typeof computer === "string";
+  const { folder, computer, path } = isRecord(there) ? there : {};
+  const isThere =
+    typeof folder === "string" && typeof computer === "string" && typeof path === "string";
   if (there !== undefined && !isThere) return undefined;
   return {
     kind,
@@ -50,7 +51,7 @@ export function rememberOffer(options: unknown): RememberOffer | undefined {
     after,
     ...(typeof leftOut === "number" && leftOut > 0 ? { leftOut } : {}),
     ...(moved === true ? { moved: true } : {}),
-    ...(isThere ? { there: { folder, computer } } : {}),
+    ...(isThere ? { there: { folder, computer, path } } : {}),
   };
 }
 
@@ -132,7 +133,7 @@ function lineOffer(offer: Record<string, unknown>): PermissionOffer | undefined 
 }
 
 function copyOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
-  const { computer, path, to, files, bytes, there } = offer;
+  const { computer, path, to, files, bytes, there, moved } = offer;
   return typeof computer === "string" &&
     typeof path === "string" &&
     typeof to === "string" &&
@@ -146,6 +147,7 @@ function copyOffer(offer: Record<string, unknown>): PermissionOffer | undefined 
         files,
         bytes,
         ...(there === true ? { there } : {}),
+        ...(moved === true ? { moved } : {}),
       }
     : undefined;
 }

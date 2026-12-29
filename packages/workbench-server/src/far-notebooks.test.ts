@@ -222,7 +222,7 @@ describe("a notebook in a folder of another computer", { skip: !able }, () => {
   });
 
   it("takes no place of the queue for the agent: the person starts the session", async (t) => {
-    const { home, study, notebooks: all, id, agent } = await rig(t, true);
+    const { home, study, notebooks: all, id, ask, agent } = await rig(t, true);
     all.ask({ id, asks: ASKS });
     writeFileSync(join(study, "fit.py"), "print(1)\n");
     const { notebooks, scripts } = agent();
@@ -232,7 +232,32 @@ describe("a notebook in a folder of another computer", { skip: !able }, () => {
     const answer = await notebooks.run({ path: "forces.ipynb", cellId: "c0" });
     assert.ok("status" in answer && answer.status === "kernel_unavailable");
     assert.match(scripts.unavailable() ?? "", /The person starts it/);
+    // What a person types asks nothing of the queue either.
+    const typed = { console: "1", source: "pri", cursor: 3 };
+    assert.deepEqual((await ask("console.complete", typed)).completions, []);
+    assert.equal((await ask("console.help", typed)).found, false);
     assert.equal(existsSync(join(home, "scratch", "kq")), false);
+  });
+
+  it("does not begin another session for a run of the agent that waited while the session ended", async (t) => {
+    const { home, write, notebooks: all, id, ask, agent, until, there } = await rig(t, true);
+    all.ask({ id, asks: ASKS });
+    write(
+      "forces.ipynb",
+      notebookOf(
+        "import os, signal, time\ntime.sleep(2)\nos.kill(os.getppid(), signal.SIGKILL)",
+        "print('again')",
+      ),
+    );
+    const path = "forces.ipynb";
+    await ask("notebook.run", { path, cellId: "c0" });
+    const { notebooks } = agent();
+    for (let tries = 0; tries < 300 && !(await notebooks.read(path)).kernel.available; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    const answer = await notebooks.run({ path, cellId: "c1" });
+    assert.ok("outputs" in answer && answer.status === "error", JSON.stringify(answer));
+    assert.match(answer.outputs ?? "", /The person starts it/);
+    await until(() => !existsSync(join(home, "scratch", "kq")) || there().length === 0, "another");
   });
 
   it("runs lines of a script of there in its console, which keeps what they made", async (t) => {

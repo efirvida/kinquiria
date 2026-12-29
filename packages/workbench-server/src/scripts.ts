@@ -9,7 +9,6 @@ import { appendFile, mkdir } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { slashed } from "@kinquiria/core/slashes";
-import { placeOutput } from "@kinquiria/formats";
 import { createConsolePlots } from "./console-plots.js";
 import {
   type ConsoleEntry,
@@ -21,19 +20,11 @@ import {
 import { dataRead } from "./data-read.js";
 import type { DocumentService } from "./documents.js";
 import { MAX_READ_BYTES } from "./documents.js";
-import { domainAsync, InvalidParams, refusal } from "./errors.js";
-import { emptyNotebook, type NbCell, type NbOutput } from "./ipynb.js";
+import { domainAsync, refusal } from "./errors.js";
+import { emptyNotebook, type NbCell } from "./ipynb.js";
 import type { JobCode } from "./jobs.js";
-import { type KernelSessions, NO_KERNEL_REASON } from "./kernel-sessions.js";
 import type { Methods } from "./methods.js";
-import type { RunFile, RunReport, RunStatus } from "./notebook.js";
-import {
-  keepArtifact,
-  keepable,
-  noteOrigin,
-  type ScriptProvenance,
-  writeNote,
-} from "./notebook-notes.js";
+import type { RunFile, RunStatus } from "./notebook.js";
 import { defaultFolder, type ProjectScanner, skippedPath } from "./project-scan.js";
 import { runRecordOf, type StoredRun } from "./run-record.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";

@@ -164,8 +164,8 @@
   }
   // In a folder of another computer it is asked about each time: no answer is kept.
   if (window.AnalysisFar) ASK['far-ask'] = isScript
-    ? ['Change line 13 of fit_sn.py on campus-cluster?', 'One line changes. Nothing runs.', ASK['ask-edit'][2], 'change', ASK['ask-edit'][4]]
-    : ['Run cell 2 of fatigue-sn-fit on campus-cluster?', 'It runs with your account there, and nothing closes it off.', '<div class="diff" role="group" aria-label="The code that would run">valid = coupons[coupons["cycles"] &gt; 0]   <span class="c"># drops the 2 aborted tests</span>\nlogN = np.log10(valid["cycles"])\nlogS = np.log10(valid["stress_max_mpa"])\nb, logA = np.polyfit(logN, logS, 1)</div>', 'run', 'Allowed. Cell 2 is running.'];
+    ? ['Change line 13 of fit_sn.py on campus-cluster?', 'scripts/fit_sn.py, in /home/blades/scarf-joint. One line changes. Nothing runs.', ASK['ask-edit'][2], 'change', ASK['ask-edit'][4]]
+    : ['Run cell 2 of fatigue-sn-fit on campus-cluster?', 'fatigue-sn-fit.ipynb, in /home/blades/scarf-joint. It runs with your account there, and nothing closes it off.', '<div class="diff" role="group" aria-label="The code that would run">valid = coupons[coupons["cycles"] &gt; 0]   <span class="c"># drops the 2 aborted tests</span>\nlogN = np.log10(valid["cycles"])\nlogS = np.log10(valid["stress_max_mpa"])\nb, logA = np.polyfit(logN, logS, 1)</div>', 'run', 'Allowed. Cell 2 is running.'];
   const drawAgent = (ask) => {
     if (!agent) return;
     const card = ask && ASK[ask];

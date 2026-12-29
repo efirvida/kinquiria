@@ -94,7 +94,12 @@ export interface WrittenIn {
   said(): readonly string[];
 }
 
-export function createNotebookPort(service: Service, writtenIn?: WrittenIn): NotebookPort {
+export function createNotebookPort(
+  service: Service,
+  writtenIn?: WrittenIn,
+  /** Why a cell does not run when no process is running; nothing where the run may start one. */
+  onlyIfRunning?: () => string | undefined,
+): NotebookPort {
   /**
    * The run's outputs and its record go into the cell, as the view does for a run it started (ADR-0051).
    * The file is read again and saved under the revision just read; a conflict is tried once more.
@@ -135,7 +140,7 @@ export function createNotebookPort(service: Service, writtenIn?: WrittenIn): Not
         });
         return;
       } catch (error) {
-        if ((error as { code?: string }).code !== "conflict") throw error;
+        if ((error as { code?: string }).code !== "conflict" || attempt === 1) throw error;
       }
     }
   }
@@ -152,7 +157,8 @@ export function createNotebookPort(service: Service, writtenIn?: WrittenIn): Not
       };
     },
     run: async (input): Promise<NotebookRun> => {
-      const started = await service.run(input);
+      const only = onlyIfRunning?.();
+      const started = await service.run(input, only === undefined ? {} : { onlyIfRunning: only });
       if (!("runId" in started)) return started;
       // The run is watched from its first event, so that its outputs reach the file whether or not a view is open.
       const ended = await new Promise<{
@@ -166,8 +172,21 @@ export function createNotebookPort(service: Service, writtenIn?: WrittenIn): Not
           done: (status, report) => resolve({ status, outputs, report }),
         });
       });
-      await keepRun(input, ended).catch(() => undefined);
-      return { runId: started.runId, status: ended.status, outputs: textOfOutputs(ended.outputs) };
+      const kept = await keepRun(input, ended).then(
+        () => true,
+        () => false,
+      );
+      return {
+        runId: started.runId,
+        status: ended.status,
+        outputs: textOfOutputs(ended.outputs),
+        ...(kept
+          ? {}
+          : {
+              notKept:
+                "The cell ran, but its outputs could not be written in the file. Tell the person.",
+            }),
+      };
     },
     insertCell: (input) =>
       domainAsync(async () => {

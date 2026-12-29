@@ -149,6 +149,7 @@ function Permission({
         </pre>
       )}
       {permission?.kind === "job" && <JobSent job={permission} />}
+      {permission?.kind === "copy" && permission.moved === true && <Moved />}
       {permission?.kind === "line" && (
         <>
           {permission.moved === true && <Moved />}

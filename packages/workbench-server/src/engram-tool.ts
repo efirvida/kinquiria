@@ -133,6 +133,7 @@ export function createEngram(options: {
   };
   let running: Running | undefined;
   let closed = false;
+  let removing = false;
 
   /** Starts it for this application alone: a port and a key of this run, and it ends when its standard input does. */
   function start(program: string): Running {
@@ -205,7 +206,18 @@ export function createEngram(options: {
           missing: true,
         };
       if (closed) return { status: "unavailable", reason: "the application is closing" };
-      running ??= start(program);
+      if (removing)
+        return { status: "unavailable", reason: "its program, Engram, is being removed" };
+      try {
+        running ??= start(program);
+      } catch (error) {
+        // Some programs are refused before they begin: a damaged one, or one that the system blocks.
+        const why = error instanceof Error ? error.message : String(error);
+        return {
+          status: "unavailable",
+          reason: `its program, Engram, could not be started (${why})`,
+        };
+      }
       return running.address;
     },
     async status(): Promise<EngramStatus> {
@@ -231,8 +243,13 @@ export function createEngram(options: {
     /** Removes the program. What the agent remembers stays, and is there again if it comes back. */
     async remove(): Promise<void> {
       downloads.assertIdle();
-      await stop();
-      await managed.remove();
+      removing = true;
+      try {
+        await stop();
+        await managed.remove();
+      } finally {
+        removing = false;
+      }
     },
     /** Ends it as a crash does, for a test. */
     kill: () => void running?.child.kill("SIGKILL"),

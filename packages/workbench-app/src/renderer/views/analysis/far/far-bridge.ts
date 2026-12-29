@@ -92,7 +92,7 @@ export function farBridge(bridge: WorkbenchBridge, id: string): WorkbenchBridge 
       // The notes that are made here are of what its console drew.
       if (/^(scripts\.run$|console\.|references\.create$)/.test(method))
         return bridge.request("folders.python", { id, method: method as FarMethod, params });
-      if (/^(files|history|notes)\./.test(method))
+      if (method !== "notes.tagSuggestions" && /^(files|history|notes)\./.test(method))
         return Promise.reject(new Error(`${method} is not for a folder of another computer`));
       return bridge.request(method as never, params);
     }) as WorkbenchBridge["request"],

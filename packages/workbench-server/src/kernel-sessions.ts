@@ -144,7 +144,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     active: Kernel,
     controller: AbortController,
     sink: RunSink,
-    of: Pick<RunHooks, "script" | "limit">,
+    of: Pick<RunHooks, "script" | "limit" | "onlyIfRunning">,
   ): Promise<void> {
     const { signal } = controller;
     let status: RunStatus = "ok";
@@ -203,7 +203,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
     session: string,
     source: string,
     sink: RunSink,
-    of: Pick<RunHooks, "script" | "limit"> = {},
+    of: Pick<RunHooks, "script" | "limit" | "onlyIfRunning"> = {},
   ): string {
     const active = kernelOf(session);
     if (active === undefined)

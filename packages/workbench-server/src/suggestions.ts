@@ -35,6 +35,7 @@ import { reviewCopy, revisionOf } from "./documents.js";
 import { domainAsync, refusal } from "./errors.js";
 import type { History } from "./history.js";
 import type { HistoryService } from "./history-service.js";
+import { inTurn } from "./in-turn.js";
 import type { createMapSuggestions } from "./map-suggestions.js";
 import type { Methods } from "./methods.js";
 import { noteOrigin, slug } from "./notebook-notes.js";
@@ -114,12 +115,7 @@ export function createSuggestionsService(options: SuggestionsOptions) {
     proposalsRoot: options.proposalsRoot ?? DEFAULT_PROPOSALS_ROOT,
   };
   // Saves and decisions touch the same files: take them one at a time.
-  let tail: Promise<unknown> = Promise.resolve();
-  const serial = <T>(operation: () => Promise<T>): Promise<T> => {
-    const run = tail.then(operation, operation);
-    tail = run.catch(() => undefined);
-    return run;
-  };
+  const serial = inTurn();
   const pathOf = (view: ProposalView) => slashed(normalize(view.proposal.target.path));
   const textOf = (path: string): string | undefined => {
     try {

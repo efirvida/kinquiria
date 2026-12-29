@@ -11,7 +11,8 @@ import {
   listKeywordAssertions,
 } from "@kinquiria/harness";
 import type { AgentOptions } from "./agent-setup.js";
-import { buildGroupingsPrompt, buildInferencePrompt, INFERENCE_WORK } from "./keyword-inference.js";
+import { buildGroupingsPrompt, buildInferencePrompt } from "./keyword-inference.js";
+import { PROPOSING_WORK } from "./proposing.js";
 import { errorOf, type Harness, importBibliography, withHarness } from "./test-support.js";
 
 const HAIKU = "claude-haiku-5-5";
@@ -85,7 +86,7 @@ test("inference: a scripted model's grounded keyword is a pending proposal route
       assert.equal(ask.batch, 1);
       assert.equal(ask.remaining, 0);
       await changed(h);
-      assert.deepEqual(seen.pins, [INFERENCE_WORK]);
+      assert.deepEqual(seen.pins, [PROPOSING_WORK]);
       assert.match(seen.prompts[0] ?? "", /crack growth rate/);
       assert.match(seen.prompts[0] ?? "", /only proposes/);
       const { proposals } = await h.call("keywords.infer.list", {});
@@ -205,7 +206,7 @@ test("groupings: a scripted model's two-order probes become agent proposals (uns
       const ask = await h.call("keywords.groupings.ask", {});
       assert.ok(ask.keywordCount >= 2);
       await changed(h);
-      assert.deepEqual(seen.pins, [INFERENCE_WORK]);
+      assert.deepEqual(seen.pins, [PROPOSING_WORK]);
       assert.match(seen.prompts[0] ?? "", /two orders/);
       const { proposals } = await h.call("vocabulary.proposals.list", { state: "pending" });
       assert.equal(proposals.length, 1);

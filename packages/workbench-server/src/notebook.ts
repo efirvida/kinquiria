@@ -16,6 +16,7 @@ import { dataRead } from "./data-read.js";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
+import { inTurn } from "./in-turn.js";
 import {
   emptyNotebook,
   languageOf,
@@ -52,6 +53,7 @@ import {
 } from "./notebook-notes.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
 import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
+import { decodeText, readBounded } from "./read-text.js";
 
 /** Runs one cell's source and yields what it prints, returns and raises, as nbformat outputs. */
 export interface Kernel {
@@ -87,6 +89,8 @@ export interface RunHooks {
   readonly script?: ScriptRun;
   /** A job (ADR-0053 decision 4): what says that its time is over, in place of the time limit of a cell. */
   readonly limit?: RunLimit;
+  /** It runs only in a process that is running when its turn comes; this says why, when there is none. */
+  readonly onlyIfRunning?: string;
 }
 
 export interface RunLimit {
@@ -360,32 +364,11 @@ export function createNotebookService(options: NotebookServiceOptions) {
   /** The file's bytes, once it is known to be a regular file small enough to hold in memory. */
   async function readBytes(target: string): Promise<Buffer> {
     if (elsewhere !== undefined) return elsewhere.read(target);
-    try {
-      const stat = await lstat(target);
-      if (!stat.isFile()) throw refusal("rejected", "not a file");
-      if (stat.size > MAX_NOTEBOOK_BYTES) throw refusal("rejected", "file too large");
-      return await readFile(target);
-    } catch (error) {
-      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
-      throw error;
-    }
+    return readBounded(target, MAX_NOTEBOOK_BYTES);
   }
 
-  const decode = (bytes: Buffer): string => {
-    try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    } catch {
-      throw refusal("rejected", "not UTF-8 text");
-    }
-  };
-
   // Saves touch the same files: take them one at a time.
-  let tail: Promise<unknown> = Promise.resolve();
-  const serial = <T>(operation: () => Promise<T>): Promise<T> => {
-    const run = tail.then(operation, operation);
-    tail = run.catch(() => undefined);
-    return run;
-  };
+  const serial = inTurn();
 
   async function list(): Promise<Methods["notebook.list"]["result"]> {
     return domainAsync(async () => {
@@ -411,7 +394,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
         }
         const revision = revisionOf(bytes);
         try {
-          const notebook = parseNotebook(decode(bytes));
+          const notebook = parseNotebook(decodeText(bytes));
           const nbLanguage = languageOf(notebook);
           const agentCells = notebook.cells.filter(agentLeft).length;
           notebooks.push({
@@ -437,7 +420,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return domainAsync(async () => {
       const { target, rel } = confine(params.path);
       const bytes = await readBytes(target);
-      const notebook = parseNotebook(decode(bytes));
+      const notebook = parseNotebook(decodeText(bytes));
       sessions.want(rel, wantedKernel(notebook.metadata));
       return { notebook, revision: revisionOf(bytes), kernel: sessions.info(rel) };
     });
@@ -448,7 +431,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
   /** The cell and, when asked, the output of a notebook the person is looking at, by place. */
   async function look(path: string, cellIndex: number, output?: number) {
     const { target, rel } = confine(path);
-    const notebook = parseNotebook(decode(await readBytes(target)));
+    const notebook = parseNotebook(decodeText(await readBytes(target)));
     const cell = notebook.cells[cellIndex];
     if (cell === undefined)
       throw refusal("not_found", "no cell at index {cellIndex}", { cellIndex });
@@ -573,7 +556,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
                   there.folder === origin.folder,
               );
       // Figures and tables of the notebook that are not kept yet, as they would be kept.
-      const notebook = parseNotebook(decode(await readBytes(target)));
+      const notebook = parseNotebook(decodeText(await readBytes(target)));
       const candidates = notebook.cells.flatMap((cell, cellIndex) =>
         cell.cell_type !== "code"
           ? []
@@ -732,6 +715,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
 
   async function run(
     params: Methods["notebook.run"]["params"],
+    of: Pick<RunHooks, "onlyIfRunning"> = {},
   ): Promise<Methods["notebook.run"]["result"]> {
     const refused = (info: KernelInfo) => ({
       status: "kernel_unavailable" as const,
@@ -742,27 +726,32 @@ export function createNotebookService(options: NotebookServiceOptions) {
     if (!any.available && any.missingLanguage === undefined) return refused(any);
     return domainAsync(async () => {
       const { target, rel } = confine(params.path);
-      const notebook = parseNotebook(decode(await readBytes(target)));
+      const notebook = parseNotebook(decodeText(await readBytes(target)));
       sessions.want(rel, wantedKernel(notebook.metadata));
       const info = sessions.info(rel);
       if (!info.available) return refused(info);
       const { cell, address } = resolveCell(notebook, params);
       if (cell.cell_type !== "code") throw refusal("rejected", "not a code cell");
-      const runId = sessions.start(rel, sourceText(cell), {
-        output: (output) => {
-          options.output(runId, address, output);
-          watchers.get(runId)?.output(output);
+      const runId = sessions.start(
+        rel,
+        sourceText(cell),
+        {
+          output: (output) => {
+            options.output(runId, address, output);
+            watchers.get(runId)?.output(output);
+          },
+          clear: (wait) => options.clear?.(runId, address, wait),
+          inputRequested: (prompt, password) =>
+            options.inputRequested?.(runId, address, prompt, password),
+          done: (status, report) => {
+            options.done(runId, status, report);
+            const watcher = watchers.get(runId);
+            watchers.delete(runId);
+            watcher?.done(status, report);
+          },
         },
-        clear: (wait) => options.clear?.(runId, address, wait),
-        inputRequested: (prompt, password) =>
-          options.inputRequested?.(runId, address, prompt, password),
-        done: (status, report) => {
-          options.done(runId, status, report);
-          const watcher = watchers.get(runId);
-          watchers.delete(runId);
-          watcher?.done(status, report);
-        },
-      });
+        of,
+      );
       return { runId };
     });
   }
@@ -770,7 +759,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
   /** The code cells among the first `cells`, or all, as a job runs them (jobs.ts). */
   async function jobCode(path: string, most?: number): Promise<JobCode> {
     const { target } = confine(path);
-    const notebook = parseNotebook(decode(await readBytes(target)));
+    const notebook = parseNotebook(decodeText(await readBytes(target)));
     const cells = most ?? notebook.cells.length;
     if (cells < 1 || cells > notebook.cells.length)
       throw refusal("not_found", "no cell at index {cellIndex}: the notebook has {count} cells", {
@@ -796,7 +785,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
 
   /** The files its cells opened the last time each ran, as the notebook keeps it. */
   async function lastFiles(path: string): Promise<readonly RunFile[]> {
-    return parseNotebook(decode(await readBytes(confine(path).target))).cells.flatMap(openedIn);
+    return parseNotebook(decodeText(await readBytes(confine(path).target))).cells.flatMap(openedIn);
   }
 
   function cancel(params: Methods["notebook.cancel"]["params"]): Record<string, never> {

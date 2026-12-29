@@ -4,7 +4,7 @@ import { CheckDots } from "../../ui/ClaimChip";
 import { DIMENSIONS, OUTCOME_NAME, progressOf, type States } from "../../ui/claim-words";
 import { Icon } from "../../ui/Icon";
 import { age } from "../../ui/relativeTime";
-import { rowTo } from "../../ui/roving";
+import { onRowKey } from "../../ui/roving";
 import type { Columns } from "./ClaimsToolbar";
 import type { ClaimRow } from "./ledger-model";
 
@@ -56,15 +56,8 @@ export function ClaimsTable({
 }) {
   const { t, i18n } = useLingui();
   const stop = rows.some((row) => row.id === selected) ? selected : rows[0]?.id;
-  const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, at: number) => {
-    const pressed = event.key === "Enter" || event.key === " ";
-    const to = pressed ? at : rowTo(event.key, at, rows.length);
-    const next = to === undefined ? undefined : rows[to];
-    if (to === undefined || next === undefined) return;
-    event.preventDefault();
-    onSelect(next.id);
-    event.currentTarget.parentElement?.querySelectorAll("tr")[to]?.focus();
-  };
+  const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, at: number) =>
+    onRowKey(event, at, rows.length, (to) => onSelect((rows[to] as (typeof rows)[number]).id));
   return (
     <table className="table is-wrap" aria-label={t`Claims`}>
       <colgroup>

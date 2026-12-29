@@ -13,6 +13,7 @@ import { layoutPath } from "@kinquiria/core";
 import { writeWholeAsync } from "@kinquiria/core/write-file";
 import { changesBetween, formatOf, isTextFormat } from "@kinquiria/formats";
 import { refusal } from "./errors.js";
+import { inTurn } from "./in-turn.js";
 
 const pack = promisify(gzip);
 const unpack = promisify(gunzip);
@@ -120,12 +121,7 @@ export function createHistory(options: {
   const namedFile = () => join(root(), "named.json");
   let problem: string | undefined;
 
-  let tail: Promise<unknown> = Promise.resolve();
-  const serial = <T>(work: () => Promise<T>): Promise<T> => {
-    const run = tail.then(work, work);
-    tail = run.catch(() => undefined);
-    return run;
-  };
+  const serial = inTurn();
 
   const put = (file: string, bytes: Buffer | string) => writeWholeAsync(file, bytes);
   async function begin(): Promise<void> {
@@ -325,7 +321,7 @@ export function createHistory(options: {
       });
     },
     async list(path: string) {
-      await tail.catch(() => undefined);
+      await serial.settled();
       const named = (await allNamed()).flatMap((one) => {
         const file = one.files.find((f) => f.path === path);
         return file ? [{ ...one, content: file.content }] : [];
@@ -392,7 +388,7 @@ export function createHistory(options: {
       });
     },
     async space() {
-      await tail.catch(() => undefined);
+      await serial.settled();
       const [texts, named] = [await everyText(), await allNamed()];
       const sizes = new Map<string, number>();
       const contents = join(root(), "contents");
@@ -438,11 +434,7 @@ export function createHistory(options: {
         options.changed(texts.map(({ path }) => path));
       });
     },
-    settled: () =>
-      tail.then(
-        () => undefined,
-        () => undefined,
-      ),
+    settled: serial.settled,
   };
 }
 export type History = ReturnType<typeof createHistory>;

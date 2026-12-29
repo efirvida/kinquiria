@@ -14,6 +14,7 @@ import {
   type Relation,
   type SourceRecord,
 } from "./ledger-model";
+import { StatementFields } from "./StatementFields";
 import { expectationsFor, type Plan } from "./study-plan-model";
 import { useRelationNames } from "./useRelationNames";
 
@@ -100,34 +101,14 @@ export function EditClaim({
         onDone(saved.id);
       }}
     >
-      <div className="dialog-field">
-        <label className="field-label" htmlFor="e-text">
-          {t`What do you claim?`}
-        </label>
-        <textarea
-          className="textarea"
-          id="e-text"
-          rows={3}
-          ref={box}
-          data-autofocus
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </div>
-      <div className="dialog-field">
-        <label className="field-label" htmlFor="e-scope">
-          {t`Applies to`}
-        </label>
-        <input
-          className="input"
-          id="e-scope"
-          value={scope}
-          onChange={(event) => setScope(event.target.value)}
-        />
-        <p className="field-help">
-          {t`The materials, specimens and conditions it is true for. Evidence is judged against this.`}
-        </p>
-      </div>
+      <StatementFields
+        text={{ value: text, onChange: setText, label: t`What do you claim?`, box }}
+        scope={{
+          value: scope,
+          onChange: setScope,
+          help: t`The materials, specimens and conditions it is true for. Evidence is judged against this.`,
+        }}
+      />
       <div className="dialog-field">
         <label className="field-label" htmlFor="e-false">
           {t`What would show that it is false? (optional)`}

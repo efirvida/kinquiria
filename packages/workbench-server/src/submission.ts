@@ -34,6 +34,7 @@ import type { Citable } from "./bibliography.js";
 import { collectCitations } from "./citations-scan.js";
 import type { EquationTies } from "./equation-ties.js";
 import { domainAsync, refusal } from "./errors.js";
+import { inTurn } from "./in-turn.js";
 import { figureChoices, tableChoices, valueChoices } from "./kq-references.js";
 import { listValues } from "./kq-values.js";
 import type { createManuscriptService } from "./manuscript.js";
@@ -149,13 +150,8 @@ export type SubmissionService = ReturnType<typeof createSubmissionService>;
 
 export function createSubmissionService(options: SubmissionOptions) {
   const store = createSubmissionStore(options.projectDir);
-  let tail: Promise<unknown> = Promise.resolve();
   /** What is read, changed and written goes one at a time. */
-  const serial = <T>(operation: () => Promise<T>): Promise<T> => {
-    const run = tail.then(operation, operation);
-    tail = run.catch(() => undefined);
-    return run;
-  };
+  const serial = inTurn();
   const { signer } = options;
   const said = (): Said => {
     const name = signer.signed();

@@ -16,8 +16,9 @@ import {
   reopenThemeProposal,
 } from "@kinquiria/harness";
 import { domain, refusal } from "./errors.js";
-import { type GroupKeyword, INFERENCE_WORK } from "./keyword-inference.js";
-import type { LibraryScope, LibraryScopes } from "./library-scope.js";
+import type { GroupKeyword } from "./keyword-inference.js";
+import type { LibraryScope } from "./library-scope.js";
+import { PROPOSING_WORK, type Proposing } from "./proposing.js";
 import type { Methods } from "./protocol.js";
 
 const ABSTRACT_CHARS = 600;
@@ -60,23 +61,15 @@ export function buildThemesPrompt(
   ].join("\n");
 }
 
-export function createThemeProposalsService(options: {
-  workspace: string;
-  scopes: LibraryScopes;
-  now: () => Date;
-  /** The keywords of a library with the number of sources that print each. */
-  keywords(scope: LibraryScope): readonly GroupKeyword[];
-  /** Throws `agent_unavailable` when no model is connected; checked before anything else. */
-  ready(): void;
-  start(request: {
-    text: string;
-    shown: string;
-    work: typeof INFERENCE_WORK;
-    tools: readonly string[];
-  }): Promise<string>;
-  /** The proposals of a library changed. */
-  changed: () => void;
-}) {
+export function createThemeProposalsService(
+  options: Proposing & {
+    now: () => Date;
+    /** The keywords of a library with the number of sources that print each. */
+    keywords(scope: LibraryScope): readonly GroupKeyword[];
+    /** The proposals of a library changed. */
+    changed: () => void;
+  },
+) {
   return {
     async ask(params: Methods["taxonomy.themes.ask"]["params"]) {
       options.ready();
@@ -122,7 +115,7 @@ export function createThemeProposalsService(options: {
       const taskId = await options.start({
         text: buildThemesPrompt(options.workspace, scope, keywords, sample, themes),
         shown: `Ask for themes of ${scope.id}`,
-        work: INFERENCE_WORK,
+        work: PROPOSING_WORK,
         tools: ["taxonomy_propose_themes"],
       });
       return { taskId, keywordCount: keywords.length, sampleCount: sample.length };

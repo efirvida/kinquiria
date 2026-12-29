@@ -45,7 +45,7 @@ import {
 } from "./proof-text.js";
 import type { ProofCheck, ProofMessage } from "./proofs-methods.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
-import { lineStarts, offsetOf, type Position } from "./text-places.js";
+import { lineStarts, offsetOf } from "./text-places.js";
 
 const IDLE_MINUTES = 10;
 /** Each open file is a process of Lean with Mathlib in it. */

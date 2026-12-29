@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
+import { tabTo } from "../../ui/roving";
 import { panelId, tabId } from "../../ui/Tabs";
 import { checkedBy } from "./check/check-tab";
 import { baseName } from "./types";
@@ -54,17 +55,8 @@ export function OpenFiles({
       onMenu?.({ path, x: box.left + 24, y: box.bottom - 4, opener });
       return;
     }
-    const next =
-      event.key === "ArrowRight"
-        ? (focused + 1) % paths.length
-        : event.key === "ArrowLeft"
-          ? (focused - 1 + paths.length) % paths.length
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? paths.length - 1
-              : -1;
-    const target = paths[next];
+    const next = tabTo(event.key, focused, paths.length);
+    const target = next === undefined ? undefined : paths[next];
     if (target === undefined) return;
     event.preventDefault();
     onSelect(target);

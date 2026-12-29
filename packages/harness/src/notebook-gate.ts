@@ -50,6 +50,8 @@ export interface NotebookChangeOffer {
 export interface OnComputer {
   readonly folder: string;
   readonly computer: string;
+  /** The whole path of that folder there. */
+  readonly path: string;
 }
 
 /** What a script's card names: how many lines the file has, and which of them it is about; the whole file without. */

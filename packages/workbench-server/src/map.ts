@@ -13,12 +13,13 @@ import { layoutPath, parseNote } from "@kinquiria/core";
 import { type NoteLibrary, noteFile, workspacePath } from "@kinquiria/harness";
 import { createDocumentService, type DocumentService, revisionOf } from "./documents.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
-import { errno } from "./file-io.js";
+import { inTurn } from "./in-turn.js";
 import { emptyCanvas, parseCanvas, serializeCanvas, validateCanvas } from "./json-canvas.js";
 import { readJson } from "./kq-artifacts.js";
 import type { Methods } from "./methods.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
 import { createProjectScanner, defaultFolder, type ProjectScanner } from "./project-scan.js";
+import { decodeText, readBounded } from "./read-text.js";
 import { type Discard, discardTo } from "./trash.js";
 
 const MAX_CANVAS_BYTES = 8 * 1024 * 1024;
@@ -151,32 +152,11 @@ export function createMapService(options: MapServiceOptions) {
 
   /** The file's bytes, once it is known to be a regular file small enough to hold in memory. */
   async function readBytes(target: string): Promise<Buffer> {
-    try {
-      const stat = await lstat(target);
-      if (!stat.isFile()) throw refusal("rejected", "not a file");
-      if (stat.size > MAX_CANVAS_BYTES) throw refusal("rejected", "file too large");
-      return await readFile(target);
-    } catch (error) {
-      if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
-      throw error;
-    }
+    return readBounded(target, MAX_CANVAS_BYTES);
   }
 
-  const decode = (bytes: Buffer): string => {
-    try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    } catch {
-      throw refusal("rejected", "not UTF-8 text");
-    }
-  };
-
   // Saves and creations touch the same files: take them one at a time.
-  let tail: Promise<unknown> = Promise.resolve();
-  const serial = <T>(operation: () => Promise<T>): Promise<T> => {
-    const run = tail.then(operation, operation);
-    tail = run.catch(() => undefined);
-    return run;
-  };
+  const serial = inTurn();
 
   /** What a `file` node points at. Anything unreadable, outside the project or absent is missing. */
   async function embedOf(file: string): Promise<Embed> {
@@ -247,7 +227,7 @@ export function createMapService(options: MapServiceOptions) {
         if (bytes === undefined) continue; // Gone since the scan.
         const revision = revisionOf(bytes);
         try {
-          const canvas = parseCanvas(decode(bytes));
+          const canvas = parseCanvas(decodeText(bytes));
           maps.push({
             path,
             nodes: canvas.nodes?.length ?? 0,
@@ -269,7 +249,7 @@ export function createMapService(options: MapServiceOptions) {
   ): Promise<Methods["map.read"]["result"]> {
     return domainAsync(async () => {
       const bytes = await readBytes(confine(params.path).target);
-      const canvas = parseCanvas(decode(bytes));
+      const canvas = parseCanvas(decodeText(bytes));
       const embeds: Record<string, Embed> = {};
       const links: Record<string, Link[]> = {};
       for (const node of canvas.nodes ?? []) {
@@ -383,7 +363,7 @@ export function createMapService(options: MapServiceOptions) {
       if (bytes === undefined) continue; // Gone since the scan.
       let nodes: readonly { type?: unknown; file?: unknown }[];
       try {
-        nodes = parseCanvas(decode(bytes)).nodes ?? [];
+        nodes = parseCanvas(decodeText(bytes)).nodes ?? [];
       } catch {
         continue; // A map that cannot be opened names nothing.
       }

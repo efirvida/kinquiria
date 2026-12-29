@@ -422,7 +422,12 @@ export function createFarCopies(options: FarCopiesOptions) {
     /** The same of what would go there. */
     async weigh({ path, to }: { readonly path: string; readonly to: string }) {
       const { found, top, of } = await leaving(path, to, new AbortController().signal);
-      return { to: top, files: found.length, bytes: of };
+      const folders = new Set<string>();
+      for (const { inside } of found) {
+        const parts = inside.split("/");
+        for (let n = 1; n < parts.length; n += 1) folders.add(parts.slice(0, n).join("/"));
+      }
+      return { to: top, files: found.length, bytes: of, folders: [...folders] };
     },
     /** What was copied stays, and the same copy goes on from it. */
     leave({ copy }: Methods["folders.leave"]["params"]): Record<string, never> {

@@ -196,6 +196,13 @@ test("only a tag that is exactly an item of the vocabulary is written by its id;
     // Another tag is added: the binding and the words stay.
     await h.call("notes.tag", { path: note.path, tags: [...labels, "later"] });
     assert.match(await note.text(), new RegExp(`\\[\\[term:thesis/${term}\\|S–N curve\\]\\]`));
+    // Changes that a person makes quickly: the last one stays, and none is refused.
+    await Promise.all(
+      [["first"], ["first", "second"], ["third"]].map((tags) =>
+        h.call("notes.tag", { path: near.path, tags }),
+      ),
+    );
+    assert.deepEqual((await h.call("notes.read", { path: near.path })).tags, ["third"]);
     const { bound } = await h.call("notes.tagSuggestions", {});
     assert.deepEqual(
       bound.find(({ label }) => label === "S–N curve"),

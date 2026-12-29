@@ -4,8 +4,6 @@
  * a free tag offered as a keyword, which a person decides in the review queue. Files only; nothing leaves the machine.
  */
 
-import { readdir, readFile, stat } from "node:fs/promises";
-import { extname, join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import {
   listKeywordAssertions,
@@ -20,11 +18,9 @@ import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./methods.js";
+import { noteFiles } from "./note-walk.js";
 
 const CAP = 200;
-const MAX_NOTE_BYTES = 512 * 1024;
-const MAX_FILES = 5000;
-const MAX_DEPTH = 4;
 
 type Selection = Methods["keywords.selection.list"]["result"];
 type Result = Methods["notes.tagSuggestions"]["result"];
@@ -124,29 +120,13 @@ export function createNoteTagsService(options: {
   /** Every tag of every note file as it is written, one list per note. */
   async function tagsOfNotes(): Promise<string[][]> {
     const found: string[][] = [];
-    let seen = 0;
-    const walk = async (dir: string, depth: number): Promise<void> => {
-      let entries: import("node:fs").Dirent[];
-      try {
-        entries = await readdir(dir, { withFileTypes: true });
-      } catch {
-        return;
-      }
-      for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-        if (entry.name.startsWith(".")) continue;
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (depth < MAX_DEPTH) await walk(full, depth + 1);
-        } else if (entry.isFile() && extname(entry.name).toLowerCase() === ".md") {
-          if (++seen > MAX_FILES) return;
-          if ((await stat(full)).size > MAX_NOTE_BYTES) continue;
-          const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(await readFile(full, "utf8"));
-          const tags = head === null ? [] : readTagsField(head[1] ?? "");
-          if (tags.length > 0) found.push(tags);
-        }
-      }
-    };
-    await walk(workspacePath(options.projectDir, layoutRelative("notes")), 0);
+    for await (const { text } of noteFiles(
+      workspacePath(options.projectDir, layoutRelative("notes")),
+    )) {
+      const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+      const tags = head === null ? [] : readTagsField(head[1] ?? "");
+      if (tags.length > 0) found.push(tags);
+    }
     for (const { reference } of publicNotesOf(
       options.projectDir,
       options.review?.scopes.all() ?? [],

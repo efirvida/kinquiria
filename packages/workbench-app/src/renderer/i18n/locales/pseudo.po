@@ -3092,6 +3092,10 @@ msgstr ""
 msgid "{notClassified} not sorted yet and {notRun} not looked at."
 msgstr ""
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "{notebook}, in {path}."
+msgstr ""
+
 #: src/renderer/views/startup/recent.ts
 msgid "{notebooks, plural, one {# notebook} other {# notebooks}}"
 msgstr ""
@@ -6440,11 +6444,10 @@ msgstr ""
 msgid "Appears together with"
 msgstr ""
 
-#: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
-#: src/renderer/views/ledger/ProblemDialogs.tsx
 #: src/renderer/views/ledger/Problems.tsx
+#: src/renderer/views/ledger/StatementFields.tsx
 msgid "Applies to"
 msgstr ""
 
@@ -6627,9 +6630,8 @@ msgstr ""
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notes/NoteDetails.tsx
-#: src/renderer/views/reader/FigureBar.tsx
+#: src/renderer/views/reader/BesideBar.tsx
 #: src/renderer/views/reader/Reader.tsx
-#: src/renderer/views/reader/SelectionBar.tsx
 #: src/renderer/views/startup/Start.tsx
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Ask the agent"
@@ -10509,8 +10511,7 @@ msgstr ""
 msgid "Evidence links: {links}"
 msgstr ""
 
-#: src/renderer/views/reader/FigureBar.tsx
-#: src/renderer/views/reader/SelectionBar.tsx
+#: src/renderer/views/reader/BesideBar.tsx
 msgid "Evidence…"
 msgstr ""
 
@@ -16154,11 +16155,10 @@ msgstr ""
 #: src/renderer/views/library/VocabularyMap.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notes/NotesShell.tsx
-#: src/renderer/views/reader/FigureBar.tsx
+#: src/renderer/views/reader/BesideBar.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/ReaderNotes.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
-#: src/renderer/views/reader/SelectionBar.tsx
 #: src/renderer/views/settings/page.tsx
 #: src/renderer/views/startup/Start.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
@@ -18226,11 +18226,10 @@ msgstr ""
 #: src/renderer/views/notes/NotePage.tsx
 #: src/renderer/views/notes/NotesSide.tsx
 #: src/renderer/views/notes/NotesTable.tsx
-#: src/renderer/views/reader/FigureBar.tsx
+#: src/renderer/views/reader/BesideBar.tsx
 #: src/renderer/views/reader/NoteCard.tsx
 #: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/reader/ReaderToolbar.tsx
-#: src/renderer/views/reader/SelectionBar.tsx
 msgid "Note"
 msgstr ""
 

@@ -145,6 +145,27 @@ describe("the Engram of the application", { skip: process.platform === "win32" }
     await waiting.close();
   });
 
+  it("says why when its folder cannot be made, and is not started while it is taken away", async () => {
+    const at = place();
+    put(at.home);
+    mkdirSync(join(at.data, ".."), { recursive: true });
+    writeFileSync(at.data, "a file");
+    const refused = createEngram({ ...at, env });
+    const none = await refused.address();
+    assert.ok("status" in none && /could not be started/.test(none.reason));
+    await refused.close();
+
+    const other = place();
+    put(other.home);
+    const engram = createEngram({ ...other, env });
+    assert.ok("baseUrl" in (await engram.address()));
+    const removed = engram.remove();
+    const meanwhile = await engram.address();
+    assert.ok("status" in meanwhile);
+    await removed;
+    await engram.close();
+  });
+
   it("uses the server that the person names, and has a build for the six computers", async () => {
     const engram = createEngram({
       ...place(),

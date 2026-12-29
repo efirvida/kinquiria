@@ -22,9 +22,12 @@ test("a remember offer is read from the confirm options; anything malformed is n
   assert.deepEqual(rememberOffer({ remember: { ...offer, script } })?.script, script);
   assert.equal(rememberOffer({ remember: { ...offer, before: 3 } }), undefined);
   // Where it is done is part of the question: without it, it would ask as if it were in the project.
-  const there = { folder: "f-1", computer: "campus-cluster" };
+  const there = { folder: "f-1", computer: "campus-cluster", path: "/home/blades/joint" };
   assert.deepEqual(rememberOffer({ remember: { ...offer, there } })?.there, there);
-  assert.equal(rememberOffer({ remember: { ...offer, there: { folder: "f-1" } } }), undefined);
+  assert.equal(
+    rememberOffer({ remember: { ...offer, there: { folder: "f-1", computer: "campus" } } }),
+    undefined,
+  );
 });
 
 test("a decision keeps the scope only when the person approved with a known scope", () => {

@@ -8,11 +8,12 @@ import {
 } from "./folder-tools.js";
 
 const LINE = { folder: "F-1", path: "mesh.slurm", line: "LEVEL=1 sbatch mesh.slurm" };
-function rig(options: { answers?: boolean[]; codes?: string[] } = {}) {
+function rig(options: { answers?: boolean[]; codes?: string[]; sizes?: number[] } = {}) {
   const asked: (LinePermission | CopyPermission)[] = [];
   const done: unknown[] = [];
   const answers = [...(options.answers ?? [true])];
   const codes = [...(options.codes ?? [])];
+  const sizes = [...(options.sizes ?? [])];
   const port: FoldersPort = {
     analyses: () => {
       throw new Error("no analyses here");
@@ -38,7 +39,7 @@ function rig(options: { answers?: boolean[]; codes?: string[] } = {}) {
       path,
       to: `${to}/${path}`,
       files: 2,
-      bytes: 10,
+      bytes: sizes.shift() ?? 10,
     }),
     copy: async (request) => {
       done.push(request);
@@ -49,7 +50,7 @@ function rig(options: { answers?: boolean[]; codes?: string[] } = {}) {
       path,
       to: `/home/a/joint/${to}/${path}`,
       files: 1,
-      bytes: 10,
+      bytes: sizes.shift() ?? 10,
     }),
     send: async (request) => {
       done.push(request);
@@ -127,4 +128,20 @@ it("a run is read by its last part, and one that is not there is said", async ()
     path: "a.log",
     end: true,
   });
+});
+
+it("what is copied is what the person saw: when it changed meanwhile, they are asked again", async () => {
+  for (const name of ["folders_send", "folders_copy"]) {
+    const { run, asked, done } = rig({ answers: [true, true], sizes: [10, 90, 90] });
+    const params = { folder: "F-1", path: "data", to: "x" };
+    assert.equal((await run(name, params)).status, "copied");
+    assert.deepEqual(
+      asked.map((one) => one.kind === "copy" && [one.bytes, one.moved ?? false]),
+      [
+        [10, false],
+        [90, true],
+      ],
+    );
+    assert.deepEqual(done, [params]);
+  }
 });

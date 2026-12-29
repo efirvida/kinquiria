@@ -50,8 +50,16 @@ function questionOf(offer: Offer): string {
     : say`Change lines ${from} to ${to} of ${name}?`;
 }
 
-/** Under the question: where it would run, or how much changes. */
+/** Under the question: where it would run, or how much changes. Of a file of another computer, first which one it is. */
 function noteOf(offer: Offer, environment: string | undefined, changed: number): string {
+  const note = whatHappens(offer, environment, changed);
+  if (offer.there === undefined) return note;
+  const { notebook } = offer;
+  const { path } = offer.there;
+  return `${say`${notebook}, in ${path}.`} ${note}`;
+}
+
+function whatHappens(offer: Offer, environment: string | undefined, changed: number): string {
   const script = offer.script !== undefined;
   if (offer.kind === "edit") {
     const lines = plural(changed, { one: "One line changes.", other: "# lines change." });
@@ -123,9 +131,13 @@ export function DialogRemember({
   const rows = run ? codeRows(offer.after) : changeRows(offer.before ?? "", offer.after);
   const script = offer.script !== undefined;
   const name = documentOf(offer);
-  /** The whole file is in the editor: its name and its length say what would run. A new one is shown. */
+  /** The whole file is in the editor: its name and its length say what would run. A new one is shown, and one of another computer. */
   const file =
-    run && script && offer.script?.from === undefined && offer.script?.fresh !== true
+    run &&
+    script &&
+    offer.there === undefined &&
+    offer.script?.from === undefined &&
+    offer.script?.fresh !== true
       ? offer.script
       : undefined;
   const count = file?.lines ?? 0;

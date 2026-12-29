@@ -124,6 +124,7 @@ import { createDescriptorEditor, createDescriptorKeeper } from "./project-descri
 import { createProjectPreparation } from "./project-preparation.js";
 import { createProjectScanner } from "./project-scan.js";
 import { createProofs } from "./proofs.js";
+import type { Proposing } from "./proposing.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { assetFile, createReaderService } from "./reader.js";
 import { createReading } from "./reading.js";
@@ -1392,9 +1393,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     manuscript: (params) => manuscript.note(params),
   });
 
-  const keywordVariants = createKeywordVariantsService({
+  /** What proposes something about the keywords of a library: a session of the agent with only the tools of that work. */
+  const proposing: Proposing = {
     workspace: options.projectDir,
-    sources: (params) => library.sources(params),
     scopes,
     ready: agentGate,
     async start({ text, shown, work, tools }) {
@@ -1403,24 +1404,22 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       agent.prompt({ sessionId: created.sessionId, text, shown });
       return created.sessionId;
     },
+  };
+  const keywordCounts = (scope: { id: string }) =>
+    keywordProvenance.provenance({ libraryId: scope.id }).keywords.map((row) => ({
+      label: row.forms[0]?.label ?? row.normalForm,
+      sources: row.documentCount,
+    }));
+
+  const keywordVariants = createKeywordVariantsService({
+    ...proposing,
+    sources: (params) => library.sources(params),
   });
 
   const keywordInference = createKeywordInferenceService({
-    workspace: options.projectDir,
-    scopes,
+    ...proposing,
     now,
-    keywords: (scope) =>
-      keywordProvenance.provenance({ libraryId: scope.id }).keywords.map((row) => ({
-        label: row.forms[0]?.label ?? row.normalForm,
-        sources: row.documentCount,
-      })),
-    ready: agentGate,
-    async start({ text, shown, work, tools }) {
-      const created = await agent.create({ kind: "research", work, tools });
-      variantTasks.add(created.sessionId);
-      agent.prompt({ sessionId: created.sessionId, text, shown });
-      return created.sessionId;
-    },
+    keywords: keywordCounts,
     changed: () => emit({ event: "keywords.changed", data: {} }),
   });
 
@@ -1511,21 +1510,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   });
 
   const themeProposals = createThemeProposalsService({
-    workspace: options.projectDir,
-    scopes,
+    ...proposing,
     now,
-    keywords: (scope) =>
-      keywordProvenance.provenance({ libraryId: scope.id }).keywords.map((row) => ({
-        label: row.forms[0]?.label ?? row.normalForm,
-        sources: row.documentCount,
-      })),
-    ready: agentGate,
-    async start({ text, shown, work, tools }) {
-      const created = await agent.create({ kind: "research", work, tools });
-      variantTasks.add(created.sessionId);
-      agent.prompt({ sessionId: created.sessionId, text, shown });
-      return created.sessionId;
-    },
+    keywords: keywordCounts,
     changed: () => emit({ event: "vocabulary.proposals.changed", data: {} }),
   });
 

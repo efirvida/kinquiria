@@ -37,6 +37,8 @@ export interface CopyPermission extends CopyPlan {
   readonly kind: "copy";
   /** From the project to the folder of there. */
   readonly there?: true;
+  /** It changed while the person was answering. */
+  readonly moved?: true;
 }
 
 export interface FoldersPort {
@@ -225,13 +227,20 @@ export const folderTools = (port: FoldersPort): readonly NotebookTool[] => [
         path: String(params.path),
         to: String(params.to),
       };
-      const plan = await port.planCopy(request);
-      const allowed = await permit(
-        `Copy ${plan.path} to the project?`,
-        `From ${plan.computer} to ${plan.to}: ${plan.files} files, ${plan.bytes} bytes. Nothing of the project is written over.`,
-        { kind: "copy", ...plan },
+      const settled = await askUntilSettled(
+        await port.planCopy(request),
+        (plan, moved) =>
+          permit(
+            `Copy ${plan.path} to the project?`,
+            `From ${plan.computer} to ${plan.to}: ${plan.files} files, ${plan.bytes} bytes. Nothing of the project is written over.`,
+            { kind: "copy", ...plan, ...(moved ? { moved } : {}) },
+          ),
+        async (asked) => {
+          const state = await port.planCopy(request);
+          return { state, moved: JSON.stringify(state) !== JSON.stringify(asked) };
+        },
       );
-      if (!allowed) return toolResult({ status: "declined" });
+      if (settled.status !== "allowed") return toolResult({ status: "declined" });
       context?.signal?.throwIfAborted();
       const { path } = await port.copy(request, context?.signal);
       return toolResult({ status: "copied", path });
@@ -265,13 +274,20 @@ export const folderTools = (port: FoldersPort): readonly NotebookTool[] => [
         path: String(params.path),
         to: String(params.to),
       };
-      const plan = await port.planSend(request);
-      const allowed = await permit(
-        `Copy ${plan.path} to ${plan.computer}?`,
-        `To ${plan.to} there: ${plan.files} files, ${plan.bytes} bytes. Nothing of there is written over.`,
-        { kind: "copy", ...plan, there: true },
+      const settled = await askUntilSettled(
+        await port.planSend(request),
+        (plan, moved) =>
+          permit(
+            `Copy ${plan.path} to ${plan.computer}?`,
+            `To ${plan.to} there: ${plan.files} files, ${plan.bytes} bytes. Nothing of there is written over.`,
+            { kind: "copy", ...plan, ...(moved ? { moved } : {}), there: true },
+          ),
+        async (asked) => {
+          const state = await port.planSend(request);
+          return { state, moved: JSON.stringify(state) !== JSON.stringify(asked) };
+        },
       );
-      if (!allowed) return toolResult({ status: "declined" });
+      if (settled.status !== "allowed") return toolResult({ status: "declined" });
       context?.signal?.throwIfAborted();
       const { path } = await port.send(request, context?.signal);
       return toolResult({ status: "copied", path });

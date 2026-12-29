@@ -25,7 +25,7 @@ export interface RememberOffer {
   /** The file changed while the person was answering: this asks again, about the file as it is now. */
   moved?: boolean;
   /** The folder of another computer that the file is in: it is asked about each time. */
-  there?: { folder: string; computer: string };
+  there?: { folder: string; computer: string; path: string };
 }
 
 /**
@@ -87,6 +87,8 @@ export type PermissionOffer =
       files: number;
       bytes: number;
       there?: true;
+      /** It changed while the person was answering. */
+      moved?: true;
     };
 
 /** The answer to a confirmation that offered `remember`: approval, and the scope when the box was ticked. */

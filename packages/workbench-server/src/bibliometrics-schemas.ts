@@ -102,30 +102,33 @@ const networkKind = oneOf([
   "bibliographic-coupling",
 ]);
 const counting = oneOf(["full", "fractional"]);
-const network = object(
-  {
-    kind: networkKind,
-    entity: str(),
-    counting,
-    thresholds: object({ minOccurrences: num(), minLinkStrength: num() }),
-    items: array(item),
-    links: array(link),
-    description: str(),
-    coverage: object({
-      denominator: int(),
-      counted: int(),
-      missing: int(),
-      reasons: record(int()),
-      sourcesWithoutReferences: int(),
-      unresolvedAffiliations: int(),
-      incompleteProviders: array(str()),
-      providerCompleteness: lit("unknown"),
-      droppedItems: int(),
-      droppedLinks: int(),
-    }),
-  },
-  { expansion: oneOf(["none", "normal-form", "concepts"]) },
-);
+/** A network of one library or of several: only what is said of an item changes. */
+const networkOf = <Item>(one: Schema<Item>) =>
+  object(
+    {
+      kind: networkKind,
+      entity: str(),
+      counting,
+      thresholds: object({ minOccurrences: num(), minLinkStrength: num() }),
+      items: array(one),
+      links: array(link),
+      description: str(),
+      coverage: object({
+        denominator: int(),
+        counted: int(),
+        missing: int(),
+        reasons: record(int()),
+        sourcesWithoutReferences: int(),
+        unresolvedAffiliations: int(),
+        incompleteProviders: array(str()),
+        providerCompleteness: lit("unknown"),
+        droppedItems: int(),
+        droppedLinks: int(),
+      }),
+    },
+    { expansion: oneOf(["none", "normal-form", "concepts"]) },
+  );
+const network = networkOf(item);
 const summaryParams = object({ libraryId }, selection);
 const worksParams = object(
   { libraryId },
@@ -239,7 +242,8 @@ const projectAttribution = object(
   { kind: oneOf(["winner", "duplicate"]), libraryId: str(), sourceId: str(), qualifiedRef: str() },
   { mergedId: str(), winnerLibraryId: str(), winnerSourceId: str(), winnerQualifiedRef: str() },
 );
-const projectSummaryResult = object({
+/** The figures of one library or of several: only what is said of a cited work changes. */
+const summaryOf = <Row>(cited: Schema<Row>) => ({
   invalidRecords: int(),
   selectedWorks: int(),
   period: nullable(object({ from: int(), to: int() })),
@@ -266,12 +270,15 @@ const projectSummaryResult = object({
     counted: int(),
     missing: int(),
     dateRange,
-    rows: array(projectCited),
+    rows: array(cited),
     truncated: bool(),
     distribution: array(countRow),
     note: str(),
   }),
   coverage: array(object({ key: str(), counted: int(), missing: int(), denominator: int() })),
+});
+const projectSummaryResult = object({
+  ...summaryOf(projectCited),
   selectionStatus: oneOf(["complete", "incomplete"]),
   libraries: array(object({ libraryId: str(), invalidRecords: int() })),
   omittedLibraries: array(object({ libraryId: str(), reason: str() })),
@@ -323,30 +330,7 @@ const projectNetworkItem = object(
     meanCitations: num(),
   },
 );
-const projectNetworkBody = object(
-  {
-    kind: networkKind,
-    entity: str(),
-    counting,
-    thresholds: object({ minOccurrences: num(), minLinkStrength: num() }),
-    items: array(projectNetworkItem),
-    links: array(link),
-    description: str(),
-    coverage: object({
-      denominator: int(),
-      counted: int(),
-      missing: int(),
-      reasons: record(int()),
-      sourcesWithoutReferences: int(),
-      unresolvedAffiliations: int(),
-      incompleteProviders: array(str()),
-      providerCompleteness: lit("unknown"),
-      droppedItems: int(),
-      droppedLinks: int(),
-    }),
-  },
-  { expansion: oneOf(["none", "normal-form", "concepts"]) },
-);
+const projectNetworkBody = networkOf(projectNetworkItem);
 const projectNetworkResult = object({
   invalidRecords: int(),
   /** How the groups were found: the same network, method and seed give the same groups. */
@@ -398,38 +382,7 @@ export const BIBLIOMETRIC_METHODS = {
     params: checked(summaryParams),
     result: object({
       libraryId: str(),
-      invalidRecords: int(),
-      selectedWorks: int(),
-      period: nullable(object({ from: int(), to: int() })),
-      representedAuthors: int(),
-      authorships: int(),
-      distinctVenues: int(),
-      undatedExcluded: int(),
-      rankingLimit: int(),
-      choices: object({
-        collections: array(str()),
-        years: array(int()),
-        workKinds: array(str()),
-        providers: array(str()),
-      }),
-      byYear: table,
-      byKind: table,
-      byVenue: table,
-      byAuthor: table,
-      byInstitution: table,
-      byCountry: table,
-      byKeyword: table,
-      citations: object({
-        provider: nullable(str()),
-        counted: int(),
-        missing: int(),
-        dateRange,
-        rows: array(cited),
-        truncated: bool(),
-        distribution: array(countRow),
-        note: str(),
-      }),
-      coverage: array(object({ key: str(), counted: int(), missing: int(), denominator: int() })),
+      ...summaryOf(cited),
     }),
   },
   "library.bibliometrics.works": {

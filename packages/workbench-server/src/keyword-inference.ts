@@ -15,11 +15,10 @@ import {
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domainAsync, refusal } from "./errors.js";
-import type { LibraryScope, LibraryScopes } from "./library-scope.js";
+import type { LibraryScope } from "./library-scope.js";
+import { PROPOSING_WORK, type Proposing } from "./proposing.js";
 import type { Methods } from "./protocol.js";
 
-/** Reading sources to record structured proposals is "Reading" in Settings (ADR-0078). */
-export const INFERENCE_WORK = "reading" as const;
 const ABSTRACT_CHARS = 1500;
 const MAX_GROUP_KEYWORDS = 200;
 
@@ -74,22 +73,14 @@ export function buildGroupingsPrompt(
   ].join("\n");
 }
 
-export function createKeywordInferenceService(options: {
-  workspace: string;
-  scopes: LibraryScopes;
-  now: () => Date;
-  /** The keywords of a library with the number of sources that print each (declared ones). */
-  keywords(scope: LibraryScope): readonly GroupKeyword[];
-  /** Throws `agent_unavailable` when no model is connected; checked before anything else. */
-  ready(): void;
-  start(request: {
-    text: string;
-    shown: string;
-    work: typeof INFERENCE_WORK;
-    tools: readonly string[];
-  }): Promise<string>;
-  changed: () => void;
-}) {
+export function createKeywordInferenceService(
+  options: Proposing & {
+    now: () => Date;
+    /** The keywords of a library with the number of sources that print each (declared ones). */
+    keywords(scope: LibraryScope): readonly GroupKeyword[];
+    changed: () => void;
+  },
+) {
   return {
     async inferAsk(params: Methods["keywords.infer.ask"]["params"]) {
       options.ready();
@@ -123,7 +114,7 @@ export function createKeywordInferenceService(options: {
       const taskId = await options.start({
         text: buildInferencePrompt(options.workspace, scope, chosen),
         shown: `Ask for keywords of ${chosen.length} source${chosen.length === 1 ? "" : "s"}`,
-        work: INFERENCE_WORK,
+        work: PROPOSING_WORK,
         tools: ["keywords_infer_from_metadata"],
       });
       return { taskId, batch: chosen.length, remaining };
@@ -209,7 +200,7 @@ export function createKeywordInferenceService(options: {
       const taskId = await options.start({
         text: buildGroupingsPrompt(options.workspace, scope, keywords),
         shown: `Ask for preferred terms of ${scope.id}`,
-        work: INFERENCE_WORK,
+        work: PROPOSING_WORK,
         tools: ["keywords_propose_groupings"],
       });
       return { taskId, keywordCount: keywords.length };

@@ -5,6 +5,7 @@
  * edges, so the first one is the first one a person would find.
  */
 import { isPlainObject } from "@kinquiria/core/guards";
+import { type Check, type Fields, fields, nonEmpty, string } from "./json-fields.js";
 
 export type CanvasNode = {
   readonly id: string;
@@ -43,10 +44,6 @@ const BACKGROUND_STYLES = ["cover", "ratio", "repeat"];
 
 const oneOf = (values: readonly string[]) => `expected one of ${values.join(", ")}`;
 
-type Check = (value: unknown) => string | undefined;
-const string: Check = (v) => (typeof v === "string" ? undefined : "expected a string");
-const nonEmpty: Check = (v) =>
-  typeof v === "string" && v !== "" ? undefined : "expected a non-empty string";
 const integer: Check = (v) => (Number.isSafeInteger(v) ? undefined : "expected an integer");
 const choice =
   (values: readonly string[]): Check =>
@@ -58,30 +55,6 @@ const color: Check = (v) =>
     : "expected a preset 1-6 or #RRGGBB";
 const subpath: Check = (v) =>
   typeof v !== "string" ? "expected a string" : v.startsWith("#") ? undefined : "must start with #";
-
-type Fields = Readonly<Record<string, Check>>;
-
-/** Check `value`'s known fields in the order given: required ones first, then optional ones. */
-function fields(
-  value: Record<string, unknown>,
-  path: string,
-  required: Fields,
-  optional: Fields,
-  problems: string[],
-): void {
-  for (const [key, check] of Object.entries(required)) {
-    if (value[key] === undefined) problems.push(`${path}.${key}: required`);
-    else {
-      const problem = check(value[key]);
-      if (problem !== undefined) problems.push(`${path}.${key}: ${problem}`);
-    }
-  }
-  for (const [key, check] of Object.entries(optional)) {
-    if (value[key] === undefined) continue;
-    const problem = check(value[key]);
-    if (problem !== undefined) problems.push(`${path}.${key}: ${problem}`);
-  }
-}
 
 const NODE_REQUIRED: Fields = {
   id: nonEmpty,

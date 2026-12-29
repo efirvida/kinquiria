@@ -4,7 +4,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { PrintedOutput } from "../../outputs/Outputs";
-import { baseName } from "../../outputs/types";
 import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { size } from "../../ui/file-size";

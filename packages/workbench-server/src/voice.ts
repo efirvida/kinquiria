@@ -43,6 +43,7 @@ import {
   type VoiceCounts,
 } from "@kinquiria/writing";
 import { domainAsync, refusal, toSay } from "./errors.js";
+import { inTurn } from "./in-turn.js";
 import type { Methods } from "./methods.js";
 import { VOICE_PARTS } from "./voice-methods.js";
 import {
@@ -255,12 +256,7 @@ export function createVoice(options: VoiceOptions) {
   const clock = options.clock ?? Date.now;
 
   /** One at a time: a save reads the record it changes. */
-  let last: Promise<unknown> = Promise.resolve();
-  const serial = <T>(run: () => T | Promise<T>): Promise<T> => {
-    const turn = last.then(run, run);
-    last = turn.catch(() => undefined);
-    return turn;
-  };
+  const serial = inTurn();
 
   /** A file that is not a voice is refused and left as it is, never written over by a guess. */
   function read(): VoiceRecord {

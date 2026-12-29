@@ -55,6 +55,7 @@ import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { errno, sha256OfFile } from "./file-io.js";
 import type { History, HistoryAuthor } from "./history.js";
+import { inTurn } from "./in-turn.js";
 import {
   emptyNotebook,
   languageOf,
@@ -206,12 +207,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
   const discard = options.discard ?? discardTo(undefined);
 
   // Writes, creations, renames and deletions take one at a time, so a revision check and its write are one step.
-  let tail: Promise<unknown> = Promise.resolve();
-  const serial = <T>(operation: () => Promise<T>): Promise<T> => {
-    const run = tail.then(operation, operation);
-    tail = run.catch(() => undefined);
-    return run;
-  };
+  const serial = inTurn();
 
   // The revision last announced per file, so a watcher does not repeat what a change here announced.
   const announced = new Map<string, string>();

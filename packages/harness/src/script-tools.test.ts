@@ -142,6 +142,7 @@ test("what is of a folder of another computer is asked about each time, and no a
     permissions: { allows: () => true, grant: (kind) => kept.push(kind) },
     there: (folder) => ({
       computer: `campus of ${folder}`,
+      path: "/home/blades",
       notebooks: {} as never,
       scripts: port("there"),
     }),
@@ -165,8 +166,14 @@ test("what is of a folder of another computer is asked about each time, and no a
   assert.deepEqual(
     asked.map(({ title, offer }) => [title, offer?.there]),
     [
-      ["Run a.slurm on campus of F-1?", { folder: "F-1", computer: "campus of F-1" }],
-      ["Change line 1 of a.slurm on campus of F-1?", { folder: "F-1", computer: "campus of F-1" }],
+      [
+        "Run a.slurm on campus of F-1?",
+        { folder: "F-1", computer: "campus of F-1", path: "/home/blades" },
+      ],
+      [
+        "Change line 1 of a.slurm on campus of F-1?",
+        { folder: "F-1", computer: "campus of F-1", path: "/home/blades" },
+      ],
     ],
   );
 });

@@ -58,7 +58,7 @@ export const ASK_NEW_SCRIPT = {
 export const ASK_MOVED_SCRIPT = { ...ASK_EDIT_SCRIPT, moved: true } as const;
 
 /** What it asks of a folder of another computer: it is asked about each time. */
-export const askThere = (there: { readonly folder: string; readonly computer: string }) =>
+export const askThere = (there: { readonly folder: string; readonly computer: string; readonly path: string }) =>
   ({
     cell: {
       kind: "run",
@@ -67,7 +67,7 @@ export const askThere = (there: { readonly folder: string; readonly computer: st
       after: 'valid = coupons[coupons["cycles"] > 0]   # drops the 2 aborted tests\nlogN = np.log10(valid["cycles"])\nlogS = np.log10(valid["stress_max_mpa"])\nb, logA = np.polyfit(logN, logS, 1)',
       there,
     },
-    line: { ...ASK_EDIT_SCRIPT, notebook: "fit_sn.py", there },
+    line: { ...ASK_EDIT_SCRIPT, notebook: "scripts/fit_sn.py", there },
   }) as const;
 type AskedThere = ReturnType<typeof askThere>;
 

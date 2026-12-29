@@ -651,6 +651,8 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     if (signal.aborted) return;
     let current: Session;
     try {
+      if (session === undefined && hooks?.onlyIfRunning !== undefined)
+        throw new Error(hooks.onlyIfRunning);
       current = start();
     } catch (error) {
       yield errorOutput("KernelError", error instanceof Error ? error.message : String(error), []);
@@ -928,8 +930,11 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     }
   }
 
+  /** On another computer a start can be a job of a queue: only what is run asks for one, and not what is typed. */
+  const writingStarts = options.link === undefined;
+
   const complete = async (source: string, cursor: number): Promise<CompleteAnswer> => {
-    const answer = await ask({ op: "complete", code: source, pos: cursor }, true);
+    const answer = await ask({ op: "complete", code: source, pos: cursor }, writingStarts);
     if (answer.state !== "ok")
       return { completions: [], from: cursor, ...(answer.state === "busy" ? { busy: true } : {}) };
     const body = answer.body as { completions?: Completion[]; from?: number };
@@ -941,7 +946,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
 
   /** What a name at the cursor is, as Jupyter's Shift+Tab says it: the kernel's own inspection, with no code run. */
   const help = async (source: string, cursor: number): Promise<HelpAnswer> => {
-    const answer = await ask({ op: "help", code: source, pos: cursor }, true);
+    const answer = await ask({ op: "help", code: source, pos: cursor }, writingStarts);
     if (answer.state !== "ok")
       return { found: false, ...(answer.state === "busy" ? { busy: true } : {}) };
     const text = answer.body.text;

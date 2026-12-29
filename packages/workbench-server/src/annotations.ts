@@ -6,8 +6,8 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { mkdir, readdir, readFile, stat, unlink } from "node:fs/promises";
-import { basename, extname, join, relative } from "node:path";
+import { mkdir, readFile, unlink } from "node:fs/promises";
+import { basename, relative } from "node:path";
 import { layoutPath, layoutRelative } from "@kinquiria/core";
 import { slashed } from "@kinquiria/core/slashes";
 import { writeWholeAsync } from "@kinquiria/core/write-file";
@@ -26,11 +26,9 @@ import {
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import type { NotedPassage } from "./ledger-service.js";
 import type { Methods } from "./methods.js";
+import { noteFiles } from "./note-walk.js";
 import { noteOrigin } from "./notebook-notes.js";
 
-const MAX_NOTE_BYTES = 512 * 1024;
-const MAX_FILES = 5000;
-const MAX_DEPTH = 4;
 const MAX_TEXT = 100_000;
 const ID = /^R-[0-9a-f]{8}$/;
 
@@ -64,30 +62,11 @@ export function createAnnotationsService(options: AnnotationsServiceOptions) {
   async function scan(): Promise<Found[]> {
     const root = notesDir();
     const found: Found[] = [];
-    let seen = 0;
-    const walk = async (dir: string, depth: number): Promise<void> => {
-      let entries: import("node:fs").Dirent[];
-      try {
-        entries = await readdir(dir, { withFileTypes: true });
-      } catch {
-        return;
-      }
-      for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-        if (entry.name.startsWith(".")) continue;
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (depth < MAX_DEPTH) await walk(full, depth + 1);
-        } else if (entry.isFile() && extname(entry.name).toLowerCase() === ".md") {
-          if (++seen > MAX_FILES) return;
-          const info = await stat(full);
-          if (info.size > MAX_NOTE_BYTES) continue;
-          const record = parseAnnotation(await readFile(full, "utf8"));
-          if (record !== undefined)
-            found.push({ record, path: slashed(relative(options.projectDir, full)), file: full });
-        }
-      }
-    };
-    await walk(root, 0);
+    for await (const { file, text } of noteFiles(root)) {
+      const record = parseAnnotation(text);
+      if (record !== undefined)
+        found.push({ record, path: slashed(relative(options.projectDir, file)), file });
+    }
     // The ones the project shared are in a library, and keep the address they had here (`note-files.ts`).
     for (const { name, file } of publicNotesOf(
       options.projectDir,

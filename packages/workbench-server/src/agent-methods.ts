@@ -290,7 +290,7 @@ const rememberOffer = object(
     leftOut: int(),
     moved: bool(),
     // The folder of another computer that the file is in.
-    there: object({ folder: nonEmpty(), computer: nonEmpty() }),
+    there: object({ folder: nonEmpty(), computer: nonEmpty(), path: nonEmpty() }),
   },
 );
 
@@ -355,7 +355,7 @@ const permission = tagged("kind", {
       files: int(),
       bytes: int(),
     },
-    { there: lit(true) },
+    { there: lit(true), moved: lit(true) },
   ),
 });
 

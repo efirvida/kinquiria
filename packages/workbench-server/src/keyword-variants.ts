@@ -6,19 +6,14 @@
 import { listConcepts } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { refusal } from "./errors.js";
-import type { LibraryScope, LibraryScopes } from "./library-scope.js";
+import type { LibraryScope } from "./library-scope.js";
+import { PROPOSING_WORK, type Proposing } from "./proposing.js";
 import type { Methods } from "./protocol.js";
 
 const PAGE = 500;
 const MAX_SOURCES = 50_000;
 const SAMPLE_REFS = 8;
 const MAX_PROPOSALS = 10;
-
-/**
- * The kind of work this task is routed as in Settings › Models (ADR-0013 decision 21): reading sources
- * to record structured proposals is "Reading". The owner chooses its model there; nothing is pinned here.
- */
-export const VARIANTS_WORK = "reading" as const;
 
 type Sources = (
   params: Methods["library.sources"]["params"],
@@ -54,21 +49,11 @@ export function buildVariantsPrompt(workspace: string, target: VariantsTarget): 
   ].join("\n");
 }
 
-export function createKeywordVariantsService(options: {
-  workspace: string;
-  sources: Sources;
-  /** The library the task works in and proposes to (ADR-0038): it is written, so a read-only one is refused. */
-  scopes: LibraryScopes;
-  /** Throws `agent_unavailable` when no model is connected; checked before anything else (ADR-0013 decision 20). */
-  ready(): void;
-  /** Starts the task: a session on the route of that work with this instruction; returns its id. */
-  start(request: {
-    text: string;
-    shown: string;
-    work: typeof VARIANTS_WORK;
-    tools: readonly string[];
-  }): Promise<string>;
-}) {
+export function createKeywordVariantsService(
+  options: Proposing & {
+    sources: Sources;
+  },
+) {
   function target(
     params: Methods["keywords.variants.ask"]["params"],
     scope: LibraryScope,
@@ -118,7 +103,7 @@ export function createKeywordVariantsService(options: {
       const taskId = await options.start({
         text: buildVariantsPrompt(options.workspace, found),
         shown: `Ask for variants of “${found.labels[0] ?? found.normalForm}”`,
-        work: VARIANTS_WORK,
+        work: PROPOSING_WORK,
         tools: ["library_keyword_groups", "library_retrieve", "keywords_propose_variants"],
       });
       return { taskId };
