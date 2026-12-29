@@ -194,6 +194,17 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // The key of a computer by SSH (ADR-0087): only its path is taken. The folder where they are is hidden.
+  ipcMain.handle("dialog.chooseKey", async (event) => {
+    if (event.sender !== window.webContents) return null;
+    const { join } = await import("node:path");
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile", "showHiddenFiles"],
+      defaultPath: join(app.getPath("home"), ".ssh"),
+    });
+    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
+  });
+
   // A file the person keeps outside the project: they say where, and only what they chose is written. The name it got, or null.
   ipcMain.handle("dialog.saveFile", async (event, params: unknown) => {
     if (event.sender !== window.webContents) return null;

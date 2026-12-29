@@ -67,7 +67,7 @@ const STATES = [
   "new", "new-asking", "new-found", "new-refused", "edit", "stop", "bring", "forget", "remove", "packing", "going", "unpacked", "drop",
   "ssh", "ssh-finished", "ssh-failed", "ssh-computer", "ssh-details", "new-ssh-found", "ssh-edit",
   "colab", "colab-finished", "colab-refused", "colab-machines", "colab-details",
-  "new-colab", "new-colab-found", "new-colab-missing", "new-colab-out", "stop-colab", "bring-colab", "forget-colab",
+  "new-colab", "new-colab-found", "new-colab-missing", "new-colab-uv", "new-colab-out", "stop-colab", "bring-colab", "forget-colab",
 ] as const;
 type State = (typeof STATES)[number];
 
@@ -168,15 +168,16 @@ async function drive(page: Page, state: State): Promise<void> {
   if (!state.startsWith("new")) return;
   await page.getByRole("button", { name: "Add a computer" }).click();
   if (state.startsWith("new-colab")) {
-    await page.getByRole("combobox", { name: "What it is" }).selectOption(COLAB);
-    if (state === "new-colab") return;
     if (state === "new-colab-missing") await refuse(page, "colab_missing", "This computer has no colab, the program of Google that this uses.");
+    if (state === "new-colab-uv") await refuse(page, "uv_missing", "This computer has no colab, the program of Google that this uses.");
+    if (state === "new-colab") await page.route("**/rpc", (route) => ((route.request().postDataJSON() as { method: string }).method === "computers.look" ? undefined : route.fallback()));
     if (state === "new-colab-out") await refuse(page, "colab_signed_out", "Colab does not know who you are yet.");
-    await page.getByRole("button", { name: "Connect" }).click();
-    await expect(state === "new-colab-found" ? page.getByRole("button", { name: "Add it" }) : page.getByRole("alert")).toBeVisible();
+    // It looks as soon as it is chosen.
+    await page.getByRole("combobox", { name: "What it is" }).selectOption(COLAB);
+    await expect(state === "new-colab-found" ? page.getByRole("button", { name: "Add it" }) : page.getByText({ "new-colab": "Looking…", "new-colab-out": "It gives you a page of Google", "new-colab-uv": "neither is on this computer" }[state as string] ?? "It is not on this computer.")).toBeVisible();
     return;
   }
-  await page.getByRole("textbox", { name: "What you write after ssh" }).fill(state === "new-ssh-found" ? TOWER : NAME);
+  await page.getByRole("textbox", { name: "Server" }).fill(state === "new-ssh-found" ? TOWER : NAME);
   if (state === "new") return;
   if (state === "new-asking") await page.route("**/rpc", (route) => ((route.request().postDataJSON() as { method: string }).method === "computers.look" ? undefined : route.fallback()));
   if (state === "new-refused") await refuse(page, "rejected", "ssh says: Permission denied (publickey).");

@@ -1,4 +1,5 @@
 import type { watch } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { keptPlace, layoutPath, projectState } from "@kinquiria/core";
 import { personActorId } from "@kinquiria/core/person";
@@ -38,7 +39,7 @@ import { createClaimPort } from "./claim-port.js";
 import { colabPlace } from "./colab-place.js";
 import { createColumns, type DescribedTable } from "./columns.js";
 import { createComputers } from "./computers.js";
-import type { FarJob } from "./computers-methods.js";
+import type { Connection, FarJob } from "./computers-methods.js";
 import { checkCrate } from "./crate-check.js";
 import { createDeposit, type Deposit } from "./deposit.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
@@ -970,13 +971,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const ownEnv = Object.fromEntries(
     Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
   );
+  const connections = new Map<string, Connection>();
   const bySsh = sshShell({
     env: ownEnv,
+    connectionOf: (name) => connections.get(name),
     ...(env.KINQUIRIA_SSH === undefined ? {} : { ssh: env.KINQUIRIA_SSH }),
   });
   const computers = createComputers({
     projectDir: options.projectDir,
     configDir,
+    home: ownEnv.HOME ?? homedir(),
+    connections,
     places: {
       slurm: slurmPlace(bySsh),
       ssh: sshPlace(bySsh),
@@ -2182,7 +2187,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "scripts.run": (params) => scripts.run(params),
     "scripts.runs": ({ path }) => scripts.runs(path),
     "computers.list": () => computers.list(),
-    "computers.look": ({ name }) => computers.look(name),
+    "computers.look": (params) => computers.look(params),
     "computers.add": (params) => computers.add(params),
     "computers.change": (params) => computers.change(params),
     "computers.remove": ({ name }) => computers.remove(name),

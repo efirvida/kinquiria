@@ -8,6 +8,7 @@ import { MenuButton } from "../../ui/Menu";
 import { Tabs } from "../../ui/Tabs";
 import { hourOf } from "../analysis/hour";
 import { ChangeComputer, DropEnvironments, RemoveComputer } from "./ComputerDialogs";
+import { reachedBy, sshLine } from "./connection";
 import { StateOf } from "./FarJob";
 import type { About, FarJob, Queue } from "./types";
 import { has, isActive, limit, longest, sofar, span } from "./words";
@@ -153,6 +154,7 @@ export function ComputerPage({
   const { name, folder, version, answered, silent } = computer;
   const before = computer.before.trim();
   const colab = computer.kind === "colab";
+  const line = sshLine(reachedBy(computer));
   const plain = computer.kind === "ssh";
   const where = { colab: t`Machine`, ssh: t`Cores`, slurm: t`Queue` }[computer.kind];
   const program = { colab: `colab ${version}`, ssh: version, slurm: `Slurm ${version}` }[
@@ -463,7 +465,7 @@ export function ComputerPage({
                   </dt>
                   <dd>
                     <Trans>
-                      <code>ssh {name}</code>, with your keys and your settings
+                      <code>{line}</code>, with your keys and your settings
                     </Trans>
                   </dd>
                   <dt>

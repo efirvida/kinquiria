@@ -12,8 +12,8 @@ import { COLAB, type FarJob } from "../computers/types";
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
-/** The value of "This computer" in the list: no name of a computer has a space. */
-const HERE = " ";
+/** The value of "This computer" in the list: every other has a name. */
+const HERE = "";
 
 function Pick({
   label,

@@ -13,7 +13,7 @@ import { createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
 import type { Exec } from "./environments.js";
 import { discardScript, partsOf } from "./far-script.js";
-import { isHost, sshShell } from "./remote-shell.js";
+import { isHost, sshShell, sshWords, wrongIn } from "./remote-shell.js";
 import { endedOf, jobScript, queuesOf, secondsOf, stopScript } from "./slurm.js";
 import { slurmPlace } from "./slurm-place.js";
 import { sshPlace } from "./ssh-place.js";
@@ -102,6 +102,15 @@ describe("what is said to a cluster", () => {
     assert.ok(isHost("campus-cluster") && isHost("me@login.example.org"));
     for (const wrong of ["-oProxyCommand=x", "a b", "a;b", "me@-x", "", "$(x)"])
       assert.equal(isHost(wrong), false, wrong);
+  });
+  it("gives ssh each part of a connection as its own option", () => {
+    const all = { host: "h.org", user: "me", port: 22, key: "/k/100%", through: "g@gate:2200" };
+    assert.equal(wrongIn(all), undefined);
+    assert.deepEqual(
+      sshWords(all).join(" "),
+      ["-p 22 -l me -i /k/100%% -o IdentitiesOnly=yes -J g@gate:2200 h.org"].join(""),
+    );
+    assert.deepEqual(sshWords({ host: "alias" }), ["alias"]);
   });
   it("writes a job that the queue never sends again on its own", () => {
     const text = jobScript({
@@ -476,13 +485,36 @@ describe("a cluster", { skip: linux }, () => {
       await assert.rejects(h.call("computers.look", { name: "nokey" }), /ssh says: .*publickey/);
       await assert.rejects(
         h.call("computers.look", { name: "-oProxyCommand=touch x" }),
-        /only what goes after ssh/,
+        /address of the server/,
       );
       await assert.rejects(
         h.call("computers.add", { name: NAME, folder: "relative", before: "" }),
         /whole path/,
       );
       assert.deepEqual((await h.call("computers.list", {})).computers, []);
+      // With its fields: the name is only what it is called here, and what is wrong is said of its field.
+      const at = { host: NAME, user: "me", port: 2222 };
+      const called = "The cluster of the centre";
+      assert.equal((await h.call("computers.look", { name: called, connection: at })).queues, 4);
+      for (const [connection, said] of [
+        [{ host: "a b" }, /address of the server/],
+        [{ host: NAME, user: "-l" }, /name of a user/],
+        [{ host: NAME, port: 0 }, /from 1 to 65535/],
+        [{ host: NAME, key: "~/not/there" }, /key ~\/not\/there is not there/],
+        [{ host: NAME, through: "-x" }, /server to go through/],
+      ] as const)
+        await assert.rejects(h.call("computers.look", { name: called, connection }), said);
+      const kept = { name: called, folder: `${cluster}/scratch/kq`, before: "" };
+      await h.call("computers.add", { ...kept, connection: at });
+      assert.deepEqual((await h.call("computers.ask", { name: called })).computer.connection, at);
+      await assert.rejects(h.call("computers.add", { ...kept, connection: at }), /already/);
+      // Another way that does not connect is not kept.
+      await assert.rejects(
+        h.call("computers.change", { ...kept, connection: { host: "nokey" } }),
+        /publickey/,
+      );
+      assert.deepEqual((await h.call("computers.ask", { name: called })).computer.connection, at);
+      await h.call("computers.remove", { name: called });
       await h.call("computers.add", { name: NAME, folder: `${cluster}/scratch/kq/`, before: "" });
       const about = await h.call("computers.ask", { name: NAME });
       assert.equal(about.computer.folder, `${cluster}/scratch/kq`);
@@ -693,6 +725,8 @@ print("sent:", sorted(os.listdir(".")))
       ssh: installFakeCluster(cluster),
     });
     const computers = createComputers({
+      connections: new Map(),
+      home: own,
       projectDir,
       configDir: join(own, "settings"),
       places: {

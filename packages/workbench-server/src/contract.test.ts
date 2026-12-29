@@ -1910,6 +1910,14 @@ test("every agent method's real response and every agent event pass the protocol
     await exercise("agent.sessions", {});
     await exercise("agent.abort", { sessionId });
     await exercise("agent.transcript", { sessionId });
+    const { items } = (await exercise("agent.transcript", { sessionId })) as {
+      items: { id: string; kind: string }[];
+    };
+    await exercise("agent.session.branch", {
+      sessionId,
+      itemId: items.find(({ kind }) => kind === "user_text")?.id ?? "",
+      text: "In other words",
+    });
     await exercise("agent.session.rename", { sessionId, title: "Mesh" });
     await exercise("agent.session.setModel", {
       sessionId,

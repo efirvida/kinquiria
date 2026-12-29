@@ -10,3 +10,13 @@
 .cp-panel .section-label { padding: 0; }
 .app:has(#cp-none:not([hidden])) .dock, .env-list[hidden] { display: none; }
 .cp-job .card-actions[hidden] { display: none; }
+/* Adding one: the key with its button, and what Colab needs of this computer */
+.cp-key { display: flex; gap: var(--s-2); }
+.cp-key .input { flex: 1; min-width: 0; }
+.cp-steps { display: flex; flex-direction: column; gap: var(--s-3); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.cp-steps li { display: flex; align-items: flex-start; gap: var(--s-2); }
+.cp-steps li > .i { flex: none; margin-top: 2px; color: var(--ink-faint); }
+.cp-steps li.is-done > .i { color: var(--supported); }
+.cp-steps li > div { flex: 1; min-width: 0; }
+.cp-step { font-weight: 500; }
+.cp-steps .command { margin-top: var(--s-1); }

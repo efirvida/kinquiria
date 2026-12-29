@@ -3117,6 +3117,10 @@ msgstr "{path} no es un archivo LaTeX, Markdown ni de texto plano: ningún otro 
 msgid "{path} is not a text that can be read: it is too large, or not text"
 msgstr "{path} no es un texto que se pueda leer: es demasiado grande o no es texto"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is the public half of the key. Choose the file with the same name without .pub."
+msgstr "{path} es la mitad pública de la clave. Elige el archivo con el mismo nombre sin .pub."
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "{path} reads {reads}, and it does not go in."
 msgstr "{path} lee {reads}, que no entra."
@@ -4013,6 +4017,10 @@ msgstr "<0>{id} se cambió fuera de la aplicación.</0> Su enunciado ya no coinc
 msgid "<0>{id} was removed outside the application.</0> It was recorded on {day}."
 msgstr "<0>{id} se eliminó fuera de la aplicación.</0> Se registró el {day}."
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "<0>{line}</0>, with your keys and your settings"
+msgstr "<0>{line}</0>, con tus claves y tus ajustes"
+
 #. placeholder {0}: import "../../styles/vocabulary-map.css"; import { plural } from "@lingui/core/macro"; import { Trans, useLingui } from "@lingui/react/macro"; import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"; import { useBridge, useEvent, useRequest } from "../../bridge/bridge"; import { mapHref } from "../../route"; import { saveFile } from "../../ui/chart-export"; import type { GraphHandle } from "../../ui/GraphView"; import { pageColours } from "../../ui/graph-picture"; import { Icon } from "../../ui/Icon"; import { MenuButton } from "../../ui/Menu"; import { useDismiss } from "../../ui/useDismiss"; import { useExpanded } from "../../ui/useExpanded"; import { GraphCanvas } from "./GraphCanvas"; import type { KeywordListRow } from "./keyword-group-list"; import { inProject } from "./project-selection"; import type { TaxonomyView } from "./theme-tree"; import type { SourceRow } from "./types"; import type { Vocabulary } from "./useVocabulary"; import { cooccurrence, exportSvg, hubId, itemName, itemsOf, layout, type MapEdge, type MapItem, NO_THEME, themeGroups, themeInputs, visibleGraph, withSuggested, } from "./vocabulary-map"; import { mapCanvas } from "./vocabulary-map-canvas"; import { useSay, VocabularyDialog } from "./vocabulary-ui"; const MIN = { min: 1, max: 10, start: 3 } as const; const NONE: readonly string[] = []; /** * The state of the vocabulary map: the same references and preferred terms the Keywords list reads, so a preferred term is * one node and a node's references are all its variants' (docs/design/mockups/vocabulary-map.js). `project.network` is not * used: it folds only spelling and takes no scope of keywords or theme. */ export function useVocabularyMap( enabled: boolean, vocabulary: Vocabulary, taxonomy: TaxonomyView | undefined, /** Only the keywords the project uses. */ projectOnly: boolean, ) { const [min, setMin] = useState<number>(MIN.start); const [suggested, setSuggested] = useState(false); const [themesOn, setThemesOn] = useState(true); const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set()); // Undefined until the person picks: the largest keyword is shown first. Null: nothing is selected. const [pick, setPick] = useState<string | null>(); const [edgeKey, setEdgeKey] = useState<string>(); const [focusKey, setFocus] = useState<string>(); const { loading, rows: all, sources, projectItems, libraryId } = vocabulary; const rows = enabled ? all : NO_ROWS; const origins = useRequest( "keywords.provenance", enabled && suggested ? { inferredRefs: true, ...(libraryId === null ? {} : { libraryId }) } : null, ); useEvent("keywords.changed", origins.reload); const suggestedRefs = useMemo(() => { const refs = new Map<string, readonly string[]>(); for (const row of origins.data?.keywords ?? []) if (row.inferredRefs !== undefined) refs.set(row.normalForm, [...(refs.get(row.normalForm) ?? []), ...row.inferredRefs]); return refs; }, [origins.data]); const { keywords, edges } = useMemo(() => { const plain = rows.map(({ id, label, sources: held }) => ({ id, label, sources: held })); if (!suggested) return { keywords: plain, edges: cooccurrence(plain) }; const forms = new Map(rows.map((row) => [row.id, row.forms] as const)); return withSuggested(plain, (id) => (forms.get(id) ?? NONE).flatMap((form) => suggestedRefs.get(form) ?? NONE), ); }, [rows, suggested, suggestedRefs]); const themeViews = useMemo(() => (enabled ? (taxonomy?.themes ?? []) : []), [enabled, taxonomy]); const groups = useMemo(() => themeGroups(themeViews, rows), [themeViews, rows]); const hasThemes = themeViews.some((theme) => !theme.reserved); const showThemes = hasThemes && themesOn; const hubs = useMemo( () => (showThemes ? themeInputs(themeViews, rows) : []), [showThemes, themeViews, rows], ); const graph = useMemo( () => visibleGraph( keywords, edges, (id) => groups.groupOf.get(id), { min, hidden, inScope: (id) => { if (!projectOnly) return true; const item = projectItems.get(id); return item !== undefined && inProject(item.state); }, }, hubs, ), [keywords, edges, groups, min, hidden, projectOnly, projectItems, hubs], ); const positions = useMemo(() => layout(graph), [graph]); const items = useMemo(() => itemsOf(graph), [graph]); const names = useMemo( () => new Map([ ...rows.map((row) => [row.id, row.label] as const), ...graph.hubs.map((hub) => [hub.id, hub.label] as const), ]), [rows, graph.hubs], ); const biggest = useMemo( () => [...graph.nodes].sort((a, b) => b.value - a.value || (a.id < b.id ? -1 : 1))[0]?.id, [graph.nodes], ); // What the controls took off the map is not selected any more. const item = items.find((candidate) => candidate.key === edgeKey); const edge = item === undefined || item.kind === "hub" ? undefined : item; const shown = pick != null && (graph.nodes.some(({ id }) => id === pick) || graph.hubs.some(({ id }) => id === pick)); const selectedId = shown ? pick : pick === undefined ? biggest : undefined; const clearEdge = useCallback(() => setEdgeKey(undefined), []); return { vocabulary, loading, error: vocabulary.error ?? vocabulary.conceptsError, total: projectOnly ? vocabulary.projectRows.length : rows.length, projectOnly, graph, positions, items, groups: groups.names, themes: themeViews, history: taxonomy?.history ?? [], hidden, min, suggested, hasThemes, showThemes, /** How many filters differ from the start. */ filters: (min === MIN.start ? 0 : 1) + (suggested ? 1 : 0) + (hasThemes && !themesOn ? 1 : 0) + hidden.size, edge, focusKey, selectedId, selectedHub: graph.hubs.find((hub) => hub.id === selectedId), selected: rows.find((row) => row.id === selectedId), label: (id: string) => names.get(id) ?? id, /** The references both keywords of a line have. */ sharedSources: (shared: MapEdge): readonly SourceRow[] => { const a = keywords.find((row) => row.id === shared.a)?.sources; const b = keywords.find((row) => row.id === shared.b)?.sources; return (sources ?? []).filter( ({ qualifiedRef }) => a?.has(qualifiedRef) === true && b?.has(qualifiedRef) === true, ); }, setMin, setSuggested, setThemesOn, setFocus, toggleGroup: (group: number) => setHidden((held) => { const next = new Set(held); if (!next.delete(group)) next.add(group); return next; }), /** Selects a keyword or a theme; no line stays selected. */ select: (id: string) => { setPick(id); setEdgeKey(undefined); }, selectTheme: (themeId: string) => { setThemesOn(true); setPick(hubId(themeId)); setEdgeKey(undefined); }, selectItem: (picked: MapItem) => { if (picked.kind === "hub") { setPick(picked.hub.id); setEdgeKey(undefined); } else setEdgeKey(picked.key); }, /** Escape: Details returns to what it showed before the line. */ clearEdge, /** A click on empty canvas: first the line, then what is selected. */ clear: () => (edgeKey === undefined ? setPick(null) : setEdgeKey(undefined)), }; } const NO_ROWS: readonly KeywordListRow[] = []; export type VocabularyMapModel = ReturnType<typeof useVocabularyMap>; /** * The themes and the connections as one roving group of buttons, like the tabs (vocabulary-map.js `#km-links`): arrow * keys move, Enter or Space selects, Escape clears. The line, or the hub, is drawn heavier on the map while its button * has focus. The buttons are for the keyboard and for assistive technology, so the group is visually hidden. There is one * button for each line, so it is drawn again only when the map changes, not with every step of the zoom. */ const ThemeLinks = memo(function ThemeLinks({ model }: { model: VocabularyMapModel }) { const { t } = useLingui(); const group = useRef<HTMLDivElement>(null); const [rover, setRover] = useState(0); const { items } = model; const current = Math.min(rover, Math.max(0, items.length - 1)); const move = (event: React.KeyboardEvent<HTMLDivElement>) => { const buttons = [...(group.current?.querySelectorAll("button") ?? [])]; const at = buttons.indexOf(document.activeElement as HTMLButtonElement); if (at < 0) return; const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (at + 1) % buttons.length : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (at + buttons.length - 1) % buttons.length : event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : -1; if (next < 0) return; event.preventDefault(); setRover(next); buttons[next]?.focus(); }; return ( // biome-ignore lint/a11y/useSemanticElements: the mockup draws the keyboard group as a div with role=group (docs/design/mockups/vocabulary-map.html) <div className="sr-only" id="km-links" ref={group} role="group" aria-label={t`Themes and connections. Arrow keys move between them, Enter selects one, Escape clears it.`} onKeyDown={move} > {items.map((item, at) => ( <button key={item.key} type="button" data-key={item.key} tabIndex={at === current ? 0 : -1} aria-pressed={ model.edge?.key === item.key || (item.kind === "hub" && model.edge === undefined && model.selectedId === item.hub.id) } aria-label={itemName(item, model.label)} onClick={() => model.selectItem(item)} onFocus={() => { setRover(at); model.setFocus(item.key); }} onBlur={() => model.setFocus(undefined)} /> ))} </div> ); }); /** The colour of the keywords of a top-level theme; the ones no theme includes are grey. */ const Swatch = ({ group }: { group: number }) => ( <svg viewBox="0 0 14 14" aria-hidden="true"> <circle className={`sw sw-${group === NO_THEME ? "none" : (group % 8) + 1}`} cx="7" cy="7" r="5" /> </svg> ); /** Saves what is drawn as a map of Notes (vocabulary-map.html `#save`). */ function SaveMapDialog({ scope, canvas, onClose, }: { scope: string; canvas(): ReturnType<typeof mapCanvas>; onClose(): void; }) { const { t } = useLingui(); const bridge = useBridge(); const { say } = useSay(); const [name, setName] = useState(t`Vocabulary of ${scope}`); const id = useId(); const written = name.trim(); return ( <VocabularyDialog title={t`Save as a map you can edit`} ok={t`Save map`} note={t`A copy of what you see now. Moving or deleting things in it never changes your keywords.`} disabled={written === ""} onClose={onClose} onOk={async () => { const { path } = await bridge.request("map.create", { name: `${written}.canvas`, canvas: canvas(), }); say( <Trans> Saved. <a href={mapHref(path)}>Open {written}</a> </Trans>, ); }} > <div className="dialog-field"> <label className="field-label" htmlFor={id}> <Trans>Name</Trans> </label> <input className="input" id={id} required data-autofocus value={name} onChange={(event) => setName(event.target.value)} /> </div> </VocabularyDialog> ); } /** vocabulary-map.html: the map, its controls and its legend. `scope` is the menu that says whose keywords these are. */ export function VocabularyMapMain({ model, scope, }: { model: VocabularyMapModel; scope: React.ReactNode; }) { const { t, i18n } = useLingui(); const handle = useRef<GraphHandle>(null); const figure = useRef<HTMLDivElement>(null); const toggle = useRef<HTMLButtonElement>(null); const filterAnchor = useRef<HTMLDivElement>(null); const [percent, setPercent] = useState(100); const [expanded, setExpanded] = useState(false); const [saving, setSaving] = useState(false); const [filtering, setFiltering] = useState(false); const closeFilters = useCallback(() => setFiltering(false), []); useDismiss(filtering, filterAnchor, closeFilters); useExpanded(figure, expanded, "is-chart-max", () => setExpanded(false), toggle); const { graph, vocabulary, min } = model; const name = vocabulary.scope; // Escape clears the selected line first; with none, the expanded map returns. const edgeSelected = model.edge !== undefined; const clearEdge = model.clearEdge; useEffect(() => { if (!edgeSelected) return; const onEscape = (event: KeyboardEvent) => { if ( event.key !== "Escape" || event.defaultPrevented || document.querySelector( 'dialog[open], [role="menu"]:not([hidden]), .menu:not([hidden]), .nc:not([hidden]), .ref-scrim:not([hidden])', ) ) return; event.preventDefault(); clearEdge(); }; // In the capture phase, so that the line is cleared before the expanded map would return. document.addEventListener("keydown", onEscape, true); return () => document.removeEventListener("keydown", onEscape, true); }, [edgeSelected, clearEdge]); const number = (count: number) => count.toLocaleString(i18n.locale); const references = vocabulary.index?.sourceCount ?? 0; const without = vocabulary.index?.withoutKeywords ?? 0; const ready = !model.loading && model.error === undefined; const hubs = graph.hubs.length; const { left } = graph; const leftOut = left === undefined ? undefined : left.keywords === 0 ? t`${plural(left.links, { one: "The weakest link is not drawn", other: "The # weakest links are not drawn" })}` : t`${plural(left.keywords, { one: "# keyword", other: "# keywords" })} and ${plural(left.links, { one: "# link", other: "# links" })} are not drawn, the ones with the fewest references`; const download = () => { const svg = exportSvg( graph, model.positions, { title: t`Vocabulary map · ${name}`, lines: [ t`${graph.nodes.length} of ${model.total} keywords · ${references} references · ${without} without keywords`, model.suggested ? t`${graph.edges.length} links, at least ${min} shared references · keywords of the authors and suggested ones` : t`${graph.edges.length} links, at least ${min} shared references · keywords of the authors only`, t`Size: references with the keyword. Line width: shared references. Colour: top-level theme; grey: no theme.`, ...(leftOut === undefined ? [] : [t`Too large to draw whole. ${leftOut}.`]), ...(hubs > 0 ? [ t`${plural(hubs, { one: "# theme", other: "# themes" })} drawn as squares: dotted lines to its keywords, dash-dot lines to the theme above.`, ] : []), ], }, pageColours(), ); saveFile( `vocabulary-map-${name.toLowerCase().replace(/\W+/g, "-")}-min${min}.svg`, svg, "image/svg+xml", ); }; const filterLabel = model.filters > 0 ? t`Filters · ${model.filters}` : t`Filters`; const groups = [ ...model.groups.map((label, group) => ({ label, group })), { label: t`No theme`, group: NO_THEME }, ]; const restore = expanded ? t`Restore the layout (Esc)` : t`Expand the map (Esc to return)`; const drawn = `${plural(graph.nodes.length, { one: "# keyword", other: "# keywords" })}`; const links = `${plural(graph.edges.length, { one: "# link", other: "# links" })}`; const squares = `${plural(hubs, { one: "# theme", other: "# themes" })}`; return ( <> <h1 className="sr-only"> <Trans>Vocabulary map</Trans> </h1> <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Map controls`}> {scope} <div className="menu-anchor" ref={filterAnchor}> <button className={model.filters > 0 ? "btn btn-sm has-filters" : "btn btn-sm"} type="button" id="km-filter" aria-expanded={filtering} aria-controls="km-filter-panel" onClick={() => setFiltering(!filtering)} > <Icon name="filter" /> <span>{filterLabel}</span> </button> {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the panel as a div with role=group (docs/design/mockups/vocabulary-map.html) */} <div className="menu vt-menu-start km-filter" id="km-filter-panel" role="group" aria-label={t`Filters`} hidden={!filtering} > <div className="km-row"> <label htmlFor="minco"> <Trans>Link keywords that share at least</Trans> </label> <span className="tnum"> <Trans> <b id="minco-val">{min}</b>{" "} {plural(min, { one: "reference", other: "references" })} </Trans> </span> </div> <input id="minco" type="range" min={MIN.min} max={MIN.max} value={min} onChange={(event) => model.setMin(Number(event.target.value))} /> <div className="km-row"> <span id="inf-l"> <Trans>Count suggested keywords</Trans> </span> <button className="switch" id="inf" type="button" role="switch" aria-checked={model.suggested} aria-labelledby="inf-l" onClick={() => model.setSuggested(!model.suggested)} /> </div> <div className="km-row"> <span id="thm-l"> <Trans>Show themes</Trans> </span> <button className="switch" id="thm" type="button" role="switch" aria-checked={model.showThemes} aria-labelledby="thm-l" disabled={!model.hasThemes} title={model.hasThemes ? undefined : t`There are no themes yet.`} onClick={() => model.setThemesOn(!model.showThemes)} /> </div> <hr className="menu-sep" /> <fieldset id="km-themes"> <legend className="menu-note"> <Trans>Keywords of</Trans> </legend> {groups.map(({ label, group }) => ( <label className="km-check" key={group}> <input type="checkbox" checked={!model.hidden.has(group)} onChange={() => model.toggleGroup(group)} /> <Swatch group={group} /> <span>{label}</span> </label> ))} </fieldset> </div> </div> <span className="grow" /> <MenuButton id="km-more" label={t`More`} rows={() => [ { label: t`Save as a map you can edit…`, icon: "save", run: () => setSaving(true), reason: !ready ? t`Loading keywords…` : graph.nodes.length === 0 ? t`The map has nothing to save.` : undefined, }, { label: t`Export as SVG`, icon: "download", run: download, reason: ready ? undefined : t`Loading keywords…`, }, ]} /> </div> {saving && ( <SaveMapDialog scope={name} canvas={() => mapCanvas(graph, handle.current?.places() ?? model.positions)} onClose={() => setSaving(false)} /> )} {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the chart as a div with role=figure (docs/design/mockups/vocabulary-map.html) */} <div className="cv km-chart" id="kmap" ref={figure} role="figure" aria-label={ !ready ? t`Vocabulary map: keywords linked by the references they share.` : model.showThemes ? t`Vocabulary map: ${drawn}, ${links} of at least ${min} shared references and ${squares} drawn as squares. Scroll to zoom, drag to move, click a keyword, a theme or a line to select it.` : t`Vocabulary map: ${drawn}, ${links} of at least ${min} shared references. Scroll to zoom, drag to move, click a keyword or a line to select it.` } > {model.error !== undefined ? ( <p className="dashboard-empty" role="alert"> {model.error} </p> ) : !ready ? ( <p className="dashboard-empty"> <Trans>Loading keywords…</Trans> </p> ) : graph.nodes.length === 0 ? ( <p className="dashboard-empty"> {model.hidden.size > 0 || min === MIN.min ? ( <Trans>No keywords to link here.</Trans> ) : ( <Trans>No two keywords share {min} references. Lower the number in Filters.</Trans> )} </p> ) : ( <GraphCanvas ref={handle} graph={graph} positions={model.positions} selected={model.edge === undefined ? model.selectedId : undefined} edgeKey={model.edge?.key} focusKey={model.focusKey} groups={model.groups} totalSources={references} label={model.label} onSelect={model.select} onSelectEdge={(key) => { const item = model.items.find((candidate) => candidate.key === key); if (item !== undefined) model.selectItem(item); }} onBackground={model.clear} onZoom={setPercent} /> )} <ThemeLinks model={model} /> <details className="km-legend" open> <summary> <Icon name="chevron-right" className="twisty" /> <Trans>Legend</Trans> </summary> <div id="lg-themes"> {groups.map(({ label, group }) => ( <span className="lg" key={group}> <Swatch group={group} /> {label} </span> ))} </div> <span className="lg"> <svg viewBox="0 0 34 14" aria-hidden="true"> <circle className="nd-s" cx="8" cy="7" r="3.5" /> <circle className="nd-s" cx="24" cy="7" r="6" /> </svg> <Trans>Size: references</Trans> </span> <span className="lg"> <svg viewBox="0 0 34 14" aria-hidden="true"> <line className="ln" x1="2" y1="4" x2="32" y2="4" strokeWidth="1" /> <line className="ln" x1="2" y1="10" x2="32" y2="10" strokeWidth="4" /> </svg> <Trans>Width: shared references</Trans> </span> <span className="lg" id="lg-inferred" hidden={!model.suggested}> <svg viewBox="0 0 34 14" aria-hidden="true"> <line className="ln is-inferred" x1="2" y1="7" x2="32" y2="7" strokeWidth="1.5" /> </svg> <Trans>Suggested keywords</Trans> </span> <span className="lg lg-theme" hidden={!model.showThemes}> <svg viewBox="0 0 34 14" aria-hidden="true"> <rect className="hub" x="1" y="1" width="12" height="12" rx="3" /> <rect className="hub-pill" x="16" y="3.5" width="17" height="7" rx="3.5" /> </svg> <Trans>Theme</Trans> </span> <span className="lg lg-theme" hidden={!model.showThemes}> <svg viewBox="0 0 34 14" aria-hidden="true"> <line className="ln is-same" x1="2" y1="7" x2="32" y2="7" /> </svg> <Trans>Keyword of a theme</Trans> </span> <span className="lg lg-theme" hidden={!model.showThemes}> <svg viewBox="0 0 34 14" aria-hidden="true"> <line className="ln is-parent" x1="2" y1="7" x2="32" y2="7" /> </svg> <Trans>Theme above</Trans> </span> <p className="lg-note" id="lg-note" hidden={model.groups.length <= 8}> <Trans>Colours repeat after 8 themes.</Trans> </p> </details> {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the zoom controls as a div with role=group (docs/design/mockups/vocabulary-map.html) */} <div className="cv-zoom cv-top" role="group" aria-label={t`Zoom`}> <button className="btn btn-ghost btn-icon btn-sm" type="button" id="km-zoom-out" aria-label={t`Zoom out`} title={t`Zoom out`} onClick={() => handle.current?.zoomBy(0.8)} > <Icon name="minus" /> </button> <span className="tnum" id="km-zoom-pct"> {percent}% </span> <button className="btn btn-ghost btn-icon btn-sm" type="button" id="km-zoom-in" aria-label={t`Zoom in`} title={t`Zoom in`} onClick={() => handle.current?.zoomBy(1.25)} > <Icon name="plus" /> </button> <span className="cv-zoom-sep" aria-hidden="true" /> <button className="btn btn-ghost btn-icon btn-sm" type="button" id="km-fit" aria-label={t`Fit to view`} title={t`Fit to view`} onClick={() => handle.current?.fit()} > <Icon name="target" /> </button> <button className="btn btn-ghost btn-icon btn-sm" type="button" id="km-max" ref={toggle} aria-pressed={expanded} aria-label={restore} title={restore} onClick={() => setExpanded((value) => !value)} > <Icon name={expanded ? "minimize" : "maximize"} /> </button> </div> </div> <p className="foot-denom" id="km-denom" role="status" aria-live="polite"> {ready ? ( <span> {model.projectOnly ? ( <Trans> <b>{number(graph.nodes.length)}</b> of {number(model.total)} keywords in this project </Trans> ) : ( <Trans> <b>{number(graph.nodes.length)}</b> of {number(model.total)} keywords </Trans> )} {" · "} <Trans> <b>{number(references)}</b>{" "} {plural(references, { one: "reference", other: "references" })}, {number(without)}{" "} without keywords </Trans> {" · "} <Trans> <b>{number(graph.edges.length)}</b>{" "} {plural(graph.edges.length, { one: "link", other: "links" })}, at least{" "} {plural(min, { one: "# shared reference", other: "# shared references" })} </Trans> {leftOut !== undefined && ( <span id="km-left"> {" · "} {t`Too large to draw whole. ${leftOut}.`}{" "} <Trans>Raise the number in Filters, or hide a theme.</Trans> </span> )} </span> ) : ( <span>{model.error === undefined ? t`Loading…` : t`Unavailable`}</span> )} </p> </> ); } 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "<0>{min}</0> {0}"
@@ -4179,10 +4187,6 @@ msgstr "<0>Solo lectura.</0> Este es un resultado guardado. Para cambiarlo, guar
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 msgstr "<0>Redes de referencias.</0> Usan las referencias guardadas de cada obra. Una lista puede estar incompleta, y que no haya lista no significa que no cite nada."
-
-#: src/renderer/views/computers/ComputerPage.tsx
-msgid "<0>ssh {name}</0>, with your keys and your settings"
-msgstr "<0>ssh {name}</0>, con tus claves y tu configuración"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "<0>The notes of this PDF were already in.</0> There is nothing new in it."
@@ -4665,6 +4669,10 @@ msgstr "un plan necesita su pregunta"
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "A plugin adds providers that are not in the list. It is a program: it runs on this computer and sees the keys you give it. Add only those you trust."
 msgstr "Un complemento añade proveedores que no están en la lista. Es un programa: se ejecuta en este equipo y ve las claves que le das. Añade solo los que sean de tu confianza."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A port is a number from 1 to 65535."
+msgstr "Un puerto es un número del 1 al 65535."
 
 #: src/renderer/views/library/term-editor.ts
 msgid "A preferred term can have at most {MAX_VARIANTS} variants."
@@ -5658,6 +5666,10 @@ msgstr "Después"
 #: src/renderer/views/settings/Writing.tsx
 msgid "After the last key you press."
 msgstr "Desde la última tecla que pulsas."
+
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "After the program. The password is only for Google: it is not asked or kept here."
+msgstr "Después del programa. La contraseña es solo para Google: aquí no se pide ni se guarda."
 
 #: src/renderer/views/ledger/useRelationNames.ts
 msgid "Against"
@@ -7702,6 +7714,7 @@ msgstr "Elegir el pasaje"
 msgid "Choose the passage: it could not be placed."
 msgstr "Elige el pasaje: no se pudo situar."
 
+#: src/renderer/views/computers/ConnectionFields.tsx
 #: src/renderer/views/ledger/EvidenceField.tsx
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Choose…"
@@ -8140,10 +8153,6 @@ msgstr "Código debajo"
 #: src/renderer/views/notebook/words.ts
 msgid "Code cell {number}"
 msgstr "Celda de código {number}"
-
-#: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "colab {version} is here, and you are signed in."
-msgstr "colab {version} está aquí y tu sesión está iniciada."
 
 #: src/renderer/views/computers/FarJob.tsx
 msgid "Colab did not take it. It says: {said}"
@@ -11068,6 +11077,10 @@ msgstr "Para un coautor que escribe en Word. El manuscrito sigue en LaTeX: los c
 msgid "For a combination the list above does not have."
 msgstr "Para una combinación que no está en la lista de arriba."
 
+#: src/renderer/views/computers/ConnectionFields.tsx
+msgid "For a computer that is only reached from inside its network."
+msgstr "Para un ordenador al que solo se llega desde dentro de su red."
+
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "For a network that blocks conda-forge. The packages of your environments then come from the address you write, in all your projects."
 msgstr "Para una red que bloquea conda-forge. Los paquetes de tus entornos vienen entonces de la dirección que escribas, en todos tus proyectos."
@@ -11529,6 +11542,10 @@ msgstr "Volver a esta versión…"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Go on"
 msgstr "Seguir"
+
+#: src/renderer/views/computers/ConnectionFields.tsx
+msgid "Go through this server first"
+msgstr "Pasar antes por este servidor"
 
 #: src/renderer/shell/Palette.tsx
 msgid "Go to Agent"
@@ -12742,10 +12759,6 @@ msgstr "cambia el valor"
 msgid "It cites {0} of your works, {steps}."
 msgstr "Cita {0} de tus obras, {steps}."
 
-#: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "It connects as your terminal does, with your keys and your settings. They are not read or kept here."
-msgstr "Se conecta como tu terminal, con tus claves y tu configuración. Aquí no se leen ni se guardan."
-
 #: src/renderer/views/agent/permission-words.ts
 msgid "It connects to {reached}."
 msgstr "Se conecta a {reached}."
@@ -12969,9 +12982,21 @@ msgstr "Aquí se olvida. Allí no cambia nada: {going, plural, one {el trabajo s
 msgid "It is forgotten here. Nothing changes there: the files stay in {folder}."
 msgstr "Aquí se olvida. Allí no cambia nada: los archivos se quedan en {folder}."
 
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "It is here, {version}."
+msgstr "Está aquí, {version}."
+
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "It is here."
+msgstr "Está aquí."
+
 #: src/renderer/views/settings/page.tsx
 msgid "It is in an environment variable"
 msgstr "Está en una variable de entorno"
+
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "It is installed with uv, and neither is on this computer. Run these in a terminal, one after the other:"
+msgstr "Se instala con uv, y ninguno de los dos está en este ordenador. Ejecuta esto en un terminal, una línea después de la otra:"
 
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "It is kept as it is now, with the date and your name. You can still change it later: each version stays, with the reason of the change."
@@ -13030,6 +13055,10 @@ msgstr "No se sabe qué citan estos trabajos."
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "It is not known where the authors of these works work."
 msgstr "No se sabe dónde trabajan los autores de estos trabajos."
+
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "It is not on this computer. Run this in a terminal:"
+msgstr "No está en este ordenador. Ejecuta esto en un terminal:"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "It is not stopped."
@@ -13117,8 +13146,8 @@ msgid "It needed more memory than this computer can give it."
 msgstr "Necesitó más memoria de la que este ordenador puede darle."
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "It needs a key: nobody can type a password here. Try ssh {name} in a terminal until it does not ask you anything."
-msgstr "Necesita una clave: aquí nadie puede escribir una contraseña. Prueba ssh {name} en una terminal hasta que no te pregunte nada."
+msgid "It needs a key: nobody can type a password here. Try this in a terminal until it does not ask you anything:"
+msgstr "Necesita una clave: aquí nadie puede escribir una contraseña. Prueba esto en un terminal hasta que no te pregunte nada:"
 
 #: src/renderer/views/settings/Library.tsx
 msgid "It needs a key."
@@ -13807,6 +13836,10 @@ msgstr "Clave (si el servidor la necesita)"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Key A in the list"
 msgstr "Tecla A en la lista"
+
+#: src/renderer/views/computers/ConnectionFields.tsx
+msgid "Key file"
+msgstr "Archivo de la clave"
 
 #. placeholder {0}: service.name
 #: src/renderer/views/settings/Library.tsx
@@ -14631,6 +14664,7 @@ msgid "Look"
 msgstr "Buscar"
 
 #: src/renderer/setup/SetupGuide.tsx
+#: src/renderer/views/computers/ComputerDialogs.tsx
 #: src/renderer/views/reader/ReaderNotice.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Look again"
@@ -14767,6 +14801,7 @@ msgstr "Buscando en: {places}"
 msgid "Looking in your sources"
 msgstr "Buscando en tus fuentes"
 
+#: src/renderer/views/computers/ColabSteps.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -15496,6 +15531,7 @@ msgstr "Monoespaciada"
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/JobDialog.tsx
 #: src/renderer/views/analysis/toolbar.tsx
+#: src/renderer/views/computers/ConnectionFields.tsx
 #: src/renderer/views/computers/FarFields.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -15809,6 +15845,10 @@ msgstr "Nombre"
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Name and unit"
 msgstr "Nombre y unidad"
+
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "Name here"
+msgstr "Nombre aquí"
 
 #: src/renderer/viewers/csv/Grid.tsx
 msgid "Name of the column"
@@ -19470,6 +19510,10 @@ msgstr "Polar"
 msgid "Polynomial"
 msgstr "Polinomio"
 
+#: src/renderer/views/computers/ConnectionFields.tsx
+msgid "Port"
+msgstr "Puerto"
+
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "Poster"
 msgstr "Póster"
@@ -21195,18 +21239,14 @@ msgstr "Ejecutar esta celda como trabajo…"
 msgid "Run this in a terminal and come back:"
 msgstr "Ejecuta esto en una terminal y vuelve:"
 
-#: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "Run this in a terminal, and connect again:"
-msgstr "Ejecuta esto en una terminal y conecta otra vez:"
-
-#: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "Run this in a terminal, sign in, and connect again:"
-msgstr "Ejecuta esto en una terminal, inicia sesión y conecta otra vez:"
-
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Run this in a terminal:"
 msgstr "Ejecuta esto en una terminal:"
+
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "Run this in a terminal. It gives you a page of Google: sign in there, and paste the code that it shows in the terminal."
+msgstr "Ejecuta esto en un terminal. Te da una página de Google: entra en ella y pega en el terminal el código que muestra."
 
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
@@ -22240,6 +22280,10 @@ msgstr "Serie {0}"
 #: src/renderer/views/reader/Reader.tsx
 msgid "Series {number}"
 msgstr "Serie {number}"
+
+#: src/renderer/views/computers/ConnectionFields.tsx
+msgid "Server"
+msgstr "Servidor"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "server is closed"
@@ -23803,6 +23847,14 @@ msgid "That is not an expansion id."
 msgstr "Eso no es el identificador de una expansión."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "That is not the name of a user."
+msgstr "Eso no es el nombre de un usuario."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That is not the path of a file."
+msgstr "Eso no es la ruta de un archivo."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "that path is outside the project"
 msgstr "Esa ruta está fuera del proyecto"
 
@@ -24977,6 +25029,10 @@ msgstr "El kernel está parado, así que no tiene variables."
 msgid "The kernel stopped after {idle} without use"
 msgstr "El kernel se paró tras {idle} sin uso"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The key {path} is not there."
+msgstr "La clave {path} no está ahí."
+
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first."
 msgstr "Las teclas de JupyterLab. Las de una letra funcionan cuando no escribes en una celda: pulsa antes Esc."
@@ -25529,6 +25585,10 @@ msgstr "Los puntos tienen barras de error"
 #: src/renderer/views/library/term-editor.ts
 msgid "The preferred term was saved, but not completely: {reason}"
 msgstr "El término preferido se guardó, pero no completo: {reason}"
+
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "The program of Google, colab"
+msgstr "El programa de Google, colab"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "The program that makes the PDF."
@@ -26393,6 +26453,10 @@ msgstr "Hay uno más nuevo: {0}. El texto y el PDF conservan {1} hasta que elija
 #: src/renderer/viewers/manuscript/references.ts
 msgid "There is a newer one. The PDF shows this one until you choose it."
 msgstr "Hay una más nueva. El PDF muestra esta hasta que la elijas."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is already a computer called {name}."
+msgstr "Ya hay un ordenador que se llama {name}."
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "There is already a folder with this name there."
@@ -27467,6 +27531,10 @@ msgstr "Los de {computer}"
 msgid "Those of this project ({0})"
 msgstr "Los de este proyecto ({0})"
 
+#: src/renderer/views/computers/ConnectionFields.tsx
+msgid "through another server"
+msgstr "a través de otro servidor"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Thu"
 msgstr "Jue"
@@ -27736,8 +27804,8 @@ msgid "Try it"
 msgstr "Probarlo"
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "Try ssh {name} in a terminal until it does not ask you anything."
-msgstr "Prueba ssh {name} en una terminal hasta que no te pregunte nada."
+msgid "Try this in a terminal until it does not ask you anything:"
+msgstr "Prueba esto en un terminal hasta que no te pregunte nada:"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Tue"
@@ -28170,6 +28238,10 @@ msgstr "Usadas en una afirmación"
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "Used on notes"
 msgstr "Usadas en notas"
+
+#: src/renderer/views/computers/ConnectionFields.tsx
+msgid "User"
+msgstr "Usuario"
 
 #: src/renderer/views/library/HowCited.tsx
 msgid "uses its method"
@@ -28760,6 +28832,10 @@ msgstr "lo que creó se copia a este ordenador y su máquina se devuelve"
 msgid "What it must always respect"
 msgstr "Lo que siempre debe respetar"
 
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "What it needs"
+msgstr "Lo que necesita"
+
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
 msgid "What it printed"
@@ -28991,13 +29067,13 @@ msgstr "Lo que importas aparece aquí hasta que eliges su biblioteca."
 msgid "What you import waits here until you choose its library."
 msgstr "Lo que importas espera aquí hasta que eliges su biblioteca."
 
+#: src/renderer/views/computers/ConnectionFields.tsx
+msgid "What you leave empty is taken from the ssh settings of this computer. The key is not read or copied here."
+msgstr "Lo que dejes vacío se toma de los ajustes de ssh de este ordenador. La clave no se lee ni se copia aquí."
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "What you type is marked as typed by you."
 msgstr "Lo que escribas queda marcado como tuyo."
-
-#: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "What you write after ssh"
-msgstr "Lo que escribes después de ssh"
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "When"
@@ -29567,10 +29643,6 @@ msgstr "Escribirlo tú"
 msgid "Write it yourself…"
 msgstr "Escribirla tú…"
 
-#: src/renderer/i18n/server-sentences.ts
-msgid "Write only what goes after ssh: a name, or user@computer."
-msgstr "Escribe solo lo que va después de ssh: un nombre, o usuario@ordenador."
-
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write or paste its items. The agent can look for the passage that answers each one, and you confirm it."
 msgstr "Escribe o pega sus puntos. El agente puede buscar el pasaje que responde a cada uno, y tú lo confirmas."
@@ -29586,6 +29658,10 @@ msgstr "Escribe algo primero."
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Write the address first"
 msgstr "Escribe primero la dirección"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Write the address of the server alone, as login.example.org."
+msgstr "Escribe solo la dirección del servidor, como login.example.org."
 
 #: src/renderer/views/settings/Library.tsx
 msgid "Write the key, or the name of the variable that has it."
@@ -29606,6 +29682,10 @@ msgstr "Escribir la carta al editor…"
 #: src/renderer/views/agent/Conversation.tsx
 msgid "Write the message again"
 msgstr "Vuelve a escribir el mensaje"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Write the server to go through as user@server, or user@server:port."
+msgstr "Escribe el servidor por el que se pasa como usuario@servidor, o usuario@servidor:puerto."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Write the whole path of the folder, from the root: /…"
@@ -29782,6 +29862,10 @@ msgstr "Tú"
 #: src/renderer/views/settings/Writing.tsx
 msgid "You accept or reject each paragraph, and your own text is kept beside it. The text you ask about goes to the model the agent uses."
 msgstr "Aceptas o rechazas cada párrafo, y tu propio texto se guarda junto a él. El texto por el que preguntas va al modelo que usa el agente."
+
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "You are signed in."
+msgstr "Has entrado con tu cuenta."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "You can begin from works you have, or build a search yourself."
@@ -30060,6 +30144,10 @@ msgstr "Tus archivos se guardaron primero. El PDF cambia solo si la compilación
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Your files, your sources and the agent's answers are not translated."
 msgstr "Tus archivos, tus fuentes y las respuestas del agente no se traducen."
+
+#: src/renderer/views/computers/ColabSteps.tsx
+msgid "Your Google account"
+msgstr "Tu cuenta de Google"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Your judgment"

@@ -7,11 +7,43 @@ import { type Readable, Transform, type Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
+import type { Connection } from "./computers-methods.js";
 import { BEGIN, quoted } from "./far-script.js";
 
-/** What a person writes after `ssh`: a name of their settings, or `user@host`. Never an option. */
+/** The address of a computer, or a name of the settings of `ssh`, with or without `user@`. Never an option. */
 export const isHost = (text: string): boolean =>
   /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:@[A-Za-z0-9_][A-Za-z0-9_.-]*)?$/.test(text) && text.length <= 200;
+
+const isUser = (text: string): boolean => /^[A-Za-z0-9_][A-Za-z0-9_.@+-]{0,99}$/.test(text);
+const isPort = (port: number): boolean => port >= 1 && port <= 65535;
+
+/** What of a connection `ssh` cannot be given as it is written. */
+export function wrongIn({
+  host,
+  user,
+  port,
+  key,
+  through,
+}: Connection): keyof Connection | undefined {
+  if (!isHost(host)) return "host";
+  if (user !== undefined && !isUser(user)) return "user";
+  if (port !== undefined && !isPort(port)) return "port";
+  if (key !== undefined && /[\0\r\n]/.test(key)) return "key";
+  if (through === undefined) return undefined;
+  const [, before, last] = /^(.*?)(?::(\d+))?$/.exec(through) ?? [];
+  return isHost(before ?? "") && (last === undefined || isPort(Number(last)))
+    ? undefined
+    : "through";
+}
+/** What `ssh` is told of a connection. A key that was chosen is the only one that is tried. */
+export const sshWords = ({ host, user, port, key, through }: Connection): string[] => [
+  ...(port === undefined ? [] : ["-p", String(port)]),
+  ...(user === undefined ? [] : ["-l", user]),
+  // `%` has a meaning of its own in this value.
+  ...(key === undefined ? [] : ["-i", key.replaceAll("%", "%%"), "-o", "IdentitiesOnly=yes"]),
+  ...(through === undefined ? [] : ["-J", through]),
+  host,
+];
 
 export interface RemoteAnswer {
   readonly code: number | null;
@@ -139,14 +171,21 @@ export function sshShell(options: {
   readonly env: Readonly<Record<string, string>>;
   /** For the tests: another program in the place of `ssh`. */
   readonly ssh?: string;
+  /** How a computer of the list is reached; without it, its name is its address. */
+  readonly connectionOf?: (name: string) => Connection | undefined;
   readonly seconds?: number;
 }): RemoteShell {
   const ssh = options.ssh ?? "ssh";
   const limited = (seconds: number, signal: AbortSignal | undefined): AbortSignal =>
     AbortSignal.any([AbortSignal.timeout(seconds * 1000), ...(signal ? [signal] : [])]);
   const connect = (host: string, line: string, keep: boolean, signal: AbortSignal | undefined) => {
-    if (!isHost(host)) throw new Error("not the name of a computer");
-    return startProgram(ssh, [...QUIET, host, line], { env: options.env, keep, signal });
+    const connection = options.connectionOf?.(host) ?? { host };
+    if (wrongIn(connection) !== undefined) throw new Error("not the address of a computer");
+    return startProgram(ssh, [...QUIET, ...sshWords(connection), line], {
+      env: options.env,
+      keep,
+      signal,
+    });
   };
   const both = async (
     from: Running,

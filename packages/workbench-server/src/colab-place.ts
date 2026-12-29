@@ -20,7 +20,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { appendFile, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { homedir } from "node:os";
+import { delimiter, dirname, join } from "node:path";
 import { MethodError, refusal } from "./errors.js";
 import type { Delivered, FarPlace, PlaceAnswer } from "./far-place.js";
 import {
@@ -33,6 +34,7 @@ import {
   type StageRead,
   type Why,
 } from "./far-script.js";
+import { findOnPath } from "./manuscript-build.js";
 import { lastWords, type RemoteAnswer, startProgram } from "./remote-shell.js";
 
 /** The only name it has: there is one account. */
@@ -149,11 +151,20 @@ export const saidByColab = (answer: RemoteAnswer): string =>
 
     .trim();
 
-/** The interface says beside these two the line that the person has to run. */
-const noProgram = () =>
-  refusal("colab_missing", "This computer has no colab, the program of Google that this uses.", {
-    said: "the program is not on this computer",
-  });
+/** The interface says beside these the lines that the person has to run. */
+const NOT_HERE = { said: "the program is not on this computer" };
+const noProgram = (uv: boolean) =>
+  uv
+    ? refusal(
+        "colab_missing",
+        "This computer has no colab, the program of Google that this uses.",
+        NOT_HERE,
+      )
+    : refusal(
+        "uv_missing",
+        "This computer has no colab, the program of Google that this uses.",
+        NOT_HERE,
+      );
 
 export function colabPlace(options: {
   readonly env: Readonly<Record<string, string>>;
@@ -169,9 +180,17 @@ export function colabPlace(options: {
   const madeOf = (id: string) => join(keepDir, `${id}.made`);
   const lastOf = (id: string) => join(keepDir, `${id}.state`);
 
+  /** Where uv puts what it installs is often not in the path of a program that was opened from the desktop. */
+  const find = (name: string) =>
+    findOnPath(
+      name,
+      [options.env.PATH, join(options.env.HOME ?? homedir(), ".local", "bin")]
+        .filter(Boolean)
+        .join(delimiter),
+    );
   const start = (args: readonly string[], seconds: number, signal: AbortSignal) => {
     mkdirSync(dirname(list), { recursive: true, mode: 0o700 });
-    return startProgram(options.program ?? "colab", ["--config", list, ...args], {
+    return startProgram(options.program ?? find("colab") ?? "colab", ["--config", list, ...args], {
       // It would open a page to sign in: that is for a terminal of the person.
       env: { ...options.env, BROWSER: "true", NO_COLOR: "1", COLUMNS: "400" },
       keep: true,
@@ -195,7 +214,8 @@ export function colabPlace(options: {
       return answer;
     } catch (error) {
       if (signal.aborted || error instanceof MethodError) throw error;
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") throw noProgram();
+      if ((error as NodeJS.ErrnoException).code === "ENOENT")
+        throw noProgram(find("uv") !== undefined);
       throw refusal("rejected", "{name} does not answer.", { name: COLAB });
     }
   }
@@ -289,7 +309,7 @@ export function colabPlace(options: {
     async look(_name, signal) {
       const { out } = await good(["version"], 30, signal);
       const version = /(\d+(?:\.\d+)+)/.exec(out)?.[1];
-      if (version === undefined) throw noProgram();
+      if (version === undefined) throw noProgram(find("uv") !== undefined);
       await machines(signal);
       return { version, folder: ROOT, queues: [...MACHINES] };
     },

@@ -15,7 +15,7 @@ import {
   stageOf,
   takePack,
 } from "./far-script.js";
-import { isHost, lastWords, type RemoteAnswer, type RemoteShell } from "./remote-shell.js";
+import { lastWords, type RemoteAnswer, type RemoteShell } from "./remote-shell.js";
 
 export type Parts = ReadonlyMap<string, readonly string[]>;
 
@@ -26,8 +26,6 @@ export async function answerOf(
   script: string,
   signal: AbortSignal,
 ): Promise<Parts> {
-  if (!isHost(name))
-    throw refusal("rejected", "Write only what goes after ssh: a name, or user@computer.");
   let answer: RemoteAnswer;
   try {
     answer = await shell.run(name, script, signal);

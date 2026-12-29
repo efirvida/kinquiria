@@ -47,15 +47,18 @@ test("a computer is found from where the code runs, refused in the words of ssh,
   await menu(page, "Where this runs", "Other computers…");
   await expect(page.getByRole("heading", { name: "Run on another computer" })).toBeVisible();
   await main(page).getByRole("button", { name: "Add a computer" }).click();
-  const host = page.getByRole("textbox", { name: "What you write after ssh" });
+  const host = page.getByRole("textbox", { name: "Server" });
   await expect(host).toBeFocused();
   await host.fill("nokey");
   await page.getByRole("button", { name: "Connect" }).click();
   await expect(window(page, "Add a computer").getByRole("alert")).toContainText(/publickey.*It needs a key/);
   await expect(host).toBeFocused();
   // What a person copies from a terminal is taken as it is.
-  await host.fill(`ssh ${NAME}`);
+  await host.fill(`ssh -p 2222 me@${NAME}`);
   await page.getByRole("button", { name: "Connect" }).click();
+  await expect(host).toHaveValue(NAME);
+  await expect(page.getByRole("textbox", { name: "Port" })).toHaveValue("2222");
+  await expect(page.getByRole("textbox", { name: "User" })).toHaveValue("me");
   await expect(page.getByText("It has Slurm 23.11.1, and your account can use 4 queues.")).toBeVisible();
   const folder = page.getByRole("textbox", { name: "Folder for the work there" });
   await expect(folder).toBeFocused();
@@ -214,12 +217,14 @@ test("a job is sent to a machine of Google Colab, which is given back when it en
   // Nobody is signed in: the line to run is said, and the application does not run it.
   writeFileSync(join(colab, "out"), "");
   await adding.getByRole("combobox", { name: "What it is" }).selectOption("Google Colab");
-  await adding.getByRole("button", { name: "Connect" }).click();
-  await expect(adding.getByRole("alert")).toContainText("Colab does not know who you are yet.");
+  // It is looked at as soon as it is chosen, and says the step that is left.
+  await expect(adding.getByRole("listitem").filter({ hasText: "The program of Google, colab" })).toContainText("It is here");
   await expect(adding.getByText("colab sessions")).toBeVisible();
   unlinkSync(join(colab, "out"));
-  await adding.getByRole("button", { name: "Connect" }).click();
-  await expect(adding.getByText("colab 0.8.1 is here, and you are signed in.")).toBeVisible();
+  // Back from the terminal, it looks by itself.
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
+  await expect(adding.getByText("You are signed in.")).toBeVisible();
+  await expect(adding.getByText("It is here, 0.8.1.")).toBeVisible();
   await expect(adding.getByRole("textbox", { name: "Lines before each job" })).toBeFocused();
   await adding.getByRole("button", { name: "Add it" }).click();
   await expect(main(page).getByRole("heading", { name: "Google Colab" })).toBeVisible();
@@ -259,7 +264,7 @@ test("a computer with no queue runs a script at once, and all that the script st
   await openApp(page, app, "#/computers");
   await main(page).getByRole("button", { name: "Add a computer" }).click();
   const adding = window(page, "Add a computer");
-  await adding.getByRole("textbox", { name: "What you write after ssh" }).fill("plain");
+  await adding.getByRole("textbox", { name: "Server" }).fill("plain");
   await adding.getByRole("button", { name: "Connect" }).click();
   await expect(adding.getByText(/It has no queue: a job starts at once\. .*\d+ cores? and \d+ GB of memory\./)).toBeVisible();
   await adding.getByRole("button", { name: "Add it" }).click();

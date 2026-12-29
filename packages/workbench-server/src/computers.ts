@@ -5,15 +5,23 @@
  * person has other jobs on the same account: they are read, to be shown, and nothing here can end or change one.
  */
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, stat } from "node:fs/promises";
-import { basename, dirname, extname, join } from "node:path";
+import { basename, dirname, extname, isAbsolute, join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { ComputersPort } from "@kinquiria/harness";
 import { COLAB } from "./colab-place.js";
-import type { Computer, FarJob } from "./computers-methods.js";
+import type { Computer, Connection, FarJob } from "./computers-methods.js";
 import type { EnvironmentPacks } from "./environment-pack.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { FarPlace, PlaceAnswer } from "./far-place.js";
@@ -28,7 +36,7 @@ import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
 import { confineToProject } from "./project-path.js";
-import { isHost } from "./remote-shell.js";
+import { wrongIn } from "./remote-shell.js";
 import type { StoredRun } from "./run-record.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
@@ -82,6 +90,10 @@ export interface ComputersOptions {
   readonly files: (path: string) => Promise<readonly RunFile[]>;
   /** The environment of the project, packed for another computer. */
   readonly packs?: EnvironmentPacks;
+  /** How each computer of the list is reached: written here, and read by the `ssh` of the places. */
+  readonly connections: Map<string, Connection>;
+  /** The folder of the person, which `~/` begins with in the path of a key. */
+  readonly home: string;
   /** Whether the settings say that no job of this project leaves this computer. */
   readonly stays?: () => boolean;
   /** A new file that the agent suggested and that still waits, and what adds it to the project. */
@@ -101,7 +113,7 @@ const forAgent = ({ sent, files, ...job }: FarJob) => ({
 });
 
 export function createComputers(options: ComputersOptions) {
-  const { projectDir, places, now } = options;
+  const { projectDir, places, now, connections } = options;
   const listFile = join(options.configDir, "computers.json");
   const folder = join(layoutPath(projectDir, "jobs"), "elsewhere");
   const known = new Map<string, Known>();
@@ -114,6 +126,11 @@ export function createComputers(options: ComputersOptions) {
 
   // --- the computers
 
+  /** One of before connections were kept has its address for a name. */
+  const connected = ({ name, connection }: Pick<Computer, "name" | "connection">) => {
+    const how = connection ?? { host: name };
+    return wrongIn(how) === undefined ? how : undefined;
+  };
   type Listed = Omit<Computer, "answered" | "silent" | "bytes" | "environmentBytes">;
   const computers = (): Listed[] => {
     const read = readConfiguration(listFile) as { computers?: unknown };
@@ -121,11 +138,65 @@ export function createComputers(options: ComputersOptions) {
       ? (read.computers as (Omit<Listed, "kind"> & Partial<Pick<Listed, "kind">>)[]).flatMap(
           ({ kind = "slurm", ...one }) =>
             typeof one.name === "string" &&
-            (kind === "colab" ? one.name === COLAB : isHost(one.name))
+            (kind === "colab" ? one.name === COLAB : connected(one) !== undefined)
               ? [{ kind, ...one }]
               : [],
         )
       : [];
+  };
+  for (const one of computers())
+    if (one.connection !== undefined) connections.set(one.name, one.connection);
+
+  /** Says what is wrong in a connection, in the words of its field. */
+  const checked = (connection: Connection): Connection => {
+    const { key } = connection;
+    switch (wrongIn(connection)) {
+      case "host":
+        throw refusal("rejected", "Write the address of the server alone, as login.example.org.");
+      case "user":
+        throw refusal("rejected", "That is not the name of a user.");
+      case "port":
+        throw refusal("rejected", "A port is a number from 1 to 65535.");
+      case "key":
+        throw refusal("rejected", "That is not the path of a file.");
+      case "through":
+        throw refusal(
+          "rejected",
+          "Write the server to go through as user@server, or user@server:port.",
+        );
+    }
+    if (key === undefined) return connection;
+    const path = key.startsWith("~/") ? join(options.home, key.slice(2)) : key;
+    if (!isAbsolute(path) || !existsSync(path))
+      throw refusal("rejected", "The key {path} is not there.", { path: key });
+    if (path.endsWith(".pub"))
+      throw refusal(
+        "rejected",
+        "{path} is the public half of the key. Choose the file with the same name without .pub.",
+        { path: key },
+      );
+    return { ...connection, key: path };
+  };
+  const isNew = (name: string): void => {
+    if (name === COLAB || computers().some((one) => one.name === name))
+      throw refusal("rejected", "There is already a computer called {name}.", { name });
+  };
+  /** Does something with a computer reached in another way, that stays only if it goes well. */
+  const reached = async <T>(
+    name: string,
+    connection: Connection | undefined,
+    work: () => Promise<T>,
+  ): Promise<T> => {
+    const before = connections.get(name);
+    const put = (one: Connection | undefined) =>
+      one === undefined ? connections.delete(name) : connections.set(name, one);
+    put(connection === undefined ? undefined : checked(connection));
+    try {
+      return await work();
+    } catch (error) {
+      put(before);
+      throw error;
+    }
   };
   /** One that was taken out is a cluster: what is left to do with its files is the same by SSH. */
   const placeOf = (name: string): FarPlace =>
@@ -896,6 +967,28 @@ export function createComputers(options: ComputersOptions) {
     },
   };
 
+  async function look(name: string): Promise<Methods["computers.look"]["result"]> {
+    if (name !== COLAB && !connections.has(name)) checked({ host: name });
+    const kinds = name === COLAB ? (["colab"] as const) : (["slurm", "ssh"] as const);
+    for (const kind of kinds) {
+      const found = await inTurn(name, () => places[kind].look(name, over.signal));
+      if (found === undefined) continue;
+      const { version, folder: at, queues } = found;
+      knownOf(name).queues = queues;
+      const [machine] = queues;
+      return {
+        kind,
+        version,
+        folder: at,
+        queues: queues.length,
+        ...(kind === "ssh" && machine !== undefined
+          ? { cores: machine.cores, memoryGb: machine.memoryGb }
+          : {}),
+      };
+    }
+    throw refusal("rejected", "{name} does not answer.", { name });
+  }
+
   return {
     /** Nothing while there is no computer: the agent does not hear of it until then. */
     port: (): ComputersPort | undefined => (computers().length === 0 ? undefined : port),
@@ -912,37 +1005,38 @@ export function createComputers(options: ComputersOptions) {
         };
       }),
     }),
-    async look(name: string): Promise<Methods["computers.look"]["result"]> {
-      const kinds = name === COLAB ? (["colab"] as const) : (["slurm", "ssh"] as const);
-      for (const kind of kinds) {
-        const found = await inTurn(name, () => places[kind].look(name, over.signal));
-        if (found === undefined) continue;
-        const { version, folder: at, queues } = found;
-        knownOf(name).queues = queues;
-        const [machine] = queues;
-        return {
-          kind,
-          version,
-          folder: at,
-          queues: queues.length,
-          ...(kind === "ssh" && machine !== undefined
-            ? { cores: machine.cores, memoryGb: machine.memoryGb }
-            : {}),
-        };
-      }
-      throw refusal("rejected", "{name} does not answer.", { name });
+    look({
+      name,
+      connection,
+    }: Methods["computers.look"]["params"]): Promise<Methods["computers.look"]["result"]> {
+      if (connection === undefined) return look(name);
+      isNew(name);
+      return reached(name, connection, () => look(name)).finally(() => connections.delete(name));
     },
     async add({
       name,
       folder: at,
       before,
+      connection,
     }: Methods["computers.add"]["params"]): Promise<Record<string, never>> {
+      if (connection !== undefined) isNew(name);
       const place = folderOf(at);
-      const { version, kind } = await this.look(name);
-      await makeFolder(name, place);
+      const { version, kind } = await reached(name, connection, async () => {
+        const found = await look(name);
+        await makeFolder(name, place);
+        return found;
+      });
+      const how = connections.get(name);
       keep([
         ...computers().filter((one) => one.name !== name),
-        { kind, name, folder: place, before, version },
+        {
+          kind,
+          name,
+          folder: place,
+          before,
+          version,
+          ...(how === undefined ? {} : { connection: how }),
+        },
       ]);
       void ask(name);
       return {};
@@ -951,17 +1045,29 @@ export function createComputers(options: ComputersOptions) {
       name,
       folder: at,
       before,
+      connection = connections.get(name),
     }: Methods["computers.change"]["params"]): Promise<Record<string, never>> {
       const was = find(name);
       const place = folderOf(at);
-      if (place !== was.folder) await makeFolder(name, place);
-      keep(computers().map((one) => (one.name === name ? { ...one, folder: place, before } : one)));
+      const same = JSON.stringify(connection) === JSON.stringify(connections.get(name));
+      // The folder is made, or found, by the new way: that it answers is seen before it is kept.
+      if (place !== was.folder || !same)
+        await reached(name, connection, () => makeFolder(name, place));
+      const how = connections.get(name);
+      keep(
+        computers().map((one) =>
+          one.name === name
+            ? { ...one, folder: place, before, ...(how === undefined ? {} : { connection: how }) }
+            : one,
+        ),
+      );
       options.changed();
       return {};
     },
     remove(name: string): Record<string, never> {
       keep(computers().filter((one) => one.name !== name));
       known.delete(name);
+      connections.delete(name);
       options.changed();
       plan();
       return {};

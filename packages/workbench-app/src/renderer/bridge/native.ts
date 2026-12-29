@@ -8,7 +8,8 @@ interface Desktop {
       | "dialog.chooseFile"
       | "dialog.chooseDocument"
       | "dialog.chooseVocabulary"
-      | "dialog.chooseReview",
+      | "dialog.chooseReview"
+      | "dialog.chooseKey",
     params: object,
   ): Promise<string | null>;
   /** Writes bytes (base64) where the person chooses; the name the file got, or null when they chose none. */

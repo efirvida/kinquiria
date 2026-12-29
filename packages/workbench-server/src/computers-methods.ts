@@ -73,6 +73,16 @@ const farJob = object(
 );
 export type FarJob = Infer<typeof farJob>;
 
+/**
+ * How a computer is reached. What is left out is as the settings of `ssh` say; `host` can be a name of those settings. `key` is
+ * the path of a key file, that is never read here; `through`, the computer to go through first.
+ */
+const connection = object(
+  { host: nonEmpty() },
+  { user: nonEmpty(), port: int(), key: nonEmpty(), through: nonEmpty() },
+);
+export type Connection = Infer<typeof connection>;
+
 const COMPUTER_KINDS = ["slurm", "ssh", "colab"] as const;
 const computer = object(
   {
@@ -84,6 +94,8 @@ const computer = object(
     version: nonEmpty(),
   },
   {
+    /** Absent in Colab, and in one of before 2026-12-29, whose name is what `ssh` is given. */
+    connection,
     /** What its folder there holds. */
     bytes: num(),
     /** Of that, the environments that were sent there. */
@@ -130,7 +142,7 @@ const about = object({
 });
 const named = object({ name: nonEmpty() });
 const byId = object({ id: nonEmpty() });
-const kept = object({ name: nonEmpty(), folder: nonEmpty(), before: str() });
+const kept = object({ name: nonEmpty(), folder: nonEmpty(), before: str() }, { connection });
 
 export const COMPUTERS_METHODS = {
   "computers.list": {
@@ -145,7 +157,7 @@ export const COMPUTERS_METHODS = {
   },
   // Connects for the first time: what it has, and a folder that its nodes may see. Nothing is written there.
   "computers.look": {
-    params: named,
+    params: object({ name: nonEmpty() }, { connection }),
     result: object(
       { kind: oneOf(COMPUTER_KINDS), version: nonEmpty(), folder: str(), queues: int() },
       // Of a computer with no queue.

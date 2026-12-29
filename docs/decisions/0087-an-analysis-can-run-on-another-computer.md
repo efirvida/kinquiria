@@ -167,6 +167,17 @@ The first part is built: a cluster with Slurm, its page, and scripts and noteboo
 
 Tried on a real cluster with Slurm whose own Python is 3.6: a job ran with Python 3.12 and the numpy of the lock. The pack was 114 MB and took eight minutes over a slow line, before it was compressed (82 MB now); unpacking took 83 s, and the job after it began at once.
 
+## Amendment, 2026-12-29: a connection has its fields, and Colab its steps
+
+The maintainer rejected the one field that asked for *what you write after ssh*. It replaces "by name" in decision 3.
+
+- **A computer has a server, a port, a user, a key file and, when it is only reached from inside its network, a server to go through.** Only the server is needed: what is left empty is what the `ssh` settings of the person say, so a name of those settings is still a server. Each field goes to `ssh` as its own option, and one that could be read as another option is refused.
+- **The key is a path.** It is not read or copied. The application still keeps no password.
+- **What was copied from a terminal is spread in its fields**: `ssh -p 2222 me@server` is understood where the server goes.
+- **When it does not connect**, the window gives the exact line to try in a terminal.
+- **A change that does not connect is not kept**, and the computer goes on being reached as before.
+- **Colab says what it needs, step by step**: Google's program, and the account. It looks as soon as Colab is chosen, and again when the person comes back from the terminal. The application shows the lines and does not run them. The program is also looked for where `uv` puts it, which the path of a program opened from the desktop often does not have.
+
 ## Review of 2026-12-25 (past)
 
 Not built, by the maintainer's word (written and thought, outside the first version). It needs a computer of the maintainer's to run on, which nobody has allowed.
