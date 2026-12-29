@@ -1,5 +1,5 @@
 // A stand-in cluster with Slurm: an `ssh` that runs here what it is asked, in a home of its own, where `sbatch`, `squeue`,
-// `srun`, `sacct`, `sinfo`, `sacctmgr` and `scancel` keep their jobs in files. The jobs really run. Two of them are not ours.
+// `srun`, `scontrol`, `sacct`, `sinfo`, `sacctmgr` and `scancel` keep their jobs in files. The jobs really run. Two of them are not ours.
 // `<home>/hold` keeps what is sent waiting; `<home>/down` makes it not answer; every `scancel` leaves a line in
 // `<home>/cancelled`. A script that ends with 137 ran out of memory, with 124 out of time. The host `nokey` refuses.
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
@@ -33,6 +33,9 @@ for d in "$CL"/jobs/*/; do
   n=$(basename "$d"); [ -e "$d/ended" ] && continue
   [ -n "$only" ] && [ "$only" != "$n" ] && continue
   name=$(cat "$d/name"); [ "$format" = %j ] && { echo "$name"; continue; }
+  at=$(date -d @$(cat "$d/sent") +%Y-%m-%dT%H:%M:%S)
+  [ "$format" = "%V|%j" ] && { echo "$at|$name"; continue; }
+  case "$format" in "queue|"*) if [ -e "$d/started" ]; then echo "queue|$n|RUNNING|0:0$(($(date +%s) - $(cat "$d/started")))|None|$at|$name"; else echo "queue|$n|PENDING|0:00|Priority|$at|$name"; fi; continue;; esac
   [ "$format" = "%j %T %r" ] && { if [ -e "$d/started" ]; then echo "$name RUNNING None"; else echo "$name PENDING Priority"; fi; continue; }
   q=$(cat "$d/queue"); most=$(cat "$d/most"); sent=$(cat "$d/sent")
   if [ -e "$d/started" ]; then
@@ -41,32 +44,42 @@ for d in "$CL"/jobs/*/; do
   else echo "$n|PENDING|$q|0:00|$most|Priority|N/A||$(date -d @$sent +%Y-%m-%dT%H:%M:%S)|$name"; fi
 done`,
   sacct: `
-nums=; names=
+nums=; names=; short=
+for one in "$@"; do case "$one" in --format=JobID%*) short=1;; esac; done
 while [ $# -gt 0 ]; do case "$1" in -j) nums=$2; shift;; --name=*) names=\${1#--name=};; esac; shift; done
 for d in "$CL"/jobs/*/; do
   n=$(basename "$d"); name=$(cat "$d/name")
   case ",$nums," in *",$n,"*) ;; *) case ",$names," in *",$name,"*) ;; *) continue;; esac;; esac
   if [ -e "$d/ended" ]; then
     read -r state code took < "$d/ended"
+    [ -n "$short" ] && { echo "$n|$state|$code:0|$took"; continue; }
     echo "$n|$state|$code:0|$took|00:01.5||$(date +%Y-%m-%dT%H:%M:%S)|$(date +%Y-%m-%dT%H:%M:%S)|n6085|$name"
     echo "$n.batch|$state|$code:0|$took|00:01.5|3145728K|||n6085|batch"
+  elif [ -n "$short" ]; then echo "$n|RUNNING|0:0|1"
   else echo "$n|RUNNING|0:0|1|00:00|||Unknown|n6085|$name"; fi
 done`,
   sbatch: `
-[ "$1" = --parsable ] && shift
-q=$(sed -n 's/^#SBATCH --partition=//p' "$1")
+only=; q=; most=; name=; out=
+while [ $# -gt 1 ]; do case "$1" in --parsable) only=1;; -p) q=$2; shift;; -J) name=$2; shift;; --time=*) most=\${1#--time=};; *) break;; esac; shift; done
+[ -r "$1" ] || { echo "sbatch: error: Unable to open file $1" >&2; exit 1; }
+said() { sed -n "s/^#SBATCH *\\($1\\)[ =]*//p" "$2" | head -n 1; }
+[ -n "$q" ] || q=$(said '--partition\\|-p' "$1"); [ -n "$most" ] || most=$(said '--time\\|-t' "$1"); [ -n "$name" ] || name=$(said '--job-name\\|-J' "$1")
+[ -n "$name" ] || name=$(basename "$1"); out=$(said '--output\\|-o' "$1")
 [ "$q" = closed ] && { echo "sbatch: error: Batch job submission failed: Invalid account or account/partition combination specified" >&2; exit 1; }
 n=$(($(cat "$CL/next") + 1)); echo $n > "$CL/next"; d="$CL/jobs/$n"; mkdir -p "$d"
 echo "$q" > "$d/queue"; date +%s > "$d/sent"; pwd > "$d/folder"
-sed -n 's/^#SBATCH --time=//p' "$1" > "$d/most"; sed -n 's/^#SBATCH --job-name=//p' "$1" > "$d/name"
+echo "$most" > "$d/most"; echo "$name" > "$d/name"
+out=$(echo "\${out:-slurm-%j.out}" | sed "s/%j/$n/g; s/%x/$name/g"); case "$out" in /*) ;; *) out="$PWD/$out";; esac; echo "$out" > "$d/out"
 setsid nohup sh "$CL/bin/kq-run" "$n" "$1" > /dev/null 2>&1 < /dev/null &
-echo "$n"`,
+if [ -n "$only" ]; then echo "$n"; else echo "Submitted batch job $n"; fi`,
+  scontrol: `
+[ "$1 $2" = "show job" ] && [ -e "$CL/jobs/$3/out" ] && { echo "JobId=$3"; echo "   StdErr=$(cat "$CL/jobs/$3/out")"; echo "   StdOut=$(cat "$CL/jobs/$3/out")"; }`,
   "kq-run": `
 d="$CL/jobs/$1"
 while [ -e "$CL/hold" ]; do sleep 0.05; [ -e "$d/ended" ] && exit; done
 start=$(date +%s); echo $start > "$d/started"
 echo $$ > "$d/pid"
-SLURM_CPUS_PER_TASK=1 bash "$2" > out.txt 2>&1; code=$?
+SLURM_CPUS_PER_TASK=1 SLURM_JOB_ID="$1" bash "$2" > "$(cat "$d/out")" 2>&1; code=$?
 [ -e "$d/ended" ] && exit
 case $code in 0) state=COMPLETED;; 137) state=OUT_OF_MEMORY;; 124) state=TIMEOUT;; *) state=FAILED;; esac
 echo "$state $code $(($(date +%s) - start))" > "$d/ended"`,

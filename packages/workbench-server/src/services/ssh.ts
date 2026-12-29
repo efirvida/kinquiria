@@ -3,7 +3,9 @@ import { existsSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import type { RemoteSettings } from "../computers-methods.js";
 import { MethodError, refusal, toSay } from "../errors.js";
+import { runsBySsh } from "../places/run-lines.js";
 import { sftpFiles } from "../places/sftp-files.js";
+import { slurmQueue } from "../places/slurm-queue.js";
 import { type Connection, sshShell, wrongIn } from "../remote-shell.js";
 import { slurmPlace } from "../slurm-place.js";
 import { sshPlace } from "../ssh-place.js";
@@ -160,6 +162,7 @@ export function sshService(options: {
         kind: "slurm",
         place: slurmPlace(shell),
         files,
+        runs: runsBySsh(shell, slurmQueue),
         traits: {
           runsOn: "queues",
           program: "Slurm",
@@ -175,6 +178,7 @@ export function sshService(options: {
         kind: "ssh",
         place: sshPlace(shell),
         files,
+        runs: runsBySsh(shell),
         traits: {
           runsOn: "machine",
           program: "",

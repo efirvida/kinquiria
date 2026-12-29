@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BridgeProvider, messageOf, useBridge } from "../../../bridge/bridge";
+import { BridgeProvider, messageOf, useBridge, useRequest } from "../../../bridge/bridge";
 import { openPage } from "../../../bridge/native";
 import { Asking } from "../../../ui/Asking";
 import { copyText } from "../../../ui/clipboard";
@@ -21,6 +21,8 @@ import type { Entry } from "../../files/types";
 import { filesUnsaved } from "../../files/unsaved";
 import { useCloseAsk } from "../../files/useCloseAsk";
 import { useFileTree } from "../../files/useFileTree";
+import { RunSplit } from "../toolbar";
+import { FarRuns, RunWith, useFarRuns } from "./FarRuns";
 import { PlaceButton } from "./PlaceButton";
 import type { FarFolders, FarSession } from "./useFarFolders";
 
@@ -66,6 +68,35 @@ function Page({
   const [menu, setMenu] = useState<{ entry: Entry; at: MenuPoint; opener: HTMLElement }>();
   const [focusTo, setFocusTo] = useState<{ path: string }>();
   const closeAsk = useCloseAsk();
+  const runs = useFarRuns(folder.id);
+  const [runsWith, setRunsWith] = useState(false);
+  const [refused, setRefused] = useState<string>();
+  const [sending, setSending] = useState(false);
+  // What is not a text is not opened here, and is not run either.
+  const runnable = active !== undefined && doc !== undefined && doc.format !== "binary";
+  const way = useRequest("folders.line", runnable ? { id: folder.id, path: active } : null);
+  const line = way.data?.line;
+  /** What is on the screen is what runs: it is saved first, and a save that fails is settled first. */
+  const run = async (written: string) => {
+    if (active === undefined || sending) return;
+    setRefused(undefined);
+    setSending(true);
+    try {
+      if (!(await documents.saved(active))) return;
+      const { runs: made } = await bridge.request("folders.run", {
+        id: folder.id,
+        path: active,
+        line: written,
+      });
+      runs.choose(made[0]);
+      way.reload();
+    } finally {
+      setSending(false);
+    }
+  };
+  const runNow = () => {
+    if (line !== undefined) run(line).catch((error: unknown) => setRefused(messageOf(error)));
+  };
   const questioning = closeAsk.open;
   useEffect(() => {
     asking.current = questioning;
@@ -98,6 +129,11 @@ function Page({
   );
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "F5" && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+        event.preventDefault();
+        if (!event.repeat) runNow();
+        return;
+      }
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       const key = event.key.toLowerCase();
       if (active === undefined || (key !== "w" && key !== "s")) return;
@@ -107,7 +143,7 @@ function Page({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active, close, documents]);
+  });
 
   const host = useMemo<HostApi>(
     () => ({
@@ -303,8 +339,26 @@ function Page({
                     <Trans>Save</Trans>
                   </button>
                 )}
+                {line !== undefined && (
+                  <RunSplit
+                    label={t`Run`}
+                    title={t`Run it on ${folder.computer} (F5)`}
+                    blocked={sending ? t`It is being sent to ${folder.computer}.` : undefined}
+                    items={() => [
+                      { label: t`Run`, icon: "play", keys: "F5", run: runNow },
+                      { label: t`Run with…`, icon: "sliders", run: () => setRunsWith(true) },
+                    ]}
+                    onRun={runNow}
+                  />
+                )}
               </div>
             </div>
+            {refused !== undefined && (
+              <p className="notice is-error" role="alert">
+                <Icon name="alert" />
+                <span>{refused}</span>
+              </p>
+            )}
             <TabPanel
               prefix={TABS}
               id={active}
@@ -338,6 +392,7 @@ function Page({
             </TabPanel>
           </>
         )}
+        <FarRuns folder={folder} far={runs} />
       </main>
       {menu !== undefined && (
         <Menu
@@ -373,6 +428,9 @@ function Page({
         >
           {null}
         </Asking>
+      )}
+      {runsWith && line !== undefined && (
+        <RunWith folder={folder} line={line} onRun={run} onClose={() => setRunsWith(false)} />
       )}
       {closeAsk.dialog}
     </>

@@ -116,3 +116,62 @@ test("what another program changed there is not overwritten, and nothing is lost
   await card.getByRole("button", { name: "Keep mine" }).click();
   await expect.poll(() => readFileSync(join(there, "fit_sn.py"), "utf8")).toContain("mine");
 });
+
+test("a batch script is given to the queue as it is, and a line of the person is remembered", async ({ page, app }) => {
+  const there = await study(page, app);
+  mkdirSync(join(there, "logs"));
+  writeFileSync(join(there, "scripts", "mesh.slurm"), "#!/bin/bash\n#SBATCH -J joint-mesh\n#SBATCH -p cpu\n#SBATCH -o logs/%x-%j.out\n");
+  await choose(page);
+  await farTree(page, "scripts").click();
+  await farTree(page, "mesh.slurm").click();
+  // What was written and not saved is what runs.
+  await type(page, "echo level ${LEVEL:-1} in $(basename $PWD)");
+  await page.keyboard.press("F5");
+  const runs = page.getByRole("region", { name: "Runs" });
+  await expect(runs.getByRole("article", { name: "mesh.slurm" })).toContainText("sbatch scripts/mesh.slurm");
+  const settled = async (text: string) =>
+    expect(async () => {
+      await runs.getByRole("button", { name: "Ask now" }).click();
+      await expect(runs.getByLabel("What it printed")).toHaveText(text, { timeout: 500 });
+    }).toPass({ timeout: 15_000 });
+  await settled("level 1 in joint");
+  await page.getByRole("button", { name: "Ways to run" }).click();
+  await page.getByRole("menuitem", { name: "Run with…" }).click();
+  const line = page.getByRole("textbox", { name: "The line to run" });
+  await expect(line).toHaveValue("sbatch scripts/mesh.slurm");
+  await line.fill("LEVEL=3 sbatch scripts/mesh.slurm");
+  await page.keyboard.press("Enter");
+  await expect(dialog(page, "Run with…")).toHaveCount(0);
+  await settled("level 3 in joint");
+  await expect(runs.getByRole("listitem")).toHaveCount(2);
+  // It is the one of the file now, and what was run is still there after closing.
+  await page.reload();
+  await expect(runs.getByRole("listitem")).toHaveCount(2);
+  await farTree(page, "scripts").click();
+  await farTree(page, "mesh.slurm").click();
+  await page.getByRole("button", { name: "Ways to run" }).click();
+  await page.getByRole("menuitem", { name: "Run with…" }).click();
+  await expect(line).toHaveValue("LEVEL=3 sbatch scripts/mesh.slurm");
+});
+
+test("a program that goes on is stopped, and what the queue does not take is said", async ({ page, app }) => {
+  const there = await study(page, app);
+  writeFileSync(join(there, "scripts", "wait.sh"), "echo begun; sleep 60\n");
+  writeFileSync(join(there, "scripts", "mesh.slurm"), "#!/bin/bash\n#SBATCH -p closed\n");
+  await choose(page);
+  await farTree(page, "scripts").click();
+  await farTree(page, "wait.sh").click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  const runs = page.getByRole("region", { name: "Runs" });
+  await expect(runs.getByLabel("What it printed")).toHaveText("begun");
+  await runs.getByRole("button", { name: "Stop…" }).click();
+  await expect(dialog(page, "Stop wait.sh?")).toContainText("with all that it started");
+  await page.getByRole("button", { name: "Stop it" }).click();
+  await expect(runs.getByText("stopped", { exact: true })).toBeVisible();
+  await runs.getByRole("button", { name: "Take out of the list" }).click();
+  await expect(runs).toHaveCount(0);
+  await farTree(page, "mesh.slurm").click();
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(runs.getByLabel("What it printed")).toContainText("Invalid account or account/partition");
+  await expect(runs.getByText("failed", { exact: true })).toBeVisible();
+});

@@ -19,9 +19,15 @@ import { has, isActive, limit, span, whyWaits } from "./words";
 export { isActive } from "./words";
 
 /** The state of a job with its icon. `silent`: its computer does not answer, so what it does now is not known. */
-export function StateOf({ job, silent }: { job: Pick<FarJob, "state">; silent: boolean }) {
+export function StateOf({
+  job,
+  silent,
+}: {
+  job: { readonly state: FarJob["state"] | "lost" };
+  silent: boolean;
+}) {
   const { t } = useLingui();
-  const unknown = silent && isActive(job);
+  const unknown = job.state === "lost" || (silent && isActive(job));
   const words = {
     sending: t`being sent`,
     waiting: t`waiting`,
@@ -30,6 +36,7 @@ export function StateOf({ job, silent }: { job: Pick<FarJob, "state">; silent: b
     failed: t`failed`,
     stopped: t`stopped`,
     unsent: t`not sent`,
+    lost: t`not known`,
   }[job.state];
   const failed = ["failed", "stopped", "unsent"].includes(job.state);
   return (

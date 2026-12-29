@@ -317,6 +317,12 @@ export function createFarFolders(options: FarFoldersOptions) {
         return {};
       });
     },
+    find,
+    /** How a file begins, as text. */
+    head: (id: string, path: string): Promise<string> =>
+      at(id, path, async (files, there) =>
+        (await files.readPart(there, 0, SNIFF_BYTES)).toString("latin1"),
+      ),
     /** What is open there is closed: how it is reached may have changed. */
     drop,
     close(): void {

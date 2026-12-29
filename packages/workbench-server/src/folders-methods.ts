@@ -2,7 +2,7 @@
 import { TEXT_ENCODINGS } from "@kinquiria/formats";
 import { empty } from "./common-schemas.js";
 import { documentRead, fileEntry } from "./files-methods.js";
-import { array, nonEmpty, object, oneOf, str } from "./schema.js";
+import { array, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
 
 const farFolder = object({
   id: nonEmpty(),
@@ -12,6 +12,31 @@ const farFolder = object({
   /** The last part of it. */
   name: nonEmpty(),
 });
+
+/** A line that the person ran in a folder, or one of the jobs that it gave to the queue of there. */
+const farRun = object(
+  {
+    id: nonEmpty(),
+    folder: nonEmpty(),
+    computer: nonEmpty(),
+    /** The file it was run from. */
+    path: nonEmpty(),
+    line: nonEmpty(),
+    at: nonEmpty(),
+    /** `lost`: nothing there says how it ended. */
+    state: oneOf(["waiting", "running", "finished", "failed", "stopped", "lost"]),
+  },
+  {
+    /** Of a job, the one that its queue gave it. */
+    number: nonEmpty(),
+    seconds: num(),
+    /** `before`: the lines before it failed. */
+    why: oneOf(["memory", "time", "node", "before", "script", "cancelled"]),
+    exitCode: int(),
+    /** Why it waits, as the queue says it. */
+    reason: nonEmpty(),
+  },
+);
 
 /** `path` is inside of the folder, with `/` between its parts, whatever that computer uses. */
 export const FOLDERS_METHODS = {
@@ -52,4 +77,35 @@ export const FOLDERS_METHODS = {
   },
   /** A file, a link or an empty folder; for good. */
   "folders.delete": { params: object({ id: nonEmpty(), path: nonEmpty() }), result: empty },
+  /** The line that runs a file in the folder: the last one of the person, or the usual one; nothing for what is not run. */
+  "folders.line": {
+    params: object({ id: nonEmpty(), path: nonEmpty() }),
+    result: object({}, { line: nonEmpty() }),
+  },
+  /** Runs a line in the folder. The answer has one for each job that it gave to a queue. */
+  "folders.run": {
+    params: object({ id: nonEmpty(), path: nonEmpty(), line: nonEmpty() }),
+    result: object({ runs: array(nonEmpty()) }),
+  },
+  /** The newest first. `silent`: why nothing is known of them now. */
+  "folders.runs": {
+    params: object({ id: nonEmpty() }),
+    result: object({ runs: array(farRun) }, { silent: nonEmpty() }),
+  },
+  /** The last part of what it printed. */
+  "folders.printed": {
+    params: object({ run: nonEmpty() }),
+    result: object({ printed: str(), errors: str() }),
+  },
+  /** Asks now, and waits for the answer. */
+  "folders.ask": { params: object({ id: nonEmpty() }), result: empty },
+  /** Ends one, and only while it is still the same there. */
+  "folders.stop": { params: object({ run: nonEmpty() }), result: empty },
+  /** Takes one that ended out of the list. */
+  "folders.forget": { params: object({ run: nonEmpty() }), result: empty },
+} as const;
+
+export const FOLDERS_EVENTS = {
+  /** Something is known of what was run in a folder that was not. */
+  "folders.changed": object({ id: nonEmpty() }),
 } as const;

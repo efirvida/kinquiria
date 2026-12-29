@@ -14,7 +14,6 @@ import {
   quoted,
   runScript,
   usedPart,
-  type Why,
   type Work,
 } from "./far-script.js";
 
@@ -215,6 +214,29 @@ const kilobytes = (text: string): number | undefined => {
   return Math.round(Number(found[1]) * by);
 };
 
+/** Why a job did not end well, by the word of its state; nothing of one that did. */
+export function whyOf(
+  state: string,
+): "memory" | "time" | "node" | "cancelled" | "script" | undefined {
+  switch (state) {
+    case "COMPLETED":
+      return undefined;
+    case "OUT_OF_MEMORY":
+      return "memory";
+    case "TIMEOUT":
+    case "DEADLINE":
+      return "time";
+    case "NODE_FAIL":
+    case "BOOT_FAIL":
+    case "PREEMPTED":
+      return "node";
+    case "CANCELLED":
+      return "cancelled";
+    default:
+      return "script";
+  }
+}
+
 /** The jobs that ended, by the number, or by the name of one whose number never came. */
 export function endedOf(parts: ReadonlyMap<string, readonly string[]>): {
   readonly byNumber: Map<string, Ended>;
@@ -255,18 +277,7 @@ export function endedOf(parts: ReadonlyMap<string, readonly string[]>): {
     const word = state.split(" ")[0] ?? "";
     if (["PENDING", "RUNNING", "COMPLETING", "SUSPENDED", "CONFIGURING", "REQUEUED"].includes(word))
       continue;
-    const why: Why | undefined =
-      word === "COMPLETED"
-        ? undefined
-        : word === "OUT_OF_MEMORY"
-          ? "memory"
-          : word === "TIMEOUT" || word === "DEADLINE"
-            ? "time"
-            : word === "NODE_FAIL" || word === "BOOT_FAIL" || word === "PREEMPTED"
-              ? "node"
-              : word === "CANCELLED"
-                ? "cancelled"
-                : "script";
+    const why = whyOf(word);
     const code = Number(exit.split(":")[0]);
     byNumber.set(number, {
       number,

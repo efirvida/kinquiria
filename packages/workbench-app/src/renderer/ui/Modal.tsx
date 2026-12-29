@@ -15,6 +15,7 @@ export function Modal({
   labelledBy,
   describedBy,
   onCancel,
+  onEnter,
   children,
   header,
   className,
@@ -29,6 +30,8 @@ export function Modal({
   /** The id of the paragraph in `children` that says what is asked, when the mockup names it (`aria-describedby`). */
   describedBy?: string;
   onCancel(): void;
+  /** Enter was pressed in it. */
+  onEnter?(event: KeyboardEvent<HTMLDivElement>): void;
   children: ReactNode;
   /** A mockup-shaped header and placement, retaining the shared focus behavior. */
   header?: { icon: ReactNode; note: ReactNode };
@@ -57,6 +60,7 @@ export function Modal({
   }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter") onEnter?.(event);
     if (event.key !== "Tab") return;
     const items = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
     const firstItem = items[0];

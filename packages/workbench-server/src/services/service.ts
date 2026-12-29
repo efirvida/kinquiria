@@ -12,6 +12,7 @@ import type { SignIn } from "../colab-sign-in.js";
 import type { Need, RemoteSettings, RemoteTraits, ServiceOffer } from "../computers-methods.js";
 import type { FarPlace } from "../far-place.js";
 import type { PlaceFiles } from "../places/place-files.js";
+import type { PlaceRuns } from "../places/place-runs.js";
 
 export interface Backend {
   /** Kept with each computer and each job: it is never changed. */
@@ -20,6 +21,8 @@ export interface Backend {
   readonly place: FarPlace;
   /** The files of one of its computers (ADR-0108, decision 14); without it, no analysis can be in a folder of there. */
   readonly files?: (name: string) => PlaceFiles;
+  /** What is run in a folder of there; without it, its files are only opened and changed. */
+  readonly runs?: PlaceRuns;
   /** What the agent has to know to use it well, in English. */
   readonly guide: string;
 }

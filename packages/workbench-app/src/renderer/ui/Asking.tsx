@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { messageOf } from "../bridge/bridge";
 import { Reason } from "./AgentModel";
@@ -54,8 +54,23 @@ export function Asking({
     }
     setWorking(false);
   };
+  /** Enter in a field of one line does what the button does, unless the field has its own use for it. */
+  const onEnter = (event: KeyboardEvent<HTMLDivElement>) => {
+    const field = event.target;
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      !(field instanceof HTMLInputElement) ||
+      ["checkbox", "radio", "search"].includes(field.type) ||
+      field.closest("form") !== null ||
+      !event.currentTarget.contains(field)
+    )
+      return;
+    event.preventDefault();
+    if (!working && !blocked) void act(event.currentTarget);
+  };
   return createPortal(
-    <Modal title={title} alert={alert} className={look} onCancel={onCancel}>
+    <Modal title={title} alert={alert} className={look} onCancel={onCancel} onEnter={onEnter}>
       {note !== undefined && <p className="dialog-note">{note}</p>}
       {children}
       {failure !== undefined && (

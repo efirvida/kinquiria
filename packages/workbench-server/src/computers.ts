@@ -35,6 +35,7 @@ import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
 import type { PlaceFiles } from "./places/place-files.js";
+import type { PlaceRuns } from "./places/place-runs.js";
 import { confineToProject } from "./project-path.js";
 import type { StoredRun } from "./run-record.js";
 import { kindOfOld, type Services } from "./services/registry.js";
@@ -1274,6 +1275,14 @@ export function createComputers(options: ComputersOptions) {
       if (open === undefined)
         throw refusal("rejected", "{name} does not give its files.", { name });
       return open(name);
+    },
+    /** Who runs what is in a folder of one of them. */
+    runsOf(name: string): { runs: PlaceRuns; folder: string; before: string } {
+      const { kind, folder: at, before } = find(name);
+      const { runs } = backendOf(kind);
+      if (runs === undefined)
+        throw refusal("rejected", "Nothing can be run in a folder of {name}.", { name });
+      return { runs, folder: at, before };
     },
     /** What waits or runs there. */
     active: (): FarJob[] =>

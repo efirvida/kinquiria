@@ -199,7 +199,7 @@ export function partsOf(text: string): Map<string, string[]> | undefined {
   let free = false;
   for (const line of lines.slice(from + 1)) {
     const mark =
-      /^@@(version|folder|environments?|machine|clock|used|queues|limits|jobs|ended|stop|session|(?:run|stage|printed|files) J-[0-9a-f]{8})$/.exec(
+      /^@@(version|run|folder|environments?|machine|clock|used|queues|limits|jobs|ended|stop|session|(?:run|stage|printed|files) J-[0-9a-f]{8})$/.exec(
         line,
       )?.[1];
     // What a script prints is anything: only the mark that follows it ends it.

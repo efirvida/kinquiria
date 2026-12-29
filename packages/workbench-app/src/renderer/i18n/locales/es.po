@@ -6451,6 +6451,7 @@ msgstr "Pregúntame por este plan: qué falta por decir o qué afirmaciones no s
 msgid "Ask me about this problem: who worked on it, under which conditions, or what is still missing."
 msgstr "Pregúntame por este problema: quién lo ha trabajado, en qué condiciones o qué falta todavía."
 
+#: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Ask now"
 msgstr "Preguntar ahora"
@@ -12913,6 +12914,16 @@ msgstr "No lo dice."
 msgid "It does not say. Ask its authors before you use it."
 msgstr "No lo dice. Pregunta a sus autores antes de usarlo."
 
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "It ended with code {exitCode} after {took}."
+msgstr "Terminó con el código {exitCode} a los {took}."
+
+#. placeholder {0}: run.computer
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "It ends on {0} now, with all that it started. What it has written stays there."
+msgstr "Termina ahora en {0}, con todo lo que inició. Lo que ya escribió se queda allí."
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
 msgid "It failed after {took}."
@@ -13022,6 +13033,11 @@ msgstr "Se añade como una sección, antes de las referencias."
 #: src/renderer/views/library/AddReference.tsx
 msgid "It is already in {0}. Nothing to add."
 msgstr "Ya está en {0}. No hay nada que añadir."
+
+#. placeholder {0}: folder.computer
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "It is being sent to {0}."
+msgstr "Se está enviando a {0}."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "It is being sent. Stop it when it is in the queue."
@@ -13159,6 +13175,10 @@ msgstr "Está demostrado, pero afirma otra cosa que cuando se añadió"
 msgid "It is read on this computer. Numbers, formulas and tables can come out wrong."
 msgstr "Se lee en este ordenador. Los números, las fórmulas y las tablas pueden salir mal."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It is running. Stop it first."
+msgstr "Está en marcha. Detenlo primero."
+
 #: src/renderer/views/analysis/JobDialog.tsx
 msgid "It is sent to {computer} and goes on there, even with this computer off. It starts clean."
 msgstr "Se envía a {computer} y sigue allí, incluso con este ordenador apagado. Empieza de cero."
@@ -13178,6 +13198,10 @@ msgstr "Se quita del proyecto. Esto no se puede deshacer."
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "It is the default already"
 msgstr "Ya es el entorno por defecto"
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "It is the one of this file from now on."
+msgstr "Desde ahora es la de este archivo."
 
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "It is this one"
@@ -13262,6 +13286,10 @@ msgstr "Se quedó sin memoria a los {took}: tenía {memoryGb} GB. Envíalo de nu
 msgid "It ran out of memory after {took}: the computer has {memoryGb} GB, for all that runs there."
 msgstr "Se quedó sin memoria a los {took}: el ordenador tiene {memoryGb} GB, para todo lo que corre allí."
 
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "It ran out of memory after {took}."
+msgstr "Se quedó sin memoria a los {took}."
+
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "It reached its limit of {limit}."
 msgstr "Llegó a su límite de {limit}."
@@ -13273,6 +13301,10 @@ msgstr "Llegó a su límite de {limit}. Lo que había escrito se conserva."
 #: src/renderer/views/computers/FarJob.tsx
 msgid "It reached its limit of {most}. Send it again with more time."
 msgstr "Llegó a su límite de {most}. Envíalo de nuevo con más tiempo."
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "It reached its limit of time after {took}."
+msgstr "Llegó a su límite de tiempo a los {took}."
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "It read the titles and the abstracts."
@@ -13342,6 +13374,16 @@ msgstr "Se ejecuta en la consola, en {environment}, con tus permisos."
 msgid "It runs in the console, with your own permissions."
 msgstr "Se ejecuta en la consola, con tus permisos."
 
+#. placeholder {0}: folder.computer
+#. placeholder {1}: folder.path
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "It runs on {0}, in {1}, as if you wrote it in a terminal there."
+msgstr "Se ejecuta en {0}, en {1}, como si la escribieras allí en un terminal."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It runs on {node}, and {name} answered from another one: try it again."
+msgstr "Se ejecuta en {node}, y {name} respondió desde otro: inténtalo otra vez."
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "It runs with your own permissions."
 msgstr "Se ejecuta con tus permisos."
@@ -13410,9 +13452,17 @@ msgstr "Lleva los paquetes de este proyecto ({name}), unos {large} la primera ve
 msgid "It takes the packages of this project ({name})."
 msgstr "Lleva los paquetes de este proyecto ({name})."
 
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "It took {took}."
+msgstr "Tardó {took}."
+
 #: src/renderer/views/computers/words.ts
 msgid "It waits for a node that is free."
 msgstr "Espera a que haya un nodo libre."
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "It waits for its turn."
+msgstr "Espera su turno."
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "It warns about every claim that rests on it."
@@ -13454,6 +13504,10 @@ msgstr "No se ha sugerido"
 #: src/renderer/viewers/manuscript/build.ts
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 msgstr "Se detuvo a los {limit} s y no hizo un PDF. Mira al final del registro si hay un paso que se repite."
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "It was stopped after {took}."
+msgstr "Se detuvo a los {took}."
 
 #: src/renderer/views/computers/FarJob.tsx
 msgid "It was stopped there after {took}, and not from here."
@@ -17867,6 +17921,10 @@ msgstr "No se pudo comprobar nada de ella."
 msgid "Nothing answers it"
 msgstr "Nada lo responde"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Nothing can be run in a folder of {name}."
+msgstr "No se puede ejecutar nada en una carpeta de {name}."
+
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 msgid "Nothing changed"
 msgstr "No cambió nada"
@@ -18088,6 +18146,10 @@ msgstr "Nada de lo que se miró usa <0>{name}</0>, pero el proyecto tiene más a
 #: src/renderer/i18n/server-sentences.ts
 msgid "Nothing the agent wrote is in what the runs say, so nothing is proposed."
 msgstr "Nada de lo que escribió el agente está en lo que dicen las ejecuciones, así que no se propone nada."
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "Nothing there says how it ended."
+msgstr "Nada de allí dice cómo terminó."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Nothing ticked"
@@ -18563,6 +18625,12 @@ msgstr "Solo se muestran las primeras {0} afirmaciones."
 #: src/renderer/viewers/shared/text/useWholeText.tsx
 msgid "Only the first 16 MB are shown."
 msgstr "Solo se muestran los primeros 16 MB."
+
+#. placeholder {0}: run.computer
+#. placeholder {1}: run.number
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "Only this one is stopped, by its number on {0}, {1}. What it has written stays there."
+msgstr "Solo se detiene este, por su número en {0}, {1}. Lo que ya escribió se queda allí."
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "Only this project"
@@ -21168,6 +21236,8 @@ msgstr "Reglas con las que comprobar…"
 msgid "Rules: {0}, taken on {1} from {2}."
 msgstr "Reglas: {0}, consultadas el {1} en {2}."
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
+#: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/notebook/CellView.tsx
@@ -21275,6 +21345,11 @@ msgstr "Ejecutar y añadir una debajo"
 msgid "Run it and go on"
 msgstr "Ejecutar y seguir"
 
+#. placeholder {0}: folder.computer
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Run it on {0} (F5)"
+msgstr "Ejecutarlo en {0} (F5)"
+
 #: src/renderer/views/files/check/words.ts
 msgid "Run its analysis again and keep what comes out, to know whether it is still the same."
 msgstr "Vuelve a ejecutar su análisis y guarda lo que salga, para saber si sigue siendo igual."
@@ -21357,6 +21432,11 @@ msgstr "Ejecuta esto en una terminal y vuelve:"
 msgid "Run this in a terminal:"
 msgstr "Ejecuta esto en una terminal:"
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "Run with…"
+msgstr "Ejecutar con…"
+
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/computers/FarJob.tsx
@@ -21373,10 +21453,16 @@ msgstr "En curso"
 msgid "Running a calculation"
 msgstr "Haciendo un cálculo"
 
+#. placeholder {0}: seconds < 60 ? whole(seconds) : sofar(Math.round(seconds))
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "Running for {0}."
+msgstr "En marcha desde hace {0}."
+
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "Running, {done} of {all} done. You can go on with your work."
 msgstr "En marcha: {done} de {all} hechos. Puedes seguir con tu trabajo."
 
+#: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Runs"
@@ -23288,6 +23374,10 @@ msgstr "Aún abiertas"
 msgid "Stop"
 msgstr "Detener"
 
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "Stop {name}?"
+msgstr "¿Detener {name}?"
+
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Stop a cell after"
 msgstr "Parar una celda tras"
@@ -23303,6 +23393,10 @@ msgstr "Parar un kernel inactivo tras"
 #: src/renderer/views/analysis/placeMenus.tsx
 msgid "Stop and free the memory…"
 msgstr "Parar y liberar la memoria…"
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "Stop it"
+msgstr "Detenerlo"
 
 #: src/renderer/views/analysis/useJobsAsk.tsx
 msgid "Stop it and close"
@@ -23337,6 +23431,10 @@ msgstr "¿Detener este trabajo?"
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Stop: nothing is running"
 msgstr "Parar: no se está ejecutando nada"
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "Stop…"
+msgstr "Detener…"
 
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
@@ -23788,6 +23886,7 @@ msgstr "Quitar de esta lista. La carpeta se queda."
 msgid "Take out {name}"
 msgstr "Quitar {name}"
 
+#: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
 msgid "Take out of the list"
@@ -24013,6 +24112,10 @@ msgstr "Ese PDF no está adjunto a esta referencia"
 #: src/renderer/i18n/server-sentences.ts
 msgid "that result is not one the project keeps"
 msgstr "Ese resultado no es uno de los que guarda el proyecto"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That run is not in the list any more."
+msgstr "Esa ejecución ya no está en la lista."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "That sentence is not in the text of the work. Copy it as it is printed."
@@ -24640,6 +24743,10 @@ msgstr "El ordenador {name} ya no está en la lista."
 #: src/renderer/views/computers/FarJob.tsx
 msgid "The computer was restarted after {took}. Send it again."
 msgstr "El ordenador se reinició a los {took}. Envíalo otra vez."
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "The computer where it ran went down or was restarted."
+msgstr "El equipo donde se ejecutaba se cayó o se reinició."
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "The concern stands"
@@ -25298,6 +25405,10 @@ msgstr "La línea vuelve sobre sí misma, así que no es una función: tiene dos
 msgid "The line that defines figures, tables and values is missing. Without it the build stops."
 msgstr "Falta la línea que define las figuras, las tablas y los valores. Sin ella la compilación se detiene."
 
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "The line to run"
+msgstr "La línea que se ejecuta"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "The line you drew"
 msgstr "La línea que dibujaste"
@@ -25305,6 +25416,10 @@ msgstr "La línea que dibujaste"
 #: src/renderer/views/computers/FarJob.tsx
 msgid "The lines before the job failed. What it printed says why."
 msgstr "Fallaron las líneas antes del trabajo. Lo que imprimió dice por qué."
+
+#: src/renderer/views/analysis/far/FarRuns.tsx
+msgid "The lines to run before it failed."
+msgstr "Fallaron las líneas que se ejecutan antes."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The list of the files kept as they came cannot be read."
@@ -25868,6 +25983,10 @@ msgstr "La cola no lo aceptó. Dice: {said}"
 #: src/renderer/views/computers/FarJob.tsx
 msgid "The queue does not know it any more, and does not say how it ended."
 msgstr "La cola ya no lo conoce, y no dice cómo terminó."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The queue does not say which job it is yet: try it again."
+msgstr "La cola todavía no dice qué trabajo es: inténtalo otra vez."
 
 #: src/renderer/views/computers/words.ts
 msgid "The queue says: {reason}."
@@ -29011,6 +29130,7 @@ msgstr "Lo que siempre debe respetar"
 msgid "What it needs"
 msgstr "Lo que necesita"
 
+#: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
 msgid "What it printed"
@@ -29865,6 +29985,10 @@ msgstr "Escribe la carta al editor."
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Write the letter to the editor…"
 msgstr "Escribir la carta al editor…"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Write the line to run."
+msgstr "Escribe la línea que quieres ejecutar."
 
 #: src/renderer/views/agent/Conversation.tsx
 msgid "Write the message again"

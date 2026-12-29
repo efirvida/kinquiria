@@ -6,7 +6,7 @@ const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export const isActive = ({ state }: Pick<FarJob, "state">): boolean =>
+export const isActive = ({ state }: { readonly state: FarJob["state"] | "lost" }): boolean =>
   state === "sending" || state === "waiting" || state === "running";
 
 /** A time that can be of days, short: `41 s`, `1 h 12 min`, `3 d 4 h`, `10 d`. */

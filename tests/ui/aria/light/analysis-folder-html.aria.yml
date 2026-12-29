@@ -1,0 +1,47 @@
+- banner:
+  - link "Welcome screen":
+    - /url: welcome.html
+  - text: Kinquiria
+  - link "Blade fatigue study":
+    - /url: welcome.html
+  - button "Search everything Ctrl K"
+  - 'button "For you: 9 waiting"'
+  - 'button "Theme: Light"'
+- navigation "Activities":
+  - link "Agent":
+    - /url: agent.html
+  - link "Files":
+    - /url: files.html
+  - link "Library":
+    - /url: library.html
+  - link "Notes":
+    - /url: notes.html
+  - link "Analysis":
+    - /url: analysis.html
+  - link "Claims":
+    - /url: ledger.html
+  - link "Settings":
+    - /url: settings-models.html
+- complementary "Analysis side panel":
+  - heading "Analysis" [level=2]
+  - button "New"
+  - button "scarf-joint campus-cluster"
+  - tree "Files of scarf-joint":
+    - treeitem "case" [level=1]
+    - treeitem "logs" [level=1]
+    - treeitem "scripts" [expanded] [level=1]
+    - treeitem /joint[\d,.]+[hmsp]+/ [level=2]
+    - treeitem "mesh_levels.slurm" [level=2] [selected]
+    - treeitem "read_forces.py" [level=2]
+    - treeitem "README.md" [level=1]
+- main "File viewer":
+  - heading "scripts/mesh_levels.slurm" [level=1]
+  - tablist "Open files":
+    - tab "mesh_levels.slurm Close mesh_levels.slurm" [selected]:
+      - text: ""
+      - img "Close mesh_levels.slurm"
+  - button "Run"
+  - button "Ways to run"
+  - textbox "mesh_levels.slurm"
+- contentinfo "Status bar":
+  - button "2 running"

@@ -58,6 +58,7 @@ import { createEnvironmentPacks } from "./environment-pack.js";
 import { createEquationTies } from "./equation-ties.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { createFarFolders } from "./far-folders.js";
+import { createFarRuns } from "./far-runs.js";
 import { createFigures } from "./figures.js";
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
@@ -1004,6 +1005,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     listFile: join(layoutPath(options.projectDir, "jobs"), "folders.json"),
     computers: computers.withFiles,
     open: computers.filesOf,
+  });
+
+  const farRuns = createFarRuns({
+    dir: join(layoutPath(options.projectDir, "jobs"), "in-folders"),
+    folder: farFolders.find,
+    head: farFolders.head,
+    place: computers.runsOf,
+    now,
+    changed: (id) => emit({ event: "folders.changed", data: { id } }),
   });
 
   /** A result was kept: there is one more to compare. */
@@ -2197,6 +2207,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "folders.mkdir": (params) => farFolders.mkdir(params),
     "folders.rename": (params) => farFolders.rename(params),
     "folders.delete": (params) => farFolders.delete(params),
+    "folders.line": (params) => farRuns.line(params),
+    "folders.run": (params) => farRuns.run(params),
+    "folders.runs": (params) => farRuns.runs(params),
+    "folders.printed": (params) => farRuns.printed(params),
+    "folders.ask": (params) => farRuns.ask(params),
+    "folders.stop": (params) => farRuns.stop(params),
+    "folders.forget": (params) => farRuns.forget(params),
     "computers.list": () => computers.list(),
     "computers.look": (params) => computers.look(params),
     "computers.signIn": (params) => computers.signIn(params),
@@ -2350,6 +2367,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   // Jobs that were sent another day are followed again.
   computers.resume();
+  farRuns.resume();
 
   return {
     handle: createDispatcher({ table, closed: () => closed, read: named }),
@@ -2358,6 +2376,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       closed = true;
       computers.close();
       farFolders.close();
+      farRuns.close();
       await Promise.all([jobs.close(), resultsCheck.close(), deposit.close()]);
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();

@@ -23,7 +23,7 @@
 </head>
 <body data-kind="folder">
 <!-- Analysis in a folder of another computer (ADR-0108, decision 14). States by address: #menu-place, #menu-newfile, #file-menu, #new-file, #rename, #changed (not saved yet), #conflict, #not-saved,
-     #too-long, #no-text, #silent (it does not answer), #nothing-open, #delete-file, #take-out, and choosing the folder: #choose, #choose-asking, #choose-silent, #choose-missing, #choose-none. -->
+     #too-long, #no-text, #silent (it does not answer), #nothing-open, #delete-file, #take-out, what was run: #run-going, #run-waiting, #run-finished, #run-failed, #run-refused, #runs-silent, #menu-run, #run-with, #stop-run, and choosing the folder: #choose, #choose-asking, #choose-silent, #choose-missing, #choose-none. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
 <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
       <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
@@ -89,10 +89,11 @@
       <h1 class="sr-only">scripts/mesh_levels.slurm</h1>
       <div class="tabbar fx-head">
         <div class="fx-tabs" role="tablist" aria-label="Open files"><button class="tab" role="tab" aria-selected="true" type="button" data-name="mesh_levels.slurm" title="scripts/mesh_levels.slurm"><svg class="i" aria-hidden="true"><use href="#i-file-code"/></svg><span class="trunc">mesh_levels.slurm</span> <span class="mod-dot" role="img" aria-label="Unsaved changes" title="Unsaved changes"></span><span class="tab-close" role="img" aria-label="Close mesh_levels.slurm"><svg class="i i-sm" aria-hidden="true"><use href="#i-x"/></svg></span></button></div>
-        <div class="tabbar-end"><button class="btn btn-sm" type="button" id="save" title="Save (Ctrl+S)">Save</button></div>
+        <div class="tabbar-end"><button class="btn btn-sm" type="button" id="save" title="Save (Ctrl+S)">Save</button><div class="btn-split" id="run-split"><button class="btn btn-primary btn-sm" type="button" title="Run it on campus-cluster (F5)"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Run</button><div class="menu-anchor"><button class="btn btn-primary btn-sm btn-icon" type="button" id="run" data-menu="run" aria-label="Ways to run" title="Ways to run"><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button></div></div></div>
       </div>
       <div id="notices"></div>
       <div class="md-split is-one" id="doc"></div>
+      <section class="fr-runs" id="fr-runs" aria-label="Runs" hidden></section>
     </main>
   </div>
   <footer class="statusbar" aria-label="Status bar"><div>
