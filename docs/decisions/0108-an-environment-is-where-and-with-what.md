@@ -150,6 +150,13 @@ The decision above is larger than that. These decisions prevail where they diffe
 
 21. **Google Colab is one more computer.** Its program runs commands in a session (`colab ssh -- …`), so it fits. It has no queue, and its folder ends with the machine unless it is in Google Drive: the form says so. It needs a real try first. **The person signs in from the application, not in a terminal:** a button opens the page of Google in their browser, and the code that it shows is pasted in the form. The application gives that code to Google's own program, which waits for it, and does not keep it; the credential is of that program, in the keyring of the system. The contract of a plugin has this as one more part, *Sign in* (a page to open, what is pasted, how it ended), and the form is the one that signs in the providers of models. It takes the place of the lines to copy of that step.
 
+    *After the real try (2026-12-29).* Google's program is also a bridge for a real `ssh` (`colab ssh --proxy-mode`): a machine was made in 5 s and reached in 3 s, with a server of SFTP and `ipykernel` in it. So files, Run, terminal and notebooks there are the code of a computer by SSH, and only how it is reached is of the plugin:
+    - *The machine is made when its folder is opened,* with the kind that the person chooses, and not by a run. A folder has one machine, with a name that no other has, and only that one is ever ended.
+    - *One connection is shared by all,* because Google allows few at once. Its key is made for this, in the folder of the configuration; those of the person are not used or read.
+    - *The folder is `/content`,* and its files end with the machine. The form says so before it is made, *Give the machine back* says it before it is done, and a machine that Google ended is told as ended, never as a folder that is empty.
+    - *A machine begins empty,* so *Copy from the project* takes files there. It never writes over a file that is different. It is for every computer, and not only for this one.
+    - *Google Drive is not mounted by the application:* it asks for another permission of the account. The person can do it in the terminal.
+
 **In the code:** what a computer gives is in four parts, each behind its own interface, and a plugin (decision 13) puts together the ones it has. The browser of files, the editor, the Run button and the page of the queue do not know which one they have.
 
 | Part | What it does | Now | Later, with no change in the others |

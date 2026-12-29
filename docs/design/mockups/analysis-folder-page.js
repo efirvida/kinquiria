@@ -25,6 +25,12 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     + `<div class="dialog-field"><label class="field-label" for="af-path">Folder</label><span class="cp-key"><button class="btn btn-icon" type="button" aria-label="Folder above" title="Folder above"${unseen ? ' disabled' : ''}>${use('arrow-up')}</button><input class="input mono" id="af-path" value="${path}" spellcheck="false"></span></div>${below}`;
   const note = 'Its files stay there. You open, change and save them there.';
   const choose = (path, below, unseen, off) => ({ title: 'Work in a folder of another computer', first: '#af-path', note, inner: where(path, below, unseen), actions: [cancel, ['Open this folder', true, '', off]] });
+  // A machine of Google Colab: it is made for the folder, and its files end with it.
+  const colab = (making) => ({ title: 'Work in a folder of another computer', first: '#af-machine', note: 'Google gives you a machine for this folder. It begins empty, and its files end with it: copy to the project what you want to keep.', inner: select('af-computer', 'Computer', ['Google Colab', 'campus-cluster', 'lab-tower']) + select('af-machine', 'Machine', ['CPU, 2 cores, 12 GB', 'T4, 1 GPU', 'L4, 1 GPU', 'A100, 1 GPU']).replace('</select>', '</select><p class="meta">Which ones you can have depends on your plan with Google.</p>') + (making ? `<p class="notice" role="status">${use('clock')}<span>Asking Google for the machine…</span></p>` : ''), actions: [cancel, ['Get the machine', true, '', making]] });
+  const ofColab = /^#(colab-place|colab-ended|give-back)$/.test(location.hash);
+  if (ofColab) { const b = $('[data-menu="place"]'); b.title = '/content'; $('.label', b).textContent = 'content'; $('.meta', b).textContent = 'Google Colab'; const m = $('.an-mods'); m.removeAttribute('title'); $('.meta', m).remove(); $('#af-tree').setAttribute('aria-label', 'Files of content'); }
+  // What the analysis needs goes there from the project.
+  const send = (below = '', busy = false) => ({ title: 'Copy from the project', first: '#ft-what', note: 'The files of the project stay as they are.', inner: `<div class="dialog-field"><label class="field-label" for="ft-what">File or folder of the project</label><input class="input mono" id="ft-what" value="data/coupons" spellcheck="false"${busy ? ' disabled' : ''}></div><div class="dialog-field"><label class="field-label" for="ft-to">Folder of scarf-joint</label><input class="input mono" id="ft-to" value="data" spellcheck="false"${busy ? ' disabled' : ''}><p class="meta">It is made if it is not there.</p></div>${below}`, actions: [cancel, ['Copy', true, '', busy]] });
   // The modules that are loaded before what is run in the folder, in their order.
   const MODS = ['gcc/9.4.0', 'gcc/12.2.0', 'hdf5/1.14.0', 'openfoam/v2312', 'openmpi/4.1.4', 'openmpi/4.1.6', 'python/3.11', 'python/3.12'];
   const modules = ({ on = ['openmpi/4.1.4', 'python/3.12'], find = '', said = '', wait = false } = {}) => ({ title: 'Modules of scarf-joint', first: '#fm-find', note: 'They are loaded before each run in this folder, in this order. A batch script gets them too.', inner:
@@ -54,6 +60,12 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     'modules-none': { title: 'Modules of scarf-joint', first: '#fm-after', note: 'campus-cluster has no modules. The lines that you write are run before each run in this folder.', inner: '<div class="dialog-field"><label class="field-label" for="fm-after">Lines before each run</label><textarea class="textarea mono" id="fm-after" rows="2" spellcheck="false" placeholder="source tools/bashrc"></textarea></div><div class="fm-try"><button class="btn btn-sm" type="button" disabled>Try them</button></div>', actions: [cancel, ['Save', true]] },
     'run-with': { title: 'Run with…', first: '#af-line', note: 'It runs on campus-cluster, in /home/blades/scarf-joint, as if you wrote it in a terminal there.', inner: `<div class="dialog-field"><label class="field-label" for="af-line">The line to run</label><input class="input mono" id="af-line" value="LEVEL=3 sbatch --time=08:00:00 scripts/mesh_levels.slurm" spellcheck="false"><p class="meta">It is the one of this file from now on.</p></div>`, actions: [cancel, ['Run', true]] },
     'stop-run': { title: 'Stop mesh_levels.slurm?', role: 'alertdialog', note: 'Only this one is stopped, by its number on campus-cluster, 11482907. What it has written stays there.', actions: [cancel, ['Stop it', true]] },
+    'choose-colab': colab(false),
+    'choose-colab-asking': colab(true),
+    'give-back': { title: 'Give the machine back to Google?', role: 'alertdialog', note: 'Its files are deleted, and what runs there ends. What you copied to the project stays.', actions: [cancel, ['Give it back', true]] },
+    'copy-there': send(),
+    'copy-there-going': send(`<p class="notice" role="status">${use('clock')}<span>19 MB of 48 MB copied.</span></p>`, true),
+    'copy-there-other': send(`<p class="notice is-error" role="alert">${use('alert')}<span>data/coupons/c01.csv is another file there. Choose another folder.</span></p>`),
     choose: choose('/home/blades', folders(['cohesive-fit', 'mesh-study', 'scarf-joint', 'tools'])),
     'choose-asking': choose('/home/blades', `<p class="notice" role="status">${use('clock')}<span>Asking campus-cluster…</span></p>`, true, true),
     'choose-silent': choose('/home/blades', `<p class="notice is-error" role="alert">${use('alert')}<span>campus-cluster does not answer.</span></p>`, true),
@@ -65,7 +77,8 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
   window.AnalysisMenus = {
     file: ['scripts/joint.sh', () => [{ label: 'Open' }, { label: 'Copy to the project…', act: 'copy' }, null, { label: 'New file…' }, { label: 'New folder…' }, null, { label: 'Rename…', key: 'F2' }, { label: 'Delete…', key: 'Del', act: 'delete-file' }, null, { label: 'Copy path', key: 'Ctrl+Alt+C' }]],
     run: ['Ways to run', () => [{ label: 'Run', icon: 'play', key: 'F5' }, { label: 'Run with…', icon: 'sliders', act: 'run-with' }]],
-    newfile: ['New', () => [{ label: 'New file…', icon: 'file' }, { label: 'New batch script…', icon: 'file-code' }, { label: 'New folder…', icon: 'folder' }]],
+    newfile: ['New', () => [{ label: 'New file…', icon: 'file' }, { label: 'New batch script…', icon: 'file-code' }, { label: 'New folder…', icon: 'folder' }, null, { label: 'Copy from the project…', icon: 'arrow-up', act: 'copy-there' }]],
+    ...(ofColab ? { place: ['Where the analysis is', () => [{ label: 'This project', radio: true, on: false }, { label: 'content', radio: true, on: true, hint: 'Google Colab' }, { label: 'scarf-joint', radio: true, on: false, hint: 'campus-cluster' }, null, { label: 'A folder of another computer…', icon: 'monitor', act: 'choose' }, { label: 'Give the machine back…', icon: 'trash', act: 'give-back' }]] } : {}),
   };
   // The tree is the one of Files, without the marks of the snapshots.
   $('#af-tree').innerHTML = TREE.map(([name, level, folder]) => `<li class="tree-row" role="treeitem" aria-level="${level + 1}"${folder ? ` aria-expanded="${folder === 'open'}"` : ''} aria-selected="${name === 'mesh_levels.slurm'}" tabindex="${name === 'mesh_levels.slurm' ? 0 : -1}" data-name="${name}" style="--lvl:${level}">${folder ? use(folder === 'open' ? 'chevron-down' : 'chevron-right', 'i twisty') : '<span class="twisty-gap"></span>'}${folder ? FileIcons.folder(name, folder === 'open') : FileIcons.file(name)}<span class="label">${name}</span></li>`).join('');
@@ -149,6 +162,8 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     'no-text'() { $('#run-split').remove(); $('#doc').outerHTML = '<div class="fx-empty"><p>This file is not a text, and it is not opened here.</p><div class="card-actions"><button class="btn btn-sm" type="button">Copy to the project…</button></div></div>'; },
     copied() { notice(`<p class="notice is-ok" role="status">${use('check')}<span>Copied to data/scarf-joint/joint.sh.</span><a class="cite" href="files.html">Open it in the project</a></p>`); },
     silent() { this['nothing-open'](); $('#af-silent').hidden = false; $('#af-tree').hidden = true; },
+    'colab-place'() { this['nothing-open'](); AnalysisPlace.openMenu('place', 0, 0, $('[data-menu="place"]')); },
+    'colab-ended'() { this['nothing-open'](); const b = $('#af-silent'); b.hidden = false; $('p', b).textContent = 'The machine of Google ended, and its files with it.'; $('button', b).textContent = 'Get another machine…'; $('#af-tree').hidden = true; },
     'nothing-open'() { $('h1').textContent = 'scarf-joint'; $('.tabbar.fx-head').hidden = true; $('#doc').outerHTML = '<p class="fx-empty">Choose a file in the list to open it here.</p>'; $('[aria-selected="true"]', $('#af-tree')).setAttribute('aria-selected', 'false'); },
   };
 })();
