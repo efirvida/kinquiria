@@ -105,7 +105,7 @@ export interface FarPlace {
       seconds: number,
       signal: AbortSignal,
     ): Promise<SessionThere>;
-    join(name: string, number: string, folder: string, signal: AbortSignal): Joined;
+    join(name: string, number: string, folder: string, signal: AbortSignal): Promise<Joined>;
   };
   /** Deletes its folder there, with all that is in it; false when it could not. Absent where nothing outlives its job. */
   discard?(name: string, id: string, folder: string, signal: AbortSignal): Promise<boolean>;

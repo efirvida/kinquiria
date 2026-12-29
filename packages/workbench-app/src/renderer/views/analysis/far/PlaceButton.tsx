@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Asking } from "../../../ui/Asking";
 import { Icon } from "../../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../../ui/Menu";
-import { filesUnsaved } from "../../files/unsaved";
 import { useCloseAsk } from "../../files/useCloseAsk";
 import { ChooseFolder } from "./ChooseFolder";
 import type { FarFolders } from "./useFarFolders";
@@ -22,14 +21,9 @@ export function usePlaceAsks(far: FarFolders) {
   const isMachine = machines.some(({ computer }) => computer === folder?.computer);
   const ask = (next: Asks) => {
     const losing =
-      session !== undefined && OF_THIS.includes(next)
-        ? session.documents.dirtyPaths(session.tabs)
-        : [];
-    if (session === undefined || losing.length === 0) return setAsks(next);
-    closeAsk.begin({
-      documents: filesUnsaved(session.documents, losing),
-      proceed: () => setAsks(next),
-    });
+      session !== undefined && OF_THIS.includes(next) ? far.unsavedIn(session.folder.id) : [];
+    if (losing.length === 0) return setAsks(next);
+    closeAsk.begin({ documents: losing, proceed: () => setAsks(next) });
   };
   const dialogs = (
     <>
@@ -41,6 +35,9 @@ export function usePlaceAsks(far: FarFolders) {
           onClose={(added) => {
             setAsks(undefined);
             if (added === undefined) return;
+            // What was open in the machine that ended is not anywhere.
+            if (asks === "another" && folder !== undefined && folder.id !== added)
+              far.forget(folder.id);
             far.reload();
             far.choose(added);
           }}

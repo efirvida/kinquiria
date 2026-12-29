@@ -5,6 +5,7 @@
  */
 import { EventEmitter } from "node:events";
 import { PassThrough, type Readable, type Writable } from "node:stream";
+import { MethodError } from "./errors.js";
 import type { KernelLink } from "./kernel.js";
 import type { RemoteAnswer } from "./remote-shell.js";
 
@@ -27,7 +28,7 @@ export interface FarLinkOptions {
   /** Starts the host there; resolves when it can be joined. `waits` says for what it waits. */
   start(signal: AbortSignal, waits: (forWhat: string | undefined) => void): Promise<void>;
   /** Joins it: the pipes of `kernel_host.py attach`. */
-  attach(signal: AbortSignal): Joined;
+  attach(signal: AbortSignal): Promise<Joined>;
   /** Gives back what was started, also when it never began or has already ended. */
   stop(): Promise<void>;
   /** It answers again, or does not any more, or waits for something else. */
@@ -98,7 +99,35 @@ export function createFarLink(options: FarLinkOptions): KernelLink {
   }
 
   function join(): void {
-    const there = options.attach(over.signal);
+    options.attach(over.signal).then(
+      (there) => {
+        if (!ended) talk(there);
+      },
+      (error: unknown) => {
+        // The computer itself is not there any more: nothing is waited for.
+        if (error instanceof MethodError && error.code === "machine_ended")
+          finish(null, error.message);
+        else left(255);
+      },
+    );
+  }
+  /** The connection fell, or there was none: it is tried again. */
+  function left(code: number | null, said = ""): void {
+    if (ended) return;
+    if (code === NOTHING_THERE && (opensBy === undefined || Date.now() > opensBy)) {
+      finish(null, said || "the session there has ended");
+      return;
+    }
+    if (code !== NOTHING_THERE && awaySince === undefined) {
+      awaySince = new Date().toISOString();
+      changed();
+    }
+    const pause = pauses[Math.min(failures, pauses.length - 1)] ?? 1000;
+    failures += 1;
+    setTimeout(() => !ended && join(), pause).unref();
+  }
+
+  function talk(there: Joined): void {
     let rest = "";
     let greeted = false;
     there.stdin.on("error", () => undefined);
@@ -129,22 +158,13 @@ export function createFarLink(options: FarLinkOptions): KernelLink {
         changed();
       }
     });
-    const left = (code: number | null, said: string) => {
+    const over = (code: number | null, said = "") => {
       if (joined === there.stdin) joined = undefined;
-      if (ended) return;
-      if (code === NOTHING_THERE && (opensBy === undefined || Date.now() > opensBy))
-        return finish(null, said || "the session there has ended");
-      if (code !== NOTHING_THERE && awaySince === undefined) {
-        awaySince = new Date().toISOString();
-        changed();
-      }
-      const pause = pauses[Math.min(failures, pauses.length - 1)] ?? 1000;
-      failures += 1;
-      setTimeout(() => !ended && join(), pause).unref();
+      left(code, said);
     };
     there.ended.then(
-      ({ code, err }) => left(code, err),
-      (error: unknown) => left(255, String(error)),
+      ({ code, err }) => over(code, err),
+      () => over(255),
     );
   }
 

@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
-import { seedAnalysis } from "./analysis-parity.ts";
+import { cellsOf, seedAnalysis } from "./analysis-parity.ts";
 import { farTree, place } from "./far-folder-parity.ts";
 import { dialog, FAR_FOLDERS, main } from "./far-folder-steps.ts";
+import { openEditor } from "./notebook-cells.ts";
 import { openApp, test } from "./library-app.ts";
 
 /** Analysis in a machine of Google Colab (ADR-0108, decision 21; analysis-folder.html#choose-colab), against the stand-in of its program. */
@@ -60,7 +61,18 @@ test("a machine of Google is the folder of the analysis, from the first file to 
   const [next = ""] = ours();
   expect(next).not.toBe(machine);
 
+  // What was written in a notebook and is not saved would go with the machine: it is asked first.
+  const cells = { cells: [{ cell_type: "code", id: "a", metadata: {}, execution_count: null, outputs: [], source: ["x = 1"] }], metadata: {}, nbformat: 4, nbformat_minor: 5 };
+  writeFileSync(join(google, next, "content/try.ipynb"), JSON.stringify(cells));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await farTree(page, "try.ipynb").click();
+  await openEditor(cellsOf(page).first());
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("23");
   await place(page, "Give the machine back…");
+  const unsaved = page.getByRole("dialog").or(page.getByRole("alertdialog"));
+  await expect(unsaved).toContainText("try.ipynb");
+  await unsaved.getByRole("button", { name: "Don’t save" }).click();
   await dialog(page, "Give the machine back to Google?").getByRole("button", { name: "Give it back" }).click();
   await expect(page.getByRole("button", { name: "Where the analysis is" }).or(page.locator(".an-place").first())).toContainText("This project");
   expect(existsSync(join(google, next))).toBe(false);

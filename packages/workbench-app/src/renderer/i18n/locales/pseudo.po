@@ -25573,8 +25573,7 @@ msgstr ""
 msgid "The file as it came"
 msgstr ""
 
-#: src/renderer/views/map/useMapSession.ts
-#: src/renderer/views/notes/useNotes.ts
+#: src/renderer/ui/useSaving.ts
 msgid "The file changed on disk after it was opened."
 msgstr ""
 

@@ -363,7 +363,9 @@ test("the service passes its time limit and log cap to the run", () => {
     { find: (n) => `/usr/bin/${n}`, run: writingRunner(jobs, { logTruncated: true }) },
     async ({ service }) => {
       const result = await service.build({ path: "paper/main.tex" });
-      assert.equal(jobs[0]?.timeoutMs, 1234);
+      // What was used of it before it began is taken off.
+      const { timeoutMs = 0 } = jobs[0] ?? {};
+      assert.ok(timeoutMs > 1000 && timeoutMs <= 1234, String(timeoutMs));
       assert.equal(jobs[0]?.maxLogBytes, 99);
       if (result.status === "built") assert.equal(result.logTruncated, true);
     },

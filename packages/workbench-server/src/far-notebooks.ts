@@ -3,17 +3,19 @@
  * project, with its files there and its kernels there. What a kernel takes there is written down while it lasts, so that it is
  * given back also when the application was closed before.
  */
+import { setTimeout as sleep } from "node:timers/promises";
 import { revisionOf } from "./documents.js";
 import { InvalidParams, refusal } from "./errors.js";
 import type { createFarFolders } from "./far-folders.js";
 import type { FarPlace, PlaceJob } from "./far-place.js";
-import { type FarSession, startFarSession } from "./far-sessions.js";
+import { type FarSession, numberThere, startFarSession } from "./far-sessions.js";
 import { createPythonKernelHost } from "./kernel.js";
 import { createKernelSessions } from "./kernel-sessions.js";
 import { type Events, METHODS, type Methods } from "./methods.js";
 import { createNotebookService, runDone } from "./notebook.js";
 import { PlaceError } from "./places/place-files.js";
 import { partsBefore } from "./places/place-modules.js";
+import { isRunning } from "./running.js";
 import { validate } from "./schema.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
@@ -25,6 +27,8 @@ interface Taken {
   readonly job: PlaceJob;
   readonly number: string;
   readonly folder: string;
+  /** The process that uses it. */
+  readonly by?: number;
 }
 
 export interface FarNotebooksOptions {
@@ -48,9 +52,11 @@ export interface FarNotebooksOptions {
   readonly told: (id: string, event: Told, data: unknown) => void;
   /** For the tests. */
   readonly pausesMs?: readonly number[];
+  readonly leavesInMs?: number;
 }
 
 const IDLE_SECONDS = 1800;
+const LEAVES_IN_MS = 15_000;
 /** A computer with no queue shares nothing out: it begins at once, with what is there, until it is stopped. */
 const AT_ONCE: SessionAsks = {
   queue: "all",
@@ -68,6 +74,9 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
     const { sessions } = readConfiguration(options.takenFile) as { sessions?: unknown };
     return Array.isArray(sessions) ? (sessions as Taken[]) : [];
   };
+  const isMine = ({ by }: Taken) => by === process.pid;
+  /** Another window that has the project open now uses its own. */
+  const isLeft = (one: Taken) => isMine(one) || !isRunning(one.by);
   const write = (all: readonly Taken[]) => writeConfiguration(options.takenFile, { sessions: all });
   const without = (id: string) => taken().filter(({ job }) => job.id !== id);
 
@@ -88,6 +97,7 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
         ...asks,
       };
     };
+    const started = new Set<string>();
     const kernels = createPythonKernelHost({
       cwd: options.projectDir,
       limits: options.limits,
@@ -96,11 +106,12 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
           ownDir: options.ownDir,
           now: options.now,
           onChange: changed,
-          onTaken: (one) => write([...without(one.job.id), one]),
+          onTaken: (one) => write([...without(one.job.id), { ...one, by: process.pid }]),
           onGiven: (job) => write(without(job)),
           ...(options.pausesMs === undefined ? {} : { pausesMs: options.pausesMs }),
         }),
       onProcess: (path) => {
+        started.add(path);
         sessions.noteProcess(path);
         options.told(id, "notebook.kernel", { path, kernel: sessions.info(path) });
       },
@@ -116,7 +127,7 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       },
       idleSeconds: () => options.limits().idleSeconds,
     });
-    return createNotebookService({
+    const service = createNotebookService({
       projectDir: options.projectDir,
       sessions,
       now: options.now,
@@ -151,6 +162,18 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       done: (runId, status, report) =>
         options.told(id, "notebook.run.done", runDone(runId, status, report)),
     });
+    return {
+      service,
+      close: () => service.close(),
+      /** Its kernel ends: nobody has a way to it under a name that is not there. */
+      moved(from: string) {
+        for (const path of started)
+          if (path === from || path.startsWith(`${from}/`)) {
+            started.delete(path);
+            service.shutdown({ path });
+          }
+      },
+    };
   }
 
   const made = new Map<string, ReturnType<typeof make>>();
@@ -174,7 +197,7 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
     }: Methods["folders.notebook"]["params"]): Promise<unknown> {
       const [problem] = validate(METHODS[method].params, params, "params");
       if (problem !== undefined) throw new InvalidParams(problem);
-      const work = of(id)[method.slice("notebook.".length) as "read"] as unknown as (
+      const work = of(id).service[method.slice("notebook.".length) as "read"] as unknown as (
         params: unknown,
       ) => unknown;
       return work(params);
@@ -196,16 +219,26 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       if (mine !== undefined) writeConfiguration(options.asksFile, rest);
     },
     /** How a computer is reached changed, or it is not in the list any more. */
-    changed(computer: string): void {
+    async changed(computer: string): Promise<void> {
       for (const { id, computer: its } of folders.list().folders) if (its === computer) drop(id);
+      // They are given back in the way that it is reached now. One that does not answer is not waited for.
+      const until = Date.now() + (options.leavesInMs ?? LEAVES_IN_MS);
+      while (Date.now() < until && taken().some((one) => one.computer === computer && isMine(one)))
+        await sleep(50);
+    },
+    /** A notebook, or a folder with them, has another name there or is not there any more. */
+    moved(id: string, from: string): void {
+      made.get(id)?.moved(from);
     },
     /** Gives back what was left there when the application was closed. */
     resume(): void {
-      for (const { computer, job, number, folder } of taken())
+      for (const { computer, job, number: its, folder } of taken().filter(isLeft))
         void (async () => {
           const { place } = options.place(computer);
           const signal = AbortSignal.timeout(120_000);
-          await place.stop(computer, job, number, folder, signal);
+          const number =
+            its || (await numberThere(place, computer, { job, folder }, options.now(), signal));
+          if (number !== undefined) await place.stop(computer, job, number, folder, signal);
           await place.discard?.(computer, job.id, folder, signal);
           write(without(job.id));
         })().catch(() => undefined);

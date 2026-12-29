@@ -79,7 +79,7 @@ export interface RemoteShell {
   /** Runs a text of `sh` there. */
   run(host: string, script: string, signal?: AbortSignal): Promise<RemoteAnswer>;
   /** Runs a line of `sh` there with its pipes joined to ours, for as long as it lasts. */
-  join(host: string, line: string, signal: AbortSignal): Running;
+  join(host: string, line: string, signal: AbortSignal): Promise<Running>;
   /** Opens one of the services that `ssh` itself has there, as `sftp`. */
   serve(host: string, service: string, signal: AbortSignal): Promise<Running>;
   /** Packs files of here, and gives them to a line of `sh` there. */
@@ -280,7 +280,10 @@ export function sshShell(options: {
         close: () => unlessOver(() => there.kill()),
       };
     },
-    join: (host, line, signal) => connect(host, `sh -c ${quoted(line)}`, false, signal),
+    async join(host, line, signal) {
+      await options.ready?.();
+      return connect(host, `sh -c ${quoted(line)}`, false, signal);
+    },
     async send(host, packs, line, signal, sent) {
       await options.ready?.();
       // What says how it goes is large: it is compressed, and has the time that a slow connection needs.

@@ -1,7 +1,8 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { t } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { useSaving } from "../../ui/useSaving";
 import { type UnsavedDocument, unsavedGuard } from "../../unsaved";
 
 export type { NoteEntry } from "./note-list";
@@ -32,10 +33,7 @@ export function useNotes(enabled = true) {
   const [disk, setDisk] = useState<Disk>();
   const [text, setText] = useState("");
   const [mode, setMode] = useState<NoteMode>("reading");
-  const [conflict, setConflict] = useState<{ revision: string }>();
-  const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<string>();
-  const busy = useRef(false);
+  const { conflict, setConflict, saving, failure, setFailure, busy, settle, write } = useSaving();
   const wanted = useRef<string>(undefined);
 
   const notes = useMemo(() => listed.data?.notes ?? [], [listed.data]);
@@ -49,8 +47,7 @@ export function useNotes(enabled = true) {
         if (wanted.current !== target) return;
         setDisk({ ...read, path: target });
         setText(read.text);
-        setConflict(undefined);
-        setFailure(undefined);
+        settle();
       } catch (error) {
         if (wanted.current !== target) return;
         setDisk(undefined);
@@ -58,7 +55,7 @@ export function useNotes(enabled = true) {
         setFailure(messageOf(error));
       }
     },
-    [bridge],
+    [bridge, settle, setFailure],
   );
 
   /** Opens a note, in Reading unless the caller says otherwise; what was open is let go (the view asks first when it holds unsaved text). */
@@ -66,11 +63,10 @@ export function useNotes(enabled = true) {
     (target: string, as: NoteMode = "reading") => {
       setPath(target);
       setMode(as);
-      setFailure(undefined);
-      setConflict(undefined);
+      settle();
       void load(target);
     },
-    [load],
+    [load, settle],
   );
 
   const close = useCallback(() => {
@@ -79,46 +75,29 @@ export function useNotes(enabled = true) {
     setDisk(undefined);
     setText("");
     setMode("reading");
-    setConflict(undefined);
-    setFailure(undefined);
-  }, []);
+    settle();
+  }, [settle]);
 
   const save = useCallback(
     /** Writes the note as shown; nothing when it was written, else why it was not (a conflict or a failure shows too). */
     async (overwrite?: string): Promise<string | undefined> => {
-      if (!disk || busy.current) return t`The note was not written.`;
+      if (!disk || busy()) return t`The note was not written.`;
       const sent = text;
-      busy.current = true;
-      setSaving(true);
-      try {
+      return write(async () => {
         await bridge.request("notes.write", {
           path: disk.path,
           text: sent,
           baseRevision: overwrite ?? disk.revision,
         });
-        setConflict(undefined);
-        setFailure(undefined);
+        settle();
         // The tags, links and backlinks follow the saved text; what is typed since stays.
         const read = await bridge.request("notes.read", { path: disk.path });
         setDisk({ ...read, path: disk.path });
         if (read.text !== sent) setText((current) => (current === sent ? read.text : current));
         reloadList();
-        return undefined;
-      } catch (error) {
-        const refusal = refusalOf(error);
-        if (refusal.code === "conflict" && refusal.revision !== undefined) {
-          setConflict({ revision: refusal.revision });
-          return t`The file changed on disk after it was opened.`;
-        }
-        const reason = messageOf(error);
-        setFailure(reason);
-        return reason;
-      } finally {
-        busy.current = false;
-        setSaving(false);
-      }
+      });
     },
-    [bridge, disk, text, reloadList],
+    [bridge, disk, text, reloadList, write, settle, busy],
   );
 
   useEvent("ledger.changed", reloadList);
@@ -127,7 +106,7 @@ export function useNotes(enabled = true) {
     if (paths.some((changed) => /(^|\/)(notes\/[^/]+\.md|note-tags\.jsonl)$/i.test(changed)))
       reloadList();
     // Only the note that is open and has been read: while another is being read, an event about the old one is not about this view's text.
-    if (!disk || disk.path !== path || !paths.includes(disk.path) || busy.current) return;
+    if (!disk || disk.path !== path || !paths.includes(disk.path) || busy()) return;
     const revision = revisions?.[disk.path];
     if (revision === disk.revision) return;
     if (revision === "absent") {

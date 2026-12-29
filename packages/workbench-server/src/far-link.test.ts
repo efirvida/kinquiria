@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { installFakeCluster } from "../test-fixtures/install-fake-cluster.mjs";
+import { refusal } from "./errors.js";
 import { createFarLink } from "./far-link.js";
 import { startFarSession } from "./far-sessions.js";
 import type { NbOutput } from "./ipynb.js";
@@ -57,7 +58,7 @@ async function rig(
             { cwd: folder, stdio: "ignore", detached: true, env },
           );
         },
-        attach(signal) {
+        async attach(signal) {
           joins += 1;
           last = new AbortController();
           return startProgram(
@@ -219,6 +220,24 @@ describe("a kernel on another computer", { skip: !able }, () => {
       assert.ok(joins() > 2);
       assert.equal(text(await all(kernel.run("print(i)", never()))), "39\n");
     }));
+
+  it("ends when its computer is not there any more, and tries again when it only does not answer", async () => {
+    let tries = 0;
+    let stopped = 0;
+    const link = createFarLink({
+      start: async () => undefined,
+      attach: async () => {
+        tries += 1;
+        throw tries < 3 ? new Error("silent") : refusal("machine_ended", "It ended.");
+      },
+      stop: async () => {
+        stopped += 1;
+      },
+      pausesMs: [5],
+    });
+    await new Promise<void>((done) => link.once("exit", () => done()));
+    assert.deepEqual([tries, stopped], [3, 1]);
+  });
 
   it("gets what was asked for while there was no connection, once", () =>
     rig(async ({ kernel, cut, down }) => {

@@ -1,14 +1,15 @@
 import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useRequest } from "../../../bridge/bridge";
-import { unsavedGuard } from "../../../unsaved";
+import { type UnsavedDocument, unsavedGuard } from "../../../unsaved";
 import { DocumentStore } from "../../files/documents";
 import { followRename } from "../../files/newEntry";
 import { filesUnsaved } from "../../files/unsaved";
+import { notebookUnsaved } from "../../notebook/unsaved";
 import { isNotebook } from "../kinds";
 import { neighbour } from "../tabs";
 import { useFarNotebooks } from "./FarNotebooks";
-import { farBridge, farPath } from "./far-bridge";
+import { farBridge, farPath, ownPath } from "./far-bridge";
 
 export type Folder = Methods["folders.list"]["result"]["folders"][number];
 interface Tabs {
@@ -74,6 +75,19 @@ export function useFarFolders(enabled: boolean) {
     [],
   );
 
+  const cellsIn = (one: string, path = "") =>
+    cells.tabs.filter((each) => each.startsWith(farPath(one, path)));
+  /** What is open in a folder goes, with what was not saved in it. */
+  const forget = (one: string) => {
+    kept.current.delete(one);
+    for (const path of cellsIn(one)) {
+      cellRuns.closeNotebook(path);
+      cells.close(path);
+    }
+    setOpen(({ [one]: _, ...rest }) => rest);
+    unsavedGuard.changed();
+  };
+
   const folders = list.data?.folders ?? [];
   const folder = folders.find(({ id }) => id === chosen);
   const id = folder?.id;
@@ -137,14 +151,22 @@ export function useFarFolders(enabled: boolean) {
     },
     async remove(one: string) {
       await bridge.request("folders.remove", { id: one });
-      kept.current.delete(one);
-      for (const path of cells.tabs.filter((path) => path.startsWith(farPath(one, "")))) {
-        cellRuns.closeNotebook(path);
-        cells.close(path);
-      }
-      setOpen(({ [one]: _, ...rest }) => rest);
+      forget(one);
       list.reload();
-      unsavedGuard.changed();
+    },
+    forget,
+    /** What would be lost with a folder: its texts and its notebooks. */
+    unsavedIn(one: string): UnsavedDocument[] {
+      const documents = kept.current.get(one)?.documents;
+      return [
+        ...(documents === undefined
+          ? []
+          : filesUnsaved(documents, documents.dirtyPaths(open[one]?.tabs ?? []))),
+        ...cellsIn(one).flatMap((path) => {
+          const its = cells.docOf(path);
+          return its?.state.dirty === true ? [notebookUnsaved(its, ownPath)] : [];
+        }),
+      ];
     },
   };
 }

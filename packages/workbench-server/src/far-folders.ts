@@ -58,6 +58,8 @@ export interface FarFoldersOptions {
   readonly gone: (id: string) => void;
 }
 
+const GIVES_BACK_EVERY_MS = 60_000;
+
 const inWords = (error: PlaceError, name: string): MethodError => {
   switch (error.problem) {
     case "not_found":
@@ -271,11 +273,25 @@ export function createFarFolders(options: FarFoldersOptions) {
       return { folder };
     });
 
+  const isListed = (computer: string) => list().some((one) => one.computer === computer);
+  /** A machine that no folder has costs and cannot be used: it is given back, now or when it comes. */
+  function giveBack(computer: string, tries = 20): void {
+    const machine = options.machineOf(computer);
+    if (machine === undefined || !machine.left() || isListed(computer)) return;
+    void machine.end(over.signal).catch(() => {
+      if (tries > 1 && !over.signal.aborted)
+        setTimeout(() => giveBack(computer, tries - 1), GIVES_BACK_EVERY_MS).unref();
+    });
+  }
+
   return {
     list: (): Methods["folders.list"]["result"] => ({
       folders: list(),
       computers: [...options.computers()],
-      machines: options.computers().flatMap((computer) => {
+      // One that was taken out of the list may still have the machine of a folder.
+      machines: [
+        ...new Set([...options.computers(), ...list().map(({ computer }) => computer)]),
+      ].flatMap((computer) => {
         const machine = options.machineOf(computer);
         if (machine === undefined) return [];
         const kinds = machine.kinds.map(({ name, cores, memoryGb, gpus }) => ({
@@ -316,8 +332,9 @@ export function createFarFolders(options: FarFoldersOptions) {
       kind,
     }: Methods["folders.machine"]["params"]): Promise<Methods["folders.machine"]["result"]> {
       const machine = options.machineOf(computer);
-      if (machine === undefined)
+      if (machine === undefined || !options.computers().includes(computer))
         throw refusal("not_found", "{name} gives no machines.", { name: computer });
+      if (machine.left() && !isListed(computer)) await machine.end(over.signal);
       const path = await machine.make(kind, over.signal);
       // The folders of the one that ended are not anywhere.
       drop(computer);
@@ -326,7 +343,15 @@ export function createFarFolders(options: FarFoldersOptions) {
         folders: list().filter((one) => one.computer !== computer),
       });
       for (const { id } of ended) options.gone(id);
-      return add({ computer, path });
+      try {
+        return await add({ computer, path });
+      } catch (error) {
+        giveBack(computer);
+        throw error;
+      }
+    },
+    resume(): void {
+      for (const computer of options.computers()) giveBack(computer);
     },
     async remove({ id }: Methods["folders.remove"]["params"]): Promise<Record<string, never>> {
       const { computer } = find(id);

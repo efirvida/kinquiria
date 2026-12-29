@@ -280,18 +280,22 @@ function Page({
     const checked = checkRename(name, entry);
     if ("error" in checked) return checked.error;
     if (!("unchanged" in checked)) {
-      const before = cells.docOf(farPath(folder.id, entry.path));
-      if (before?.state.dirty === true && !(await before.save()))
-        return t`Save it first: what you wrote was not saved.`;
+      const own = farPath(folder.id, entry.path);
+      const before = cells.tabs
+        .filter((path) => path === own || path.startsWith(`${own}/`))
+        .flatMap((path) => cells.docOf(path) ?? []);
+      for (const one of before)
+        if (one.state.dirty && !(await one.save()))
+          return t`Save it first: what you wrote was not saved.`;
       try {
         await bridge.request("files.rename", { from: entry.path, to: checked.path });
       } catch (failure) {
         return reasonOf(messageOf(failure), name.trim(), dirName(entry.path));
       }
       // An open notebook is read again under its new name.
-      if (before !== undefined) {
-        cellRuns.closeNotebook(before.path);
-        cells.close(before.path);
+      for (const { path } of before) {
+        cellRuns.closeNotebook(path);
+        cells.close(path);
       }
       session.moved(entry.path, checked.path);
       tree.rename(entry.path, checked.path);
@@ -636,7 +640,7 @@ function Page({
           onGo={async () => {
             const { path } = deleting;
             await bridge.request("files.delete", { path });
-            if (tabs.includes(path)) drop(path);
+            for (const one of tabs) if (one === path || one.startsWith(`${path}/`)) drop(one);
             tree.refresh([path]);
             setDeleting(undefined);
           }}

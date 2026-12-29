@@ -615,6 +615,8 @@ export function createNotebookService(options: NotebookServiceOptions) {
       domainAsync(async () => {
         const { target, rel } = confine(params.path);
         const bytes = Buffer.from(serializeNotebook(params.notebook), "utf8");
+        const tooLarge = () => refusal("rejected", "notebook too large");
+        if (elsewhere !== undefined && bytes.length > MAX_NOTEBOOK_BYTES) throw tooLarge();
         if (elsewhere !== undefined) return elsewhere.write(rel, bytes, params.baseRevision);
         return documents.commit({
           rel,
@@ -622,7 +624,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
           bytes,
           baseRevision: params.baseRevision,
           limit: MAX_NOTEBOOK_BYTES,
-          tooLarge: () => refusal("rejected", "notebook too large"),
+          tooLarge,
         });
       }),
     );

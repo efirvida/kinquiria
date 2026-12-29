@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
+import { layoutPath } from "@kinquiria/core";
 import { installFakeColab } from "../test-fixtures/install-fake-colab.mjs";
 import { COLAB } from "./colab-place.js";
 import { withHarness } from "./test-support.js";
@@ -148,6 +149,49 @@ describe("a machine of Google Colab as the folder of an analysis", {
       assert.deepEqual(ours(google), []);
       assert.deepEqual((await h.call("folders.list", {})).folders, []);
       await h.call("folders.machine", { computer: COLAB, kind: "CPU" });
+    });
+  });
+
+  it("is given back when no folder has it: the application ended while it was made", async () => {
+    await withColab(async (h, google) => {
+      await h.call("folders.machine", { computer: COLAB, kind: "CPU" });
+      const [lost = ""] = ours(google);
+      const jobs = layoutPath(h.fixture.projectDir, "jobs");
+      const file = join(jobs, "elsewhere", "machine.json");
+      writeFileSync(join(jobs, "folders.json"), JSON.stringify({ folders: [] }));
+      // One that another window of the application asks for now is not touched.
+      const asked = { machine: lost, asked: Date.now() };
+      writeFileSync(file, JSON.stringify({ ...asked, by: process.ppid }));
+      const again = ["folders.machine", { computer: COLAB, kind: "CPU" }] as const;
+      await refuses(h, again, "rejected", /has a machine already/);
+      writeFileSync(file, JSON.stringify({ ...asked, by: 2 ** 30 }));
+      await h.call(...again);
+      assert.equal(readFileSync(join(google, "stopped"), "utf8"), `${lost}\n`);
+      assert.equal(ours(google).length, 1);
+      assert.notDeepEqual(ours(google), [lost]);
+
+      // It has not come yet, and it may: it is not forgotten.
+      const folders = (await h.call("folders.list", {})).folders;
+      writeFileSync(join(jobs, "folders.json"), JSON.stringify({ folders: [] }));
+      const comes = { machine: "kq-00", asked: Date.now(), by: 2 ** 30 };
+      writeFileSync(file, JSON.stringify(comes));
+      await refuses(h, again, "rejected", /on its way/);
+      assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), comes);
+      assert.equal(folders.length, 1);
+    });
+  });
+
+  it("is given back also when another project took Google Colab out of the list", async () => {
+    await withColab(async (h, google) => {
+      const { folder } = await h.call("folders.machine", { computer: COLAB, kind: "CPU" });
+      writeFileSync(
+        join(dirname(h.fixture.registry), "computers.json"),
+        JSON.stringify({ computers: [] }),
+      );
+      const { computers, machines } = await h.call("folders.list", {});
+      assert.deepEqual([computers, machines.map(({ computer }) => computer)], [[], [COLAB]]);
+      await h.call("folders.remove", { id: folder.id });
+      assert.deepEqual(ours(google), []);
     });
   });
 });

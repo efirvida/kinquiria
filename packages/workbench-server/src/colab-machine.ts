@@ -13,12 +13,16 @@ import { MethodError, refusal } from "./errors.js";
 import type { Queue } from "./far-script.js";
 import type { PlaceMachine } from "./places/place-machine.js";
 import { lastWords, type RemoteShell, sshShell, startProgram } from "./remote-shell.js";
+import { isRunning } from "./running.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 import { sshPlace } from "./ssh-place.js";
 
 const CONNECTS_MS = 60_000;
 /** One that failed is not tried again with every question. */
 const REST_MS = 3_000;
+/** What asks for one may go on alone after the application ends: until then, that nobody has it says nothing. */
+const COMES_MS = 15 * 60_000;
+const GIVES_BACK_MS = 90_000;
 
 export function colabMachine(options: {
   readonly name: string;
@@ -36,7 +40,14 @@ export function colabMachine(options: {
   const listFile = join(options.keepDir, "machine.json");
   const hosts = join(options.keepDir, "machine.hosts");
   const key = join(options.configDir, "colab", "key");
-  const kept = () => readConfiguration(listFile) as { machine?: unknown; own?: unknown };
+  const kept = () =>
+    readConfiguration(listFile) as {
+      machine?: unknown;
+      own?: unknown;
+      /** Who asked for it, and when. */
+      by?: unknown;
+      asked?: unknown;
+    };
   const machine = (): string | undefined => {
     const { machine: of } = kept();
     return typeof of === "string" && /^kq-[0-9a-f]+$/.test(of) ? of : undefined;
@@ -164,14 +175,18 @@ export function colabMachine(options: {
     if (answer.code !== 0)
       throw refusal("rejected", "ssh says: {said}", { said: lastWords(answer) || "?" });
   }
-  async function end(signal: AbortSignal): Promise<void> {
-    const of = machine();
-    if (of !== undefined) {
-      const answer = await program.end(of, signal);
-      if (answer.code !== 0 && (await program.names(signal)).includes(of))
+  const onItsWay = () => refusal("rejected", "A machine is on its way.");
+  async function giveBack(of: string, signal: AbortSignal): Promise<void> {
+    const answer = await program.end(of, signal);
+    if (answer.code !== 0) {
+      if ((await program.names(signal)).includes(of))
         throw refusal("rejected", "Colab says: {said}", { said: program.said(answer) || "?" });
+      const { own, asked } = kept();
+      if (own === undefined && typeof asked === "number" && Date.now() - asked < COMES_MS)
+        throw onItsWay();
     }
     leave();
+    if (machine() !== of) return;
     rmSync(listFile, { force: true });
     rmSync(hosts, { force: true });
   }
@@ -187,10 +202,14 @@ export function colabMachine(options: {
     place: sshPlace(shell),
     shell,
     held: () => machine() !== undefined,
+    left() {
+      const { by } = kept();
+      return machine() !== undefined && !making && !(by !== process.pid && isRunning(by));
+    },
     async make(kind, signal) {
       if (!options.kinds.some((one) => one.name === kind))
         throw refusal("rejected", "{name} has no machine of that kind.", { name });
-      if (making) throw refusal("rejected", "A machine is on its way.");
+      if (making) throw onItsWay();
       making = true;
       try {
         const had = machine();
@@ -201,7 +220,8 @@ export function colabMachine(options: {
         await makeKey(signal);
         const of = `kq-${randomBytes(6).toString("hex")}`;
         // Before it is asked for: whatever happens then, it is known that it is ours.
-        writeConfiguration(listFile, { machine: of });
+        const asked = { machine: of, by: process.pid, asked: Date.now() };
+        writeConfiguration(listFile, asked);
         const answer = await program.make(of, kind);
         if (answer.code !== 0) {
           rmSync(listFile, { force: true });
@@ -214,11 +234,11 @@ export function colabMachine(options: {
           const [home = "", root = ""] = where.out.trim().split("\n").slice(-2);
           if (where.code !== 0 || !home.startsWith("/") || !root.startsWith("/"))
             throw refusal("rejected", "{name} does not answer.", { name });
-          writeConfiguration(listFile, { machine: of, own: `${home}/.kinquiria` });
+          writeConfiguration(listFile, { ...asked, own: `${home}/.kinquiria` });
           return root;
         } catch (error) {
-          // It costs, and nothing can be done with it.
-          await end(signal).catch(() => undefined);
+          // It costs, and nothing can be done with it. What was asked may have been stopped: this is not.
+          await giveBack(of, AbortSignal.timeout(GIVES_BACK_MS)).catch(() => undefined);
           throw error;
         }
       } catch (error) {
@@ -228,7 +248,11 @@ export function colabMachine(options: {
         making = false;
       }
     },
-    end,
+    async end(signal) {
+      if (making) throw onItsWay();
+      const of = machine();
+      if (of !== undefined) await giveBack(of, signal);
+    },
     /** The machine stays: the person gives it back, or Google ends it when nobody uses it. */
     close() {
       over.abort();

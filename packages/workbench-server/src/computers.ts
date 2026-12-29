@@ -795,6 +795,16 @@ export function createComputers(options: ComputersOptions) {
     return signIn;
   };
 
+  function mayRemove(name: string): void {
+    const { kind } = computers().find((one) => one.name === name) ?? {};
+    if (kind !== undefined && services.of(kind)?.backend.machine?.held())
+      throw refusal(
+        "rejected",
+        "The analysis has a machine of {name}. Give it back first, in Analysis.",
+        { name },
+      );
+  }
+
   /** The first backend that recognises it. */
   async function recognised(name: string, { backends }: RemoteService) {
     for (const backend of backends) {
@@ -935,13 +945,7 @@ export function createComputers(options: ComputersOptions) {
       return {};
     },
     remove(name: string): Record<string, never> {
-      const { kind } = computers().find((one) => one.name === name) ?? {};
-      if (kind !== undefined && services.of(kind)?.backend.machine?.held())
-        throw refusal(
-          "rejected",
-          "The analysis has a machine of {name}. Give it back first, in Analysis.",
-          { name },
-        );
+      mayRemove(name);
       keep(computers().filter((one) => one.name !== name));
       known.delete(name);
       put(name, undefined);
@@ -1117,7 +1121,22 @@ export function createComputers(options: ComputersOptions) {
       return open(name);
     },
     /** Who gives a machine for the folder; nothing where the folders are always there. */
-    machineOf: (name: string): PlaceMachine | undefined => backendOf(find(name).kind).machine,
+    /** Of a service that is of one computer, also when that one is not in the list any more: another project may have a machine of it. */
+    machineOf(name: string): PlaceMachine | undefined {
+      const kind = computers().find((one) => one.name === name)?.kind;
+      return kind === undefined
+        ? services.all
+            .find(({ offer }) => offer.only === name)
+            ?.backends.find(({ machine }) => machine !== undefined)?.machine
+        : services.of(kind)?.backend.machine;
+    },
+    /** Refuses what cannot be taken out of the list. */
+    mayRemove,
+    /** Whether this change leaves how it is reached as it is. */
+    sameWay: ({ name, settings }: Methods["computers.change"]["params"]): boolean =>
+      settings === undefined ||
+      JSON.stringify(settings) ===
+        JSON.stringify(computers().find((one) => one.name === name)?.settings),
     /** Its modules and its queue, and the lines before any work there. */
     toolsOf(name: string) {
       const { kind, before } = find(name);

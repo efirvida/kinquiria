@@ -33,6 +33,19 @@ export interface FarSession {
   readonly kernelName?: string;
 }
 
+/** The number of one that may have got there; nothing when nobody there knows it. */
+export async function numberThere(
+  place: FarPlace,
+  computer: string,
+  one: { readonly job: PlaceJob; readonly folder: string },
+  now: Date,
+  signal: AbortSignal,
+): Promise<string | undefined> {
+  const found = await place.ask(computer, [one], now, undefined, signal);
+  const name = nameThere(one.job.id);
+  return found.numberOf.get(name) ?? found.jobs.find((job) => job.name === name)?.number;
+}
+
 export function startFarSession(
   session: FarSession,
   options: {
@@ -40,7 +53,7 @@ export function startFarSession(
     readonly ownDir: string;
     readonly now: () => Date;
     onChange?(): void;
-    /** It is there, with this number: whoever knows it can give it back. */
+    /** It goes there, and then it is there with this number (before, with none): whoever knows it can give it back. */
     onTaken?(taken: {
       readonly computer: string;
       readonly job: PlaceJob;
@@ -78,6 +91,8 @@ export function startFarSession(
   /** Its number there, once it is known; nothing when it did not get there. */
   let delivered: Promise<string | undefined> = Promise.resolve(undefined);
 
+  let refused = false;
+
   async function deliver(signal: AbortSignal): Promise<string> {
     mkdirSync(options.ownDir, { recursive: true });
     const own = mkdtempSync(join(options.ownDir, "session-"));
@@ -105,13 +120,13 @@ export function startFarSession(
         ...(lock === undefined ? {} : { environment: { id, folder: session.folder, lock } }),
       };
       const answer = await place.deliver(computer, parcel, signal);
-      if (answer !== undefined && "refused" in answer) throw new Error(answer.refused);
+      if (answer !== undefined && "refused" in answer) {
+        refused = true;
+        throw new Error(answer.refused);
+      }
       if (answer !== undefined) return answer.number;
       // The connection fell in between: it is there if the queue knows its name, and is never sent twice.
-      const found = await place.ask(computer, [{ job, folder }], options.now(), undefined, signal);
-      const number =
-        found.numberOf.get(nameThere(id)) ??
-        found.jobs.find(({ name }) => name === nameThere(id))?.number;
+      const number = await numberThere(place, computer, { job, folder }, options.now(), signal);
       if (number === undefined) throw new Error(`${computer} does not answer`);
       return number;
     } finally {
@@ -123,6 +138,7 @@ export function startFarSession(
   return createFarLink({
     async start(signal, waits) {
       // What is on its way is not cut in the middle: it would be there with nobody that knows it.
+      options.onTaken?.({ computer, job, number: "", folder });
       const sending = deliver(AbortSignal.timeout(180_000));
       delivered = sending.catch(() => undefined);
       number = await sending;
@@ -140,8 +156,13 @@ export function startFarSession(
     },
     attach: (signal) => there.join(computer, number, folder, signal),
     async stop() {
-      const mine = await delivered;
+      const sent = await delivered;
       const signal = AbortSignal.timeout(120_000);
+      const mine =
+        sent ??
+        (refused
+          ? undefined
+          : await numberThere(place, computer, { job, folder }, options.now(), signal));
       if (mine !== undefined) await place.stop(computer, job, mine, folder, signal);
       await place.discard?.(computer, id, folder, signal);
       options.onGiven?.(id);

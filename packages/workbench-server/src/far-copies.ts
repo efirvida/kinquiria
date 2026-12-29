@@ -251,6 +251,7 @@ export function createFarCopies(options: FarCopiesOptions) {
   /** The files of the project under a path. What begins with a dot is of a program, or a secret: it does not go. */
   async function filesHere(
     path: string,
+    signal: AbortSignal,
   ): Promise<{ inside: string; target: string; bytes: number }[]> {
     const { target: top } = documents.placeOf(path);
     const what = await lstat(top).catch(() => undefined);
@@ -259,6 +260,7 @@ export function createFarCopies(options: FarCopiesOptions) {
     if (!what.isDirectory()) throw refusal("rejected", "Only files and folders are copied.");
     const found: { inside: string; target: string; bytes: number }[] = [];
     const look = async (folder: string, inside: string): Promise<void> => {
+      signal.throwIfAborted();
       for (const entry of await readdir(folder, { withFileTypes: true })) {
         if (entry.name.startsWith(".")) continue;
         const target = join(folder, entry.name);
@@ -276,31 +278,58 @@ export function createFarCopies(options: FarCopiesOptions) {
     return found;
   }
 
+  /** Whether a file of there is the one of here, read by parts: they are large and many. */
+  async function isSame(
+    files: PlaceFiles,
+    there: string,
+    here: { readonly target: string; readonly bytes: number },
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    const handle = await open(here.target, "r");
+    try {
+      for (let from = 0; from < here.bytes; ) {
+        signal.throwIfAborted();
+        const part = await files.readPart(there, from, Math.min(PART, here.bytes - from));
+        const { buffer, bytesRead } = await handle.read(
+          Buffer.alloc(part.length),
+          0,
+          part.length,
+          from,
+        );
+        if (part.length === 0 || bytesRead !== part.length || !buffer.equals(part)) return false;
+        from += part.length;
+      }
+      return true;
+    } finally {
+      await handle.close();
+    }
+  }
+
   async function send({
     copy,
     id,
     path,
     to,
   }: Methods["folders.send"]["params"]): Promise<Methods["folders.send"]["result"]> {
-    const from = path.trim().replace(/\/+$/, "");
-    const found = await filesHere(from);
-    const large = found.find(({ bytes }) => bytes > MOST_SENT);
-    if (large !== undefined)
-      throw refusal("rejected", "{path} is too large: a file of up to {most} MB can go.", {
-        path: large.inside || from,
-        most: MOST_SENT / 1024 ** 2,
-      });
-    const into = to
-      .trim()
-      .replace(/^(\.\/)+/, "")
-      .replace(/\/+$/, "");
-    const top = [...(into === "" || into === "." ? [] : [into]), basename(from)].join("/");
-    const of = found.reduce((sum, { bytes }) => sum + bytes, 0);
     const over = new AbortController();
     const { signal } = over;
     going.set(copy, over);
-    let bytes = 0;
     try {
+      const from = path.trim().replace(/\/+$/, "");
+      const found = await filesHere(from, signal);
+      const large = found.find(({ bytes }) => bytes > MOST_SENT);
+      if (large !== undefined)
+        throw refusal("rejected", "{path} is too large: a file of up to {most} MB can go.", {
+          path: large.inside || from,
+          most: MOST_SENT / 1024 ** 2,
+        });
+      const into = to
+        .trim()
+        .replace(/^(\.\/)+/, "")
+        .replace(/\/+$/, "");
+      const top = [...(into === "" || into === "." ? [] : [into]), basename(from)].join("/");
+      const of = found.reduce((sum, { bytes }) => sum + bytes, 0);
+      let bytes = 0;
       // The path is looked at there as any other of the folder.
       return await options.at(id, top, async (files, there) => {
         const whole = (inside: string) =>
@@ -324,15 +353,19 @@ export function createFarCopies(options: FarCopiesOptions) {
             if (is === undefined) left.push(one);
             else if (is.kind !== "file" || is.bytes !== one.bytes) throw other(one.inside);
             else {
-              const both = [files.read(whole(one.inside), MOST_SENT), readFile(one.target)];
-              const [its, ours] = await Promise.all(both);
-              if (its === undefined || ours === undefined || !its.equals(ours))
-                throw other(one.inside);
+              if (!(await isSame(files, whole(one.inside), one, signal))) throw other(one.inside);
               bytes += one.bytes;
             }
           }
         };
-        await Promise.all(Array.from({ length: AT_ONCE }, look));
+        const looks = Array.from({ length: AT_ONCE }, look);
+        try {
+          await Promise.all(looks);
+        } catch (error) {
+          over.abort();
+          await Promise.allSettled(looks);
+          throw error;
+        }
         options.copied({ copy, bytes, of });
         // The folders go first, each one after the one it is in.
         const folders = new Set<string>();

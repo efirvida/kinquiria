@@ -137,6 +137,12 @@ export function createRemoteWork({
     ended: (data) => emit({ event: "folders.hungup", data }),
   });
 
+  /** What is open on a computer ends while it can still be reached in the way that it was. */
+  const leave = async (computer: string): Promise<void> => {
+    farTerminals.leave({ computer });
+    await farNotebooks.changed(computer);
+  };
+
   const handlers = {
     "folders.list": () => farFolders.list(),
     "folders.look": (params) => farFolders.look(params),
@@ -153,8 +159,16 @@ export function createRemoteWork({
     "folders.write": (params) => farFolders.write(params),
     "folders.create": (params) => farFolders.create(params),
     "folders.mkdir": (params) => farFolders.mkdir(params),
-    "folders.rename": (params) => farFolders.rename(params),
-    "folders.delete": (params) => farFolders.delete(params),
+    "folders.rename": async (params) => {
+      const renamed = await farFolders.rename(params);
+      farNotebooks.moved(params.id, params.from);
+      return renamed;
+    },
+    "folders.delete": async (params) => {
+      const deleted = await farFolders.delete(params);
+      farNotebooks.moved(params.id, params.path);
+      return deleted;
+    },
     "folders.measure": (params) => farCopies.measure(params),
     "folders.bring": (params) => farCopies.bring(params),
     "folders.leave": (params) => farCopies.leave(params),
@@ -183,16 +197,16 @@ export function createRemoteWork({
       farRuns.resume();
       return added;
     },
-    "computers.change": (params) => {
+    "computers.change": async (params) => {
+      if (!computers.sameWay(params)) await leave(params.name);
+      const changed = await computers.change(params);
       farFolders.changed(params.name);
-      farTerminals.leave({ computer: params.name });
-      farNotebooks.changed(params.name);
-      return computers.change(params);
+      return changed;
     },
-    "computers.remove": ({ name }) => {
+    "computers.remove": async ({ name }) => {
+      computers.mayRemove(name);
+      await leave(name);
       farFolders.changed(name);
-      farTerminals.leave({ computer: name });
-      farNotebooks.changed(name);
       return computers.remove(name);
     },
     "computers.read": ({ name }) => computers.read(name),
@@ -225,6 +239,7 @@ export function createRemoteWork({
     /** Goes on asking about what was sent or run another day. */
     resume(): void {
       computers.resume();
+      farFolders.resume();
       farRuns.resume();
       farNotebooks.resume();
     },

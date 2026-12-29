@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import {
   type Canvas,
   fromFlow,
@@ -9,6 +9,7 @@ import {
   type Read,
   toFlow,
 } from "../../ui/canvas";
+import { useSaving } from "../../ui/useSaving";
 import { type UnsavedDocument, unsavedGuard } from "../../unsaved";
 
 /** What the file holds on disk right now, as far as this view knows. */
@@ -45,10 +46,7 @@ export function useMapSession(
   const [disk, setDisk] = useState<Disk>();
   const [nodes, setNodes] = useState<MapNode[]>([]);
   const [edges, setEdges] = useState<MapEdge[]>([]);
-  const [conflict, setConflict] = useState<{ revision: string }>();
-  const [saving, setSaving] = useState(false);
-  const [failure, setFailure] = useState<string>();
-  const busy = useRef(false);
+  const { conflict, setConflict, saving, failure, setFailure, busy, settle, write } = useSaving();
   const wanted = useRef<string>(undefined);
 
   const first = maps.data?.[0]?.path;
@@ -80,8 +78,7 @@ export function useMapSession(
         const read = await bridge.request("map.read", { path: target });
         if (wanted.current !== target) return;
         adopt(target, read);
-        setConflict(undefined);
-        setFailure(undefined);
+        settle();
       } catch (error) {
         if (wanted.current !== target) return;
         setDisk(undefined);
@@ -90,7 +87,7 @@ export function useMapSession(
         setFailure(messageOf(error));
       }
     },
-    [bridge, adopt],
+    [bridge, adopt, setFailure, settle],
   );
 
   useEffect(() => {
@@ -106,18 +103,15 @@ export function useMapSession(
   const save = useCallback(
     /** Writes the map as shown; nothing when it was written, else why it was not (a conflict or a failure shows too). */
     async (overwrite?: string): Promise<string | undefined> => {
-      if (!disk || !canvas || busy.current) return t`The map was not written.`;
+      if (!disk || !canvas || busy()) return t`The map was not written.`;
       const sent = canvas;
-      busy.current = true;
-      setSaving(true);
-      try {
+      return write(async () => {
         await bridge.request("map.save", {
           path: disk.path,
           canvas: sent,
           baseRevision: overwrite ?? disk.revision,
         });
-        setConflict(undefined);
-        setFailure(undefined);
+        settle();
         // The embeds and links follow the saved text; the person's view is left as it is
         // unless the file now reads exactly as they sent it.
         const read = await bridge.request("map.read", { path: disk.path });
@@ -130,27 +124,14 @@ export function useMapSession(
             written: written(sent),
           });
         reloadList();
-        return undefined;
-      } catch (error) {
-        const refusal = refusalOf(error);
-        if (refusal.code === "conflict" && refusal.revision !== undefined) {
-          setConflict({ revision: refusal.revision });
-          return t`The file changed on disk after it was opened.`;
-        }
-        const reason = messageOf(error);
-        setFailure(reason);
-        return reason;
-      } finally {
-        busy.current = false;
-        setSaving(false);
-      }
+      });
     },
-    [bridge, disk, canvas, adopt, reloadList],
+    [bridge, disk, canvas, adopt, reloadList, write, settle, busy],
   );
 
   useEvent("map.changed", ({ path: changed, revision }) => {
     reloadList();
-    if (!disk || changed !== disk.path || busy.current || revision === disk.revision) return;
+    if (!disk || changed !== disk.path || busy() || revision === disk.revision) return;
     if (dirty) setConflict({ revision });
     else void load(changed);
   });
