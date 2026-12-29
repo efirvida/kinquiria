@@ -144,7 +144,8 @@ Conventions that a reviewer checks:
    template ([how](docs/decisions/README.md#adding-a-record)).
 3. **A screen: start from its mockup.** `docs/design/mockups/` is the specification of the interface. If the
    screen needs something the mockup lacks, the mockup changes first
-   ([guide](docs/guides/adding-a-view-or-viewer.md)).
+   ([guide](docs/guides/adding-a-view-or-viewer.md)). Keys, menus, places and names are those of the program
+   people already know for that task ([ADR-0109](docs/decisions/0109-what-a-person-already-knows-is-not-changed.md)).
 4. **Work on a branch and open a pull request.** One pull request is one reviewable unit, with its tests
    and its documentation.
 

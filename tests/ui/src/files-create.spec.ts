@@ -142,7 +142,7 @@ test("New manuscript: a template under the name that is given, opened to be writ
     await choose(page, "New manuscript", template);
   };
   await make("Thesis…");
-  await expect(page.getByLabel("New manuscript in chapters-new/")).toHaveValue("main.tex");
+  await expect(page.getByRole("textbox", { name: "New manuscript in chapters-new/" })).toHaveValue("main.tex");
   await field(page).press("Enter");
   await expect(fileTab(page, "main.tex")).toHaveAttribute("aria-selected", "true");
   const text = readFileSync(join(dir, "chapters-new/main.tex"), "utf8");

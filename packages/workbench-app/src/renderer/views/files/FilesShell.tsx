@@ -30,7 +30,7 @@ import { useChecks } from "./check/useCheck";
 import { FileAgent, useFileAgent } from "./FileAgent";
 import { FileDetails } from "./FileDetails";
 import { FileGroup, tabsPrefix, useOpenFile } from "./FileGroup";
-import { FileTree } from "./FileTree";
+import { FileTree, type TreeNaming } from "./FileTree";
 import {
   aside,
   besides,
@@ -399,6 +399,11 @@ export function FilesShell({
   const startRename = (path: string) => {
     setCreating(undefined);
     setNaming(undefined);
+    // Its row is where the name is typed: it may be in a folder that is closed, or left out of what is shown.
+    if (entryOf(path) === undefined) {
+      tree.setOnlyChanged(false);
+      tree.reveal(path);
+    }
     setRenaming(path);
   };
 
@@ -462,6 +467,43 @@ export function FilesShell({
     setChosen(undefined);
     if (neighbour !== undefined) setFocusTo({ path: neighbour.entry.path });
   };
+
+  /** The name that is typed in the tree: of a new entry, or of one that is there. */
+  const newLabel = (kind: NewKind, dir: string): string => {
+    if (kind === "folder")
+      return dir === "" ? t`New folder in the project` : t`New folder in ${dir}/`;
+    if (kind === "file") return dir === "" ? t`New file in the project` : t`New file in ${dir}/`;
+    if (kind === "figure") return t`New figure in ${dir}/`;
+    return dir === "" ? t`New manuscript in the project` : t`New manuscript in ${dir}/`;
+  };
+  const inTree: TreeNaming | undefined =
+    creating !== undefined
+      ? {
+          at: { dir: creating.dir, folder: creating.kind === "folder" },
+          label: newLabel(creating.kind, creating.dir),
+          value:
+            creating.kind === "file" || creating.kind === "folder"
+              ? ""
+              : creating.kind === "figure"
+                ? `figure${FIGURE_SUFFIX}`
+                : MANUSCRIPT_NAME,
+          help: t`Enter to create, Esc to cancel`,
+          onSubmit: submitCreate,
+          onCancel: () => {
+            setCreating(undefined);
+            backToTree();
+          },
+        }
+      : renaming !== undefined
+        ? {
+            at: { path: renaming },
+            label: t`Rename ${baseName(renaming)}`,
+            value: baseName(renaming),
+            help: t`Enter to rename, Esc to cancel`,
+            onSubmit: submitRename(entryOf(renaming) ?? { path: renaming, kind: "file" }),
+            onCancel: () => finishRename(renaming),
+          }
+        : undefined;
 
   const toggle = (entry: Entry) => {
     setChosen({ path: entry.path, dir: true });
@@ -541,7 +583,8 @@ export function FilesShell({
     newFile: (dir) => startCreate("file", dir),
     newFolder: (dir) => startCreate("folder", dir),
     rename: startRename,
-    duplicate: (path) => void duplicate(path),
+    // The copy is there to be another thing: its name is asked for at once.
+    duplicate: (path) => void duplicate(path).then((made) => made && startRename(made)),
     saveCopy: (path) => void duplicate(path).then((made) => made && openPath(made)),
     removeKept: setDeletingKept,
     remove: (path) => {
@@ -703,7 +746,6 @@ export function FilesShell({
     { label: t`Read the folder again`, icon: "refresh", run: tree.reload },
   ];
 
-  const where = creating === undefined ? "" : creating.dir;
   const backToTree = () => {
     const path = chosen?.path ?? active;
     if (path !== undefined) setFocusTo({ path });
@@ -750,49 +792,6 @@ export function FilesShell({
         ) : (
           <div className="panel-body">
             {failure !== undefined && <Failure>{failure}</Failure>}
-            {creating !== undefined && (
-              <NameField
-                key={`${creating.kind} ${where}`}
-                label={
-                  creating.kind === "folder"
-                    ? where === ""
-                      ? t`New folder in the project`
-                      : t`New folder in ${where}/`
-                    : creating.kind === "file"
-                      ? where === ""
-                        ? t`New file in the project`
-                        : t`New file in ${where}/`
-                      : creating.kind === "figure"
-                        ? t`New figure in ${where}/`
-                        : where === ""
-                          ? t`New manuscript in the project`
-                          : t`New manuscript in ${where}/`
-                }
-                value={
-                  creating.kind === "file" || creating.kind === "folder"
-                    ? ""
-                    : creating.kind === "figure"
-                      ? `figure${FIGURE_SUFFIX}`
-                      : MANUSCRIPT_NAME
-                }
-                help={t`Enter to create, Esc to cancel`}
-                onSubmit={submitCreate}
-                onCancel={() => {
-                  setCreating(undefined);
-                  backToTree();
-                }}
-              />
-            )}
-            {renaming !== undefined && (
-              <NameField
-                key={renaming}
-                label={t`Rename ${baseName(renaming)}`}
-                value={baseName(renaming)}
-                help={t`Enter to rename, Esc to cancel`}
-                onSubmit={submitRename(entryOf(renaming) ?? { path: renaming, kind: "file" })}
-                onCancel={() => finishRename(renaming)}
-              />
-            )}
             {naming !== undefined && (
               <NameField
                 key={naming.label}
@@ -812,8 +811,9 @@ export function FilesShell({
                 }}
               />
             )}
-            {tree.rows.length > 0 ? (
+            {tree.rows.length > 0 || inTree !== undefined ? (
               <FileTree
+                naming={inTree}
                 rows={tree.rows}
                 selected={subject}
                 focusTo={focusTo}

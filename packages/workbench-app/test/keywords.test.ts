@@ -6,7 +6,7 @@ test("Keywords is a routed Vocabulary destination without changing existing rout
   assert.equal(HREF.keywords, "#/library/keywords");
   assert.equal(parseRoute("#/library/keywords"), "keywords");
   for (const [route, hash] of Object.entries(HREF)) assert.equal(parseRoute(hash), route);
-  assert.equal(parseRoute("#unknown"), "library");
+  assert.equal(parseRoute("#unknown"), "files");
 });
 
 test("Review queue has a stable route without changing existing routes", () => {

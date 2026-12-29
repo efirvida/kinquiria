@@ -45,7 +45,7 @@ test("Start: Refresh reads the project again, and a project that gained files le
     await writeFile(join(folder, "notes.md"), "# Notes\n");
     await refresh();
     await expect(screen(page)).toHaveCount(0);
-    await expect(page).toHaveURL(/#\/library/);
+    await expect(page).toHaveURL(/#\/files/);
   });
 });
 

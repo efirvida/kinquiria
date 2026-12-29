@@ -139,7 +139,7 @@ function Workbench({
     if (window.location.hash && !empty) return;
     // A copy to review is one manuscript: it opens there.
     if (about.reviewCopy !== undefined) goFile(about.reviewCopy);
-    else go(empty ? "start" : "library");
+    else go(empty ? "start" : "files");
   }, [projectPath, files.data, about]);
   const route = useRoute();
   const view =
@@ -422,6 +422,15 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
     if (!firstGeneration.current) forgetOpenPdfs();
     firstGeneration.current = false;
   }, [state.generation]);
+  // A project that the person opens begins in its files, and not in the place where the one before was left. A reload
+  // of the window knows of no session before, and stays where it was.
+  const opened = state.session && (state.session.active?.path ?? "");
+  const before = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (opened && before.current !== undefined && before.current !== opened)
+      window.location.hash = "";
+    before.current = opened;
+  }, [opened]);
   if (state.desktop === false) return <Workbench />;
   return (
     <>

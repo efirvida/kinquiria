@@ -2,6 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { FileIcon } from "../../ui/FileIcon";
 import { Tree, TreeRow, Twisty } from "../../ui/Tree";
+import { NameField, type NameFieldProps } from "./NameField";
+import { type NamingPlace, namingRow } from "./naming-row";
 import type { Entry } from "./types";
 import { isGenerated, type Row } from "./useFileTree";
 
@@ -11,6 +13,11 @@ export interface MenuRequest {
   y: number;
   /** What had focus, to give it back when the menu closes. */
   opener: HTMLElement;
+}
+
+/** A name that is asked for in the tree, and where. */
+export interface TreeNaming extends Omit<NameFieldProps, "row"> {
+  readonly at: NamingPlace;
 }
 
 /** The marks at the end of a row: made by the application, or changed since the last snapshot. */
@@ -69,6 +76,7 @@ export function FileTree({
   onCopyPath,
   onFocusRow,
   focusTo,
+  naming,
 }: {
   /** What files they are; without it, those of the project. */
   label?: string;
@@ -87,6 +95,7 @@ export function FileTree({
   onFocusRow(entry: Entry): void;
   /** Give the keyboard focus to this row once it is there (after a rename or a cancelled one); a new object asks again. */
   focusTo?: { path: string } | undefined;
+  naming?: TreeNaming | undefined;
 }) {
   const { t } = useLingui();
   const items = useRef(new Map<string, HTMLLIElement>());
@@ -122,13 +131,20 @@ export function FileTree({
     onMenu({ entry, x: event.clientX, y: event.clientY, opener: event.currentTarget });
   };
 
+  const asked = naming && namingRow(rows, naming.at);
+  const field = naming && asked && (
+    <NameField key={JSON.stringify(naming.at)} {...naming} row={asked} />
+  );
   return (
     <Tree label={label ?? t`Project files`}>
-      {rows.map((row) => {
+      {/* One list, so that a folder that is read while a name is typed moves the field and does not begin it again. */}
+      {rows.flatMap((row, at) => {
+        const here = asked?.index === at;
+        if (here && asked.instead) return field;
         const { entry } = row;
         const isDir = entry.kind === "dir";
         const open = isDir ? row.expanded : undefined;
-        return (
+        const drawn = (
           <TreeRow
             key={entry.path}
             ref={(element) => {
@@ -153,7 +169,10 @@ export function FileTree({
             <Trail entry={entry} folded={!row.expanded} />
           </TreeRow>
         );
+        const last = at === rows.length - 1 && asked?.index === rows.length;
+        return here ? [field, drawn] : last ? [drawn, field] : drawn;
       })}
+      {rows.length === 0 && field}
     </Tree>
   );
 }

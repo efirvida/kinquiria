@@ -52,6 +52,7 @@ import {
   validateContent,
 } from "@kinquiria/formats";
 import type { AllCameFrom, CameFrom } from "./came-from.js";
+import { copyNames } from "./copy-names.js";
 import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { errno, sha256OfFile } from "./file-io.js";
@@ -685,10 +686,8 @@ export function createDocumentService(options: DocumentServiceOptions) {
         });
         if (!stat.isFile()) throw refusal("rejected", "only a file is copied");
         const folder = kept || !rel.includes("/") ? "" : `${posix.dirname(rel)}/`;
-        const ext = extname(rel);
-        const stem = basename(rel, ext);
-        for (let n = kept ? 0 : 1; n <= 999; n++) {
-          const name = n === 0 ? `${stem}${ext}` : `${stem}-copy${n === 1 ? "" : `-${n}`}${ext}`;
+        const own = basename(rel);
+        for (const name of [...(kept ? [own] : []), ...copyNames(own)]) {
           const to = join(kept ? from.root : dirname(target), name);
           try {
             await copyFile(target, to, constants.COPYFILE_EXCL);

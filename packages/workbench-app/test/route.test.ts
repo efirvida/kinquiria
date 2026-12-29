@@ -59,7 +59,7 @@ test("the Manuscripts entry opens the project's main manuscript, else its first 
 });
 
 test("a file handed to Files is taken once", () => {
-  (globalThis as { window?: unknown }).window = { location: { hash: "" } };
+  (globalThis as { window?: unknown }).window = { location: { hash: "#/library" } };
   goFile("manuscript/main.tex");
   assert.deepEqual(takePendingFile(), { path: "manuscript/main.tex", insert: undefined });
   assert.equal(takePendingFile(), undefined);

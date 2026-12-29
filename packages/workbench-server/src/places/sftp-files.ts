@@ -28,6 +28,10 @@ const ANSWER_MS = 30_000;
 const POSIX_RENAME = "posix-rename@openssh.com";
 const FSYNC = "fsync@openssh.com";
 const STATVFS = "statvfs@openssh.com";
+const COPY = "copy-data";
+/** What the server copies in one answer, and the most that is copied by way of this computer when it cannot. */
+const COPIED_AT_ONCE = 64 * 1024 * 1024;
+const MOST_BY_HERE = 200 * 1024 * 1024;
 
 interface Reply {
   readonly type: number;
@@ -287,6 +291,41 @@ export function sftpFiles(options: {
       throw new PlaceError("failed", "not the name of a file");
     return folder.endsWith("/") ? `${folder}${name}` : `${folder}/${name}`;
   };
+  /** A file that is made whole beside its place, and then takes its name; without it when it goes wrong. */
+  async function madeAside(
+    to: string,
+    keep: number | undefined,
+    fill: (there: Line, handle: Buffer) => Promise<void>,
+    place: (aside: string) => Promise<void>,
+  ): Promise<void> {
+    const cut = to.lastIndexOf("/") + 1;
+    const aside = `${to.slice(0, cut)}.${to.slice(cut).slice(0, 200)}.${randomBytes(4).toString("hex")}~`;
+    try {
+      await opened(
+        ASK.open,
+        [text(aside), u32(OPEN.write | OPEN.create | OPEN.exclusive), mode(keep)],
+        async (there, handle) => {
+          await fill(there, handle);
+          if (there.can.has(FSYNC))
+            await askOn(there, ANSWER.status, ASK.extended, text(FSYNC), handle);
+        },
+      );
+      // The mask of the account there may have taken something of who can read it or run it.
+      if (keep !== undefined) await done(ASK.setstat, text(aside), mode(keep));
+      await place(aside);
+    } catch (error) {
+      await done(ASK.remove, text(aside)).catch(() => undefined);
+      throw error;
+    }
+  }
+  /** The plain renaming never takes the place of another file, which is what a new one needs. */
+  const asNew = (to: string) => (aside: string) =>
+    done(ASK.rename, text(aside), text(to)).then(
+      () => undefined,
+      async (error: unknown) => {
+        throw (await isThere(to)) ? new PlaceError("exists") : error;
+      },
+    );
   return {
     real,
     join,
@@ -323,45 +362,63 @@ export function sftpFiles(options: {
         keep = now === undefined ? undefined : now & 0o7777;
         if (sha(await read(to, bytes)) !== before) throw new PlaceError("changed");
       }
-      const cut = to.lastIndexOf("/") + 1;
-      const aside = `${to.slice(0, cut)}.${to.slice(cut).slice(0, 200)}.${randomBytes(4).toString("hex")}~`;
       const { can } = await reach();
-      try {
-        await opened(
-          ASK.open,
-          [text(aside), u32(OPEN.write | OPEN.create | OPEN.exclusive), mode(keep)],
-          async (there, handle) => {
-            await inPieces(0, data.length, async (at, size) => {
-              const piece = text(data.subarray(at, at + size));
-              await askOn(there, ANSWER.status, ASK.write, handle, u64(at), piece);
-            });
-            if (there.can.has(FSYNC))
-              await askOn(there, ANSWER.status, ASK.extended, text(FSYNC), handle);
-          },
-        );
-        // The mask of the account there may have taken something of who can read it or run it.
-        if (keep !== undefined) await done(ASK.setstat, text(aside), mode(keep));
-        // The plain one never takes the place of another file, which is what a new one needs.
-        if (before === "new") {
-          await done(ASK.rename, text(aside), text(to)).catch(async (error: unknown) => {
-            throw (await isThere(to)) ? new PlaceError("exists") : error;
-          });
-        } else if (can.has(POSIX_RENAME)) {
+      const fill = (there: Line, handle: Buffer) =>
+        inPieces(0, data.length, async (at, size) => {
+          const piece = text(data.subarray(at, at + size));
+          await askOn(there, ANSWER.status, ASK.write, handle, u64(at), piece);
+        });
+      if (before === "new") return madeAside(to, keep, fill, asNew(to));
+      return madeAside(to, keep, fill, async (aside) => {
+        if (can.has(POSIX_RENAME)) {
           await done(ASK.extended, text(POSIX_RENAME), text(aside), text(to));
-        } else {
-          // Here nothing takes the place of a file at once. The old one is kept beside it until the new one is there.
-          const old = `${aside}old`;
-          await done(ASK.rename, text(to), text(old));
-          await done(ASK.rename, text(aside), text(to)).catch(async (error: unknown) => {
-            await done(ASK.rename, text(old), text(to));
-            throw error;
-          });
-          await done(ASK.remove, text(old)).catch(() => undefined);
+          return;
         }
-      } catch (error) {
-        await done(ASK.remove, text(aside)).catch(() => undefined);
-        throw error;
-      }
+        // Here nothing takes the place of a file at once. The old one is kept beside it until the new one is there.
+        const old = `${aside}old`;
+        await done(ASK.rename, text(to), text(old));
+        await done(ASK.rename, text(aside), text(to)).catch(async (error: unknown) => {
+          await done(ASK.rename, text(old), text(to));
+          throw error;
+        });
+        await done(ASK.remove, text(old)).catch(() => undefined);
+      });
+    },
+    async copy(from, to) {
+      const { kind, bytes, mode: now } = await attributes(ASK.stat, from);
+      if (kind !== "file") throw new PlaceError("failed", "it is not a file");
+      if (await isThere(to)) throw new PlaceError("exists");
+      const { can } = await reach();
+      if (!can.has(COPY) && bytes > MOST_BY_HERE) throw new PlaceError("too_large");
+      // The copy of a file that nobody may write is the person's to change.
+      const keep = now === undefined ? undefined : (now & 0o7777) | 0o200;
+      await madeAside(
+        to,
+        keep,
+        async (there, handle) => {
+          const parts = [text(from), u32(OPEN.read), mode(undefined)];
+          const source = text((await askOn(there, ANSWER.handle, ASK.open, ...parts)).raw());
+          try {
+            const most = there.can.has(COPY) ? COPIED_AT_ONCE : PIECE * AT_ONCE;
+            for (let at = 0; at < bytes; at += most) {
+              const size = Math.min(most, bytes - at);
+              if (there.can.has(COPY)) {
+                const span = [source, u64(at), u64(size), handle, u64(at)];
+                await askOn(there, ANSWER.status, ASK.extended, text(COPY), ...span);
+              } else {
+                const data = await readPart(from, at, size);
+                await inPieces(at, data.length, async (begin, length) => {
+                  const piece = text(data.subarray(begin - at, begin - at + length));
+                  await askOn(there, ANSWER.status, ASK.write, handle, u64(begin), piece);
+                });
+              }
+            }
+          } finally {
+            await askOn(there, ANSWER.status, ASK.close, source).catch(() => undefined);
+          }
+        },
+        asNew(to),
+      );
     },
     async makeFolder(path) {
       if (await isThere(path)) throw new PlaceError("exists");

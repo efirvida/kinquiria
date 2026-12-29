@@ -1,25 +1,24 @@
 import { useLingui } from "@lingui/react/macro";
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 
-/**
- * The one field a name is typed in, over the tree and not inside it: a tree holds only its rows (files-shell.js). Enter
- * asks `onSubmit`, which answers a reason in words or nothing when it worked; Esc cancels. The name without its extension
- * is selected.
- */
-export function NameField({
-  label,
-  value,
-  help,
-  onSubmit,
-  onCancel,
-}: {
+export interface NameFieldProps {
   label: string;
   value: string;
   help: string;
+  /** The row of the tree where it is typed. */
+  row?: { readonly level: number; readonly folder: boolean } | undefined;
   onSubmit(name: string): Promise<string | undefined>;
   onCancel(): void;
-}) {
+}
+
+/**
+ * The one field a name is typed in (files-shell.js). The name of a file is typed in its row of the tree, where it is or will
+ * be; what is no file has the field over the tree. Enter asks `onSubmit`, which answers a reason in words or nothing when it
+ * worked; Esc cancels, and so does leaving a row as it was. The name without its extension is selected.
+ */
+export function NameField({ label, value, help, row, onSubmit, onCancel }: NameFieldProps) {
   const { t } = useLingui();
   const id = useId();
   const [name, setName] = useState(value);
@@ -33,6 +32,8 @@ export function NameField({
   }, [value]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // The keys of the tree are not those of a text.
+    event.stopPropagation();
     if (event.key === "Escape") {
       event.preventDefault();
       onCancel();
@@ -48,37 +49,65 @@ export function NameField({
     }
   };
 
+  const input = (
+    <input
+      ref={field}
+      className="input"
+      id={id}
+      type="text"
+      value={name}
+      spellCheck={false}
+      autoComplete="off"
+      aria-label={row && label}
+      aria-invalid={error === undefined ? undefined : true}
+      aria-describedby={`${id}-help`}
+      onChange={(event) => {
+        setName(event.target.value);
+        setError(undefined);
+      }}
+      onKeyDown={onKeyDown}
+      onBlur={() => {
+        // The window that is left keeps the field; another place that is chosen ends one with nothing new in it.
+        const left = document.activeElement !== field.current;
+        if (row && left && !busy && (name === value || name.trim() === "")) onCancel();
+      }}
+    />
+  );
+  const said =
+    error === undefined ? (
+      <p className={row ? "sr-only" : "field-help"} id={`${id}-help`}>
+        {help}
+      </p>
+    ) : (
+      <p className="field-error" id={`${id}-help`} role="alert">
+        <Icon name="alert" size="sm" />
+        <span>{error}</span>
+      </p>
+    );
+  if (row === undefined)
+    return (
+      <div className="fx-name">
+        <label className="field-label" htmlFor={id}>
+          {label}
+        </label>
+        {input}
+        {said}
+      </div>
+    );
   return (
-    <div className="fx-name">
-      <label className="field-label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        ref={field}
-        className="input"
-        id={id}
-        type="text"
-        value={name}
-        spellCheck={false}
-        autoComplete="off"
-        aria-invalid={error === undefined ? undefined : true}
-        aria-describedby={`${id}-help`}
-        onChange={(event) => {
-          setName(event.target.value);
-          setError(undefined);
-        }}
-        onKeyDown={onKeyDown}
-      />
-      {error === undefined ? (
-        <p className="field-help" id={`${id}-help`}>
-          {help}
-        </p>
-      ) : (
-        <p className="field-error" id={`${id}-help`} role="alert">
-          <Icon name="alert" size="sm" />
-          <span>{error}</span>
-        </p>
-      )}
-    </div>
+    // biome-ignore lint/a11y/useFocusableInteractive: the field in it has the focus
+    <li
+      className="tree-row fx-name"
+      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockups draw the rows as list items
+      role="treeitem"
+      aria-level={row.level}
+      aria-label={label}
+      style={{ "--lvl": row.level - 1 } as CSSProperties}
+    >
+      <span className="twisty-gap" />
+      <FileIcon name={name} folder={row.folder} open={false} />
+      {input}
+      {said}
+    </li>
   );
 }

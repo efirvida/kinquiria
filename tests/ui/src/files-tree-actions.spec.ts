@@ -70,11 +70,18 @@ test("Duplicate makes a copy beside the file, with a name of its own", async ({ 
   const dir = await start(page, app);
   await row(page, "coupons.csv").click({ button: "right" });
   await choose(page, "Duplicate");
-  await expect(row(page, "coupons-copy.csv")).toBeVisible();
+  // Its name is asked for where it is; it has one already.
+  await expect(field(page)).toHaveValue("coupons-copy.csv");
+  await page.keyboard.press("Escape");
+  await expect(row(page, "coupons-copy.csv")).toBeFocused();
   expect(readFileSync(join(dir, "data/coupons-copy.csv"), "utf8")).toBe("a,b\n1,2\n");
   await row(page, "coupons.csv").click({ button: "right" });
   await choose(page, "Duplicate");
-  await expect(row(page, "coupons-copy-2.csv")).toBeVisible();
+  await expect(field(page)).toHaveValue("coupons-copy-2.csv");
+  await field(page).fill("batch-b2.csv");
+  await page.keyboard.press("Enter");
+  await expect(row(page, "batch-b2.csv")).toBeVisible();
+  expect(readFileSync(join(dir, "data/batch-b2.csv"), "utf8")).toBe("a,b\n1,2\n");
   expect(readFileSync(join(dir, "data/coupons.csv"), "utf8")).toBe("a,b\n1,2\n");
 });
 
@@ -302,4 +309,24 @@ test("New file… in a folder's menu starts in that folder; Ctrl+Alt+C copies th
   await row(page, "spectrum.csv").focus();
   await page.keyboard.press("Control+Alt+c");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("data/spectrum.csv");
+});
+
+test("a name is typed in its folder, and leaving it as it was ends it", async ({ page, app }) => {
+  await start(page, app);
+  await row(page, "data").click({ button: "right" });
+  await choose(page, "New file…");
+  const names = () => page.getByRole("tree", { name: "Project files" }).getByRole("treeitem").evaluateAll((all) => { const names = all.map((one) => one.getAttribute("aria-label") ?? one.textContent); return names.slice(names.findIndex((name) => name?.startsWith("data"))); });
+  expect((await names()).slice(0, 3)).toEqual(["data", "New file in data/", "coupons.csv"]);
+  await row(page, "empty").click();
+  await expect(field(page)).toHaveCount(0);
+  // Its keys are those of a text, and not those of the tree.
+  await row(page, "coupons.csv").focus();
+  await page.keyboard.press("F2");
+  await expect(field(page)).toBeFocused();
+  expect((await names())[1]).toBe("Rename coupons.csv");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Delete");
+  await expect(field(page)).toHaveValue("oupons.csv");
+  await page.keyboard.press("Escape");
+  await expect(row(page, "coupons.csv")).toBeFocused();
 });

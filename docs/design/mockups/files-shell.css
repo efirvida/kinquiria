@@ -22,8 +22,13 @@
 .sidepanel > .panel-body { flex: 1 1 auto; }
 .sidepanel [role="treeitem"]:not([aria-disabled="true"]) { cursor: pointer; }
 .sidepanel [role="treeitem"]:focus-visible, .fx-outline .tree-row:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
-.fx-name { padding: var(--s-2); }
+.fx-name:not(.tree-row) { padding: var(--s-2); }
 .fx-name .input { width: 100%; }
+/* A name that is typed in its row of the tree; why it is refused is said under it, over the rows below. */
+.tree-row.fx-name { position: relative; }
+.tree-row.fx-name .input { flex: 1; min-width: 0; height: 24px; margin-left: -5px; padding: 0 4px; font-size: inherit; }
+.tree-row.fx-name .input:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.tree-row.fx-name .field-error { position: absolute; z-index: 5; top: 100%; left: var(--s-2); right: var(--s-2); margin: 0; padding: var(--s-1) var(--s-2); border: 1px solid var(--refuted); border-radius: 4px; background: var(--surface); white-space: normal; }
 .field-error { display: flex; align-items: flex-start; gap: 4px; margin-top: 4px; font-size: var(--text-sm); color: var(--refuted); }
 .field-error .i { flex: none; margin-top: 3px; }
 .fx-outline { flex: none; max-height: 45%; overflow: auto; padding: var(--s-2); border-top: 1px solid var(--border); }

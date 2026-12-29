@@ -12,6 +12,7 @@ import {
   missingIn,
   SNIFF_BYTES,
 } from "@kinquiria/formats";
+import { copyNames } from "./copy-names.js";
 import { newText, revisionOf } from "./documents.js";
 import { InvalidParams, type MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
@@ -446,6 +447,23 @@ export function createFarFolders(options: FarFoldersOptions) {
           partsOf(to).reduce((folder, name) => files.join(folder, name), root),
         );
         return {};
+      }),
+    duplicate: ({
+      id,
+      path,
+    }: Methods["folders.duplicate"]["params"]): Promise<Methods["folders.duplicate"]["result"]> =>
+      at(id, path, async (files, there) => {
+        const parts = partsOf(path);
+        const folder = parts.slice(0, -1);
+        const above = folder.reduce((one, name) => files.join(one, name), find(id).path);
+        for (const name of copyNames(nameOf(path)))
+          try {
+            await files.copy(there, files.join(above, name));
+            return { path: [...folder, name].join("/") };
+          } catch (error) {
+            if (!(error instanceof PlaceError) || error.problem !== "exists") throw error;
+          }
+        throw refusal("rejected", "there are too many copies of this file");
       }),
     delete: ({ id, path }: Methods["folders.delete"]["params"]) => {
       partsOf(path);

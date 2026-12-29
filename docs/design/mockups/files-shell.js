@@ -10,7 +10,7 @@
      Files.ask({...})               the application's question: one corner Close, and the answers.
      Files.leave(place, href)       before going to another place, with "Remember my choice" (ADR-0060 4b).
      Files.say(text)                what an action of the mockup would have done, in the status bar.
-     Files.field({...})             the one field a name is typed in, over the tree (set by Files.side).
+     Files.field({...})             the one field a name is typed in: `at` a row of the tree, or over it for what is no file (set by Files.side).
      Files.compare(main, {...})     another text beside the open one: what differs, in place of the viewer.
      Files.original(name, on)      in the details of a data file: it is kept as it came.
      Files.split(main, {...})       a second file beside the open one.
@@ -297,28 +297,42 @@
       event.preventDefault();
     });
 
-    /* A new name is typed in one field over the tree, not inside it: a tree holds only its rows. */
-    function field({ label, value, where, help, bad, why, done }) {
-      name.hidden = false;
-      name.innerHTML = `<label class="field-label" for="fx-name-in">${label}</label><input class="input" id="fx-name-in" type="text" value="${esc(value)}" spellcheck="false" autocomplete="off" aria-describedby="fx-name-help"><p class="field-help" id="fx-name-help">${help}</p>`;
-      const input = $('input', name), msg = $('#fx-name-help');
+    /* The name of a file is typed where the file is or will be: in its folder, after the folders that it has. */
+    const rowField = ({ label, value, where, help, at }) => {
+      if (where) unfolded.add(where);
+      draw();
+      const rows = $$('[role=treeitem]', tree), old = at.path && rowOf(at.path), level = where ? 1 : 0;
+      const li = document.createElement('li');
+      li.className = 'tree-row fx-name'; li.setAttribute('role', 'treeitem'); li.setAttribute('aria-level', level + 1); li.setAttribute('aria-label', label); li.style.setProperty('--lvl', level);
+      li.innerHTML = `<span class="twisty-gap"></span>${at.folder ? FileIcons.folder(value) : FileIcons.file(value || 'x', icon('file'))}<input class="input" id="fx-name-in" type="text" value="${esc(value)}" aria-label="${label}" spellcheck="false" autocomplete="off" aria-describedby="fx-name-help"><p class="sr-only" id="fx-name-help">${help}</p>`;
+      if (old) old.replaceWith(li);
+      else if (where) rowOf(where + '/').after(li);
+      else { const first = at.folder ? rows[0] : rows.find((r) => r.getAttribute('aria-level') === '1' && !r.dataset.folder); if (first) first.before(li); else tree.append(li); }
+      return li;
+    };
+    function field({ label, value, where, help, bad, why, done, at }) {
+      const row = at && rowField({ label, value, where, help, at }), quiet = row ? 'sr-only' : 'field-help';
+      name.hidden = Boolean(row);
+      if (!row) name.innerHTML = `<label class="field-label" for="fx-name-in">${label}</label><input class="input" id="fx-name-in" type="text" value="${esc(value)}" spellcheck="false" autocomplete="off" aria-describedby="fx-name-help"><p class="field-help" id="fx-name-help">${help}</p>`;
+      const input = $('input', row || name), msg = $('#fx-name-help');
       const fail = (text) => { input.setAttribute('aria-invalid', 'true'); msg.className = 'field-error'; msg.setAttribute('role', 'alert'); msg.innerHTML = `${icon('alert', 'i-sm')}<span>${text}</span>`; };
       const taken = (v) => TREE.some(([f, files]) => (f === where) && files.some((x) => x[0] === v)) && v !== value;
       input.focus(); input.setSelectionRange(0, value.lastIndexOf('.') > 0 ? value.lastIndexOf('.') : value.length);
-      input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); msg.className = 'field-help'; msg.removeAttribute('role'); msg.textContent = help; });
+      input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); msg.className = quiet; msg.removeAttribute('role'); msg.textContent = help; });
       input.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') { name.hidden = true; tree.querySelector('[tabindex="0"]').focus(); }
+        event.stopPropagation();
+        if (event.key === 'Escape') { name.hidden = true; if (row) draw(); tree.querySelector('[tabindex="0"]').focus(); }
         if (event.key !== 'Enter') return;
         const v = input.value.trim();
         if (!v) fail('Write a name.'); else if (taken(v)) fail(`“${esc(v)}” already exists in ${where ? where + '/' : 'the project'}.`);
-        else { name.hidden = true; done(v); }
+        else { name.hidden = true; if (row) draw(); done(v); }
       });
       if (bad) { input.value = bad; fail(why || `“${esc(bad)}” already exists in ${where ? where + '/' : 'the project'}.`); }
     }
     const here = () => { const r = $('[tabindex="0"]', tree), p = r ? r.dataset.path : ''; return p.includes('/') ? p.split('/')[0] : ''; };
-    const create = (kind, value, bad) => { const where = here(); field({ label: `${{ folder: 'New folder', manuscript: 'New manuscript' }[kind] || 'New file'} in ${where ? where + '/' : 'the project'}`, value: value || '', where, bad, help: 'Enter to create, Esc to cancel', done: (v) => say(`${where ? where + '/' : ''}${v} was made`) }); };
-    const figure = () => field({ label: 'New figure in figures/', value: 'figure.kqfigure', where: 'figures', help: 'Enter to create, Esc to cancel', done: () => { location.href = 'figure-panels.html#empty'; } });
-    const rename = (path, bad) => { const p = path.replace(/\/$/, ''), at = p.lastIndexOf('/'); field({ label: `Rename ${p.slice(at + 1)}`, value: p.slice(at + 1), where: at > 0 ? p.slice(0, at) : '', bad, help: 'Enter to rename, Esc to cancel', done: (v) => say(`Renamed to ${v}`) }); };
+    const create = (kind, value, bad) => { const where = here(); field({ label: `${{ folder: 'New folder', manuscript: 'New manuscript' }[kind] || 'New file'} in ${where ? where + '/' : 'the project'}`, value: value || '', where, at: { folder: kind === 'folder' }, bad, help: 'Enter to create, Esc to cancel', done: (v) => say(`${where ? where + '/' : ''}${v} was made`) }); };
+    const figure = () => field({ label: 'New figure in figures/', value: 'figure.kqfigure', where: 'figures', at: {}, help: 'Enter to create, Esc to cancel', done: () => { location.href = 'figure-panels.html#empty'; } });
+    const rename = (path, bad) => { const p = path.replace(/\/$/, ''), at = p.lastIndexOf('/'); field({ label: `Rename ${p.slice(at + 1)}`, value: p.slice(at + 1), where: at > 0 ? p.slice(0, at) : '', at: { path, folder: path.endsWith('/') }, bad, help: 'Enter to rename, Esc to cancel', done: (v) => say(`Renamed to ${v}`) }); };
     const remove = (path, opt = {}) => {
       const folder = path.endsWith('/'), n = path.replace(/\/$/, '').split('/').pop();
       ask({ title: `Delete ${n}${folder ? '/' : ''}?`, note: folder ? `<b>${n}/</b> is deleted from the project. Only an empty folder can be deleted.` : opt.noTrash ? `<b>${n}</b> is deleted from the project, and so are its changes that are not saved. This cannot be undone.` : opt.unsaved ? `<b>${n}</b> goes to the trash of this computer. Its changes that are not saved are lost.` : `<b>${n}</b> goes to the trash of this computer.`,

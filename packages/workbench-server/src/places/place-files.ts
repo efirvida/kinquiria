@@ -55,6 +55,8 @@ export interface PlaceFiles {
    */
   write(path: string, data: Buffer, before: string | "new"): Promise<void>;
   makeFolder(path: string): Promise<void>;
+  /** Copies a file there, and what may be done with it. Never takes the place of something that is there. */
+  copy(from: string, to: string): Promise<void>;
   /** Never takes the place of something that is there. */
   move(from: string, to: string): Promise<void>;
   /** A file, a link or an empty folder. */

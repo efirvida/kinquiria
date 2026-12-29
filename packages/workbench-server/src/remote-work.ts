@@ -176,6 +176,7 @@ export function createRemoteWork({
     "folders.write": (params) => farFolders.write(params),
     "folders.create": (params) => farFolders.create(params),
     "folders.mkdir": (params) => farFolders.mkdir(params),
+    "folders.duplicate": (params) => farFolders.duplicate(params),
     "folders.rename": async (params) => {
       const renamed = await farFolders.rename(params);
       farNotebooks.moved(params.id, params.from);

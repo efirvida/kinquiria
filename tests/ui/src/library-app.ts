@@ -523,13 +523,9 @@ export async function watch(page: Page, origin: string): Promise<Watch> {
  * for anything on the way there.
  */
 export async function openApp(page: Page, app: LibraryApp, route = "#/library"): Promise<void> {
-  if (route === "#/library") {
-    await page.goto(`${app.origin}/index.html#token=${token}`, { waitUntil: "load" });
-  } else {
-    // The transport keeps the token in sessionStorage, so the hash can be the route alone.
-    await page.addInitScript((value) => sessionStorage.setItem("workbench.token", value), token);
-    await page.goto(`${app.origin}/index.html${route}`, { waitUntil: "load" });
-  }
+  // The transport keeps the token in sessionStorage, so the hash can be the route alone.
+  await page.addInitScript((value) => sessionStorage.setItem("workbench.token", value), token);
+  await page.goto(`${app.origin}/index.html${route}`, { waitUntil: "load" });
   // The event stream never lets the network go idle, so wait for the connection instead.
   await page
     .getByRole("status")

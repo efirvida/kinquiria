@@ -240,6 +240,11 @@ export const FOLDERS_METHODS = {
     params: object({ id: nonEmpty(), from: nonEmpty(), to: nonEmpty() }),
     result: empty,
   },
+  /** A copy beside it, under the first name that is free. */
+  "folders.duplicate": {
+    params: object({ id: nonEmpty(), path: nonEmpty() }),
+    result: object({ path: nonEmpty() }),
+  },
   /** A file, a link or an empty folder; for good. */
   "folders.delete": { params: object({ id: nonEmpty(), path: nonEmpty() }), result: empty },
   /** How much a file or a folder of there is. */

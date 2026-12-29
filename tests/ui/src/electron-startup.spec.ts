@@ -119,6 +119,8 @@ test("startup Electron: create, real preparation, populated open, relaunch selec
     await converse(page, "Only project B knows this question.");
     await expect(page.getByRole("region", { name: "Conversation", exact: true })).not.toContainText("Only project A");
     await switchProject(page, "Startup A");
+    // The Library of the project before is not where this one opens.
+    await expect(page).not.toHaveURL(/#\/library/);
     await page.getByRole("link", { name: "Agent", exact: true }).click();
     await expect(page.getByRole("region", { name: "Conversation", exact: true })).toContainText("Only project A knows this question.");
     await expect(page.getByRole("region", { name: "Conversation", exact: true })).not.toContainText("Only project B");
@@ -166,6 +168,7 @@ test("startup Electron controlled preparation: in-flight cancel, failure and rea
     await clickOpenFolder(page);
     const grid = page.getByRole("grid", { name: /^References in/ });
     await expect(page.getByRole("dialog")).not.toBeVisible({ timeout: 30_000 }); // real preparation of the fixture
+    await page.evaluate(() => { location.hash = "#/library"; });
     await expect(grid.getByRole("row")).toHaveCount(19);
     const history = join(fixture.registry, "..", "projects.json");
     const before = await readFile(history, "utf8");
@@ -320,7 +323,7 @@ test("a deleted file is in the trash of the system, and a link takes nothing but
     await chooseNativeFolder(app, fixture.projectDir);
     await clickOpenFolder(page);
     await expect(page.getByTitle("Switch project", { exact: true })).toBeVisible();
-    await page.getByRole("link", { name: "Files", exact: true }).click();
+    // A project opens in its files.
     await page.getByRole("treeitem", { name: /^spare\.txt/ }).click({ button: "right" });
     await page.getByRole("menuitem", { name: /^Delete/ }).click();
     const question = page.getByRole("alertdialog", { name: "Delete spare.txt?" });

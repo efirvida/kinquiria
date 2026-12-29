@@ -77,7 +77,7 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     'take-out': { title: 'Take scarf-joint out of the list?', role: 'alertdialog', note: 'Nothing changes on campus-cluster: its files stay there.', actions: [cancel, ['Take it out', true]] },
   };
   window.AnalysisMenus = {
-    file: ['scripts/joint.sh', () => [{ label: 'Open' }, { label: 'Copy to the project…', act: 'copy' }, null, { label: 'New file…' }, { label: 'New folder…' }, null, { label: 'Rename…', key: 'F2' }, { label: 'Delete…', key: 'Del', act: 'delete-file' }, null, { label: 'Copy path', key: 'Ctrl+Alt+C' }]],
+    file: ['scripts/joint.sh', () => [{ label: 'Open' }, { label: 'Copy to the project…', act: 'copy' }, null, { label: 'New file…' }, { label: 'New folder…' }, null, { label: 'Rename…', key: 'F2' }, { label: 'Duplicate' }, { label: 'Delete…', key: 'Del', act: 'delete-file' }, null, { label: 'Copy path', key: 'Ctrl+Alt+C' }]],
     run: ['Ways to run', () => [{ label: 'Run', icon: 'play', key: 'F5' }, { label: 'Run with…', icon: 'sliders', act: 'run-with' }]],
     newfile: ['New', () => [{ label: 'New file…', icon: 'file' }, { label: 'New batch script…', icon: 'file-code' }, { label: 'New folder…', icon: 'folder' }, null, { label: 'Copy from the project…', icon: 'arrow-up', act: 'copy-there' }]],
     ...(ofColab ? { place: ['Where the analysis is', () => [{ label: 'This project', radio: true, on: false }, { label: 'content', radio: true, on: true, hint: 'Google Colab' }, { label: 'scarf-joint', radio: true, on: false, hint: 'campus-cluster' }, null, { label: 'A folder of another computer…', icon: 'monitor', act: 'choose' }, { label: 'Give the machine back…', icon: 'trash', act: 'give-back' }]] } : {}),
@@ -100,7 +100,15 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
   $('#save').addEventListener('click', () => dirty(false));
   const notice = (html) => { $('#notices').innerHTML = html; };
   const card = (title, text, buttons) => `<section class="notice is-warn conflict" role="alert" aria-labelledby="conflict-title">${use('alert')}<div class="conflict-body"><h2 class="conflict-title" id="conflict-title">${title}</h2><p>${text}</p><div class="card-actions">${buttons}</div></div></section>`;
-  const name = (label, help, value = '') => { $('#fx-name').hidden = false; $('#fx-name').innerHTML = `<label class="field-label" for="af-name">${label}</label><input class="input" id="af-name" value="${value}" spellcheck="false"><p class="field-help">${help}</p>`; $('#fx-name input').focus(); };
+  /** The name is typed where the file is, or in its folder after the folders that it has. */
+  const name = (label, help, value = '') => {
+    const rows = [...document.querySelectorAll('#af-tree [role=treeitem]')], old = rows.find((r) => r.dataset.name === (value || 'joint.sh')), level = Number(old.getAttribute('aria-level'));
+    const li = document.createElement('li');
+    li.className = 'tree-row fx-name'; li.setAttribute('role', 'treeitem'); li.setAttribute('aria-level', level); li.setAttribute('aria-label', label); li.style.setProperty('--lvl', level - 1);
+    li.innerHTML = `<span class="twisty-gap"></span>${FileIcons.file(value || 'x', use('file'))}<input class="input" value="${value}" aria-label="${label}" aria-describedby="af-name-help" spellcheck="false"><p class="sr-only" id="af-name-help">${help}</p>`;
+    if (value) old.replaceWith(li); else old.before(li);
+    $('input', li).focus();
+  };
   const menuAt = () => { const r = $('[data-name="joint.sh"]').getBoundingClientRect(); AnalysisPlace.openMenu('file', r.left + 24, r.bottom - 4); };
   $('#af-tree').addEventListener('contextmenu', (e) => { e.preventDefault(); menuAt(); });
   // What was run in the folder, the newest first: a line of the person, or a job that it gave to the queue.

@@ -132,6 +132,30 @@ describe("the files of another computer", {
     assert.deepEqual(readdirSync(folder), ["a.txt"]);
   });
 
+  // A server that can copy, and one that is told that it cannot: then it goes by way of this computer.
+  for (const more of [[], ["-P", "copy-data"]])
+    it(`copies a file with what may be done with it, and takes the place of nothing (${more.join(" ")})`, async (t) => {
+      const { files, folder } = rig(t, undefined, more);
+      const at = (name: string) => join(folder, name);
+      const data = Buffer.alloc(1_300_000, "kinquiria ");
+      writeFileSync(at("run.sh"), data);
+      chmodSync(at("run.sh"), 0o555);
+      await files.copy(at("run.sh"), at("run-copy.sh"));
+      assert.ok(readFileSync(at("run-copy.sh")).equals(data));
+      assert.equal(statSync(at("run-copy.sh")).mode & 0o777, 0o755);
+      await assert.rejects(files.copy(at("run.sh"), at("run-copy.sh")), said("exists"));
+      await assert.rejects(files.copy(at("none"), at("other")), said("not_found"));
+      writeFileSync(at("empty"), "");
+      await files.copy(at("empty"), at("empty-copy"));
+      assert.equal(readFileSync(at("empty-copy"), "utf8"), "");
+      assert.deepEqual(readdirSync(folder).sort(), [
+        "empty",
+        "empty-copy",
+        "run-copy.sh",
+        "run.sh",
+      ]);
+    });
+
   it("moves, makes and removes, and takes the place of nothing", async (t) => {
     const { files, folder } = rig(t);
     const at = (name: string) => files.join(folder, name);

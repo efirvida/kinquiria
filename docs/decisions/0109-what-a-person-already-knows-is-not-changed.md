@@ -1,0 +1,36 @@
+# ADR-0109 — What a person already knows is not changed
+
+**Date:** 2026-12-29
+**Status:** Accepted. The maintainer set it on 2026-12-29 as a general rule, after using the application.
+**Implementation:** decision 3 is built. The rest is a rule for every screen, checked in a periodic round.
+
+## Context
+
+A scientist comes here from other programs: an editor of code, a notebook, a reference manager, an editor of LaTeX, a spreadsheet. Each of them taught keys, menus, places and names. Every time this application does the same thing in another way, the person pays for it, and learns to distrust the rest.
+
+It had happened in small things. F1 opened the list of commands of the editor, when F1 is help in almost every program. The name of a new file was typed over the tree and not in its folder. A project opened in its library and not in its files.
+
+[ADR-0064](0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md) already says this of the notebook. This is the same rule for the whole application.
+
+## Decision
+
+1. **What is learnt in similar programs works here in the same way:** keys, menus, gestures, the place of things and their names. Before a screen is drawn, it is looked at in its program of reference:
+
+   | Here | Reference |
+   |---|---|
+   | Files, tabs, the editor of text and code, the terminal, folders of other computers | VS Code |
+   | Notebooks | Jupyter |
+   | Library, collections, import and export of references | Zotero and Mendeley |
+   | Manuscript | VS Code with LaTeX Workshop, and Overleaf |
+   | Tables | the spreadsheets |
+   | The agent | the chats with models |
+
+   Where two of them differ, the one of the row is followed. What is of the operating system (copy, save, close, help) is of the operating system.
+2. **To do it in another way needs a reason that is written** in a decision that names the element and says what the person gains. That it is easier to build, or tidier, is not a reason.
+3. **The first corrections.** A name is typed in its row of the tree, in the project and in a folder of another computer. *Duplicate* makes the copy and asks for its name there. A project that is opened begins in its files; an empty one begins in Start, and a copy to review in its manuscript. A window that is loaded again stays where it was.
+4. **It is looked at periodically,** with each round of quality of the code: the functions are walked as by somebody who does not know the application. Three things are asked of each one: how far it is from where it is needed, whether its name says what it is for, and whether it behaves as in its program of reference. The worst is corrected first.
+
+## What it costs
+
+- Some ideas of our own that may be better are not tried, or have to be argued for.
+- The programs of reference change. The round looks at them as they are then.

@@ -10013,6 +10013,7 @@ msgid "Drop zone"
 msgstr "Zona para soltar archivos"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/notebook/menus.ts
 msgid "Duplicate"
@@ -16637,8 +16638,8 @@ msgid "New environment…"
 msgstr "Nuevo entorno…"
 
 #: src/renderer/views/files/FilesShell.tsx
-msgid "New figure in {where}/"
-msgstr "Nueva figura en {where}/"
+msgid "New figure in {dir}/"
+msgstr "Figura nueva en {dir}/"
 
 #: src/renderer/viewers/image/ImageViewer.tsx
 #: src/renderer/views/files/FilesShell.tsx
@@ -16655,8 +16656,8 @@ msgid "New file in {0}/"
 msgstr "Archivo nuevo en {0}/"
 
 #: src/renderer/views/files/FilesShell.tsx
-msgid "New file in {where}/"
-msgstr "Archivo nuevo en {where}/"
+msgid "New file in {dir}/"
+msgstr "Archivo nuevo en {dir}/"
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "New file in the project"
@@ -16674,8 +16675,8 @@ msgid "New folder in {0}/"
 msgstr "Carpeta nueva en {0}/"
 
 #: src/renderer/views/files/FilesShell.tsx
-msgid "New folder in {where}/"
-msgstr "Carpeta nueva en {where}/"
+msgid "New folder in {dir}/"
+msgstr "Carpeta nueva en {dir}/"
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "New folder in the project"
@@ -16716,8 +16717,8 @@ msgid "New manuscript"
 msgstr "Manuscrito nuevo"
 
 #: src/renderer/views/files/FilesShell.tsx
-msgid "New manuscript in {where}/"
-msgstr "Manuscrito nuevo en {where}/"
+msgid "New manuscript in {dir}/"
+msgstr "Manuscrito nuevo en {dir}/"
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "New manuscript in the project"

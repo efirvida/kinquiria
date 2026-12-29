@@ -193,6 +193,16 @@ describe("an analysis in a folder of another computer", {
     await folders.create({ id, path: "notes.md" });
     await assert.rejects(folders.create({ id, path: "notes.md" }), says(/already something/));
     await folders.mkdir({ id, path: "results" });
+    writeFileSync(join(there, "joint", "results", "f.csv"), "a\n1\n");
+    const copies = [
+      await folders.duplicate({ id, path: "results/f.csv" }),
+      await folders.duplicate({ id, path: "results/f.csv" }),
+    ].map(({ path }) => path);
+    assert.deepEqual(copies, ["results/f-copy.csv", "results/f-copy-2.csv"]);
+    for (const path of ["results/f.csv", ...copies]) {
+      assert.equal(readFileSync(join(there, "joint", path), "utf8"), "a\n1\n");
+      await folders.delete({ id, path });
+    }
     await folders.rename({ id, from: "notes.md", to: "results/notes.md" });
     await assert.rejects(folders.delete({ id, path: "results" }), says(/not empty/));
     await folders.delete({ id, path: "results/notes.md" });

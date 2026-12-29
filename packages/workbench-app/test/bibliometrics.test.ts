@@ -12,7 +12,7 @@ test("Bibliometrics has a distinct route; existing routes and unknown fallback a
   assert.equal(parseRoute("#/library/bibliometrics"), "bibliometrics");
   assert.equal(HREF.bibliometrics, "#/library/bibliometrics");
   for (const [route, hash] of Object.entries(HREF)) assert.equal(parseRoute(hash), route);
-  assert.equal(parseRoute("#unknown"), "library");
+  assert.equal(parseRoute("#unknown"), "files");
   assert.equal(parseRoute("#/discover/build-2"), "discover");
 });
 

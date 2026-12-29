@@ -20,9 +20,8 @@ import { ModeSwitch } from "../../../viewers/shared/ModeSwitch";
 import type { HostApi, LiveContributions } from "../../../viewers/types";
 import type { Against } from "../../files/Compare";
 import { useOpenFile } from "../../files/FileGroup";
-import { FileTree } from "../../files/FileTree";
+import { FileTree, type TreeNaming } from "../../files/FileTree";
 import { FileViewer } from "../../files/FileViewer";
-import { NameField } from "../../files/NameField";
 import { checkName, checkRename, reasonOf } from "../../files/newEntry";
 import { OpenFiles } from "../../files/OpenFiles";
 import type { Entry } from "../../files/types";
@@ -301,7 +300,20 @@ function Page({
 
   const dirOf = (entry: Pick<Entry, "path" | "kind"> | undefined): string =>
     entry === undefined ? "" : entry.kind === "dir" ? entry.path : dirName(entry.path);
-  const make = (kind: NewThere, dir: string) => setNaming({ make: kind, dir });
+  const make = (kind: NewThere, dir: string) => {
+    if (tree.rows.some((row) => row.entry.path === dir && !row.expanded)) tree.expand(dir);
+    setNaming({ make: kind, dir });
+  };
+  const duplicate = async (path: string) => {
+    setRefused(undefined);
+    try {
+      const copy = await bridge.request("folders.duplicate", { id: folder.id, path });
+      tree.refresh([copy.path]);
+      setNaming({ rename: { path: copy.path, name: baseName(copy.path), kind: "file" } });
+    } catch (failure) {
+      setRefused(messageOf(failure));
+    }
+  };
   const made = async (name: string): Promise<string | undefined> => {
     if (naming === undefined || !("make" in naming)) return undefined;
     const { make: kind, dir } = naming;
@@ -363,6 +375,9 @@ function Page({
     { label: t`New folder…`, run: () => make("folder", dirOf(entry)) },
     "-",
     { label: t`Rename…`, keys: "F2", run: () => setNaming({ rename: entry }) },
+    ...(entry.kind === "dir"
+      ? []
+      : [{ label: t`Duplicate`, run: () => void duplicate(entry.path) }]),
     { label: t`Delete…`, keys: "Del", run: () => setDeleting(entry) },
     "-",
     { label: t`Copy path`, keys: "Ctrl+Alt+C", run: () => copyPath(entry.path) },
@@ -391,17 +406,19 @@ function Page({
       )}
     </p>
   );
-  const field =
+  const field: Omit<TreeNaming, "onCancel"> | undefined =
     naming === undefined
       ? undefined
       : "rename" in naming
         ? {
+            at: { path: naming.rename.path },
             label: t`Rename ${naming.rename.name}`,
             value: naming.rename.name,
             help: t`Enter to rename, Esc to cancel`,
-            submit: renamed(naming.rename),
+            onSubmit: renamed(naming.rename),
           }
         : {
+            at: { dir: naming.dir, folder: naming.make === "folder" },
             label:
               naming.make === "batch"
                 ? t`New batch script in ${naming.dir === "" ? folder.name : naming.dir}/`
@@ -410,7 +427,7 @@ function Page({
                   : t`New folder in ${naming.dir === "" ? folder.name : naming.dir}/`,
             value: "",
             help: t`Enter to create, Esc to cancel`,
-            submit: made,
+            onSubmit: made,
           };
   const isDirty = (path: string) =>
     isNotebook(path)
@@ -501,16 +518,6 @@ function Page({
         {place}
         <TerminalButton onOpen={openTerminal} />
         <div className="panel-body">
-          {field !== undefined && (
-            <NameField
-              key={field.label}
-              label={field.label}
-              value={field.value}
-              help={field.help}
-              onSubmit={field.submit}
-              onCancel={() => setNaming(undefined)}
-            />
-          )}
           {tree.error !== undefined ? (
             <div className="notice is-warn" role="alert">
               <Icon name="alert" />
@@ -529,8 +536,18 @@ function Page({
                 </div>
               </div>
             </div>
-          ) : tree.rows.length > 0 ? (
+          ) : tree.rows.length > 0 || field !== undefined ? (
             <FileTree
+              naming={
+                field && {
+                  ...field,
+                  onCancel: () => {
+                    setNaming(undefined);
+                    if (naming !== undefined && "rename" in naming)
+                      setFocusTo({ path: naming.rename.path });
+                  },
+                }
+              }
               label={t`Files of ${folder.name}`}
               rows={tree.rows}
               selected={active}

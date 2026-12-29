@@ -161,7 +161,7 @@ export const discoverHref = (page: "question" | "works" | "build" | "results"): 
 export const resultsHref = ({ kind, id }: DiscoverShown): string =>
   `${discoverHref("results")}/${kind}/${encodeURIComponent(id)}`;
 
-/** An unknown hash, such as the browser mode's `#token=…`, shows the Library table. */
+/** An unknown hash, such as the browser mode's `#token=…`, shows the files of the project. */
 export function parseRoute(hash: string): Route {
   // The reader's target travels in the hash (pdf/target.ts), so a reload reopens the same PDF.
   if (/^#\/reader(\?.*)?$/.test(hash)) return "reader";
@@ -177,7 +177,9 @@ export function parseRoute(hash: string): Route {
   if (systematicPlace(hash) !== undefined) return "systematic";
   // A place of a Settings page, or a question it opens with: "#/settings/permissions/isolate".
   const [page] = /^#\/settings\/[a-z]+(?=\/)/.exec(hash) ?? [hash];
-  return (Object.keys(HREF) as Route[]).find((route) => HREF[route] === page) ?? "library";
+  const known = (Object.keys(HREF) as Route[]).find((route) => HREF[route] === page);
+  // With no place asked for, a project opens in its files.
+  return known ?? (hash.startsWith("#/library/") ? "library" : "files");
 }
 
 /** The address of a note, by its path; and of a map, with the note to select on it. */

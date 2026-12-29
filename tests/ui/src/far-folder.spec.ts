@@ -58,6 +58,11 @@ test("files are made, renamed and deleted there", async ({ page, app }) => {
   await page.getByRole("menuitem", { name: "Rename…" }).click();
   await page.getByRole("textbox", { name: "Rename run.slurm" }).fill("sweep.slurm");
   await page.keyboard.press("Enter");
+  await farTree(page, "sweep.slurm").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
+  await expect(page.getByRole("textbox", { name: "Rename sweep-copy.slurm" })).toHaveValue("sweep-copy.slurm");
+  await page.keyboard.press("Escape");
+  expect(existsSync(join(there, "scripts", "sweep-copy.slurm"))).toBe(true);
   await expect(main(page).getByRole("tab", { name: "sweep.slurm" })).toBeVisible();
   expect(existsSync(join(there, "scripts", "run.slurm"))).toBe(false);
   await farTree(page, "sweep.slurm").click({ button: "right" });

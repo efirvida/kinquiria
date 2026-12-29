@@ -193,7 +193,7 @@ export function Start({
   const empty = files.data === undefined || files.data.entries.length === 0;
   // A project that has files is not a Start project (the same rule App follows when it opens).
   useEffect(() => {
-    if (!empty) go("library");
+    if (!empty) go("files");
   }, [empty]);
   return (
     <>
