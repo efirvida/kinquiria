@@ -5743,6 +5743,7 @@ msgstr "Add library"
 msgid "Add points"
 msgstr "Add points"
 
+#: src/renderer/views/library/NothingToDraw.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Add references"
 msgstr "Add references"
@@ -8217,6 +8218,10 @@ msgstr "Choose its place…"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Choose one"
 msgstr "Choose one"
+
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "Choose other ones, or take them all off."
+msgstr "Choose other ones, or take them all off."
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Choose the folder that holds the library."
@@ -18503,6 +18508,10 @@ msgstr "No work is included by its title and abstract yet."
 msgid "No work marked relevant is missing from your libraries"
 msgstr "No work marked relevant is missing from your libraries"
 
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "No work matches these filters"
+msgstr "No work matches these filters"
+
 #: src/renderer/views/library/HowCited.tsx
 msgid "No work that cites it is known · {from}"
 msgstr "No work that cites it is known · {from}"
@@ -19600,6 +19609,10 @@ msgstr "Nothing there says how it ended."
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Nothing ticked"
 msgstr "Nothing ticked"
+
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "Nothing to count yet"
+msgstr "Nothing to count yet"
 
 #: src/renderer/views/files/check/words.ts
 msgid "nothing to look at"
@@ -23794,6 +23807,7 @@ msgstr "Search index"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/library/NothingToDraw.tsx
 msgid "Search literature"
 msgstr "Search literature"
 
@@ -28911,10 +28925,6 @@ msgstr "There are no values yet."
 msgid "There are no words here to comment on."
 msgstr "There are no words here to comment on."
 
-#: src/renderer/views/library/NothingToDraw.tsx
-msgid "There are no works in this selection."
-msgstr "There are no works in this selection."
-
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "There are none."
 msgstr "There are none."
@@ -32085,6 +32095,10 @@ msgstr "with keywords the agent suggested"
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "with keywords their authors printed"
 msgstr "with keywords their authors printed"
+
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "With references in your libraries, you see here who writes about your subject, when, where and with whom, and what is cited most."
+msgstr "With references in your libraries, you see here who writes about your subject, when, where and with whom, and what is cited most."
 
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "With references to confirm"

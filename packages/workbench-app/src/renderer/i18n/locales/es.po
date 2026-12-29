@@ -5743,6 +5743,7 @@ msgstr "Añadir biblioteca"
 msgid "Add points"
 msgstr "Añadir puntos"
 
+#: src/renderer/views/library/NothingToDraw.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Add references"
 msgstr "Añadir referencias"
@@ -8217,6 +8218,10 @@ msgstr "Elegir su lugar…"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Choose one"
 msgstr "Elige una"
+
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "Choose other ones, or take them all off."
+msgstr "Elige otros o quítalos todos."
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Choose the folder that holds the library."
@@ -18503,6 +18508,10 @@ msgstr "Todavía no hay ningún trabajo incluido por su título y resumen."
 msgid "No work marked relevant is missing from your libraries"
 msgstr "Ninguna obra marcada como relevante falta en tus bibliotecas"
 
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "No work matches these filters"
+msgstr "Ninguna obra cumple estos filtros"
+
 #: src/renderer/views/library/HowCited.tsx
 msgid "No work that cites it is known · {from}"
 msgstr "No se conoce ninguna obra que la cite · {from}"
@@ -19600,6 +19609,10 @@ msgstr "Nada de allí dice cómo terminó."
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Nothing ticked"
 msgstr "Nada marcado"
+
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "Nothing to count yet"
+msgstr "Todavía no hay nada que contar"
 
 #: src/renderer/views/files/check/words.ts
 msgid "nothing to look at"
@@ -23794,6 +23807,7 @@ msgstr "Índice de búsqueda"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/library/NothingToDraw.tsx
 msgid "Search literature"
 msgstr "Buscar literatura"
 
@@ -28911,10 +28925,6 @@ msgstr "Aún no hay valores."
 msgid "There are no words here to comment on."
 msgstr "Aquí no hay palabras que comentar."
 
-#: src/renderer/views/library/NothingToDraw.tsx
-msgid "There are no works in this selection."
-msgstr "No hay trabajos en esta selección."
-
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "There are none."
 msgstr "No hay ninguna."
@@ -32085,6 +32095,10 @@ msgstr "con palabras clave que sugirió el agente"
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "with keywords their authors printed"
 msgstr "con palabras clave que imprimieron sus autores"
+
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "With references in your libraries, you see here who writes about your subject, when, where and with whom, and what is cited most."
+msgstr "Con referencias en tus bibliotecas verás aquí quién escribe sobre tu tema, cuándo, dónde y con quién, y qué es lo más citado."
 
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "With references to confirm"

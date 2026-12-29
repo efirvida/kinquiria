@@ -16,7 +16,7 @@ import {
 } from "./bibliometrics-data";
 import { FullChart } from "./ChartBlock";
 import { FilterField, FilterPanel } from "./FilterPanel";
-import { CompleteLink, Completing } from "./NothingToDraw";
+import { CompleteLink, Completing, NoWorks } from "./NothingToDraw";
 import { nameOf } from "./types";
 import type { BibliometricsState, BibliometricsView } from "./useBibliometrics";
 
@@ -277,6 +277,7 @@ export function Bibliometrics({
   const { t } = useLingui();
   const { data, view } = state;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const none = data?.selectedWorks === 0;
   return (
     <Completing value={onComplete}>
       <FullChart value={state}>
@@ -304,17 +305,18 @@ export function Bibliometrics({
             <Trans>Bibliometrics</Trans>
           </h1>
           {state.error !== undefined && <Failure>{state.error}</Failure>}
-          {data !== undefined && view === "charts" && (
+          {none && <NoWorks state={state} />}
+          {data !== undefined && !none && view === "charts" && (
             <section id="view-charts" aria-label={t`Charts`}>
               <BibliometricsCharts state={state} data={data} />
             </section>
           )}
-          {view === "network" && (
+          {!none && view === "network" && (
             <section id="view-network" aria-label={t`Networks`}>
               <BibliometricsNetwork state={state} slot={slot} />
             </section>
           )}
-          {data !== undefined && view === "missing" && (
+          {data !== undefined && !none && view === "missing" && (
             <section id="view-missing" aria-label={t`What is missing`}>
               <WhatIsMissing data={data} />
             </section>

@@ -156,9 +156,7 @@ export function BibliometricsCharts({
     rows: rows.map((row) => [row.label, row.count]),
   });
   const nothing = (lacks: string, completes = true): ReactNode => (
-    <NothingToDraw state={state} works={works} completes={completes}>
-      {lacks}
-    </NothingToDraw>
+    <NothingToDraw completes={completes}>{lacks}</NothingToDraw>
   );
   const nowhere = t`It is not known where the authors of these works work.`;
   const rankBlock = (

@@ -5743,6 +5743,7 @@ msgstr ""
 msgid "Add points"
 msgstr ""
 
+#: src/renderer/views/library/NothingToDraw.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Add references"
 msgstr ""
@@ -8216,6 +8217,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Choose one"
+msgstr ""
+
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "Choose other ones, or take them all off."
 msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
@@ -18503,6 +18508,10 @@ msgstr ""
 msgid "No work marked relevant is missing from your libraries"
 msgstr ""
 
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "No work matches these filters"
+msgstr ""
+
 #: src/renderer/views/library/HowCited.tsx
 msgid "No work that cites it is known · {from}"
 msgstr ""
@@ -19599,6 +19608,10 @@ msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Nothing ticked"
+msgstr ""
+
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "Nothing to count yet"
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
@@ -23794,6 +23807,7 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/library/NothingToDraw.tsx
 msgid "Search literature"
 msgstr ""
 
@@ -28911,10 +28925,6 @@ msgstr ""
 msgid "There are no words here to comment on."
 msgstr ""
 
-#: src/renderer/views/library/NothingToDraw.tsx
-msgid "There are no works in this selection."
-msgstr ""
-
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "There are none."
 msgstr ""
@@ -32084,6 +32094,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "with keywords their authors printed"
+msgstr ""
+
+#: src/renderer/views/library/NothingToDraw.tsx
+msgid "With references in your libraries, you see here who writes about your subject, when, where and with whom, and what is cited most."
 msgstr ""
 
 #: src/renderer/views/library/Taxonomy.tsx

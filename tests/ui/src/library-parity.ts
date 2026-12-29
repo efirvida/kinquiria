@@ -549,7 +549,35 @@ export async function onlyTitles(page: Page, { kinds }: { kinds: boolean }): Pro
     await route.fulfill({ response, json: body });
   });
 }
+/** From now on no work is counted, whatever is asked. */
+async function noWorks(page: Page): Promise<void> {
+  await page.route("**/rpc", async (route) => {
+    if (route.request().postDataJSON().method !== "project.bibliometrics") return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json();
+    body.result.selectedWorks = 0;
+    await route.fulfill({ response, json: body });
+  });
+}
 const BIBLIOMETRICS: Record<string, State> = {
+  nothing: {
+    hash: "#nothing",
+    async drive(page) {
+      await noWorks(page);
+      await page.getByRole("button", { name: "Filters", exact: true }).click();
+      await page.getByRole("combobox", { name: "Kind", exact: true }).selectOption({ index: 1 });
+      await expect(page.getByRole("heading", { name: "No work matches these filters" })).toBeVisible();
+      await page.getByRole("button", { name: /^Filters/ }).click();
+    },
+  },
+  empty: {
+    hash: "#empty",
+    async drive(page) {
+      await noWorks(page);
+      await page.reload();
+      await expect(page.getByRole("heading", { name: "Nothing to count yet" })).toBeVisible();
+    },
+  },
   unknown: {
     hash: "#unknown",
     async drive(page) {

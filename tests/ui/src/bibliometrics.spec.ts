@@ -351,9 +351,11 @@ test("filters that leave no work say so, and one button takes them away", async 
   await openApp(page, app, "#/library/bibliometrics");
   await page.locator("#scope-filter").getByRole("button").or(page.getByRole("button", { name: "Filters", exact: true })).first().click();
   await page.locator("#scope-kind").selectOption({ index: 1 });
-  const years = page.locator("#production-chart");
-  await expect(years).toContainText("There are no works in this selection.");
-  await expect(years.getByRole("link", { name: "Complete this library…" })).toHaveCount(0);
-  await years.getByRole("button", { name: "Clear filters" }).click();
-  await expect(years.locator("svg")).toBeVisible();
+  await page.getByRole("button", { name: "Filters · 1", exact: true }).click();
+  const charts = page.getByRole("region", { name: "Bibliometrics", exact: true });
+  await expect(charts.getByRole("heading", { name: "No work matches these filters" })).toBeVisible();
+  // It is said once, and not by every chart.
+  await expect(charts.locator(".dashboard-empty")).toHaveCount(0);
+  await charts.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.locator("#production-chart svg")).toBeVisible();
 });

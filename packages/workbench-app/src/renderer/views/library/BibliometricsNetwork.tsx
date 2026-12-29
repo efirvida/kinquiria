@@ -512,8 +512,6 @@ export function BibliometricsNetwork({
           result !== undefined &&
           (coverage?.counted === 0 ? (
             <NothingToDraw
-              state={state}
-              works={coverage.denominator}
               completes={
                 kind === "term-cooccurrence" || (kind === "coauthorship" && entity === "author")
               }
