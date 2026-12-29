@@ -2,6 +2,7 @@
  * What is written to another computer and how its answers are read, whatever kind it is (ADR-0087): the text that runs
  * a job in its folder, and the parts of an answer. Nothing here connects to anything.
  */
+import type { SessionThere } from "./far-place.js";
 
 /** Quoted for `sh`. */
 export const quoted = (text: string): string => `'${text.replaceAll("'", "'\\''")}'`;
@@ -116,6 +117,30 @@ exit $code
 `;
 }
 
+/** Where a session writes how to attach to it. */
+export const OPENED = "opened";
+/** Waits a little for a session to open. `alive` says, in `sh`, what it waits for, and nothing when it ended. */
+export const sessionScript = (folder: string, alive: string): string => `echo ${BEGIN}
+echo @@session
+at=${quoted(folder)}
+tries=0
+while [ ! -s "$at/${OPENED}" ] && [ $tries -lt 20 ]; do
+  [ $((tries % 10)) -eq 0 ] && { waits=$(${alive}); [ -z "$waits" ] && break; }
+  sleep 1; tries=$((tries + 1))
+done
+if [ -s "$at/${OPENED}" ]; then echo open; elif [ -n "$waits" ]; then echo "waits $waits"; else
+  echo ended; tail -c 2000 "$at/out.txt" 2>/dev/null; fi
+`;
+export function sessionOf(lines: readonly string[] | undefined): SessionThere {
+  const [first = "", ...rest] = lines ?? [];
+  if (first === "open") return { state: "open" };
+  if (first.startsWith("waits ")) return { state: "waits", why: first.slice(6).trim() };
+  return { state: "ended", said: rest.join("\n").trim() };
+}
+/** Attaches to a session, on the computer where it is. */
+export const joinLine = (folder: string): string =>
+  `{ read -r py; read -r at; read -r libs; } < ${quoted(`${folder}/${OPENED}`)}; [ -n "$libs" ] && export LD_LIBRARY_PATH="$libs"; exec "$py" ${quoted(`${folder}/work/kernel_host.py`)} attach "$at"`;
+
 /** Makes the folder of the work, and says whether it can be written. */
 export const folderScript = (folder: string): string => `echo ${BEGIN}
 echo @@folder
@@ -174,7 +199,7 @@ export function partsOf(text: string): Map<string, string[]> | undefined {
   let free = false;
   for (const line of lines.slice(from + 1)) {
     const mark =
-      /^@@(version|folder|environments?|machine|clock|used|queues|limits|jobs|ended|stop|(?:run|stage|printed|files) J-[0-9a-f]{8})$/.exec(
+      /^@@(version|folder|environments?|machine|clock|used|queues|limits|jobs|ended|stop|session|(?:run|stage|printed|files) J-[0-9a-f]{8})$/.exec(
         line,
       )?.[1];
     // What a script prints is anything: only the mark that follows it ends it.

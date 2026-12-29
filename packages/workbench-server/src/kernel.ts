@@ -9,10 +9,11 @@
  * rights, which is why the kernel is opt-in and off by default. A run never
  * writes the notebook file; outputs stream as events and the view saves them.
  */
-import { type ChildProcessWithoutNullStreams, spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { delimiter, dirname, isAbsolute, join } from "node:path";
+import type { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
 import type { NbOutput } from "./ipynb.js";
@@ -30,6 +31,24 @@ import type {
   VariableRow,
   VariablesAnswer,
 } from "./notebook.js";
+
+/** The worker of a kernel, wherever it is: its lines in both directions, its errors, and its end. */
+export interface KernelLink {
+  readonly stdin: { write(text: string): unknown };
+  readonly stdout: Readable;
+  readonly stderr: Readable;
+  once(event: "exit", then: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
+  once(event: "error", then: (error: Error) => void): unknown;
+  /** Ends it, and the kernel that it started. */
+  end(kernelPid: number | undefined): void;
+  /** It is on another computer (ADR-0108): it goes on while the connection is cut, and answers later. */
+  readonly far?: {
+    /** Since when it does not answer; nothing when it does. */
+    readonly awaySince: string | undefined;
+    /** What it waits for before it begins, as a place in a queue. */
+    readonly waitsFor: string | undefined;
+  };
+}
 
 /** Measured use of one cell. Today it is reported to the caller, not stored. */
 export interface CellUsage {
@@ -70,6 +89,8 @@ export interface PythonKernelOptions extends PythonKernelRequest {
   readonly onCell?: (usage: CellUsage) => void;
   /** The process started, restarted or stopped, for whatever reason: `process()` says which. */
   readonly onProcess?: () => void;
+  /** Starts the worker somewhere else than here; `python`, `cwd` and `env` are then not used. */
+  readonly link?: () => KernelLink;
   /** The worker script to run. For tests that point it elsewhere; a host never sets it. */
   readonly workerPath?: string;
   /** Ceiling on a worker's start before its first cell. Default 60 s; tests inject a small one. */
@@ -94,13 +115,16 @@ const MAX_LINE_BYTES = 64 * 1024 * 1024;
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** The sidecar ships beside the module; the source tree is the fallback. */
-export function kernelWorkerPath(): string {
-  const candidates = [join(here, "kernel_worker.py"), join(here, "..", "src", "kernel_worker.py")];
+/** A program of ours in Python ships beside the module; the source tree is the fallback. */
+const sidecar = (name: string): string => {
+  const candidates = [join(here, name), join(here, "..", "src", name)];
   const found = candidates.find((candidate) => existsSync(candidate));
-  if (found === undefined) throw new Error("kernel_worker.py is missing from this build");
+  if (found === undefined) throw new Error(`${name} is missing from this build`);
   return found;
-}
+};
+export const kernelWorkerPath = (): string => sidecar("kernel_worker.py");
+/** What keeps a worker on another computer (ADR-0108). */
+export const kernelHostPath = (): string => sidecar("kernel_host.py");
 
 const pythonOf = (options: { python?: string | (() => string | undefined) }): string => {
   if (typeof options.python === "function") {
@@ -196,6 +220,7 @@ const startingPid = (line: string): number | undefined => {
 class Lines {
   private readonly queued: string[] = [];
   private readonly waiters: ((line: string) => void)[] = [];
+  private readonly left = new Set<string>();
   private buffer = "";
   /** `starting` hears the number of a kernel that starts, and nobody else does: it can come before any answer. */
   constructor(
@@ -217,10 +242,23 @@ class Lines {
         this.starting(kernelPid);
         continue;
       }
+      if (this.left.size > 0 && this.isLeft(line)) continue;
       const waiter = this.waiters.shift();
       if (waiter === undefined) this.queued.push(line);
       else waiter(line);
     }
+  }
+  private isLeft(line: string): boolean {
+    try {
+      return this.left.delete((JSON.parse(line) as { id?: string }).id ?? "");
+    } catch {
+      return false;
+    }
+  }
+  /** Nobody waits any more for the one answer of this question, nor for the line that was going to be it. */
+  leave(id: string): void {
+    this.left.add(id);
+    this.waiters.length = 0;
   }
   next(): Promise<string> {
     const line = this.queued.shift();
@@ -266,6 +304,7 @@ class Gate {
 const DEFAULT_CAP_BYTES = 1024 * 1024;
 /** A completion or a look at a variable that takes longer than this is not worth waiting for. */
 const QUESTION_MS = 5000;
+const FAR_QUESTION_MS = 20_000;
 
 /** The line that says a stream was cut, appended after what the stream already showed (ADR-0044 §2). */
 const droppedNote = (
@@ -284,7 +323,7 @@ const STDERR_TAIL_BYTES = 8 * 1024;
 const FLUSH_MS = 500;
 
 interface Session {
-  readonly child: ChildProcessWithoutNullStreams;
+  readonly child: KernelLink;
   readonly lines: Lines;
   /** Resolves once, when the process has exited (or never started). */
   readonly exited: Promise<string>;
@@ -298,7 +337,7 @@ interface Session {
 }
 
 /** Ask the worker to interrupt its cell. It is said in a line, not with a signal: Windows has none that a program can answer. */
-const interrupt = (child: ChildProcessWithoutNullStreams): void => {
+const interrupt = (child: KernelLink): void => {
   child.stdin.write(`${JSON.stringify({ op: "interrupt" })}\n`);
 };
 
@@ -327,9 +366,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     session = undefined;
     startedAt = undefined;
     if (current !== undefined) {
-      endTree(current.child.pid);
-      // The kernel leads a session of its own (jupyter_client does that), apart from the worker.
-      endTree(current.kernelPid);
+      current.child.end(current.kernelPid);
       options.onProcess?.();
     }
   };
@@ -349,8 +386,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     idle.unref();
   };
 
-  const start = (): Session => {
-    if (session !== undefined) return session;
+  const startHere = (): KernelLink => {
     const path = options.workerPath ?? kernelWorkerPath();
     if (!existsSync(path)) throw new Error(`the kernel worker script is missing: ${path}`);
     // The interpreter is named each time a process starts: the default environment can change between two.
@@ -378,6 +414,19 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
         },
       },
     );
+    child.stdin.on("error", () => undefined);
+    return Object.assign(child, {
+      end(kernelPid: number | undefined) {
+        endTree(child.pid);
+        // The kernel leads a session of its own (jupyter_client does that), apart from the worker.
+        endTree(kernelPid);
+      },
+    });
+  };
+
+  const start = (): Session => {
+    if (session !== undefined) return session;
+    const child = (options.link ?? startHere)();
     let finish: (how: string) => void = () => undefined;
     const exited = new Promise<string>((resolve) => {
       finish = resolve;
@@ -397,8 +446,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     child.once("exit", (code, signal) => {
       // Whatever the worker left running goes with it (its kernel too, when it did not leave cleanly);
       // and only the current process clears state.
-      endTree(child.pid);
-      if (signal !== null || code !== 0) endTree(started.kernelPid);
+      child.end(signal !== null || code !== 0 ? started.kernelPid : undefined);
       if (session === started) {
         session = undefined;
         startedAt = undefined;
@@ -412,7 +460,6 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       if (session === started) session = undefined;
       finish("a failure to start");
     });
-    child.stdin.on("error", () => undefined);
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (chunk: string) => {
       started.stderrTail = (started.stderrTail + chunk).slice(-STDERR_TAIL_BYTES);
@@ -476,7 +523,9 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     let timer: NodeJS.Timeout | undefined;
     let onAbort: (() => void) | undefined;
     const outcome = await new Promise<Outcome>((resolve) => {
-      timer = setTimeout(() => resolve({ kind: "timeout" }), startupMs);
+      // On another computer it may wait in a queue, and loads what it needs from a slow disk: its own start says when it failed.
+      if (current.child.far === undefined)
+        timer = setTimeout(() => resolve({ kind: "timeout" }), startupMs);
       onAbort = () => resolve({ kind: "aborted" });
       signal.addEventListener("abort", onAbort, { once: true });
       void current.firstLine.then((line) => resolve({ kind: "line", line }));
@@ -827,13 +876,23 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       if (notReady !== undefined) return { state: "none" };
       const id = randomUUID();
       current.child.stdin.write(`${JSON.stringify({ id, ...payload })}\n`);
+      const { far } = current.child;
       const answered = await Promise.race([
         current.lines.next(),
+        current.exited.then(() => undefined),
         new Promise<undefined>((resolve) => {
-          const timer = setTimeout(() => resolve(undefined), QUESTION_MS);
+          const timer = setTimeout(
+            () => resolve(undefined),
+            far === undefined ? QUESTION_MS : FAR_QUESTION_MS,
+          );
           timer.unref();
         }),
       ]);
+      if (answered === undefined && far !== undefined) {
+        // The connection was slow or was cut: the answer comes later, and is nobody's.
+        current.lines.leave(id);
+        return { state: "none" };
+      }
       if (answered === undefined) {
         // A worker that does not answer in time is not trusted with the next cell.
         stop();

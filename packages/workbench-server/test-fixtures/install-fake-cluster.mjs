@@ -1,5 +1,5 @@
 // A stand-in cluster with Slurm: an `ssh` that runs here what it is asked, in a home of its own, where `sbatch`, `squeue`,
-// `sacct`, `sinfo`, `sacctmgr` and `scancel` keep their jobs in files. The jobs really run. Two of them are not ours.
+// `srun`, `sacct`, `sinfo`, `sacctmgr` and `scancel` keep their jobs in files. The jobs really run. Two of them are not ours.
 // `<home>/hold` keeps what is sent waiting; `<home>/down` makes it not answer; every `scancel` leaves a line in
 // `<home>/cancelled`. A script that ends with 137 ran out of memory, with 124 out of time. The host `nokey` refuses.
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
@@ -32,6 +32,7 @@ for d in "$CL"/jobs/*/; do
   n=$(basename "$d"); [ -e "$d/ended" ] && continue
   [ -n "$only" ] && [ "$only" != "$n" ] && continue
   name=$(cat "$d/name"); [ "$format" = %j ] && { echo "$name"; continue; }
+  [ "$format" = "%j %T %r" ] && { if [ -e "$d/started" ]; then echo "$name RUNNING None"; else echo "$name PENDING Priority"; fi; continue; }
   q=$(cat "$d/queue"); most=$(cat "$d/most"); sent=$(cat "$d/sent")
   if [ -e "$d/started" ]; then
     s=$((now - $(cat "$d/started"))); used=$((s / 86400))-$(printf '%02d:%02d:%02d' $((s % 86400 / 3600)) $((s % 3600 / 60)) $((s % 60)))
@@ -68,6 +69,9 @@ SLURM_CPUS_PER_TASK=1 bash "$2" > out.txt 2>&1; code=$?
 [ -e "$d/ended" ] && exit
 case $code in 0) state=COMPLETED;; 137) state=OUT_OF_MEMORY;; 124) state=TIMEOUT;; *) state=FAILED;; esac
 echo "$state $code $(($(date +%s) - start))" > "$d/ended"`,
+  srun: `
+while [ "\${1#--}" != "$1" ]; do shift; done
+exec "$@"`,
   scancel: `
 echo "$*" >> "$CL/cancelled"
 d="$CL/jobs/$1"; [ -d "$d" ] || exit 1

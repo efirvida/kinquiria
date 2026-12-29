@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { refusal } from "./errors.js";
 import type { FarPlace } from "./far-place.js";
-import { quoted } from "./far-script.js";
+import { joinLine, quoted, sessionOf, sessionScript } from "./far-script.js";
 import { lastWords, type RemoteShell } from "./remote-shell.js";
 import {
   askScript,
@@ -14,6 +14,7 @@ import {
   lookScript,
   queuesOf,
   stopScript,
+  waitsThere,
 } from "./slurm.js";
 import { answerOf, filesBySsh, foldersOf } from "./ssh-asks.js";
 
@@ -83,6 +84,21 @@ export function slurmPlace(shell: RemoteShell): FarPlace {
       // With no answer at all it may be there.
       if (answer.code === 255 || answer.code === null) return undefined;
       return { refused: lastWords(answer).replace(/sbatch: error: /g, "") || "?" };
+    },
+    session: {
+      look: async (name, id, number, folder, signal) =>
+        sessionOf(
+          (await answerOf(shell, name, sessionScript(folder, waitsThere(id, number)), signal)).get(
+            "session",
+          ),
+        ),
+      // Inside of its own job, on its node: `--overlap` uses what the job already has.
+      join: (name, number, folder, signal) =>
+        shell.join(
+          name,
+          `exec srun --jobid=${number} --overlap --ntasks=1 --quiet sh -c ${quoted(joinLine(folder))}`,
+          signal,
+        ),
     },
     stop: async (name, { id }, number, _folder, signal) =>
       (await answerOf(shell, name, stopScript(id, number), signal)).get("stop")?.[0] === "stopped",

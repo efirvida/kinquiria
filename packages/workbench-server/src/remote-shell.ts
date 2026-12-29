@@ -58,6 +58,8 @@ export const lastWords = ({ err, out }: RemoteAnswer): string => {
 export interface RemoteShell {
   /** Runs a text of `sh` there. */
   run(host: string, script: string, signal?: AbortSignal): Promise<RemoteAnswer>;
+  /** Runs a line of `sh` there with its pipes joined to ours, for as long as it lasts. */
+  join(host: string, line: string, signal: AbortSignal): Running;
   /** Packs files of here, and gives them to a line of `sh` there. */
   send(
     host: string,
@@ -201,6 +203,7 @@ export function sshShell(options: {
       there.stdin.end(script);
       return there.ended;
     },
+    join: (host, line, signal) => connect(host, `sh -c ${quoted(line)}`, false, signal),
     async send(host, packs, line, signal, sent) {
       // What says how it goes is large: it is compressed, and has the time that a slow connection needs.
       const time = limited(sent === undefined ? 3600 : 6 * 3600, signal);

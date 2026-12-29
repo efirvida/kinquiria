@@ -5,6 +5,7 @@
 
 import type { FarJob } from "./computers-methods.js";
 import type { FarArch } from "./environment-pack.js";
+import type { Joined } from "./far-link.js";
 import type { Ended, FileThere, Queue, QueuedJob, StageRead } from "./far-script.js";
 
 /** What a computer says of everything at once. */
@@ -45,6 +46,11 @@ export interface Parcel {
 /** `refused` is what it said. With neither, it is not known: the next question looks for its name. */
 export type Delivered = { readonly number: string } | { readonly refused: string } | undefined;
 
+export type SessionThere =
+  | { readonly state: "open" }
+  | { readonly state: "waits"; readonly why: string }
+  | { readonly state: "ended"; readonly said: string };
+
 export interface FarPlace {
   /** What it has, or `undefined` when it answers and is not of this kind. */
   look(
@@ -82,6 +88,18 @@ export interface FarPlace {
     into: string,
     signal: AbortSignal,
   ): Promise<string | undefined>;
+  /** The kernel of an environment of there (ADR-0108): what was delivered is `kernel_host.py`, and it goes on alone. */
+  readonly session?: {
+    /** Whether it can be joined; if not, for what it waits, or what it said when it ended. */
+    look(
+      name: string,
+      id: string,
+      number: string,
+      folder: string,
+      signal: AbortSignal,
+    ): Promise<SessionThere>;
+    join(name: string, number: string, folder: string, signal: AbortSignal): Joined;
+  };
   /** Deletes its folder there, with all that is in it; false when it could not. Colab has none that outlives its job. */
   discard?(name: string, id: string, folder: string, signal: AbortSignal): Promise<boolean>;
   /** The packed environments of a computer; Colab has its own Python and takes none. */

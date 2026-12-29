@@ -12,12 +12,15 @@ import {
   BEGIN,
   type Ended,
   foldersPart,
+  joinLine,
   nameThere,
   placePart,
   type Queue,
   type QueuedJob,
   quoted,
   runScript,
+  sessionOf,
+  sessionScript,
   usedPart,
   type Why,
 } from "./far-script.js";
@@ -264,6 +267,20 @@ export function sshPlace(shell: RemoteShell): FarPlace {
       // With no answer at all it may be there.
       if (answer.code === 255 || answer.code === null) return undefined;
       return { refused: lastWords(answer) || "?" };
+    },
+    session: {
+      look: async (name, _id, _number, folder, signal) =>
+        sessionOf(
+          (
+            await answerOf(
+              shell,
+              name,
+              `${HOW}${sessionScript(folder, `how ${quoted(folder)}; [ "$how" = alive ] && echo starting`)}`,
+              signal,
+            )
+          ).get("session"),
+        ),
+      join: (name, _number, folder, signal) => shell.join(name, joinLine(folder), signal),
     },
     stop: async (name, _job, number, folder, signal) =>
       (await answerOf(shell, name, stopScript(folder, number), signal)).get("stop")?.[0] ===

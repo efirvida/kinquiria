@@ -33,6 +33,7 @@ files:
   - "!**/node_modules/h5wasm/{src,test}/**"
   # The Python kernel worker is read from `src/` when it is not beside the compiled module (kernel.ts).
   - "**/node_modules/@kinquiria/workbench-server/src/kernel_worker.py"
+  - "**/node_modules/@kinquiria/workbench-server/src/kernel_host.py"
 # No ASAR. Four readers of this package need real files, and three of them are in packages this unit does not own: the
 # Python kernel worker is handed to `python` by the path kernel.ts computes from import.meta.url, sqlite-vec's `vec0.so`
 # is loaded by a path built the same way, and sharp's libvips is found beside its `.node`. Inside an archive those paths
