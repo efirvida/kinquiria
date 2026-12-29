@@ -16,6 +16,7 @@ import { newText, revisionOf } from "./documents.js";
 import { InvalidParams, type MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { PlaceError, type PlaceFiles } from "./places/place-files.js";
+import type { PlaceMachine } from "./places/place-machine.js";
 import { isModule, type PlaceModules } from "./places/place-modules.js";
 import type { PlaceQueue } from "./places/place-queue.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
@@ -48,9 +49,13 @@ export interface FarFoldersOptions {
     readonly queue: PlaceQueue | undefined;
     readonly before: string;
   };
+  /** Who gives a machine for a folder of one of them. */
+  readonly machineOf: (computer: string) => PlaceMachine | undefined;
   /** Where what each computer has is kept: its modules, and the words of its queue. It is the same for every project. */
   readonly knownFile: string;
   readonly now: () => Date;
+  /** A folder is not in the list any more. */
+  readonly gone: (id: string) => void;
 }
 
 const inWords = (error: PlaceError, name: string): MethodError => {
@@ -243,10 +248,44 @@ export function createFarFolders(options: FarFoldersOptions) {
     });
   }
 
+  const add = ({
+    computer,
+    path,
+  }: Methods["folders.add"]["params"]): Promise<Methods["folders.add"]["result"]> =>
+    on(computer, async (files) => {
+      const whole = await files.real(path.trim());
+      if ((await files.stat(whole)).kind !== "folder")
+        throw refusal("rejected", "That is a file: choose the folder it is in.");
+      const now = list();
+      const same = now.find((one) => one.computer === computer && one.path === whole);
+      if (same !== undefined) return { folder: same };
+      const folder = {
+        id: randomUUID(),
+        computer,
+        path: whole,
+        name: nameOf(whole),
+        modules: [],
+        before: "",
+      };
+      writeConfiguration(options.listFile, { folders: [...now, folder] });
+      return { folder };
+    });
+
   return {
     list: (): Methods["folders.list"]["result"] => ({
       folders: list(),
       computers: [...options.computers()],
+      machines: options.computers().flatMap((computer) => {
+        const machine = options.machineOf(computer);
+        if (machine === undefined) return [];
+        const kinds = machine.kinds.map(({ name, cores, memoryGb, gpus }) => ({
+          name,
+          cores,
+          memoryGb,
+          gpus,
+        }));
+        return [{ computer, kinds }];
+      }),
     }),
     look: ({
       computer,
@@ -271,33 +310,31 @@ export function createFarFolders(options: FarFoldersOptions) {
           ...(above === here ? {} : { above }),
         };
       }),
-    add: ({
+    add,
+    async machine({
       computer,
-      path,
-    }: Methods["folders.add"]["params"]): Promise<Methods["folders.add"]["result"]> =>
-      on(computer, async (files) => {
-        const whole = await files.real(path.trim());
-        if ((await files.stat(whole)).kind !== "folder")
-          throw refusal("rejected", "That is a file: choose the folder it is in.");
-        const now = list();
-        const same = now.find((one) => one.computer === computer && one.path === whole);
-        if (same !== undefined) return { folder: same };
-        const folder = {
-          id: randomUUID(),
-          computer,
-          path: whole,
-          name: nameOf(whole),
-          modules: [],
-          before: "",
-        };
-        writeConfiguration(options.listFile, { folders: [...now, folder] });
-        return { folder };
-      }),
-    remove({ id }: Methods["folders.remove"]["params"]): Record<string, never> {
+      kind,
+    }: Methods["folders.machine"]["params"]): Promise<Methods["folders.machine"]["result"]> {
+      const machine = options.machineOf(computer);
+      if (machine === undefined)
+        throw refusal("not_found", "{name} gives no machines.", { name: computer });
+      const path = await machine.make(kind, over.signal);
+      // The folders of the one that ended are not anywhere.
+      drop(computer);
+      const ended = list().filter((one) => one.computer === computer);
+      writeConfiguration(options.listFile, {
+        folders: list().filter((one) => one.computer !== computer),
+      });
+      for (const { id } of ended) options.gone(id);
+      return add({ computer, path });
+    },
+    async remove({ id }: Methods["folders.remove"]["params"]): Promise<Record<string, never>> {
       const { computer } = find(id);
+      await options.machineOf(computer)?.end(over.signal);
       const rest = list().filter((one) => one.id !== id);
       writeConfiguration(options.listFile, { folders: rest });
       if (!rest.some((one) => one.computer === computer)) drop(computer);
+      options.gone(id);
       return {};
     },
     tree: ({

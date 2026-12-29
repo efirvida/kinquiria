@@ -4,7 +4,7 @@
  * all, and is opened again when it is asked for something after it was cut.
  */
 import { createHash, randomBytes } from "node:crypto";
-import type { Running } from "../remote-shell.js";
+import type { RemoteShell, Running } from "../remote-shell.js";
 import { type PlaceEntry, PlaceError, type PlaceFiles, type PlaceStat } from "./place-files.js";
 import {
   ANSWER,
@@ -45,8 +45,8 @@ interface Line {
   end(): void;
 }
 
-function openLine(start: () => Running, answerMs: number): Promise<Line> {
-  const program = start();
+async function openLine(start: () => Promise<Running>, answerMs: number): Promise<Line> {
+  const program = await start();
   const waiting = new Map<number, Waiting>();
   let last = 0;
   let held: Buffer = Buffer.alloc(0);
@@ -165,7 +165,7 @@ const sha = (data: Buffer): string => createHash("sha256").update(data).digest("
 
 export function sftpFiles(options: {
   /** Opens the SFTP of that computer: `ssh -s … sftp`. */
-  readonly start: () => Running;
+  readonly start: () => Promise<Running>;
   readonly answerMs?: number;
 }): PlaceFiles {
   let line: Promise<Line> | undefined;
@@ -399,3 +399,18 @@ export function sftpFiles(options: {
     },
   };
 }
+
+/** The files of a computer reached by `ssh`. Its connection ends with what asks for it. */
+export const filesBySsh =
+  (shell: RemoteShell) =>
+  (name: string): PlaceFiles => {
+    const over = new AbortController();
+    const there = sftpFiles({ start: () => shell.serve(name, "sftp", over.signal) });
+    return {
+      ...there,
+      close() {
+        there.close();
+        over.abort();
+      },
+    };
+  };

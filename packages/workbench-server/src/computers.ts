@@ -37,6 +37,7 @@ import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
 import type { PlaceFiles } from "./places/place-files.js";
+import type { PlaceMachine } from "./places/place-machine.js";
 import type { PastJob, PlaceQueue } from "./places/place-queue.js";
 import type { PlaceRuns } from "./places/place-runs.js";
 import { confineToProject } from "./project-path.js";
@@ -1187,6 +1188,13 @@ export function createComputers(options: ComputersOptions) {
       return {};
     },
     remove(name: string): Record<string, never> {
+      const { kind } = computers().find((one) => one.name === name) ?? {};
+      if (kind !== undefined && services.of(kind)?.backend.machine?.held())
+        throw refusal(
+          "rejected",
+          "The analysis has a machine of {name}. Give it back first, in Analysis.",
+          { name },
+        );
       keep(computers().filter((one) => one.name !== name));
       known.delete(name);
       put(name, undefined);
@@ -1361,6 +1369,8 @@ export function createComputers(options: ComputersOptions) {
         throw refusal("rejected", "{name} does not give its files.", { name });
       return open(name);
     },
+    /** Who gives a machine for the folder; nothing where the folders are always there. */
+    machineOf: (name: string): PlaceMachine | undefined => backendOf(find(name).kind).machine,
     /** Its modules and its queue, and the lines before any work there. */
     toolsOf(name: string) {
       const { kind, before } = find(name);
@@ -1370,18 +1380,19 @@ export function createComputers(options: ComputersOptions) {
     /** Who has a kernel on one of them, and whether it takes its turn in a queue. */
     sessionsOf(name: string) {
       const { kind, folder: at, before } = find(name);
-      const { place, traits } = backendOf(kind);
+      const { place: ofJobs, traits, machine } = backendOf(kind);
+      const place = machine?.place ?? ofJobs;
       if (place.session === undefined)
         throw refusal("rejected", "No notebook can be run on {name}.", { name });
-      return { place, folder: at, before, queued: traits.runsOn === "queues" };
+      return { place, folder: machine?.own() ?? at, before, queued: traits.runsOn === "queues" };
     },
     /** Who runs what is in a folder of one of them. */
     runsOf(name: string): { runs: PlaceRuns; folder: string; before: string } {
       const { kind, folder: at, before } = find(name);
-      const { runs } = backendOf(kind);
+      const { runs, machine } = backendOf(kind);
       if (runs === undefined)
         throw refusal("rejected", "Nothing can be run in a folder of {name}.", { name });
-      return { runs, folder: at, before };
+      return { runs, folder: machine?.own() ?? at, before };
     },
     /** What waits or runs there. */
     active: (): FarJob[] =>
@@ -1393,7 +1404,10 @@ export function createComputers(options: ComputersOptions) {
     /** What was sent goes on there. */
     close(): void {
       clearTimeout(timer);
-      for (const { signIn } of services.all) signIn?.cancel();
+      for (const { signIn, close } of services.all) {
+        signIn?.cancel();
+        close?.();
+      }
       over.abort();
     },
   };

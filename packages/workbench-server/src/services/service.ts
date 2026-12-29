@@ -12,6 +12,7 @@ import type { SignIn } from "../colab-sign-in.js";
 import type { Need, RemoteSettings, RemoteTraits, ServiceOffer } from "../computers-methods.js";
 import type { FarPlace } from "../far-place.js";
 import type { PlaceFiles } from "../places/place-files.js";
+import type { PlaceMachine } from "../places/place-machine.js";
 import type { PlaceModules } from "../places/place-modules.js";
 import type { PlaceQueue } from "../places/place-queue.js";
 import type { PlaceRuns } from "../places/place-runs.js";
@@ -32,6 +33,8 @@ export interface Backend {
   readonly modules?: PlaceModules;
   /** A terminal in a folder of there, for the person. */
   readonly terminals?: PlaceTerminal;
+  /** Its folder is in a machine that is given for it; without it, its folders are always there. */
+  readonly machine?: PlaceMachine;
   /** What the agent has to know to use it well, in English. */
   readonly guide: string;
 }
@@ -57,6 +60,8 @@ export interface RemoteService {
   readonly met?: (version: string) => readonly Need[];
   /** The person signs in from the interface, on a page of whose account it is. */
   readonly signIn?: SignIn;
+  /** The application ends. */
+  readonly close?: () => void;
   /** Says more of why it could not connect. */
   readonly explain?: (error: unknown, settings: RemoteSettings) => unknown;
 }

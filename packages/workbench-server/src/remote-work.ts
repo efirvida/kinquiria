@@ -73,6 +73,7 @@ export function createRemoteWork({
         configDir,
         keepDir: join(layoutPath(projectDir, "jobs"), "elsewhere"),
         ...(env.KINQUIRIA_COLAB === undefined ? {} : { program: env.KINQUIRIA_COLAB }),
+        ...(env.KINQUIRIA_COLAB_SSH === undefined ? {} : { ssh: env.KINQUIRIA_COLAB_SSH }),
       },
     }),
     now,
@@ -87,6 +88,12 @@ export function createRemoteWork({
     computers: computers.withFiles,
     open: computers.filesOf,
     toolsOf: computers.toolsOf,
+    machineOf: computers.machineOf,
+    gone(id) {
+      farTerminals.leave({ folder: id });
+      farRuns.leave(id);
+      farNotebooks.leave(id);
+    },
     knownFile: join(configDir, "far-computers.json"),
     now,
   });
@@ -138,13 +145,9 @@ export function createRemoteWork({
     "folders.words": (params) => farFolders.words(params),
     "folders.prepare": (params) => farFolders.prepare(params),
     "folders.attempt": (params) => farFolders.attempt(params),
-    "folders.remove": (params) => {
-      const gone = farFolders.remove(params);
-      farTerminals.leave({ folder: params.id });
-      farRuns.leave(params.id);
-      farNotebooks.leave(params.id);
-      return gone;
-    },
+    "folders.remove": (params) => farFolders.remove(params),
+    "folders.machine": (params) => farFolders.machine(params),
+    "folders.send": (params) => farCopies.send(params),
     "folders.tree": (params) => farFolders.tree(params),
     "folders.read": (params) => farFolders.read(params),
     "folders.write": (params) => farFolders.write(params),

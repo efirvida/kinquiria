@@ -39,6 +39,8 @@ it("reads what is in the folder and nothing else", {
   symlinkSync(join(root, ".ssh", "id"), join(root, "id.txt"));
   const service = sshService({ env: { PATH: process.env.PATH ?? "" }, home, program });
   const folders = createFarFolders({
+    machineOf: () => undefined,
+    gone: () => undefined,
     toolsOf: () => ({ modules: undefined, queue: undefined, before: "" }),
     knownFile: join(home, "known.json"),
     now: () => new Date(),

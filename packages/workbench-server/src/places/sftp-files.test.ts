@@ -38,7 +38,7 @@ function rig(t: TestContext, start?: (stop: AbortSignal) => Running, more: reado
   const stops: AbortController[] = [];
   const files = sftpFiles({
     answerMs: 2000,
-    start: () => {
+    start: async () => {
       const stop = new AbortController();
       stops.push(stop);
       return (

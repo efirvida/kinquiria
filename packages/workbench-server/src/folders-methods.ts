@@ -121,12 +121,20 @@ const sessionAsks = object({
 
 const screen = { cols: int(), rows: int() };
 
+/** What is 0 is not known before it is given. */
+const machineKind = object({ name: nonEmpty(), cores: int(), memoryGb: int(), gpus: int() });
+
 /** `path` is inside of the folder, with `/` between its parts, whatever that computer uses. */
 export const FOLDERS_METHODS = {
   /** The folders of other computers that this project works in, and the computers that can have one. */
   "folders.list": {
     params: object({}),
-    result: object({ folders: array(farFolder), computers: array(nonEmpty()) }),
+    result: object({
+      folders: array(farFolder),
+      computers: array(nonEmpty()),
+      /** Of them, those that give a machine for the folder, with the kinds that can be asked for. */
+      machines: array(object({ computer: nonEmpty(), kinds: array(machineKind) })),
+    }),
   },
   /** What folders are in one of a computer, to choose one. With no path, the one where the person begins there. */
   "folders.look": {
@@ -135,6 +143,11 @@ export const FOLDERS_METHODS = {
   },
   "folders.add": {
     params: object({ computer: nonEmpty(), path: nonEmpty() }),
+    result: object({ folder: farFolder }),
+  },
+  /** Asks for a machine, and works in its folder. The one that ended is taken out of the list. `folders.remove` gives it back. */
+  "folders.machine": {
+    params: object({ computer: nonEmpty(), kind: nonEmpty() }),
     result: object({ folder: farFolder }),
   },
   /** The modules that its computer has, as they were at that time; nothing when it has none. With `again`, they are asked now. */
@@ -193,6 +206,12 @@ export const FOLDERS_METHODS = {
   "folders.bring": {
     params: object({ copy: nonEmpty(), id: nonEmpty(), path: nonEmpty(), to: str() }),
     result: object({ path: nonEmpty() }),
+  },
+  /** Copies a file or a folder of the project to the folder `to` of there. Nothing of there is written over. */
+  "folders.send": {
+    params: object({ copy: nonEmpty(), id: nonEmpty(), path: nonEmpty(), to: str() }),
+    /** Where it is there, and how many files went. */
+    result: object({ path: nonEmpty(), files: int() }),
   },
   /** Stops a copy: what it has copied stays. */
   "folders.leave": { params: object({ copy: nonEmpty() }), result: empty },
@@ -257,7 +276,7 @@ export const FOLDERS_EVENTS = {
     data: anything(),
   }),
   /** How much of a copy is here. */
-  "folders.copied": object({ copy: nonEmpty(), bytes: int() }),
+  "folders.copied": object({ copy: nonEmpty(), bytes: int() }, { of: int() }),
   /** A terminal printed this. */
   "folders.said": object({ terminal: nonEmpty(), text: str() }),
   "folders.hungup": object({ terminal: nonEmpty() }),

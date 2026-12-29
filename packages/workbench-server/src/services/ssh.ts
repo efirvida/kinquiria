@@ -9,7 +9,7 @@ import { modulesBySsh } from "../places/place-modules.js";
 import { queueBySsh } from "../places/place-queue.js";
 import { terminalBySsh } from "../places/place-terminal.js";
 import { runsBySsh } from "../places/run-lines.js";
-import { sftpFiles } from "../places/sftp-files.js";
+import { filesBySsh } from "../places/sftp-files.js";
 import { slurmDesk } from "../places/slurm-desk.js";
 import { slurmQueue } from "../places/slurm-queue.js";
 import { type Connection, sshShell, wrongIn } from "../remote-shell.js";
@@ -121,18 +121,7 @@ export function sshService(options: {
     connectionOf: (name) => connections.get(name),
     ...(options.program === undefined ? {} : { ssh: options.program }),
   });
-  /** Its connection ends with what asks for it. */
-  const files = (name: string) => {
-    const over = new AbortController();
-    const there = sftpFiles({ start: () => shell.serve(name, "sftp", over.signal) });
-    return {
-      ...there,
-      close() {
-        there.close();
-        over.abort();
-      },
-    };
-  };
+  const files = filesBySsh(shell);
   return {
     offer: {
       id: "ssh",

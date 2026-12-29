@@ -31,6 +31,7 @@ import {
   nameThere,
   type Queue,
   type QueuedJob,
+  quoted,
   runScript,
   type StageRead,
   type Why,
@@ -51,7 +52,7 @@ const LONGEST = 12 * 3600;
 const IDLE_AFTER_MS = 10 * 60_000;
 
 /** What a free account was given on 2026-12-28; the others depend on the plan, and Google says no when it is not in it. */
-const MACHINES: readonly Queue[] = [
+export const MACHINES: readonly Queue[] = [
   { name: "CPU", cores: 2, memoryGb: 12, gpus: 0, freeNodes: 0, maxSeconds: LONGEST },
   { name: "T4", cores: 2, memoryGb: 12, gpus: 1, freeNodes: 0, maxSeconds: LONGEST },
   { name: "L4", cores: 0, memoryGb: 0, gpus: 1, freeNodes: 0, maxSeconds: LONGEST },
@@ -167,6 +168,24 @@ const noProgram = (uv: boolean) =>
         NOT_HERE,
       );
 
+/** What is asked of Google's program about a machine that has a name of ours. */
+export interface ColabProgram {
+  readonly env: Readonly<Record<string, string>>;
+  /** The names that are alive; those that are not ours have no name here. */
+  names(signal: AbortSignal): Promise<string[]>;
+  make(machine: string, kind: string): Promise<RemoteAnswer>;
+  end(machine: string, signal: AbortSignal): Promise<RemoteAnswer>;
+  /** The line that joins `ssh` to a machine. */
+  bridge(machine: string, key: string): string;
+  said(answer: RemoteAnswer): string;
+}
+
+/**
+ * How long a machine may be asked for. The program tries again by itself, and one that is cut in the middle can leave a
+ * machine that nobody knows of.
+ */
+const MAKES_SECONDS = 900;
+
 export function colabPlace(options: {
   readonly env: Readonly<Record<string, string>>;
   /** For the tests: another program in the place of `colab`. */
@@ -175,8 +194,9 @@ export function colabPlace(options: {
   readonly configDir: string;
   /** Where what a job made waits until it is brought. */
   readonly keepDir: string;
-}): FarPlace & { readonly signIn: SignIn } {
+}): FarPlace & { readonly signIn: SignIn; readonly machine: ColabProgram } {
   const { keepDir } = options;
+  const env = { ...options.env, BROWSER: "true", NO_COLOR: "1", COLUMNS: "400" };
   const list = join(options.configDir, "colab", "sessions.json");
   const madeOf = (id: string) => join(keepDir, `${id}.made`);
   const lastOf = (id: string) => join(keepDir, `${id}.state`);
@@ -197,7 +217,7 @@ export function colabPlace(options: {
   ) => {
     mkdirSync(dirname(list), { recursive: true, mode: 0o700 });
     return startProgram(options.program ?? find("colab") ?? "colab", ["--config", list, ...args], {
-      env: { ...options.env, BROWSER: "true", NO_COLOR: "1", COLUMNS: "400" },
+      env,
       keep: true,
       ...(heard === undefined ? {} : { heard }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(seconds * 1000)]),
@@ -242,6 +262,18 @@ export function colabPlace(options: {
         : [{ name: found[1] ?? "", place: found[2] ?? "", hardware: found[3] ?? "" }];
     });
   }
+  const make = (machine: string, kind: string) =>
+    run(
+      [
+        "new",
+        "--session",
+        machine,
+        ...(MACHINES.some(({ name, gpus }) => name === kind && gpus > 0) ? ["--gpu", kind] : []),
+      ],
+      MAKES_SECONDS,
+      // Not even the end of the application cuts it.
+      new AbortController().signal,
+    );
   const end = (machine: string, signal: AbortSignal) =>
     run(["stop", "--session", machine], 60, signal);
 
@@ -312,6 +344,25 @@ export function colabPlace(options: {
 
   return {
     signIn: colabSignIn((signal, heard) => start(["sessions"], 600, signal, heard)),
+    machine: {
+      env,
+      names: async (signal) => (await machines(signal)).map(({ name }) => name),
+      make,
+      end,
+      // In this mode, which is the one of its own commands, it never makes a machine that is not there.
+      bridge: (machine, key) =>
+        [
+          ...[
+            "exec",
+            quoted(options.program ?? find("colab") ?? "colab"),
+            "--config",
+            quoted(list),
+          ],
+          ...["ssh", "--proxy-mode", "--colab-internal-mode", "cmd"],
+          ...["-s", machine, "-i", quoted(key)],
+        ].join(" "),
+      said: saidByColab,
+    },
     mostSentBytes: MOST_SENT_BYTES,
     async look(_name, signal) {
       const { out } = await good(["version"], 30, signal);
@@ -448,14 +499,9 @@ export function colabPlace(options: {
       const packed = await packing.ended;
       if (packed.code !== 0) return { refused: lastWords(packed) || "?" };
 
-      const gpu = MACHINES.some(({ name, gpus }) => name === job.queue && gpus > 0);
       let made: RemoteAnswer;
       try {
-        made = await run(
-          ["new", "--session", machine, ...(gpu ? ["--gpu", job.queue] : [])],
-          180,
-          signal,
-        );
+        made = await make(machine, job.queue);
       } catch (error) {
         // With no answer the machine may have been made; with one of these two, it was not.
         const said = error instanceof MethodError ? error.said?.values?.said : undefined;

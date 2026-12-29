@@ -54,6 +54,8 @@ async function rig(t: TestContext, queued: boolean) {
     knownFile: join(home, "here", "known.json"),
     computers: () => ["campus"],
     open: backend.files as (name: string) => PlaceFiles,
+    machineOf: () => undefined,
+    gone: () => undefined,
     toolsOf: () => ({ modules: undefined, queue: undefined, before: "" }),
     now: () => new Date(),
   });

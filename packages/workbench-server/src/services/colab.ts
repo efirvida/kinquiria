@@ -1,7 +1,11 @@
 /** Google Colab, through Google's own program, with the account of the person. */
-import { COLAB, colabPlace } from "../colab-place.js";
+import { colabMachine } from "../colab-machine.js";
+import { COLAB, colabPlace, MACHINES } from "../colab-place.js";
 import type { Need } from "../computers-methods.js";
 import { MethodError, toSay } from "../errors.js";
+import { terminalBySsh } from "../places/place-terminal.js";
+import { runsBySsh } from "../places/run-lines.js";
+import { filesBySsh } from "../places/sftp-files.js";
 import type { RemoteService } from "./service.js";
 
 const PROGRAM = "google-colab-cli";
@@ -61,10 +65,19 @@ function steps(code: string | undefined): readonly Need[] | undefined {
   return undefined;
 }
 
-export function colabService(options: Parameters<typeof colabPlace>[0]): RemoteService {
-  const place = colabPlace(options);
+export function colabService(
+  options: Parameters<typeof colabPlace>[0] & { readonly ssh?: string },
+): RemoteService {
+  const { signIn, machine: ofGoogle, ...place } = colabPlace(options);
+  const { shell, close, ...machine } = colabMachine({
+    ...options,
+    name: COLAB,
+    program: ofGoogle,
+    kinds: MACHINES,
+  });
   return {
-    signIn: place.signIn,
+    signIn,
+    close,
     offer: {
       id: "colab",
       name: COLAB,
@@ -82,6 +95,10 @@ export function colabService(options: Parameters<typeof colabPlace>[0]): RemoteS
       {
         kind: "colab",
         place,
+        machine,
+        files: filesBySsh(shell),
+        runs: runsBySsh(shell),
+        terminals: terminalBySsh(shell),
         traits: {
           runsOn: "own-machines",
           program: "colab",

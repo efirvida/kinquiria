@@ -3,7 +3,7 @@
  * the project is written over: what is the same is left, and only a copy that nobody changed here takes what is there now.
  */
 import { randomBytes } from "node:crypto";
-import { lstat, mkdir, open, statfs, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, readFile, statfs, unlink } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { AllCameFrom, CameFrom } from "./came-from.js";
 import type { DocumentService } from "./documents.js";
@@ -26,6 +26,8 @@ const PART = 4 * 1024 * 1024;
 /** A small file is a few questions, and each one goes there and back: many are asked at the same time. */
 const AT_ONCE = 16;
 const MOST_FILES = 20_000;
+/** A file goes whole, from the memory. */
+const MOST_SENT = 256 * 1024 * 1024;
 const TELL_EVERY_MS = 250;
 
 export interface FarCopiesOptions {
@@ -46,7 +48,7 @@ export interface FarCopiesOptions {
   readonly documents: Pick<DocumentService, "placeOf" | "receive">;
   readonly cameFrom: Pick<AllCameFrom, "of" | "record">;
   readonly now: () => Date;
-  readonly copied: (data: { copy: string; bytes: number }) => void;
+  readonly copied: (data: { copy: string; bytes: number; of?: number }) => void;
 }
 
 async function filesUnder(
@@ -246,8 +248,132 @@ export function createFarCopies(options: FarCopiesOptions) {
     }
   }
 
+  /** The files of the project under a path. What begins with a dot is of a program, or a secret: it does not go. */
+  async function filesHere(
+    path: string,
+  ): Promise<{ inside: string; target: string; bytes: number }[]> {
+    const { target: top } = documents.placeOf(path);
+    const what = await lstat(top).catch(() => undefined);
+    if (what === undefined) throw refusal("not_found", "{path} is not in the project.", { path });
+    if (what.isFile()) return [{ inside: "", target: top, bytes: what.size }];
+    if (!what.isDirectory()) throw refusal("rejected", "Only files and folders are copied.");
+    const found: { inside: string; target: string; bytes: number }[] = [];
+    const look = async (folder: string, inside: string): Promise<void> => {
+      for (const entry of await readdir(folder, { withFileTypes: true })) {
+        if (entry.name.startsWith(".")) continue;
+        const target = join(folder, entry.name);
+        const its = inside === "" ? entry.name : `${inside}/${entry.name}`;
+        if (entry.isDirectory()) await look(target, its);
+        else if (entry.isFile())
+          found.push({ inside: its, target, bytes: (await lstat(target)).size });
+        if (found.length > MOST_FILES)
+          throw refusal("rejected", "It has more than {most} files. Copy one of its folders.", {
+            most: MOST_FILES,
+          });
+      }
+    };
+    await look(top, "");
+    return found;
+  }
+
+  async function send({
+    copy,
+    id,
+    path,
+    to,
+  }: Methods["folders.send"]["params"]): Promise<Methods["folders.send"]["result"]> {
+    const from = path.trim().replace(/\/+$/, "");
+    const found = await filesHere(from);
+    const large = found.find(({ bytes }) => bytes > MOST_SENT);
+    if (large !== undefined)
+      throw refusal("rejected", "{path} is too large: a file of up to {most} MB can go.", {
+        path: large.inside || from,
+        most: MOST_SENT / 1024 ** 2,
+      });
+    const into = to
+      .trim()
+      .replace(/^(\.\/)+/, "")
+      .replace(/\/+$/, "");
+    const top = [...(into === "" || into === "." ? [] : [into]), basename(from)].join("/");
+    const of = found.reduce((sum, { bytes }) => sum + bytes, 0);
+    const over = new AbortController();
+    const { signal } = over;
+    going.set(copy, over);
+    let bytes = 0;
+    try {
+      // The path is looked at there as any other of the folder.
+      return await options.at(id, top, async (files, there) => {
+        const whole = (inside: string) =>
+          inside === ""
+            ? there
+            : inside.split("/").reduce((at, name) => files.join(at, name), there);
+        const other = (inside: string) =>
+          refusal("conflict", "{path} is another file there. Choose another folder.", {
+            path: inside === "" ? top : `${top}/${inside}`,
+          });
+        // All of them are looked at before the first one goes.
+        const left: typeof found = [];
+        const next = found.values();
+        const look = async () => {
+          for (const one of next) {
+            signal.throwIfAborted();
+            const is = await files.stat(whole(one.inside)).catch((error: unknown) => {
+              if (error instanceof PlaceError && error.problem === "not_found") return undefined;
+              throw error;
+            });
+            if (is === undefined) left.push(one);
+            else if (is.kind !== "file" || is.bytes !== one.bytes) throw other(one.inside);
+            else {
+              const both = [files.read(whole(one.inside), MOST_SENT), readFile(one.target)];
+              const [its, ours] = await Promise.all(both);
+              if (its === undefined || ours === undefined || !its.equals(ours))
+                throw other(one.inside);
+              bytes += one.bytes;
+            }
+          }
+        };
+        await Promise.all(Array.from({ length: AT_ONCE }, look));
+        options.copied({ copy, bytes, of });
+        // The folders go first, each one after the one it is in.
+        const folders = new Set<string>();
+        const root = options.folder(id).path;
+        for (const { inside } of left) {
+          const parts = `${top}${inside === "" ? "" : `/${inside}`}`.split("/").slice(0, -1);
+          parts.forEach((_, at) => {
+            folders.add(parts.slice(0, at + 1).join("/"));
+          });
+        }
+        for (const folder of folders) {
+          signal.throwIfAborted();
+          const path = folder.split("/").reduce((at, name) => files.join(at, name), root);
+          const is = await files.stat(path).catch(() => undefined);
+          if (is === undefined) await files.makeFolder(path);
+          else if (is.kind !== "folder")
+            throw refusal("rejected", "{path} is a file there. Choose another folder.", {
+              path: folder,
+            });
+        }
+        // One after the other: each one is held whole while it goes.
+        for (const { inside, target, bytes: size } of left) {
+          signal.throwIfAborted();
+          await files.write(whole(inside), await readFile(target), "new");
+          bytes += size;
+          options.copied({ copy, bytes, of });
+        }
+        return { path: top, files: left.length };
+      });
+    } catch (error) {
+      if (signal.aborted && (error as Error).name === "AbortError")
+        throw refusal("rejected", "The copy was stopped.");
+      throw error;
+    } finally {
+      going.delete(copy);
+    }
+  }
+
   return {
     bring,
+    send,
     placeIn,
     measure: ({ id, path }: Methods["folders.measure"]["params"]) =>
       options.at(id, path, async (files, there) => {

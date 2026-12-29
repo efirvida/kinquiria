@@ -60,7 +60,11 @@ function rig(t: TestContext, over: Partial<PlaceFiles> = {}) {
       modules: [],
       before: "",
     }),
-    at: (_, path, work) => work({ ...files, ...over }, join(root, path)),
+    at: (_, path, work) => {
+      if (path.split("/").includes(".."))
+        throw new Error("That is not a path inside of the folder.");
+      return work({ ...files, ...over }, join(root, path));
+    },
     ranBefore: () => ({ line: "sbatch mesh.slurm", number: "11", modules: ["gcc/12"] }),
     documents,
     cameFrom,
@@ -200,5 +204,37 @@ describe("a copy of what is in another computer", { skip: !SERVER && "no sftp-se
     asked = 0;
     await bring("out");
     assert.equal(asked, 1);
+  });
+
+  it("goes there from the project too, whole or not at all, and writes over nothing", async (t) => {
+    const { copies, here, root, told } = rig(t);
+    mkdirSync(here("data/coupons/raw"), { recursive: true });
+    writeFileSync(here("data/coupons/c01.csv"), "a,b\n1,2\n");
+    writeFileSync(here("data/coupons/raw/c01.bin"), Buffer.from([0, 255, 10]));
+    writeFileSync(here("data/coupons/.env"), "KEY=secret\n");
+    const send = (path: string, to: string) => copies.send({ copy: "s", id: "F-1", path, to });
+    const sent = await send("data/coupons", "in/data");
+    validateResult("folders.send", sent);
+    assert.deepEqual(sent, { path: "in/data/coupons", files: 2 });
+    const there = join(root, "in/data/coupons");
+    assert.deepEqual(readFileSync(join(there, "raw/c01.bin")), Buffer.from([0, 255, 10]));
+    // What begins with a dot can have a secret.
+    assert.deepEqual(readdirSync(there).sort(), ["c01.csv", "raw"]);
+    assert.equal(told.at(-1), 11);
+
+    // Again, only what is new goes.
+    writeFileSync(here("data/coupons/c02.csv"), "a,b\n");
+    assert.equal((await send("data/coupons", "in/data")).files, 1);
+
+    writeFileSync(join(there, "c01.csv"), "a,b\n9,9\n");
+    writeFileSync(here("data/coupons/c03.csv"), "new\n");
+    await assert.rejects(send("data/coupons", "in/data"), refused(/c01.csv is another file there/));
+    assert.equal(readFileSync(join(there, "c01.csv"), "utf8"), "a,b\n9,9\n");
+    assert.equal(existsSync(join(there, "c03.csv")), false);
+
+    assert.equal((await send("data/coupons/c03.csv", "")).path, "c03.csv");
+    await assert.rejects(send("data/none", ""), refused(/is not in the project/));
+    await assert.rejects(send("data/coupons", "../out"), refused(/not a path inside/));
+    await assert.rejects(send("../x", ""));
   });
 });

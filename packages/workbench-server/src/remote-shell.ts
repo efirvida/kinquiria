@@ -22,6 +22,10 @@ export interface Connection {
   readonly key?: string;
   readonly through?: string;
 }
+/** `words` are of a service, never of the person: how a computer is reached that `ssh` alone does not reach. */
+export interface Way extends Connection {
+  readonly words?: readonly string[];
+}
 
 /** The address of a computer, or a name of the settings of `ssh`, with or without `user@`. Never an option. */
 export const isHost = (text: string): boolean =>
@@ -49,7 +53,8 @@ export function wrongIn({
     : "through";
 }
 /** What `ssh` is told of a connection. A key that was chosen is the only one that is tried. */
-export const sshWords = ({ host, user, port, key, through }: Connection): string[] => [
+export const sshWords = ({ host, user, port, key, through, words }: Way): string[] => [
+  ...(words ?? []),
   ...(port === undefined ? [] : ["-p", String(port)]),
   ...(user === undefined ? [] : ["-l", user]),
   // `%` has a meaning of its own in this value.
@@ -76,7 +81,7 @@ export interface RemoteShell {
   /** Runs a line of `sh` there with its pipes joined to ours, for as long as it lasts. */
   join(host: string, line: string, signal: AbortSignal): Running;
   /** Opens one of the services that `ssh` itself has there, as `sftp`. */
-  serve(host: string, service: string, signal: AbortSignal): Running;
+  serve(host: string, service: string, signal: AbortSignal): Promise<Running>;
   /** Packs files of here, and gives them to a line of `sh` there. */
   send(
     host: string,
@@ -198,14 +203,16 @@ export function sshShell(options: {
   /** For the tests: another program in the place of `ssh`. */
   readonly ssh?: string;
   /** How a computer of the list is reached; without it, its name is its address. */
-  readonly connectionOf?: (name: string) => Connection | undefined;
+  readonly connectionOf?: (name: string) => Way | undefined;
+  /** What has to be there before anything is asked. */
+  readonly ready?: () => Promise<void>;
   readonly seconds?: number;
 }): RemoteShell {
   const ssh = options.ssh ?? "ssh";
   const limited = (seconds: number, signal: AbortSignal | undefined): AbortSignal =>
     AbortSignal.any([AbortSignal.timeout(seconds * 1000), ...(signal ? [signal] : [])]);
-  const connectionTo = (host: string): Connection => {
-    const connection = options.connectionOf?.(host) ?? { host };
+  const connectionTo = (host: string): Way => {
+    const connection: Way = options.connectionOf?.(host) ?? { host };
     if (wrongIn(connection) !== undefined) throw new Error("not the address of a computer");
     return connection;
   };
@@ -233,12 +240,17 @@ export function sshShell(options: {
   };
   return {
     async run(host, script, signal) {
+      await options.ready?.();
       const there = connect(host, "sh -s", true, limited(options.seconds ?? 60, signal));
       there.stdin.end(script);
       return there.ended;
     },
-    serve: (host, service, signal) => connect(host, service, false, signal, ["-s"]),
+    async serve(host, service, signal) {
+      await options.ready?.();
+      return connect(host, service, false, signal, ["-s"]);
+    },
     async terminal(host, line, size, on) {
+      await options.ready?.();
       const connection = connectionTo(host);
       // It is loaded with the first terminal: a system without it lacks only this.
       const { spawn } = await import("@lydell/node-pty");
@@ -270,6 +282,7 @@ export function sshShell(options: {
     },
     join: (host, line, signal) => connect(host, `sh -c ${quoted(line)}`, false, signal),
     async send(host, packs, line, signal, sent) {
+      await options.ready?.();
       // What says how it goes is large: it is compressed, and has the time that a slow connection needs.
       const time = limited(sent === undefined ? 3600 : 6 * 3600, signal);
       const pack = startProgram(
@@ -291,6 +304,7 @@ export function sshShell(options: {
       return there as RemoteAnswer;
     },
     async bring(host, line, into, signal) {
+      await options.ready?.();
       const time = limited(3600, signal);
       const there = connect(host, `sh -c ${quoted(`echo; echo ${BEGIN}; ${line}`)}`, false, time);
       there.stdin.end();

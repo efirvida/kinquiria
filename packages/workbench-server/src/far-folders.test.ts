@@ -37,6 +37,8 @@ function rig(t: TestContext, idleMs?: number) {
   let opened = 0;
   let closed = 0;
   const folders = createFarFolders({
+    machineOf: () => undefined,
+    gone: () => undefined,
     toolsOf: () => ({ modules: undefined, queue: undefined, before: "" }),
     knownFile: join(home, "known.json"),
     now: () => new Date(),
@@ -89,7 +91,7 @@ describe("an analysis in a folder of another computer", {
       (await folders.add({ computer: "campus", path: join(there, "joint") })).folder.id,
       folder.id,
     );
-    assert.deepEqual(folders.list(), { folders: [folder], computers: ["campus"] });
+    assert.deepEqual(folders.list(), { folders: [folder], computers: ["campus"], machines: [] });
     await assert.rejects(
       folders.look({ computer: "campus", path: "/none" }),
       says(/not there on campus/, "not_found"),
@@ -98,7 +100,7 @@ describe("an analysis in a folder of another computer", {
       folders.add({ computer: "campus", path: join(there, "joint/scripts/mesh.slurm") }),
       says(/That is a file/),
     );
-    folders.remove({ id: folder.id });
+    await folders.remove({ id: folder.id });
     assert.deepEqual(folders.list().folders, []);
     assert.ok(existsSync(join(there, "joint", "scripts", "mesh.slurm")));
     names.length = 0;
@@ -225,7 +227,7 @@ describe("an analysis in a folder of another computer", {
     const { folder } = await folders.add({ computer: "campus", path: join(there, "joint") });
     await Promise.all(["", "scripts", "logs"].map((dir) => folders.tree({ id: folder.id, dir })));
     assert.deepEqual(counts(), { opened: 1, closed: 0 });
-    folders.remove({ id: folder.id });
+    await folders.remove({ id: folder.id });
     assert.deepEqual(counts(), { opened: 1, closed: 1 });
   });
 });
