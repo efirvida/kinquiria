@@ -46,8 +46,8 @@ export function ScriptEditor({
   /** The caret is in this line now. */
   onCaret(caret: Caret): void;
   onRun(key: RunKey): void;
-  /** Asks the agent about the script, or about a part of it. */
-  onAsk(task: string | undefined, selection?: string): void;
+  /** Asks the agent about the script, or about a part of it; nothing where it does not work. */
+  onAsk?: (task: string | undefined, selection?: string) => void;
 }) {
   const bridge = useBridge();
   const latest = useRef({ onCaret, onRun, onAsk, text: document.text ?? "" });
@@ -97,8 +97,8 @@ export function ScriptEditor({
       request: (method, params) => bridge.request(method, params),
       publishSelection: (selection) => selection !== undefined && latest.current.onCaret(selection),
       ask: (task, selection) => {
-        latest.current.onAsk(task, selection);
-        return Promise.resolve(true);
+        latest.current.onAsk?.(task, selection);
+        return Promise.resolve(latest.current.onAsk !== undefined);
       },
       openInSystem: undefined,
       openPage: (url) => openPage(bridge, url),

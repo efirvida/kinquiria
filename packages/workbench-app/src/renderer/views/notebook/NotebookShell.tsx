@@ -92,7 +92,7 @@ import { sideBySideKeys, toggleSideBySide } from "./sidebyside";
 import { Toolbar } from "./Toolbar";
 import { useArtifacts } from "./useArtifacts";
 import type { NotebookSession } from "./useNotebookSession";
-import { idleTime, whereabouts, whereText } from "./words";
+import { idleTime, waitsIn, whereabouts, whereText } from "./words";
 
 /** A cell that Run all has not reached yet. */
 const QUEUED: RunInfo = { phase: "running", received: 0, waiting: true };
@@ -819,7 +819,7 @@ export function NotebookShell({
       onStop: control.stop,
     };
     return kernel?.computer !== undefined
-      ? farWhereMenu({ ...both, kernel, onAsks: far.change })
+      ? farWhereMenu({ ...both, kernel, key: "0  0", onAsks: far.change })
       : whereMenu({
           ...both,
           note: whereNote(kernel, noKernel),
@@ -842,9 +842,7 @@ export function NotebookShell({
   const { computer = "" } = kernel ?? {};
   const status =
     kernelState === "waiting"
-      ? kernel?.waitsFor
-        ? t`Python waits in the queue of ${computer}`
-        : t`Python starts on ${computer}`
+      ? waitsIn(computer, kernel?.waitsFor)
       : busyAt < 0
         ? labStarting
           ? t`JupyterLab is starting`
@@ -981,6 +979,7 @@ export function NotebookShell({
               notice === undefined &&
               troubled && (
                 <FarNotice
+                  of="notebook"
                   kernel={kernel}
                   onStop={control.stopNow}
                   onTerminal={elsewhere.onTerminal}

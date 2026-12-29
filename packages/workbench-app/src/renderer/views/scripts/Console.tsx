@@ -26,7 +26,7 @@ function Printed({
   lineCount: number;
   environment: string | undefined;
   onGoTo(place: { path: string; line: number }): void;
-  onFix(entry: Entry): void;
+  onFix: ((entry: Entry) => void) | undefined;
 }) {
   const { t } = useLingui();
   if (output.output_type === "error") {
@@ -45,7 +45,7 @@ function Printed({
           }
           environment={environment}
           onGoTo={() => place !== undefined && onGoTo(place)}
-          onFix={() => onFix(entry)}
+          onFix={onFix && (() => onFix(entry))}
         />
       </div>
     );
@@ -114,7 +114,8 @@ export function Console({
   onRun(source: string): void;
   onClear(): void;
   onGoTo(place: { path: string; line: number }): void;
-  onFix(entry: Entry): void;
+  /** Asks the agent about an error; nothing where it does not work. */
+  onFix?: (entry: Entry) => void;
 }) {
   const { t } = useLingui();
   const [typed, setTyped] = useState("");

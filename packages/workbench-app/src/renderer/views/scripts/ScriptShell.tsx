@@ -20,7 +20,7 @@ import { MoreButton, RunSplit, WhereButton } from "../analysis/toolbar";
 import { useKernel } from "../analysis/useKernel";
 import { useSentAgain } from "../analysis/useSentAgain";
 import { Results, Variables } from "../analysis/Variables";
-import { idleTime, whereabouts, whereText } from "../notebook/words";
+import { idleTime, whereText } from "../notebook/words";
 import { blockAt, blockStarts, hasCode, type Lines, nextBlock, selectedLines } from "./blocks";
 import { Console } from "./Console";
 import { type Entry, plotsIn, runningIn } from "./consoles";
@@ -28,6 +28,7 @@ import { ArgumentsDialog, RunsDialog } from "./dialogs";
 import { consoleItems, moreMenu, runMenu, type ScriptActions } from "./menus";
 import { type RunKey, ScriptEditor } from "./ScriptEditor";
 import { ScriptPlots } from "./ScriptPlots";
+import { useScriptRuns } from "./useScriptRuns";
 import type { ScriptSession } from "./useScripts";
 
 /**
@@ -64,108 +65,25 @@ export function ScriptShell({
   const bridge = useBridge();
   const { documents, consoles, choose } = session;
   const name = baseName(path);
-  const { document, error } = documents.state(path);
-  const text = document?.text ?? "";
 
   // The console it runs in, and what is kept for it.
   const kept = useRequest("scripts.read", { path });
   const consoleId = kept.data?.console;
-  const [failure, setFailure] = useState<string>();
-  const say = useCallback((problem: unknown) => setFailure(messageOf(problem)), []);
   useEffect(() => {
-    if (consoleId === undefined) return;
-    choose(path, consoleId);
-    consoles.load(consoleId).catch(say);
-  }, [path, consoleId, choose, consoles, say]);
-  const state = consoles.state(consoleId ?? "");
-  const { kernel, entries } = state;
-  const running = runningIn(state);
-  const plots = useMemo(() => plotsIn(state), [state]);
-  const shown = useMemo(() => entries.filter((entry) => entry.hidden !== true), [entries]);
-
-  const editor = useRef<TextEditorHandle>(null);
-  const [caret, setCaret] = useState<Caret>({ line: 1, column: 1 });
-  const { line } = caret;
-  useLooking({ file: placeIn(path, caret) });
-  const starts = useMemo(() => blockStarts(text), [text]);
-  const block = starts.length === 0 ? undefined : blockAt(text, line);
-  const lineCount = text.split("\n").length;
-
-  // A new script is empty, and the person is writing in it: Monaco is there a moment after the text.
+    if (consoleId !== undefined) choose(path, consoleId);
+  }, [path, consoleId, choose]);
+  const runs = useScriptRuns({ path, documents, consoles, consoleId, other: kept.error });
+  const { document, error, failure, kernel, control, block, blocked, run, editor } = runs;
+  const { running, shown, plots } = runs.ran;
+  const { focusSoon } = runs;
+  const { say } = failure;
   const ready = document !== undefined;
   useEffect(() => {
     if (!ready || fresh.current !== path) return;
     fresh.current = undefined;
-    const waiting = setInterval(() => {
-      if (editor.current === null) return;
-      clearInterval(waiting);
-      editor.current.focus();
-    }, 30);
-    return () => clearInterval(waiting);
-  }, [ready, path, fresh]);
+    return focusSoon();
+  }, [ready, path, fresh, focusSoon]);
 
-  /** Saves and then runs; what cannot be saved does not run, and the line above the text says why. */
-  const run = useCallback(
-    async (what: { lines?: Lines & { columns?: Lines }; clean?: boolean }) => {
-      setFailure(undefined);
-      try {
-        if (!(await documents.saved(path))) return;
-        const answer = await bridge.request("scripts.run", { path, ...what });
-        if ("reason" in answer) setFailure(answer.reason);
-      } catch (problem) {
-        say(problem);
-      }
-    },
-    [bridge, documents, path, say],
-  );
-
-  const source = useMemo(
-    () => (consoleId === undefined ? undefined : { console: consoleId }),
-    [consoleId],
-  );
-  const control = useKernel({
-    source,
-    kernel,
-    running: running.length > 0,
-    go: async (then, restart) => {
-      // A clean run starts the kernel again itself, so that its record says it was clean.
-      if (then === "runAll") await run({ clean: true });
-      else await restart();
-    },
-  });
-  const blocked =
-    control.none ??
-    (document?.conflict !== undefined
-      ? t`The file changed outside the application`
-      : document?.text === undefined
-        ? t`This file cannot run`
-        : undefined);
-
-  /** Runs what a key or a menu asked for, seen from the caret. */
-  const runPart = (key: RunKey) => {
-    const selection = editor.current?.selection();
-    if (blocked !== undefined || selection === undefined) return;
-    if (key === "selection") {
-      const { caret, ...lines } = selectedLines(selection);
-      if (hasCode(text, lines)) void run({ lines });
-      if (caret && lines.from < lineCount) editor.current?.goToLine(lines.from + 1);
-      return;
-    }
-    const at = selection.to.line;
-    const lines = blockAt(text, at);
-    if (hasCode(text, lines)) void run({ lines });
-    const next = key === "blockAndGoOn" ? nextBlock(text, at) : undefined;
-    if (next !== undefined) editor.current?.goToLine(next);
-  };
-  /** From a menu: the text takes the focus back, and with it the caret. */
-  const fromMenu = (key: RunKey) => {
-    editor.current?.focus();
-    runPart(key);
-  };
-  const stop = () => {
-    for (const { runId } of running)
-      if (runId !== undefined) void bridge.request("console.cancel", { runId }).catch(say);
-  };
   const cleanRun = async () => {
     // With nothing to lose there is nothing to ask.
     const held =
@@ -194,7 +112,7 @@ export function ScriptShell({
   };
 
   const use = async (console?: string) => {
-    setFailure(undefined);
+    failure.clear();
     try {
       const to = console ?? (await bridge.request("console.create", {})).console;
       await bridge.request("scripts.configure", { path, console: to });
@@ -205,13 +123,13 @@ export function ScriptShell({
   };
   const actions: ScriptActions = {
     runFile: () => void run({}),
-    runBlock: (goOn) => fromMenu(goOn ? "blockAndGoOn" : "block"),
-    runSelection: () => fromMenu("selection"),
+    runBlock: (goOn) => runs.fromMenu(goOn ? "blockAndGoOn" : "block"),
+    runSelection: () => runs.fromMenu("selection"),
     cleanRun: () => void cleanRun(),
     asJob: () => setDialog("job"),
     arguments: () => setDialog("arguments"),
     asNotebook: async () => {
-      setFailure(undefined);
+      failure.clear();
       try {
         if (await documents.saved(path))
           onOpen((await bridge.request("scripts.asNotebook", { path })).path);
@@ -244,44 +162,6 @@ export function ScriptShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [documents, path]);
 
-  // The status bar says only that code runs (ADR-0075).
-  const first = running[0];
-  const waiting = running.length - 1;
-  const what =
-    first === undefined ? "" : first.kind === "typed" ? t`The console` : baseName(first.path ?? "");
-  const status =
-    first === undefined
-      ? undefined
-      : waiting === 0
-        ? t`${what} is running`
-        : plural(waiting, {
-            one: `${what} is running, # is waiting`,
-            other: `${what} is running, # are waiting`,
-          });
-  usePublishStatus(
-    status === undefined
-      ? { items: [], end: [] }
-      : { items: [{ icon: "clock", text: status, title: status, href: HREF.notebook }], end: [] },
-    status ?? "",
-  );
-
-  const kernelState = whereabouts(kernel, running.length > 0);
-  const problem =
-    document?.failure ??
-    (document === undefined ? undefined : error) ??
-    control.failure ??
-    failure ??
-    kept.error;
-  const notice: NoticeKind | undefined =
-    problem !== undefined
-      ? "failure"
-      : document?.conflict !== undefined
-        ? "conflict"
-        : kernel?.needsEnvironment === true
-          ? "no-environment"
-          : kernel?.stoppedAfterSeconds !== undefined && kernelState === "stopped"
-            ? "stopped"
-            : undefined;
   const from = block?.from;
   const to = block?.to;
   const about =
@@ -305,13 +185,13 @@ export function ScriptShell({
             disabled={running.length === 0}
             aria-label={t`Stop`}
             title={running.length === 0 ? t`Stop: nothing is running` : t`Stop`}
-            onClick={stop}
+            onClick={runs.stop}
           >
             <Icon name="stop" />
           </button>
           <span className="grow" />
           <WhereButton
-            state={kernelState}
+            state={runs.kernelState}
             text={whereText(kernel, running.length > 0)}
             items={() =>
               whereMenu({
@@ -334,11 +214,11 @@ export function ScriptShell({
           />
           <MoreButton items={() => moreMenu(actions)} />
         </div>
-        {notice !== undefined && (
+        {runs.notice !== undefined && (
           <Notice
             of="script"
-            kind={notice}
-            failure={problem}
+            kind={runs.notice}
+            failure={runs.problem}
             idle={idleTime(kernel?.stoppedAfterSeconds ?? 0)}
             busy={document?.saving === true}
             onReload={() => void document?.reload()}
@@ -363,11 +243,11 @@ export function ScriptShell({
               document={document}
               handle={editor}
               console={consoleId}
-              starts={starts}
+              starts={runs.starts}
               block={block}
               goTo={goTo}
-              onCaret={setCaret}
-              onRun={runPart}
+              onCaret={runs.setCaret}
+              onRun={runs.runPart}
               onAsk={ask}
             />
           </div>
@@ -375,21 +255,11 @@ export function ScriptShell({
         <Console
           entries={shown}
           path={path}
-          lineCount={lineCount}
+          lineCount={runs.lineCount}
           environment={kernel?.environment}
           blocked={consoleId === undefined ? t`Loading…` : control.none}
-          onRun={(source) => {
-            setFailure(undefined);
-            void bridge
-              .request("console.run", { console: consoleId ?? "", source })
-              .then((answer) => {
-                if ("reason" in answer) setFailure(answer.reason);
-              }, say);
-          }}
-          onClear={() =>
-            consoleId !== undefined &&
-            void bridge.request("console.clear", { console: consoleId }).catch(say)
-          }
+          onRun={(source) => void runs.type(source)}
+          onClear={runs.clear}
           onGoTo={(place) => onOpen(place.path, place.line)}
           onFix={fix}
         />
@@ -407,8 +277,8 @@ export function ScriptShell({
           <ScriptPlots key={consoleId ?? ""} plots={plots} script={path} />
           <Variables
             key={`v${consoleId ?? ""}`}
-            source={source}
-            state={kernelState}
+            source={runs.source}
+            state={runs.kernelState}
             className={plots.length > 0 ? "an-vars" : undefined}
           />
           <Jobs key={path} path={path} of="script" started={jobsStarted} />

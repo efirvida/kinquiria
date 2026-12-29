@@ -15,6 +15,45 @@ export interface ScriptActions {
   runs(): void;
 }
 
+/** The ways to run a part of it. */
+const blockItems = (
+  a: Pick<ScriptActions, "runBlock" | "runSelection">,
+  blocked: string | undefined,
+): MenuRow[] => [
+  {
+    label: t`Run this block`,
+    icon: "square",
+    keys: "Ctrl+Enter",
+    run: () => a.runBlock(false),
+    reason: blocked,
+  },
+  {
+    label: t`Run block and go on`,
+    icon: "arrow-down",
+    keys: "Shift+Enter",
+    run: () => a.runBlock(true),
+    reason: blocked,
+  },
+  {
+    label: t`Run selection or line`,
+    icon: "type",
+    keys: "F9",
+    run: a.runSelection,
+    reason: blocked,
+  },
+];
+
+/** In a folder of another computer (analysis.html#far-run): the file as a program of there, and its blocks in the session. */
+export const farRunMenu = (
+  a: Pick<ScriptActions, "runFile" | "runBlock" | "runSelection"> & { runWith(): void },
+  blocked: { readonly file: string | undefined; readonly block: string | undefined },
+): MenuRow[] => [
+  { label: t`Run`, icon: "play", keys: "F5", run: a.runFile, reason: blocked.file },
+  { label: t`Run with…`, icon: "sliders", run: a.runWith, reason: blocked.file },
+  "-",
+  ...blockItems(a, blocked.block),
+];
+
 /** `blocked` is why nothing can run now, in words; `clean`, why the kernel cannot be started again. */
 export function runMenu(
   a: ScriptActions,
@@ -23,27 +62,7 @@ export function runMenu(
 ): MenuRow[] {
   return [
     { label: t`Run the file`, icon: "play", keys: "F5", run: a.runFile, reason: blocked },
-    {
-      label: t`Run this block`,
-      icon: "square",
-      keys: "Ctrl+Enter",
-      run: () => a.runBlock(false),
-      reason: blocked,
-    },
-    {
-      label: t`Run block and go on`,
-      icon: "arrow-down",
-      keys: "Shift+Enter",
-      run: () => a.runBlock(true),
-      reason: blocked,
-    },
-    {
-      label: t`Run selection or line`,
-      icon: "type",
-      keys: "F9",
-      run: a.runSelection,
-      reason: blocked,
-    },
+    ...blockItems(a, blocked),
     "-",
     {
       label: t`Run the file from a clean start…`,

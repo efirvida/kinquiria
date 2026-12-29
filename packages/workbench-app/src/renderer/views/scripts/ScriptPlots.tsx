@@ -14,7 +14,16 @@ import type { Plot } from "./consoles";
 const keyOf = (plot: Plot): string => `${plot.entry.id}-${plot.output}`;
 
 /** The plots of a console, one at a time (analysis.html, Results): the last one drawn, until the person goes to another. */
-export function ScriptPlots({ plots, script }: { plots: readonly Plot[]; script: string }) {
+export function ScriptPlots({
+  plots,
+  script,
+  keeps = true,
+}: {
+  plots: readonly Plot[];
+  script: string;
+  /** One can be kept in the project, and be in a note. */
+  keeps?: boolean;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
   // The person stays on a plot they went back to while there is no newer one; a new plot is shown as it comes.
@@ -82,22 +91,29 @@ export function ScriptPlots({ plots, script }: { plots: readonly Plot[]; script:
       {src !== undefined && (
         <Figure src={src} metadata={plot.metadata} alt={t`Plot ${number} of ${name}`} />
       )}
-      <div className="ref-actions">
-        {file === undefined ? (
-          <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void keep()}>
-            <Icon name="pin" />
-            <Trans>Keep</Trans>
+      {keeps && (
+        <div className="ref-actions">
+          {file === undefined ? (
+            <button
+              className="btn btn-sm"
+              type="button"
+              disabled={busy}
+              onClick={() => void keep()}
+            >
+              <Icon name="pin" />
+              <Trans>Keep</Trans>
+            </button>
+          ) : (
+            <p className="kept" role="status">
+              <KeptLabel files={[file]} />
+            </p>
+          )}
+          <button className="btn btn-sm btn-ghost" type="button" onClick={() => setNoting(true)}>
+            <Icon name="pencil" />
+            <Trans>Make a note</Trans>
           </button>
-        ) : (
-          <p className="kept" role="status">
-            <KeptLabel files={[file]} />
-          </p>
-        )}
-        <button className="btn btn-sm btn-ghost" type="button" onClick={() => setNoting(true)}>
-          <Icon name="pencil" />
-          <Trans>Make a note</Trans>
-        </button>
-      </div>
+        </div>
+      )}
       {failure !== undefined && <Failure>{failure}</Failure>}
       {noting &&
         createPortal(

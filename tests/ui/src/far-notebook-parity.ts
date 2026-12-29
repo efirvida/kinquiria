@@ -54,7 +54,7 @@ async function answerNotebooks(page: Page, state: State): Promise<void> {
       return { entries: [...["case", "data", "logs", "scripts"].map((name) => entry(name, "dir")), entry(NAME, "file"), entry("README.md", "file")] };
     }
     if (method === "folders.session") return { queued: true, ...(state === "far-start" ? {} : { asks: ASKS }) };
-    if (method !== "folders.notebook") return undefined;
+    if (method !== "folders.python") return undefined;
     switch (params.method) {
       case "notebook.read":
         return { path: NAME, revision: "sha256:1", notebook: notebookIn(state), kernel: kernelIn(state) };

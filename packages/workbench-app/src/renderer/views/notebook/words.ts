@@ -121,3 +121,7 @@ export function idleTime(seconds: number): string {
     ? plural(Math.round(seconds), { one: "# second", other: "# seconds" })
     : plural(minutes, { one: "# minute", other: "# minutes" });
 }
+
+/** A kernel of there that did not begin yet: with a reason it is in the queue, and with none it was just sent. */
+export const waitsIn = (computer: string, reason: string | undefined): string =>
+  reason ? t`Python waits in the queue of ${computer}` : t`Python starts on ${computer}`;

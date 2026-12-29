@@ -89,7 +89,8 @@ const farRun = object(
 );
 
 /** What is asked of a notebook of a folder: the methods of those of the project, with the same params and results. */
-const OF_A_NOTEBOOK = [
+/** What is asked of a notebook of the folder, or of the console that its scripts run in. */
+const OF_PYTHON = [
   "notebook.read",
   "notebook.save",
   "notebook.run",
@@ -101,14 +102,31 @@ const OF_A_NOTEBOOK = [
   "notebook.complete",
   "notebook.variables",
   "notebook.variable",
+  "scripts.run",
+  "console.read",
+  "console.run",
+  "console.clear",
+  "console.cancel",
+  "console.input",
+  "console.restart",
+  "console.shutdown",
+  "console.help",
+  "console.complete",
+  "console.variables",
+  "console.variable",
 ] as const;
-const TOLD_OF_A_NOTEBOOK = [
+const TOLD_OF_PYTHON = [
   "notebook.changed",
   "notebook.kernel",
   "notebook.output",
   "notebook.output.clear",
   "notebook.input.request",
   "notebook.run.done",
+  "console.entry",
+  "console.output",
+  "console.output.clear",
+  "console.cleared",
+  "console.kernel",
 ] as const;
 /** What a kernel asks of the queue of there. */
 const sessionAsks = object({
@@ -226,8 +244,8 @@ export const FOLDERS_METHODS = {
     result: object({ runs: array(nonEmpty()) }),
   },
   /** `params` and the answer are those of that method. */
-  "folders.notebook": {
-    params: object({ id: nonEmpty(), method: oneOf(OF_A_NOTEBOOK), params: anything() }),
+  "folders.python": {
+    params: object({ id: nonEmpty(), method: oneOf(OF_PYTHON), params: anything() }),
     result: anything(),
   },
   /** What the kernels of the folder ask of the queue; nothing until the person says it, or where there is no queue. */
@@ -269,10 +287,10 @@ export const FOLDERS_METHODS = {
 export const FOLDERS_EVENTS = {
   /** Something is known of what was run in a folder that was not. */
   "folders.changed": object({ id: nonEmpty() }),
-  /** What was told of a notebook of the folder, as the event of those of the project. */
-  "folders.notebook": object({
+  /** What was told of a notebook or of the console of the folder, as the event of those of the project. */
+  "folders.python": object({
     id: nonEmpty(),
-    event: oneOf(TOLD_OF_A_NOTEBOOK),
+    event: oneOf(TOLD_OF_PYTHON),
     data: anything(),
   }),
   /** How much of a copy is here. */

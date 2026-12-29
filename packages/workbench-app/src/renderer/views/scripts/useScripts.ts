@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import type { DocumentPlace, DocumentStore } from "../files/documents";
 import { followRename } from "../files/newEntry";
-import { ConsoleStore } from "./consoles";
+import { ConsoleStore, followConsoles } from "./consoles";
 
 /** A change of these paths can add or take away a script: a `.py`, or a folder. */
 const touchesScripts = (paths: readonly string[]): boolean =>
@@ -63,11 +63,7 @@ export function useScripts(enabled: boolean, documents: DocumentStore) {
     [bridge],
   );
   useSyncExternalStore(consoles.subscribe, consoles.snapshot);
-  useEvent("console.entry", ({ entry }) => consoles.entry(entry));
-  useEvent("console.output", ({ console, id, output }) => consoles.output(console, id, output));
-  useEvent("console.output.clear", ({ console, id, wait }) => consoles.clear(console, id, wait));
-  useEvent("console.cleared", ({ console }) => void consoles.cleared(console));
-  useEvent("console.kernel", ({ console }) => void consoles.refreshKernel(console));
+  useEffect(() => followConsoles(bridge, consoles), [bridge, consoles]);
   useEvent("environments.changed", () => void consoles.refreshKernel());
 
   /** The console each open script runs in, as the server said the last time it was asked. */

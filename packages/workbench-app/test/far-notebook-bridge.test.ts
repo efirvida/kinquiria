@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  farBridge,
   farNotebookBridge,
   farPath,
   ownPath,
@@ -44,10 +45,10 @@ test("a notebook of there is asked of its folder, by the path it has there", asy
   await request("notebook.cancel", { runId: "f-1/r-1" });
   assert.deepEqual(asked, [
     [
-      "folders.notebook",
+      "folders.python",
       { id: "f-1", method: "notebook.run", params: { path: "runs/forces.ipynb", cellId: "a" } },
     ],
-    ["folders.notebook", { id: "f-1", method: "notebook.cancel", params: { runId: "r-1" } }],
+    ["folders.python", { id: "f-1", method: "notebook.cancel", params: { runId: "r-1" } }],
   ]);
 });
 
@@ -66,7 +67,7 @@ test("what a notebook of there tells comes with its folder, and one of the proje
   const { heard, tell } = rig();
   tell("notebook.output", { path: "a.ipynb", runId: "r-1" });
   tell("files.changed", { paths: ["a.ipynb"] });
-  tell("folders.notebook", {
+  tell("folders.python", {
     id: "f-1",
     event: "notebook.output",
     data: { path: "a.ipynb", runId: "r-1", output: 1 },
@@ -80,4 +81,37 @@ test("only a notebook is opened in cells", () => {
   assert.equal(isNotebook("runs/forces.ipynb"), true);
   for (const path of ["mesh.slurm", "README.md", "fit.py", "ipynb"])
     assert.equal(isNotebook(path), false);
+});
+
+test("the console of a folder is asked and heard as the one of the project, and only by its folder", async () => {
+  const asked: unknown[] = [];
+  const listeners: Listener[] = [];
+  const bridge = farBridge(
+    {
+      request: (method: string, params: unknown) => {
+        asked.push([method, params]);
+        return Promise.resolve({});
+      },
+      subscribe: (listener: Listener) => {
+        listeners.push(listener);
+        return () => {};
+      },
+    } as never,
+    "f-1",
+  );
+  const lines = { path: "fit.py", lines: { from: 1, to: 2 } };
+  await bridge.request("scripts.run", lines);
+  assert.deepEqual(asked, [
+    ["folders.python", { id: "f-1", method: "scripts.run", params: lines }],
+  ]);
+  const heard: unknown[] = [];
+  bridge.subscribe((event) => heard.push(event));
+  const tell = (event: string, data: unknown) => listeners[0]?.({ event, data });
+  const kernel = { event: "console.kernel", data: { console: "1" } };
+  tell("folders.python", { id: "f-1", ...kernel });
+  tell("folders.python", { id: "f-2", ...kernel });
+  tell("folders.python", { id: "f-1", event: "notebook.kernel", data: {} });
+  // The console of the project has the same name.
+  tell("console.kernel", { console: "1" });
+  assert.deepEqual(heard, [kernel]);
 });

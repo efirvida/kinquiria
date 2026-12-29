@@ -3877,7 +3877,7 @@ msgstr ""
 msgid "{voice} says: {silent}"
 msgstr ""
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "{waiting, plural, one {{what} is running, # is waiting} other {{what} is running, # are waiting}}"
 msgstr ""
 
@@ -3961,7 +3961,7 @@ msgstr ""
 msgid "{what} · your own copy, never changed by the application"
 msgstr ""
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "{what} is running"
 msgstr ""
 
@@ -8777,6 +8777,7 @@ msgstr ""
 msgid "Connections"
 msgstr ""
 
+#: src/renderer/views/analysis/far/UnderFile.tsx
 #: src/renderer/views/scripts/Console.tsx
 msgid "Console"
 msgstr ""
@@ -13392,7 +13393,7 @@ msgid "It is deleted on {0}, for good. Only an empty folder can be deleted."
 msgstr ""
 
 #: src/renderer/views/analysis/far/FarKernel.tsx
-msgid "It is for the notebooks of this folder, from the next start."
+msgid "It is for this folder, from the next start."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
@@ -13736,6 +13737,10 @@ msgstr ""
 msgid "It runs on {node}, and {name} answered from another one: try it again."
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "It runs when it starts; you can go on writing."
+msgstr ""
+
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs with your account there, and nothing closes it off."
 msgstr ""
@@ -13825,7 +13830,7 @@ msgid "It waits for its turn."
 msgstr ""
 
 #: src/renderer/views/analysis/far/FarKernel.tsx
-msgid "It waits in the queue and runs in {path}, until you stop it or after {idle} without use. This is kept for the notebooks of this folder."
+msgid "It waits in the queue and runs in {path}, until you stop it or after {idle} without use. This is kept for this folder."
 msgstr ""
 
 #: src/renderer/views/settings/Permissions.tsx
@@ -15000,6 +15005,7 @@ msgstr ""
 msgid "Lines {from} to {to}"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Lines {from} to {to} of {name}"
 msgstr ""
@@ -17494,11 +17500,11 @@ msgid "No variable matches “{0}”."
 msgstr ""
 
 #: src/renderer/views/analysis/Variables.tsx
-msgid "No variables yet. Run a cell to make some."
+msgid "No variables yet. Run a block to make some."
 msgstr ""
 
 #: src/renderer/views/analysis/Variables.tsx
-msgid "No variables yet. Run the file to make some."
+msgid "No variables yet. Run a cell to make some."
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsDock.tsx
@@ -20504,10 +20510,10 @@ msgid "Python goes on there. What it prints comes when the computer answers agai
 msgstr ""
 
 #: src/renderer/views/analysis/far/FarKernel.tsx
-msgid "Python of {computer} cannot run notebooks yet"
+msgid "Python of {computer} cannot run this yet"
 msgstr ""
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/notebook/words.ts
 msgid "Python starts on {computer}"
 msgstr ""
 
@@ -20515,7 +20521,7 @@ msgstr ""
 msgid "Python waits for its turn on {computer}"
 msgstr ""
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/notebook/words.ts
 msgid "Python waits in the queue of {computer}"
 msgstr ""
 
@@ -21499,6 +21505,7 @@ msgstr ""
 msgid "Results claims rest on"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Results of the console"
 msgstr ""
@@ -21753,12 +21760,14 @@ msgstr ""
 
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/RunDetails.tsx
+#: src/renderer/views/scripts/menus.ts
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Run"
 msgstr ""
@@ -21869,6 +21878,10 @@ msgstr ""
 msgid "Run it on {0} (F5)"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarScript.tsx
+msgid "Run it on {computer} (F5)"
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "Run its analysis again and keep what comes out, to know whether it is still the same."
 msgstr ""
@@ -21953,6 +21966,7 @@ msgstr ""
 
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/scripts/menus.ts
 msgid "Run with…"
 msgstr ""
 
@@ -22370,6 +22384,7 @@ msgstr ""
 msgid "Screening"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Script"
@@ -23927,6 +23942,7 @@ msgstr ""
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -23996,6 +24012,7 @@ msgstr ""
 msgid "Stop this job?"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Stop: nothing is running"
 msgstr ""
@@ -25223,10 +25240,6 @@ msgstr ""
 msgid "The cell does not run."
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarKernel.tsx
-msgid "The cell runs when it starts; you can go on writing."
-msgstr ""
-
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "The cell that is running stops."
 msgstr ""
@@ -25368,7 +25381,7 @@ msgstr ""
 msgid "The connection to {from} closed. Nothing was installed."
 msgstr ""
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "The console"
 msgstr ""
 
@@ -25585,10 +25598,11 @@ msgstr ""
 msgid "The file changed on disk after it was opened."
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/files/FileViewer.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "The file changed outside the application"
 msgstr ""
 
@@ -27920,7 +27934,7 @@ msgstr ""
 msgid "This file cannot be used"
 msgstr ""
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "This file cannot run"
 msgstr ""
 

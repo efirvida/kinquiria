@@ -1,7 +1,7 @@
 import type { Events, Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 
 type Ask = (params: never) => Promise<unknown>;
-type FarMethod = Methods["folders.notebook"]["params"]["method"];
+type FarMethod = Methods["folders.python"]["params"]["method"];
 
 /**
  * A notebook of a folder of there has the folder in its path, and so has a run: the notebooks of every folder are kept
@@ -18,7 +18,7 @@ export function farNotebookBridge(bridge: WorkbenchBridge): WorkbenchBridge {
     const key = params.path === undefined ? "runId" : "path";
     const whole = String(params[key]);
     const id = folderOf(whole);
-    const answer = (await bridge.request("folders.notebook", {
+    const answer = (await bridge.request("folders.python", {
       id,
       method,
       params: { ...params, [key]: ownPath(whole) },
@@ -37,11 +37,12 @@ export function farNotebookBridge(bridge: WorkbenchBridge): WorkbenchBridge {
     }) as WorkbenchBridge["request"],
     subscribe: (listener) =>
       bridge.subscribe((event) => {
-        if (event.event !== "folders.notebook") {
+        if (event.event !== "folders.python") {
           if (!/^(notebook|files)\./.test(event.event)) listener(event);
           return;
         }
-        const { id, event: name, data } = event.data as Events["folders.notebook"];
+        const { id, event: name, data } = event.data as Events["folders.python"];
+        if (name.startsWith("console.")) return;
         const told = { ...(data as Record<string, unknown>) };
         for (const key of ["path", "runId"])
           if (typeof told[key] === "string") told[key] = farPath(id, told[key]);
@@ -53,7 +54,8 @@ export function farNotebookBridge(bridge: WorkbenchBridge): WorkbenchBridge {
 /**
  * The bridge as the files of a folder of another computer see it (ADR-0108, decision 14): what is asked of a file is asked of
  * that folder, so the tree, the editor and the comparison of Files are used as they are. What only the project has, as its
- * snapshots, is not asked with a path of there: it could be the name of another file here.
+ * snapshots, is not asked with a path of there: it could be the name of another file here. Its scripts run in the console of the
+ * folder, and what that console tells comes as if it were the one of the project.
  */
 export function farBridge(bridge: WorkbenchBridge, id: string): WorkbenchBridge {
   const there: Readonly<Record<string, Ask>> = {
@@ -79,6 +81,8 @@ export function farBridge(bridge: WorkbenchBridge, id: string): WorkbenchBridge 
     request: ((method: string, params: never) => {
       const ask = there[method];
       if (ask !== undefined) return ask(params);
+      if (method === "scripts.run" || method.startsWith("console."))
+        return bridge.request("folders.python", { id, method: method as FarMethod, params });
       if (/^(files|history|notes)\./.test(method))
         return Promise.reject(new Error(`${method} is not for a folder of another computer`));
       return bridge.request(method as never, params);
@@ -86,7 +90,11 @@ export function farBridge(bridge: WorkbenchBridge, id: string): WorkbenchBridge 
     // A change of a file of the project says nothing of one of there that is called the same.
     subscribe: (listener) =>
       bridge.subscribe((event) => {
-        if (event.event !== "files.changed") listener(event);
+        if (event.event === "folders.python") {
+          const told = event.data as Events["folders.python"];
+          if (told.id === id && told.event.startsWith("console."))
+            listener({ event: told.event, data: told.data } as never);
+        } else if (!/^(files\.changed$|console\.)/.test(event.event)) listener(event);
       }),
   };
 }

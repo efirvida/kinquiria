@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { BridgeProvider, messageOf, useBridge, useRequest } from "../../../bridge/bridge";
 import { openPage } from "../../../bridge/native";
 import { goFile, HREF } from "../../../route";
@@ -26,7 +26,7 @@ import { useCloseAsk } from "../../files/useCloseAsk";
 import { useFileTree } from "../../files/useFileTree";
 import { NotebookShell } from "../../notebook/NotebookShell";
 import { notebookUnsaved } from "../../notebook/unsaved";
-import { isNotebook } from "../kinds";
+import { isNotebook, isScript } from "../kinds";
 import { RunSplit } from "../toolbar";
 import { CopyFromProject } from "./CopyFromProject";
 import { CopyToProject } from "./CopyToProject";
@@ -41,6 +41,11 @@ import { type ModulesThere, useBatchHelp } from "./useBatchHelp";
 import type { FarFolders, FarSession } from "./useFarFolders";
 
 const TABS = "far";
+/** With the editor, which comes with the first script. */
+const FarScript = lazy(() =>
+  import("./FarScript").then((module) => ({ default: module.FarScript })),
+);
+
 /** `batch`: a script of the queue, begun. */
 type NewThere = "file" | "folder" | "batch";
 
@@ -128,6 +133,11 @@ function Page({
   const runnable = active !== undefined && doc !== undefined && doc.format !== "binary";
   const way = useRequest("folders.line", runnable ? { id: folder.id, path: active } : null);
   const line = way.data?.line;
+  /** What just ran is what is shown under the file. */
+  const toFront = (part: "console" | "runs") => {
+    session.setFront(part);
+    if (session.terminal !== undefined) session.setTerminal("behind");
+  };
   /** What is on the screen is what runs: it is saved first, and a save that fails is settled first. */
   const run = async (written: string) => {
     if (active === undefined || sending) return;
@@ -141,7 +151,7 @@ function Page({
         line: written,
       });
       runs.choose(made[0]);
-      if (session.terminal !== undefined) session.setTerminal("behind");
+      toFront("runs");
       way.reload();
     } finally {
       setSending(false);
@@ -376,7 +386,21 @@ function Page({
       onClose={close}
     />
   );
-  const under = <UnderFile session={session} runs={runs} onFailure={setRefused} />;
+  const under = (console?: React.ReactNode) => (
+    <UnderFile session={session} runs={runs} console={console} onFailure={setRefused} />
+  );
+  const save = doc?.dirty === true && (
+    <button
+      className="btn btn-sm"
+      type="button"
+      title={t`Save (Ctrl+S)`}
+      disabled={doc.saving}
+      onClick={() => void doc.save()}
+    >
+      <Trans>Save</Trans>
+    </button>
+  );
+  const sendingTo = sending ? t`It is being sent to ${folder.computer}.` : undefined;
   const said = (
     <>
       {refused !== undefined && (
@@ -385,6 +409,15 @@ function Page({
         </Failure>
       )}
       {brought}
+    </>
+  );
+  const openTabs = (
+    <>
+      <div className="tabbar fx-head">
+        {openFiles}
+        <div className="tabbar-end">{save}</div>
+      </div>
+      {said}
     </>
   );
   return (
@@ -489,12 +522,35 @@ function Page({
               elsewhere={{
                 folder,
                 panel: panelId(TABS, active),
-                under: <BridgeProvider value={bridge}>{under}</BridgeProvider>,
+                under: <BridgeProvider value={bridge}>{under()}</BridgeProvider>,
                 onTerminal: openTerminal,
               }}
             />
           </BridgeProvider>
         )
+      ) : active !== undefined && isScript(active) && doc?.text !== undefined ? (
+        <Suspense fallback={<main className="main">{openTabs}</main>}>
+          <FarScript
+            key={active}
+            path={active}
+            session={session}
+            elsewhere={{ folder, panel: panelId(TABS, active), onTerminal: openTerminal }}
+            tabs={openTabs}
+            program={{
+              blocked:
+                sendingTo ??
+                (doc?.conflict !== undefined
+                  ? t`The file changed outside the application`
+                  : line === undefined
+                    ? t`Loading…`
+                    : undefined),
+              run: runNow,
+              runWith: () => setRunsWith(true),
+            }}
+            onBlock={() => toFront("console")}
+            under={under}
+          />
+        </Suspense>
       ) : (
         <main className="main" aria-label={t`File viewer`}>
           <h1 className="sr-only">{active ?? folder.name}</h1>
@@ -510,22 +566,12 @@ function Page({
               <div className="tabbar fx-head">
                 {openFiles}
                 <div className="tabbar-end">
-                  {doc?.dirty === true && (
-                    <button
-                      className="btn btn-sm"
-                      type="button"
-                      title={t`Save (Ctrl+S)`}
-                      disabled={doc.saving}
-                      onClick={() => void doc.save()}
-                    >
-                      <Trans>Save</Trans>
-                    </button>
-                  )}
+                  {save}
                   {line !== undefined && (
                     <RunSplit
                       label={t`Run`}
                       title={t`Run it on ${folder.computer} (F5)`}
-                      blocked={sending ? t`It is being sent to ${folder.computer}.` : undefined}
+                      blocked={sendingTo}
                       items={() => [
                         { label: t`Run`, icon: "play", keys: "F5", run: runNow },
                         { label: t`Run with…`, icon: "sliders", run: () => setRunsWith(true) },
@@ -584,7 +630,7 @@ function Page({
               </TabPanel>
             </>
           )}
-          {under}
+          {under()}
         </main>
       )}
       {menu !== undefined && (

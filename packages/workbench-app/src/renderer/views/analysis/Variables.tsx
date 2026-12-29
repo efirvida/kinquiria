@@ -168,7 +168,7 @@ export function Variables({
           ? t`The variables of ${name} cannot be listed here: only Python’s can. Write a name in a cell and run it to see what it holds.`
           : all.length === 0
             ? source !== undefined && "console" in source
-              ? t`No variables yet. Run the file to make some.`
+              ? t`No variables yet. Run a block to make some.`
               : t`No variables yet. Run a cell to make some.`
             : rows.length === 0
               ? t`No variable matches “${query.trim()}”.`

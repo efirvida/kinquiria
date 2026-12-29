@@ -38,6 +38,7 @@ import { citedWho, familyName } from "./cite-name.js";
 import { createCitingService } from "./citing.js";
 import { createClaimPort } from "./claim-port.js";
 import { createColumns, type DescribedTable } from "./columns.js";
+import { consoleOf } from "./consoles.js";
 import { checkCrate } from "./crate-check.js";
 import { createDeposit, type Deposit } from "./deposit.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
@@ -146,7 +147,7 @@ import { createReviewCopies } from "./review-copies.js";
 import { createReviewsService } from "./reviews.js";
 import { createSavedWatch } from "./saved-watch.js";
 import { createScanText, type ScanTextOptions } from "./scan-text.js";
-import { consoleOf, createScriptsService } from "./scripts.js";
+import { createScriptsService } from "./scripts.js";
 import { prefersManagedLatex } from "./settings.js";
 import { createStudyPlan } from "./study-plan.js";
 import { createSubmissionService } from "./submission.js";
@@ -706,7 +707,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     if (isJobSession(path)) return;
     const console = consoleOf(path);
     if (console === undefined) return void emit({ event: "notebook.kernel", data: { path } });
-    scripts.noteProcess(console);
+    scripts.console.noteProcess(console);
     emit({ event: "console.kernel", data: { console } });
   };
   // The host's Python is a stop-gap for tests and development (ADR-0044 amendment): asked for with a fixed

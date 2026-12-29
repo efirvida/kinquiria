@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { seedAnalysis } from "./analysis-parity.ts";
@@ -33,3 +33,18 @@ export async function choose(page: Page): Promise<void> {
   await expect(asked).toHaveCount(0);
   await expect(farTree(page, "scripts")).toBeVisible();
 }
+
+/** What the application has of its sessions in the queue of there. */
+export const jobs = (app: LibraryApp) => {
+  const folder = join(app.cluster, "scratch", "kq");
+  return existsSync(folder) ? readdirSync(folder).filter((name) => name.startsWith("J-")) : [];
+};
+/** Says what to ask of the queue for the first session. */
+export async function start(page: Page): Promise<void> {
+  const asked = dialog(page, `Start Python on ${NAME}`);
+  await asked.getByRole("combobox", { name: "Queue" }).selectOption("cpu");
+  await asked.getByRole("button", { name: "Start and run" }).click();
+  await expect(asked).toHaveCount(0);
+}
+/** The button that says where it runs, and how it goes. */
+export const whereIs = (page: Page, text: string) => main(page).getByRole("button", { name: `${NAME} · ${text}` });

@@ -1,9 +1,10 @@
 /**
- * The notebooks of the folders of other computers (ADR-0108, decisions 4, 9 and 14): the same service as those of the
- * project, with its files there and its kernels there. What a kernel takes there is written down while it lasts, so that it is
+ * Python in the folders of other computers (ADR-0108, decisions 4, 9 and 14): the notebooks, by the same service as those of
+ * the project, and the console that the lines of a script run in, with the files there and the kernels there. What a kernel takes there is written down while it lasts, so that it is
  * given back also when the application was closed before.
  */
 import { setTimeout as sleep } from "node:timers/promises";
+import { consoleOf, createConsoles, partOf } from "./consoles.js";
 import { revisionOf } from "./documents.js";
 import { InvalidParams, refusal } from "./errors.js";
 import type { createFarFolders } from "./far-folders.js";
@@ -19,7 +20,10 @@ import { isRunning } from "./running.js";
 import { validate } from "./schema.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
-type Told = Events["folders.notebook"]["event"];
+type Told = Events["folders.python"]["event"];
+type Asked = Methods["folders.python"]["params"]["method"];
+/** Every script of a folder runs in this one: each kernel takes a place of the queue. */
+const CONSOLE = "1";
 export type SessionAsks = NonNullable<Methods["folders.session"]["result"]["asks"]>;
 /** What a session has there. */
 interface Taken {
@@ -111,6 +115,12 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
           ...(options.pausesMs === undefined ? {} : { pausesMs: options.pausesMs }),
         }),
       onProcess: (path) => {
+        const console = consoleOf(path);
+        if (console !== undefined) {
+          consoles.noteProcess(console);
+          options.told(id, "console.kernel", { console });
+          return;
+        }
         started.add(path);
         sessions.noteProcess(path);
         options.told(id, "notebook.kernel", { path, kernel: sessions.info(path) });
@@ -162,8 +172,60 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       done: (runId, status, report) =>
         options.told(id, "notebook.run.done", runDone(runId, status, report)),
     });
+    const consoles = createConsoles({
+      sessions,
+      now: options.now,
+      entry: (entry) => options.told(id, "console.entry", { entry }),
+      output: (console, entry, output) =>
+        options.told(id, "console.output", { console, id: entry, output }),
+      clear: (console, entry, wait) =>
+        options.told(id, "console.output.clear", { console, id: entry, wait }),
+      cleared: (console) => options.told(id, "console.cleared", { console }),
+    });
+    /** Some lines of a script, in its console. The whole file is run as a program, by the lines of the person (`folders.run`). */
+    async function runLines({ path, lines }: Methods["scripts.run"]["params"]) {
+      if (lines === undefined) throw new InvalidParams("only lines of a script run in its console");
+      const none = consoles.unavailable();
+      if (none !== undefined) return none;
+      const read = await folders.read({ id, path });
+      if (read.limit !== undefined || !("content" in read) || !("text" in (read.content ?? {})))
+        throw refusal("rejected", "the script cannot be read as text");
+      const { source, from, to } = partOf((read.content as { text: string }).text, lines);
+      return consoles.start({
+        console: CONSOLE,
+        source,
+        script: { path, whole: false, args: [], folder: "" },
+        entry: { kind: "lines", path, from, to },
+      }).started;
+    }
+    const answers: { [M in Asked]: (params: Methods[M]["params"]) => unknown } = {
+      "notebook.read": service.read,
+      "notebook.save": service.save,
+      "notebook.run": service.run,
+      "notebook.cancel": service.cancel,
+      "notebook.input": service.input,
+      "notebook.restart": service.restart,
+      "notebook.shutdown": service.shutdown,
+      "notebook.help": service.help,
+      "notebook.complete": service.complete,
+      "notebook.variables": service.variables,
+      "notebook.variable": service.variable,
+      "scripts.run": runLines,
+      "console.read": ({ console }) => consoles.read(console),
+      "console.run": ({ console, source }) => consoles.run(console, source),
+      "console.clear": ({ console }) => consoles.clear(console),
+      "console.cancel": service.cancel,
+      "console.input": service.input,
+      "console.restart": ({ console }) => consoles.restart(console),
+      "console.shutdown": ({ console }) => consoles.shutdown(console),
+      "console.help": ({ console, source, cursor }) => consoles.help(console, source, cursor),
+      "console.complete": ({ console, source, cursor }) =>
+        consoles.complete(console, source, cursor),
+      "console.variables": ({ console }) => consoles.variables(console),
+      "console.variable": ({ console, name }) => consoles.variable(console, name),
+    };
     return {
-      service,
+      answer: <M extends Asked>(method: M, params: Methods[M]["params"]) => answers[method](params),
       close: () => service.close(),
       /** Its kernel ends: nobody has a way to it under a name that is not there. */
       moved(from: string) {
@@ -189,18 +251,11 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
   };
 
   return {
-    /** What is asked of a notebook of the project, for one of a folder. */
-    async notebook({
-      id,
-      method,
-      params,
-    }: Methods["folders.notebook"]["params"]): Promise<unknown> {
+    /** What is asked of a notebook or of a console of the project, for one of a folder. */
+    async python({ id, method, params }: Methods["folders.python"]["params"]): Promise<unknown> {
       const [problem] = validate(METHODS[method].params, params, "params");
       if (problem !== undefined) throw new InvalidParams(problem);
-      const work = of(id).service[method.slice("notebook.".length) as "read"] as unknown as (
-        params: unknown,
-      ) => unknown;
-      return work(params);
+      return of(id).answer(method, params as Methods[typeof method]["params"]);
     },
     session({ id }: Methods["folders.session"]["params"]): Methods["folders.session"]["result"] {
       const { computer } = folders.find(id);

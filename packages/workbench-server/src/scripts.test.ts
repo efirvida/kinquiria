@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath, parseNote } from "@kinquiria/core";
 import { type ScriptPort, scriptTools } from "@kinquiria/harness";
+import type { ConsoleEntry } from "./consoles.js";
 import { createDocumentService } from "./documents.js";
 import { type NbOutput, parseNotebook } from "./ipynb.js";
 import { createKernelSessions } from "./kernel-sessions.js";
@@ -13,7 +14,7 @@ import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createScriptPort } from "./notebook-port.js";
 import { createProjectScanner } from "./project-scan.js";
 import { type MethodName, validateEvent, validateResult } from "./protocol.js";
-import { type ConsoleEntry, cellsOf, createScriptsService, splitArguments } from "./scripts.js";
+import { cellsOf, createScriptsService, splitArguments } from "./scripts.js";
 
 const FIT = "analysis/fit.py";
 const TEXT = "import numpy as np\n\n# %% Fit\nslope = 2\nprint(slope)\n\n# %% Plot\nplot()\n";

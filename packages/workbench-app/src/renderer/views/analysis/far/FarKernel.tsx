@@ -7,6 +7,7 @@ import { clock } from "../../../ui/when";
 import { type QueueAsks, QueueFields, useQueueAsks } from "../../computers/QueueFields";
 import { whyWaits } from "../../computers/words";
 import { idleTime } from "../../notebook/words";
+import type { DocumentKind } from "../kinds";
 import { NoticeLine } from "../Notice";
 import type { Folder } from "./useFarFolders";
 
@@ -25,7 +26,7 @@ export interface Elsewhere {
  * starts, and kept for the folder. `ready` resolves false when the person does not want to start.
  */
 export function useFarKernel(
-  elsewhere: Elsewhere | undefined,
+  elsewhere: Pick<Elsewhere, "folder"> | undefined,
   kernel: KernelInfo | undefined,
   changed: () => Promise<void>,
 ) {
@@ -101,8 +102,8 @@ function AsksDialog({
       title={start ? t`Start Python on ${computer}` : t`What Python asks for on ${computer}`}
       note={
         start
-          ? t`It waits in the queue and runs in ${path}, until you stop it or after ${idle} without use. This is kept for the notebooks of this folder.`
-          : t`It is for the notebooks of this folder, from the next start.`
+          ? t`It waits in the queue and runs in ${path}, until you stop it or after ${idle} without use. This is kept for this folder.`
+          : t`It is for this folder, from the next start.`
       }
       go={start ? t`Start and run` : t`Save`}
       blocked={far.queue === undefined}
@@ -117,10 +118,12 @@ function AsksDialog({
 
 /** What a kernel of there says above the cells (notebook.html#far-waiting, #far-silent, #far-no-python); nothing while all goes well. */
 export function FarNotice({
+  of,
   kernel,
   onStop,
   onTerminal,
 }: {
+  of: DocumentKind;
   kernel: KernelInfo;
   /** It does not wait any more. */
   onStop(): void;
@@ -131,10 +134,10 @@ export function FarNotice({
   if (missingPackage !== undefined)
     return (
       <NoticeLine
-        of="notebook"
+        of={of}
         icon="alert"
         look=" is-warn"
-        title={t`Python of ${computer} cannot run notebooks yet`}
+        title={t`Python of ${computer} cannot run this yet`}
         actions={
           <button className="btn btn-sm" type="button" onClick={onTerminal}>
             <Trans>Open a terminal</Trans>
@@ -154,7 +157,7 @@ export function FarNotice({
     const since = clock(new Date(awaySince));
     return (
       <NoticeLine
-        of="notebook"
+        of={of}
         icon="alert"
         look=" is-warn"
         title={t`${computer} does not answer since ${since}`}
@@ -166,10 +169,10 @@ export function FarNotice({
     );
   }
   // With no reason yet it was just sent, or it begins at once.
-  if (waitsFor === undefined || waitsFor === "") return null;
+  if ((waitsFor ?? "") === "") return null;
   return (
     <NoticeLine
-      of="notebook"
+      of={of}
       icon="clock"
       title={t`Python waits for its turn on ${computer}`}
       actions={
@@ -179,7 +182,7 @@ export function FarNotice({
       }
     >
       <p>
-        {whyWaits(waitsFor)} <Trans>The cell runs when it starts; you can go on writing.</Trans>
+        {whyWaits(waitsFor ?? "")} <Trans>It runs when it starts; you can go on writing.</Trans>
       </p>
     </NoticeLine>
   );

@@ -76,10 +76,7 @@ async function rig(t: TestContext, queued: boolean) {
       limits: () => ({}),
       now: () => new Date(),
       told: (id, event, data) => {
-        assert.deepEqual(
-          validateEvent({ event: "folders.notebook", data: { id, event, data } }),
-          [],
-        );
+        assert.deepEqual(validateEvent({ event: "folders.python", data: { id, event, data } }), []);
         assert.deepEqual(validateEvent({ event, data }), []);
         events.push({ event, data: data as Record<string, unknown> });
       },
@@ -89,11 +86,11 @@ async function rig(t: TestContext, queued: boolean) {
   const { folder } = await folders.add({ computer: "campus", path: study });
   folders.prepare({ id: folder.id, modules: [], before: "export LOADED=yes" });
   const { id } = folder;
-  const ask = async <M extends Methods["folders.notebook"]["params"]["method"]>(
+  const ask = async <M extends Methods["folders.python"]["params"]["method"]>(
     method: M,
     params: Methods[M]["params"],
   ) => {
-    const answer = await notebooks.notebook({ id, method, params });
+    const answer = await notebooks.python({ id, method, params });
     assert.deepEqual(validateResult(method, answer), []);
     return answer as Methods[M]["result"];
   };
@@ -158,10 +155,68 @@ describe("a notebook in a folder of another computer", { skip: !able }, () => {
     );
     await assert.rejects(ask("notebook.read", { path: "../forces.ipynb" }), /inside of the folder/);
     await assert.rejects(
-      notebooks.notebook({ id, method: "notebook.read", params: { file: path } }),
+      notebooks.python({ id, method: "notebook.read", params: { file: path } }),
       /params/,
     );
     assert.deepEqual(await ask("notebook.shutdown", { path }), { stopped: true });
+  });
+
+  it("runs lines of a script of there in its console, which keeps what they made", async (t) => {
+    const { study, write, notebooks, id, ask, until, events } = await rig(t, false);
+    const path = "forces.py";
+    const lines = [
+      "# %% read",
+      "import os, sys",
+      "x = 21",
+      "# %% say",
+      "",
+      "print(os.getcwd(), sys.argv[0], x * 2)",
+      "1 / 0",
+    ];
+    writeFileSync(join(study, path), lines.join("\n"));
+    const inConsole = { console: "1" };
+    assert.deepEqual((await ask("console.read", inConsole)).entries, []);
+    const runLines = async (from: number, to: number) => {
+      const started = await ask("scripts.run", { path, lines: { from, to } });
+      assert.ok("runId" in started, JSON.stringify(started));
+      const last = () =>
+        events.findLast(
+          ({ event, data }) =>
+            event === "console.entry" && (data.entry as { id: string }).id === started.id,
+        )?.data.entry as { status: string; outputs: { text?: string; ename?: string }[] };
+      await until(() => last() !== undefined && last().status !== "running", "it did not end");
+      return last();
+    };
+    assert.equal((await runLines(1, 3)).status, "ok");
+    const said = await runLines(4, 7);
+    assert.equal(said.status, "error");
+    assert.equal(said.outputs[0]?.text, `${study} ${join(study, path)} 42\n`);
+    assert.equal(said.outputs[1]?.ename, "ZeroDivisionError");
+    const { entries, kernel } = await ask("console.read", inConsole);
+    assert.deepEqual(
+      entries.map(({ kind, from, to }) => [kind, from, to]),
+      [
+        ["lines", 1, 3],
+        ["lines", 4, 7],
+      ],
+    );
+    assert.equal(kernel.running, true);
+    assert.equal(kernel.computer, "campus");
+    assert.ok(events.some(({ event }) => event === "console.kernel"));
+    // What is typed is in the same session, and a notebook has its own.
+    await ask("console.run", { ...inConsole, source: "y = x" });
+    await until(
+      () => events.filter(({ event }) => event === "console.entry").length >= 6,
+      "what was typed did not end",
+    );
+    const names = (await ask("console.variables", inConsole)).variables.map(({ name }) => name);
+    assert.ok(names.includes("x") && names.includes("y"));
+    write("forces.ipynb", notebookOf("x"));
+    assert.deepEqual((await ask("notebook.variables", { path: "forces.ipynb" })).variables, []);
+    await assert.rejects(ask("scripts.run", { path }), /only lines/);
+    await assert.rejects(ask("scripts.run", { path: "../a.py", lines: { from: 1, to: 1 } }), /./);
+    assert.deepEqual(await ask("console.shutdown", inConsole), { stopped: true });
+    assert.equal(notebooks.session({ id }).queued, false);
   });
 
   it("asks first what it needs of the queue, and says that it waits", async (t) => {

@@ -71,25 +71,26 @@ test("files are made, renamed and deleted there", async ({ page, app }) => {
 
 test("what another program changed there is not overwritten, and nothing is lost on leaving", async ({ page, app }) => {
   const there = await study(page, app);
+  writeFileSync(join(there, "notes.txt"), "notes\n");
   await choose(page);
-  await farTree(page, "fit_sn.py").click();
+  await farTree(page, "notes.txt").click();
   await type(page, "mine");
-  writeFileSync(join(there, "fit_sn.py"), "print('another')\n");
+  writeFileSync(join(there, "notes.txt"), "another line\n");
   await page.keyboard.press("Control+s");
   const card = main(page).getByRole("alert");
   await expect(card).toContainText("The file changed outside the application");
-  expect(readFileSync(join(there, "fit_sn.py"), "utf8")).toBe("print('another')\n");
+  expect(readFileSync(join(there, "notes.txt"), "utf8")).toBe("another line\n");
   await card.getByRole("button", { name: "Compare" }).click();
-  await expect(main(page).getByText("print('another')").first()).toBeVisible();
+  await expect(main(page).getByText("another line").first()).toBeVisible();
   // The text that is not saved stays while the person is in the project.
   await place(page, "This project");
   await place(page, /^joint/);
   await expect(main(page).getByText("mine").first()).toBeVisible();
   await place(page, "Take joint out of the list…");
-  await expect(page.getByRole("dialog").or(page.getByRole("alertdialog"))).toContainText("fit_sn.py");
+  await expect(page.getByRole("dialog").or(page.getByRole("alertdialog"))).toContainText("notes.txt");
   await page.getByRole("button", { name: "Cancel" }).click();
   await card.getByRole("button", { name: "Keep mine" }).click();
-  await expect.poll(() => readFileSync(join(there, "fit_sn.py"), "utf8")).toContain("mine");
+  await expect.poll(() => readFileSync(join(there, "notes.txt"), "utf8")).toContain("mine");
 });
 
 test("a batch script is given to the queue as it is, and a line of the person is remembered", async ({ page, app }) => {

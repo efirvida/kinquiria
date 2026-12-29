@@ -1,10 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { cellsOf, dock } from "./analysis-parity.ts";
 import { farTree } from "./far-folder-parity.ts";
-import { choose, dialog, FAR_FOLDERS, main, NAME, study } from "./far-folder-steps.ts";
+import { choose, dialog, FAR_FOLDERS, jobs, main, NAME, start, study, whereIs } from "./far-folder-steps.ts";
 import { type LibraryApp, test } from "./library-app.ts";
 
 /**
@@ -27,18 +27,6 @@ async function openForces(page: Page, app: LibraryApp, before: string): Promise<
   await expect(cellsOf(page)).toHaveCount(2);
   return there;
 }
-const jobs = (app: LibraryApp) => {
-  const folder = join(app.cluster, "scratch", "kq");
-  return existsSync(folder) ? readdirSync(folder).filter((name) => name.startsWith("J-")) : [];
-};
-async function start(page: Page): Promise<void> {
-  const asked = dialog(page, `Start Python on ${NAME}`);
-  await asked.getByRole("combobox", { name: "Queue" }).selectOption("cpu");
-  await asked.getByRole("button", { name: "Start and run" }).click();
-  await expect(asked).toHaveCount(0);
-}
-const whereIs = (page: Page, text: string) => main(page).getByRole("button", { name: `${NAME} · ${text}` });
-
 test("a notebook of a folder of there runs from the queue, keeps what it printed there, and gives its place back", async ({ page, app }) => {
   const there = await openForces(page, app, `export PATH=${dirname(python)}:$PATH`);
   const hold = join(app.cluster, "hold");

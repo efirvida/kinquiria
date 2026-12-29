@@ -76,6 +76,7 @@ export function farWhereMenu({
   onRestart,
   onStop,
   onAsks,
+  key,
 }: {
   kernel: KernelInfo;
   own: readonly MenuRow[];
@@ -83,6 +84,8 @@ export function farWhereMenu({
   onRestart(): void;
   onStop(): void;
   onAsks: (() => void) | undefined;
+  /** The keys that restart it, where there are some. */
+  key?: string;
 }): MenuRow[] {
   const { computer, startedAt, python } = kernel;
   const language = runtime(
@@ -108,7 +111,13 @@ export function farWhereMenu({
         ),
     },
     "-",
-    { label: t`Restart…`, icon: "refresh", keys: "0  0", run: onRestart, reason: blocked },
+    {
+      label: t`Restart…`,
+      icon: "refresh",
+      ...(key === undefined ? {} : { keys: key }),
+      run: onRestart,
+      reason: blocked,
+    },
     ...own,
     {
       label: t`Stop and give its place back…`,

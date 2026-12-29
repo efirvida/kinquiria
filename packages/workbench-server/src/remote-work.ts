@@ -127,7 +127,7 @@ export function createRemoteWork({
     ownDir: join(layoutPath(projectDir, "jobs"), "sessions"),
     limits,
     now,
-    told: (id, event, data) => emit({ event: "folders.notebook", data: { id, event, data } }),
+    told: (id, event, data) => emit({ event: "folders.python", data: { id, event, data } }),
   });
 
   const farTerminals = createFarTerminals({
@@ -174,7 +174,7 @@ export function createRemoteWork({
     "folders.leave": (params) => farCopies.leave(params),
     "folders.line": (params) => farRuns.line(params),
     "folders.run": (params) => farRuns.run(params),
-    "folders.notebook": (params) => farNotebooks.notebook(params),
+    "folders.python": (params) => farNotebooks.python(params),
     "folders.session": (params) => farNotebooks.session(params),
     "folders.sessionAsks": (params) => farNotebooks.ask(params),
     "folders.terminal": (params) => farTerminals.open(params),

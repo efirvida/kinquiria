@@ -1,50 +1,18 @@
 /* The notebook's own behaviour: which cell is selected, what is shown under it, and the states of the page
    (notebook.html#restart, #running, #stopped, #conflict, #complete, #help, #details, #blank, #no-environment...).
    Loaded before analysis-place.js, which draws the menus and calls these. */
-/* The same notebook in a folder of another computer (ADR-0108, decision 14): #far, #far-new, #far-start, #far-asks, #far-waiting,
-   #far-silent, #far-ended, #far-no-python, #far-where. The panel and the tabs are the ones of analysis-folder.html; what needs the
-   project (the agent, keep, notes, jobs, JupyterLab) is not there. */
+/* In a folder of another computer (far-place.js): #far, #far-new, #far-start, #far-asks, #far-waiting, #far-silent, #far-ended,
+   #far-no-python, #far-where. */
 (() => {
-  if (!location.hash.startsWith('#far')) return;
+  if (!window.AnalysisFar) return;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const use = (n, c = 'i') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  ['files.css', 'files-shell.css', 'computers.css'].forEach((href) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; $('link[href="analysis.css"]').before(l); });
-  document.body.insertAdjacentHTML('afterbegin', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/></symbol></svg>');
-  const TREE = [['case', 'closed'], ['data', 'closed'], ['logs', 'closed'], ['scripts', 'closed'], ['fatigue-sn-fit.ipynb'], ['README.md']], open = 'fatigue-sn-fit.ipynb';
-  const panel = $('.sidepanel');
-  panel.removeAttribute('data-part');
-  panel.innerHTML = `<div class="panel-head"><h2 class="panel-title">Analysis</h2><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="newfile" aria-label="New" title="New">${use('plus')}</button></div>
-    <button class="an-place" type="button" data-menu="place" title="/home/blades/scarf-joint">${use('monitor')}<span class="label">scarf-joint</span><span class="meta">campus-cluster</span>${use('chevron-down', 'i i-sm')}</button>
-    <button class="an-place an-mods" type="button" title="openmpi/4.1.4, python/3.12">${use('box')}<span class="label">Modules</span><span class="meta">2</span></button>
-    <button class="an-place an-mods" type="button" title="Open a terminal in this folder (Ctrl+\`)">${use('terminal')}<span class="label">Terminal</span></button>
-    <div class="panel-body"><ul class="tree" role="tree" aria-label="Files of scarf-joint">${TREE.map(([name, folder]) => `<li class="tree-row" role="treeitem" aria-level="1"${folder ? ' aria-expanded="false"' : ''} aria-selected="${name === open}" tabindex="${name === open ? 0 : -1}" style="--lvl:0">${folder ? use('chevron-right', 'i twisty') : '<span class="twisty-gap"></span>'}<span data-icon="${folder ? 'folder' : 'file'}" data-name="${name}"></span><span class="label">${name}</span></li>`).join('')}</ul></div>`;
-  document.addEventListener('DOMContentLoaded', () => $$('[data-icon]', panel).forEach((s) => { s.outerHTML = FileIcons[s.dataset.icon](s.dataset.name); }));
-  const tabs = $('.main .tabbar');
-  tabs.className = 'tabbar fx-head'; tabs.removeAttribute('role'); tabs.removeAttribute('aria-label');
-  tabs.innerHTML = `<div class="fx-tabs" role="tablist" aria-label="Open files"><button class="tab" role="tab" aria-selected="true" type="button" title="${open}">${use('notebook')}<span class="trunc">${open}</span> <span class="tab-close" role="img" aria-label="Close ${open}">${use('x', 'i i-sm')}</span></button></div>`;
   ['#cell-4', '#tab-agent', '#panel-agent', '[data-part="jobs"]', '.out-actions', '.kept', '.saved-line'].forEach((s) => $$(s).forEach((one) => one.remove()));
   // A heading can be folded, as in notebook-keys.html, and a table is named by its cell.
   $('#cell-0').setAttribute('aria-label', 'Text cell, heading'); $('#cell-0').classList.add('is-heading');
   $('#cell-0 .cell-gutter').innerHTML = `<button class="btn btn-ghost btn-icon btn-sm heading-toggle" type="button" aria-expanded="true" aria-label="Fold this section" title="Fold this section">${use('chevron-right', 'i twisty')}</button>`;
   $('#cell-1 .out-table').setAttribute('aria-label', 'Table of cell 1');
-  const select = (id, label, options, on) => `<div class="dialog-field"><label class="field-label" for="${id}">${label}</label><select class="select" id="${id}">${options.map((o) => `<option${o === on ? ' selected' : ''}>${o}</option>`).join('')}</select></div>`;
-  const number = (id, label, value) => `<div class="dialog-field"><label class="field-label" for="${id}">${label}</label><input class="input" id="${id}" inputmode="numeric" value="${value}"></div>`;
-  const asks = (title, note, go) => ({ title, first: '#fs-queue', note, inner: `<div class="cp-pair">${select('fs-queue', 'Queue', ['short', 'cpu', 'long', 'gpu'], 'cpu')}${select('fs-max', 'Stop it at the latest after', ['20 minutes', '2 hours', '8 hours', '1 day', '4 days'], '2 hours')}${number('fs-cores', 'Cores', 4)}${number('fs-mem', 'Memory, in GB', 8)}${number('fs-gpus', 'GPUs', 0)}</div><p class="meta">cpu: up to 4 days, 12 nodes free. You have 1 of 4 places running and 2 of 24 in all.</p>`, actions: [['Cancel'], [go, true]] });
-  window.AnalysisDialogs = {
-    'far-start': asks('Start Python on campus-cluster', 'It waits in the queue and runs in /home/blades/scarf-joint, until you stop it or after 30 minutes without use. This is kept for the notebooks of this folder.', 'Start and run'),
-    'far-asks': asks('What Python asks for on campus-cluster', 'It is for the notebooks of this folder, from the next start.', 'Save'),
-  };
   $$('.cell .btn, .cell a').forEach((one) => { if (/Ask the agent/.test(one.textContent)) one.remove(); });
-  const PROJECT = /^(Keep|Make a note…|Use in a claim…|Run as a job…|Run this cell as a job…|Runs of this notebook…|Show in Files|Open in JupyterLab|Ask the agent)$/;
-  window.AnalysisFar = {
-    place: 'campus-cluster',
-    // The rows of a menu that a folder of another computer has too, with no two lines together.
-    rows: (all) => all.filter((r) => !r || r.note || !PROJECT.test(r.label)).filter((r, i, its) => r || (i > 0 && its[i - 1] && i < its.length - 1)),
-    where: (item, sep) => [
-      { note: 'Python 3.12 on <b>campus-cluster</b>, since 11:02. The code runs there with your own permissions, and stops by itself after 30 minutes without use.' }, sep,
-      item('Restart…', { icon: 'refresh', act: 'restart', key: '0  0' }), item('Restart and clear outputs…', { act: 'restart-clear' }), item('Stop and give its place back…', { act: 'shutdown' }), sep,
-      item('What it asks for…', { icon: 'sliders', act: 'far-asks' }), item('Other computers…', { icon: 'monitor', href: 'computers.html' })],
-  };
 })();
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -184,12 +152,12 @@
       const c = $('#cell-1'), stop = $('[aria-label="Interrupt kernel"]');
       $('.count', c).textContent = '[*]'; $('.cell-no', c).insertAdjacentHTML('afterend', '<span class="cell-state">waiting</span>');
       stop.disabled = false; stop.title = 'Interrupt (I I)';
-      say(`${ic('clock')}<div class="conflict-body"><h3 class="conflict-title">Python waits for its turn on campus-cluster</h3><p>Others with more priority go first. The cell runs when it starts; you can go on writing.</p><div class="card-actions"><button class="btn btn-sm" type="button">Do not wait</button></div></div>`);
+      say(`${ic('clock')}<div class="conflict-body"><h3 class="conflict-title">Python waits for its turn on campus-cluster</h3><p>Others with more priority go first. It runs when it starts; you can go on writing.</p><div class="card-actions"><button class="btn btn-sm" type="button">Do not wait</button></div></div>`);
     },
     'far-silent'() { quiet(); where('campus-cluster · does not answer', 'is-off'); say(`${ic('alert')}<div class="conflict-body"><h3 class="conflict-title">campus-cluster does not answer since 13:20</h3><p>Python goes on there. What it prints comes when the computer answers again.</p></div>`, 'is-warn'); },
     'far-ended'() { this.stopped(); },
     'far-where'() { quiet(); place().openMenu('where', 0, 0, $('[data-menu="where"]')); },
-    'far-no-python'() { this['far-new'](); say(`${ic('alert')}<div class="conflict-body"><h3 class="conflict-title">Python of campus-cluster cannot run notebooks yet</h3><p>It does not have ipykernel. Add it there in a terminal, with the same modules loaded:</p><pre class="out-text">python3 -m pip install --user ipykernel</pre><div class="card-actions"><button class="btn btn-sm" type="button">Open a terminal</button></div></div>`, 'is-warn'); },
+    'far-no-python'() { this['far-new'](); say(`${ic('alert')}<div class="conflict-body"><h3 class="conflict-title">Python of campus-cluster cannot run this yet</h3><p>It does not have ipykernel. Add it there in a terminal, with the same modules loaded:</p><pre class="out-text">python3 -m pip install --user ipykernel</pre><div class="card-actions"><button class="btn btn-sm" type="button">Open a terminal</button></div></div>`, 'is-warn'); },
     complete() { edit('complete'); }, help() { edit('help'); },
     blank() {
       $$('.cell', nb).forEach((c) => c.remove());

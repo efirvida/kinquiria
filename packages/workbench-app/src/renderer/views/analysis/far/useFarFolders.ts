@@ -6,7 +6,8 @@ import { DocumentStore } from "../../files/documents";
 import { followRename } from "../../files/newEntry";
 import { filesUnsaved } from "../../files/unsaved";
 import { notebookUnsaved } from "../../notebook/unsaved";
-import { isNotebook } from "../kinds";
+import { ConsoleStore, followConsoles } from "../../scripts/consoles";
+import { isNotebook, isScript } from "../kinds";
 import { neighbour } from "../tabs";
 import { useFarNotebooks } from "./FarNotebooks";
 import { farBridge, farPath, ownPath } from "./far-bridge";
@@ -17,8 +18,10 @@ interface Tabs {
   readonly active: string | undefined;
   /** The terminal of the folder, when there is one: on the screen, or behind what was run. */
   readonly terminal?: "shown" | "behind" | undefined;
+  /** Of what is under the file besides it: the console of a script, or what was run as a program. */
+  readonly front: "console" | "runs";
 }
-const NONE: Tabs = { tabs: [], active: undefined };
+const NONE: Tabs = { tabs: [], active: undefined, front: "console" };
 const CHOSEN = "kinquiria.analysis.place";
 
 /** A folder of another computer with what is open in it. */
@@ -27,12 +30,15 @@ export interface FarSession extends Tabs {
   /** Of its files. */
   readonly bridge: WorkbenchBridge;
   readonly documents: DocumentStore;
-  /** What is on the screen is a notebook: the dock has what its kernel holds. */
+  /** What ran in the console of the folder, which its scripts share. */
+  readonly consoles: ConsoleStore;
+  /** What is on the screen runs in a session of Python: the dock has what it holds. */
   readonly inCells: boolean;
   open(path: string): void;
   close(path: string): void;
   moved(from: string, to: string): void;
   setTerminal(next: Tabs["terminal"]): void;
+  setFront(next: Tabs["front"]): void;
 }
 
 /**
@@ -47,14 +53,27 @@ export function useFarFolders(enabled: boolean) {
   const [open, setOpen] = useState<Readonly<Record<string, Tabs>>>({});
   const latest = useRef(open);
   latest.current = open;
-  const kept = useRef(new Map<string, Pick<FarSession, "bridge" | "documents">>());
+  const kept = useRef(
+    new Map<
+      string,
+      Pick<FarSession, "bridge" | "documents" | "consoles"> & { readonly unfollow: () => void }
+    >(),
+  );
   /** The files of a folder: one store for each, for as long as the application is open. */
   const filesOf = useCallback(
     (id: string) => {
       const found = kept.current.get(id);
       if (found !== undefined) return found;
       const its = farBridge(bridge, id);
-      const made = { bridge: its, documents: new DocumentStore(its) };
+      const consoles = new ConsoleStore({
+        read: (console) => its.request("console.read", { console }),
+      });
+      const made = {
+        bridge: its,
+        documents: new DocumentStore(its),
+        consoles,
+        unfollow: followConsoles(its, consoles),
+      };
       made.documents.place({ paths: () => latest.current[id]?.tabs ?? [] });
       kept.current.set(id, made);
       return made;
@@ -79,6 +98,7 @@ export function useFarFolders(enabled: boolean) {
     cells.tabs.filter((each) => each.startsWith(farPath(one, path)));
   /** What is open in a folder goes, with what was not saved in it. */
   const forget = (one: string) => {
+    kept.current.get(one)?.unfollow();
     kept.current.delete(one);
     for (const path of cellsIn(one)) {
       cellRuns.closeNotebook(path);
@@ -99,14 +119,15 @@ export function useFarFolders(enabled: boolean) {
   );
   const session = useMemo((): FarSession | undefined => {
     if (folder === undefined) return undefined;
-    const { bridge: its, documents } = filesOf(folder.id);
+    const { bridge: its, documents, consoles } = filesOf(folder.id);
     const { active } = open[folder.id] ?? NONE;
     return {
       folder,
       bridge: its,
       documents,
+      consoles,
       ...(open[folder.id] ?? NONE),
-      inCells: active !== undefined && isNotebook(active),
+      inCells: active !== undefined && (isNotebook(active) || isScript(active)),
       open: (path) =>
         change(({ tabs, ...rest }) => ({
           ...rest,
@@ -129,6 +150,7 @@ export function useFarFolders(enabled: boolean) {
         }));
       },
       setTerminal: (terminal) => change((now) => ({ ...now, terminal })),
+      setFront: (front) => change((now) => ({ ...now, front })),
     };
   }, [folder, open, filesOf, change]);
   const documents = session?.documents;

@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { ReactNode } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
 import { Icon } from "../../../ui/Icon";
 import { TabPanel, Tabs } from "../../../ui/Tabs";
@@ -8,40 +9,65 @@ import type { FarSession } from "./useFarFolders";
 
 const TABS = "under";
 
-/** What is under the file (analysis-folder.html#terminal): what was run, the terminal, or both with a tab for each. */
+type Part = "console" | "runs" | "terminal";
+
+/**
+ * What is under the file (analysis-folder.html#terminal, analysis.html#far-tabs): the console of a script, what was run, the terminal,
+ * and with more than one a tab for each.
+ */
 export function UnderFile({
   session,
   runs,
+  console,
   onFailure,
 }: {
   session: FarSession;
   runs: ReturnType<typeof useFarRuns>;
+  /** The console of the script on the screen. */
+  console?: ReactNode;
   onFailure(said: string): void;
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const { folder, terminal, setTerminal } = session;
-  const ran = runs.chosen !== undefined;
-  if (terminal === undefined)
-    return ran ? (
+  const { folder, terminal, setTerminal, front, setFront } = session;
+  const words: Readonly<Record<Part, string>> = {
+    console: t`Console`,
+    runs: t`Runs`,
+    terminal: t`Terminal`,
+  };
+  const there: readonly Part[] = [
+    ...(console === undefined ? [] : ["console" as const]),
+    ...(runs.chosen === undefined ? [] : ["runs" as const]),
+    ...(terminal === undefined ? [] : ["terminal" as const]),
+  ];
+  const [first] = there;
+  if (first === undefined) return null;
+  const list = <FarRuns folder={folder} far={runs} />;
+  if (there.length === 1 && first === "console") return console;
+  if (there.length === 1 && first === "runs")
+    return (
       <section className="fr-runs" aria-label={t`Runs`}>
-        <FarRuns folder={folder} far={runs} />
+        {list}
       </section>
-    ) : null;
-  const shown = terminal === "shown" || !ran ? "terminal" : "runs";
+    );
+  const wanted: Part = terminal === "shown" ? "terminal" : front;
+  const shown = there.includes(wanted) ? wanted : first;
   return (
-    <section className="fr-runs has-tabs" aria-label={t`Runs and terminal`}>
+    <section
+      className="fr-runs has-tabs"
+      aria-label={console === undefined ? t`Runs and terminal` : t`Under the file`}
+    >
       <div className="fr-tabs">
         <Tabs
           prefix={TABS}
           label={t`Under the file`}
           look="flat"
-          tabs={[
-            ...(ran ? [{ id: "runs" as const, label: t`Runs` }] : []),
-            { id: "terminal" as const, label: t`Terminal` },
-          ]}
+          tabs={there.map((id) => ({ id, label: words[id] }))}
           selected={shown}
-          onSelect={(id) => setTerminal(id === "terminal" ? "shown" : "behind")}
+          onSelect={(id) => {
+            if (terminal !== undefined) setTerminal(id === "terminal" ? "shown" : "behind");
+            if (id !== "terminal") setFront(id);
+          }}
         />
         {shown === "terminal" && (
           <button
@@ -61,11 +87,7 @@ export function UnderFile({
         )}
       </div>
       <TabPanel prefix={TABS} id={shown} className="fr-panel" focusable={false}>
-        {shown === "terminal" ? (
-          <FarTerminal folder={folder} />
-        ) : (
-          <FarRuns folder={folder} far={runs} />
-        )}
+        {shown === "terminal" ? <FarTerminal folder={folder} /> : shown === "runs" ? list : console}
       </TabPanel>
     </section>
   );

@@ -3877,7 +3877,7 @@ msgstr "{voice} dice: {said}"
 msgid "{voice} says: {silent}"
 msgstr "{voice} dice: {silent}"
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "{waiting, plural, one {{what} is running, # is waiting} other {{what} is running, # are waiting}}"
 msgstr "{waiting, plural, one {Se ejecuta {what}, # espera} other {Se ejecuta {what}, # esperan}}"
 
@@ -3961,7 +3961,7 @@ msgstr "{what} · funciona sin red"
 msgid "{what} · your own copy, never changed by the application"
 msgstr "{what} · tu propia copia, la aplicación no la cambia"
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "{what} is running"
 msgstr "Se ejecuta {what}"
 
@@ -8777,6 +8777,7 @@ msgstr "Conexión: {line}, {shared}"
 msgid "Connections"
 msgstr "Conexiones"
 
+#: src/renderer/views/analysis/far/UnderFile.tsx
 #: src/renderer/views/scripts/Console.tsx
 msgid "Console"
 msgstr "Consola"
@@ -13392,8 +13393,8 @@ msgid "It is deleted on {0}, for good. Only an empty folder can be deleted."
 msgstr "Se borra en {0}, definitivamente. Solo se puede borrar una carpeta vacía."
 
 #: src/renderer/views/analysis/far/FarKernel.tsx
-msgid "It is for the notebooks of this folder, from the next start."
-msgstr "Es para los cuadernos de esta carpeta, desde el próximo inicio."
+msgid "It is for this folder, from the next start."
+msgstr "Vale para esta carpeta, desde el próximo inicio."
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It is forgotten here. {going, plural, one {The job goes on} other {The # jobs go on}} until {holder} ends the machine, and what it makes will not come here."
@@ -13736,6 +13737,10 @@ msgstr "Se ejecuta en {0}, en {1}, como si la escribieras allí en un terminal."
 msgid "It runs on {node}, and {name} answered from another one: try it again."
 msgstr "Se ejecuta en {node}, y {name} respondió desde otro: inténtalo otra vez."
 
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "It runs when it starts; you can go on writing."
+msgstr "Se ejecuta cuando arranque; puede seguir escribiendo."
+
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs with your account there, and nothing closes it off."
 msgstr "Se ejecuta allí con tu cuenta, y nada lo aísla."
@@ -13825,8 +13830,8 @@ msgid "It waits for its turn."
 msgstr "Espera su turno."
 
 #: src/renderer/views/analysis/far/FarKernel.tsx
-msgid "It waits in the queue and runs in {path}, until you stop it or after {idle} without use. This is kept for the notebooks of this folder."
-msgstr "Espera en la cola y se ejecuta en {path}, hasta que lo detengas o tras {idle} sin uso. Esto se guarda para los cuadernos de esta carpeta."
+msgid "It waits in the queue and runs in {path}, until you stop it or after {idle} without use. This is kept for this folder."
+msgstr "Espera en la cola y se ejecuta en {path}, hasta que lo detenga o tras {idle} sin uso. Se guarda para esta carpeta."
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "It warns about every claim that rests on it."
@@ -15000,6 +15005,7 @@ msgstr "Líneas"
 msgid "Lines {from} to {to}"
 msgstr "Líneas {from} a {to}"
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Lines {from} to {to} of {name}"
 msgstr "Líneas {from} a {to} de {name}"
@@ -17494,12 +17500,12 @@ msgid "No variable matches “{0}”."
 msgstr "Ninguna variable coincide con «{0}»."
 
 #: src/renderer/views/analysis/Variables.tsx
-msgid "No variables yet. Run a cell to make some."
-msgstr "Aún no hay variables. Ejecuta una celda para crearlas."
+msgid "No variables yet. Run a block to make some."
+msgstr "Aún no hay variables. Ejecute un bloque para crear algunas."
 
 #: src/renderer/views/analysis/Variables.tsx
-msgid "No variables yet. Run the file to make some."
-msgstr "Aún no hay variables. Ejecuta el archivo para crearlas."
+msgid "No variables yet. Run a cell to make some."
+msgstr "Aún no hay variables. Ejecuta una celda para crearlas."
 
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "No venue"
@@ -20504,10 +20510,10 @@ msgid "Python goes on there. What it prints comes when the computer answers agai
 msgstr "Python sigue allí. Lo que escriba llegará cuando el ordenador vuelva a contestar."
 
 #: src/renderer/views/analysis/far/FarKernel.tsx
-msgid "Python of {computer} cannot run notebooks yet"
-msgstr "El Python de {computer} aún no puede ejecutar cuadernos"
+msgid "Python of {computer} cannot run this yet"
+msgstr "El Python de {computer} todavía no puede ejecutar esto"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/notebook/words.ts
 msgid "Python starts on {computer}"
 msgstr "Python se está iniciando en {computer}"
 
@@ -20515,7 +20521,7 @@ msgstr "Python se está iniciando en {computer}"
 msgid "Python waits for its turn on {computer}"
 msgstr "Python espera su turno en {computer}"
 
-#: src/renderer/views/notebook/NotebookShell.tsx
+#: src/renderer/views/notebook/words.ts
 msgid "Python waits in the queue of {computer}"
 msgstr "Python espera en la cola de {computer}"
 
@@ -21499,6 +21505,7 @@ msgstr "Resultados"
 msgid "Results claims rest on"
 msgstr "Resultados en los que se apoyan las afirmaciones"
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Results of the console"
 msgstr "Resultados de la consola"
@@ -21753,12 +21760,14 @@ msgstr "Reglas: {0}, consultadas el {1} en {2}."
 
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/notebook/CellView.tsx
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/RunDetails.tsx
+#: src/renderer/views/scripts/menus.ts
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Run"
 msgstr "Ejecutar"
@@ -21869,6 +21878,10 @@ msgstr "Ejecutar y seguir"
 msgid "Run it on {0} (F5)"
 msgstr "Ejecutarlo en {0} (F5)"
 
+#: src/renderer/views/analysis/far/FarScript.tsx
+msgid "Run it on {computer} (F5)"
+msgstr "Ejecutar en {computer} (F5)"
+
 #: src/renderer/views/files/check/words.ts
 msgid "Run its analysis again and keep what comes out, to know whether it is still the same."
 msgstr "Vuelve a ejecutar su análisis y guarda lo que salga, para saber si sigue siendo igual."
@@ -21953,6 +21966,7 @@ msgstr "Ejecuta esto en una terminal:"
 
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/scripts/menus.ts
 msgid "Run with…"
 msgstr "Ejecutar con…"
 
@@ -22370,6 +22384,7 @@ msgstr "ciencia y estadística"
 msgid "Screening"
 msgstr "Cribado"
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Script"
@@ -23927,6 +23942,7 @@ msgstr "Aún abiertas"
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -23996,6 +24012,7 @@ msgstr "Detenerlos y cerrar"
 msgid "Stop this job?"
 msgstr "¿Detener este trabajo?"
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Stop: nothing is running"
 msgstr "Parar: no se está ejecutando nada"
@@ -25223,10 +25240,6 @@ msgstr "La celda ha cambiado desde esta ejecución"
 msgid "The cell does not run."
 msgstr "La celda no se ejecuta."
 
-#: src/renderer/views/analysis/far/FarKernel.tsx
-msgid "The cell runs when it starts; you can go on writing."
-msgstr "La celda se ejecutará cuando empiece; puedes seguir escribiendo."
-
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "The cell that is running stops."
 msgstr "La celda en ejecución se para."
@@ -25368,7 +25381,7 @@ msgstr "La objeción se mantiene"
 msgid "The connection to {from} closed. Nothing was installed."
 msgstr "Se cerró la conexión con {from}. No se instaló nada."
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "The console"
 msgstr "La consola"
 
@@ -25585,10 +25598,11 @@ msgstr "El archivo como llegó"
 msgid "The file changed on disk after it was opened."
 msgstr "El archivo cambió en el disco después de abrirse."
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/files/FileViewer.tsx
 #: src/renderer/views/notebook/NotebookShell.tsx
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "The file changed outside the application"
 msgstr "El archivo ha cambiado fuera de la aplicación"
 
@@ -27920,7 +27934,7 @@ msgstr "Este archivo no se puede mostrar"
 msgid "This file cannot be used"
 msgstr "Este archivo no se puede usar"
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useScriptRuns.ts
 msgid "This file cannot run"
 msgstr "Este archivo no se puede ejecutar"
 

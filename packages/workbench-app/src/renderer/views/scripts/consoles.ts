@@ -1,5 +1,5 @@
 import { placeOutput } from "@kinquiria/formats";
-import type { Methods } from "@kinquiria/workbench-server/protocol";
+import type { Events, Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 
 type Transcript = Methods["console.read"]["result"];
 /** Something that ran in a console, or runs: a file, some of its lines, or what was typed. */
@@ -117,6 +117,19 @@ export class ConsoleStore {
     this.version++;
     for (const listener of this.listeners) listener();
   }
+}
+
+/** Keeps the consoles as what is announced says; the answer ends it. */
+export function followConsoles(bridge: WorkbenchBridge, consoles: ConsoleStore): () => void {
+  type Told = Pick<Events, Extract<keyof Events, `console.${string}`>>;
+  const hear: { readonly [E in keyof Told]: (data: Told[E]) => void } = {
+    "console.entry": ({ entry }) => consoles.entry(entry),
+    "console.output": ({ console, id, output }) => consoles.output(console, id, output),
+    "console.output.clear": ({ console, id, wait }) => consoles.clear(console, id, wait),
+    "console.cleared": ({ console }) => void consoles.cleared(console),
+    "console.kernel": ({ console }) => void consoles.refreshKernel(console),
+  };
+  return bridge.subscribe(({ event, data }) => hear[event as keyof Told]?.(data as never));
 }
 
 /** What runs now, first the one that has the kernel and then those that wait for it. */

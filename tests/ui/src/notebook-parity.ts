@@ -99,7 +99,7 @@ const CLEANING = notebook([md("c1", "# Coupon cleaning\n\nDrop the aborted tests
  */
 /** fit_sn.py as analysis.html shows it. */
 export const SCRIPT_PATH = "analysis/fit_sn.py";
-const SCRIPT = `"""S-N fit of the bonded coupons (Basquin)."""
+export const SCRIPT = `"""S-N fit of the bonded coupons (Basquin)."""
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
