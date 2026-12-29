@@ -202,34 +202,38 @@ export async function startLibraryApp(
   const address = fake?.address();
   const fakeOrigin = address && typeof address !== "string" ? `http://127.0.0.1:${address.port}` : undefined;
   // The app's own plugin packages, in memory: nothing is downloaded and no plugin code runs. The settings-providers
-  // mockup draws one loaded and one failed plugin, so the parity fixture starts with those two installed.
-  // The failed row is also the package the mockup's search shows as "Installed": its source is that package's name,
-  // and its folder names itself "old-provider" for the row's title.
+  // mockup draws one loaded and one failed plugin, so the parity fixture starts with those installed, and one whose provider has no key yet.
   const oldFolder = join(dir, "plugins", "old-provider");
   const installed: { source: string; installedPath: string | undefined }[] = [];
   if (options.settingsParity) {
     await mkdir(oldFolder, { recursive: true });
     await writeFile(join(oldFolder, "package.json"), JSON.stringify({ name: "old-provider" }));
     installed.push(
-      { source: "npm:acme-provider", installedPath: "/plugins/acme-provider" },
-      { source: "pi-example-gateway@0.4.2", installedPath: oldFolder },
+      { source: "npm:pi-acme-provider", installedPath: "/plugins/acme-provider" },
+      { source: "npm:lab-gateway", installedPath: "/plugins/lab-gateway" },
+      { source: "npm:old-provider", installedPath: oldFolder },
     );
   }
   const registry = [
     { name: "pi-acme-provider", version: "1.0.0", description: "Acme AI provider for Pi" },
-    { name: "pi-example-gateway", version: "0.4.2", description: "A gateway provider for Pi" },
+    { name: "pi-example-gateway", version: "0.4.2", description: "A gateway to several providers, Acme among them" },
+    ...Array.from({ length: 8 }, (_, at) => ({ name: `pi-acme-theme-${at + 1}`, version: "1.0.0", description: "Colours", addsModels: false })),
   ];
   const acme = { id: "acme", name: "Acme AI", apiKey: true, signIn: undefined, baseUrl: undefined, models: [] };
+  const lab = { ...acme, id: "lab-gateway", name: "Lab Gateway" };
   const packages: PackagePort = {
     any: () => installed.length > 0,
     list: async () => [...installed],
     addLocal: async (path) => { installed.push({ source: path, installedPath: path }); },
-    install: async (source) => { installed.push({ source, installedPath: `/plugins/${source.replace(/^npm:/, "")}` }); },
+    install: async (source) => {
+      if (source.includes("example-gateway")) throw new Error("npm error code E404\nnpm error 404 Not Found");
+      installed.push({ source, installedPath: `/plugins/${source.replace(/^npm:/, "")}` });
+    },
     remove: async (source) => { installed.splice(0, installed.length, ...installed.filter((p) => p.source !== source)); },
     search: async (query) => registry.filter((r) => r.name.includes(query.toLowerCase()) || r.description.toLowerCase().includes(query.toLowerCase())),
     load: async (paths) => paths.some((p) => p.includes("old-provider"))
-      ? { entries: [], errors: [{ path: paths[0]!, message: "The plugin could not be loaded." }] }
-      : { entries: [acme], errors: [] },
+      ? { entries: [], errors: [{ path: paths[0]!, message: "Cannot find module “undici”" }] }
+      : { entries: [paths.some((p) => p.includes("lab-gateway")) ? lab : acme], errors: [] },
   };
   // plugins.detect looks for the "claude" program on PATH: give it one in the temporary directory.
   await mkdir(join(dir, "bin"), { recursive: true });
@@ -304,7 +308,7 @@ export async function startLibraryApp(
       const answer = await server.handle({ id: "parity-seed", method, params });
       if (!answer.ok) throw new Error(JSON.stringify(answer.error));
     };
-    for (const id of ["anthropic", "openrouter"]) {
+    for (const id of ["anthropic", "openrouter", "acme"]) {
       await seed("providers.connect", { id, authMethod: "api_key", credential: { kind: "value", value: "offline-parity-fake-key" } });
       await seed("providers.refreshModels", { id });
     }

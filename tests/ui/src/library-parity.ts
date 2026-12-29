@@ -83,7 +83,6 @@ export async function lacksDoi(app: LibraryApp): Promise<void> {
   for (const id of documentIds) await app.call("imports.promote", { id, libraryId: "thesis" });
 }
 
-/** What ended also arrives as a message, which the mockup draws on its own page. */
 /** What waits for the person is told in a message that stays until it is closed. */
 export async function dismissToast(page: Page): Promise<void> {
   const dismiss = page.getByRole("button", { name: "Dismiss toast" });
@@ -293,7 +292,6 @@ const LIBRARY: Record<string, State> = {
       const { rows } = (await app.call("library.sources", {})) as { rows: { libraryId: string; title: string }[] };
       await app.call("library.citationCounts.start", { libraryId: rows.find(({ title }) => title.startsWith("Reduced order models"))?.libraryId });
       await expect.poll(async () => JSON.stringify(await app.call("library.citationCounts.preview", {}))).toContain('"last"');
-      await dismissToast(page);
       await pageMenu(page, /^Complete your libraries…$/);
       await expect(page.getByRole("dialog").getByRole("checkbox", { name: /^Citation counts Read on/ })).toBeVisible();
     },
@@ -307,7 +305,6 @@ const LIBRARY: Record<string, State> = {
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("button", { name: "Start" }).click();
       await expect(dialog.getByText("Finished.")).toBeVisible({ timeout: 60_000 });
-      await dismissToast(page);
     },
   },
   add: {
@@ -390,7 +387,6 @@ const LIBRARY: Record<string, State> = {
       await grid(page).getByRole("row", { name: /^Digital image/ }).click();
       await dock(page).getByRole("button", { name: "See if it is this work" }).click();
       await expect(dock(page).getByRole("article", { name: "Title match" })).toBeVisible();
-      await dismissToast(page);
     },
   },
   retracted: {

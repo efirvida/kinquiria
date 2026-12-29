@@ -4,22 +4,16 @@
  */
 import { askForData, type DataQuestion, NotInFormat } from "@kinquiria/core";
 import { type AskModel, childThinking, type TaskUsage } from "@kinquiria/harness";
-import { type AgentOptions, chosenOf, routeOf } from "./agent-setup.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { modelNotChosen, refusal } from "./errors.js";
 import type { WorkKind } from "./methods.js";
 import type { createRoutingService } from "./routing.js";
 
 export interface AskOnceOptions {
   readonly agent: AgentOptions;
-  readonly routing: Pick<ReturnType<typeof createRoutingService>, "get">;
+  readonly routing: Pick<ReturnType<typeof createRoutingService>, "usual">;
   /** Told what the question used. */
   readonly spent?: ((work: WorkKind, usage: TaskUsage) => void) | undefined;
-}
-
-/** The model of a kind of work, or the agent's own when it has none. */
-export function modelFor({ routing }: Pick<AskOnceOptions, "routing">, work: WorkKind) {
-  const route = routeOf(routing.get({ scope: "project" }).rows, work);
-  return { route, model: route === undefined ? undefined : chosenOf(route)[0] };
 }
 
 export async function askOnce<T>(
@@ -31,7 +25,7 @@ export async function askOnce<T>(
   const { openModels } = options.agent;
   if (openModels === undefined || options.agent.available?.() === false)
     throw refusal("agent_unavailable", "No agent is connected.");
-  const { route, model } = modelFor(options, work);
+  const { route, model } = options.routing.usual(work);
   if (model === undefined) throw modelNotChosen();
   options.agent.guardPrompt?.(given.user);
   const models = await openModels();
@@ -45,7 +39,7 @@ export async function askOnce<T>(
     const said = await askForData(question, given.user, async (system, user) => {
       const { text, ...usage } = await models.ask({
         model: `${model.provider}/${model.id}`,
-        thinking: childThinking(route?.thinking.value ?? undefined) ?? "medium",
+        thinking: childThinking(route.thinking.value ?? undefined) ?? "medium",
         system,
         user,
         ...(picture === undefined ? {} : { picture }),

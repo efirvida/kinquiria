@@ -22,14 +22,17 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings models none", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#none" },
   { screen: "Settings models usage", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#usage-rows", folds: ["usage-rows"] },
   { screen: "Settings models connect", mockup: "settings-models.html", route: "#/settings/models/connect", mockupHash: "#dlg-connect" },
-  { screen: "Settings models advanced", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&plugins", folds: ["adv", "kinds", "plugins"] },
+  { screen: "Settings models any", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#models-any", press: /^Models for any work/ },
   { screen: "Settings models memory", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory", folds: ["adv", "memory"] },
   { screen: "Settings models memory edit", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-memory&memory", folds: ["adv", "memory"], press: /^More for Batch B2/, item: "Edit…" },
   { screen: "Settings models memory delete", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-forget&memory", folds: ["adv", "memory"], press: "Delete all…" },
   { screen: "Settings models memory off", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory-off", folds: ["adv", "memory"] },
   { screen: "Settings models memory missing", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory-missing", folds: ["adv", "memory"] },
-  { screen: "Settings models reviewers", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&dlg-reviewers", folds: ["adv", "kinds"], press: "Change the models for reviewing" },
-  { screen: "Settings models find", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#plugins&dlg-plugins", folds: ["adv", "plugins"], press: "Find plugins…" },
+  { screen: "Settings models analysis", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#models-analysis", press: /^Models for analysis/ },
+  { screen: "Settings models reviewing", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#models-reviewing", press: /^Models for reviewing/ },
+  { screen: "Settings models judging", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#models-judging", press: /^Models for judging/ },
+  { screen: "Settings models find", mockup: "settings-models.html", route: "#/settings/models/plugins", mockupHash: "#plugins" },
+  { screen: "Settings models failed", mockup: "settings-models.html", route: "#/settings/models/plugins", mockupHash: "#plugin-failed" },
   { screen: "Settings project", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#details", folds: ["adv", "details"] },
   { screen: "Settings project conflict", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#conflict" },
   { screen: "Settings project long", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#long" },
@@ -173,7 +176,9 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
     app.memory.running = !screen.endsWith("memory off");
     app.memory.missing = screen.endsWith("memory missing");
     if (screen.endsWith("none")) {
-      for (const id of ["anthropic", "openrouter", "ollama"]) await app.call("providers.disconnect", { id });
+      for (const id of ["anthropic", "openrouter", "ollama", "acme"]) await app.call("providers.disconnect", { id });
+      const { plugins } = (await app.call("plugins.list", {})) as { plugins: { id: string }[] };
+      for (const { id } of plugins) await app.call("plugins.remove", { id });
       await rm(join(binOf(app), "claude"), { force: true });
     } else {
       await seedSettingsModelsParity(app);
@@ -248,21 +253,26 @@ export async function driveSettings(page: Page, screen: string, byHand?: () => P
   // The texts are counted before the dialog opens.
   if (screen === "Settings project voice texts") await expect(page.getByRole("dialog", { name: "Learn how it is written" })).toBeVisible();
   if (state?.item !== undefined) await page.getByRole("menuitem", { name: state.item }).click();
-  if (screen === "Settings models find") {
+  if (screen === "Settings models find" || screen === "Settings models failed") {
     // The mockup shows what a search found.
-    const dialog = page.getByRole("dialog", { name: "Find plugins" });
-    await dialog.getByRole("searchbox").fill("pi-");
+    const dialog = page.getByRole("dialog", { name: "Find more providers" });
+    await dialog.getByRole("searchbox").fill("acme");
     await dialog.getByRole("button", { name: "Search", exact: true }).click();
     await expect(dialog.getByRole("list", { name: "Plugins found" })).toBeVisible();
+    if (screen.endsWith("find")) return;
+    await dialog.getByRole("button", { name: "Install pi-example-gateway" }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
   }
 }
 
-/** The choices settings-models.html draws: the agent has a model, two others review, and the rest work as the agent does. */
+/** The choices settings-models.html draws: the agent has a model, analysis and reviewing have two, and the rest work as the agent does. */
 async function seedSettingsModelsParity(app: LibraryApp): Promise<void> {
   const of = (id: string, family: string, provider = "anthropic") => ({ provider, id, family });
   const [sonnet, opus] = [of("claude-sonnet", "claude"), of("claude-opus", "claude")];
   await app.call("routing.set", { scope: "user", kind: "conversation", model: sonnet, thinking: "medium" });
-  await app.call("routing.set", { scope: "user", kind: "reviewing", models: [opus, of("qwen3", "qwen", "openrouter")], thinking: "high" });
+  const qwen = of("qwen3", "qwen", "openrouter");
+  await app.call("routing.set", { scope: "user", kind: "analysis", models: [qwen, opus] });
+  await app.call("routing.set", { scope: "user", kind: "reviewing", models: [sonnet, qwen] });
 }
 
 /**

@@ -10,7 +10,10 @@ export interface NameFieldProps {
   /** The row of the tree where it is typed. */
   row?: { readonly level: number; readonly folder: boolean } | undefined;
   onSubmit(name: string): Promise<string | undefined>;
+  /** Esc: the keyboard goes back to where it was. */
   onCancel(): void;
+  /** Another place was chosen, and the keyboard stays there. */
+  onLeave?(): void;
 }
 
 /**
@@ -18,7 +21,15 @@ export interface NameFieldProps {
  * be; what is no file has the field over the tree. Enter asks `onSubmit`, which answers a reason in words or nothing when it
  * worked; Esc cancels, and so does leaving a row as it was. The name without its extension is selected.
  */
-export function NameField({ label, value, help, row, onSubmit, onCancel }: NameFieldProps) {
+export function NameField({
+  label,
+  value,
+  help,
+  row,
+  onSubmit,
+  onCancel,
+  onLeave,
+}: NameFieldProps) {
   const { t } = useLingui();
   const id = useId();
   const [name, setName] = useState(value);
@@ -69,7 +80,7 @@ export function NameField({ label, value, help, row, onSubmit, onCancel }: NameF
       onBlur={() => {
         // The window that is left keeps the field; another place that is chosen ends one with nothing new in it.
         const left = document.activeElement !== field.current;
-        if (row && left && !busy && (name === value || name.trim() === "")) onCancel();
+        if (row && left && !busy && (name === value || name.trim() === "")) onLeave?.();
       }}
     />
   );

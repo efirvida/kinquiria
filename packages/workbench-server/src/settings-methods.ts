@@ -24,7 +24,7 @@ import {
  */
 export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 
-/** What the agent does, one setting each (ADR-0078). `reviewing` and `judging` take several models. */
+/** What the agent does, one setting each (ADR-0078). */
 export const WORK_KINDS = [
   "conversation",
   "searching",
@@ -37,11 +37,8 @@ export const WORK_KINDS = [
 
 export type WorkKind = (typeof WORK_KINDS)[number];
 
-/** How hard a task is, when it is not usual: each can have a model of its own (ADR-0100). */
-export const TASK_DIFFICULTIES = ["light", "hard"] as const;
-
-/** What a model is chosen for. */
-export const ROUTE_KINDS = [...WORK_KINDS, ...TASK_DIFFICULTIES] as const;
+/** What models are chosen for: each kind of work, and `any`, which serves the ones with none of their own (ADR-0110). */
+export const ROUTE_KINDS = [...WORK_KINDS, "any"] as const;
 
 export type RouteKind = (typeof ROUTE_KINDS)[number];
 
@@ -164,10 +161,11 @@ const routingResult = object({
       {
         kind: oneOf(ROUTE_KINDS),
         label: str(),
+        /** The one of the conversation; null for the work that is handed over, which has `models`. */
         model: marked(nullable(model)),
         /** Null: what each task needs, for the work that is handed over; the agent's, for the rest. */
         thinking: marked(nullable(thinking)),
-        /** The models of `reviewing` and `judging`, in order; empty for the others and when none is chosen. */
+        /** The models that may do this work, in the person's order; empty when none is chosen, and for the conversation. */
         models: marked(array(model)),
       },
       { warning: str() },

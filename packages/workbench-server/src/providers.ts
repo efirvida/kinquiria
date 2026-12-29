@@ -297,13 +297,17 @@ export function createProvidersService(options: {
     const credential = options.credentials.status(key(id));
     const missing = saved.authMethod === "api_key" && !credential.set;
     const state = transient.get(id);
+    const prices = new Map(entry(id)?.models.map((one) => [one.id, one.price]));
     return {
       id,
       name: ENDPOINTS[id]?.name ?? entry(id)?.name ?? id,
       methods: methodsOf(id),
       authMethod: saved.authMethod,
       status: state?.status ?? (saved.connected && !missing ? "Connected" : "Not connected"),
-      models: saved.models,
+      models: saved.models.map((one) => {
+        const price = prices.get(one.id);
+        return price === undefined ? one : { ...one, price };
+      }),
       modelCount: saved.models.length,
       credential,
       ...(saved.baseUrl ? { baseUrl: saved.baseUrl } : {}),

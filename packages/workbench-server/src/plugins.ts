@@ -16,7 +16,9 @@ export interface PackagePort {
   addLocal(path: string): Promise<void>;
   install(source: string): Promise<void>;
   remove(source: string): Promise<void>;
-  search(query: string): Promise<{ name: string; version: string; description: string }[]>;
+  search(
+    query: string,
+  ): Promise<{ name: string; version: string; description: string; addsModels?: boolean }[]>;
   /** Loads these installed packages and reports the providers they register. Runs the packages' code. */
   load(paths: readonly string[]): Promise<Loaded>;
 }
@@ -47,6 +49,19 @@ export function pluginName(source: string, installedPath: string | undefined): s
     dir = parent;
   }
   return basename(installedPath ?? source).replace(/\.[a-z]+$/i, "");
+}
+
+/** Why npm did not install a package, in words. */
+function notInstalled(error: unknown): Error {
+  const said = error instanceof Error ? error.message : String(error);
+  if (/\bE404\b/.test(said))
+    return refusal("rejected", "It was not installed: the registry has no package with this name.");
+  if (/\b(ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNREFUSED|ECONNRESET|ENETUNREACH)\b/.test(said))
+    return refusal("rejected", "It was not installed: the registry did not answer. Try again.");
+  if (/\bENOSPC\b/.test(said))
+    return refusal("rejected", "It was not installed: there is no space left on the disk.");
+  const reason = /npm error (?!code )(.+)/.exec(said)?.[1] ?? said.split("\n")[0] ?? "";
+  return refusal("rejected", "It was not installed: {reason}", { reason: reason.slice(0, 200) });
 }
 
 /** Plugins of the app, global to the user. Only these are ever loaded. */
@@ -80,9 +95,9 @@ export function createPluginsService(options: {
         entries: loaded.entries,
         path: installedPath,
       };
-    } catch {
+    } catch (error) {
       return {
-        row: { id: source, name, providers: [], error: "The plugin could not be loaded." },
+        row: { id: source, name, providers: [], error: (error as Error).message },
         entries: [],
       };
     }
@@ -120,7 +135,11 @@ export function createPluginsService(options: {
     if (!row || row.error || !row.providers.length) {
       await options.port.remove(source).catch(() => undefined);
       await refresh();
-      throw new InvalidParams(row?.error ?? "This plugin does not add any model provider.");
+      throw row?.error === undefined
+        ? refusal("rejected", "It adds no model provider, so it was taken out again.")
+        : refusal("rejected", "It was taken out again, because it could not be loaded: {reason}", {
+            reason: row.error,
+          });
     }
   };
   return {
@@ -147,8 +166,16 @@ export function createPluginsService(options: {
         throw refusal("rejected", "The plugin registry did not answer; try again.");
       }
       const have = await installedNames();
+      // What could not be known is shown: installing it says whether it adds something.
+      const useful = found.filter((one) => one.addsModels !== false);
       return {
-        results: found.map((r) => ({ ...r, installed: have.includes(r.name) })),
+        results: useful.map(({ name, version, description }) => ({
+          name,
+          version,
+          description,
+          installed: have.includes(name),
+        })),
+        left: found.length - useful.length,
       };
     },
     async install({ name }: Methods["plugins.install"]["params"]) {
@@ -158,8 +185,8 @@ export function createPluginsService(options: {
       if (!(await installedNames()).includes(name)) {
         try {
           await options.port.install(source);
-        } catch {
-          throw refusal("rejected", "The plugin could not be installed.");
+        } catch (error) {
+          throw notInstalled(error);
         }
         await keepIfUseful(source);
       }
@@ -178,6 +205,10 @@ export function createPluginsService(options: {
         const added = (await options.port.list()).find((p) => p.installedPath === real);
         await keepIfUseful(added?.source ?? real);
       }
+      return list();
+    },
+    async retry() {
+      await refresh();
       return list();
     },
     async remove({ id }: Methods["plugins.remove"]["params"]) {

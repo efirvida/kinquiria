@@ -12,7 +12,7 @@ export const KIND_OF: Readonly<Record<Posture, string>> = {
 
 /** What the person chose for one kind of work, as the host tells it. */
 export interface WorkRoute {
-  /** `provider/id`, in the person's order; empty when the work uses the agent's model. */
+  /** `provider/id` of the models that the person lets do this work and can be used now, in their order; empty: the agent's. */
   readonly models: readonly string[];
   /** Absent: the thinking that the difficulty of the task asks for. */
   readonly thinking?: string;
@@ -21,7 +21,7 @@ export interface WorkRoute {
   /** The chosen model cannot be used now, in words for the person. Another is never used in its place. */
   readonly blocked?: string;
 }
-type Port = (kind: string, difficulty?: string) => WorkRoute;
+type Port = (kind: string) => WorkRoute;
 
 /** How hard the agent says that a task is, and how much its helper thinks (ADR-0100). */
 export const DIFFICULTIES = ["light", "usual", "hard"] as const;
@@ -39,10 +39,66 @@ const port = (): Port | undefined =>
     | undefined;
 
 /** The route of a posture's work; throws, with the reason, when its model cannot be used. */
-export function routeFor(posture: Posture, difficulty?: Difficulty): WorkRoute | undefined {
-  const route = port()?.(KIND_OF[posture], difficulty);
+export function routeFor(posture: Posture): WorkRoute | undefined {
+  const route = port()?.(KIND_OF[posture]);
   if (route?.blocked !== undefined) throw new Error(route.blocked);
   return route;
+}
+
+/** Dollars for a million tokens in and out, from the list of models; nothing when no price is known. */
+export type PriceOf = (model: string) => number | undefined;
+
+/**
+ * The model of a list for a task of this difficulty (ADR-0110). The price stands for how able a model is, as nothing else is
+ * known of all of them; one with no price counts as the least able.
+ */
+export function byDifficulty<M>(
+  models: readonly M[],
+  difficulty: Difficulty,
+  priceOf: (model: M) => number | undefined,
+): M | undefined {
+  const byPrice = [...models].sort((a, b) => (priceOf(a) ?? 0) - (priceOf(b) ?? 0));
+  const at = { light: 0, usual: Math.floor(byPrice.length / 2), hard: byPrice.length - 1 };
+  return byPrice[at[difficulty]];
+}
+
+/**
+ * Which of the allowed models does a task (ADR-0110): the one the agent named, or else the one that its
+ * difficulty asks for.
+ */
+export function modelFor(
+  allowed: readonly string[],
+  difficulty: Difficulty,
+  named: string | undefined,
+  priceOf: PriceOf,
+): string | undefined {
+  if (named !== undefined) {
+    if (allowed.includes(named)) return named;
+    throw new Error(
+      allowed.length === 0
+        ? "The person chose no models for this work: leave out the model."
+        : `The person does not let ${named} do this work. Allowed: ${allowed.join(", ")}.`,
+    );
+  }
+  return byDifficulty(allowed, difficulty, priceOf);
+}
+
+/** What the agent is told of the models it can choose among: only the work that has more than one. */
+export function allowedModels(priceOf: PriceOf): string {
+  const of = port();
+  if (of === undefined) return "";
+  const lines = (["scout", "reader", "analyst", "writer"] as const).flatMap((posture) => {
+    const { models } = of(KIND_OF[posture]);
+    if (models.length < 2) return [];
+    const said = models.map((model) => {
+      const price = priceOf(model);
+      return price ? `${model} ($${price} a million tokens in and out)` : model;
+    });
+    return [`- ${posture}: ${said.join("; ")}`];
+  });
+  return lines.length === 0
+    ? ""
+    : `Models that the person lets you choose among. Name one in \`model\` when you know that it suits the task better; otherwise leave it out, and the difficulty takes one of them by its price:\n${lines.join("\n")}\n`;
 }
 
 /** The thinking ceiling of Settings, also when the model of some work is out of reach. */

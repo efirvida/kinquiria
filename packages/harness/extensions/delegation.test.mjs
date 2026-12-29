@@ -209,10 +209,13 @@ async function delegated(routes, call) {
 const ctx = { cwd: "/tmp", hasUI: false, modelRegistry: {}, sessionManager: { getSessionId: () => "s" }, model: { provider: "p", id: "agent" } };
 const ask = (posture, extra = {}) => tools => tools.get("delegate").execute("t", { posture, brief: `task for ${posture}`, difficulty: "light", background: true, ...extra }, undefined, undefined, ctx);
 
-test("delegated work runs with the model and thinking of its row in Settings, and the model cannot choose another", async () => {
-  const { spawned, tools } = await delegated({ writing: { models: ["q/pen"], thinking: "high" } }, ask("writer", { model: "p/other" }));
+test("delegated work runs with the model and thinking of its row in Settings, and no model outside it can be named", async () => {
+  const writing = { models: ["q/pen"], thinking: "high" };
+  const { spawned, tools } = await delegated({ writing }, ask("writer"));
   assert.equal(shown(spawned[0]), "q/pen:high");
-  assert.ok(!("model" in tools.get("delegate").parameters.properties));
+  const other = await delegated({ writing }, ask("writer", { model: "p/other" }));
+  assert.equal(other.spawned.length, 0); assert.match(other.reply.details.reason, /does not let p\/other do this work. Allowed: q\/pen/);
+  assert.match((await delegated({}, ask("writer", { model: "p/other" }))).reply.details.reason, /chose no models/);
   assert.ok(!("models" in tools.get("review_panel").parameters.properties));
 });
 
@@ -225,6 +228,27 @@ test("each role takes its own row; with none chosen it uses the agent's model, a
   assert.equal(shown((await delegated({}, ask("reader"))).spawned[0]), "p/agent:low");
   const low = { models: [], ceiling: "low" };
   assert.equal(shown((await delegated({ searching: low, writing: low }, ask("writer", { difficulty: "hard" }))).spawned[0]), "p/agent:low");
+});
+
+test("of several allowed models the agent names one, or the difficulty takes it by its price", async () => {
+  const { allowedModels, byDifficulty } = await import("../dist/delegation/routes.js");
+  const prices = { big: 30, small: 6, middle: 18 };
+  const modelRegistry = { find: (provider, id) => id in prices ? { provider, id, cost: { input: prices[id] / 6, output: prices[id] * 5 / 6 } } : undefined };
+  const analysis = { models: ["q/big", "r/own", "q/small"] };
+  const run = async extra => shown((await delegated({ analysis }, tools => tools.get("delegate").execute("t", { posture: "analyst", brief: "x", background: true, ...extra }, undefined, undefined, { ...ctx, modelRegistry }))).spawned[0]);
+  assert.equal(await run({ difficulty: "light" }), "r/own:low", "one with no price counts as the smallest");
+  assert.equal(await run({ difficulty: "usual" }), "q/small:medium");
+  assert.equal(await run({ difficulty: "hard" }), "q/big:high");
+  assert.equal(await run({ difficulty: "hard", model: "q/small" }), "q/small:high");
+  assert.equal(byDifficulty(["small", "big"], "usual", m => prices[m]), "big", "in doubt, the abler of two");
+  assert.equal(byDifficulty([], "hard", () => 1), undefined);
+  globalThis[PORT] = kind => ({ models: kind === "analysis" ? analysis.models : ["q/one"], ceiling: "high" });
+  try {
+    const said = allowedModels(m => prices[m.slice(2)]);
+    assert.match(said, /- analyst: q\/big \(\$30 a million tokens in and out\); r\/own; q\/small/);
+    assert.doesNotMatch(said, /q\/one/);
+  } finally { delete globalThis[PORT]; }
+  assert.equal(allowedModels(() => 1), "");
 });
 
 test("the difficulty of a task says how much its helper thinks, and a harder one can follow a lighter that fell short", async () => {

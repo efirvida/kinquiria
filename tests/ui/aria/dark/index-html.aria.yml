@@ -60,6 +60,9 @@
         - 'link "Manuscript LaTeX source beside the PDF, suggestions and comments, the build and its problems. Every state opens by its #name. files-manuscript.html"':
           - /url: files-manuscript.html
       - listitem:
+        - 'link "Versions and review copies What changed since a version, going back, and a review that goes out as a file and comes back. Every state opens by its #name."':
+          - /url: manuscript-history.html
+      - listitem:
         - link "Check before submitting Rules of the journal, checklist, numbers, references, claims, the reviewers and the statement on AI. Each finding with its passages; no score. submission-check.html":
           - /url: submission-check.html
   - region "Read and cite":
@@ -84,6 +87,12 @@
       - listitem:
         - 'link "Reader A PDF open for close reading: highlights, notes and linking a passage to a claim as evidence. reader.html"':
           - /url: reader.html
+      - listitem:
+        - 'link "Data from a chart The points behind a figure of a paper: axes, series and a CSV of estimates, by hand or found by colour. chart-data.html"':
+          - /url: chart-data.html
+      - listitem:
+        - 'link "Figure of several panels Pictures of the project in one figure for a journal: rows, letters, sizes measured against its rules, a caption and an alternative text. figure-panels.html"':
+          - /url: figure-panels.html
   - region "Vocabulary":
     - heading "Vocabulary" [level=2]
     - paragraph: Keywords, concepts and themes of a library.
@@ -147,8 +156,14 @@
         - 'link "Files, text file A text file in the editor: unsaved mark on the tab, Save, line and column in the status bar, the conflict card when the file changes on disk, and a file too large to edit (#conflict, #edit, #too-large). files-text.html"':
           - /url: files-text.html
       - listitem:
+        - 'link /Files, Lean file A derivation that Lean checks: the goals at the cursor, what Lean says, and which theorems of the file are proved, have a gap or rest on one \(ADR-\d+\)\./':
+          - /url: files-lean.html
+      - listitem:
         - link "Environments Packages of one environment, what uses it, its details, and what the agent suggests. environments.html":
           - /url: environments.html
+      - listitem:
+        - 'link /Computers A cluster with Slurm: the jobs sent from the project, the others of the account, its queues and its details; adding one, stopping a job and bringing its files \(ADR-\d+\)\. computers\.html/':
+          - /url: computers.html
   - region "Record":
     - heading "Record" [level=2]
     - paragraph: What the project has established.
@@ -156,6 +171,9 @@
       - listitem:
         - link "Claims Claims with four check dimensions, never rolled into one, and comments that are open, answered or closed. ledger.html":
           - /url: ledger.html
+      - listitem:
+        - link "Open problems What the works of the library say is not known, in their words, and what later works did about it. What the agent proposes is kept apart until a person keeps it. problems.html":
+          - /url: problems.html
   - region "Background work":
     - heading "Background work" [level=2]
     - paragraph: What long tasks tell a person, and where.
@@ -171,7 +189,7 @@
     - paragraph: One page per section; the sections are in the side panel.
     - list:
       - listitem:
-        - 'link "Agent and models Model providers, the model and thinking of the agent, use of the month. Advanced: models for each kind of work, reviewers, plugins, other agents, memory. settings-models.html"':
+        - 'link "Agent and models Model providers and the plugins that add them, the model and thinking of the agent, the models that each kind of work may use, use of the month. Advanced: other agents, memory. settings-models.html"':
           - /url: settings-models.html
       - listitem:
         - 'link "About the project What the agent knows of the project: title, description, rules, what each library is for. settings-project.html"':

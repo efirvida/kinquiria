@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { PiDriver } from "@kinquiria/driver";
 import { listConcepts, proposeVariantsInLibrary } from "@kinquiria/harness";
-import { type AgentOptions, routeOf } from "./agent-setup.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { buildVariantsPrompt } from "./keyword-variants.js";
 import { PROPOSING_WORK } from "./proposing.js";
 
@@ -174,15 +174,4 @@ test("the instruction is bounded: it names the keyword, the libraries and the so
   ])
     assert.ok(text.includes(part), part);
   assert.doesNotMatch(text, /gentle-pi|posture|\b(scout|worker|verifier|critic|judge|writer)\b/i);
-});
-
-test("a task follows its kind of work's route, and the conversation's when that has no model", () => {
-  const rows = [
-    { kind: "conversation", model: { value: "sonnet" } },
-    { kind: "reading", model: { value: HAIKU } },
-    { kind: "writing", model: { value: null } },
-  ];
-  assert.equal(routeOf(rows, "reading")?.model.value, HAIKU);
-  assert.equal(routeOf(rows, "writing")?.model.value, "sonnet");
-  assert.equal(routeOf(rows)?.model.value, "sonnet");
 });

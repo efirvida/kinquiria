@@ -493,6 +493,7 @@ export function FilesShell({
             setCreating(undefined);
             backToTree();
           },
+          onLeave: () => setCreating(undefined),
         }
       : renaming !== undefined
         ? {
@@ -502,6 +503,7 @@ export function FilesShell({
             help: t`Enter to rename, Esc to cancel`,
             onSubmit: submitRename(entryOf(renaming) ?? { path: renaming, kind: "file" }),
             onCancel: () => finishRename(renaming),
+            onLeave: () => setRenaming(undefined),
           }
         : undefined;
 

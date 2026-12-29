@@ -104,8 +104,8 @@ test("settings: defaults, per-value override and reset; needs-you cannot be disa
     }
   }));
 
-test("routing: seven kinds and two difficulties, the ceiling, several reviewers with their warning, and reset", () =>
-  fixture(async ({ call }) => {
+test("routing: seven kinds and any work, the ceiling, several reviewers with their warning, and reset", () =>
+  fixture(async ({ call, raw }) => {
     const row = async (kind: string) =>
       (await call("routing.get", { scope: "project" })).rows.find(
         (r: { kind: string }) => r.kind === kind,
@@ -121,8 +121,7 @@ test("routing: seven kinds and two difficulties, the ceiling, several reviewers 
         "writing",
         "reviewing",
         "judging",
-        "light",
-        "hard",
+        "any",
       ],
     );
     assert.equal((await row("conversation"))?.thinking.value, "medium");
@@ -132,8 +131,12 @@ test("routing: seven kinds and two difficulties, the ceiling, several reviewers 
     // The agent's own model has nothing to go back to; a kind of work goes back to the agent's.
     await call("routing.set", { scope: "project", kind: "conversation", model });
     assert.equal((await row("conversation"))?.model.overridden, false);
-    await call("routing.set", { scope: "project", kind: "reading", model });
-    assert.equal((await row("reading"))?.model.overridden, true);
+    await call("routing.set", { scope: "project", kind: "reading", models: [model] });
+    assert.equal((await row("reading"))?.models.overridden, true);
+    // The conversation has one model, and the work that is handed over a list of those that may do it.
+    assert.equal((await raw("routing.set", { scope: "user", kind: "reading", model })).ok, false);
+    const list = { scope: "user", kind: "conversation", models: [model] };
+    assert.equal((await raw("routing.set", list)).ok, false);
     await call("routing.set", {
       scope: "user",
       kind: "reviewing",
@@ -177,9 +180,13 @@ test("routing: choices stored under the twelve older kinds move to the seven, an
     );
     const { rows } = await call("routing.get", { scope: "user" });
     const of = (kind: string) => rows.find((r: { kind: string }) => r.kind === kind);
-    assert.equal(of("searching")?.model.value?.id, "search");
-    assert.equal(of("reading")?.model.value?.id, "new-read");
-    assert.equal(of("analysis")?.model.value?.id, "code");
+    const ids = (kind: string) => of(kind)?.models.value.map((m: { id: string }) => m.id);
+    assert.deepEqual(["searching", "reading", "analysis", "any"].map(ids), [
+      ["search"],
+      ["new-read"],
+      ["code"],
+      [],
+    ]);
     assert.equal(of("analysis")?.thinking.value, "high");
     assert.deepEqual(
       of("reviewing")?.models.value.map((m: { id: string }) => m.id),
@@ -190,6 +197,27 @@ test("routing: choices stored under the twelve older kinds move to the seven, an
       ["weigh"],
     );
     assert.doesNotMatch(JSON.stringify(rows), /dropped/);
+  }));
+
+test("routing: the models that light and hard tasks had may now do any work, the agent's among them", () =>
+  fixture(async ({ root, call }) => {
+    const model = (id: string) => ({ provider: "openai", id, family: "gpt" });
+    mkdirSync(join(root, "user"), { recursive: true });
+    const file = join(root, "user", "settings.json");
+    const store = (routing: object) => writeFileSync(file, JSON.stringify({ routing }));
+    const any = async () =>
+      (await call("routing.get", { scope: "user" })).rows
+        .find((r: { kind: string }) => r.kind === "any")
+        ?.models.value.map((m: { id: string }) => m.id);
+    store({
+      conversation: { model: model("talk") },
+      light: { model: model("small") },
+      hard: { model: model("talk") },
+      writing: { model: null },
+    });
+    assert.deepEqual(await any(), ["small", "talk"]);
+    store({ conversation: { model: model("talk") }, light: { model: null } });
+    assert.deepEqual(await any(), []);
   }));
 
 test("source credentials: every declared name, owner-only storage, named environment only, discovery consumes it", () =>
@@ -428,13 +456,12 @@ test("the model of each kind of work reaches the driver and the delegated work; 
     ) as unknown as SdkDriver;
   });
   type Route = { models: string[]; thinking?: string; ceiling: string; blocked?: string };
-  const route = (kind: string, difficulty?: string) =>
+  const route = (kind: string) =>
     (
       (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.delegated-work")] as (
         kind: string,
-        difficulty?: string,
       ) => Route
-    )(kind, difficulty);
+    )(kind);
   await fixture(async ({ call }) => {
     const connect = (id: string) =>
       call("providers.connect", {
@@ -448,15 +475,15 @@ test("the model of each kind of work reaches the driver and the delegated work; 
     await connect("openai");
     await connect("anthropic");
     await set("conversation", { model: model("openai", "talk") });
-    await set("writing", { model: model("anthropic", "pen"), thinking: "high" });
+    await set("writing", { models: [model("anthropic", "pen")], thinking: "high" });
     await set("reviewing", { models: [model("openai", "a"), model("anthropic", "b")] });
     await call("agent.session.create", { kind: "research" });
     // The independent judges take the model of their own row, not that of another.
     const judge = (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.judge-model")] as (
       kind: string,
     ) => { id: string } | undefined;
-    await set("searching", { model: model("openai", "searcher") });
-    await set("reading", { model: model("anthropic", "reader") });
+    await set("searching", { models: [model("openai", "searcher")] });
+    await set("reading", { models: [model("anthropic", "reader")] });
     assert.deepEqual([judge("searching")?.id, judge("reading")?.id], ["searcher", "reader"]);
     for (const kind of ["searching", "reading"]) await set(kind, { reset: true });
     assert.deepEqual(Object.keys(created[0]?.credentials ?? {}).sort(), ["anthropic", "openai"]);
@@ -467,19 +494,24 @@ test("the model of each kind of work reaches the driver and the delegated work; 
     });
     assert.deepEqual(route("reviewing").models, ["openai/a", "anthropic/b"]);
     assert.deepEqual(route("reading").models, [], "the agent's own");
-    // With no model of its own, a kind of work takes that of the difficulty; who reviews is never a cheaper one.
-    await set("light", { model: model("openai", "small") });
-    await set("hard", { model: model("anthropic", "big") });
-    assert.deepEqual(route("reading", "light").models, ["openai/small"]);
-    assert.deepEqual(route("reading", "hard").models, ["anthropic/big"]);
-    assert.deepEqual(route("reading", "usual").models, []);
-    assert.deepEqual(route("writing", "light").models, ["anthropic/pen"], "what was chosen stands");
+    // With none of its own, a kind of work takes those of any work; who reviews never does.
+    const any = [model("openai", "small"), model("anthropic", "big")];
+    await set("any", { models: any, thinking: "low" });
+    assert.deepEqual(route("reading"), {
+      models: ["openai/small", "anthropic/big"],
+      thinking: "low",
+      ceiling: "high",
+    });
+    assert.deepEqual(route("writing").models, ["anthropic/pen"], "what was chosen stands");
     await set("reviewing", { reset: true });
-    assert.deepEqual(route("reviewing", "light").models, []);
-    await set("light", { model: model("google", "far") });
-    assert.match(route("reading", "light").blocked ?? "", /for light tasks, far, .*connect google/);
+    assert.deepEqual(route("reviewing"), { models: [], ceiling: "high" });
+    // Of those that may do it, the ones that can be used are enough; with none, the work is not done.
+    await set("any", { models: [model("google", "far"), ...any] });
+    assert.deepEqual(route("reading").models, ["openai/small", "anthropic/big"]);
+    await set("any", { models: [model("google", "far")], thinking: null });
+    assert.match(route("reading").blocked ?? "", /for any work, far, .*connect google/);
     // Settings are read when the work is handed over, not when the session opened.
-    await set("writing", { model: model("openai", "other"), thinking: null });
+    await set("writing", { models: [model("openai", "other")], thinking: null });
     assert.deepEqual(route("writing"), { models: ["openai/other"], ceiling: "high" });
     await set("judging", { models: [model("google", "far")] });
     assert.match(route("judging").blocked ?? "", /connect google/);

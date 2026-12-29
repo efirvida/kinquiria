@@ -4,6 +4,7 @@
 **Status:** Accepted. The maintainer asked for it on 2026-12-27: the agent changes the model and the effort of a task with what it asks, to save on trivial ones and leave the heavy models to those that need reasoning.
 **Implementation:** built 2026-12-28.
 **Amends:** [ADR-0078](0078-seven-roles-and-one-setting-for-each.md) decision 5 ("The conversation agent does not choose models")
+**Amended by:** [ADR-0110](0110-the-person-says-which-models-may-do-each-work.md): the two models of decision 3 are now the list of each kind of work.
 
 ## Context
 

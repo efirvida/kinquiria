@@ -55,7 +55,7 @@ test.describe("packaged app", { tag: "@real" }, () => {
     const app = await electron.launch({
       executablePath: packaged,
       args: ["--project", fixture.projectDir, "--enable-logging=stderr", ...(process.platform === "linux" ? ["--ozone-platform=headless"] : [])],
-      env: { ...isolatedEnvironment(dir), WORKBENCH_TEST: "1", WORKBENCH_REGISTRY: fixture.registry, ELECTRON_DISABLE_SECURITY_WARNINGS: "1" },
+      env: { ...isolatedEnvironment(dir), WORKBENCH_TEST: "1", WORKBENCH_REGISTRY: fixture.registry, npm_config_registry: "http://127.0.0.1:9/", ELECTRON_DISABLE_SECURITY_WARNINGS: "1" },
       timeout: 90_000,
     });
     // The utility process inherits main's stdio, so one stream holds both.
@@ -88,6 +88,7 @@ test.describe("packaged app", { tag: "@real" }, () => {
       });
 
       await test.step("the Library table lists the fixture's references", async () => {
+        await page.evaluate(() => { location.hash = "#/library"; });
         const grid = page.getByRole("grid", { name: /^References in/ });
         await expect(grid.getByRole("row")).toHaveCount(19, { timeout: 30_000 });
         await expect(grid).toContainText("Reproducible runs");
@@ -118,6 +119,13 @@ test.describe("packaged app", { tag: "@real" }, () => {
         info.annotations.push({ type: "notebook, no environment", description: (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 500) });
         await firstUse.click();
         await expect(page.getByRole("region", { name: /^(Code|Text|Plain text) cell/ })).toHaveCount(3, { timeout: 30_000 });
+      });
+
+      await test.step("the npm that installs provider plugins comes in the package", async () => {
+        // There is nobody at that address: the one that says so is npm.
+        const said = await page.evaluate(() =>
+          (window as unknown as { workbench: { request(m: string, p: object): Promise<unknown> } }).workbench.request("plugins.install", { name: "pi-nothing" }).then(() => "installed", String));
+        expect(said).toContain("the registry did not answer");
       });
 
       const fonts = await test.step("IBM Plex is loaded from the package", async () => {

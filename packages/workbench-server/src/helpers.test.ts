@@ -58,15 +58,15 @@ async function inSession(
         baseUrl: server.baseUrl,
       });
       await call("routing.set", { scope: "user", kind: "conversation", model: model("talk") });
-      await call("routing.set", { scope: "user", kind: "searching", model: model("search") });
-      await call("routing.set", { scope: "user", kind: "reading", model: model("read") });
-      await call("routing.set", { scope: "user", kind: "analysis", model: model("compute") });
+      await call("routing.set", { scope: "user", kind: "searching", models: [model("search")] });
+      await call("routing.set", { scope: "user", kind: "reading", models: [model("read")] });
+      await call("routing.set", { scope: "user", kind: "analysis", models: [model("compute")] });
       await call("routing.set", {
         scope: "user",
         kind: "reviewing",
         models: [model("one"), model("two")],
       });
-      await call("routing.set", { scope: "user", kind: "judging", model: model("weigh") });
+      await call("routing.set", { scope: "user", kind: "judging", models: [model("weigh")] });
       const { sessionId } = await call("agent.session.create", { kind: "research" });
       const until = async (done: () => boolean | Promise<boolean>) => {
         for (let i = 0; i < 1000; i++) {
@@ -525,7 +525,7 @@ test("a key of the person never goes in a brief, an environment variable or the 
       await call("routing.set", {
         scope: "user",
         kind: "searching",
-        model: { provider: "openai", id: "gpt-x", family: "gpt" },
+        models: [{ provider: "openai", id: "gpt-x", family: "gpt" }],
       });
       // Opened after the key was given: this session holds it, in memory.
       const { sessionId } = await call("agent.session.create", { kind: "research" });
@@ -576,7 +576,7 @@ test("work whose model cannot be reached is shown as not done, with why; none ta
       await call("routing.set", {
         scope: "user",
         kind: "searching",
-        model: { provider: "openai", id: "gpt-x", family: "gpt" },
+        models: [{ provider: "openai", id: "gpt-x", family: "gpt" }],
       });
       await say("Search.");
       const [row] = await work();

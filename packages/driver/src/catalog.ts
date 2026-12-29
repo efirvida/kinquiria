@@ -3,6 +3,8 @@ export interface CatalogModel {
   id: string;
   name: string;
   contextWindow: number;
+  /** Dollars for a million tokens, where Pi knows a price. */
+  price?: { input: number; output: number };
 }
 export interface CatalogEntry {
   id: string;
@@ -17,6 +19,21 @@ export interface CatalogEntry {
   models: CatalogModel[];
 }
 
+interface PiModel {
+  id: string;
+  name: string;
+  contextWindow: number;
+  cost?: { input: number; output: number };
+}
+export const catalogModel = ({ id, name, contextWindow, cost }: PiModel): CatalogModel => ({
+  id,
+  name,
+  contextWindow,
+  ...(cost && cost.input + cost.output > 0
+    ? { price: { input: cost.input, output: cost.output } }
+    : {}),
+});
+
 interface PiProvider {
   id: string;
   name: string;
@@ -25,7 +42,7 @@ interface PiProvider {
     apiKey?: unknown;
     oauth?: { name: string; isSubscription?: boolean; loginLabel?: string };
   };
-  getModels(): readonly { id: string; name: string; contextWindow: number }[];
+  getModels(): readonly PiModel[];
 }
 
 // Pi 1.11 does not export its provider list from the coding-agent package; resolve the sibling package it ships.
@@ -49,6 +66,6 @@ export function piProviderCatalog(): CatalogEntry[] {
         }
       : undefined,
     baseUrl: p.baseUrl,
-    models: p.getModels().map((m) => ({ id: m.id, name: m.name, contextWindow: m.contextWindow })),
+    models: p.getModels().map(catalogModel),
   }));
 }

@@ -406,7 +406,7 @@ function Page({
       )}
     </p>
   );
-  const field: Omit<TreeNaming, "onCancel"> | undefined =
+  const field: Omit<TreeNaming, "onCancel" | "onLeave"> | undefined =
     naming === undefined
       ? undefined
       : "rename" in naming
@@ -541,6 +541,7 @@ function Page({
               naming={
                 field && {
                   ...field,
+                  onLeave: () => setNaming(undefined),
                   onCancel: () => {
                     setNaming(undefined);
                     if (naming !== undefined && "rename" in naming)

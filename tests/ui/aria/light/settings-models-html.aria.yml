@@ -55,6 +55,7 @@
   - paragraph: Which services the agent uses, and which model does what. Changes apply to new work.
   - region "Model providers":
     - heading "Model providers" [level=2]
+    - button "Find more providers…"
     - button "Connect a provider…"
     - list "Model providers":
       - listitem:
@@ -66,6 +67,10 @@
         - paragraph: /Key saved · \d+ models/
         - button "More for OpenRouter"
       - listitem:
+        - paragraph: Acme AI
+        - paragraph: Added by the plugin acme-provider · Key saved · 3 models
+        - button "More for Acme AI"
+      - listitem:
         - paragraph: Ollama, on this computer
         - paragraph: /It does not answer at \d+\.\d+\.0\.1:\d+\. Its 3 models cannot be used now\./
         - button "Try again"
@@ -74,20 +79,27 @@
         - paragraph: Claude Code Found on this computer
         - paragraph: Uses the account you are signed in with there. Check that its terms allow your use.
         - button "Connect Claude Code"
+      - listitem:
+        - paragraph: lab-gateway
+        - paragraph: This plugin adds Lab Gateway, which is not connected yet.
+        - button "Connect Lab Gateway…": Connect…
+        - button "Remove lab-gateway"
+      - listitem:
+        - paragraph: old-provider
+        - paragraph: This plugin could not be loaded, so its providers are missing. Cannot find module “undici”.
+        - 'button "Try again: old-provider"'
+        - button "Remove old-provider"
   - region "The agent":
     - heading "The agent" [level=2]
     - paragraph: Model
-    - paragraph:
-      - text: For the conversation. Each kind of delegated work has its own, in
-      - emphasis: Advanced
-      - text: .
+    - paragraph: It talks with you, plans, and hands work over to helpers.
     - combobox "Model":
-      - option "Claude Opus 5.5"
-      - option "Claude Sonnet 5.5" [selected]
-      - option "Claude Haiku 5.5"
-      - option "Claude Fable 5.1"
+      - option "Claude Opus 5.5 (Anthropic)"
+      - option "Claude Sonnet 5.5 (Anthropic)" [selected]
+      - option "Claude Haiku 5.5 (Anthropic)"
+      - option "Claude Fable 5.1 (Anthropic)"
       - option "Qwen 3.6 (OpenRouter)"
-      - option "qwen3-coder (Ollama)"
+      - option "Acme 1 (Acme AI)"
     - paragraph: Thinking
     - paragraph: More thinking is slower and costs more. You can change it for one message where you write it.
     - combobox "Thinking":
@@ -96,9 +108,113 @@
       - option "Low"
       - option "Medium" [selected]
       - option "High"
+  - region "The work it hands over":
+    - heading "The work it hands over" [level=2]
+    - paragraph: "Mark the models that may be used for each kind of work. With several, the agent takes for each task the one it needs: a small one for what is easy, the best one for what is hard."
+    - table "Models for each kind of work":
+      - rowgroup:
+        - row "Kind of work Models it may use Thinking":
+          - columnheader "Kind of work"
+          - columnheader "Models it may use"
+          - columnheader "Thinking"
+      - rowgroup:
+        - 'row "Any work For the kinds below that say “As any work” Models for any work: Same as the agent As each task needs"':
+          - cell "Any work For the kinds below that say “As any work”"
+          - 'cell "Models for any work: Same as the agent"':
+            - 'button "Models for any work: Same as the agent"'
+          - cell "As each task needs":
+            - combobox "Thinking for any work":
+              - option "As each task needs" [selected]
+              - option "Off"
+              - option "Minimal"
+              - option "Low"
+              - option "Medium"
+              - option "High"
+        - 'row "Searching Finds sources; changes nothing Models for searching: As any work As each task needs"':
+          - cell "Searching Finds sources; changes nothing"
+          - 'cell "Models for searching: As any work"':
+            - 'button "Models for searching: As any work"'
+          - cell "As each task needs":
+            - combobox "Thinking for searching":
+              - option "As each task needs" [selected]
+              - option "Off"
+              - option "Minimal"
+              - option "Low"
+              - option "Medium"
+              - option "High"
+        - 'row "Reading Takes data out of papers and files; runs nothing Models for reading: As any work As each task needs"':
+          - cell "Reading Takes data out of papers and files; runs nothing"
+          - 'cell "Models for reading: As any work"':
+            - 'button "Models for reading: As any work"'
+          - cell "As each task needs":
+            - combobox "Thinking for reading":
+              - option "As each task needs" [selected]
+              - option "Off"
+              - option "Minimal"
+              - option "Low"
+              - option "Medium"
+              - option "High"
+        - 'row "Analysis Writes and runs code, calculations and scripts Models for analysis: Qwen 3.6 (OpenRouter) and Claude Opus 5.5 (Anthropic) As each task needs"':
+          - cell "Analysis Writes and runs code, calculations and scripts"
+          - 'cell "Models for analysis: Qwen 3.6 (OpenRouter) and Claude Opus 5.5 (Anthropic)"':
+            - 'button "Models for analysis: Qwen 3.6 (OpenRouter) and Claude Opus 5.5 (Anthropic)"'
+          - cell "As each task needs":
+            - combobox "Thinking for analysis":
+              - option "As each task needs" [selected]
+              - option "Off"
+              - option "Minimal"
+              - option "Low"
+              - option "Medium"
+              - option "High"
+        - 'row "Writing Drafts and rewrites text Models for writing: As any work As each task needs"':
+          - cell "Writing Drafts and rewrites text"
+          - 'cell "Models for writing: As any work"':
+            - 'button "Models for writing: As any work"'
+          - cell "As each task needs":
+            - combobox "Thinking for writing":
+              - option "As each task needs" [selected]
+              - option "Off"
+              - option "Minimal"
+              - option "Low"
+              - option "Medium"
+              - option "High"
+        - 'row "Reviewing Reads claims, data or a manuscript as a specialist Models for reviewing: Claude Sonnet 5.5 (Anthropic) and Qwen 3.6 (OpenRouter) As each task needs"':
+          - cell "Reviewing Reads claims, data or a manuscript as a specialist"
+          - 'cell "Models for reviewing: Claude Sonnet 5.5 (Anthropic) and Qwen 3.6 (OpenRouter)"':
+            - 'button "Models for reviewing: Claude Sonnet 5.5 (Anthropic) and Qwen 3.6 (OpenRouter)"'
+          - cell "As each task needs":
+            - combobox "Thinking for reviewing":
+              - option "As each task needs" [selected]
+              - option "Off"
+              - option "Minimal"
+              - option "Low"
+              - option "Medium"
+              - option "High"
+        - 'row "Judging Weighs what the reviewers still dispute Models for judging: Same as the agent As each task needs"':
+          - cell "Judging Weighs what the reviewers still dispute"
+          - 'cell "Models for judging: Same as the agent"':
+            - 'button "Models for judging: Same as the agent"'
+          - cell "As each task needs":
+            - combobox "Thinking for judging":
+              - option "As each task needs" [selected]
+              - option "Off"
+              - option "Minimal"
+              - option "Low"
+              - option "Medium"
+              - option "High"
+    - paragraph: Highest thinking level
+    - paragraph: No work goes above it, whatever its own setting says.
+    - combobox "Highest thinking level":
+      - option "Off"
+      - option "Minimal"
+      - option "Low"
+      - option "Medium"
+      - option "High" [selected]
+      - option "Extra high"
+      - option "Maximum"
   - region "Usage this month":
     - heading "Usage this month" [level=2]
     - group: /\d+\.\d+ M tokens · about \$\d+\.\d+ by kind of work/
-  - group: Advanced Models for each kind of work, plugins, other agents, memory
+  - group: Advanced Other agents, memory
 - contentinfo "Status bar":
   - button "2 running"

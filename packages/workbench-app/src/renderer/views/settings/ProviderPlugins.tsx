@@ -1,31 +1,105 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { useBridge } from "../../bridge/bridge";
+import { messageOf, useBridge } from "../../bridge/bridge";
 import { desktop } from "../../bridge/native";
 import { Icon } from "../../ui/Icon";
 import { Say, SetDialog } from "./page";
 import { useWork } from "./useWork";
 
-type Plugin = Methods["plugins.list"]["result"]["plugins"][number];
-type Found = Methods["plugins.search"]["result"]["results"];
+type Found = Methods["plugins.search"]["result"];
 
-/** A search of the npm registry, sent only when it is asked for. */
-function FindPlugins({ onClose, onChanged }: { onClose(): void; onChanged(): void }) {
+/** One plugin of the search, which is downloaded only when the person says so. */
+function FoundPlugin({
+  plugin,
+  onChanged,
+}: {
+  plugin: Found["results"][number];
+  onChanged(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { name, description, version } = plugin;
+  const [state, setState] = useState<"none" | "now" | "installed" | { problem: string }>(
+    plugin.installed ? "installed" : "none",
+  );
+  const install = async () => {
+    setState("now");
+    try {
+      await bridge.request("plugins.install", { name });
+      setState("installed");
+      onChanged();
+    } catch (error) {
+      setState({ problem: messageOf(error) });
+    }
+  };
+  const failed = typeof state === "object";
+  return (
+    <li>
+      <div className="grow">
+        <p className="row-title">{name}</p>
+        <p className="meta">{[description, version].filter(Boolean).join(" · ")}</p>
+        {state === "now" && (
+          <p className="st result-line" role="status">
+            <Icon name="refresh" className="spin" />
+            <span>
+              <Trans>Downloading it…</Trans>
+            </span>
+          </p>
+        )}
+        {failed && (
+          <p className="st is-error result-line" role="alert">
+            <Icon name="alert" />
+            <span>{state.problem}</span>
+          </p>
+        )}
+      </div>
+      <div className="acts">
+        {state === "installed" ? (
+          <span className="meta">
+            <Trans>Installed</Trans>
+          </span>
+        ) : (
+          <button
+            className="btn btn-sm"
+            type="button"
+            aria-label={failed ? t`Try again: ${name}` : t`Install ${name}`}
+            disabled={state === "now"}
+            onClick={() => void install()}
+          >
+            {failed ? <Trans>Try again</Trans> : <Trans>Install</Trans>}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** Plugins that add providers: a search of the npm registry, sent only when it is asked for, or a folder of the person. */
+export function FindProviders({ onClose, onChanged }: { onClose(): void; onChanged(): void }) {
   const { t } = useLingui();
   const bridge = useBridge();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Found>();
+  const [found, setFound] = useState<Found>();
   const { busy, problem, run } = useWork();
-  const search = async () =>
-    setResults((await bridge.request("plugins.search", { query: query.trim() })).results);
   return (
-    <SetDialog id="dlg-plugins" title={<Trans>Find plugins</Trans>} onClose={onClose}>
+    <SetDialog id="dlg-plugins" title={<Trans>Find more providers</Trans>} onClose={onClose}>
+      <p className="dlg-text">
+        <Trans>
+          A plugin adds services that are not in <em>Connect a provider</em>. It is a program made
+          by others: it runs on this computer and sees the keys you give it. Add only those you
+          trust.
+        </Trans>
+      </p>
       <form
         className="adv-foot result-line"
         onSubmit={(event) => {
           event.preventDefault();
-          void run(search);
+          setFound(undefined);
+          void run(async () =>
+            setFound(await bridge.request("plugins.search", { query: query.trim() })),
+          );
         }}
       >
         <div className="field grow">
@@ -45,48 +119,38 @@ function FindPlugins({ onClose, onChanged }: { onClose(): void; onChanged(): voi
           <Trans>Search</Trans>
         </button>
       </form>
-      {results !== undefined && (
-        <div className="result-line">
-          {results.length === 0 ? (
-            <p className="meta" role="status">
-              <Trans>No plugins</Trans>
+      {busy && (
+        <p className="st result-line" role="status">
+          <Icon name="refresh" className="spin" />
+          <span>
+            <Trans>Looking for those that add models…</Trans>
+          </span>
+        </p>
+      )}
+      {found !== undefined && (
+        <>
+          <div className="result-line">
+            {found.results.length === 0 ? (
+              <p className="meta" role="status">
+                <Trans>No plugins</Trans>
+              </p>
+            ) : (
+              <ul className="rows card" aria-label={t`Plugins found`}>
+                {found.results.map((one) => (
+                  <FoundPlugin key={one.name} plugin={one} onChanged={onChanged} />
+                ))}
+              </ul>
+            )}
+          </div>
+          {found.left > 0 && (
+            <p className="meta result-line">
+              {plural(found.left, {
+                one: "# more was found that does not add models, and is not shown.",
+                other: "# more were found that do not add models, and are not shown.",
+              })}
             </p>
-          ) : (
-            <ul className="rows card" aria-label={t`Plugins found`}>
-              {results.map(({ name, description, version, installed }) => (
-                <li key={name}>
-                  <div className="grow">
-                    <p className="row-title">{name}</p>
-                    <p className="meta">{[description, version].filter(Boolean).join(" · ")}</p>
-                  </div>
-                  <div className="acts">
-                    {installed ? (
-                      <span className="meta">
-                        <Trans>Installed</Trans>
-                      </span>
-                    ) : (
-                      <button
-                        className="btn btn-sm"
-                        type="button"
-                        aria-label={t`Install ${name}`}
-                        disabled={busy}
-                        onClick={() =>
-                          void run(async () => {
-                            await bridge.request("plugins.install", { name });
-                            onChanged();
-                            await search();
-                          })
-                        }
-                      >
-                        <Trans>Install</Trans>
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
           )}
-        </div>
+        </>
       )}
       <Say bad>{problem}</Say>
       <p className="meta result-line">
@@ -95,93 +159,28 @@ function FindPlugins({ onClose, onChanged }: { onClose(): void; onChanged(): voi
         </Trans>
       </p>
       <div className="dialog-actions">
-        <button className="btn" type="button" onClick={onClose}>
-          <Trans>Done</Trans>
-        </button>
-      </div>
-    </SetDialog>
-  );
-}
-
-export function ProviderPlugins({
-  plugins,
-  onChanged,
-}: {
-  plugins: readonly Plugin[];
-  onChanged(): void;
-}) {
-  const { t } = useLingui();
-  const bridge = useBridge();
-  const [finding, setFinding] = useState(false);
-  const { busy, problem, run } = useWork();
-  return (
-    <>
-      <p className="meta">
-        <Trans>
-          A plugin adds providers that are not in the list. It is a program: it runs on this
-          computer and sees the keys you give it. Add only those you trust.
-        </Trans>
-      </p>
-      {plugins.length === 0 ? (
-        <p className="meta set-empty" role="status">
-          <Trans>No plugins</Trans>
-        </p>
-      ) : (
-        <ul className="rows card" aria-label={t`Provider plugins`}>
-          {plugins.map(({ id, name, error, providers }) => (
-            <li key={id}>
-              <div className="grow">
-                <p className="row-title">{name}</p>
-                <p className="meta">
-                  {error === undefined ? (
-                    <Trans>Adds {providers.join(", ")}</Trans>
-                  ) : (
-                    <span className="warn-line">
-                      <Icon name="alert" />
-                      <Trans>It could not be loaded, so its providers are missing.</Trans>
-                    </span>
-                  )}
-                </p>
-              </div>
-              <div className="acts">
-                <button
-                  className="btn btn-sm btn-ghost"
-                  type="button"
-                  aria-label={t`Remove ${name}`}
-                  disabled={busy}
-                  onClick={() =>
-                    void run(() => bridge.request("plugins.remove", { id })).then(onChanged)
-                  }
-                >
-                  <Trans>Remove</Trans>
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Say bad>{problem}</Say>
-      <div className="adv-foot">
-        <button className="btn btn-sm" type="button" onClick={() => setFinding(true)}>
-          <Icon name="search" />
-          <Trans>Find plugins…</Trans>
-        </button>
         <button
-          className="btn btn-sm btn-ghost"
+          className="btn btn-ghost"
           type="button"
           disabled={busy}
           onClick={() =>
             void run(async () => {
               const path = await desktop(bridge).request("dialog.chooseFolder", {});
-              if (typeof path === "string") await bridge.request("plugins.add", { path });
-            }).then(onChanged)
+              if (typeof path !== "string") return;
+              await bridge.request("plugins.add", { path });
+              onChanged();
+              onClose();
+            })
           }
         >
           <Icon name="folder" />
           <Trans>Add from a folder…</Trans>
         </button>
+        <span className="grow" />
+        <button className="btn" type="button" onClick={onClose}>
+          <Trans>Done</Trans>
+        </button>
       </div>
-      {finding && <FindPlugins onClose={() => setFinding(false)} onChanged={onChanged} />}
-    </>
+    </SetDialog>
   );
 }

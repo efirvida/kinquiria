@@ -625,6 +625,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("plugins.detect", {});
         await exercise("plugins.search", { query: "acme" });
         await exercise("plugins.install", { name: "pi-acme-provider" });
+        await exercise("plugins.retry", {});
         await exercise("plugins.remove", { id: "npm:pi-acme-provider" });
         await exercise("plugins.remove", { id: fixture.projectDir });
         await exercise("providers.disconnect", { id: "ollama" });

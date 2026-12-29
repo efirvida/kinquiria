@@ -119,7 +119,12 @@ export function createApplicationServices(
     dataDir: configDir,
     ...(project === undefined ? {} : { projectDir: project.projectDir }),
   });
-  const routing = createRoutingService(settings);
+  const routing = createRoutingService(settings, ({ provider, id }) => {
+    const price = catalog()
+      .find((one) => one.id === provider)
+      ?.models.find((one) => one.id === id)?.price;
+    return price && price.input + price.output;
+  });
   const providers = createProvidersService({
     path: join(configDir, "providers.json"),
     credentials,
@@ -287,6 +292,7 @@ export function createApplicationServices(
       return result;
     },
     "plugins.add": (params: P<"plugins.add">) => plugins.add(params),
+    "plugins.retry": () => plugins.retry(),
     "plugins.remove": (params: P<"plugins.remove">) => plugins.remove(params),
     "sources.credentials.list": () => credentials.list(),
     "sources.credentials.set": (params: P<"sources.credentials.set">) =>

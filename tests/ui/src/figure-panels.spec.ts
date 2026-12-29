@@ -31,7 +31,7 @@ test("a figure is composed of two pictures, its letters are changed, it is writt
   await openApp(page, app, "#/files");
   await more(page, "New");
   await choose(page, "New figure of several panels…");
-  const name = page.getByLabel("New figure in figures/");
+  const name = page.getByRole("textbox", { name: "New figure in figures/" });
   await expect(name).toHaveValue("figure.kqfigure");
   await name.fill("life");
   await name.press("Enter");

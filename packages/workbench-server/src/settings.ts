@@ -232,6 +232,26 @@ function currentRoutes(stored: Record<string, StoredRoute>): Record<string, Rout
       ...(level === undefined ? {} : { thinking: level }),
     };
   }
+  return severalModels(now);
+}
+
+/** Before ADR-0110 a kind of work had one model, and light and hard tasks one each: they are now among the allowed ones. */
+function severalModels(routes: Record<string, Route>): Record<string, Route> {
+  const { light, hard, ...rest } = routes;
+  const now: Record<string, Route> = {};
+  for (const [kind, { model, ...route }] of Object.entries(rest))
+    now[kind] =
+      kind === "conversation" || model === undefined
+        ? { ...route, ...(model === undefined ? {} : { model }) }
+        : { models: model === null ? [] : [model], ...route };
+  const byDifficulty = [light, rest.conversation, hard].flatMap((route) => route?.model ?? []);
+  if (now.any === undefined && (light?.model || hard?.model))
+    now.any = {
+      models: byDifficulty.filter(
+        (one, at) =>
+          byDifficulty.findIndex((m) => m.provider === one.provider && m.id === one.id) === at,
+      ),
+    };
   return now;
 }
 
@@ -337,6 +357,8 @@ export function createSettingsStore(options: { dataDir: string; projectDir?: str
           throw new InvalidParams("Reset cannot include routing values.");
         delete data.routing[params.kind];
       } else {
+        if ((params.kind === "conversation" ? params.models : params.model) !== undefined)
+          throw new InvalidParams("The conversation has one model; other work has a list of them.");
         const route: Route = {
           ...data.routing[params.kind],
           ...(params.model === undefined ? {} : { model: params.model }),

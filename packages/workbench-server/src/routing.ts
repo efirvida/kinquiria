@@ -1,4 +1,11 @@
-import { type Methods, ROUTE_KINDS, type RouteKind, THINKING_LEVELS } from "./methods.js";
+import { byDifficulty } from "@kinquiria/harness";
+import {
+  type Methods,
+  ROUTE_KINDS,
+  type RouteKind,
+  THINKING_LEVELS,
+  type WorkKind,
+} from "./methods.js";
 import type { SettingsStore } from "./settings.js";
 
 export const WORK_LABELS: Record<RouteKind, string> = {
@@ -9,12 +16,34 @@ export const WORK_LABELS: Record<RouteKind, string> = {
   writing: "Writing",
   reviewing: "Reviewing",
   judging: "Judging",
-  light: "Light tasks",
-  hard: "Hard tasks",
+  any: "Any work",
 };
 type Result = Methods["routing.get"]["result"];
+export type Rows = Result["rows"];
+type Chosen = Rows[number]["models"]["value"][number];
 
-export function createRoutingService(store: SettingsStore) {
+export const chosenOf = (row: Rows[number]) =>
+  row.models.value.length > 0
+    ? row.models.value
+    : row.model.value === null
+      ? []
+      : [row.model.value];
+
+/** Who reviews never takes the models of any work, which can be there to spend less (ADR-0100 decision 5). */
+export const reviews = (work: string): boolean => work === "reviewing" || work === "judging";
+
+/** The row whose models do this work: its own, that of any work, or the conversation's. */
+export function routeOf(rows: Rows, work: WorkKind = "conversation"): Rows[number] {
+  const order = [work, ...(reviews(work) ? [] : ["any"]), "conversation"];
+  const found = order.flatMap((kind) => rows.filter((row) => row.kind === kind));
+  return found.find((row) => chosenOf(row).length > 0) ?? (found.at(-1) as Rows[number]);
+}
+
+/** `price`: what a model costs by the list prices, to tell the able ones from the small ones. */
+export function createRoutingService(
+  store: SettingsStore,
+  price: (model: Chosen) => number | undefined = () => undefined,
+) {
   const get = ({ scope = "project" }: Methods["routing.get"]["params"] = {}): Result => {
     const { user, project } = store.effective(scope);
     const ceiling = store.get({ scope }).values.thinkingCeiling as Result["ceiling"];
@@ -60,7 +89,7 @@ export function createRoutingService(store: SettingsStore) {
           model,
           thinking,
           models,
-          ...(models.value.length > 1 && families.size === 1
+          ...(kind === "reviewing" && models.value.length > 1 && families.size === 1
             ? { warning: "They are from the same family and may miss the same things." }
             : {}),
         };
@@ -69,6 +98,11 @@ export function createRoutingService(store: SettingsStore) {
   };
   return {
     get,
+    /** What does one question of this work that nobody said how hard it is: the model of the middle, if several may. */
+    usual(work: WorkKind): { readonly route: Rows[number]; readonly model: Chosen | undefined } {
+      const route = routeOf(get({ scope: "project" }).rows, work);
+      return { route, model: byDifficulty(chosenOf(route), "usual", price) };
+    },
     set(params: Methods["routing.set"]["params"]) {
       store.setRoute(params);
       return get({ scope: params.scope });

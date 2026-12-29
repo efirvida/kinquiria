@@ -31,7 +31,7 @@ import type { CredentialsStore } from "./credentials.js";
 import { modelNotChosen, refusal } from "./errors.js";
 import type { AgentSession, Methods, WorkKind } from "./methods.js";
 import type { createProvidersService, ModelState } from "./providers.js";
-import type { createRoutingService } from "./routing.js";
+import { chosenOf, type createRoutingService, type Rows, reviews } from "./routing.js";
 
 export interface AgentOptions {
   available?(): boolean;
@@ -85,25 +85,8 @@ export interface ModelChoice {
 /** A model that worked in a session, and the work it did. */
 export type UsedModel = Methods["agent.session.about"]["result"]["models"][number];
 
-/** A task of its own kind of work follows that route; with no model chosen there it uses the conversation's. */
-export function routeOf<R extends { kind: string; model: { value: unknown } }>(
-  rows: readonly R[],
-  work?: string,
-): R | undefined {
-  const task = work === undefined ? undefined : rows.find((row) => row.kind === work);
-  return task?.model.value ? task : rows.find((row) => row.kind === "conversation");
-}
-
-type Rows = ReturnType<ReturnType<typeof createRoutingService>["get"]>["rows"];
-const rowOf = (rows: Rows, kind: WorkKind): Rows[number] =>
+const rowOf = (rows: Rows, kind: Rows[number]["kind"]): Rows[number] =>
   rows.find((row) => row.kind === kind) as Rows[number];
-export const chosenOf = (row: Rows[number]) =>
-  row.models.value.length > 0
-    ? row.models.value
-    : row.model.value === null
-      ? []
-      : [row.model.value];
-
 /** The harness runs as an extension of this process and asks for what the person chose through these. */
 const setPort = (name: string, port: unknown): void => {
   (globalThis as Record<symbol, unknown>)[Symbol.for(name)] = port;
@@ -139,26 +122,26 @@ function reachable(
 /** What a helper of this kind of work runs with. A chosen model out of reach blocks the work; none takes its place. */
 export function delegatedWork(
   routing: ReturnType<ReturnType<typeof createRoutingService>["get"]>,
-  kind: string,
+  kind: WorkKind,
   reached: ReadonlySet<string>,
-  difficulty?: string,
 ): WorkRoute {
-  const of = (wanted: string | undefined) => routing.rows.find((one) => one.kind === wanted);
-  const own = of(kind);
-  // What the person chose for this work goes before how hard the task is (ADR-0100). Who reviews is never a cheaper one.
-  const reviews = kind === "reviewing" || kind === "judging";
-  const settled = reviews || (own !== undefined && chosenOf(own).length > 0);
-  const row = settled ? own : (of(difficulty) ?? own);
-  const chosen = row === undefined ? [] : chosenOf(row);
-  const missing = chosen.find(({ provider }) => !reached.has(provider));
+  const own = rowOf(routing.rows, kind);
+  const any = reviews(kind) ? undefined : rowOf(routing.rows, "any");
+  const row = any !== undefined && chosenOf(own).length === 0 ? any : own;
+  const chosen = chosenOf(row);
+  const near = chosen.filter(({ provider }) => reached.has(provider));
+  // Each reviewer was asked for. Of the models that may do other work, one that can be used is enough.
+  const missing =
+    reviews(kind) || near.length === 0 ? chosen.find((one) => !near.includes(one)) : undefined;
+  const thinking = own.thinking.value ?? any?.thinking.value;
   return {
-    models: chosen.map(({ provider, id }) => `${provider}/${id}`),
-    ...(own?.thinking.value ? { thinking: own.thinking.value } : {}),
+    models: (missing === undefined ? near : chosen).map(({ provider, id }) => `${provider}/${id}`),
+    ...(thinking ? { thinking } : {}),
     ceiling: routing.ceiling.value,
     ...(missing === undefined
       ? {}
       : {
-          blocked: `The model chosen in Settings for ${row?.label.toLowerCase()}, ${missing.id}, cannot be used in this session: connect ${missing.provider} and open a new session, or choose another model there.`,
+          blocked: `The model chosen in Settings for ${row.label.toLowerCase()}, ${missing.id}, cannot be used in this session: connect ${missing.provider} and open a new session, or choose another model there.`,
         }),
   };
 }
@@ -208,12 +191,9 @@ export function configuredAgent(options: {
     available: () => options.providers.list().providers.some((row) => row.status === "Connected"),
     models: () => options.providers.state(),
     routed(work, choice) {
-      const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
+      const { route, model: usual } = options.routing.usual(work);
       const chosen = work === "conversation" ? choice : undefined;
-      const model =
-        chosen?.model?.id ??
-        route?.model.value?.id ??
-        (route === undefined ? undefined : chosenOf(route)[0]?.id);
+      const model = chosen?.model?.id ?? usual?.id;
       return route === undefined || model === undefined
         ? undefined
         : { work, model, thinking: chosen?.thinking ?? thinkingOf(route) };
@@ -223,9 +203,9 @@ export function configuredAgent(options: {
         throw refusal("rejected", "A credential cannot be sent in a prompt.");
     },
     async createDriver(onDialog, session, work, grounded, choice, conversation, tools) {
-      const route = routeOf(options.routing.get({ scope: "project" }).rows, work);
-      const model = choice?.model ?? route?.model.value;
-      if (!model || !route) throw modelNotChosen();
+      const { route, model: usual } = options.routing.usual(work ?? "conversation");
+      const model = choice?.model ?? usual;
+      if (!model) throw modelNotChosen();
       const provider = options.providers.configured(model.provider);
       if (!provider) throw new Error("Connect the routed provider first.");
       const { SdkDriver } = await import("@kinquiria/driver");
@@ -239,21 +219,16 @@ export function configuredAgent(options: {
       const reach = reachable(options, model.provider);
       setPort(
         "kinquiria.delegated-work",
-        (kind: string, difficulty?: string): WorkRoute =>
-          delegatedWork(
-            options.routing.get({ scope: "project" }),
-            kind,
-            reach.providers,
-            difficulty,
-          ),
+        (kind: WorkKind): WorkRoute =>
+          delegatedWork(options.routing.get({ scope: "project" }), kind, reach.providers),
       );
       // The independent judges, one call for each work, use the model of their own row: that of searching screens what a
       // search found, that of reading reads the articles. When this session cannot reach it, the conversation's does.
       setPort("kinquiria.memory", options.memory);
       setPort("kinquiria.judge-model", (kind: "searching" | "reading") => {
-        const { model: chosen } = rowOf(options.routing.get({ scope: "project" }).rows, kind);
-        return chosen.value !== null && reach.providers.has(chosen.value.provider)
-          ? { provider: chosen.value.provider, id: chosen.value.id }
+        const { model: chosen } = options.routing.usual(kind);
+        return chosen !== undefined && reach.providers.has(chosen.provider)
+          ? { provider: chosen.provider, id: chosen.id }
           : undefined;
       });
       const proofs = await options.proofPort?.();
@@ -302,7 +277,7 @@ export function configuredAgent(options: {
       });
     },
     async openModels() {
-      const model = routeOf(options.routing.get({ scope: "project" }).rows)?.model.value;
+      const { model } = options.routing.usual("conversation");
       if (!model) throw modelNotChosen();
       const provider = options.providers.configured(model.provider);
       if (!provider) throw new Error("Connect the routed provider first.");

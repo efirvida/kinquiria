@@ -28,10 +28,10 @@ export const SECTIONS: readonly SettingsSection[] = [
       [msg`Connect a provider`, "connect"],
       [msg`Model and thinking`, "model"],
       [msg`Usage and cost this month`, "usage"],
-      [msg`Model for each kind of work`, "kinds"],
+      [msg`Models for each kind of work`, "kinds"],
       [msg`Highest thinking level`, "ceiling"],
-      [msg`Models of reviewers and judges`, "reviewers"],
-      [msg`Provider plugins`, "plugins"],
+      [msg`Models of reviewers and judges`, "kind-reviewing"],
+      [msg`Find more providers (plugins)`, "plugins"],
     ],
   },
   {

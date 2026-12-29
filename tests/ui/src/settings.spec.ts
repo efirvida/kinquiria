@@ -96,8 +96,8 @@ test("with no provider, Agent and models offers one thing: connecting one", asyn
   await openApp(page, app, "#/settings/models");
   await expect(page.getByRole("status").getByText("Connect a provider to use the agent.", { exact: true })).toBeVisible({ timeout: 5000 });
   await expect(page.getByRole("combobox", { name: "Model", exact: true })).toHaveCount(0);
-  await unfold(page, "adv", "kinds");
-  await expect(page.getByRole("combobox", { name: "Model for reading", exact: true })).toBeDisabled();
+  await expect(page.getByRole("region", { name: "The work it hands over" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Find more providers…", exact: true })).toBeVisible();
   const connect = page.getByRole("button", { name: "Connect a provider…", exact: true });
   await connect.focus();
   await page.keyboard.press("Enter");
@@ -133,8 +133,12 @@ test("a provider's key is written once and never comes back; offline it is kept,
   await expect(page.getByRole("status").getByText("Connect a provider to use the agent.", { exact: true })).toBeVisible();
 });
 
-const plugins = (page: Page) => page.locator("details#plugins");
-const added = (page: Page) => plugins(page).getByRole("list", { name: "Provider plugins" }).getByRole("listitem");
+const providers = (page: Page) => page.getByRole("list", { name: "Model providers", exact: true });
+/** Opens the search of plugins. */
+const findMore = async (page: Page) => {
+  await page.getByRole("button", { name: "Find more providers…", exact: true }).click();
+  return page.getByRole("dialog", { name: "Find more providers" });
+};
 /** Whether a provider can be chosen when one is connected. */
 const offers = async (page: Page, provider: string) => {
   await page.getByRole("button", { name: "Connect a provider…", exact: true }).click();
@@ -143,12 +147,10 @@ const offers = async (page: Page, provider: string) => {
   return options.some((option) => option.startsWith(provider));
 };
 
-test("Provider plugins: a search shows results, install adds a plugin and its provider, remove undoes it", async ({ page, app }) => {
-  await openApp(page, app, "#/settings/models/plugins");
-  await expect(plugins(page).getByText("No plugins")).toBeVisible({ timeout: 5000 });
+test("Provider plugins: a search shows those that add models, one is installed and connected from its row, and removed", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/models");
   expect(await offers(page, "Acme AI")).toBe(false);
-  await plugins(page).getByRole("button", { name: "Find plugins…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Find plugins" });
+  const dialog = await findMore(page);
   // Before a search there is no result and nothing was sent.
   await expect(dialog.getByRole("list")).toHaveCount(0);
   const search = dialog.getByRole("searchbox", { name: "Search plugins by service or company" });
@@ -158,18 +160,38 @@ test("Provider plugins: a search shows results, install adds a plugin and its pr
   await search.fill("acme");
   await search.press("Enter");
   const found = dialog.getByRole("list", { name: "Plugins found" });
-  await expect(found.getByRole("listitem")).toHaveCount(1);
+  await expect(found.getByRole("listitem")).toHaveCount(2);
+  await expect(dialog.getByText("8 more were found that do not add models, and are not shown.")).toBeVisible();
   await expect(found).toContainText("Acme AI provider for Pi · 1.0.0");
+  // One that cannot be installed says why, in its own row, and can be tried again.
+  await found.getByRole("button", { name: "Install pi-example-gateway", exact: true }).click();
+  await expect(found.getByRole("alert")).toHaveText("It was not installed: the registry has no package with this name.");
+  await expect(found.getByRole("button", { name: "Try again: pi-example-gateway", exact: true })).toBeEnabled();
   await found.getByRole("button", { name: "Install pi-acme-provider", exact: true }).click();
-  await expect(found).toContainText("Installed");
-  await expect(found.getByRole("button")).toHaveCount(0);
+  await expect(found.getByRole("listitem").filter({ hasText: "pi-acme-provider" })).toContainText("Installed");
+  await serious(page);
   await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(added(page)).toContainText("pi-acme-provider");
-  await expect(added(page)).toContainText("Adds Acme AI");
-  expect(await offers(page, "Acme AI")).toBe(true);
-  await plugins(page).getByRole("button", { name: "Remove pi-acme-provider", exact: true }).click();
-  await expect(plugins(page).getByText("No plugins")).toBeVisible();
+  // What it added is in the list of providers, one press from being connected.
+  const row = rowOf(page, "Model providers", "pi-acme-provider");
+  await expect(row).toContainText("This plugin adds Acme AI, which is not connected yet.");
+  await row.getByRole("button", { name: "Connect Acme AI…", exact: true }).click();
+  const connect = page.getByRole("dialog", { name: "Connect a provider" });
+  await expect(connect.getByRole("combobox", { name: "Provider" }).locator("option:checked")).toHaveText("Acme AI");
+  await connect.getByRole("button", { name: "Cancel" }).click();
+  await row.getByRole("button", { name: "Remove pi-acme-provider", exact: true }).click();
+  await expect(row).toHaveCount(0);
   expect(await offers(page, "Acme AI")).toBe(false);
+});
+
+test("Models with providers: a provider says which plugin brings it, and a plugin that does not load says why and can be tried again", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/models");
+  await expect(rowOf(page, "Model providers", "Acme AI")).toContainText("Added by the plugin");
+  const broken = rowOf(page, "Model providers", "old-provider");
+  await expect(broken).toContainText("This plugin could not be loaded, so its providers are missing. Cannot find module “undici”");
+  await broken.getByRole("button", { name: "Try again: old-provider", exact: true }).click();
+  await expect(broken.getByRole("status")).toHaveText("Tried now: it is still the same.");
+  await more(page, "Acme AI", "Remove the plugin");
+  await expect(rowOf(page, "Model providers", "Acme AI")).toHaveCount(0);
 });
 
 test("Provider plugins: Claude Code, found on this computer, connects from its own row", async ({ page, app }) => {
@@ -179,9 +201,8 @@ test("Provider plugins: Claude Code, found on this computer, connects from its o
   await expect(row).toContainText("Check that its terms allow your use.");
   await row.getByRole("button", { name: "Connect Claude Code", exact: true }).click();
   await expect(row).toHaveCount(0);
-  await unfold(page, "adv", "plugins");
-  await expect(added(page)).toContainText("@vanillagreen/pi-claude-bridge");
-  await plugins(page).getByRole("button", { name: /^Remove / }).click();
+  const bridge = rowOf(page, "Model providers", "@vanillagreen/pi-claude-bridge");
+  await bridge.getByRole("button", { name: /^Remove / }).click();
   await expect(rowOf(page, "Model providers", "Claude Code")).toContainText("Found on this computer");
 });
 
@@ -191,19 +212,22 @@ test("a plugin from a folder adds its provider, and its folder is never shown", 
   writeFileSync(join(plugin, "package.json"), JSON.stringify({ name: "my-plugin" }));
   // The folder is chosen with the system's own dialog, which only the desktop application has.
   await app.call("plugins.add", { path: plugin });
-  await openApp(page, app, "#/settings/models/plugins");
-  await expect(added(page)).toContainText("my-plugin");
+  await openApp(page, app, "#/settings/models");
+  await expect(providers(page)).toContainText("my-plugin");
   expect(await page.locator("body").innerHTML()).not.toContain(plugin);
 });
 
 test("searching for plugins is refused offline, and says so", async ({ page, app }) => {
+  // Its address opens it, and closing it leaves the page with its own.
   await openApp(page, app, "#/settings/models/plugins");
-  await plugins(page).getByRole("button", { name: "Find plugins…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Find plugins" });
+  const dialog = page.getByRole("dialog", { name: "Find more providers" });
   await dialog.getByRole("searchbox").fill("acme");
   await dialog.getByRole("button", { name: "Search", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("offline");
   await expect(dialog.getByRole("list")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/settings\/models$/);
 });
 
 const credential = async (app: LibraryApp, name: string) =>
@@ -362,34 +386,53 @@ test("Permissions says when commands cannot run isolated, how to fix it, and che
   await expect(isolation).toContainText("The agent’s commands run isolated");
 });
 
-test("Models with providers: each kind of work takes its own model, reviewing takes several, and the choices stay", async ({ page, app }) => {
-  const rows = async () => (await app.call("routing.get", { scope: "project" }) as { rows: { kind: string; models: { value: { id: string }[] }; model: { value: { id: string } | null } }[] }).rows;
+test("Models with providers: each kind of work has the models it may use, and the choices stay", async ({ page, app }) => {
+  const models = async (of: string) =>
+    (await app.call("routing.get", { scope: "project" }) as { rows: { kind: string; models: { value: { id: string }[] } }[] }).rows
+      .find(({ kind }) => kind === of)?.models.value.length;
   await openApp(page, app, "#/settings/models/kinds");
-  const reading = page.getByRole("combobox", { name: "Model for reading", exact: true });
-  await expect(reading).toBeEnabled();
-  await expect(reading.locator("option").first()).toHaveText("As each task needs");
-  const light = page.getByRole("combobox", { name: "Model for light tasks", exact: true });
-  await expect(light.locator("option").first()).toHaveText("Same as the agent");
-  await light.selectOption({ index: 1 });
-  await expect.poll(async () => (await rows()).find(({ kind }) => kind === "light")?.model.value !== null).toBe(true);
-  await page.getByRole("button", { name: /^Go back to .*Model for light tasks/i }).click();
-  await expect(light).toHaveValue("");
-  await reading.selectOption({ index: 1 });
-  await expect.poll(async () => (await rows()).find(({ kind }) => kind === "reading")?.model.value !== null).toBe(true);
-  await page.getByRole("button", { name: "Change the models for reviewing", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Models for reviewing" });
-  await dialog.getByRole("combobox", { name: "First" }).selectOption({ index: 1 });
-  await dialog.getByRole("combobox", { name: "Second" }).selectOption({ index: 2 });
+  const work = page.getByRole("region", { name: "The work it hands over" });
+  const button = (of: string) => work.getByRole("button", { name: new RegExp(`^Models for ${of}: `) });
+  await expect(button("any work")).toHaveText("Same as the agent");
+  await expect(button("reading")).toHaveText("As any work");
+  await expect(button("judging")).toHaveText("Same as the agent");
+
+  await button("reading").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Models for reading" })).toBeVisible();
+  const boxes = dialog.getByRole("checkbox");
+  const all = await boxes.count();
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  // The search leaves the models of a provider by its name too, and forgets nothing that was marked.
+  await dialog.getByRole("searchbox", { name: "Search the models" }).fill("openrouter");
+  expect(await boxes.count()).toBeLessThan(all);
+  await dialog.getByRole("searchbox", { name: "Search the models" }).fill("");
   await serious(page);
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect.poll(async () => (await rows()).find(({ kind }) => kind === "reviewing")?.models.value.length).toBe(2);
+  await expect.poll(() => models("reading")).toBe(2);
+  await expect(button("reading")).toHaveText(/ and /);
+
+  // Reviewing warns when they are of one family; one alone judges.
+  await button("reviewing").click();
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  await expect(dialog.getByRole("status")).toHaveText("They are from the same family and may miss the same things.");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => models("reviewing")).toBe(2);
+  await button("judging").click();
+  await expect(dialog.getByRole("radio", { name: "Same as the agent" })).toBeChecked();
+  await dialog.getByRole("radio").nth(1).check();
+  await dialog.getByRole("radio").nth(2).check();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => models("judging")).toBe(1);
   await serious(page);
+
   await page.reload();
-  await expect(reading).not.toHaveValue("");
-  await expect(page.locator("#reviewers")).not.toContainText("Same as the agent, ");
+  await expect(button("reading")).toHaveText(/ and /);
   // One press takes the change back.
-  await page.getByRole("button", { name: /^Undo: Model for reading/ }).click();
-  await expect(reading).toHaveValue("");
+  await work.getByRole("button", { name: /^Undo: Models for reading/ }).click();
+  await expect(button("reading")).toHaveText("As any work");
 });
 
 test("Models with providers: what was used this month, by kind of work, and what has no known price", async ({ page, app }) => {

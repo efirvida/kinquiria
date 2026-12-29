@@ -3,7 +3,7 @@
  * shown to the person before, with who gets it; only the picture goes.
  */
 import type { DataQuestion } from "@kinquiria/core";
-import { type AskOnceOptions, askOnce, modelFor } from "./ask-once.js";
+import { type AskOnceOptions, askOnce } from "./ask-once.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import type { createProvidersService } from "./providers.js";
@@ -30,7 +30,7 @@ export function pictureOf(dataUrl: string): Buffer {
 
 export function createPictureAsk(options: PictureAskOptions) {
   function looker(): Methods["pictures.looker"]["result"] {
-    const { model } = modelFor(options, "reading");
+    const { model } = options.routing.usual("reading");
     const rows = options.providers.list().providers;
     const provider = rows.find(({ id }) => id === model?.provider);
     const reason =

@@ -68,13 +68,13 @@ import {
   type Thinking,
 } from "@kinquiria/harness";
 import { ClaimBook, lineDiff } from "@kinquiria/ledger";
-import { type AgentOptions, chosenOf, type OpenModels } from "./agent-setup.js";
+import type { AgentOptions, OpenModels } from "./agent-setup.js";
 import { domainAsync, InvalidParams, MethodError, modelNotChosen, refusal } from "./errors.js";
 import type { Methods, WorkKind } from "./methods.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import { type FreezeOptions, type Frozen, freezeSubject } from "./review-freeze.js";
 import type { PartView, ReviewView, RoundView } from "./review-methods.js";
-import type { createRoutingService } from "./routing.js";
+import { chosenOf, type createRoutingService, routeOf } from "./routing.js";
 
 /** What a reviewer without a speciality is told: the levels where all answer the same questions. */
 const GENERAL = {
@@ -157,12 +157,9 @@ export function createReviewsService(options: ReviewServiceOptions) {
   const rows = () => options.routing.get({ scope: "project" });
   /** The models of a kind of work; with none chosen, the agent's. */
   const modelsOf = (kind: WorkKind): readonly ReviewModel[] => {
-    const all = rows().rows;
-    for (const one of [kind, "conversation"]) {
-      const row = all.find((candidate) => candidate.kind === one);
-      const chosen = row === undefined ? [] : chosenOf(row);
-      if (chosen.length > 0) return chosen;
-    }
+    const route = routeOf(rows().rows, kind);
+    const chosen = chosenOf(route);
+    if (chosen.length > 0) return chosen;
     if (options.agent.available?.() === false)
       throw refusal("agent_unavailable", "No agent is connected.");
     throw modelNotChosen();

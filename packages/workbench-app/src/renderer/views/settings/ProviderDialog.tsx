@@ -20,18 +20,21 @@ export const providerName = (provider: Provider, here: string): string =>
 export function ProviderDialog({
   providers,
   edited,
+  first,
   onClose,
   onChanged,
 }: {
   providers: readonly Provider[];
   /** The connection to change; without it, a new one is made. */
   edited?: Provider | undefined;
+  /** The one that a new connection begins with. */
+  first?: Provider | undefined;
   onClose(): void;
   onChanged(): void;
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const start = edited ?? providers.find(({ id }) => id === "anthropic") ?? providers[0];
+  const start = edited ?? first ?? providers.find(({ id }) => id === "anthropic") ?? providers[0];
   const [id, setId] = useState(start?.id ?? "");
   const provider = providers.find((one) => one.id === id);
   const [url, setUrl] = useState(start?.baseUrl ?? ADDRESS[start?.id ?? ""] ?? "");

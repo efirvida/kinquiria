@@ -18,6 +18,7 @@ export interface MenuRequest {
 /** A name that is asked for in the tree, and where. */
 export interface TreeNaming extends Omit<NameFieldProps, "row"> {
   readonly at: NamingPlace;
+  onLeave(): void;
 }
 
 /** The marks at the end of a row: made by the application, or changed since the last snapshot. */
@@ -104,6 +105,8 @@ export function FileTree({
     // The row may not be listed yet (a renamed entry arrives with the server's next listing): look for it a few times.
     let tries = 0;
     const timer = setInterval(() => {
+      // Who types something by now keeps the keyboard.
+      if (document.activeElement instanceof HTMLInputElement) return clearInterval(timer);
       const element = items.current.get(focusTo.path);
       element?.focus();
       if (element !== undefined || ++tries > 40) clearInterval(timer);

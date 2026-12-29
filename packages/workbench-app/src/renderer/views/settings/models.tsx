@@ -1,7 +1,9 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { dollars } from "../../ui/amounts";
+import { Icon } from "../../ui/Icon";
 import { SetDialog } from "./page";
 import { levels, type Provider } from "./shared";
 
@@ -11,18 +13,23 @@ export type Kind = WorkRow["kind"];
 export type Model = NonNullable<WorkRow["model"]["value"]>;
 export type Level = (typeof levels)[number];
 export interface Choice extends Model {
+  /** The model, with whose it is when there are several providers. */
   readonly label: string;
+  readonly name: string;
+  readonly of: Provider;
+  readonly price: Provider["models"][number]["price"];
 }
 
 /** What the agent hands on (ADR-0078): its name, the name inside a sentence, and what it does. */
 export const KINDS = {
+  any: [msg`Any work`, msg`any work`, msg`For the kinds below that say “As any work”`],
   searching: [msg`Searching`, msg`searching`, msg`Finds sources; changes nothing`],
   reading: [
     msg({ message: "Reading", context: "kind of work" }),
     msg`reading`,
     msg`Takes data out of papers and files; runs nothing`,
   ],
-  analysis: [msg`Analysis`, msg`analysis`, msg`Writes and runs calculations and scripts`],
+  analysis: [msg`Analysis`, msg`analysis`, msg`Writes and runs code, calculations and scripts`],
   writing: [msg`Writing`, msg`writing`, msg`Drafts and rewrites text`],
   reviewing: [
     msg`Reviewing`,
@@ -30,17 +37,6 @@ export const KINDS = {
     msg`Reads claims, data or a manuscript as a specialist`,
   ],
   judging: [msg`Judging`, msg`judging`, msg`Weighs what the reviewers still dispute`],
-} as const;
-/** What each task needs (ADR-0100): the models for what is easy and for what is not. */
-export const DIFFICULTIES = {
-  light: [
-    msg`Model for light tasks`,
-    msg`To find, copy, count or list. A small model spends much less here.`,
-  ],
-  hard: [
-    msg`Model for hard tasks`,
-    msg`Sources that disagree, methods, causes. The one that reasons best.`,
-  ],
 } as const;
 export const LEVELS = {
   off: msg`Off`,
@@ -51,7 +47,6 @@ export const LEVELS = {
   xhigh: msg`Extra high`,
   max: msg`Maximum`,
 } as const;
-const PLACES = [msg`First`, msg`Second`, msg`Third`, msg`Fourth`, msg`Fifth`] as const;
 
 export const keyOf = (model: Model | null | undefined) =>
   model ? JSON.stringify([model.provider, model.id]) : "";
@@ -60,14 +55,19 @@ export const keyOf = (model: Model | null | undefined) =>
 export function choicesOf(providers: readonly Provider[]): readonly Choice[] {
   const connected = providers.filter(({ status }) => status === "Connected");
   return connected.flatMap((provider) =>
-    provider.models.map(({ id, name, family }) => ({
+    provider.models.map(({ id, name, family, price }) => ({
       provider: provider.id,
       id,
       family,
+      name,
+      of: provider,
+      price,
       label: connected.length > 1 ? `${name} (${provider.name})` : name,
     })),
   );
 }
+
+const modelOf = ({ provider, id, family }: Model): Model => ({ provider, id, family });
 
 export function ModelSelect({
   value,
@@ -95,11 +95,7 @@ export function ModelSelect({
       value={keyOf(value)}
       onChange={({ target }) => {
         const found = choices.find((one) => keyOf(one) === target.value);
-        onChoose(
-          found === undefined
-            ? null
-            : { provider: found.provider, id: found.id, family: found.family },
-        );
+        onChoose(found === undefined ? null : modelOf(found));
       }}
     >
       <option value="">{empty}</option>
@@ -150,8 +146,11 @@ export function LevelSelect({
   );
 }
 
-/** The models that review, each on its own; the one that judges. */
-export function SeveralDialog({
+/** At most so many review the same thing. */
+const MOST_REVIEWERS = 5;
+
+/** The models that one kind of work may use, from those of the connected providers (settings-models.html). */
+export function ModelsDialog({
   row,
   choices,
   onSave,
@@ -162,44 +161,154 @@ export function SeveralDialog({
   onSave(models: Model[]): void;
   onClose(): void;
 }) {
-  const { t } = useLingui();
-  const kind = row.kind as "reviewing" | "judging";
-  const [models, setModels] = useState<readonly (Model | null)[]>(row.models.value);
-  // One model judges until an important result goes before a panel (ADR-0079).
-  const places = kind === "judging" ? 1 : Math.max(3, row.models.value.length);
-  const none = [t`Same as the agent`, t`None: a single reviewer`];
+  const { t, i18n } = useLingui();
+  const kind = row.kind as keyof typeof KINDS;
+  const [models, setModels] = useState<readonly Model[]>(row.models.value);
+  const [query, setQuery] = useState("");
   const work = t(KINDS[kind][1]);
-  return (
-    <SetDialog id="dlg-reviewers" title={<Trans>Models for {work}</Trans>} onClose={onClose}>
-      {PLACES.slice(0, places).map((place, at) => (
-        <div key={place.id}>
-          <label className="field-label" htmlFor={`rv${at + 1}`}>
-            {t(place)}
-          </label>
-          <ModelSelect
-            id={`rv${at + 1}`}
-            {...(at === 0 ? { "data-autofocus": "" as const } : {})}
-            value={models[at] ?? null}
-            choices={choices}
-            empty={none[at] ?? t`None`}
-            onChoose={(model) =>
+  const single = kind === "judging";
+  const marked = new Set(models.map(keyOf));
+  const full = kind === "reviewing" && models.length >= MOST_REVIEWERS;
+  const providers = [...new Set(choices.map((one) => one.of))];
+  const matches = (words: string) => words.toLowerCase().includes(query.trim().toLowerCase());
+  const line = (model: Model, name: string, price?: Choice["price"]) => {
+    const key = keyOf(model);
+    const on = marked.has(key);
+    const [read, written] = [price?.input ?? 0, price?.output ?? 0].map((cost) =>
+      dollars(cost, i18n.locale, true),
+    );
+    return (
+      <li key={key}>
+        <label className="check-line">
+          <input
+            type={single ? "radio" : "checkbox"}
+            name="pick"
+            checked={on}
+            disabled={full && !on}
+            onChange={() =>
               setModels(
-                Array.from({ length: places }, (_, one) =>
-                  one === at ? model : (models[one] ?? null),
-                ),
+                single
+                  ? [model]
+                  : on
+                    ? models.filter((one) => keyOf(one) !== key)
+                    : [...models, model],
               )
             }
           />
-        </div>
-      ))}
-      {kind === "reviewing" && (
-        <p className="meta result-line">
+          <span className="grow">{name}</span>
+          <span className="meta">
+            {price !== undefined && price.input + price.output > 0 && t`${read} in, ${written} out`}
+          </span>
+        </label>
+      </li>
+    );
+  };
+  // What was marked and no provider offers now can still be taken out.
+  const gone = row.models.value.filter(
+    (model) => !choices.some((one) => keyOf(one) === keyOf(model)),
+  );
+  return (
+    <SetDialog id="dlg-models" title={<Trans>Models for {work}</Trans>} onClose={onClose}>
+      <p className="dlg-text">
+        {single ? (
+          <Trans>The one that weighs what the reviewers still dispute.</Trans>
+        ) : kind === "reviewing" ? (
           <Trans>
-            They work without seeing each other. Models from different families make different
-            mistakes; each one adds time and cost.
+            Each one you mark reviews by itself, without seeing the others. Different families make
+            different mistakes; each one adds time and cost. Up to five; with none marked, it is the
+            model of the agent.
           </Trans>
+        ) : kind === "any" ? (
+          <Trans>
+            The agent takes one of those you mark, by how hard each task is. With none marked, it is
+            the model of the agent.
+          </Trans>
+        ) : (
+          <Trans>
+            The agent takes one of those you mark, by how hard each task is. With none marked, it is
+            as any work.
+          </Trans>
+        )}
+      </p>
+      <div className="field result-line">
+        <Icon name="search" />
+        <input
+          className="input"
+          type="search"
+          aria-label={t`Search the models`}
+          placeholder={t`Search`}
+          autoComplete="off"
+          data-autofocus=""
+          value={query}
+          onChange={({ target }) => setQuery(target.value)}
+        />
+      </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: the mockup's list is a group named by the title of the dialog */}
+      <div className="models-list" role="group" aria-labelledby="dlg-models-t">
+        {single && (
+          <ul>
+            <li>
+              <label className="check-line">
+                <input
+                  type="radio"
+                  name="pick"
+                  checked={models.length === 0}
+                  onChange={() => setModels([])}
+                />
+                <span className="grow">
+                  <Trans>Same as the agent</Trans>
+                </span>
+              </label>
+            </li>
+          </ul>
+        )}
+        {gone.length > 0 && (
+          <ul>{gone.map((model) => line(model, t`${model.id} (not available now)`))}</ul>
+        )}
+        {providers.map((provider) => {
+          const found = choices.filter(
+            (one) => one.of === provider && matches(`${one.name} ${provider.name}`),
+          );
+          const id = `pg-${provider.id}`;
+          return (
+            found.length > 0 && (
+              <Fragment key={provider.id}>
+                <div className="models-of">
+                  <h3 id={id}>{provider.name}</h3>
+                  {provider.authMethod === "subscription" && (
+                    <span className="meta">
+                      <Trans>your subscription</Trans>
+                    </span>
+                  )}
+                  {provider.authMethod === "local" && (
+                    <span className="meta">
+                      <Trans>on this computer</Trans>
+                    </span>
+                  )}
+                </div>
+                <ul aria-labelledby={id}>
+                  {found.map((one) => line(modelOf(one), one.name, one.price))}
+                </ul>
+              </Fragment>
+            )
+          );
+        })}
+      </div>
+      {choices.some(({ price }) => price !== undefined && price.input + price.output > 0) && (
+        <p className="meta result-line">
+          <Trans>List prices for a million tokens.</Trans>
         </p>
       )}
+      {kind === "reviewing" &&
+        models.length > 1 &&
+        new Set(models.map(({ family }) => family)).size === 1 && (
+          <p className="warn-line result-line" role="status">
+            <Icon name="alert" />
+            <span>
+              <Trans>They are from the same family and may miss the same things.</Trans>
+            </span>
+          </p>
+        )}
       <div className="dialog-actions">
         <button className="btn" type="button" onClick={onClose}>
           <Trans>Cancel</Trans>
@@ -208,8 +317,7 @@ export function SeveralDialog({
           className="btn btn-primary"
           type="button"
           onClick={() => {
-            const kept = models.slice(0, places).filter((one) => one !== null);
-            onSave([...new Map(kept.map((one) => [keyOf(one), one])).values()]);
+            onSave([...models]);
             onClose();
           }}
         >

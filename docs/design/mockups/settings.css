@@ -296,3 +296,15 @@ details.adv > summary .label, details.adv-row > summary .label { flex: none; }
 .adv-body > [data-only]:not([hidden]) { display: grid; gap: var(--s-3); justify-items: stretch; }
 .memory-off:not([hidden]) ~ * { display: none; }
 .set-dialog .textarea { width: 100%; }
+/* The models that a kind of work may use: a button that looks as a list to choose from, and opens the list of all of them. */
+.models-pick { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--s-2); text-align: left; cursor: pointer; }
+.models-pick > span { min-width: 0; white-space: normal; line-height: 1.35; }
+.models-pick > .i { flex: none; width: 12px; height: 12px; color: var(--ink); }
+.table td .models-pick.select { height: auto; min-height: 26px; padding: 3px var(--s-2) 3px var(--s-3); }
+.models-list { max-height: 44vh; margin-top: var(--s-2); overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s-1) var(--s-3) var(--s-3); }
+.models-of { display: flex; align-items: baseline; gap: var(--s-1); margin-top: var(--s-3); }
+.models-of[hidden] { display: none; }
+.models-list h3 { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
+.models-list ul { margin: 0; padding: 0; list-style: none; }
+.models-list .check-line { min-height: 24px; margin-top: 0; cursor: pointer; }
+#kinds .card { margin-top: var(--s-3); }

@@ -418,6 +418,11 @@ msgstr "{0, plural, one {# matches only by title:} other {# match only by title:
 msgid "{0, plural, one {# minute} other {# minutes}}"
 msgstr "{0, plural, one {# minute} other {# minutes}}"
 
+#. placeholder {0}: found.left
+#: src/renderer/views/settings/ProviderPlugins.tsx
+msgid "{0, plural, one {# more was found that does not add models, and is not shown.} other {# more were found that do not add models, and are not shown.}}"
+msgstr "{0, plural, one {# more was found that does not add models, and is not shown.} other {# more were found that do not add models, and are not shown.}}"
+
 #. placeholder {0}: found.more
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "{0, plural, one {# more: keep typing to narrow them} other {# more: keep typing to narrow them}}"
@@ -843,8 +848,10 @@ msgstr "{0} · p. {1}"
 msgid "{0} (needs a second person in the project)"
 msgstr "{0} (needs a second person in the project)"
 
+#. placeholder {0}: model.id
 #. placeholder {0}: value.id
 #: src/renderer/views/settings/models.tsx
+#: src/renderer/views/settings/WorkTable.tsx
 msgid "{0} (not available now)"
 msgstr "{0} (not available now)"
 
@@ -1920,7 +1927,7 @@ msgstr "{count, plural, one {Read # reference} other {Read # references}}"
 msgid "{count, plural, one {Read a file.} other {Read # files.}}"
 msgstr "{count, plural, one {Read a file.} other {Read # files.}}"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "{count, plural, one {Refreshed now: # model.} other {Refreshed now: # models.}}"
 msgstr "{count, plural, one {Refreshed now: # model.} other {Refreshed now: # models.}}"
 
@@ -1951,6 +1958,10 @@ msgstr "{count, plural, one {The other one does not hold it.} =2 {The other two 
 #: src/renderer/views/settings/Memory.tsx
 msgid "{count, plural, one {The reminder about this project is deleted. Your notes, claims and sessions stay.} other {The # reminders about this project are deleted. Your notes, claims and sessions stay.}}"
 msgstr "{count, plural, one {The reminder about this project is deleted. Your notes, claims and sessions stay.} other {The # reminders about this project are deleted. Your notes, claims and sessions stay.}}"
+
+#: src/renderer/views/settings/Providers.tsx
+msgid "{count, plural, one {This plugin adds {adds}, which is not connected yet.} other {This plugin adds {adds}, which are not connected yet.}}"
+msgstr "{count, plural, one {This plugin adds {adds}, which is not connected yet.} other {This plugin adds {adds}, which are not connected yet.}}"
 
 #: src/renderer/views/settings/Memory.tsx
 msgid "{count} about this project"
@@ -2601,11 +2612,11 @@ msgstr "{missing} not found"
 msgid "{missingText} of {0} have no full text"
 msgstr "{missingText} of {0} have no full text"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "{modelCount, plural, one {# model} other {# models}}"
 msgstr "{modelCount, plural, one {# model} other {# models}}"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "{modelCount, plural, one {Its model cannot be used now.} other {Its # models cannot be used now.}}"
 msgstr "{modelCount, plural, one {Its model cannot be used now.} other {Its # models cannot be used now.}}"
 
@@ -3430,6 +3441,10 @@ msgstr "{queue} has {most} in each node"
 msgid "{read, plural, one {# read in full} other {# read in full}}"
 msgstr "{read, plural, one {# read in full} other {# read in full}}"
 
+#: src/renderer/views/settings/models.tsx
+msgid "{read} in, {written} out"
+msgstr "{read} in, {written} out"
+
 #: src/renderer/views/discover/found.ts
 msgid "{read} were read"
 msgstr "{read} were read"
@@ -4051,14 +4066,6 @@ msgstr "{withText} with full text"
 #: src/renderer/views/settings/VoiceTexts.tsx
 msgid "{words, plural, one {{said} word} other {{said} words}}"
 msgstr "{words, plural, one {{said} word} other {{said} words}}"
-
-#: src/renderer/views/settings/Agent.tsx
-msgid "{working} installed"
-msgstr "{working} installed"
-
-#: src/renderer/views/settings/Agent.tsx
-msgid "{working} installed, {broken} with an error"
-msgstr "{working} installed, {broken} with an error"
 
 #: src/renderer/shell/useForYou.ts
 msgid "{works, plural, one {# work to screen} other {# works to screen}}"
@@ -4884,8 +4891,8 @@ msgid "a plan needs its question"
 msgstr "a plan needs its question"
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
-msgid "A plugin adds providers that are not in the list. It is a program: it runs on this computer and sees the keys you give it. Add only those you trust."
-msgstr "A plugin adds providers that are not in the list. It is a program: it runs on this computer and sees the keys you give it. Add only those you trust."
+msgid "A plugin adds services that are not in <0>Connect a provider</0>. It is a program made by others: it runs on this computer and sees the keys you give it. Add only those you trust."
+msgstr "A plugin adds services that are not in <0>Connect a provider</0>. It is a program made by others: it runs on this computer and sees the keys you give it. Add only those you trust."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "A port is a number from 1 to 65535."
@@ -5786,6 +5793,10 @@ msgstr "Added {0}"
 msgid "Added by {by}"
 msgstr "Added by {by}"
 
+#: src/renderer/views/settings/Providers.tsx
+msgid "Added by the plugin {pluginName}"
+msgstr "Added by the plugin {pluginName}"
+
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "Added by you"
 msgstr "Added by you"
@@ -5842,11 +5853,6 @@ msgstr "Address"
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Address of the mirror"
 msgstr "Address of the mirror"
-
-#. placeholder {0}: providers.join(", ")
-#: src/renderer/views/settings/ProviderPlugins.tsx
-msgid "Adds {0}"
-msgstr "Adds {0}"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "Adds {words} to the preferred term {owner}. Your references keep the words their authors printed."
@@ -6425,6 +6431,14 @@ msgstr "Any"
 msgid "Any time"
 msgstr "Any time"
 
+#: src/renderer/views/settings/models.tsx
+msgid "any work"
+msgstr "any work"
+
+#: src/renderer/views/settings/models.tsx
+msgid "Any work"
+msgstr "Any work"
+
 #: src/renderer/views/discover/Start.tsx
 msgid "Any year"
 msgstr "Any year"
@@ -6511,12 +6525,17 @@ msgstr "as a new preferred term"
 msgid "as a variant of {term}"
 msgstr "as a variant of {term}"
 
+#: src/renderer/views/settings/WorkTable.tsx
+msgid "As any work"
+msgstr "As any work"
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "As BibTeX"
 msgstr "As BibTeX"
 
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/models.tsx
+#: src/renderer/views/settings/WorkTable.tsx
 msgid "As each task needs"
 msgstr "As each task needs"
 
@@ -6758,7 +6777,7 @@ msgstr "Asking Google for the machine…"
 msgid "Asking it what it has…"
 msgstr "Asking it what it has…"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Asking the provider…"
 msgstr "Asking the provider…"
 
@@ -7551,10 +7570,6 @@ msgstr "Change lines {from} to {to} of {name}?"
 msgid "Change the language…"
 msgstr "Change the language…"
 
-#: src/renderer/views/settings/Agent.tsx
-msgid "Change the models for {task}"
-msgstr "Change the models for {task}"
-
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "Change the plan…"
 msgstr "Change the plan…"
@@ -7588,7 +7603,6 @@ msgstr "Change to"
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/QueuedJob.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
-#: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/systematic/Extraction.tsx
 #: src/renderer/views/systematic/Protocol.tsx
@@ -8730,7 +8744,7 @@ msgstr "Confirmed in {0}: {1}"
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
 #: src/renderer/views/map/MapShell.tsx
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Connect"
 msgstr "Connect"
 
@@ -8739,9 +8753,13 @@ msgid "Connect (C): click a card, then another"
 msgstr "Connect (C): click a card, then another"
 
 #. placeholder {0}: found.name
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Connect {0}"
 msgstr "Connect {0}"
+
+#: src/renderer/views/settings/Providers.tsx
+msgid "Connect {adds}…"
+msgstr "Connect {adds}…"
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Connect a model provider, with a key or your account."
@@ -8752,11 +8770,11 @@ msgstr "Connect a model provider, with a key or your account."
 msgid "Connect a provider"
 msgstr "Connect a provider"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Connect a provider to use the agent."
 msgstr "Connect a provider to use the agent."
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Connect a provider…"
 msgstr "Connect a provider…"
 
@@ -8773,6 +8791,7 @@ msgid "Connect to {site} {where}"
 msgstr "Connect to {site} {where}"
 
 #: src/renderer/setup/SetupGuide.tsx
+#: src/renderer/views/settings/Providers.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Connect…"
 msgstr "Connect…"
@@ -9582,7 +9601,7 @@ msgstr "Discarded {0}. Your notes and annotations stay in the project."
 msgid "Discipline of the examples"
 msgstr "Discipline of the examples"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Disconnect"
 msgstr "Disconnect"
 
@@ -9844,6 +9863,10 @@ msgstr "Downloading and installing the packages"
 msgid "Downloading from {from}. You can go on working."
 msgstr "Downloading from {from}. You can go on working."
 
+#: src/renderer/views/settings/ProviderPlugins.tsx
+msgid "Downloading it…"
+msgstr "Downloading it…"
+
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Downloading its language…"
 msgstr "Downloading its language…"
@@ -10052,6 +10075,10 @@ msgstr "Each one becomes a reference in the library you choose. Nothing else is 
 msgid "Each one is cited by three or more of these references."
 msgstr "Each one is cited by three or more of these references."
 
+#: src/renderer/views/settings/models.tsx
+msgid "Each one you mark reviews by itself, without seeing the others. Different families make different mistakes; each one adds time and cost. Up to five; with none marked, it is the model of the agent."
+msgstr "Each one you mark reviews by itself, without seeing the others. Different families make different mistakes; each one adds time and cost. Up to five; with none marked, it is the model of the agent."
+
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "Each project has its own."
 msgstr "Each project has its own."
@@ -10191,8 +10218,8 @@ msgstr "Edit what the agent remembers"
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/reader/Reader.tsx
-#: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/Memory.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Edit…"
 msgstr "Edit…"
 
@@ -10479,7 +10506,7 @@ msgstr "Everything"
 msgid "Everything below works without one."
 msgstr "Everything below works without one."
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Everything else works without one: library, files, notes, notebooks and claims."
 msgstr "Everything else works without one: library, files, notes, notebooks and claims."
 
@@ -10773,10 +10800,6 @@ msgstr "Fields"
 #: src/renderer/views/library/MergeReference.tsx
 msgid "Fields that differ"
 msgstr "Fields that differ"
-
-#: src/renderer/views/settings/models.tsx
-msgid "Fifth"
-msgstr "Fifth"
 
 #: src/renderer/pdf/useFigureName.ts
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
@@ -11107,12 +11130,16 @@ msgid "Find in your vocabulary"
 msgstr "Find in your vocabulary"
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
-msgid "Find plugins"
-msgstr "Find plugins"
+msgid "Find more providers"
+msgstr "Find more providers"
 
-#: src/renderer/views/settings/ProviderPlugins.tsx
-msgid "Find plugins…"
-msgstr "Find plugins…"
+#: src/renderer/views/settings/sections.ts
+msgid "Find more providers (plugins)"
+msgstr "Find more providers (plugins)"
+
+#: src/renderer/views/settings/Providers.tsx
+msgid "Find more providers…"
+msgstr "Find more providers…"
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Find randomized trials on cash transfers and school attendance and extract their effect sizes into a table."
@@ -11199,10 +11226,6 @@ msgstr "Finished in {time}"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Finished."
 msgstr "Finished."
-
-#: src/renderer/views/settings/models.tsx
-msgid "First"
-msgstr "First"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -11496,9 +11519,9 @@ msgstr "For original data. It cannot be changed here, and a script cannot write 
 msgid "For somebody with {PRODUCT_NAME}"
 msgstr "For somebody with {PRODUCT_NAME}"
 
-#: src/renderer/views/settings/Agent.tsx
-msgid "For the conversation. Each kind of delegated work has its own, in <0>Advanced</0>."
-msgstr "For the conversation. Each kind of delegated work has its own, in <0>Advanced</0>."
+#: src/renderer/views/settings/models.tsx
+msgid "For the kinds below that say “As any work”"
+msgstr "For the kinds below that say “As any work”"
 
 #: src/renderer/views/computers/ComputersShell.tsx
 msgid "For work that takes days, or more memory than this computer has. You choose the script, what it needs and how long it may take; the results come back tied to the code that made them."
@@ -11599,7 +11622,7 @@ msgstr "Found in the sources"
 msgid "Found on the way"
 msgstr "Found on the way"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Found on this computer"
 msgstr "Found on this computer"
 
@@ -11612,10 +11635,6 @@ msgstr "found, subfolders included."
 #: src/renderer/views/files/check/words.ts
 msgid "Found: {0}. The journal takes: {1}."
 msgstr "Found: {0}. The journal takes: {1}."
-
-#: src/renderer/views/settings/models.tsx
-msgid "Fourth"
-msgstr "Fourth"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Fractional"
@@ -12282,8 +12301,8 @@ msgstr "High contrast dark"
 msgid "High contrast light"
 msgstr "High contrast light"
 
-#: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/sections.ts
+#: src/renderer/views/settings/WorkTable.tsx
 msgid "Highest thinking level"
 msgstr "Highest thinking level"
 
@@ -13001,6 +13020,10 @@ msgstr "Isolation of the agent’s commands"
 msgid "ISSN"
 msgstr "ISSN"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It adds no model provider, so it was taken out again."
+msgstr "It adds no model provider, so it was taken out again."
+
 #: src/renderer/viewers/manuscript/invariants.ts
 msgid "it adds the citation"
 msgstr "it adds the citation"
@@ -13192,10 +13215,6 @@ msgstr "It copies {path} from the project to {to}: {much}. Nothing of there is w
 msgid "It could not be copied."
 msgstr "It could not be copied."
 
-#: src/renderer/views/settings/ProviderPlugins.tsx
-msgid "It could not be loaded, so its providers are missing."
-msgstr "It could not be loaded, so its providers are missing."
-
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It could not be made {failedAt}. {failure}"
 msgstr "It could not be made {failedAt}. {failure}"
@@ -13225,7 +13244,7 @@ msgid "it differs"
 msgstr "it differs"
 
 #. placeholder {0}: baseUrl.replace(/^https?:\/\/|\/$/g, "")
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "It does not answer at {0}."
 msgstr "It does not answer at {0}."
 
@@ -13237,7 +13256,7 @@ msgstr "It does not answer it"
 msgid "It does not answer now."
 msgstr "It does not answer now."
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "It does not answer."
 msgstr "It does not answer."
 
@@ -13854,6 +13873,10 @@ msgstr "It takes the packages of this project ({name}), about {large} the first 
 msgid "It takes the packages of this project ({name})."
 msgstr "It takes the packages of this project ({name})."
 
+#: src/renderer/views/settings/Agent.tsx
+msgid "It talks with you, plans, and hands work over to helpers."
+msgstr "It talks with you, plans, and hands work over to helpers."
+
 #: src/renderer/views/computers/words.ts
 msgid "It took {took}."
 msgstr "It took {took}."
@@ -13904,6 +13927,22 @@ msgid "It was not changed here, so it is as it came."
 msgstr "It was not changed here, so it is as it came."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "It was not installed: {reason}"
+msgstr "It was not installed: {reason}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It was not installed: the registry did not answer. Try again."
+msgstr "It was not installed: the registry did not answer. Try again."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It was not installed: the registry has no package with this name."
+msgstr "It was not installed: the registry has no package with this name."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It was not installed: there is no space left on the disk."
+msgstr "It was not installed: there is no space left on the disk."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "It was not opened: it was stopped."
 msgstr "It was not opened: it was stopped."
 
@@ -13930,6 +13969,10 @@ msgstr "It was stopped there after {took}, and not from here."
 #: src/renderer/views/agent/work-words.ts
 msgid "It was stopped."
 msgstr "It was stopped."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It was taken out again, because it could not be loaded: {reason}"
+msgstr "It was taken out again, because it could not be loaded: {reason}"
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "It will not find all of them: read the discussion of your main works too."
@@ -14416,7 +14459,7 @@ msgid "key in {0}"
 msgstr "key in {0}"
 
 #. placeholder {0}: credential.environment
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Key in {0}"
 msgstr "Key in {0}"
 
@@ -14441,7 +14484,7 @@ msgstr "Key removed. This service is not used until you add one."
 msgid "key saved"
 msgstr "key saved"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Key saved"
 msgstr "Key saved"
 
@@ -14553,8 +14596,8 @@ msgstr "Kind of file"
 msgid "Kind of work"
 msgstr "Kind of work"
 
-#: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/Usage.tsx
+#: src/renderer/views/settings/WorkTable.tsx
 msgctxt "settings"
 msgid "Kind of work"
 msgstr "Kind of work"
@@ -15143,6 +15186,10 @@ msgstr "Links: {0} of {1}"
 msgid "List"
 msgstr "List"
 
+#: src/renderer/views/settings/models.tsx
+msgid "List prices for a million tokens."
+msgstr "List prices for a million tokens."
+
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Literature search"
 msgstr "Literature search"
@@ -15375,6 +15422,10 @@ msgstr "Looking for it on the network…"
 #: src/renderer/shell/useForYou.ts
 msgid "Looking for new works was not complete"
 msgstr "Looking for new works was not complete"
+
+#: src/renderer/views/settings/ProviderPlugins.tsx
+msgid "Looking for those that add models…"
+msgstr "Looking for those that add models…"
 
 #: src/renderer/views/files/KeptAsk.tsx
 msgid "Looking for what uses it…"
@@ -15771,6 +15822,10 @@ msgstr "Mark as retracted?"
 msgid "Mark as retracted…"
 msgstr "Mark as retracted…"
 
+#: src/renderer/views/settings/WorkTable.tsx
+msgid "Mark the models that may be used for each kind of work. With several, the agent takes for each task the one it needs: a small one for what is easy, the best one for what is hard."
+msgstr "Mark the models that may be used for each kind of work. With several, the agent takes for each task the one it needs: a small one for what is easy, the best one for what is hard."
+
 #: src/renderer/viewers/chart-data/ReadMap.tsx
 msgid "Mark where the map is"
 msgstr "Mark where the map is"
@@ -15879,6 +15934,7 @@ msgid "Medium"
 msgstr "Medium"
 
 #: src/renderer/views/computers/ComputerPage.tsx
+#: src/renderer/views/settings/Agent.tsx
 msgid "Memory"
 msgstr "Memory"
 
@@ -16074,28 +16130,11 @@ msgstr "Model"
 msgid "Model and thinking"
 msgstr "Model and thinking"
 
-#: src/renderer/views/settings/Agent.tsx
-msgid "Model for {task}"
-msgstr "Model for {task}"
-
-#: src/renderer/views/settings/Agent.tsx
-#: src/renderer/views/settings/sections.ts
-msgid "Model for each kind of work"
-msgstr "Model for each kind of work"
-
-#: src/renderer/views/settings/models.tsx
-msgid "Model for hard tasks"
-msgstr "Model for hard tasks"
-
-#: src/renderer/views/settings/models.tsx
-msgid "Model for light tasks"
-msgstr "Model for light tasks"
-
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Model provider"
 msgstr "Model provider"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Model providers"
 msgstr "Model providers"
@@ -16104,17 +16143,26 @@ msgstr "Model providers"
 msgid "Model, and how long it thinks"
 msgstr "Model, and how long it thinks"
 
+#: src/renderer/views/settings/WorkTable.tsx
+msgid "Models for {task}"
+msgstr "Models for {task}"
+
+#: src/renderer/views/settings/WorkTable.tsx
+msgid "Models for {task}: {models}"
+msgstr "Models for {task}: {models}"
+
 #: src/renderer/views/settings/models.tsx
 msgid "Models for {work}"
 msgstr "Models for {work}"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/sections.ts
+#: src/renderer/views/settings/WorkTable.tsx
 msgid "Models for each kind of work"
 msgstr "Models for each kind of work"
 
-#: src/renderer/views/settings/Agent.tsx
-msgid "Models for each kind of work, plugins, memory"
-msgstr "Models for each kind of work, plugins, memory"
+#: src/renderer/views/settings/WorkTable.tsx
+msgid "Models it may use"
+msgstr "Models it may use"
 
 #: src/renderer/views/settings/sections.ts
 msgid "Models of reviewers and judges"
@@ -17584,7 +17632,7 @@ msgstr "No viewer"
 msgid "No words copied from a source were found"
 msgstr "No words copied from a source were found"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/WorkTable.tsx
 msgid "No work goes above it, whatever its own setting says."
 msgstr "No work goes above it, whatever its own setting says."
 
@@ -17654,7 +17702,6 @@ msgstr "Node"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/ReferenceHistory.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
-#: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/Notifications.tsx
 msgid "none"
 msgstr "none"
@@ -17666,7 +17713,6 @@ msgstr "none"
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
-#: src/renderer/views/settings/models.tsx
 msgid "None"
 msgstr "None"
 
@@ -17806,10 +17852,6 @@ msgstr "None yet. Send one from a script or a notebook: Run, More ways to run, R
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "none, nobody looked for it yet"
 msgstr "none, nobody looked for it yet"
-
-#: src/renderer/views/settings/models.tsx
-msgid "None: a single reviewer"
-msgstr "None: a single reviewer"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "not"
@@ -18906,8 +18948,9 @@ msgstr "On the page · p. {page}"
 msgid "on the web"
 msgstr "on the web"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/models.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "on this computer"
 msgstr "on this computer"
 
@@ -20491,12 +20534,6 @@ msgstr "Proved, checked by Lean {lean}"
 msgid "Provider"
 msgstr "Provider"
 
-#: src/renderer/views/settings/Agent.tsx
-#: src/renderer/views/settings/ProviderPlugins.tsx
-#: src/renderer/views/settings/sections.ts
-msgid "Provider plugins"
-msgstr "Provider plugins"
-
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Publications per year"
 msgstr "Publications per year"
@@ -21061,7 +21098,7 @@ msgstr "Refresh"
 msgid "Refresh from the DOI"
 msgstr "Refresh from the DOI"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Refresh the list of models"
 msgstr "Refresh the list of models"
 
@@ -21171,7 +21208,7 @@ msgstr "Reminder"
 #: src/renderer/views/library/ReferenceDock.tsx
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/Appearance.tsx
-#: src/renderer/views/settings/ProviderPlugins.tsx
+#: src/renderer/views/settings/Providers.tsx
 #: src/renderer/views/settings/Writing.tsx
 msgid "Remove"
 msgstr "Remove"
@@ -21191,7 +21228,7 @@ msgstr "Remove {label}"
 
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/settings/Appearance.tsx
-#: src/renderer/views/settings/ProviderPlugins.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Remove {name}"
 msgstr "Remove {name}"
 
@@ -21248,6 +21285,10 @@ msgstr "Remove the key"
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Remove the name"
 msgstr "Remove the name"
+
+#: src/renderer/views/settings/Providers.tsx
+msgid "Remove the plugin"
+msgstr "Remove the plugin"
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Remove the series"
@@ -22131,8 +22172,8 @@ msgstr "Same {scheme} as a reference you have"
 msgid "Same {scheme} in {name}"
 msgstr "Same {scheme} in {name}"
 
-#: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/models.tsx
+#: src/renderer/views/settings/WorkTable.tsx
 msgid "Same as the agent"
 msgstr "Same as the agent"
 
@@ -22481,6 +22522,7 @@ msgstr "Scroll long outputs"
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/settings/Memory.tsx
+#: src/renderer/views/settings/models.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Search"
 msgstr "Search"
@@ -22648,6 +22690,10 @@ msgstr "Search the literature…"
 msgid "Search the manuscripts"
 msgstr "Search the manuscripts"
 
+#: src/renderer/views/settings/models.tsx
+msgid "Search the models"
+msgstr "Search the models"
+
 #: src/renderer/views/map/PickDialog.tsx
 msgid "Search the project"
 msgstr "Search the project"
@@ -22742,10 +22788,6 @@ msgstr "Searching {what}"
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Searching the literature"
 msgstr "Searching the literature"
-
-#: src/renderer/views/settings/models.tsx
-msgid "Second"
-msgstr "Second"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -23574,7 +23616,7 @@ msgstr "Sign in with your account"
 msgid "Sign-in"
 msgstr "Sign-in"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Signed in with your account"
 msgstr "Signed in with your account"
 
@@ -23796,10 +23838,6 @@ msgstr "Sources cited in this answer"
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Sources claims rest on"
 msgstr "Sources claims rest on"
-
-#: src/renderer/views/settings/models.tsx
-msgid "Sources that disagree, methods, causes. The one that reasons best."
-msgstr "Sources that disagree, methods, causes. The one that reasons best."
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Space the versions use"
@@ -24654,12 +24692,12 @@ msgstr "Test and connect"
 msgid "Test and save"
 msgstr "Test and save"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Test the connection"
 msgstr "Test the connection"
 
-#: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/Library.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Tested now: it works."
 msgstr "Tested now: it works."
 
@@ -25126,6 +25164,14 @@ msgstr "The agent suggests, in {0}"
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "The agent suggests, in {into}"
 msgstr "The agent suggests, in {into}"
+
+#: src/renderer/views/settings/models.tsx
+msgid "The agent takes one of those you mark, by how hard each task is. With none marked, it is as any work."
+msgstr "The agent takes one of those you mark, by how hard each task is. With none marked, it is as any work."
+
+#: src/renderer/views/settings/models.tsx
+msgid "The agent takes one of those you mark, by how hard each task is. With none marked, it is the model of the agent."
+msgstr "The agent takes one of those you mark, by how hard each task is. With none marked, it is the model of the agent."
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 msgid "The agent was asked. Its answer comes here as a suggestion."
@@ -26385,6 +26431,10 @@ msgstr "The old versions are gone"
 msgid "The one that could not move will only be there. It is saved as <0>leftovers.txt</0>."
 msgstr "The one that could not move will only be there. It is saved as <0>leftovers.txt</0>."
 
+#: src/renderer/views/settings/models.tsx
+msgid "The one that weighs what the reviewers still dispute."
+msgstr "The one that weighs what the reviewers still dispute."
+
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "The ones that say the same are answered together."
 msgstr "The ones that say the same are answered together."
@@ -26601,10 +26651,6 @@ msgid "the plot is no longer in the console"
 msgstr "the plot is no longer in the console"
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "The plugin could not be installed."
-msgstr "The plugin could not be installed."
-
-#: src/renderer/i18n/server-sentences.ts
 msgid "The plugin registry did not answer; try again."
 msgstr "The plugin registry did not answer; try again."
 
@@ -26705,8 +26751,8 @@ msgstr "The project has too many files to look at all of them: some are not here
 msgid "the project is too large for an interactive dashboard"
 msgstr "the project is too large for an interactive dashboard"
 
-#: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "The provider did not answer."
 msgstr "The provider did not answer."
 
@@ -27318,6 +27364,10 @@ msgstr "The word you want to see in the list: one of the variants or a new one."
 msgid "The words of before are back in the text"
 msgstr "The words of before are back in the text"
 
+#: src/renderer/views/settings/WorkTable.tsx
+msgid "The work it hands over"
+msgstr "The work it hands over"
+
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "The work you select in the list is shown here."
 msgstr "The work you select in the list is shown here."
@@ -27715,7 +27765,7 @@ msgstr "They are copied into the project. The copies there stay until you delete
 msgid "They are damaged or not complete. Choose the packages yourself."
 msgstr "They are damaged or not complete. Choose the packages yourself."
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/models.tsx
 msgid "They are from the same family and may miss the same things."
 msgstr "They are from the same family and may miss the same things."
 
@@ -27808,10 +27858,6 @@ msgstr "They were never looked up. In the Library, “Complete this library” l
 msgid "They work on this computer, without the network. You can also add them later."
 msgstr "They work on this computer, without the network. You can also add them later."
 
-#: src/renderer/views/settings/models.tsx
-msgid "They work without seeing each other. Models from different families make different mistakes; each one adds time and cost."
-msgstr "They work without seeing each other. Models from different families make different mistakes; each one adds time and cost."
-
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "They write notes on it with their own reader. The notes come back as comments"
 msgstr "They write notes on it with their own reader. The notes come back as comments"
@@ -27825,10 +27871,11 @@ msgid "Things to look at in {name}. There is no score: what is ready to send is 
 msgstr "Things to look at in {name}. There is no score: what is ready to send is for you to decide."
 
 #: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/WorkTable.tsx
 msgid "Thinking"
 msgstr "Thinking"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/WorkTable.tsx
 msgid "Thinking for {task}"
 msgstr "Thinking for {task}"
 
@@ -27872,10 +27919,6 @@ msgstr "Thinking: off"
 #: src/renderer/views/agent/ModelPick.tsx
 msgid "Thinks: {how}"
 msgstr "Thinks: {how}"
-
-#: src/renderer/views/settings/models.tsx
-msgid "Third"
-msgstr "Third"
 
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -28388,6 +28431,10 @@ msgstr "This picture is not in the project any more."
 msgid "This place comes from a file that is not in the project"
 msgstr "This place comes from a file that is not in the project"
 
+#: src/renderer/views/settings/Providers.tsx
+msgid "This plugin could not be loaded, so its providers are missing."
+msgstr "This plugin could not be loaded, so its providers are missing."
+
 #: src/renderer/views/library/term-editor.ts
 msgid "This preferred term is no longer available. Open the editor again."
 msgstr "This preferred term is no longer available. Open the editor again."
@@ -28758,10 +28805,6 @@ msgstr "To decide"
 msgid "To do"
 msgstr "To do"
 
-#: src/renderer/views/settings/models.tsx
-msgid "To find, copy, count or list. A small model spends much less here."
-msgstr "To find, copy, count or list. A small model spends much less here."
-
 #: src/renderer/viewers/manuscript/build.ts
 msgid "To install it, run this in a terminal and build again:"
 msgstr "To install it, run this in a terminal and build again:"
@@ -28880,6 +28923,10 @@ msgstr "Top level"
 msgid "Tried now: it is still not available."
 msgstr "Tried now: it is still not available."
 
+#: src/renderer/views/settings/Providers.tsx
+msgid "Tried now: it is still the same."
+msgstr "Tried now: it is still the same."
+
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
@@ -28889,12 +28936,18 @@ msgstr "Tried now: it is still not available."
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
-#: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/Memory.tsx
+#: src/renderer/views/settings/ProviderPlugins.tsx
+#: src/renderer/views/settings/Providers.tsx
 #: src/renderer/views/startup/Migrate.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Try again"
 msgstr "Try again"
+
+#: src/renderer/views/settings/ProviderPlugins.tsx
+#: src/renderer/views/settings/Providers.tsx
+msgid "Try again: {name}"
+msgstr "Try again: {name}"
 
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Try again…"
@@ -29372,7 +29425,7 @@ msgstr "uses its method"
 msgid "Uses its method"
 msgstr "Uses its method"
 
-#: src/renderer/views/settings/Agent.tsx
+#: src/renderer/views/settings/Providers.tsx
 msgid "Uses the account you are signed in with there. Check that its terms allow your use."
 msgstr "Uses the account you are signed in with there. Check that its terms allow your use."
 
@@ -30091,10 +30144,6 @@ msgstr "What the agent remembers"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "What the agent suggests about your keywords and themes waits here until you accept or reject it."
 msgstr "What the agent suggests about your keywords and themes waits here until you accept or reject it."
-
-#: src/renderer/views/settings/Agent.tsx
-msgid "What the agent uses when it hands work to a helper. It says how hard each task is: a light one thinks little, a hard one more. What you choose for a kind of work goes first."
-msgstr "What the agent uses when it hands work to a helper. It says how hard each task is: a light one thinks little, a hard one more. What you choose for a kind of work goes first."
 
 #: src/renderer/views/agent/Conversation.tsx
 msgid "What the agent writes appears in this conversation."
@@ -30907,8 +30956,8 @@ msgid "Write what its guide for authors asks for. What you leave empty is not ch
 msgstr "Write what its guide for authors asks for. What you leave empty is not checked."
 
 #: src/renderer/views/settings/models.tsx
-msgid "Writes and runs calculations and scripts"
-msgstr "Writes and runs calculations and scripts"
+msgid "Writes and runs code, calculations and scripts"
+msgstr "Writes and runs code, calculations and scripts"
 
 #: src/renderer/views/settings/models.tsx
 msgid "writing"
@@ -31498,6 +31547,10 @@ msgstr "Your results have not run again from the beginning."
 #: src/renderer/views/agent/MeaningOffer.tsx
 msgid "Your sources were searched by words only"
 msgstr "Your sources were searched by words only"
+
+#: src/renderer/views/settings/models.tsx
+msgid "your subscription"
+msgstr "your subscription"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "Your system installs them and may ask for the administrator’s password. The application does not."

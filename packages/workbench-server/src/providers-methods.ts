@@ -1,6 +1,6 @@
 /** Model providers, their credentials and the plugins: the schemas of the protocol. Browser-safe: no Node import. */
 import { empty } from "./common-schemas.js";
-import { array, bool, int, lit, nonEmpty, object, oneOf, str, tagged } from "./schema.js";
+import { array, bool, int, lit, nonEmpty, num, object, oneOf, str, tagged } from "./schema.js";
 
 /** Endpoints the person runs or names; every other provider comes from the model library (Pi) catalog. */
 export const ENDPOINT_PROVIDERS = ["ollama", "lmstudio", "compatible"] as const;
@@ -22,7 +22,11 @@ const authMethod = oneOf(["api_key", "subscription", "local", "compatible"]);
 
 export const providerModelSchema = object(
   { id: nonEmpty(), name: nonEmpty(), family: nonEmpty() },
-  { contextWindow: int() },
+  {
+    contextWindow: int(),
+    /** Dollars for a million tokens, by the list prices that the model library knows. */
+    price: object({ input: num(), output: num() }),
+  },
 );
 
 const providerRow = object(
@@ -78,10 +82,13 @@ export const PROVIDERS_METHODS = {
   /** One explicit request to the plugin registry (npm packages tagged for Pi). */
   "plugins.search": {
     params: object({ query: str() }),
-    result: object({ results: array(registryPackage) }),
+    /** `left`: how many were found that add no models, which are not in `results`. */
+    result: object({ results: array(registryPackage), left: int() }),
   },
   /** Downloads a package into the app's own environment (install scripts never run), loads it, and keeps it only if it adds a provider. */
   "plugins.install": { params: object({ name: nonEmpty() }), result: pluginsResult },
+  /** Loads the plugins again, for one that did not load. */
+  "plugins.retry": { params: empty, result: pluginsResult },
   /** A local folder or file the person names by its full path. */
   "plugins.add": { params: object({ path: nonEmpty() }), result: pluginsResult },
   "plugins.remove": { params: object({ id: nonEmpty() }), result: pluginsResult },

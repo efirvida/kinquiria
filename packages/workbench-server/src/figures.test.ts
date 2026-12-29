@@ -45,15 +45,7 @@ const setUp = (projectDir: string, withModel = true) => {
       }),
     },
     routing: {
-      get: () =>
-        ({
-          rows: ["conversation", "writing"].map((kind) => ({
-            kind,
-            model: { value: model },
-            models: { value: [] },
-            thinking: { value: null },
-          })),
-        }) as never,
+      usual: () => ({ route: { thinking: { value: null } }, model }) as never,
     },
   });
   return { documents, figures };

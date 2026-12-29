@@ -97,7 +97,7 @@ export interface SubmissionOptions {
   readonly reviews: Pick<ReturnType<typeof createReviewsService>, "list" | "get">;
   readonly work: () => readonly AgentWork[];
   readonly agent: AgentOptions;
-  readonly routing: Pick<ReturnType<typeof createRoutingService>, "get">;
+  readonly routing: Pick<ReturnType<typeof createRoutingService>, "get" | "usual">;
   readonly spent?: AskOnceOptions["spent"];
   /** The language the manuscript is written in, as Settings says it. */
   readonly language: () => string;

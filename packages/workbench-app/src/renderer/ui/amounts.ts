@@ -1,10 +1,13 @@
-/** Dollars as the language writes them. What is under a cent is said so: `$0.00` would read as free. */
-export function dollars(cost: number, locale: string): string {
+/**
+ * Dollars as the language writes them. What is under a cent is said so: `$0.00` would read as free. `short`: `$5`, not `$5.00`.
+ */
+export function dollars(cost: number, locale: string, short = false): string {
   const written = (value: number) =>
     value.toLocaleString(locale, {
       style: "currency",
       currency: "USD",
       currencyDisplay: "narrowSymbol",
+      ...(short ? { trailingZeroDisplay: "stripIfInteger" } : {}),
     });
   return cost > 0 && cost < 0.01 ? `< ${written(0.01)}` : written(cost);
 }

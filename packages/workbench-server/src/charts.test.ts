@@ -48,17 +48,7 @@ const answering = (ask: Ask): PictureAskOptions => ({
     openModels: async () => ({ ask, reaches: () => true, close: async () => undefined }),
   },
   routing: {
-    get: () =>
-      ({
-        rows: [
-          {
-            kind: "conversation",
-            model: { value: model },
-            models: { value: [] },
-            thinking: { value: null },
-          },
-        ],
-      }) as never,
+    usual: () => ({ route: { thinking: { value: null } }, model }) as never,
   },
   providers: {
     list: () => ({ providers: [{ id: "own", name: "My server", authMethod: "local" }] }) as never,

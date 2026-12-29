@@ -4,7 +4,7 @@ import { helperHost } from "../dist/delegation/helpers.js";
 import { modelCaller } from "../dist/delegation/nested.js";
 import { CONVERSATION_PROMPT, ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
 import { parentModel, personOverride } from "../dist/delegation/override.js";
-import { DIFFICULTIES, KIND_OF, THINKING_OF, childThinking, panelModels, routeFor, routedCeiling } from "../dist/delegation/routes.js";
+import { DIFFICULTIES, KIND_OF, THINKING_OF, allowedModels, childThinking, modelFor, panelModels, routeFor, routedCeiling } from "../dist/delegation/routes.js";
 import { loadLenses } from "../dist/lenses.js";
 import { recordChecks } from "../dist/write-tools.js";
 import { instruct, result } from "./_shared.js";
@@ -13,6 +13,12 @@ const string = { type: "string", minLength: 1 };
 const posture = { type: "string", enum: ["scout", "reader", "analyst", "writer", "reviewer"] };
 const difficulty = { type: "string", enum: [...DIFFICULTIES], description: "How hard this task is: light, to find, copy or list; usual, to put several places together; hard, reasoning that can go wrong unseen" };
 const subject = { type: "object", properties: { kind: string, id: string, revision: string }, required: ["kind", "id", "revision"], additionalProperties: false };
+/** What a model costs, by the list this session has. */
+const pricesOf = registry => model => {
+  const at = model.indexOf("/");
+  const cost = registry?.find?.(model.slice(0, at), model.slice(at + 1))?.cost;
+  return cost ? cost.input + cost.output : undefined;
+};
 const LENSES = loadLenses().lenses.map(lens => lens.id);
 
 /** Work that the agent hands over, in the application: each task runs beside this session, on the models it holds. */
@@ -34,7 +40,7 @@ export default function delegation(pi) {
   pi.on("session_shutdown", reset);
   // Only where the agent can hand work over: a session with another list of tools is no orchestrator.
   const orchestrates = () => typeof pi.getActiveTools !== "function" || pi.getActiveTools().includes("delegate");
-  pi.on("before_agent_start", event => { if (orchestrates()) instruct(event, "work", `${ORCHESTRATOR_PROMPT}${CONVERSATION_PROMPT}`); });
+  pi.on("before_agent_start", (event, ctx) => { if (orchestrates()) instruct(event, "work", `${ORCHESTRATOR_PROMPT}${allowedModels(pricesOf(ctx?.modelRegistry))}${CONVERSATION_PROMPT}`); });
   // Pi keeps what the provider has read while it is likely to be read again. A task at work makes it certain: its result
   // comes back to this conversation. It is kept only when that costs less than reading all of it anew.
   pi.on("cache_warming_decision", ({ warmCost, missCost }) => runtime?.busy && warmCost < missCost ? { action: "warm" } : undefined);
@@ -59,10 +65,11 @@ export default function delegation(pi) {
     },
   });
   register("delegate", "Delegate one bounded task to a posture with fresh context; return its validated report or a background run id.",
-    { posture, brief: { ...string, maxLength: 16000 }, difficulty, background: { type: "boolean", description: "true: go on with other work and ask for the result with delegate_wait" }, personApprovedOverride: { type: "boolean", description: "Request a relaunch of an identical task; the person is asked to confirm it." } }, ["posture", "brief", "difficulty", "background"],
+    { posture, brief: { ...string, maxLength: 16000 }, difficulty, model: { ...string, description: "provider/id, only one of those the person lets this work use; left out, the difficulty chooses" }, background: { type: "boolean", description: "true: go on with other work and ask for the result with delegate_wait" }, personApprovedOverride: { type: "boolean", description: "Request a relaunch of an identical task; the person is asked to confirm it." } }, ["posture", "brief", "difficulty", "background"],
     async (p, ctx) => {
-      const route = routeFor(p.posture, p.difficulty);
-      return getService(ctx).delegate({ posture: p.posture, brief: p.brief, background: p.background, model: route?.models[0] ?? parentModel(ctx), thinking: childThinking(route?.thinking) ?? THINKING_OF[p.difficulty], personApprovedOverride: await personOverride(p.personApprovedOverride, ctx, KIND_OF[p.posture], p.brief), context: "fresh", cwd: ctx.cwd });
+      const route = routeFor(p.posture);
+      const model = modelFor(route?.models ?? [], p.difficulty, p.model, pricesOf(ctx.modelRegistry)) ?? parentModel(ctx);
+      return getService(ctx).delegate({ posture: p.posture, brief: p.brief, background: p.background, model, thinking: childThinking(route?.thinking) ?? THINKING_OF[p.difficulty], personApprovedOverride: await personOverride(p.personApprovedOverride, ctx, KIND_OF[p.posture], p.brief), context: "fresh", cwd: ctx.cwd });
     }, p => KIND_OF[p.posture]);
   register("delegate_wait", "Wait for an owned child; return its validated report, pending question with request id, or pending state.",
     { runId: string }, ["runId"], (p, ctx) => getService(ctx).wait(p.runId));

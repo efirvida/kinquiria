@@ -22,39 +22,18 @@
     - /url: "#/settings"
 - separator "Side panel width. Arrows resize, Enter hides or shows."
 - separator "Dock width. Arrows resize, Enter hides or shows."
-- complementary "Library side panel":
-  - heading "Library" [level=2]
-  - button "Add to the library"
-  - text: Libraries
-  - tree "Libraries and collections":
-    - treeitem "All libraries 0" [level=1] [selected]
-    - treeitem "ledger-fixture 0" [level=1]
-  - group: Vocabulary
-  - group: Imports
-  - text: Discover
-  - navigation "Discover":
-    - link "Search literature":
-      - /url: "#/discover"
-  - group: Saved searches 0
-- main "Library":
-  - tablist "Library views":
-    - tab "References" [selected]
-    - tab "Bibliometrics"
-  - tabpanel "References":
-    - heading "This library is empty" [level=1]
-    - paragraph: Add the works you read and cite. What you import waits in Documents to review until you put it in a library.
-    - button "Add a reference…"
-    - button "Import references (.bib, .ris)…"
-    - link "Import a folder of PDFs…":
-      - /url: "#/library/import"
-    - link "Search literature":
-      - /url: "#/discover"
+- complementary "Files side panel":
+  - heading "Files" [level=2]
+  - button "New"
+  - button "More for files"
+  - paragraph: This project has no files yet.
+- main "File viewer":
+  - paragraph: Open a file from the tree to read it here.
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
     - tab "Details" [selected]
-  - tabpanel "Details":
-    - paragraph: Select a reference to see it here.
+  - tabpanel "Details"
   - button "Hide dock"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · ledger-fixture
