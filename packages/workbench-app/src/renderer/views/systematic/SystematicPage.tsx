@@ -10,7 +10,7 @@ import {
   systematicPlace,
   useHash,
 } from "../../route";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { Segment } from "../../ui/Segment";
 import type { AgentContext } from "../library/LibraryAgent";
@@ -209,12 +209,7 @@ function Page({ path, onFullTexts }: PageProps) {
             {review !== undefined && t`${done} of ${total} decided`}
           </span>
         </div>
-        {asked.error !== undefined && review === undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {asked.error}
-          </p>
-        )}
+        {asked.error !== undefined && review === undefined && <Failure>{asked.error}</Failure>}
         {screening.main}
         {extraction.main}
         {flow.main}

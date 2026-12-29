@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { browserPage } from "../../bridge/native";
+import { Failure } from "../../ui/Failure";
 import { Field } from "../../ui/Field";
 import { Icon } from "../../ui/Icon";
 
@@ -93,10 +94,9 @@ export function SignIn({ service, onDone }: { service: string; onDone(): void })
         </Field>
       )}
       {refused !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
+        <Failure>
           <span>{refused}</span>
-        </p>
+        </Failure>
       )}
       <button className="btn" type="button" ref={again} disabled={busy} onClick={begin}>
         <Icon name="external" />

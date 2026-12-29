@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { goClaim, HREF } from "../../route";
 import { DIMENSIONS, OUTCOME_DOT, OUTCOME_NAME, progressOf } from "../../ui/claim-words";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 
@@ -55,12 +56,7 @@ export function ClaimDetails({
           {back.label}
         </button>
       )}
-      {claim.error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {claim.error}
-        </p>
-      )}
+      {claim.error !== undefined && <Failure>{claim.error}</Failure>}
       {data !== undefined && (
         <>
           <section className="ref-sec" aria-label={t`Claim ${id}`}>

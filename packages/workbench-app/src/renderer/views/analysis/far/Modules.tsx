@@ -4,6 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
 import { Asking } from "../../../ui/Asking";
+import { Failure } from "../../../ui/Failure";
 import { Field } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
 import { when } from "../../../ui/when";
@@ -204,10 +205,9 @@ function ChooseModules({
           ) : (
             <>
               {refused !== undefined && (
-                <p className="notice is-error" role="alert">
-                  <Icon name="alert" />
+                <Failure>
                   <span>{refused}</span>
-                </p>
+                </Failure>
               )}
               {all !== undefined && (
                 <ul className="an-folders is-modules" aria-label={t`Modules of ${computer}`}>

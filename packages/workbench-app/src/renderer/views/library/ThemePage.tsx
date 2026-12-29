@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { useRequest } from "../../bridge/bridge";
 import { goBuild, HREF, resultsHref } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -64,10 +65,7 @@ export function ThemePage({
           </h1>
         </div>
         {state.error !== undefined ? (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {state.error}
-          </p>
+          <Failure>{state.error}</Failure>
         ) : view === undefined ? (
           <p className="vt-empty" role="status">
             <Trans>Loading themes…</Trans>

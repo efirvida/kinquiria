@@ -45,7 +45,7 @@ import {
 } from "../../pdf/useReader";
 import { goFile } from "../../route";
 import { copyCanvas, copyText, type ImageClipboard } from "../../ui/clipboard";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 import { putInManuscript } from "../../ui/into-manuscript";
 import { Menu, type MenuAction, type MenuPlace, type MenuRow, type MenuRows } from "../../ui/Menu";
 import type { AgentContext } from "../agent/DockAgent";
@@ -1223,10 +1223,7 @@ export function Reader({
         )}
         {/* What went wrong is said in the card when one is open. */}
         {card === undefined && (failure ?? listError) !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure ?? listError}
-          </p>
+          <Failure>{failure ?? listError}</Failure>
         )}
       </div>
       <div className="rd-body">

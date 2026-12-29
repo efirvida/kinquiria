@@ -3,7 +3,7 @@ import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { messageOf } from "../bridge/bridge";
 import { Reason } from "./AgentModel";
-import { Icon } from "./Icon";
+import { Failure } from "./Failure";
 import { Modal } from "./Modal";
 
 /** A `required` field with nothing in it. */
@@ -74,10 +74,9 @@ export function Asking({
       {note !== undefined && <p className="dialog-note">{note}</p>}
       {children}
       {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
+        <Failure>
           <Reason text={failure} />
-        </p>
+        </Failure>
       )}
       <div className="dialog-actions">
         <button className="btn" type="button" onClick={onCancel}>

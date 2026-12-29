@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { BinaryFacts } from "../../../ui/Facts";
+import { Failure } from "../../../ui/Failure";
 import { Icon } from "../../../ui/Icon";
 import type { DocumentHandle, TextHost } from "../../types";
 import { useLegacyRead } from "../legacyRead";
@@ -32,12 +33,7 @@ export function useWholeText(
     return {
       text,
       cut,
-      instead: (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {error}
-        </p>
-      ),
+      instead: <Failure>{error}</Failure>,
     };
   return {
     text,

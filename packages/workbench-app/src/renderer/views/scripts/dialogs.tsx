@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useId, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { baseName } from "../../outputs/types";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 import { Modal } from "../../ui/Modal";
 import { when } from "../../ui/when";
 import { duration } from "../notebook/runrecord";
@@ -71,12 +71,7 @@ export function ArgumentsDialog({
             onChange={(event) => setFolder(event.target.value)}
           />
         </div>
-        {failure !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure}
-          </p>
-        )}
+        {failure !== undefined && <Failure>{failure}</Failure>}
         <div className="dialog-actions">
           <button className="btn" type="button" onClick={() => onClose(false)}>
             <Trans>Cancel</Trans>
@@ -102,12 +97,7 @@ export function RunsDialog({ path, onClose }: { path: string; onClose(): void })
       <p className="dialog-note">
         <Trans>A run from a clean start does not depend on what ran before it.</Trans>
       </p>
-      {list.error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {list.error}
-        </p>
-      )}
+      {list.error !== undefined && <Failure>{list.error}</Failure>}
       {list.data !== undefined && runs.length === 0 ? (
         <p className="meta an-none">
           <Trans>This file has not run yet.</Trans>

@@ -4,6 +4,7 @@ import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { listOf } from "../../i18n/list";
 import { resultsHref } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { providerName } from "../library/types";
@@ -343,12 +344,7 @@ function ProtocolForm({
         </select>
         <NotMeasured />
       </section>
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
+      {failure !== undefined && <Failure>{failure}</Failure>}
       <div className="rv-acts">
         <button
           className="btn btn-primary"

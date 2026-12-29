@@ -3,6 +3,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { saySentence } from "../../i18n/server-said";
 import { HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -296,12 +297,7 @@ export function ComputerPage({
         selected={tab}
         onSelect={setTab}
       />
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
+      {failure !== undefined && <Failure>{failure}</Failure>}
       {panel(
         "jobs",
         names.jobs,

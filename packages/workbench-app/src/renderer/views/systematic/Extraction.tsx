@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { passageHref, readerHref } from "../../pdf/target";
+import { Failure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
 import { useSay } from "../library/vocabulary-ui";
 import {
@@ -178,12 +179,7 @@ function CellPanel({
           value={quote}
           onChange={(event) => setQuote(event.target.value)}
         />
-        {failure !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure}
-          </p>
-        )}
+        {failure !== undefined && <Failure>{failure}</Failure>}
         <div className="card-actions">
           <button className="btn btn-sm btn-primary" type="submit" disabled={busy}>
             {t`Save`}

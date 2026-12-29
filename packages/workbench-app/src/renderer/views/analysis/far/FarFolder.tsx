@@ -5,6 +5,7 @@ import { openPage } from "../../../bridge/native";
 import { goFile, HREF } from "../../../route";
 import { Asking } from "../../../ui/Asking";
 import { copyText } from "../../../ui/clipboard";
+import { Failure } from "../../../ui/Failure";
 import { Icon } from "../../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../../ui/Menu";
 import { useDockDefault } from "../../../ui/panels";
@@ -375,10 +376,9 @@ function Page({
   const said = (
     <>
       {refused !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
+        <Failure>
           <span>{refused}</span>
-        </p>
+        </Failure>
       )}
       {brought}
     </>

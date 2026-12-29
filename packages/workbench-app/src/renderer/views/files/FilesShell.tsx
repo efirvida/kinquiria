@@ -12,6 +12,7 @@ import { openPage } from "../../bridge/native";
 import { goImport, takeNewFileAsked, takePendingFile } from "../../route";
 import { placeIn, useLooking } from "../../shell/looking";
 import { copyText } from "../../ui/clipboard";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { togglePanel, useDockDefault } from "../../ui/panels";
@@ -748,12 +749,7 @@ export function FilesShell({
           />
         ) : (
           <div className="panel-body">
-            {failure !== undefined && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
-                {failure}
-              </p>
-            )}
+            {failure !== undefined && <Failure>{failure}</Failure>}
             {creating !== undefined && (
               <NameField
                 key={`${creating.kind} ${where}`}

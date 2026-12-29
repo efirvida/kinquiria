@@ -10,6 +10,7 @@ import { Reason } from "../../ui/AgentModel";
 import { DIMENSIONS, type Dimension, OUTCOME_DOT, OUTCOME_NAME } from "../../ui/claim-words";
 import { copyText } from "../../ui/clipboard";
 import { dateText, dayOf } from "../../ui/day";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -656,10 +657,9 @@ export function ClaimPanel({
         {claim.plan !== undefined && <InPlan plan={claim.plan} onPlan={onPlan} />}
       </section>
       {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
+        <Failure>
           <Reason text={failure} />
-        </p>
+        </Failure>
       )}
       {drafted && (
         <section className={byAgent ? "proposal" : "card"} aria-label={t`Draft`}>

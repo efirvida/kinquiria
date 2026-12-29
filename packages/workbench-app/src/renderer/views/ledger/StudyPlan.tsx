@@ -5,6 +5,7 @@ import { HREF } from "../../route";
 import { Reason } from "../../ui/AgentModel";
 import { Asking } from "../../ui/Asking";
 import { dayOf } from "../../ui/day";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { type DockTab, LedgerDock } from "./LedgerDock";
 import {
@@ -368,10 +369,9 @@ function DraftPlan({
         body={
           <>
             {failure !== undefined && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
+              <Failure>
                 <Reason text={failure} />
-              </p>
+              </Failure>
             )}
             <p className="sp-lead">
               {t`Write it before you look at the data. Later, each claim can say whether you planned to look for it or found it on the way.`}
@@ -435,10 +435,9 @@ function ChangePlan({ version, onDone }: { version: PlanVersion; onDone(): void 
             />
           </div>
           {failure !== undefined && (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
+            <Failure>
               <Reason text={failure} />
-            </p>
+            </Failure>
           )}
           <div className="sp-acts">
             <button className="btn" type="button" onClick={onDone}>
@@ -491,10 +490,9 @@ export function StudyPlan({
           standing={failure === undefined ? t`Loading…` : ""}
           body={
             failure !== undefined && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
+              <Failure>
                 <Reason text={failure} />
-              </p>
+              </Failure>
             )
           }
         />

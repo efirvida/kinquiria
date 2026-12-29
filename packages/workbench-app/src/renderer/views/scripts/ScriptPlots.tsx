@@ -5,6 +5,7 @@ import { messageOf, useBridge } from "../../bridge/bridge";
 import { Figure, imageOf } from "../../outputs/Figure";
 import { KeptLabel } from "../../outputs/Outputs";
 import { baseName } from "../../outputs/types";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { NoteDialog } from "../../ui/NoteDialog";
 import { clock } from "../../ui/when";
@@ -97,12 +98,7 @@ export function ScriptPlots({ plots, script }: { plots: readonly Plot[]; script:
           <Trans>Make a note</Trans>
         </button>
       </div>
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
+      {failure !== undefined && <Failure>{failure}</Failure>}
       {noting &&
         createPortal(
           <NoteDialog

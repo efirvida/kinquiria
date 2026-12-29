@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { BinaryFacts } from "../../ui/Facts";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 import { baseName, formatBytes } from "../../ui/paths";
 import { lookMenu } from "../shared/fileMenu";
 import { useLegacyRead } from "../shared/legacyRead";
@@ -113,21 +113,11 @@ export default function ImageViewer({ document, host }: ViewerProps) {
           }}
         />
         {put.notice}
-        {refused !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {refused}
-          </p>
-        )}
+        {refused !== undefined && <Failure>{refused}</Failure>}
       </div>
     );
   // An image above what is sent as a data URL is shown as the file it is.
   if (read !== undefined)
     return <BinaryFacts bytes={document.read.bytes} mediaType={document.read.mediaType} />;
-  return error === undefined ? null : (
-    <p className="notice is-error" role="alert">
-      <Icon name="alert" />
-      {error}
-    </p>
-  );
+  return error === undefined ? null : <Failure>{error}</Failure>;
 }

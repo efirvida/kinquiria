@@ -3,11 +3,13 @@
  * docs/design/mockups/vocabulary-migration.js: the banner of the Keywords page and its three-step dialog. The plan and the
  * report are the server's, and a step only advances when the server answered.
  */
+
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
@@ -445,12 +447,7 @@ function MigrationDialog({
           </div>
         )}
       </div>
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
+      {failure !== undefined && <Failure>{failure}</Failure>}
       <div className="dialog-actions">
         <span className="vm-foot-note" id="vm-foot-note">
           {note}

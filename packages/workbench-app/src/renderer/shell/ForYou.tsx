@@ -2,6 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { HREF } from "../route";
+import { Failure } from "../ui/Failure";
 import { Icon } from "../ui/Icon";
 import { sessionWhen, useElapsedWords } from "../ui/when";
 import type { ForYou, ForYouItem } from "./useForYou";
@@ -205,12 +206,7 @@ export function ForYouList({ list, onClose }: { list: ForYou; onClose(focus?: bo
       <p className="sr-only" role="status">
         {t`${plural(waiting, { one: "# thing waits for you.", other: "# things wait for you." })} ${plural(running, { one: "# is running.", other: "# are running." })}`}
       </p>
-      {list.problem !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {list.problem}
-        </p>
-      )}
+      {list.problem !== undefined && <Failure>{list.problem}</Failure>}
       {/* biome-ignore lint/a11y/useSemanticElements: a scrolling region named for the keyboard, as the mockup draws it */}
       <div
         className="nc-body"

@@ -6,6 +6,7 @@ import { lineOf, messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { saySentence } from "../../i18n/server-said";
 import { Asking } from "../../ui/Asking";
 import { Command } from "../../ui/Command";
+import { Failure } from "../../ui/Failure";
 import { Field } from "../../ui/Field";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
@@ -246,10 +247,9 @@ export function AddComputer({
         </p>
       )}
       {refused !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
+        <Failure>
           <span>{refused.said}</span>
-        </p>
+        </Failure>
       )}
       {refused?.line !== undefined && <Command line={refused.line} />}
       {found !== undefined && traits !== undefined && (
@@ -503,12 +503,7 @@ export function BringFiles({ job, onClose }: { job: FarJob; onClose(): void }) {
         onClose();
       }}
     >
-      {read.error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {read.error}
-        </p>
-      )}
+      {read.error !== undefined && <Failure>{read.error}</Failure>}
       <ul className="dialog-list" aria-label={t`Files`} ref={list}>
         {files.map(({ path, bytes, here }) => (
           <li key={path}>

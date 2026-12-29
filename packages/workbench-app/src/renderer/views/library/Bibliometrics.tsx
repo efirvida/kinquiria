@@ -2,8 +2,8 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { csvOf, saveFile } from "../../ui/chart-export";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
-import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { BibliometricsCharts } from "./BibliometricsCharts";
 import { BibliometricsNetwork } from "./BibliometricsNetwork";
@@ -302,12 +302,7 @@ export function Bibliometrics({
           <h1 className="sr-only">
             <Trans>Bibliometrics</Trans>
           </h1>
-          {state.error !== undefined && (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
-              {state.error}
-            </p>
-          )}
+          {state.error !== undefined && <Failure>{state.error}</Failure>}
           {data !== undefined && view === "charts" && (
             <section id="view-charts" aria-label={t`Charts`}>
               <BibliometricsCharts state={state} data={data} />

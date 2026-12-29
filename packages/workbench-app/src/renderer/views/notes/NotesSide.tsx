@@ -2,6 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { HREF, mapHref, noteHref } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
@@ -66,12 +67,7 @@ export function NotesSide({
         </MenuButton>
       </div>
       <div className="panel-body">
-        {failure !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure}
-          </p>
-        )}
+        {failure !== undefined && <Failure>{failure}</Failure>}
         <Tree label={t`All project notes`}>
           <li role="none">
             <a

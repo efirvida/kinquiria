@@ -2,8 +2,8 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
+import { Failure } from "../../ui/Failure";
 import { Field } from "../../ui/Field";
-import { Icon } from "../../ui/Icon";
 import type { Computer, Queue } from "./types";
 import { has, limit } from "./words";
 
@@ -227,10 +227,7 @@ export function QueueFields({
         )}
       </div>
       {problem !== undefined ? (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {problem}
-        </p>
+        <Failure>{problem}</Failure>
       ) : (
         <p className="meta">{queue === undefined ? t`Asking it what it has…` : facts(queue)}</p>
       )}

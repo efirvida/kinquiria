@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ComponentType, lazy, type ReactNode, Suspense } from "react";
 import { ConflictCard } from "../../ui/ConflictCard";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { VIEWERS } from "../../viewers";
 import type {
@@ -88,12 +89,7 @@ export function FileViewer({
   return (
     <>
       <div id="notices">
-        {problem !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {problem}
-          </p>
-        )}
+        {problem !== undefined && <Failure>{problem}</Failure>}
         {document?.conflict && (
           <ConflictCard
             busy={document.saving}

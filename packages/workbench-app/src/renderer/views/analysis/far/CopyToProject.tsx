@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../../bridge/bridge";
 import { Asking } from "../../../ui/Asking";
+import { Failure } from "../../../ui/Failure";
 import { Field } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
 import { formatBytes } from "../../../ui/paths";
@@ -74,10 +75,9 @@ export function CopyToProject({
       {measured.error === undefined ? (
         <p className="meta tnum">{about}</p>
       ) : (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
+        <Failure>
           <span>{measured.error}</span>
-        </p>
+        </Failure>
       )}
       <Field label={t`Folder of the project`} help={t`It is made if it is not there.`}>
         {(id) => (

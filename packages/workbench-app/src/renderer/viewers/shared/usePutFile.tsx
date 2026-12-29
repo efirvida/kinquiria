@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 import { putInManuscript } from "../../ui/into-manuscript";
 import type { MenuAction } from "../../ui/Menu";
 import type { HostApi } from "../types";
@@ -47,12 +47,6 @@ export function usePutFile(
   );
   return {
     row,
-    notice:
-      failure === undefined ? null : (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      ),
+    notice: failure === undefined ? null : <Failure>{failure}</Failure>,
   };
 }

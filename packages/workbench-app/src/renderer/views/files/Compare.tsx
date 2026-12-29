@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useReading } from "../../bridge/bridge";
 import { LineDiff } from "../../ui/Diff";
 import { differences } from "../../ui/diff-rows";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 import type { DocumentHandle, HostApi } from "../../viewers/types";
 
 /** What the open text is compared with: the file on disk, the last snapshot of the project, how a table came, or another file. */
@@ -90,10 +90,7 @@ export function Compare({
         </button>
       </div>
       {error !== undefined ? (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {error}
-        </p>
+        <Failure>{error}</Failure>
       ) : places === undefined ? (
         other !== undefined && (
           <p className="fx-empty">

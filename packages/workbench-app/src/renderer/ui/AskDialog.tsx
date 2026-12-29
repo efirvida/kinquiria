@@ -2,7 +2,7 @@ import { Trans } from "@lingui/react/macro";
 import { type ReactNode, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { messageOf } from "../bridge/bridge";
-import { Icon } from "./Icon";
+import { Failure } from "./Failure";
 import { Modal } from "./Modal";
 
 /**
@@ -53,12 +53,7 @@ export function AskDialog({
         }}
       >
         <div className="np-body">{children}</div>
-        {failure !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure}
-          </p>
-        )}
+        {failure !== undefined && <Failure>{failure}</Failure>}
         <div className="dialog-actions">
           <button className="btn" type="button" disabled={working} onClick={onClose}>
             {action === undefined ? <Trans>Close</Trans> : <Trans>Cancel</Trans>}

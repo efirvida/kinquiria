@@ -4,6 +4,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { AgentButton, NeedsModel } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -402,12 +403,7 @@ export function ReviewQueueMain({
           ]}
         />
       </div>
-      {queue.error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {queue.error}
-        </p>
-      )}
+      {queue.error !== undefined && <Failure>{queue.error}</Failure>}
       {shown.length > 0 ? (
         <div className="rq-list" id="rq-list" ref={list}>
           {QUEUE_KINDS.map((kind) => {

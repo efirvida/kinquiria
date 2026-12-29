@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { readerHref } from "../../pdf/target";
 import { HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { RetractionMark } from "../../ui/RetractionMark";
@@ -320,12 +321,7 @@ function WorkPanel({
                 value={text}
                 onChange={(event) => setText(event.target.value)}
               />
-              {failure !== undefined && (
-                <p className="notice is-error" role="alert">
-                  <Icon name="alert" />
-                  {failure}
-                </p>
-              )}
+              {failure !== undefined && <Failure>{failure}</Failure>}
               <div className="card-actions">
                 <button className="btn btn-sm btn-primary" type="submit" disabled={busy}>
                   {t`Exclude`}

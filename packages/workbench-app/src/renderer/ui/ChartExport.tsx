@@ -9,7 +9,7 @@ import {
   pictureOf,
   saveFile,
 } from "./chart-export";
-import { Icon } from "./Icon";
+import { Failure } from "./Failure";
 import type { MenuRow } from "./Menu";
 
 /** A number as a table shows it: six digits are enough to read, and the file has them all. */
@@ -111,11 +111,6 @@ export function useChartExport({
         note,
       }),
     },
-    failed: failed && (
-      <p className="notice is-error" role="alert">
-        <Icon name="alert" />
-        {t`The picture could not be made.`}
-      </p>
-    ),
+    failed: failed && <Failure>{t`The picture could not be made.`}</Failure>,
   };
 }

@@ -6,6 +6,7 @@ import { useOnScreen } from "../../shell/on-screen";
 import { chooseSession } from "../../shell/useForYou";
 import { Reason, useAgentModel } from "../../ui/AgentModel";
 import { Ask } from "../../ui/Ask";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { clock } from "../../ui/when";
@@ -222,10 +223,9 @@ export function SessionView({
       />
       {shown !== undefined && (
         <div className="col">
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
+          <Failure>
             <Reason text={shown} />
-          </p>
+          </Failure>
         </div>
       )}
       <Composer

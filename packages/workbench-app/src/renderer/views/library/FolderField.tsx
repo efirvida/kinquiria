@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 
 /**
  * A folder of the person: its path and the button that opens the system's dialog. A browser has no such dialog, so there
@@ -74,12 +74,7 @@ export function FolderField({
           {button ?? <Trans>Choose folder…</Trans>}
         </button>
       </span>
-      {error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {error}
-        </p>
-      )}
+      {error !== undefined && <Failure>{error}</Failure>}
     </>
   );
 }

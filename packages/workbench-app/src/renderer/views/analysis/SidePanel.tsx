@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { MouseEvent, ReactNode } from "react";
 import { baseName, type NotebookFile, notebookName } from "../../outputs/types";
 import { HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -65,12 +66,7 @@ export function SidePanel({
       </div>
       {place}
       <div className="panel-body">
-        {error !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {error}
-          </p>
-        )}
+        {error !== undefined && <Failure>{error}</Failure>}
         <div className="panel-section">
           <div className="section-label">
             <Trans>Scripts</Trans>

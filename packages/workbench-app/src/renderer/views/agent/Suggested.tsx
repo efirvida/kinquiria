@@ -6,6 +6,7 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { goFile, goNotebook, HREF, mapHref, noteHref } from "../../route";
 import { LineDiff, ProposalHead, SuggestionCheck, WordDiff } from "../../ui/Diff";
 import { changeRows, codeRows } from "../../ui/diff-rows";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
@@ -232,13 +233,7 @@ export function Suggested({ proposalId }: { proposalId: string }) {
   useEvent("suggestions.changed", reload);
   useEvent("files.changed", reload);
   const suggestion = data?.suggestions[0];
-  if (suggestion === undefined)
-    return error === undefined ? null : (
-      <p className="notice is-error" role="alert">
-        <Icon name="alert" />
-        {error}
-      </p>
-    );
+  if (suggestion === undefined) return error === undefined ? null : <Failure>{error}</Failure>;
   if (suggestion.status === "accepted" || suggestion.status === "rejected")
     return <Decided suggestion={suggestion} />;
   if (asked.has(suggestion.path)) return null;

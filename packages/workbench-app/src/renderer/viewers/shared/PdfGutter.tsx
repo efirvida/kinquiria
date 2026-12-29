@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { FALLBACK_SIZE, ReaderPages, type Size } from "../../pdf/ReaderPages";
 import { NO_MATCHES, READS_ONLY } from "../../pdf/types";
 import type { useOpenPdf } from "../../pdf/useReader";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 
 /** What the Reader's page column asks of its owner, answered for a preview that only reads. */
 const NOTHING: readonly never[] = [];
@@ -147,12 +147,7 @@ export function PdfGutter({
           {opens}
         </p>
       )}
-      {opening.state === "failed" && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {opening.message}
-        </p>
-      )}
+      {opening.state === "failed" && <Failure>{opening.message}</Failure>}
       {opening.state === "ready" && (
         <ReaderPages
           doc={opening.pdf.doc}

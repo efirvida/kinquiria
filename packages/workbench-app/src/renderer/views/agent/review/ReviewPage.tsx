@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../../bridge/bridge";
 import { HREF } from "../../../route";
 import { AgentButton, NeedsModel, Reason } from "../../../ui/AgentModel";
+import { Failure } from "../../../ui/Failure";
 import { Icon } from "../../../ui/Icon";
 import { clock } from "../../../ui/when";
 import { Answers } from "./Answers";
@@ -96,10 +97,9 @@ export function ReviewPage({ id }: { id: string }) {
         <div className="col rv-col">
           <div className="rp-view">
             {(failure ?? error) !== undefined && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
+              <Failure>
                 <Reason text={failure ?? error} />
-              </p>
+              </Failure>
             )}
             {review?.resumable !== undefined && !review.running && (
               <div className="notice" role="status">

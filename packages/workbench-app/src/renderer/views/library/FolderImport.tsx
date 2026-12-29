@@ -4,6 +4,7 @@ import { type KeyboardEvent, memo, useId, useRef, useState } from "react";
 import { messageOf, refusalOf, useBridge } from "../../bridge/bridge";
 import { readerHref } from "../../pdf/target";
 import { goReference, HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { rowTo } from "../../ui/roving";
@@ -58,12 +59,7 @@ export function ImportMain({
 }
 
 const Problem = ({ text }: { text: string | undefined }) =>
-  text === undefined ? null : (
-    <p className="notice is-error" role="alert">
-      <Icon name="alert" />
-      {text}
-    </p>
-  );
+  text === undefined ? null : <Failure>{text}</Failure>;
 
 function Setup({ state }: { state: FolderImportState }) {
   const { t } = useLingui();

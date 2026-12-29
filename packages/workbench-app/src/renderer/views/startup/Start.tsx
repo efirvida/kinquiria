@@ -7,6 +7,7 @@ import { desktop, isDesktop } from "../../bridge/native";
 import { go, goNewFile, HREF } from "../../route";
 import { chooseSession } from "../../shell/useForYou";
 import { NeedsModel, Reason, useAgentModel } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { shortPath } from "../../ui/paths";
@@ -171,12 +172,7 @@ function ProjectName({ name }: { name: string }) {
           </>
         )}
       </h1>
-      {problem !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {problem}
-        </p>
-      )}
+      {problem !== undefined && <Failure>{problem}</Failure>}
     </>
   );
 }

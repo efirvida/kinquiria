@@ -3,9 +3,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { Asking } from "../../ui/Asking";
+import { Failure } from "../../ui/Failure";
 import { Field } from "../../ui/Field";
 import { Fold } from "../../ui/Fold";
-import { Icon } from "../../ui/Icon";
 import { when } from "../../ui/when";
 import { LOOK, StopJob } from "./ComputerDialogs";
 import { StateOf } from "./FarJob";
@@ -291,12 +291,7 @@ export function QueuedJobCard({ job, about }: { job: AccountJob; about: About })
         <StateOf job={job} silent={silent} />
       </div>
       <p className="meta tnum">{story}</p>
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
+      {failure !== undefined && <Failure>{failure}</Failure>}
       {about.manages && !silent && (
         <div className="card-actions">
           {job.state === "waiting" && (

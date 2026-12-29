@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { goNotebook, noteHref } from "../../route";
 import { AgentButton } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -187,12 +188,7 @@ function Tags({
           }
         />
       ))}
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
+      {failure !== undefined && <Failure>{failure}</Failure>}
     </section>
   );
 }

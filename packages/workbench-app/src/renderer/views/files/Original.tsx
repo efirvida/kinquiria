@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { dayOf } from "../../ui/day";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import type { DocumentHandle } from "../../viewers/types";
 
@@ -58,12 +59,7 @@ export function KeepAsItCame({ document }: { document: DocumentHandle }) {
           </span>
         </span>
       </label>
-      {problem !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {problem}
-        </p>
-      )}
+      {problem !== undefined && <Failure>{problem}</Failure>}
     </>
   );
 }

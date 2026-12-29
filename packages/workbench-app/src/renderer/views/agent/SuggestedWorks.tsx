@@ -4,6 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { ProposalHead, SuggestionCheck } from "../../ui/Diff";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { clock } from "../../ui/when";
 import { workMeta } from "../discover/found";
@@ -97,13 +98,7 @@ export function SuggestedWorks({ proposalId }: { proposalId: string }) {
   useEvent("discover.changed", reload);
   useEvent("library.changed", reload);
   const proposed = data?.proposed ?? undefined;
-  if (proposed === undefined)
-    return error === undefined ? null : (
-      <p className="notice is-error" role="alert">
-        <Icon name="alert" />
-        {error}
-      </p>
-    );
+  if (proposed === undefined) return error === undefined ? null : <Failure>{error}</Failure>;
   const path = libraries.data?.path ?? [];
   const { gap, works, decision, ts } = proposed;
   if (decision !== undefined) {

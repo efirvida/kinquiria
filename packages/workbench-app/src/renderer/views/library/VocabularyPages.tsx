@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { go, type Route, themeTarget } from "../../route";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 import { Keywords, KeywordsDetails, useKeywordList } from "./Keywords";
 import type { KeywordListRow } from "./keyword-group-list";
 import type { AgentContext } from "./LibraryAgent";
@@ -151,12 +151,7 @@ function Pages({ route, path, libraryId, everything, queue, failure, onFullTexts
   return (
     <>
       <main className={route === "keywords" ? "main keywords-view" : "main"} aria-label={label}>
-        {failure !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure}
-          </p>
-        )}
+        {failure !== undefined && <Failure>{failure}</Failure>}
         {route === "keywords" ? (
           <Keywords
             path={path}

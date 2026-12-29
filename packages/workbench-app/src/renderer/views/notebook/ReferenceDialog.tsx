@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useId, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
-import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
+import { NoteEnd } from "../../ui/NoteFields";
 
 /**
  * Making a reference from a kept output (ADR-0063): a note with no words, anchored
@@ -87,25 +87,12 @@ export function ReferenceDialog({
           onChange={(event) => setTitle(event.target.value)}
         />
       </div>
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
-      <div className="dialog-actions">
-        <button className="btn" type="button" disabled={working} onClick={onCancel}>
-          <Trans>Cancel</Trans>
-        </button>
-        <button
-          className="btn btn-primary"
-          type="button"
-          disabled={working || title.trim() === ""}
-          onClick={() => void create()}
-        >
-          <Trans>Create reference</Trans>
-        </button>
-      </div>
+      <NoteEnd
+        words={{ title, failure, working }}
+        make={t`Create reference`}
+        onCancel={onCancel}
+        onMake={() => void create()}
+      />
     </Modal>
   );
 }

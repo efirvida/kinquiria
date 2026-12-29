@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { AskDialog } from "./AskDialog";
+import { Failure } from "./Failure";
 import { Icon } from "./Icon";
 
 /** One thing that can be chosen: its name and where it is from. */
@@ -136,10 +137,7 @@ export function ChooseDialog<T extends Choice>({
       {children}
       {note !== undefined && <p className="meta">{note}</p>}
       {failure !== undefined ? (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
+        <Failure>{failure}</Failure>
       ) : (
         rows.length === 0 &&
         !loading && (

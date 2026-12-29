@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { languageOf } from "../../languages";
 import { HREF } from "../../route";
 import { ChangedOutside, NotSaved } from "../../ui/ChangedOutside";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { NoteBody } from "./NoteBody";
 import { bodyOf, frontOf, proseOf } from "./note-text";
@@ -69,12 +70,7 @@ export function NotePage({
           }}
         />
       )}
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
+      {failure !== undefined && <Failure>{failure}</Failure>}
       {disk !== undefined && !editing && (
         // biome-ignore lint/a11y/useSemanticElements: the mockup draws this region as a div (docs/design/mockups/notes.html)
         <div

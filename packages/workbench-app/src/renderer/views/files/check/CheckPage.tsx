@@ -5,6 +5,7 @@ import { AgentButton, NeedsModel, Reason, useHasModel } from "../../../ui/AgentM
 import { saveFile } from "../../../ui/chart-export";
 import { copyText } from "../../../ui/clipboard";
 import { dayOf } from "../../../ui/day";
+import { Failure } from "../../../ui/Failure";
 import { Icon } from "../../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../../ui/Menu";
 import type { HostApi } from "../../../viewers/types";
@@ -148,10 +149,9 @@ export function CheckPage({
   const { view, failure, busy, place, update, act } = state;
   const name = baseName(view?.path ?? state.path);
   const said = failure !== undefined && (
-    <p className="notice is-error" role="alert">
-      <Icon name="alert" />
+    <Failure>
       <Reason text={failure} />
-    </p>
+    </Failure>
   );
   if (view === undefined)
     return (

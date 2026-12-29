@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Reason, useHasModel } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { AskBox, type Draft } from "./AskBox";
 import type { Offer } from "./remember-rows";
@@ -92,10 +93,9 @@ export function PlaceAgent({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
         <section className="dock-scroll" tabIndex={0} aria-label={label}>
           {failure !== undefined && (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
+            <Failure>
               <Reason text={failure} />
-            </p>
+            </Failure>
           )}
         </section>
       ) : (

@@ -6,6 +6,7 @@ import { passageHref } from "../../pdf/target";
 import { goQuestion, HREF } from "../../route";
 import { AgentButton, Reason } from "../../ui/AgentModel";
 import { copyText } from "../../ui/clipboard";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { rowTo } from "../../ui/roving";
@@ -312,10 +313,9 @@ function ProblemPanel({
         </p>
       </section>
       {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
+        <Failure>
           <Reason text={failure} />
-        </p>
+        </Failure>
       )}
       {proposed && (
         <section className="proposal" aria-label={t`Proposal`}>
@@ -478,12 +478,7 @@ export function Problems({
             </AgentButton>
           )}
         </div>
-        {failure !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure}
-          </p>
-        )}
+        {failure !== undefined && <Failure>{failure}</Failure>}
         {looking && (
           <p className="saved-line lg-fixed" role="status">
             <Icon name="search" />

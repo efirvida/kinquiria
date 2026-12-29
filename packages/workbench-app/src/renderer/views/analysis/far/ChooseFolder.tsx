@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../../bridge/bridge";
 import { go } from "../../../route";
 import { Asking } from "../../../ui/Asking";
+import { Failure } from "../../../ui/Failure";
 import { Field } from "../../../ui/Field";
 import { FileIcon } from "../../../ui/FileIcon";
 import { Icon } from "../../../ui/Icon";
@@ -233,10 +234,9 @@ export function ChooseFolder({
             )}
           </Field>
           {refused !== undefined ? (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
+            <Failure>
               <span>{refused}</span>
-            </p>
+            </Failure>
           ) : look === undefined ? (
             asking && (
               <p className="notice" role="status">

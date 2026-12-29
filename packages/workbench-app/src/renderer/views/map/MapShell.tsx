@@ -22,6 +22,7 @@ import {
   mapInWords,
   type NewCard,
 } from "../../ui/canvas";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { type MenuAction, MenuButton, type MenuRow } from "../../ui/Menu";
@@ -596,18 +597,8 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
                 <Icon name="more" />
               </MenuButton>
             </div>
-            {map.failure !== undefined && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
-                {map.failure}
-              </p>
-            )}
-            {noteSession.failure !== undefined && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
-                {noteSession.failure}
-              </p>
-            )}
+            {map.failure !== undefined && <Failure>{map.failure}</Failure>}
+            {noteSession.failure !== undefined && <Failure>{noteSession.failure}</Failure>}
             {map.conflict !== undefined && (
               <ChangedOutside
                 title={

@@ -3,8 +3,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { saveFile } from "../../ui/chart-export";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
-import { Icon } from "../../ui/Icon";
 import type { ProjectNetworkQuery, ProjectNetworkResult } from "./bibliometrics-data";
 import { networkLayout } from "./bibliometrics-network";
 import { ChartBlock } from "./ChartBlock";
@@ -431,12 +431,7 @@ export function BibliometricsNetwork({
         </>
       }
     >
-      {error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {error}
-        </p>
-      )}
+      {error !== undefined && <Failure>{error}</Failure>}
       {/* biome-ignore lint/a11y/useSemanticElements: the drawing is a group of its dots, not a form's */}
       <div
         ref={chart}

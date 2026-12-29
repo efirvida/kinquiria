@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useDeferredValue, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { LibraryFilters, useChosen } from "./LibraryFilters";
@@ -192,12 +193,7 @@ export function LibraryContainer({
         onSelect={onSelect}
         onMore={rows.total !== undefined && rows.rows.length < rows.total ? rows.more : undefined}
       >
-        {rows.error !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {rows.error}
-          </p>
-        )}
+        {rows.error !== undefined && <Failure>{rows.error}</Failure>}
         {rows.total === 0 && rows.error === undefined && (
           <div className="lb-none" id="lib-none">
             <p>

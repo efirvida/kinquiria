@@ -4,7 +4,7 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { go, takePendingAsk, useReviewTarget } from "../../route";
 import { CHOSEN_SESSION, chooseSession } from "../../shell/useForYou";
 import { Reason, useAgentConnected, useAgentModel } from "../../ui/AgentModel";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 import { NewSessionMenu } from "./NewSessionMenu";
 import { ReviewPage } from "./review/ReviewPage";
 import { setUpReview } from "./review/review-model";
@@ -139,10 +139,9 @@ export function AgentShell() {
         />
         <div className="panel-body">
           {problem !== undefined && (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
+            <Failure>
               <Reason text={problem} />
-            </p>
+            </Failure>
           )}
           <SessionList
             sessions={list}

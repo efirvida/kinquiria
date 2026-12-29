@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { goReference, HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
 import { LibraryDialog } from "./LibraryDialog";
@@ -496,12 +497,7 @@ function OpenYourself({ yours }: { yours: readonly Yours[] }) {
           </li>
         ))}
       </ul>
-      {error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {error}
-        </p>
-      )}
+      {error !== undefined && <Failure>{error}</Failure>}
     </Fold>
   );
 }

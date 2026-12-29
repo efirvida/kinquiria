@@ -14,6 +14,7 @@ import { listOf } from "../../i18n/list";
 import { goFile, HREF, mainManuscript } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { dayOf } from "../../ui/day";
+import { Failure } from "../../ui/Failure";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { ShowMore } from "../../ui/ShowMore";
@@ -634,12 +635,7 @@ function Page({ read: kept, onAsked }: { read: Read; onAsked(): void }) {
         )}
       </header>
       <div className="dp-list">
-        {problem !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {problem}
-          </p>
-        )}
+        {problem !== undefined && <Failure>{problem}</Failure>}
         {made !== undefined && (
           <div className="notice dp-made">
             <Icon name="check" />

@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Reason, useHasModel } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { Composer } from "../agent/Composer";
 import { SessionTranscript } from "../agent/SessionTranscript";
@@ -125,10 +126,9 @@ export function FileAgent({
   const placeholder = t`Ask about this. Type @ to mention a file, a claim or a reference.`;
   const sessionId = path === undefined ? undefined : agent.sessions[path];
   const failure = agent.failure !== undefined && (
-    <p className="notice is-error" role="alert">
-      <Icon name="alert" />
+    <Failure>
       <Reason text={agent.failure} />
-    </p>
+    </Failure>
   );
   if (path !== undefined && sessionId !== undefined)
     return (

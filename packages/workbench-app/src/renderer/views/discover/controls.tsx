@@ -1,11 +1,10 @@
 import { Reason } from "../../ui/AgentModel";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 
 export function Notice({ error }: { error: string | undefined }) {
   return error === undefined ? null : (
-    <p className="notice is-error" role="alert">
-      <Icon name="alert" />
+    <Failure>
       <Reason text={error} />
-    </p>
+    </Failure>
   );
 }

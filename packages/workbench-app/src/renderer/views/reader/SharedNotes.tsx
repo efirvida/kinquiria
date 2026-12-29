@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { excerpt } from "../../pdf/anchor";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
-import { Icon } from "../../ui/Icon";
 
 /** What other projects of the library noted on this source and shared (reader.html, "From other projects"): to read, and to copy. */
 export function SharedNotes({ qualifiedRef }: { qualifiedRef: string }) {
@@ -52,12 +52,7 @@ export function SharedNotes({ qualifiedRef }: { qualifiedRef: string }) {
           </li>
         ))}
       </ul>
-      {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {failure}
-        </p>
-      )}
+      {failure !== undefined && <Failure>{failure}</Failure>}
     </Fold>
   );
 }

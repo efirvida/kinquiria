@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useReading, useRequest } from "../../bridge/bridge";
 import { discoverHref, goBuild, takePendingKeyword } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { buildTermOf, KeywordDetails, type KeywordPage, KeywordTermEditor } from "./KeywordDetails";
@@ -265,10 +266,7 @@ export function Keywords({
       {banner}
       <div className="table-scroll">
         {error !== undefined ? (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {error}
-          </p>
+          <Failure>{error}</Failure>
         ) : loading ? (
           <p className="vt-empty" role="status">
             <Trans>Loading keywords…</Trans>

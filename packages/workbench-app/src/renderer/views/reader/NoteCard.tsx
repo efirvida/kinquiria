@@ -2,6 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Annotation } from "../../pdf/types";
+import { Failure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -64,12 +65,7 @@ export function Card({
         </button>
       </div>
       {children}
-      {error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {error}
-        </p>
-      )}
+      {error !== undefined && <Failure>{error}</Failure>}
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { HREF } from "../../route";
 import { useOnScreen } from "../../shell/on-screen";
 import { chooseSession } from "../../shell/useForYou";
 import { Reason, useAgentConnected } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { AskedFiles, askedFiles } from "./asked-files";
 import { Composer } from "./Composer";
@@ -206,10 +207,9 @@ export function SessionTranscript({
         )}
         {/* Why there is no agent is said under the conversation, in place of the message box. */}
         {connected && (error ?? conversation.error ?? sessions.error) !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
+          <Failure>
             <Reason text={error ?? conversation.error ?? sessions.error} />
-          </p>
+          </Failure>
         )}
       </section>
       {box !== undefined ? (

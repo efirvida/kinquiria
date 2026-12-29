@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Reason, useHasModel } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Composer } from "./Composer";
 import { SessionTranscript } from "./SessionTranscript";
@@ -98,10 +99,9 @@ export function DockAgent({
     if (ask?.text !== undefined) void latest.current(ask.text);
   }, [ask]);
   const failure = error !== undefined && (
-    <p className="notice is-error" role="alert">
-      <Icon name="alert" />
+    <Failure>
       <Reason text={error} />
-    </p>
+    </Failure>
   );
   const box = { ...(placeholder === undefined ? {} : { placeholder }), focus: ask };
   if (sessionId !== undefined)

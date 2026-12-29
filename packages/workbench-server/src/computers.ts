@@ -6,87 +6,40 @@
  * asks it of that one (`manage`), never by the application or the agent.
  */
 import { randomUUID } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, rename, stat } from "node:fs/promises";
-import { basename, dirname, extname, isAbsolute, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { ComputersPort } from "@kinquiria/harness";
-import type { Computer, FarJob, RemoteSettings } from "./computers-methods.js";
+import { createAgentPort } from "./computers-agent.js";
+import { createComputersList } from "./computers-list.js";
+import type { FarJob } from "./computers-methods.js";
+import { ACTIVE, type Kept, type Known, type SentFile } from "./computers-state.js";
 import type { EnvironmentPacks } from "./environment-pack.js";
 import { InvalidParams, MethodError, refusal } from "./errors.js";
 import type { FarPlace, PlaceAnswer } from "./far-place.js";
-import {
-  environmentsIn,
-  type FileThere,
-  nameThere,
-  type Queue,
-  type QueuedJob,
-  type Space,
-} from "./far-script.js";
+import { environmentsIn, type FileThere, nameThere } from "./far-script.js";
 import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
 import type { PlaceFiles } from "./places/place-files.js";
 import type { PlaceMachine } from "./places/place-machine.js";
-import type { PastJob, PlaceQueue } from "./places/place-queue.js";
 import type { PlaceRuns } from "./places/place-runs.js";
 import { confineToProject } from "./project-path.js";
 import type { StoredRun } from "./run-record.js";
 import { kindOfOld, type Services } from "./services/registry.js";
-import type { Backend, RemoteService } from "./services/service.js";
-import { readConfiguration, writeConfiguration } from "./settings-store.js";
+import type { RemoteService } from "./services/service.js";
 
 /** While something waits or runs, the queue is asked this often: a centre does not want more. */
 const ASK_EVERY_MS = 60_000;
-/** The agent is told how things are now: an answer older than this is asked again. */
-const FRESH_MS = 5_000;
 /** A job with no number that is not found this long after it was sent never got there. */
 const LOST_AFTER_MS = 3 * 60_000;
 /** A queue forgets a job a while before its accounts have it. */
 const GONE_AFTER_MS = 10 * 60_000;
 const ID = /^J-[0-9a-f]{8}$/;
-const ACTIVE: readonly FarJob["state"][] = ["sending", "waiting", "running"];
 const MARKED = /(^|\/)(__pycache__|\.ipynb_checkpoints)\/|^\.kq-/;
-
-interface SentFile {
-  readonly path: string;
-  readonly bytes: number;
-  readonly hash: string;
-  /** The seconds of its last change here. */
-  readonly changed: number;
-}
-interface Kept {
-  readonly job: FarJob;
-  readonly sent: readonly SentFile[];
-  /** What was brought, by its path, as it was when it was brought. */
-  readonly brought: Readonly<Record<string, string>>;
-  readonly printed: string;
-  /** The folder of the job there: the one of the computer may change later. */
-  readonly folder: string;
-  /** Since when neither the queue nor its accounts say anything of it. */
-  readonly goneSince?: string;
-}
-interface Known {
-  queues: readonly Queue[];
-  jobs: readonly QueuedJob[];
-  bytes?: number;
-  environmentBytes?: number;
-  space?: Space;
-  /** Of the account, those that ended lately. */
-  past?: readonly PastJob[];
-  answered?: Date;
-  silent?: { since: string; said: string; signIn?: boolean };
-}
 
 export interface ComputersOptions {
   readonly projectDir: string;
@@ -110,131 +63,20 @@ export interface ComputersOptions {
   readonly askEveryMs?: number;
 }
 
-/** A job, without what only its card needs. */
-const forAgent = ({ sent, files, traits: _, ...job }: FarJob) => ({
-  ...job,
-  sent: sent.map(({ path }) => path),
-  made: files.slice(0, 50).map(({ path }) => path),
-});
-
 export function createComputers(options: ComputersOptions) {
   const { projectDir, services, now } = options;
-  const listFile = join(options.configDir, "computers.json");
   const folder = join(layoutPath(projectDir, "jobs"), "elsewhere");
   const known = new Map<string, Known>();
   const over = new AbortController();
+  const list = createComputersList(join(options.configDir, "computers.json"), services);
+  const { computers, find, keep, put, reached, isNew, serviceOf, backendOf, queueOf, placeOf } =
+    list;
   const stays = (): boolean => options.stays?.() ?? false;
   const waitingFor = (path: string) => options.waiting?.(path);
 
   /** The jobs that are on their way from this process: that nobody there knows them says nothing yet. */
   const leaving = new Set<string>();
 
-  // --- the computers
-
-  /** What is kept of each one. */
-  interface Listed {
-    readonly kind: string;
-    readonly name: string;
-    readonly folder: string;
-    readonly before: string;
-    readonly version: string;
-    readonly settings: RemoteSettings;
-  }
-  type Written = Omit<Listed, "kind" | "settings"> & {
-    readonly kind?: string;
-    readonly settings?: RemoteSettings;
-    /** Of before there were services: only those by SSH had it. */
-    readonly connection?: Readonly<Record<string, string | number>>;
-  };
-  const inFile = (): Written[] => {
-    const read = readConfiguration(listFile) as { computers?: unknown };
-    return Array.isArray(read.computers)
-      ? (read.computers as Written[]).filter(({ name }) => typeof name === "string")
-      : [];
-  };
-  const known_ = ({ kind = "slurm" }: Written) => services.of(kind);
-  const computers = (): Listed[] =>
-    inFile().flatMap((one) => {
-      const { kind = "slurm", connection, settings, ...rest } = one;
-      const service = known_(one)?.service;
-      if (service === undefined) return [];
-      const said =
-        settings ??
-        (connection === undefined
-          ? service.settingsOf?.(one.name)
-          : Object.fromEntries(Object.entries(connection).map(([id, is]) => [id, String(is)])));
-      return [{ ...rest, kind, settings: said ?? {} }];
-    });
-  /** How each one is reached now. */
-  const reachedBy = new Map<string, { service: RemoteService; settings: RemoteSettings }>();
-  const put = (
-    name: string,
-    how: { service: RemoteService; settings: RemoteSettings } | undefined,
-  ) => {
-    (how ?? reachedBy.get(name))?.service.use?.(name, how?.settings);
-    if (how === undefined) reachedBy.delete(name);
-    else reachedBy.set(name, how);
-  };
-  for (const { name, kind, settings } of computers()) {
-    const service = services.of(kind)?.service;
-    if (service !== undefined) put(name, { service, settings });
-  }
-  const serviceOf = (id: string): RemoteService => {
-    const found = services.all.find(({ offer }) => offer.id === id);
-    if (found === undefined) throw new InvalidParams("params.service: not a service");
-    return found;
-  };
-  const isNew = (name: string, { offer }: RemoteService): void => {
-    if (offer.only === name) return;
-    if (
-      services.all.some((one) => one.offer.only === name) ||
-      inFile().some((one) => one.name === name)
-    )
-      throw refusal("rejected", "There is already a computer called {name}.", { name });
-  };
-  /** Does something with a computer reached in this way, that stays only if it goes well. */
-  const reached = async <T>(
-    name: string,
-    service: RemoteService,
-    written: RemoteSettings | undefined,
-    work: () => Promise<T>,
-  ): Promise<T> => {
-    const before = reachedBy.get(name);
-    const said = written ?? service.settingsOf?.(name) ?? {};
-    const settings = service.check(service.spread?.(said) ?? said);
-    put(name, { service, settings });
-    try {
-      return await work();
-    } catch (error) {
-      put(name, before);
-      throw service.explain?.(error, settings) ?? error;
-    }
-  };
-  const backendOf = (kind: string): Backend => {
-    const found = services.of(kind)?.backend;
-    if (found === undefined)
-      throw refusal("rejected", "What this computer was reached with is not here any more.");
-    return found;
-  };
-  /** Of one that is in the list. */
-  const queueOf = (name: string): PlaceQueue => {
-    const { queue } = backendOf(find(name).kind);
-    if (queue === undefined) throw refusal("rejected", "{name} has no queue.", { name });
-    return queue;
-  };
-  const placeOf = (name: string): FarPlace => backendOf(find(name).kind).place;
-
-  const find = (name: string) => {
-    const found = computers().find((one) => one.name === name);
-    if (found === undefined)
-      throw refusal("not_found", "The computer {name} is not in the list any more.", { name });
-    return found;
-  };
-  /** One whose service is not here now stays as it was written. */
-  const keep = (list: readonly Listed[]) =>
-    writeConfiguration(listFile, {
-      computers: [...list, ...inFile().filter((one) => known_(one) === undefined)],
-    });
   const knownOf = (name: string): Known => {
     const found = known.get(name) ?? { queues: [], jobs: [] };
     known.set(name, found);
@@ -929,118 +771,23 @@ export function createComputers(options: ComputersOptions) {
     }
   }
 
-  /** For the agent. The person's other jobs are only counted: what they are is not its business. */
-  const fresh = async (name: string): Promise<void> => {
-    const { answered } = knownOf(name);
-    if (answered === undefined || now().getTime() - answered.getTime() > FRESH_MS) await ask(name);
-  };
-  const port: ComputersPort = {
-    async read(signal) {
-      const names = computers().map(({ name }) => name);
-      await Promise.all(names.map(fresh));
-      signal?.throwIfAborted();
-      return {
-        ...(stays()
-          ? { noJobsFromHere: "the person set that no job of this project is sent" }
-          : {}),
-        ...(options.packs?.current() === undefined
-          ? {}
-          : { environmentOfTheProject: options.packs.current() }),
-        computers: names.map((name) => {
-          const { computer, queues, jobs, others } = about(name);
-          return {
-            name,
-            guide: backendOf(computer.kind).guide,
-            before: computer.before,
-            ...(computer.answered === undefined ? {} : { answered: computer.answered }),
-            ...(computer.silent === undefined
-              ? {}
-              : { silent: computer.silent.said || "it does not answer" }),
-            queues,
-            jobs: jobs.slice(0, 20).map(forAgent),
-            otherJobsOfThePerson: others.length,
-          };
-        }),
-      };
-    },
-    async job(id) {
-      const found = load(id);
-      if (found === undefined) return undefined;
-      const { computer, state } = found.job;
-      if (ACTIVE.includes(state) && computers().some(({ name }) => name === computer))
-        await fresh(computer);
-      const kept = load(id);
-      return kept === undefined ? undefined : { job: forAgent(kept.job), printed: kept.printed };
-    },
-    async plan({ files, before, ...request }) {
-      const computer = find(request.computer);
-      if (knownOf(computer.name).queues.length === 0) await ask(computer.name);
-      const { queues } = knownOf(computer.name);
-      if (queues.length > 0 && !queues.some(({ name }) => name === request.queue))
-        throw refusal("rejected", "{name} has no queue {queue}.", {
-          name: computer.name,
-          queue: request.queue,
-        });
-      const { environment: wanted, ...asked } = { ...request, ...whatItHas(computer, request) };
-      const lines = before ?? computer.before;
-      const environment = wanted === true ? options.packs?.current() : undefined;
-      const { runsOn, holder } = backendOf(computer.kind).traits;
-      const said = {
-        ...asked,
-        runsOn,
-        holder,
-        ...(environment === undefined ? {} : { environment }),
-      };
-      const waiting = extname(request.path).toLowerCase() === ".py" && waitingFor(request.path);
-      if (waiting) {
-        allowed(request);
-        const others = await filesToSend(files, computer.name);
-        return {
-          ...said,
-          before: lines,
-          files: [
-            { path: request.path, bytes: Buffer.byteLength(waiting.text) },
-            ...others.map(({ path, bytes }) => ({ path, bytes })),
-          ],
-          code: waiting.text,
-          version: contentHash(JSON.stringify([waiting.text, others])),
-          fresh: true,
-        };
-      }
-      const { code, main, text, sent } = await prepare({
-        ...request,
-        name: basename(request.path),
-        before: lines,
-        files: (await inputs(request.path, files)).map(({ path }) => path).concat(files),
-      });
-      return {
-        ...said,
-        path: main,
-        before: lines,
-        files: sent.map(({ path, bytes }) => ({ path, bytes })),
-        code: text ?? code.parts.map(({ source }) => source).join("\n"),
-        version: contentHash(JSON.stringify(sent)),
-      };
-    },
-    async send({
-      version: _,
-      code: _code,
-      fresh = false,
-      files,
-      environment,
-      runsOn: _on,
-      holder: _by,
-      ...plan
-    }) {
-      if (fresh) await waitingFor(plan.path)?.accept();
-      return send({
-        ...plan,
-        name: basename(plan.path, extname(plan.path)),
-        files: files.map(({ path }) => path),
-        ...(environment === undefined ? {} : { environment: true }),
-      });
-    },
-  };
+  const port = createAgentPort({
+    list,
+    now,
+    knownOf,
+    about,
+    load,
+    ask,
+    allowed,
+    whatItHas,
+    filesToSend,
+    prepare,
+    inputs,
+    send,
+    stays,
+    waitingFor,
+    environment: () => options.packs?.current(),
+  });
 
   const signInOf = (id: string) => {
     const { signIn } = serviceOf(id);
@@ -1080,7 +827,7 @@ export function createComputers(options: ComputersOptions) {
     }: Methods["computers.look"]["params"]): Promise<Methods["computers.look"]["result"]> {
       const service = serviceOf(id);
       isNew(name, service);
-      const before = reachedBy.get(name);
+      const before = list.way(name);
       try {
         const {
           backend,
@@ -1156,7 +903,7 @@ export function createComputers(options: ComputersOptions) {
           folder: place,
           before,
           version: found.version,
-          settings: reachedBy.get(name)?.settings ?? {},
+          settings: list.way(name)?.settings ?? {},
         },
       ]);
       void ask(name);
@@ -1178,7 +925,7 @@ export function createComputers(options: ComputersOptions) {
         await reached(name, service, settings ?? was.settings, () =>
           makeFolder(name, place, placeOf(name)),
         );
-      const how = reachedBy.get(name)?.settings ?? was.settings;
+      const how = list.way(name)?.settings ?? was.settings;
       keep(
         computers().map((one) =>
           one.name === name ? { ...one, folder: place, before, settings: how } : one,

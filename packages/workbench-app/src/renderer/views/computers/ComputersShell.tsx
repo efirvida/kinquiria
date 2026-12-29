@@ -5,6 +5,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { messageOf, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { rowTo } from "../../ui/roving";
@@ -200,12 +201,7 @@ export function ComputersShell() {
             hidden={panel !== "job"}
           >
             <div className="dock-scroll" tabIndex={0} role="region" aria-label={t`The chosen job`}>
-              {failure !== undefined && (
-                <p className="notice is-error" role="alert">
-                  <Icon name="alert" />
-                  {failure}
-                </p>
-              )}
+              {failure !== undefined && <Failure>{failure}</Failure>}
               {about !== undefined && other !== undefined ? (
                 <QueuedJobCard key={other.id} job={other} about={about} />
               ) : shown === undefined ? (

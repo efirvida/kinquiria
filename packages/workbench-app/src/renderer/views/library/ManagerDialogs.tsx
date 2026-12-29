@@ -4,6 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { goImport, HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
 import { FolderField } from "./FolderField";
 import { LibraryDialog } from "./LibraryDialog";
@@ -88,12 +89,7 @@ function ChangeDialog({
       <form id={`${id}-form`} className="lb-form" onSubmit={(event) => void submit(event)}>
         {children}
       </form>
-      {error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {error}
-        </p>
-      )}
+      {error !== undefined && <Failure>{error}</Failure>}
     </LibraryDialog>
   );
 }

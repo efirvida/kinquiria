@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMemo, useRef, useState } from "react";
-import { Icon } from "../../ui/Icon";
+import { Failure } from "../../ui/Failure";
 import { baseName } from "../../ui/paths";
 import { delimiterOf } from "../index";
 import { TextBody } from "../shared/text/TextBody";
@@ -91,12 +91,7 @@ export default function CsvViewer({ document, host, goTo }: ViewerProps) {
   return (
     <>
       {put.notice}
-      {large.error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {large.error}
-        </p>
-      )}
+      {large.error !== undefined && <Failure>{large.error}</Failure>}
       {mode === "chart" ? <CsvChart {...shared} /> : <CsvTable {...shared} />}
     </>
   );

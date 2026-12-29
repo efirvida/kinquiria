@@ -11,6 +11,7 @@ import { notebookName, type Row, type RunInfo } from "../../outputs/types";
 import { go, goFile, HREF, noteHref } from "../../route";
 import { useLooking } from "../../shell/looking";
 import { copyText, type ImageClipboard } from "../../ui/clipboard";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPlace } from "../../ui/Menu";
 import { NoteDialog } from "../../ui/NoteDialog";
@@ -952,12 +953,7 @@ export function NotebookShell({
         {tabs}
         {doc.path === undefined || doc.notebook === undefined ? (
           <>
-            {doc.failure !== undefined && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
-                {doc.failure}
-              </p>
-            )}
+            {doc.failure !== undefined && <Failure>{doc.failure}</Failure>}
             <p className="empty">
               <Trans>Loading…</Trans>
             </p>

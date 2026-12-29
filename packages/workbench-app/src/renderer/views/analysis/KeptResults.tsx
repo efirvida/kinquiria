@@ -8,6 +8,7 @@ import { sayHere } from "../../i18n/server-said";
 import { HREF } from "../../route";
 import { TableCells, TableFoot } from "../../ui/ComparedTable";
 import { dayOf } from "../../ui/day";
+import { Failure } from "../../ui/Failure";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon, type IconName } from "../../ui/Icon";
 import { ProjectImage } from "../../ui/ProjectImage";
@@ -341,12 +342,7 @@ function Page({
             </p>
           </div>
         )}
-        {problem !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {problem}
-          </p>
-        )}
+        {problem !== undefined && <Failure>{problem}</Failure>}
         {counted.length > 0 && (
           <p className="rc-sum">
             {counted.map(({ of, count }) => (

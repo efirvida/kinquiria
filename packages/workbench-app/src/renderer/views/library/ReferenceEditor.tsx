@@ -4,6 +4,7 @@ import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } 
 import { createPortal } from "react-dom";
 import { messageOf, refusalOf, useBridge, useRequest } from "../../bridge/bridge";
 import { goReference, HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { usePdfSelection } from "../reader/use-selection";
@@ -835,10 +836,7 @@ export function AcceptedReferenceEditor({
         onCancel={onCancel}
         onSubmit={(event) => event.preventDefault()}
       >
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {detail.error}
-        </p>
+        <Failure>{detail.error}</Failure>
       </EditorFrame>
     );
   if (detail.data === undefined) return null;

@@ -13,6 +13,7 @@ import {
   useRoute,
 } from "../../route";
 import { useLooking } from "../../shell/looking";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
 import { TabPanel, type TabSpec } from "../../ui/Tabs";
@@ -374,32 +375,17 @@ export function LibraryShell() {
           aria-label={mainLabel}
         >
           {route !== "imports" && viewsNav}
-          {route === "bibliometrics" && failed && (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
-              {libraries.error}
-            </p>
-          )}
+          {route === "bibliometrics" && failed && <Failure>{libraries.error}</Failure>}
           {route === "bibliometrics" ? (
             screen
           ) : route === "imports" ? (
             <>
-              {failed && (
-                <p className="notice is-error" role="alert">
-                  <Icon name="alert" />
-                  {libraries.error}
-                </p>
-              )}
+              {failed && <Failure>{libraries.error}</Failure>}
               {screen}
             </>
           ) : (
             <TabPanel prefix="main" id={route} className="tab-fill" focusable={route !== "library"}>
-              {failed && (
-                <p className="notice is-error" role="alert">
-                  <Icon name="alert" />
-                  {libraries.error}
-                </p>
-              )}
+              {failed && <Failure>{libraries.error}</Failure>}
               {screen}
             </TabPanel>
           )}

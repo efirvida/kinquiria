@@ -5,6 +5,7 @@ import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { goBuild, themeHref } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -307,12 +308,7 @@ export function TaxonomyMain({
           </span>
         </p>
       )}
-      {taxonomy.error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {taxonomy.error}
-        </p>
-      )}
+      {taxonomy.error !== undefined && <Failure>{taxonomy.error}</Failure>}
       <div className="table-scroll">
         {view === undefined ? (
           taxonomy.error === undefined && (

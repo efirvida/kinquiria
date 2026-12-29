@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../../bridge/bridge";
 import { saySentence } from "../../../i18n/server-said";
 import { Asking } from "../../../ui/Asking";
+import { Failure } from "../../../ui/Failure";
 import { Field } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
 import { baseName } from "../../../ui/paths";
@@ -145,10 +146,9 @@ function Said({ run }: { run: Run }) {
       </div>
       <p className="meta tnum">{story}</p>
       {failure !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
+        <Failure>
           <span>{failure}</span>
-        </p>
+        </Failure>
       )}
       {text !== "" && (
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a long text is read with the keyboard

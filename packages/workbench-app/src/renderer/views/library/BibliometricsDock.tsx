@@ -2,6 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useRequest } from "../../bridge/bridge";
 import { goReference, HREF } from "../../route";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { kindLabel } from "./bibliometrics-data";
 import { DockScroll } from "./LibraryDock";
@@ -100,12 +101,7 @@ function Works({
             )}
           </>
         )}
-        {error !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {error}
-          </p>
-        )}
+        {error !== undefined && <Failure>{error}</Failure>}
       </section>
       <section className="ref-sec">
         <h3 className="ref-label">
@@ -156,12 +152,7 @@ function Work({ state, qualifiedRef }: { state: BibliometricsState; qualifiedRef
           {back.title}
         </button>
       )}
-      {request.error !== undefined && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
-          {request.error}
-        </p>
-      )}
+      {request.error !== undefined && <Failure>{request.error}</Failure>}
       {work !== undefined && (
         <>
           <div className="ref-kind">

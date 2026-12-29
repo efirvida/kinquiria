@@ -5,6 +5,7 @@ import { activeScheme, getAppearance, onRestyled } from "../../../appearance/app
 import { terminalTheme } from "../../../appearance/schemes";
 import { messageOf, useBridge, useEvent } from "../../../bridge/bridge";
 import { copyText } from "../../../ui/clipboard";
+import { Failure } from "../../../ui/Failure";
 import { Icon } from "../../../ui/Icon";
 import type { Folder } from "./useFarFolders";
 
@@ -145,13 +146,12 @@ export function FarTerminal({ folder }: { folder: Folder }) {
         </p>
       )}
       {typeof state === "object" && (
-        <p className="notice is-error" role="alert">
-          <Icon name="alert" />
+        <Failure>
           <span>{state.failed}</span>
           <button className="btn btn-sm" type="button" onClick={open}>
             <Trans>Try again</Trans>
           </button>
-        </p>
+        </Failure>
       )}
     </div>
   );

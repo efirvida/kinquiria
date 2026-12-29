@@ -2,9 +2,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type FormEvent, useId, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { baseName } from "../../outputs/types";
+import { Failure } from "../../ui/Failure";
 import { Field } from "../../ui/Field";
 import { Fold } from "../../ui/Fold";
-import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { PickFile } from "../../ui/PickFile";
 import { FarFields, useFarJob } from "../computers/FarFields";
@@ -207,12 +207,7 @@ export function JobDialog({
               </Fold>
             </>
           )}
-          {failure !== undefined && (
-            <p className="notice is-error" role="alert">
-              <Icon name="alert" />
-              {failure}
-            </p>
-          )}
+          {failure !== undefined && <Failure>{failure}</Failure>}
           <div className="dialog-actions">
             <button className="btn" type="button" onClick={() => onClose(false)}>
               <Trans>Cancel</Trans>

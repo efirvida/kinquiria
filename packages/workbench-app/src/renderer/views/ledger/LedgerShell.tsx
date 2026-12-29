@@ -9,6 +9,7 @@ import {
 } from "../../route";
 import { useLooking } from "../../shell/looking";
 import { AgentLink } from "../../ui/AgentModel";
+import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { NoteDialog } from "../../ui/NoteDialog";
 import { useDockDefault } from "../../ui/panels";
@@ -314,12 +315,7 @@ export function LedgerShell() {
             onSettle={(keep) => void settle(damaged.id, keep)}
           />
         ))}
-        {(failure ?? error) !== undefined && (
-          <p className="notice is-error" role="alert">
-            <Icon name="alert" />
-            {failure ?? error}
-          </p>
-        )}
+        {(failure ?? error) !== undefined && <Failure>{failure ?? error}</Failure>}
         {data?.truncated === true && (
           <p className="notice">
             <Icon name="info" />
