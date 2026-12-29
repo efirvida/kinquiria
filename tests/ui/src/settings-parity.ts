@@ -27,6 +27,7 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings models memory edit", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-memory&memory", folds: ["adv", "memory"], press: /^More for Batch B2/, item: "Edit…" },
   { screen: "Settings models memory delete", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-forget&memory", folds: ["adv", "memory"], press: "Delete all…" },
   { screen: "Settings models memory off", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory-off", folds: ["adv", "memory"] },
+  { screen: "Settings models memory missing", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory-missing", folds: ["adv", "memory"] },
   { screen: "Settings models reviewers", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#kinds&dlg-reviewers", folds: ["adv", "kinds"], press: "Change the models for reviewing" },
   { screen: "Settings models find", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#plugins&dlg-plugins", folds: ["adv", "plugins"], press: "Find plugins…" },
   { screen: "Settings project", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#details", folds: ["adv", "details"] },
@@ -170,6 +171,7 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
     const kept = ["Prefers Basquin parameters in MPa and cycles, not normalised", "Batch B2 was cured at 60 °C; do not pool it with B1", "The journal is Composite Structures; British spelling"];
     remember(app, Array.from({ length: 12 }, (_, at) => kept[at] ?? `Reminder ${at + 1}`));
     app.memory.running = !screen.endsWith("memory off");
+    app.memory.missing = screen.endsWith("memory missing");
     if (screen.endsWith("none")) {
       for (const id of ["anthropic", "openrouter", "ollama"]) await app.call("providers.disconnect", { id });
       await rm(join(binOf(app), "claude"), { force: true });

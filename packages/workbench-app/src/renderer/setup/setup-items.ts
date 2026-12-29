@@ -6,7 +6,7 @@ import { size as formatSize } from "../ui/file-size.ts";
 
 /** What the application can download for a person (setup-items.js of the mockups): its state on this computer, in words. */
 export type Readiness = Methods["startup.readiness"]["result"];
-export type SetupId = "pixi" | "tectonic" | "ltex" | "word" | "lean" | "meaning";
+export type SetupId = "pixi" | "tectonic" | "ltex" | "word" | "lean" | "memory" | "meaning";
 export type SetupState =
   "missing" | "downloading" | "failed" | "mismatch" | "offline" | "ready" | "own";
 type Release = NonNullable<Readiness["pixi"]["release"]>;
@@ -26,6 +26,7 @@ export const METHODS_OF = {
   ltex: methods("manuscript.ltex"),
   word: methods("manuscript.pandoc"),
   lean: methods("proofs.lean"),
+  memory: methods("memory.engram"),
   meaning: {
     download: "settings.index.model.download",
     cancel: "settings.index.embed.cancel",
@@ -39,6 +40,7 @@ const TOOL = {
   ltex: { tool: "ltex-plus", name: "LTeX+" },
   word: { tool: "pandoc", name: "Pandoc" },
   lean: { tool: "lean", name: "Lean" },
+  memory: { tool: "engram", name: "Engram" },
 } as const satisfies Record<Exclude<SetupId, "meaning">, { tool: ToolName; name: string }>;
 
 /** The item that a download is of, with the name of the program. */
@@ -68,6 +70,7 @@ const ON: Readonly<Record<SetupId, (on: Readiness) => OnThisComputer>> = {
   ltex: ({ grammar }) => ownOnly(grammar),
   word: ({ word }) => ownOnly(word),
   lean: ({ lean }) => ownOnly(lean),
+  memory: ({ memory }) => ownOnly(memory),
   meaning: ({ model }) => ({ found: model.installed }),
 };
 
@@ -249,6 +252,23 @@ export function setupWords(id: SetupId, on: Readiness): SetupWords {
         ...given,
       };
     }
+    case "memory": {
+      const what = ["Engram", on.memory.version].filter(Boolean).join(" ");
+      return {
+        title: i18n._(msg`Memory of the agent`),
+        name: "Engram",
+        need: i18n._(
+          msg`To remember what you told it in earlier sessions, the agent needs Engram, a small free program.`,
+        ),
+        what: i18n._(
+          msg`Engram keeps short reminders of what you tell the agent: what you prefer, what you decided and what did not work. Each project has its own. They stay on this computer.`,
+        ),
+        without: i18n._(msg`Until then, the agent begins each session without them.`),
+        after: i18n._(msg`What it remembers stays if you take Engram away.`),
+        here: keptText(what),
+        ...given,
+      };
+    }
     case "meaning":
       return {
         title: i18n._(msg`Search by meaning`),
@@ -318,7 +338,7 @@ export const onlyTectonic = (on: Readiness): Readiness => {
 /** What is needed to begin; the rest is optional and waits folded while something needed is missing. */
 export const NEEDED: readonly SetupId[] = ["pixi", "tectonic"];
 /** What Welcome shows. The rest is offered where it is needed. */
-export const START_IDS: readonly SetupId[] = ["pixi", "tectonic", "ltex", "meaning"];
+export const START_IDS: readonly SetupId[] = ["pixi", "tectonic", "ltex", "meaning", "memory"];
 export const SETUP_IDS: readonly SetupId[] = [...START_IDS, "word", "lean"];
 
 /** Where each row of "Getting ready" goes: in view, folded as optional, or folded as ready (welcome.js, `sort`). */

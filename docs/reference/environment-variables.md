@@ -75,7 +75,7 @@ Read through `envSetting` (`packages/harness/src/env.ts`): each is `KINQUIRIA_<N
 | --- | --- | --- |
 | `KINQUIRIA_CHILD_TOKEN_CAP` | The most tokens one piece of handed-over work may use. | `40000` |
 | `KINQUIRIA_MAX_THINKING` | The highest thinking level a helper may raise itself to: `low`, `medium` or `high`. | `medium` |
-| `KINQUIRIA_ENGRAM_URL` | The address of the agent's memory service (Engram, ADR-0024). | `http://127.0.0.1:7437` |
+| `KINQUIRIA_ENGRAM_URL` | The address of another Engram to use as the agent's memory, in place of the one that the application brings and runs (ADR-0024). | not set |
 | `ENGRAM_HTTP_TOKEN` | The token for that service, if it needs one. | not set |
 | `KINQUIRIA_UI_STATE` | A JSON file that says what the person has in front, for the agent's context when the tools run outside the application. Inside the application this is passed in memory. | not set |
 | `KINQUIRIA_LIBRARY_REGISTRY`, `KINQUIRIA_LIBRARY_ROOTS` | Set by the server for the agent's tools: the registry file, and the library folders outside the project that a tool may read (separated like `PATH`). | |
@@ -96,8 +96,9 @@ Read through `envSetting` (`packages/harness/src/env.ts`): each is `KINQUIRIA_<N
 | `SHOTS`, `SHELL_SHOTS`, `BT_OUT`, `NB_OUT`, `NC_OUT`, `T92_SHOTS` | A folder: individual specs save screenshots there for a person to look at. |
 | `KINQUIRIA_PACKAGED` | The packaged application that `tests/ui/src/packaged.spec.ts` drives. |
 | `KINQUIRIA_TECTONIC_BIN`, `KINQUIRIA_TECTONIC_CACHE` | A real Tectonic and its package cache, for the server's tests that build a real PDF. Without them those tests are skipped. |
+| `KINQUIRIA_REAL_ENGRAM` | A real Engram, with which the server's tests of the memory run in place of the stand-in. |
 | `KINQUIRIA_LTEX_TIMES` | A file where the grammar checker's real test writes its timings. |
-| `KINQUIRIA_TEST_TECTONIC_RELEASE`, `KINQUIRIA_TEST_PIXI_RELEASE`, `KINQUIRIA_TEST_LTEX_RELEASE` | Point the download of a managed program at a local stand-in, so no test reaches the network. |
+| `KINQUIRIA_TEST_TECTONIC_RELEASE`, `KINQUIRIA_TEST_PIXI_RELEASE`, `KINQUIRIA_TEST_LTEX_RELEASE`, `KINQUIRIA_TEST_ENGRAM_RELEASE` | Point the download of a managed program at a local stand-in, so no test reaches the network. |
 | `KINQUIRIA_LIVE_PROJECT`, `KINQUIRIA_LIVE_VISIBLE`, `KINQUIRIA_LIVE_SETTLE`, `KINQUIRIA_LIVE_RPC_FIRST` | Options of the hand-run scripts in `tests/live/`. |
 
 The UI test configuration sets `KINQUIRIA_HOME` to a new temporary folder for every run.

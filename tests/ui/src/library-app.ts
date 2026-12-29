@@ -3,7 +3,7 @@ import { serveZotero, type ZoteroLibrary } from "../../../packages/workbench-ser
 import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { fetchProviderNetwork } from "../../../packages/workbench-server/src/providers.ts";
-import { serveFakeLtexRelease } from "../../../packages/workbench-server/src/managed-tool-fake.ts";
+import { serveFakeEngramRelease, serveFakeLtexRelease } from "../../../packages/workbench-server/src/managed-tool-fake.ts";
 import { type FakeMode, type FakeRelease, serveFakeRelease } from "../../../packages/workbench-server/src/tectonic-fake.ts";
 import type { PackagePort } from "../../../packages/workbench-server/src/plugins.ts";
 import { chmod, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises";
@@ -182,7 +182,7 @@ export interface LibraryApp {
  * With an `agent` script the server replays it for every session; without one the agent is unavailable.
  */
 export async function startLibraryApp(
-  options: { tectonic?: FakeMode; ltex?: FakeMode; agent?: AgentScript | AgentScripts; kernel?: Kernel; python?: string; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; claudeOnly?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; now?: () => Date; savedWatch?: Parameters<typeof createWorkbenchServer>[0]["savedWatch"]; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
+  options: { tectonic?: FakeMode; ltex?: FakeMode; engram?: FakeMode; agent?: AgentScript | AgentScripts; kernel?: Kernel; python?: string; environments?: { failAdd?: string; delayMs?: number } | true; settingsParity?: boolean; claudeOnly?: boolean; pluginsOnline?: boolean; discoverOnline?: boolean; now?: () => Date; savedWatch?: Parameters<typeof createWorkbenchServer>[0]["savedWatch"]; discoverHttp?: Parameters<typeof createWorkbenchServer>[0]["http"]; browser?: Parameters<typeof createWorkbenchServer>[0]["browser"] } = {},
 ): Promise<LibraryApp> {
   const dir = await mkdtemp(join(tmpdir(), "wb-library-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -244,6 +244,8 @@ export async function startLibraryApp(
   const release: FakeRelease | undefined = options.tectonic === undefined ? undefined : await serveFakeRelease(options.tectonic);
   // The LTeX+ release likewise.
   const ltexRelease: FakeRelease | undefined = options.ltex === undefined ? undefined : await serveFakeLtexRelease(options.ltex);
+  // With a release of Engram the memory is the one that the application brings and runs; without it, the stand-in in memory.
+  const engramRelease: FakeRelease | undefined = options.engram === undefined ? undefined : await serveFakeEngramRelease(options.engram);
   const pixiOptions: FakePixiOptions = options.environments === undefined || options.environments === true ? {} : { ...options.environments };
   const memory = fakeEngram();
   const zotero: ZoteroLibrary = { open: false, allowed: true, items: [], collections: [] };
@@ -253,7 +255,7 @@ export async function startLibraryApp(
   const reads = await scanEngine()();
   const trash = { folder: join(dir, "trash"), refuses: false };
   const server = createWorkbenchServer({
-    memory,
+    ...(engramRelease === undefined ? { memory } : {}),
     scanEngine: async () => ({
       version: reads.version,
       recognise: async (request) => {
@@ -266,7 +268,7 @@ export async function startLibraryApp(
     registry: fixture.registry,
     now: options.now ?? (() => NOW),
     ...(options.savedWatch ? { savedWatch: options.savedWatch } : {}),
-    env: { PATH: join(dir, "bin"), WORKBENCH_OS_RELEASE: await osRelease(dir), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin, KINQUIRIA_SSH: installFakeCluster(cluster), KINQUIRIA_COLAB: installFakeColab(join(cluster, "colab")), KINQUIRIA_COLAB_SSH: join(cluster, "colab", "colab-ssh") },
+    env: { PATH: join(dir, "bin"), WORKBENCH_OS_RELEASE: await osRelease(dir), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), ...(engramRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin, KINQUIRIA_SSH: installFakeCluster(cluster), KINQUIRIA_COLAB: installFakeColab(join(cluster, "colab")), KINQUIRIA_COLAB_SSH: join(cluster, "colab", "colab-ssh") },
     credentialsPath,
     packages,
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),
@@ -351,6 +353,7 @@ export async function startLibraryApp(
       await scanData.close();
       await release?.close();
       await ltexRelease?.close();
+      await engramRelease?.close();
       if (fake) await new Promise<void>((resolve, reject) => fake.close((error) => error ? reject(error) : resolve()));
       // A write that was on its way when the server closed (the index of the vocabulary) can still land in the folder.
       await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -369,6 +372,8 @@ export const test = base.extend<{
   tectonic: FakeMode | undefined;
   /** How the stand-in LTeX+ release behaves; set it with `test.use({ ltex: "slow" })`. None: the page uses the real release URL (never reached). */
   ltex: FakeMode | undefined;
+  /** How the stand-in Engram release behaves; set it with `test.use({ engram: "good" })`. None: the memory of the agent is a stand-in in this process. */
+  engram: FakeMode | undefined;
   /** `real`: the server's clock runs, for what waits and takes time. It stands still without it. */
   clock: "real" | undefined;
 }>({
@@ -381,8 +386,9 @@ export const test = base.extend<{
   environments: [undefined, { option: true }],
   tectonic: [undefined, { option: true }],
   ltex: [undefined, { option: true }],
+  engram: [undefined, { option: true }],
   clock: [undefined, { option: true }],
-  app: async ({ agent, kernel, python, environments, tectonic, ltex, clock }, use, info) => {
+  app: async ({ agent, kernel, python, environments, tectonic, ltex, engram, clock }, use, info) => {
     const app = await startLibraryApp({
       settingsParity: /^parity (Settings|reviewer-panel)/.test(info.title) || /^parity (agent|notebook grounded)/.test(info.title) || info.title.startsWith("Models with providers"),
       // agent.html draws the three models of one provider.
@@ -400,6 +406,7 @@ export const test = base.extend<{
       // The grammar section's states (settings-latex.html, g=) each need the LTeX+ release to behave one way.
       ...(/^parity Settings (latex|about)/.test(info.title) ? { ltex: "good" as const } : {}),
       ...(ltex ? { ltex } : {}),
+      ...(engram ? { engram } : {}),
       ...(clock === "real" ? { now: () => new Date() } : {}),
     });
     try {

@@ -1,7 +1,9 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { useBridge, useRequest } from "../../bridge/bridge";
+import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { SetupItem } from "../../setup/SetupItem";
+import { useSetup } from "../../setup/useSetup";
 import { Icon } from "../../ui/Icon";
 import { relativeTime } from "../../ui/relativeTime";
 import { More, Say, SetDialog, Subject } from "./page";
@@ -86,6 +88,8 @@ export function Memory() {
   const bridge = useBridge();
   const { scope, closed } = useSettings();
   const list = useRequest("agent.memory.list", closed ? null : {});
+  const setup = useSetup();
+  useEvent("agent.memory.changed", list.reload);
   const { busy, problem, run } = useWork();
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
@@ -95,6 +99,7 @@ export function Memory() {
   const answer = list.data;
   const kept = answer?.available === "yes" ? answer.memories : [];
   const count = kept.length;
+  const missing = answer?.available === "no" && answer.reason === "missing";
   const words = query.trim().toLocaleLowerCase(i18n.locale);
   const found =
     words === ""
@@ -131,7 +136,12 @@ export function Memory() {
               as evidence.
             </Trans>
           </p>
-          {answer?.available === "no" && (
+          {missing && setup.found.data !== undefined && (
+            <ul className="rows card" aria-label={t`Memory of the agent`}>
+              <SetupItem id="memory" on={setup.found.data} setup={setup} />
+            </ul>
+          )}
+          {answer?.available === "no" && !missing && (
             <div className="gap memory-off" role="status">
               <Icon name="alert" />
               <p>

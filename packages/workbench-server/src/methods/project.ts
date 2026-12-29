@@ -76,6 +76,8 @@ export const startupReadiness = object({
   word: object({ installed: bool() }, { version: nonEmpty(), release }),
   /** What checks a derivation (Lean with Mathlib, ADR-0085), which only the application's own copy gives. */
   lean: object({ installed: bool() }, { version: nonEmpty(), release }),
+  /** What keeps the memory of the agent (Engram, ADR-0024), which only the application's own copy does. */
+  memory: object({ installed: bool() }, { version: nonEmpty(), release }),
   /**
    * The search model (embedding): installed means its files are on this computer. `choices`: what can be installed, the best
    * first; `found` of 100 answers among the first five passages, and `pace` in passages a second, as our test measured them.

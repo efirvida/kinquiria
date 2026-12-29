@@ -11,6 +11,8 @@ export interface FakeMemory {
 export interface FakeEngram extends MemoryOptions {
   /** Whether it answers at all; a test stops it and starts it again. */
   running: boolean;
+  /** Whether its program is on the computer. */
+  missing: boolean;
   /** What it holds, as Engram stores it. */
   readonly observations: Record<string, unknown>[];
 }
@@ -31,8 +33,12 @@ export function fakeEngram(memories: readonly FakeMemory[] = [], project?: strin
       headers: { "content-type": "application/json" },
     });
   const fake: FakeEngram = {
-    baseUrl: "http://engram.test",
+    address: async () =>
+      fake.missing
+        ? { status: "unavailable", reason: "its program is not on this computer", missing: true }
+        : { baseUrl: "http://engram.test" },
     running: true,
+    missing: false,
     observations,
     fetch: (async (input: string | URL | Request, init?: RequestInit) => {
       if (!fake.running) throw new Error("connection refused");

@@ -4278,6 +4278,10 @@ msgstr ""
 msgid "<0>It cannot remember right now.</0> Its memory did not open. It works, and keeps nothing for the next session."
 msgstr ""
 
+#: src/renderer/views/agent/Remembers.tsx
+msgid "<0>It does not remember earlier sessions.</0> For that it needs a small program."
+msgstr ""
+
 #: src/renderer/views/files/Original.tsx
 msgid "<0>It is not as it came.</0> Another program changed this file after {day}, when you said to keep it."
 msgstr ""
@@ -10263,6 +10267,10 @@ msgstr ""
 msgid "Engineering and computing"
 msgstr ""
 
+#: src/renderer/setup/setup-items.ts
+msgid "Engram keeps short reminders of what you tell the agent: what you prefer, what you decided and what did not work. Each project has its own. They stay on this computer."
+msgstr ""
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Enriched"
 msgstr ""
@@ -15865,6 +15873,11 @@ msgstr ""
 
 #: src/renderer/views/settings/Memory.tsx
 msgid "Memory is not available: the file that describes this project cannot be read. The agent works, but does not remember earlier sessions."
+msgstr ""
+
+#: src/renderer/setup/setup-items.ts
+#: src/renderer/views/settings/Memory.tsx
+msgid "Memory of the agent"
 msgstr ""
 
 #: src/renderer/views/computers/QueueFields.tsx
@@ -22759,6 +22772,10 @@ msgstr ""
 msgid "See if it is this work"
 msgstr ""
 
+#: src/renderer/views/agent/Remembers.tsx
+msgid "See it in Settings"
+msgstr ""
+
 #: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "See its work"
@@ -25025,6 +25042,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "The agent reads what your works say is not known, and proposes. You decide what is kept."
+msgstr ""
+
+#: src/renderer/views/settings/About.tsx
+msgid "The agent remembers what you told it"
 msgstr ""
 
 #: src/renderer/setup/SetupGuide.tsx
@@ -28732,6 +28753,10 @@ msgstr ""
 msgid "To read this file, Lean runs what is written in it, as a notebook does. Do it only with files you trust."
 msgstr ""
 
+#: src/renderer/setup/setup-items.ts
+msgid "To remember what you told it in earlier sessions, the agent needs Engram, a small free program."
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "to review"
 msgstr ""
@@ -29117,6 +29142,10 @@ msgstr ""
 
 #: src/renderer/setup/setup-items.ts
 msgid "Until then, search matches words only."
+msgstr ""
+
+#: src/renderer/setup/setup-items.ts
+msgid "Until then, the agent begins each session without them."
 msgstr ""
 
 #: src/renderer/setup/setup-items.ts
@@ -29935,6 +29964,10 @@ msgstr ""
 
 #: src/renderer/views/agent/Remembers.tsx
 msgid "What it remembers"
+msgstr ""
+
+#: src/renderer/setup/setup-items.ts
+msgid "What it remembers stays if you take Engram away."
 msgstr ""
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx

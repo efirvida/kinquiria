@@ -239,11 +239,12 @@ function useSteps(on: Readiness, setup: Setup): readonly Step[] {
       label: t`Optional`,
       title: t`Add these when you want them`,
       text: t`They work on this computer, without the network. You can also add them later.`,
-      ready: on.grammar.installed && on.model.installed,
+      ready: on.grammar.installed && on.model.installed && on.memory.installed,
       body: (
         <ul className="setup-steps">
           <SetupItem id="ltex" on={on} setup={setup} className="step-row" />
           <SetupItem id="meaning" on={on} setup={setup} className="step-row" />
+          <SetupItem id="memory" on={on} setup={setup} className="step-row" />
         </ul>
       ),
     },

@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 import { RuntimeSandbox } from "@kinquiria/compute";
 import { EMBEDDING_MODEL_HOST, type EmbeddingSupport } from "./embedding-tasks.js";
+import type { Engram } from "./engram-tool.js";
 import type { Environments } from "./environments.js";
 import type { createToolchainReport } from "./latex-environment.js";
 import type { LeanTool } from "./lean-tool.js";
@@ -46,6 +47,7 @@ export async function readReadiness(services: {
   readonly ltex: Pick<LtexTool, "status">;
   readonly pandoc: Pick<PandocTool, "status">;
   readonly lean: Pick<LeanTool, "status">;
+  readonly engram: Pick<Engram, "status">;
   readonly embedding: Pick<EmbeddingSupport, "model" | "models" | "installed">;
   /** Default: this one. */
   readonly system?: SystemName;
@@ -58,12 +60,13 @@ export async function readReadiness(services: {
       timer = setTimeout(resolve, PLUGINS_MS);
     }),
   ]).finally(() => clearTimeout(timer));
-  const [pixi, latex, ltex, word, lean, sandbox] = await Promise.all([
+  const [pixi, latex, ltex, word, lean, memory, sandbox] = await Promise.all([
     services.environments.locatePixi(),
     services.toolchain({ refresh: true }),
     services.ltex.status(),
     services.pandoc.status(),
     services.lean.status(),
+    services.engram.status(),
     new RuntimeSandbox().problem().catch(() => "missing" as const),
     pluginsKnown,
   ]);
@@ -139,6 +142,8 @@ export async function readReadiness(services: {
       ...given("version", lean.version),
       ...given("release", lean.release),
     },
+    /** What keeps the memory of the agent. */
+    memory,
     model: {
       name: services.embedding.model,
       installed: services.embedding.installed(),

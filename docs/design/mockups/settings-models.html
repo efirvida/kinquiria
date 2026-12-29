@@ -147,6 +147,7 @@
 <div data-only="project">
   <p class="meta">Short reminders the agent keeps between sessions of this project. They are never used as evidence.</p>
   <div class="gap memory-off" data-s="memory-off" role="status"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><p>Memory is not available: its program, Engram, is not running. The agent works, but does not remember earlier sessions. <button class="btn btn-sm" type="button" data-say="Tried now: it is still not available.">Try again</button></p></div>
+  <ul class="rows card" id="memory-missing" aria-label="Memory of the agent" hidden><li data-setup="memory" data-state="missing"></li></ul>
   <div class="field mem-find"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" aria-label="Search what the agent remembers" placeholder="Search"></div>
             <ul class="rows card" aria-label="What the agent remembers">
               <li><div class="grow"><p class="row-title">Prefers Basquin parameters in MPa and cycles, not normalised</p><p class="meta">2 days ago</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="mm0" aria-label="More for Prefers Basquin parameters in MPa and cycles, not normalised" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="mm0" role="menu" aria-label="Prefers Basquin parameters in MPa and cycles, not normalised" hidden><button class="menu-item" type="button" role="menuitem" data-open="dlg-memory"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit…</button><button class="menu-item" type="button" role="menuitem" data-drop><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete</button></div></div></div></li>
@@ -224,7 +225,7 @@
 <script src="setup-items.js"></script>
 <script>
 /* The connection form: the provider decides how it connects. #connect opens it, #none is the page with no provider,
-   #memory-off is memory unavailable (its fold opens), #connect-refused is a refused key. */
+   #memory-off is memory unavailable (its fold opens), #memory-missing is its program not on this computer, #connect-refused is a refused key. */
 (() => {
   const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
   const provider = $('#provider'), url = $('#base-url'), method = $('#method');
@@ -249,6 +250,7 @@
     if (location.hash === '#connect-refused') { document.querySelector('[data-open="dlg-connect"]:not([hidden])').click(); $$('#dlg-connect .btn-primary')[0].click(); }
     if (location.hash === '#memory-off') { $('#adv').open = true; $('#memory').open = true; setTimeout(() => SettingsShow($('#memory')), 60); }
     document.querySelector('.memory-off').hidden = location.hash !== '#memory-off';
+    if (location.hash === '#memory-missing') { $('#adv').open = true; $('#memory').open = true; $('#memory-missing').hidden = false; $$('#memory .mem-find, #memory .rows:not(#memory-missing), #memory .adv-foot, #memory .hint').forEach((e) => { e.hidden = true; }); setTimeout(() => SettingsShow($('#memory')), 60); }
     if (location.hash === '#memory-off') $$('[data-s="connected"]').forEach((e) => { e.hidden = false; });
   });
 })();

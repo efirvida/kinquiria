@@ -20,6 +20,8 @@ const nothing: Readiness = {
   tex: { found: false, release },
   grammar: { installed: false, release },
   word: { installed: false, release },
+  lean: { installed: false, release },
+  memory: { installed: false, release },
   model: {
     name: "m",
     installed: false,
@@ -101,18 +103,19 @@ test("the optional things wait folded while something needed is missing; one bei
     tectonic: "own",
     ltex: "missing",
     meaning: "downloading",
+    memory: "ready",
   } as const;
   assert.deepEqual(sortSetup(states, true, true), {
     needs: true,
     missing: ["pixi", "meaning"],
     later: ["ltex"],
-    done: ["tectonic"],
+    done: ["tectonic", "memory"],
   });
   assert.deepEqual(sortSetup({ ...states, pixi: "ready" }, true, true), {
     needs: false,
     missing: ["ltex", "meaning"],
     later: [],
-    done: ["pixi", "tectonic"],
+    done: ["pixi", "tectonic", "memory"],
   });
   assert.equal(sortSetup({ ...states, pixi: "ready" }, false, true).needs, true);
 });

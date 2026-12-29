@@ -27,8 +27,12 @@ const cstring = (bytes: Buffer): string => {
   return bytes.subarray(0, end === -1 ? bytes.length : end).toString("utf8");
 };
 
-/** The program of a `.tar.gz` that holds exactly one regular file, named `expected`. */
-export function programFromTarGz(archive: Buffer, expected: string): Buffer {
+/** The program of a `.tar.gz` that holds one regular file, named `expected`, and none but those of `beside`, that are left. */
+export function programFromTarGz(
+  archive: Buffer,
+  expected: string,
+  beside: readonly string[] = [],
+): Buffer {
   const tar = gunzipSync(archive, { maxOutputLength: MAX_PROGRAM_BYTES + 4096 });
   const found: Buffer[] = [];
   let offset = 0;
@@ -61,7 +65,12 @@ export function programFromTarGz(archive: Buffer, expected: string): Buffer {
         continue;
       }
     }
-    if ((type !== "0" && type !== "\0") || full !== expected || found.length > 0)
+    const file = type === "0" || type === "\0";
+    if (file && beside.includes(full)) {
+      offset += 512 + Math.ceil(size / 512) * 512;
+      continue;
+    }
+    if (!file || full !== expected || found.length > 0)
       throw new Refused(
         `The archive has an entry this application will not unpack: ${shown(full)}. Only ${expected} is taken. Nothing was installed.`,
       );
@@ -77,8 +86,12 @@ export function programFromTarGz(archive: Buffer, expected: string): Buffer {
   return only;
 }
 
-/** The program of a `.zip` that holds exactly one file, named `expected`. */
-export function programFromZip(archive: Buffer, expected: string): Buffer {
+/** The program of a `.zip` that holds one file, named `expected`, and none but those of `beside`, that are left. */
+export function programFromZip(
+  archive: Buffer,
+  expected: string,
+  beside: readonly string[] = [],
+): Buffer {
   let end = -1;
   for (let i = archive.length - 22; i >= Math.max(0, archive.length - 22 - 65535); i--)
     if (archive.readUInt32LE(i) === 0x06054b50) {
@@ -104,6 +117,7 @@ export function programFromZip(archive: Buffer, expected: string): Buffer {
     const local = archive.readUInt32LE(at + 42);
     const name = archive.subarray(at + 46, at + 46 + nameLength).toString("utf8");
     at += 46 + nameLength + extraLength + commentLength;
+    if (beside.includes(name)) continue;
     if (name !== expected || program !== undefined || unpacked > MAX_PROGRAM_BYTES)
       throw new Refused(
         `The archive has an entry this application will not unpack: ${shown(name)}. Only ${expected} is taken. Nothing was installed.`,
@@ -141,6 +155,8 @@ export interface ManagedProgramOptions {
   readonly idPrefix: string;
   /** The program's file, without `.exe`. */
   readonly program: string;
+  /** What else its archive holds, by name: it is not unpacked. Any other entry refuses the archive. */
+  readonly beside?: readonly string[];
   /** The tool's own folder. */
   readonly home: string;
   readonly platform: NodeJS.Platform;
@@ -160,8 +176,8 @@ export function createManagedProgram(options: ManagedProgramOptions) {
     const archive = await readFile(archivePath);
     const program =
       wanted.archive === "zip"
-        ? programFromZip(archive, programName)
-        : programFromTarGz(archive, programName);
+        ? programFromZip(archive, programName, options.beside)
+        : programFromTarGz(archive, programName, options.beside);
     const unpacked = join(partial, programName);
     const out = await open(unpacked, "wx", 0o755);
     try {

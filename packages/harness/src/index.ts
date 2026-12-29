@@ -159,7 +159,14 @@ export {
   manuscriptExtension,
   manuscriptTools,
 } from "./manuscript-tools.js";
-export type { MemoryHit, MemoryOptions, MemoryResult, MemoryType, Unavailable } from "./memory.js";
+export type {
+  MemoryAddress,
+  MemoryHit,
+  MemoryOptions,
+  MemoryResult,
+  MemoryType,
+  Unavailable,
+} from "./memory.js";
 export {
   EngramMemory,
   MEMORY_LIMITS,

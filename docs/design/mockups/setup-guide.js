@@ -39,7 +39,7 @@
       body: () => `<ul class="setup-steps">${row('pixi', hash.includes('setup-done') ? 'own' : 'missing')}</ul>` },
     ...(linux ? [{ id: 'isolation', label: 'Isolation', title: 'Let the agent’s commands run isolated', text: 'The agent runs its commands where they can touch only your project. Without it, the agent does not run commands. Everything else works.',
       body: () => (isolated ? `<ul class="setup-steps">${plain('Isolation', 'The agent’s commands run isolated.', ready)}</ul>` : `<ul class="setup-steps">${plain('Isolation', 'The application needs bubblewrap, a small program your system installs.', again)}</ul>${system.isolation ? `<p class="meta">Run this in a terminal and come back:</p>${command(system.isolation)}` : ''}`) }] : []),
-    { id: 'optional', label: 'Optional', title: 'Add these when you want them', text: 'They work on this computer, without the network. You can also add them later.', body: () => `<ul class="setup-steps">${row('ltex', 'missing')}${row('meaning', 'missing')}</ul>` },
+    { id: 'optional', label: 'Optional', title: 'Add these when you want them', text: 'They work on this computer, without the network. You can also add them later.', body: () => `<ul class="setup-steps">${row('ltex', 'missing')}${row('meaning', 'missing')}${row('memory', 'missing')}</ul>` },
   ];
   const isolated = !hash.includes('setup-isolation');
   const DONE = hash.includes('setup-done') ? ['agent', 'pdf', 'notebooks', 'isolation'] : isolated && linux ? ['isolation'] : [];

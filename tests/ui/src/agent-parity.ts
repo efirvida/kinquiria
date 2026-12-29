@@ -290,6 +290,7 @@ const STATES: Record<string, State> = {
   mention: { ...grounded, drive: (page) => page.getByRole("textbox", { name: "Ask your sources" }).pressSequentially("@") },
   "about-grounded": pressed("#grounded", (page) => page.getByRole("button", { name: "About this session" }).filter({ visible: true }).click(), grounded),
   "about-literature": pressed("#literature", (page) => page.getByRole("button", { name: "About this session" }).filter({ visible: true }).click(), { session: SEARCH_QUESTION }),
+  "about-forgetful": pressed("#literature=forgetful", (page) => page.getByRole("button", { name: "About this session" }).filter({ visible: true }).click(), { session: SEARCH_QUESTION }),
   "menu-kinds": pressed("#grounded", (page) => press(page, "Choose the kind of session"), grounded),
   "menu-options": pressed("#grounded", (page) => press(page, "Session options"), grounded),
   "menu-model": pressed("#grounded", model, grounded),
@@ -343,6 +344,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
     seedSuggestion(app, "P-change", "analysis/qc.py", { type: "replace", quote: "1e7", prefix: ">= ", suffix: "", replacement: "5e6" }, "Counts run-outs from 5 × 10⁶ cycles, as ASTM E739 does.", QC);
     if (name === "attached") writeProjectFile(app, "data/table3.csv", "stress,cycles\n");
     remember(app, REMEMBERED);
+    app.memory.missing = name === "about-forgetful";
     await seedSessions(app);
     if (state.last !== undefined) await ask(app, state.last[0]);
     if (state.busy === true) {

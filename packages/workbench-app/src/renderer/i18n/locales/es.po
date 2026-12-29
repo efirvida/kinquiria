@@ -4278,6 +4278,10 @@ msgstr "<0>Hallada por el camino</0> no estaba en el <1>plan</1>"
 msgid "<0>It cannot remember right now.</0> Its memory did not open. It works, and keeps nothing for the next session."
 msgstr "<0>Ahora mismo no puede recordar.</0> Su memoria no se abrió. Funciona, y no guarda nada para la próxima sesión."
 
+#: src/renderer/views/agent/Remembers.tsx
+msgid "<0>It does not remember earlier sessions.</0> For that it needs a small program."
+msgstr "<0>No recuerda las sesiones anteriores.</0> Para eso necesita un programa pequeño."
+
 #: src/renderer/views/files/Original.tsx
 msgid "<0>It is not as it came.</0> Another program changed this file after {day}, when you said to keep it."
 msgstr "<0>No está como llegó.</0> Otro programa cambió este archivo después del {day}, cuando dijiste que se conservara."
@@ -10263,6 +10267,10 @@ msgstr "Ingeniería"
 msgid "Engineering and computing"
 msgstr "Ingeniería e informática"
 
+#: src/renderer/setup/setup-items.ts
+msgid "Engram keeps short reminders of what you tell the agent: what you prefer, what you decided and what did not work. Each project has its own. They stay on this computer."
+msgstr "Engram guarda recordatorios breves de lo que le dices al agente: lo que prefieres, lo que decidiste y lo que no funcionó. Cada proyecto tiene los suyos. Se quedan en esta computadora."
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Enriched"
 msgstr "Enriquecida"
@@ -15866,6 +15874,11 @@ msgstr "La memoria no está disponible: su programa, Engram, no se está ejecuta
 #: src/renderer/views/settings/Memory.tsx
 msgid "Memory is not available: the file that describes this project cannot be read. The agent works, but does not remember earlier sessions."
 msgstr "La memoria no está disponible: no se puede leer el archivo que describe este proyecto. El agente funciona, pero no recuerda las sesiones anteriores."
+
+#: src/renderer/setup/setup-items.ts
+#: src/renderer/views/settings/Memory.tsx
+msgid "Memory of the agent"
+msgstr "Memoria del agente"
 
 #: src/renderer/views/computers/QueueFields.tsx
 msgid "Memory, in GB"
@@ -22759,6 +22772,10 @@ msgstr "Ver los dos: {title}"
 msgid "See if it is this work"
 msgstr "Ver si es esta obra"
 
+#: src/renderer/views/agent/Remembers.tsx
+msgid "See it in Settings"
+msgstr "Verlo en Ajustes"
+
 #: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "See its work"
@@ -25026,6 +25043,10 @@ msgstr "El agente lee las referencias que no tienen palabras clave y sugiere alg
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "The agent reads what your works say is not known, and proposes. You decide what is kept."
 msgstr "El agente lee lo que tus trabajos dicen que no se sabe y propone. Tú decides qué se conserva."
+
+#: src/renderer/views/settings/About.tsx
+msgid "The agent remembers what you told it"
+msgstr "El agente recuerda lo que le dijiste"
 
 #: src/renderer/setup/SetupGuide.tsx
 msgid "The agent runs its commands where they can touch only your project. Without it, the agent does not run commands. Everything else works."
@@ -28732,6 +28753,10 @@ msgstr "Por leer"
 msgid "To read this file, Lean runs what is written in it, as a notebook does. Do it only with files you trust."
 msgstr "Para leer este archivo, Lean ejecuta lo que hay escrito en él, como hace un cuaderno. Hazlo solo con archivos en los que confíes."
 
+#: src/renderer/setup/setup-items.ts
+msgid "To remember what you told it in earlier sessions, the agent needs Engram, a small free program."
+msgstr "Para recordar lo que le dijiste en sesiones anteriores, el agente necesita Engram, un programa pequeño y libre."
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "to review"
 msgstr "por revisar"
@@ -29118,6 +29143,10 @@ msgstr "Hasta entonces, los cuadernos se abren pero no se ejecutan."
 #: src/renderer/setup/setup-items.ts
 msgid "Until then, search matches words only."
 msgstr "Hasta entonces, la búsqueda solo compara palabras."
+
+#: src/renderer/setup/setup-items.ts
+msgid "Until then, the agent begins each session without them."
+msgstr "Hasta entonces, el agente empieza cada sesión sin ellos."
 
 #: src/renderer/setup/setup-items.ts
 msgid "Until then, you can write but not make a PDF."
@@ -29936,6 +29965,10 @@ msgstr "Lo que leyó"
 #: src/renderer/views/agent/Remembers.tsx
 msgid "What it remembers"
 msgstr "Lo que recuerda"
+
+#: src/renderer/setup/setup-items.ts
+msgid "What it remembers stays if you take Engram away."
+msgstr "Lo que recuerda se conserva aunque quites Engram."
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "What it says about the problem"

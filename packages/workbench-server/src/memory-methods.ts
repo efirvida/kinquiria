@@ -1,8 +1,10 @@
 /** What the agent remembers of the project, as the person sees and corrects it (ADR-0024 decisions 5 and 6). Browser-safe. */
+import { TASK_STATES } from "./common-schemas.js";
 import { array, bool, int, lit, nonEmpty, object, oneOf, str, variants } from "./schema.js";
 
 export const MEMORY_METHODS = {
-  // The newest first. `not_running`: its program, Engram, does not answer; `no_project`: the project has no identity yet.
+  // The newest first. `missing`: its program, Engram, is not on this computer; `not_running`: it does not answer;
+  // `no_project`: the project has no identity yet.
   "agent.memory.list": {
     params: object({}),
     result: variants("available", {
@@ -18,7 +20,7 @@ export const MEMORY_METHODS = {
           }),
         ),
       }),
-      no: object({ reason: oneOf(["not_running", "no_project"] as const) }),
+      no: object({ reason: oneOf(["missing", "not_running", "no_project"] as const) }),
     }),
   },
   // The person's own words from now on.
@@ -36,4 +38,15 @@ export const MEMORY_METHODS = {
     params: object({ id: int() }),
     result: object({ path: nonEmpty(), title: nonEmpty() }),
   },
+  // The program that keeps it: fetched with the person's yes. Whether it is here is in `startup.readiness`.
+  "memory.engram.download": {
+    params: object({ consent: lit(true) }),
+    result: object({ taskId: nonEmpty() }),
+  },
+  "memory.engram.cancel": {
+    params: object({ taskId: nonEmpty() }),
+    result: object({ taskId: nonEmpty(), state: oneOf(TASK_STATES) }),
+  },
+  // Removes the program. What the agent remembers stays in the application's folder.
+  "memory.engram.remove": { params: object({}), result: object({}) },
 } as const;

@@ -297,7 +297,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   });
   const { settings, routing, credentials, credentialsPath, plugins, providers } = application;
-  const { embeddings, embeddingSupport, tectonic, ltex, lean, pandoc, environments } = application;
+  const { embeddings, embeddingSupport, tectonic, ltex, lean, pandoc, engram, environments } =
+    application;
   const library = createLibraryService({
     projectDir: options.projectDir,
     registry: registryPath,
@@ -1197,6 +1198,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         projectDir: options.projectDir,
         // The agent's own Pi environment is configuration.
         dataDir: configDir,
+        memory: options.memory === undefined ? engram.address : undefined,
         notebookPort: (conversation) => createNotebookPort(notebook, conversation),
         manuscriptPort: manuscript.portFor,
         suggestionPort: suggestions.portFor,
@@ -1276,11 +1278,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       : // The reason is the state of the providers, sometimes an error of one of them passed on: not one sentence of ours.
         new MethodError("agent_unavailable", status.reason);
   };
+  const store = options.memory ?? { address: engram.address };
+  // It is ready before the agent asks: a turn does not wait for a program that starts.
+  if (options.memory === undefined) void engram.address();
   const memory = createMemoryService({
     projectDir: options.projectDir,
     now,
     takenNotes: () => notes.takenNames(),
-    ...(options.memory === undefined ? {} : { store: options.memory }),
+    store,
     async noted(path) {
       const { revision } = await notes.read(path);
       documents.announce(path, revision);

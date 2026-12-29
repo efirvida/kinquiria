@@ -7,6 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { crc32, deflateRawSync, gzipSync } from "node:zlib";
+import { ENGRAM_RELEASE_OVERRIDE_ENV } from "./engram-tool.js";
 import { LEAN_FOLDER, RELEASE_OVERRIDE_ENV as LEAN_OVERRIDE_ENV } from "./lean-tool.js";
 import { RELEASE_OVERRIDE_ENV as LTEX_OVERRIDE_ENV } from "./ltex-tool.js";
 import { PIXI_RELEASE_OVERRIDE_ENV } from "./pixi-tool.js";
@@ -257,6 +258,52 @@ export async function serveFakePixiRelease(mode: FakeMode): Promise<FakeRelease>
     mode,
     envName: PIXI_RELEASE_OVERRIDE_ENV,
     name: "pixi-fake.tar.gz",
+  });
+}
+
+// ---- the Engram release ----------------------------------------------------------------------------------------------------
+
+/**
+ * A stand-in for Engram as the application runs it: it says where it listens in one line, asks for the key it was given,
+ * keeps what it is told in the folder it was given, and ends when its standard input does.
+ */
+const ENGRAM = String.raw`
+const { createServer } = require("node:http");
+const { existsSync, readFileSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+if (process.argv[2] === "version") { console.log("engram 3.9.0"); process.exit(0); }
+const file = join(process.env.ENGRAM_DATA_DIR, "kept.json");
+const kept = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
+const server = createServer(async (request, response) => {
+  const say = (status, value) => { response.writeHead(status, { "content-type": "application/json" }); response.end(JSON.stringify(value)); };
+  if (request.headers.authorization !== "Bearer " + process.env.ENGRAM_TOKEN) return say(401, { error: "authorization required" });
+  const url = new URL(request.url, "http://here");
+  let body = ""; for await (const part of request) body += part;
+  if (request.method === "POST" && url.pathname === "/observations") {
+    const one = { ...JSON.parse(body), id: kept.length + 1, updated_at: "2026-12-29 13:06:14.688844539" };
+    kept.push(one); writeFileSync(file, JSON.stringify(kept));
+    return say(201, { id: one.id, status: "saved" });
+  }
+  if (request.method === "GET" && url.pathname === "/observations") {
+    const mine = kept.filter((one) => one.project === url.searchParams.get("project"));
+    return mine.length === 0 ? say(404, { code: "unknown_project", error: "not found" }) : say(200, mine);
+  }
+  say(200, { status: "ok" });
+});
+server.listen(0, "127.0.0.1", () => console.log(JSON.stringify({ endpoint: "http://127.0.0.1:" + server.address().port, pid: process.pid })));
+process.stdin.resume().on("end", () => process.exit(0));
+`;
+export const FAKE_ENGRAM = Buffer.from(`#!${process.execPath}\n${ENGRAM}`);
+
+export async function serveFakeEngramRelease(mode: FakeMode): Promise<FakeRelease> {
+  return serveArchive({
+    archive: tarGzTree([
+      { name: "tools/cloud-sync-projects.sh", body: Buffer.from("#!/bin/sh\n"), mode: 0o755 },
+      { name: mode === "bad-entry" ? "not-engram" : "engram", body: FAKE_ENGRAM, mode: 0o755 },
+    ]),
+    mode,
+    envName: ENGRAM_RELEASE_OVERRIDE_ENV,
+    name: "engram-fake.tar.gz",
   });
 }
 

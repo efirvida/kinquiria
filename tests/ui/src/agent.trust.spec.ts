@@ -202,6 +202,27 @@ test.describe("what the agent remembers", () => {
   });
 });
 
+test.describe("the program of the memory", () => {
+  test.use({ agent: script(...begin, said("Done."), end), engram: "good" });
+
+  test("a session says that it does not remember, and the program is brought from Settings", async ({ page, app }) => {
+    await start(page, app);
+    await expect(convo(page)).toContainText("Done.");
+    await page.getByRole("button", { name: "About this session" }).click();
+    const about = page.getByRole("dialog", { name: "About this session" });
+    await expect(about).toContainText("It does not remember earlier sessions. For that it needs a small program.");
+    await about.getByRole("link", { name: "See it in Settings" }).click();
+    await page.getByRole("button", { name: "Download Engram…" }).click();
+    await page.getByRole("button", { name: "Download", exact: true }).click();
+    // It is started at once: the list is the one of the program, with nothing yet.
+    await expect(page.getByText("Nothing yet. The agent keeps here")).toBeVisible();
+    expect(await app.call("agent.memory.list", {})).toMatchObject({ available: "yes", memories: [] });
+    await openApp(page, app, "#/agent");
+    await page.getByRole("button", { name: "About this session" }).click();
+    await expect(page.getByRole("dialog", { name: "About this session" })).not.toContainText("It does not remember");
+  });
+});
+
 test.describe("where an answer comes from", () => {
   const call = (id: string, name: string, input: object, details: object): Steps => [event({ type: "tool_start", id, name, input }), event({ type: "tool_end", id, name, result: { content: [{ type: "text", text: "Done." }], details }, isError: false })];
   test.use({

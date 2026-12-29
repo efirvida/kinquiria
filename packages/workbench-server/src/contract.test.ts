@@ -34,6 +34,7 @@ import { fakeEngram } from "./fake-engram.js";
 import { createFixtureProject } from "./fixture.js";
 import { seedLedger } from "./ledger-test-fixture.js";
 import {
+  serveFakeEngramRelease,
   serveFakeLeanRelease,
   serveFakeLtexRelease,
   serveFakePixiRelease,
@@ -374,6 +375,7 @@ test("every method's real response and every emitted event pass the protocol val
   const fakePixi = await serveFakePixiRelease("good");
   const pandoc = await servePandoc();
   const lean = await serveFakeLeanRelease("good");
+  const engram = await serveFakeEngramRelease("good");
   try {
     await withHarness(
       async ({ raw, call, finished, events, fixture }) => {
@@ -1299,6 +1301,12 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("manuscript.word", { path });
         await exercise("manuscript.pandoc.cancel", { taskId: word.taskId });
         await exercise("manuscript.pandoc.remove", {});
+        const brought = (await exercise("memory.engram.download", { consent: true })) as {
+          taskId: string;
+        };
+        assert.equal((await finished(brought.taskId, "managed_tool")).state, "done");
+        await exercise("memory.engram.cancel", { taskId: brought.taskId });
+        await exercise("memory.engram.remove", {});
         await exercise("review.received", {});
         await exercise("settings.set", { scope: "user", key: "person.name", value: "M. Alvarez" });
         const copy = (await exercise("review.make", { path, comments: true })) as { id: string };
@@ -1747,7 +1755,8 @@ test("every method's real response and every emitted event pass the protocol val
                 name !== "submission.changed",
             )
             .sort(),
-          [...names].sort(),
+          // The memory of the agent changes when its program arrives; its events are looked at with the agent's.
+          [...names].filter((name) => !isAgent(name)).sort(),
         );
         for (const event of events) assert.deepEqual(validateEvent(event), [], event.event);
       },
@@ -1761,6 +1770,7 @@ test("every method's real response and every emitted event pass the protocol val
           ...fakePixi.env,
           ...pandoc.env,
           ...lean.env,
+          ...engram.env,
           KINQUIRIA_ZOTERO: zotero.origin,
         },
       },
@@ -1772,6 +1782,7 @@ test("every method's real response and every emitted event pass the protocol val
     await fakeLtex.close();
     await fakePixi.close();
     await pandoc.close();
+    await engram.close();
     await lean.close();
   }
 });

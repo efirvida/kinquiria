@@ -2,7 +2,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AgentScript, DialogHandler, PiDriver, SdkDriverOptions } from "@kinquiria/driver";
-import type { AskModel, ModelRegistryLike, WorkRoute } from "@kinquiria/harness";
+import type { AskModel, MemoryAddress, ModelRegistryLike, WorkRoute } from "@kinquiria/harness";
 import {
   type CommandEnvironment,
   type ComputersPort,
@@ -182,6 +182,8 @@ export function configuredAgent(options: {
   proofPort?: () => Promise<ProofPort | undefined>;
   /** Other computers (ADR-0087). Nothing while the person has added none. */
   computersPort?: () => ComputersPort | undefined;
+  /** Where the memory of the project answers (ADR-0024). */
+  memory?: (() => Promise<MemoryAddress>) | undefined;
   /** Their folders where the person works (ADR-0108). Nothing while there is none. */
   foldersPort?: (conversation?: ConversationFacts) => FoldersPort | undefined;
   /** What a command of the agent runs with. */
@@ -247,6 +249,7 @@ export function configuredAgent(options: {
       );
       // The independent judges, one call for each work, use the model of their own row: that of searching screens what a
       // search found, that of reading reads the articles. When this session cannot reach it, the conversation's does.
+      setPort("kinquiria.memory", options.memory);
       setPort("kinquiria.judge-model", (kind: "searching" | "reading") => {
         const { model: chosen } = rowOf(options.routing.get({ scope: "project" }).rows, kind);
         return chosen.value !== null && reach.providers.has(chosen.value.provider)

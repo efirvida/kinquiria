@@ -16,6 +16,7 @@ import {
   type EmbeddingTasksOptions,
   transformersSupport,
 } from "./embedding-tasks.js";
+import { createEngram } from "./engram-tool.js";
 import { createEnvironments, type EnvironmentsOptions } from "./environments.js";
 import { domainAsync, refusal } from "./errors.js";
 import { createToolchainReport } from "./latex-environment.js";
@@ -182,6 +183,17 @@ export function createApplicationServices(
     ...ids("LN"),
     emit: updated,
   });
+  // The Engram that keeps what the agent remembers (ADR-0024).
+  const engram = createEngram({
+    home: join(dataDir, "tools", "engram"),
+    data: join(dataDir, "memory"),
+    env,
+    ...ids("EG"),
+    emit: (task) => {
+      updated(task);
+      if (task.state === "done") emit({ event: "agent.memory.changed", data: {} });
+    },
+  });
   const toolchain = createToolchainReport({
     toolchain: systemToolchain(env),
     managed: tectonic,
@@ -243,6 +255,7 @@ export function createApplicationServices(
         ltex,
         pandoc,
         lean,
+        engram,
         embedding: embeddingSupport,
         system: thisSystem(env),
       }),
@@ -313,6 +326,13 @@ export function createApplicationServices(
     "proofs.lean.cancel": (params: P<"proofs.lean.cancel">) => lean.cancel(params),
     "proofs.lean.remove": async () => {
       await lean.remove();
+      return {};
+    },
+    "memory.engram.download": (params: P<"memory.engram.download">) => engram.download(params),
+    "memory.engram.cancel": (params: P<"memory.engram.cancel">) => engram.cancel(params),
+    "memory.engram.remove": async () => {
+      await engram.remove();
+      emit({ event: "agent.memory.changed", data: {} });
       return {};
     },
     "environments.status": () => domainAsync(environmentsStatus),
@@ -386,6 +406,7 @@ export function createApplicationServices(
       ...ltex.list(),
       ...pandoc.list(),
       ...lean.list(),
+      ...engram.list(),
       ...pixi.list(),
     ],
     settings,
@@ -403,6 +424,7 @@ export function createApplicationServices(
     ltex,
     pandoc,
     lean,
+    engram,
     environments,
     usage,
     async close(): Promise<void> {
@@ -412,6 +434,7 @@ export function createApplicationServices(
       await ltex.close();
       await pandoc.close();
       await lean.close();
+      await engram.close();
     },
   };
 }

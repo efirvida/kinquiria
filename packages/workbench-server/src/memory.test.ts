@@ -44,6 +44,24 @@ test("the person reads, corrects, deletes and makes notes of what the agent reme
   );
 });
 
+test("without its program there is no memory, and that is said apart from one that does not answer", async () => {
+  const memory = fakeEngram([{ title: "Units", updated: "2026-12-29 13:06:14.688844539" }]);
+  await withHarness(
+    async ({ call }) => {
+      const list = await call("agent.memory.list", {});
+      // A memory that was changed says its time with nine decimals.
+      assert.ok(list.available === "yes");
+      assert.equal(list.memories[0]?.updatedAt, "2026-12-29T13:06:14.688Z");
+      memory.missing = true;
+      assert.deepEqual(await call("agent.memory.list", {}), {
+        available: "no",
+        reason: "missing",
+      });
+    },
+    { memory },
+  );
+});
+
 test("a memory that does not answer is said, never shown empty, and nothing is claimed to be deleted", async () => {
   const memory = fakeEngram([{ title: "Units" }]);
   memory.running = false;

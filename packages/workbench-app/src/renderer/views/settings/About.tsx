@@ -63,6 +63,14 @@ function useTools(): readonly Tool[] {
       source: "github.com",
     },
     {
+      id: "memory",
+      name: "Engram",
+      what: t`The agent remembers what you told it`,
+      offer: t`The agent remembers what you told it`,
+      licence: "MIT",
+      source: "github.com",
+    },
+    {
       id: "meaning",
       name: t`Search model`,
       what: t`Search by meaning`,

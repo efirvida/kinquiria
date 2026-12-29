@@ -87,6 +87,8 @@ Until now nothing installed or started Engram: who did not have it had no memory
 5. `KINQUIRIA_ENGRAM_URL` still points to another server, for who wants that.
 6. A new version of Engram is taken as any other pinned program: tests first, with a copy of a store of the version before.
 
+**Built (2026-12-29):** decisions 1, 2, 3 and 5, with Engram 3.9.0. It is offered in Welcome, in Settings › Agent and models › What the agent remembers, and in Settings › About; the session says when it is missing. It starts when the first agent or page asks for it, in about 40 ms, and ends with the application, also when the application is killed. Tried with the real program: two windows of the application on one store write without loss, and "citacion" finds "citación". Taking the program away keeps what it remembers. Decision 4 and the table below are not built yet.
+
 ### What of Engram is used
 
 Its documentation of 3.9.0 was read against our adapter, and what follows was tried on 3.5.1 with a store of its own. We only searched, read, saved, corrected and deleted. This is added, all through its HTTP API:

@@ -6,6 +6,8 @@
   - paragraph: From first question to scientific work. Human-led. AI-assisted.
   - button "New project…"
   - button "Open project…"
+  - button "Open an example…"
+  - button "Open a review copy…"
   - region "Recent projects":
     - heading "Recent projects" [level=2]
     - button "Clear list"
@@ -22,6 +24,7 @@
         - button /Cash transfers meta-analysis ~\/work\/cash-transfers \d+ references · 1 manuscript Nov \d+/
   - region "Getting ready":
     - heading "Getting ready" [level=2]
+    - button "Step by step…"
     - paragraph: "Optional: add these when you want them."
     - list:
       - listitem:
@@ -32,6 +35,10 @@
         - paragraph: Search by meaning
         - paragraph: Finds passages that say the same in other words, or in another language. Without it, search matches words only.
         - button "Download the search model…": Download…
+      - listitem:
+        - paragraph: Memory of the agent
+        - paragraph: To remember what you told it in earlier sessions, the agent needs Engram, a small free program.
+        - button "Download Engram…": Download…
     - group: Ready 4
     - paragraph:
       - text: You can change all this later in

@@ -144,13 +144,13 @@ describe("agent memory (ADR-0024)", () => {
       new Response(JSON.stringify([{ id: 9, project: "gs-elsewhere", title: "x", content: "y" }]), {
         status: 200,
       })) as unknown as typeof fetch;
-    const m = openMemory(a, { fetch: leaky }) as EngramMemory;
+    const m = openMemory(a, { fetch: leaky, baseUrl: "http://engram.test" }) as EngramMemory;
     assert.deepEqual(await m.search("x"), { status: "ok", hits: [] });
   });
 
   it("a topic updates the earlier memory instead of adding another", async () => {
     const engram = fakeEngram();
-    const m = openMemory(a, { fetch: engram.fetch }) as EngramMemory;
+    const m = openMemory(a, { fetch: engram.fetch, baseUrl: "http://engram.test" }) as EngramMemory;
     await m.save({
       title: "Library",
       content: "libs/thesis",
@@ -169,7 +169,7 @@ describe("agent memory (ADR-0024)", () => {
 
   it("caps what a hit carries and refuses an empty or untyped save", async () => {
     const engram = fakeEngram();
-    const m = openMemory(a, { fetch: engram.fetch }) as EngramMemory;
+    const m = openMemory(a, { fetch: engram.fetch, baseUrl: "http://engram.test" }) as EngramMemory;
     await m.save({ title: "Long", content: "z".repeat(1800), type: "note" });
     const found = await m.search("long");
     assert.ok(

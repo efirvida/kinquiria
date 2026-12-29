@@ -42,12 +42,23 @@ export interface MemoryHit {
   readonly truncated?: true;
 }
 
-export type Unavailable = { readonly status: "unavailable"; readonly reason: string };
+export type Unavailable = {
+  readonly status: "unavailable";
+  readonly reason: string;
+  /** Its program is not on this computer. */
+  readonly missing?: true;
+};
+/** Where Engram answers, with the key of this run; or why it does not. */
+export type MemoryAddress = { readonly baseUrl: string; readonly token?: string } | Unavailable;
 export type MemoryResult<T> = ({ readonly status: "ok" } & T) | Unavailable;
 
 export interface MemoryOptions {
-  /** Engram's HTTP API. Default: KINQUIRIA_ENGRAM_URL, else http://127.0.0.1:7437. */
+  /**
+   * Engram's HTTP API. Without it, `address` says where it is; and without that, the application that runs this process, or
+   * KINQUIRIA_ENGRAM_URL. An Engram that nobody named is not looked for: it would be the person's own.
+   */
   readonly baseUrl?: string;
+  readonly address?: () => Promise<MemoryAddress>;
   readonly token?: string;
   readonly timeoutMs?: number;
   readonly fetch?: typeof fetch;
@@ -73,12 +84,23 @@ export function memoryProject(workspace: string): { project: string } | Unavaila
   return { project: `gs-${id}` };
 }
 
+/** Where the application keeps the memory; it is put there by the process that runs the agent. */
+const PORT = Symbol.for("kinquiria.memory");
+async function whereItIs(): Promise<MemoryAddress> {
+  const port = (globalThis as Record<symbol, unknown>)[PORT] as MemoryOptions["address"];
+  if (port !== undefined) return port();
+  const baseUrl = envSetting("ENGRAM_URL");
+  const token = process.env.ENGRAM_HTTP_TOKEN;
+  return baseUrl === undefined
+    ? { status: "unavailable", reason: "nobody said where Engram is", missing: true }
+    : { baseUrl, ...(token ? { token } : {}) };
+}
+
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 export class EngramMemory {
-  readonly #base: string;
-  readonly #token: string | undefined;
+  readonly #address: () => Promise<MemoryAddress>;
   readonly #timeout: number;
   readonly #fetch: typeof fetch;
 
@@ -87,11 +109,11 @@ export class EngramMemory {
     private readonly directory: string,
     options: MemoryOptions = {},
   ) {
-    this.#base = (options.baseUrl ?? envSetting("ENGRAM_URL") ?? "http://127.0.0.1:7437").replace(
-      /\/+$/,
-      "",
-    );
-    this.#token = options.token ?? process.env.ENGRAM_HTTP_TOKEN;
+    const { baseUrl, token } = options;
+    this.#address =
+      baseUrl === undefined
+        ? (options.address ?? whereItIs)
+        : async () => ({ baseUrl, ...(token ? { token } : {}) });
     this.#timeout = options.timeoutMs ?? MEMORY_LIMITS.timeoutMs;
     this.#fetch = options.fetch ?? fetch;
   }
@@ -101,12 +123,16 @@ export class EngramMemory {
     path: string,
     body?: unknown,
   ): Promise<{ ok: true; value: unknown } | Unavailable> {
+    const address = await this.#within(this.#address());
+    if ("status" in address) return address;
+    const { token } = address;
+    const base = address.baseUrl.replace(/\/+$/, "");
     try {
-      const response = await this.#fetch(`${this.#base}${path}`, {
+      const response = await this.#fetch(`${base}${path}`, {
         method,
         headers: {
           ...(body === undefined ? {} : { "content-type": "application/json" }),
-          ...(this.#token ? { authorization: `Bearer ${this.#token}` } : {}),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(this.#timeout),
@@ -121,9 +147,21 @@ export class EngramMemory {
     } catch (error) {
       return {
         status: "unavailable",
-        reason: `Engram is not reachable at ${this.#base} (${(error as Error).message})`,
+        reason: `Engram is not reachable at ${base} (${(error as Error).message})`,
       };
     }
+  }
+
+  /** A program that is slow to start delays a turn no more than one that is slow to answer. */
+  async #within(asked: Promise<MemoryAddress>): Promise<MemoryAddress> {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<MemoryAddress>((resolve) => {
+      timer = setTimeout(
+        () => resolve({ status: "unavailable", reason: "its program, Engram, is still starting" }),
+        this.#timeout,
+      );
+    });
+    return Promise.race([asked, late]).finally(() => clearTimeout(timer));
   }
 
   #hit(raw: Record<string, unknown>): MemoryHit {

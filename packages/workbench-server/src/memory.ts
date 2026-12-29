@@ -40,10 +40,11 @@ export function createMemoryService(options: {
     id: memory.id,
     title: memory.title || memory.content.slice(0, MEMORY_LIMITS.titleChars) || String(memory.id),
     text: memory.content,
-    // Engram writes "2026-12-24 08:07:02", in UTC.
-    updatedAt: /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(memory.updated)
-      ? `${memory.updated.replace(" ", "T")}Z`
-      : memory.updated,
+    // Engram writes "2026-12-24 08:07:02", in UTC, and with nine decimals when it was changed.
+    updatedAt: memory.updated.replace(
+      /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)(\.\d{1,3})?\d*$/,
+      "$1T$2$3Z",
+    ),
     byYou: memory.type === PERSON_MEMORY,
   });
   return {
@@ -53,7 +54,7 @@ export function createMemoryService(options: {
       const answer = await memory.list();
       return answer.status === "ok"
         ? { available: "yes", memories: answer.memories.map(drawn) }
-        : { available: "no", reason: "not_running" };
+        : { available: "no", reason: answer.missing === true ? "missing" : "not_running" };
     },
     async edit({
       id,

@@ -460,6 +460,7 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
       document.querySelector('[data-far]').textContent = 'Google Colab';
       document.querySelector('[data-asks]').textContent = 'It runs sn_fit.py on a machine of Google, T4, for 2 hours at most. The files that are sent go to Google, with your Google account.';
     }
+    if (location.hash === '#literature=forgetful') document.querySelector('#pop-literature .ab-dl').insertAdjacentHTML('afterend', '<p class="gap ab-gap"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span><b>It does not remember earlier sessions.</b> For that it needs a small program. <a class="ab-link" href="settings-models.html#memory-missing">See it in Settings</a></span></p>');
     answer(name === 'unsourced' ? 'unsourced' : 'sourced');
     document.querySelectorAll('[data-turn]').forEach(function (turn) { turn.hidden = turn.dataset.turn !== name; });
     document.querySelectorAll('[data-foot]').forEach(function (foot) {

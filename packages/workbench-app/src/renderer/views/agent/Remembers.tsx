@@ -16,6 +16,20 @@ export function Remembers() {
   const [notes, setNotes] = useState<ReadonlyMap<number, string>>(new Map());
   const [problem, setProblem] = useState<string>();
   if (memory === undefined) return null;
+  if (memory.available === "no" && memory.reason === "missing")
+    return (
+      <p className="gap ab-gap">
+        <Icon name="alert" />
+        <span>
+          <Trans>
+            <b>It does not remember earlier sessions.</b> For that it needs a small program.
+          </Trans>{" "}
+          <a className="ab-link" href={`${HREF["settings-models"]}/memory`}>
+            <Trans>See it in Settings</Trans>
+          </a>
+        </span>
+      </p>
+    );
   if (memory.available === "no")
     return (
       <p className="gap ab-gap">
