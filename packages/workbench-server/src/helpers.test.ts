@@ -546,7 +546,7 @@ test("a key of the person never goes in a brief, an environment variable or the 
   );
 });
 
-test("a task that spends its allowance of tokens is stopped", async () => {
+test("a task that spends its allowance of tokens is asked for its report, and stopped", async () => {
   // Reading has three times the common allowance.
   process.env.GS_CHILD_TOKEN_CAP = "56";
   try {
@@ -559,7 +559,8 @@ test("a task that spends its allowance of tokens is stopped", async () => {
           : { call: "ls", input: { path: "." } },
       async ({ asked, say, work }) => {
         await say("Go.");
-        assert.equal(of(asked, "read").length, 3);
+        // Three that read, and one that only asks for the report: it calls again, and there is no other.
+        assert.equal(of(asked, "read").length, 4);
         assert.match(back(asked), /limit of 252 tokens/);
         assert.equal((await work())[0]?.state, "error");
       },
