@@ -7,6 +7,7 @@ import { HREF } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
+import { goToRow } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { DockScroll } from "./LibraryDock";
 import { ManagerDialogs } from "./ManagerDialogs";
@@ -95,10 +96,6 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
   const [dragged, setDragged] = useState<string>();
   const { here, out, selected, said } = manager;
 
-  const focusRow = (id: string) =>
-    requestAnimationFrame(() =>
-      list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus(),
-    );
   const onKeyDown = (event: KeyboardEvent) => {
     if (selected === undefined) return;
     const at = here.indexOf(selected);
@@ -107,9 +104,11 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
       event.preventDefault();
       const next = here[at + by];
       if (next === undefined) return;
-      if (event.altKey) manager.move(selected.id, at + by);
-      else manager.select(next.id);
-      focusRow(event.altKey ? selected.id : next.id);
+      const id = event.altKey ? selected.id : next.id;
+      goToRow(
+        () => (event.altKey ? manager.move(id, at + by) : manager.select(id)),
+        () => list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`),
+      );
     } else if (event.key === "F2" && !isMissing(selected)) manager.open("rename");
     else if (event.key === "Delete") manager.open("remove");
   };

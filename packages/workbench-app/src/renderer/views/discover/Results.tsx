@@ -6,6 +6,7 @@ import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
 import { MenuPanel } from "../../ui/MenuPanel";
+import { goToRow } from "../../ui/roving";
 import { Segment } from "../../ui/Segment";
 import {
   dayWords,
@@ -315,9 +316,10 @@ export function Results({
   const adding = toAdd(works);
   const count = works.length;
   const relevant = adding.length;
-  const focusRow = (key: string | undefined) =>
-    requestAnimationFrame(() =>
-      [...(body.current?.rows ?? [])].find((row) => row.dataset.key === key)?.focus(),
+  const goTo = (key: string) =>
+    goToRow(
+      () => onSelect(key),
+      () => [...(body.current?.rows ?? [])].find((row) => row.dataset.key === key),
     );
   const onKey = (event: KeyboardEvent, work: Found, at: number) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -338,12 +340,10 @@ export function Results({
       const stays =
         show === "all" || show === "new" || show === (verdict === "not_relevant" ? "not" : verdict);
       const after = stays ? work : (listed[at + 1] ?? listed[at - 1]);
-      if (after !== undefined) onSelect(after.key);
-      focusRow(after?.key);
+      if (after !== undefined) goTo(after.key);
     } else if (next !== undefined) {
       event.preventDefault();
-      onSelect(next.key);
-      focusRow(next.key);
+      goTo(next.key);
     }
   };
   const many = queries.length;

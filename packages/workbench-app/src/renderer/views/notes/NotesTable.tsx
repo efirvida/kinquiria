@@ -3,7 +3,7 @@ import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
 import { noteHref } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
-import { rowTo } from "../../ui/roving";
+import { goToRow, rowTo } from "../../ui/roving";
 import { useEndInSight } from "../../ui/useEndInSight";
 import { TagChips } from "./NoteParts";
 import { KIND } from "./note-kind";
@@ -91,10 +91,6 @@ export function NotesTable({
   const open = (path: string) => {
     window.location.hash = noteHref(path);
   };
-  const focus = (path: string) =>
-    requestAnimationFrame(() =>
-      body.current?.querySelector<HTMLElement>(`tr[data-path="${CSS.escape(path)}"]`)?.focus(),
-    );
 
   const click = (event: MouseEvent, path: string) => {
     if (event.shiftKey) {
@@ -112,8 +108,10 @@ export function NotesTable({
     const to = rowTo(event.key, paths.indexOf(note.path), paths.length);
     if (to !== undefined) {
       const path = paths[to] as string;
-      onSelect(event.shiftKey ? [...new Set([...selected, path])] : [path], path);
-      focus(path);
+      goToRow(
+        () => onSelect(event.shiftKey ? [...new Set([...selected, path])] : [path], path),
+        () => body.current?.querySelector<HTMLElement>(`tr[data-path="${CSS.escape(path)}"]`),
+      );
     } else if (event.ctrlKey || event.metaKey || event.altKey) return;
     else if (event.key === "Enter") open(note.path);
     else if (event.key === "F2") onRename(note);
