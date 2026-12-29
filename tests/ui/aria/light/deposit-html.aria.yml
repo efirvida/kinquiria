@@ -6,6 +6,7 @@
     - /url: welcome.html
   - button "Search everything Ctrl K"
   - 'button "For you: 9 waiting"'
+  - button "Help"
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
@@ -25,6 +26,7 @@
 - complementary "Analysis side panel":
   - heading "Analysis" [level=2]
   - button "New"
+  - button "This project"
   - text: Scripts
   - list "Scripts":
     - listitem:
@@ -69,6 +71,7 @@
       - listitem: It has no licence for the data, so nobody may use them again.
       - listitem: bootstrap.py reads data/seeds.csv, and it does not go in.
       - listitem: clean_coupons.py has a folder of your computer.
+      - listitem: Interval of the slope was made with an earlier version of data/coupons.csv.
       - listitem:
         - text: 2 of your 5 results did not come out the same the last time they ran.
         - link "See them":

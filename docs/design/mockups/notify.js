@@ -102,6 +102,12 @@
   }
 
   function init() {
+    // Help is in every title bar, with a project open or without one (help.js).
+    var bar = $('.titlebar-end');
+    if (bar && !$('#help-button')) {
+      bar.insertBefore(make('button', 'btn btn-ghost btn-icon', '<svg class="i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.1"/></svg>', { id: 'help-button', type: 'button', 'aria-label': 'Help', title: 'Help (F1)' }), $('.theme-select', bar) || bar.firstChild);
+      document.body.appendChild(Object.assign(document.createElement('script'), { src: 'help.js' }));
+    }
     if (document.querySelector('.bell, #bell-button')) return;
     // With no project open there is no list; an empty project has nothing waiting and nothing running.
     if (!document.querySelector('.activitybar') || document.body.getAttribute('data-foryou') === 'none') return;
@@ -126,7 +132,7 @@
     nc.hidden = true;
     var bell;
     if (end) {
-      end.insertBefore(bellHost, themeSelect || end.firstChild);
+      end.insertBefore(bellHost, $('#help-button') || themeSelect || end.firstChild);
       bell = $('#bell-button');
       document.body.appendChild(nc);
     }

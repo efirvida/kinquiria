@@ -24,6 +24,15 @@ export function pathFrom(file: string, address: string): string | undefined {
   return parts.join("/");
 }
 
+/** How a file is written in another that is in `folder`: the address that goes from there to it. */
+export function pathBetween(folder: string, path: string): string {
+  const from = folder === "" ? [] : folder.split("/");
+  const to = path.split("/");
+  let same = 0;
+  while (same < from.length && same < to.length - 1 && from[same] === to[same]) same++;
+  return [...from.slice(same).map(() => ".."), ...to.slice(same)].join("/");
+}
+
 const UNITS = ["B", "kB", "MB", "GB"] as const;
 export function formatBytes(bytes: number): string {
   let value = bytes;

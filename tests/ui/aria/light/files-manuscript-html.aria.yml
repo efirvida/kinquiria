@@ -6,6 +6,7 @@
     - /url: welcome.html
   - button "Search everything Ctrl K"
   - 'button "For you: 9 waiting"'
+  - button "Help"
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
@@ -75,6 +76,7 @@
       - text: ""
       - img "Unsaved changes"
   - button "PDF up to date"
+  - button "Show the PDF" [pressed]
   - button "More for this manuscript"
   - region "LaTeX source":
     - toolbar "Insert from the project":

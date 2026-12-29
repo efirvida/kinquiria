@@ -1,32 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import { Icon } from "../../ui/Icon";
+import { useKept } from "../../ui/useKept";
 import type { InsertKind } from "./InsertDialog";
 import { INSERT_KINDS } from "./insertKinds";
 
-const KEY = "gs-insert-bar";
-
 /** Whether the bar is shown, remembered on this computer. */
-export function useInsertBar(): readonly [boolean, (shown: boolean) => void] {
-  const [shown, setShown] = useState(() => {
-    try {
-      return localStorage.getItem(KEY) !== "hidden";
-    } catch {
-      return true;
-    }
-  });
-  return [
-    shown,
-    (next) => {
-      setShown(next);
-      try {
-        localStorage.setItem(KEY, next ? "shown" : "hidden");
-      } catch {
-        // Storage blocked: it is hidden until the file is closed.
-      }
-    },
-  ];
-}
+export const useInsertBar = () => useKept("gs-insert-bar");
 
 /** What only this application puts into a text, over the text: each button opens the window of Insert. One stop of Tab; the arrows move in it. */
 export function InsertBar({ onInsert }: { onInsert(kind: InsertKind): void }) {

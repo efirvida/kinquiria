@@ -20,13 +20,14 @@ import { HREF } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { Menu } from "../../ui/Menu";
-import { baseName } from "../../ui/paths";
+import { baseName, dirName } from "../../ui/paths";
 import {
   type EditorMark,
   type EditorPlace,
   TextEditor,
   type TextEditorHandle,
 } from "../../ui/TextEditor";
+import { useKept } from "../../ui/useKept";
 import type { Shown } from "../shared/PdfGutter";
 import { TextBody } from "../shared/text/TextBody";
 import { useTextTools } from "../shared/text/useTextTools";
@@ -51,7 +52,7 @@ import { floatsOf } from "./floats";
 import { GrammarTooltip } from "./GrammarTooltip";
 import { type Finding, grammarStatus, suggestionsOf, wordOf, writingOf } from "./grammar";
 import { InsertBar, useInsertBar } from "./InsertBar";
-import { InsertDialog, type InsertKind } from "./InsertDialog";
+import { InsertDialog, type InsertKind, labelRows } from "./InsertDialog";
 import { AnswerDialog, LetterDialog } from "./LetterDialogs";
 import { moreRows, runMarkKey, type Target, textMenu } from "./menus";
 import { Outline } from "./Outline";
@@ -67,7 +68,7 @@ import { SignDialog } from "./SignDialog";
 import { isSentence, isStale, paragraphAt, placeOnScreen } from "./suggestion";
 import { TalkDialog } from "./TalkDialog";
 import type { Comment } from "./types";
-import { type Typed, useCompletions } from "./useCompletions";
+import { type Around, type Typed, useCompletions } from "./useCompletions";
 import { useGrammar } from "./useGrammar";
 import { useManuscript } from "./useManuscript";
 import { useReferenceList } from "./useReferenceList";
@@ -156,11 +157,12 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     (kind: InsertKind, typed: Typed) => setInserting({ kind, typed }),
     [],
   );
-  const completion = useCompletions(host, editor, openWindow);
+  const around = useRef<Around>({ folder: "", pieces: true, labels: [] });
+  const completion = useCompletions(host, editor, openWindow, around);
   const [bar, showBar] = useInsertBar();
   const grammar = useGrammar(host, path, text, document.revision);
   const [panel, setPanel] = useState<PanelTab>();
-  const [pdfShown, setPdfShown] = useState(true);
+  const [pdfShown, setPdfShown] = useKept("gs-manuscript-pdf");
   const [pdf, setPdf] = useState<OpenedPdf>();
   const [subject, setSubject] = useState<Subject>();
   /** The equation whose theorem is being chosen, by its label. */
@@ -263,6 +265,14 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     });
 
   const { objects, labels } = useMemo(() => objectsOf(text), [text]);
+  around.current = {
+    folder: dirName(root),
+    pieces: build.pieces,
+    labels: labelRows(labels, structure, path).map(({ name, meta }) => ({
+      name,
+      hint: meta ?? "",
+    })),
+  };
   const isEquation = (label: string) =>
     [...labels, ...structure.labels].some(
       ({ name, kind }) => name === label && kind === "equation",
@@ -553,9 +563,19 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               savePdf: hasPdf ? () => act.current.save?.() : undefined,
             }}
           />
+          <button
+            className="btn btn-sm btn-ghost btn-icon"
+            type="button"
+            aria-pressed={pdfShown}
+            aria-label={t`Show the PDF`}
+            title={pdfShown ? t`Hide the PDF (Ctrl+Alt+V)` : t`Show the PDF (Ctrl+Alt+V)`}
+            onClick={() => setPdfShown(!pdfShown)}
+          >
+            <Icon name="panel-right" />
+          </button>
         </>
       ),
-    [build, conflict, pages, pdfShown, session, hasPdf, suggesting.on, isCopy, t],
+    [build, conflict, pages, pdfShown, session, hasPdf, suggesting.on, isCopy, setPdfShown, t],
   );
   const current = outline.findLastIndex((item) => item.file === path && item.line <= line);
   const goToLine = useCallback((target: number) => editor.current?.goToLine(target), []);
@@ -816,7 +836,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             : noSync(found.why),
         (error: unknown) => setSaid(messageOf(error)),
       );
-  }, [host, root, path, line, noSync]);
+  }, [host, root, path, line, noSync, setPdfShown]);
   const toSource = useCallback(
     (place: { page: number; x: number; y: number }) =>
       void host.request("manuscript.sync.inverse", { path: root, ...place }).then(
@@ -827,7 +847,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     [host, root, goToPlace, noSync],
   );
 
-  // Ctrl+Alt+B builds, M comments, N keeps a note of the person's own and J shows the line in the PDF, wherever the focus is.
+  // Ctrl+Alt+B builds, V shows or hides the PDF, M comments, N keeps a note of the person's own and J shows the line in the PDF, wherever the focus is.
   const commentKey = useRef(comment);
   commentKey.current = comment;
   const pdfKey = useRef(showInPdf);
@@ -840,12 +860,13 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       else if (key === "m") commentKey.current();
       else if (key === "n") commentKey.current(undefined, true);
       else if (key === "j") pdfKey.current();
+      else if (key === "v") setPdfShown(!pdfShown);
       else return;
       event.preventDefault();
     };
     window.document.addEventListener("keydown", onKeyDown);
     return () => window.document.removeEventListener("keydown", onKeyDown);
-  }, [session, host]);
+  }, [session, host, pdfShown, setPdfShown]);
   const onKey = (event: KeyboardEvent): boolean => {
     if (placing !== undefined && (event.key === "Enter" || event.key === "Escape")) {
       const range = editor.current?.range();
@@ -1090,9 +1111,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               {completion.open && (
                 <CitePopup
                   list={completion.open.list}
-                  icon={completion.open.icon}
-                  options={completion.open.options}
-                  windows={completion.open.windows}
+                  rows={completion.open.rows}
                   selected={completion.open.selected}
                   top={completion.open.top}
                   onPick={completion.pick}

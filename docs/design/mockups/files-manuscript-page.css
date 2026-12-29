@@ -29,7 +29,7 @@ html[data-state="complete"] .code-line[data-ln="20"] .caret, html[data-state="co
 .ms-pair h4 { font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }
 
 /* Completion after \cite{, and what is under the pointer on a figure */
-.cite-pop { display: none; left: 8px; right: auto; top: 100%; width: 360px; max-width: calc(100% - 16px); z-index: 30; font-family: var(--font-sans); }
+.cite-pop { display: none; left: 8px; right: auto; top: 100%; width: 420px; max-width: calc(100% - 16px); max-height: 300px; overflow: auto; z-index: 30; font-family: var(--font-sans); }
 :where(.split) .code-line .lc { position: relative; }
 html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #insert-pop { display: block; }
 .cite-pop .menu-item + .pick-row-open[data-insert="citation"] { margin-top: var(--s-1); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-control) var(--radius-control); }

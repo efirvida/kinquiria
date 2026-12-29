@@ -202,7 +202,7 @@ export function useTextTools({
           ? [
               {
                 label: t`All commands of the editor`,
-                keys: "F1",
+                keys: "Ctrl+Shift+P",
                 run: () => editor.current?.run("commands"),
               },
             ]

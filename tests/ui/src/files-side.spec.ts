@@ -174,7 +174,7 @@ test("a Latin 1 file is read, kept in Latin 1, and saved in UTF-8 when the perso
   expect(readFileSync(at("docs/old.txt"), "utf8")).toBe("¡Año 1: 23 °C\nEspaña\n");
 });
 
-test("code is written with what an editor of code has: places by name, the words of the file, and what F1 switches on", async ({ page, app }) => {
+test("code is written with what an editor of code has: places by name, the words of the file, and what its commands switch on", async ({ page, app }) => {
   const at = seed(app);
   const code = "class Fit:\n    def mean_stress(self):\n        return 1\n\n\ndef residuals(x):\n    return x\n";
   writeFileSync(at("docs/fit.jl"), "function slope(x)\n  x\nend\n");
@@ -201,15 +201,36 @@ test("code is written with what an editor of code has: places by name, the words
   await page.keyboard.press("Control+S");
   await expect.poll(() => readFileSync(at("docs/fit.R"), "utf8")).toBe(`${code}residuals`);
 
-  // F1 has the switches, and they hold for the next file.
+  // The commands have the switches, and they hold for the next file.
   await expect(page.locator(".minimap:visible")).toHaveCount(0);
-  await page.keyboard.press("F1");
+  await page.keyboard.press("Control+Shift+P");
+  const commands = page.getByRole("dialog", { name: "Search and commands" });
+  await expect(commands.getByRole("combobox")).toHaveValue("> ");
+  await expect(commands.getByRole("group", { name: "Editor" }).getByRole("option", { name: /Ctrl\+/ }).first()).toBeVisible();
   await page.keyboard.type("small picture");
   await expect(page.getByRole("option", { name: /small picture of the text/ })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.locator(".minimap:visible")).toHaveCount(1);
   await openFiles(page, "docs/protocol.txt");
   await expect(page.locator(".minimap:visible")).toHaveCount(1);
+
+  // The same list from the menu of the file; the editor has the keyboard again when it closes.
+  await page.getByRole("button", { name: "More for this file" }).click();
+  await page.getByRole("menuitem", { name: /All commands of the editor/ }).click();
+  await expect(commands.getByRole("group", { name: "Editor" })).toBeVisible();
+  await expect(commands.getByRole("combobox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(commands).toHaveCount(0);
+
+  // F1 is help, also in the editor.
+  await editor(page, "protocol.txt").focus();
+  await page.keyboard.press("F1");
+  const help = page.getByRole("dialog", { name: "Help" });
+  await expect(help.getByRole("button", { name: "How to write a paper" })).toBeVisible();
+  await page.keyboard.type("go to line");
+  await expect(help.locator("dt")).toHaveText(["Go to line…"]);
+  await help.getByRole("button", { name: "Close" }).click();
+  await expect(editor(page, "protocol.txt")).toBeFocused();
 });
 
 test("going to another tab and back keeps the caret and what can be undone", async ({ page, app }) => {

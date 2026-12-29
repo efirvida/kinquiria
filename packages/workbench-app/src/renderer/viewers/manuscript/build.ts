@@ -82,6 +82,8 @@ export interface Build {
   readonly auto: boolean;
   /** Whether the project lets the agent translate (Settings › Writing). */
   readonly translates: boolean;
+  /** Whether the list of the editor has pieces of LaTeX ready to fill in (Settings › Writing). */
+  readonly pieces: boolean;
   readonly quietSeconds: number;
   /** The computer has something to build with; `undefined` until the server says. */
   readonly available: boolean | undefined;

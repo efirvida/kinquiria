@@ -28,6 +28,7 @@ export class BuildSession {
     stale: false,
     auto: true,
     translates: true,
+    pieces: true,
     quietSeconds: 3,
     available: undefined,
     fetches: false,
@@ -89,6 +90,7 @@ export class BuildSession {
       fetches: toolchain?.managed?.inUse === true && toolchain.managed.cacheBytes === 0,
       auto: values["manuscript.autoBuild"]?.value !== false,
       translates: values["manuscript.translate"]?.value !== false,
+      pieces: values["manuscript.pieces"]?.value !== false,
       ...(typeof quiet === "number" ? { quietSeconds: quiet } : {}),
     });
     if (toolchain?.route !== undefined && this.now.result.state === "unavailable")

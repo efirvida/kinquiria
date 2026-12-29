@@ -14,6 +14,7 @@ import {
 } from "../../setup/setup-items";
 import { useSetup } from "../../setup/useSetup";
 import { Fold } from "../../ui/Fold";
+import { HelpButton } from "../../ui/HelpButton";
 import { Icon } from "../../ui/Icon";
 import { Mark } from "../../ui/Mark";
 import { ThemeMenu } from "../../ui/ThemeMenu";
@@ -55,6 +56,7 @@ export function Welcome({
         </div>
         <div />
         <div className="titlebar-end">
+          <HelpButton />
           <ThemeMenu />
         </div>
       </header>

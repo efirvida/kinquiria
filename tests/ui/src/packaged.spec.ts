@@ -124,7 +124,7 @@ test.describe("packaged app", { tag: "@real" }, () => {
       await test.step("the npm that installs provider plugins comes in the package", async () => {
         // There is nobody at that address: the one that says so is npm.
         const said = await page.evaluate(() =>
-          (window as unknown as { workbench: { request(m: string, p: object): Promise<unknown> } }).workbench.request("plugins.install", { name: "pi-nothing" }).then(() => "installed", String));
+          (window as unknown as { workbench: { request(m: string, p: object): Promise<unknown> } }).workbench.request("plugins.install", { name: "pi-nothing" }).then(() => "installed", (refusal) => JSON.stringify(refusal)));
         expect(said).toContain("the registry did not answer");
       });
 

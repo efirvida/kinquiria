@@ -6,6 +6,7 @@
     - /url: welcome.html
   - button "Search everything Ctrl K"
   - 'button "For you: 9 waiting"'
+  - button "Help"
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
@@ -50,6 +51,21 @@
         - button "2 Methods"
       - listitem:
         - button "3 Results"
+  - region "Figures and tables":
+    - text: ""
+    - list "Figures and tables":
+      - listitem:
+        - button "Figure 1 Cycles to failure by batch."
+      - listitem:
+        - button "Table 1 Fit"
+    - text: Kept and not in the text 2
+    - list "Kept and not in the text":
+      - listitem:
+        - button "Basquin fit by batch"
+      - listitem:
+        - button "Residuals against fitted life It changed since it was kept. Keep it again in the notebook.":
+          - text: ""
+          - img "It changed since it was kept. Keep it again in the notebook."
 - main "File viewer":
   - heading "main.tex" [level=1]
   - tablist "Open files":
@@ -60,6 +76,7 @@
       - text: ""
       - img "Unsaved changes"
   - button "PDF up to date"
+  - button "Show the PDF" [pressed]
   - button "More for this manuscript"
   - text: What changed since Sent to Priya Change 1 of 5
   - button "Previous change"

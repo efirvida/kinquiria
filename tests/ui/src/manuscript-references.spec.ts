@@ -225,9 +225,10 @@ test("after a backslash the list has what only the application puts in; it takes
   await newLine(page);
   await page.keyboard.type("\\");
   const list = page.getByRole("listbox", { name: "Insert", exact: true });
-  await expect(list.getByRole("option")).toHaveCount(7);
+  await expect(list.locator("[data-insert]")).toHaveCount(7);
   await page.keyboard.type("fig");
-  await expect(list.getByRole("option")).toHaveText(["Figure…"]);
+  await expect(list.getByRole("option").nth(0)).toHaveText("Figure…");
+  await expect(list.getByRole("option").nth(1)).toHaveText("figureFigure with its caption");
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("option").filter({ hasText: "S–N curve" }).waitFor();
@@ -236,13 +237,77 @@ test("after a backslash the list has what only the application puts in; it takes
   expect(await typed(page)).not.toContain("\\fig\\begin");
   await page.keyboard.press("Control+z");
   await expect.poll(() => typed(page)).not.toContain("\\kqfigure");
-  // A line break of LaTeX and a command of LaTeX open nothing.
+  // A line break of LaTeX opens nothing.
   await page.keyboard.press("Control+End");
   await newLine(page);
   await page.keyboard.type("a \\\\");
   await expect(list).toHaveCount(0);
-  await page.keyboard.type(" \\alpha");
-  await expect(list).toHaveCount(0);
+});
+
+/** The text as it is on screen, line by line. */
+const lines = (page: Page) => page.locator(".monaco-editor .view-lines .view-line").allInnerTexts().then((all) => all.map((line) => line.replace(/\u00a0/g, " ").trimEnd()));
+
+test("commands of LaTeX are found by what they are for, and a piece is filled in with Tab and brings its package", async ({ page, app }) => {
+  await open(page, app);
+  await newLine(page);
+  const list = page.getByRole("listbox", { name: "Insert", exact: true });
+  await page.keyboard.type("\\bold", { delay: 30 });
+  await expect(list.getByRole("option").first()).toHaveText("\\textbfBold");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("strong");
+  await expect.poll(() => typed(page)).toContain("\\textbf{strong}");
+  await page.keyboard.press("End");
+  await newLine(page);
+  // The rows of a table: its places are filled one after the other, and what it needs is added to the preamble.
+  await page.keyboard.type("\\table", { delay: 30 });
+  await list.getByRole("option", { name: /Table with its caption/ }).click();
+  await page.keyboard.type("Life of each batch");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("life");
+  await expect.poll(() => typed(page)).toContain("\\caption{Lifeofeachbatch}");
+  expect(await typed(page)).toContain("\\label{tab:life}");
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => disk(app)).toMatch(/\\usepackage\{booktabs\}\n[\s\S]*\\begin\{document\}[\s\S]*\\toprule[\s\S]*\\end\{table\}/);
+  expect(disk(app).match(/usepackage\{booktabs\}/g)).toHaveLength(1);
+});
+
+test("between braces it offers what goes there: environments with their end, labels, packages and files", async ({ page, app }) => {
+  await open(page, app);
+  mkdirSync(join(app.fixture.projectDir, "manuscript/parts"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "manuscript/parts/discussion.tex"), "Text.\n");
+  const list = page.getByRole("listbox", { name: "What goes here" });
+  await newLine(page);
+  await page.keyboard.type("\\begin{quot", { delay: 30 });
+  await expect(list.getByRole("option")).toHaveText(["quoteWords quoted in their own paragraph"]);
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Said.");
+  await expect.poll(async () => (await lines(page)).slice(-3).map((line) => line.trim())).toEqual(["\\begin{quote}", "Said.", "\\end{quote}"]);
+  await page.keyboard.press("Control+End");
+  await newLine(page);
+  await page.keyboard.type("\\input{disc", { delay: 30 });
+  await expect(list.getByRole("option")).toHaveText(["parts/discussion.tex"]);
+  await page.keyboard.press("Enter");
+  await expect.poll(() => typed(page)).toContain("\\input{parts/discussion.tex}");
+  await page.keyboard.press("End");
+  await newLine(page);
+  await page.keyboard.type("\\label{eq:own}\\ref{ow", { delay: 30 });
+  await expect(list.getByRole("option")).toHaveText([/^eq:own/]);
+});
+
+test("the pieces are switched off in Settings; the commands stay", async ({ page, app }) => {
+  await open(page, app);
+  await page.goto(page.url().replace(/#.*/, "#/settings/latex"));
+  await page.getByRole("switch", { name: "Offer pieces of LaTeX ready to fill in" }).click();
+  await expect(page.getByRole("switch", { name: "Offer pieces of LaTeX ready to fill in" })).not.toBeChecked();
+  await page.evaluate(() => { location.hash = "#/manuscript"; });
+  await source(page).waitFor({ state: "attached" });
+  await source(page).focus();
+  await page.keyboard.press("Control+End");
+  await newLine(page);
+  await page.keyboard.type("\\tab", { delay: 30 });
+  const list = page.getByRole("listbox", { name: "Insert", exact: true });
+  await expect(list.getByRole("option", { name: /Table of contents/ })).toBeVisible();
+  await expect(list.getByRole("option", { name: /Table with its caption/ })).toHaveCount(0);
 });
 
 test("the bar opens the same window, the arrows move in it, and it stays hidden when it was hidden", async ({ page, app }) => {

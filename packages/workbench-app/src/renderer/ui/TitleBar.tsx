@@ -3,6 +3,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { PRODUCT_NAME } from "../product";
+import { HelpButton } from "./HelpButton";
 import { Icon } from "./Icon";
 import { Mark } from "./Mark";
 import { ThemeMenu } from "./ThemeMenu";
@@ -76,6 +77,7 @@ export function TitleBar({
       </button>
       <div className="titlebar-end">
         {bell}
+        <HelpButton />
         <ThemeMenu />
       </div>
     </header>

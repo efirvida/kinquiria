@@ -6,6 +6,7 @@
     - /url: welcome.html
   - button "Search everything Ctrl K"
   - 'button "For you: 9 waiting"'
+  - button "Help"
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":
@@ -30,6 +31,8 @@
     - treeitem "Drafts to accept 2"
     - treeitem "Failed or inconclusive 7"
     - treeitem "Open comments 1"
+  - tree "Study plan to show":
+    - treeitem "Study plan Not written"
   - heading "Open problems" [level=3]
   - button "New open problem"
   - tree "Open problems to show":

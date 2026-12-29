@@ -486,6 +486,20 @@ export function Writing() {
           />
         </div>
       </Block>
+      <Block id="suggestions" title={t`Suggestions while you write`}>
+        <div className="card rows">
+          <SwitchSetting
+            name="manuscript.pieces"
+            label={t`Offer pieces of LaTeX ready to fill in`}
+            note={
+              <Trans>
+                A figure, a table, an equation: type a backslash and its name. Without them the
+                commands are still offered.
+              </Trans>
+            }
+          />
+        </div>
+      </Block>
       <Block id="grammar" title={t`Grammar and spelling`}>
         <ul className="rows card" aria-label={t`Grammar and spelling`}>
           {on !== undefined && <SetupItem id="ltex" title="LTeX+" on={on} setup={setup} />}

@@ -3,6 +3,8 @@ import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 
 import { messageOf, useBridge, useRequest } from "../bridge/bridge";
 import { go, goAsk, goFile, goReference, type Route } from "../route";
 import { useAgentConnected, useAgentModel, useHasModel } from "../ui/AgentModel";
+import type { EditorCommand } from "../ui/editor-commands";
+import { openHelp } from "../ui/HelpButton";
 import { togglePanel } from "../ui/panels";
 import { nameOf } from "../views/library/types";
 import { chooseSession } from "./useForYou";
@@ -73,12 +75,22 @@ function useMatches(query: string): Found {
 
 /**
  * Search and commands (docs/design/mockups/palette.js): one box for going to a place, finding something of the project and
- * doing something. Typing ">" keeps only the commands.
+ * doing something. Typing ">" keeps only the commands; with an editor of text behind it, also those of the editor.
  */
-export function Palette({ onClose }: { onClose(): void }) {
+export function Palette({
+  first,
+  editor,
+  onClose,
+}: {
+  /** What is in the box when it opens. */
+  first: string;
+  /** What the editor that had the keyboard can do. */
+  editor: readonly EditorCommand[];
+  onClose(): void;
+}) {
   const { t } = useLingui();
   const id = useId();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(first);
   const [at, setAt] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   const raw = text.trim().toLowerCase();
@@ -127,12 +139,22 @@ export function Palette({ onClose }: { onClose(): void }) {
         keys: "Ctrl+J",
         run: () => togglePanel("dock"),
       },
+      { key: "help", name: t`Help`, kind: t`View`, keys: "F1", run: openHelp },
     ];
   }, [t]);
 
-  const foundGroups = useMemo(() => {
+  const foundGroups = useMemo((): { name: string; hits: Hit[] }[] => {
     const shownCommands = commands.filter((hit) => query === "" || includes(hit.name, query));
-    if (only) return [{ name: t`Commands`, hits: shownCommands }];
+    if (only)
+      return [
+        {
+          name: t`Editor`,
+          hits: editor
+            .filter(({ name }) => query === "" || includes(name, query))
+            .map(({ id, ...command }) => ({ key: `editor ${id}`, kind: t`Editor`, ...command })),
+        },
+        { name: t`Commands`, hits: shownCommands },
+      ];
     const project: Hit[] = [];
     if (query !== "") project.push(...found.hits);
     project.push(
@@ -153,7 +175,7 @@ export function Palette({ onClose }: { onClose(): void }) {
       { name: query === "" ? t`Recent` : t`In this project`, hits: project },
       { name: t`Commands`, hits: shownCommands },
     ];
-  }, [commands, found.hits, only, query, sessions.data, t]);
+  }, [commands, editor, found.hits, only, query, sessions.data, t]);
 
   // What was typed is also a question, whatever was found; a command is not.
   const why = agent.state === "blocked" ? agent.why : undefined;
@@ -303,21 +325,26 @@ export function Palette({ onClose }: { onClose(): void }) {
   );
 }
 
-/** Ctrl+K or ⌘K opens it, and closes it again. */
-export function usePaletteKey(toggle: () => void): void {
+/** Ctrl+K or ⌘K opens it, and closes it again. Ctrl+Shift+P opens it with the commands, as in VS Code (ADR-0109). */
+export function usePaletteKey(toggle: (commands: boolean) => void): void {
   const latest = useRef(toggle);
   useEffect(() => {
     latest.current = toggle;
   });
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
-      if (event.key.toLowerCase() !== "k") return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (event.key.toLowerCase() !== (event.shiftKey ? "p" : "k")) return;
       event.preventDefault();
       event.stopPropagation();
-      latest.current();
+      latest.current(event.shiftKey);
     };
+    const onAsk = () => latest.current(true);
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    window.addEventListener("kinquiria-commands", onAsk);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("kinquiria-commands", onAsk);
+    };
   }, []);
 }

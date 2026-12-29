@@ -15,3 +15,14 @@ declare module "monaco-editor/editor/browser/editorExtensions" {
 declare module "monaco-editor/editor/contrib/codeAction/browser/codeActionController" {
   export const CodeActionController: { ID: string };
 }
+declare module "monaco-editor/editor/contrib/snippet/browser/snippetController2" {
+  interface Writing {
+    overwriteBefore: number;
+    overwriteAfter: number;
+    undoStopBefore: boolean;
+    undoStopAfter: boolean;
+  }
+  export const SnippetController2: {
+    get(editor: unknown): { insert(snippet: string, how: Writing): void } | null;
+  };
+}

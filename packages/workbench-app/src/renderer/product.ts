@@ -2,5 +2,8 @@
 // text must never use the repository's working title.
 export const PRODUCT_NAME = "Kinquiria";
 
+/** Where the guides are; each place of the application has its own page there. */
+export const HELP_SITE = "https://kinquiria.vercel.app/help";
+
 /** The version of this application, from its package; the unit tests, which are not built, have none. */
 export const PRODUCT_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "";

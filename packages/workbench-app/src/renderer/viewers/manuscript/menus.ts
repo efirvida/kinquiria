@@ -352,7 +352,7 @@ export const moreRows = (
     "-",
     {
       label: i18n._(msg`All commands of the editor`),
-      keys: "F1",
+      keys: "Ctrl+Shift+P",
       run: () => act.editor?.run("commands"),
     },
   ];

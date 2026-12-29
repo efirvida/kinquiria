@@ -1466,6 +1466,12 @@ msgstr "{0}: algunas comprobaciones no se hicieron"
 msgid "{0}: to confirm"
 msgstr "{0}: por confirmar"
 
+#. placeholder {0}: offer.hint
+#. placeholder {1}: offer.needs
+#: src/renderer/viewers/manuscript/useCompletions.ts
+msgid "{0}. It needs the package {1}."
+msgstr "{0}. Necesita el paquete {1}."
+
 #: src/renderer/views/library/vocabulary-map.ts
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "{a} and {b}"
@@ -4581,6 +4587,10 @@ msgstr "Una afirmación se apoya en las referencias de una sola biblioteca, y es
 msgid "A claim…"
 msgstr "Una afirmación…"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "A command of your own"
+msgstr "Un comando tuyo"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "A computer by SSH"
 msgstr "Un ordenador por SSH"
@@ -4625,6 +4635,10 @@ msgstr "Un borrador, una revisión independiente, tu decisión."
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "A figure has {MAX_PANELS} panels at most."
 msgstr "Una figura tiene {MAX_PANELS} paneles como mucho."
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "A figure, a table, an equation: type a backslash and its name. Without them the commands are still offered."
+msgstr "Una figura, una tabla, una ecuación: escribe una barra invertida y su nombre. Sin ellas se siguen ofreciendo los comandos."
 
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "A file"
@@ -5147,6 +5161,10 @@ msgstr "Sobre la celda {cell}."
 msgid "About claim {0}"
 msgstr "Sobre la afirmación {0}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "About equal"
+msgstr "Aproximadamente igual"
+
 #: src/renderer/views/notebook/noteWords.ts
 msgid "About the figure of cell {cell}, run at {at}. The figure is kept with it."
 msgstr "Sobre la figura de la celda {cell}, ejecutada {at}. La figura se guarda con la nota."
@@ -5222,6 +5240,10 @@ msgstr "Resumen"
 msgid "Abstract only"
 msgstr "Solo resumen"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Accents, in old installations"
+msgstr "Acentos, en instalaciones antiguas"
+
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -5293,6 +5315,10 @@ msgstr "Aceptada. Ya está en el texto."
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "Accepted. It is installed."
 msgstr "Aceptada. Ya está instalado."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Acronyms and terms"
+msgstr "Siglas y términos"
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Across"
@@ -5596,7 +5622,7 @@ msgstr "Añadir una biblioteca que ya existe"
 msgid "Add an image or a file"
 msgstr "Añadir una imagen o un archivo"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Add and change"
 msgstr "Añadir y cambiar"
 
@@ -5858,6 +5884,10 @@ msgstr "Dirección del espejo"
 msgid "Adds {words} to the preferred term {owner}. Your references keep the words their authors printed."
 msgstr "Añade {words} al término preferido {owner}. Tus referencias conservan las palabras que imprimieron sus autores."
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Adds a package"
+msgstr "Añade un paquete"
+
 #: src/renderer/views/library/review-queue.ts
 msgid "Adds one variant to the term. Nothing else changes."
 msgstr "Añade una variante al término. Nada más cambia."
@@ -5902,6 +5932,7 @@ msgstr "En contra"
 msgid "agent"
 msgstr "agente"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/AgentShell.tsx
@@ -5957,6 +5988,18 @@ msgstr "Sugerencia del agente"
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Agent: {0}"
 msgstr "Agente: {0}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Algorithm, step by step"
+msgstr "Algoritmo, paso a paso"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Algorithms, placed where they fit"
+msgstr "Algoritmos, colocados donde caben"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Algorithms, step by step"
+msgstr "Algoritmos, paso a paso"
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Results.tsx
@@ -6057,6 +6100,10 @@ msgstr "Todas las notas del proyecto"
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "All projects"
 msgstr "Todos los proyectos"
+
+#: src/renderer/shell/HelpDialog.tsx
+msgid "All the help"
+msgstr "Toda la ayuda"
 
 #: src/renderer/views/library/vocabulary-migration.ts
 msgid "all the themes"
@@ -6469,6 +6516,10 @@ msgstr "Apariencia"
 msgid "Appears together with"
 msgstr "Aparece junto a"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Appendices"
+msgstr "Apéndices"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/ledger/Problems.tsx
@@ -6500,6 +6551,42 @@ msgstr "Argumentos y carpeta…"
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "arrays"
 msgstr "matrices"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Arrow"
+msgstr "Flecha"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Arrow over a letter: a vector"
+msgstr "Flecha sobre una letra: un vector"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Article"
+msgstr "Artículo"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Article for ACM"
+msgstr "Artículo para ACM"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Article for APS and AIP"
+msgstr "Artículo para APS y AIP"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Article for Elsevier"
+msgstr "Artículo para Elsevier"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Article for IEEE"
+msgstr "Artículo para IEEE"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Article for Springer Nature"
+msgstr "Artículo para Springer Nature"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Article, in the European manner"
+msgstr "Artículo, a la manera europea"
 
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Article…"
@@ -6899,6 +6986,10 @@ msgstr "autor sin leer"
 msgid "Authors"
 msgstr "Autores"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Authors and where they work"
+msgstr "Autores y dónde trabajan"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "Authors are named in the sentence when their work is cited: the name is part of what is said."
 msgstr "Se nombra a los autores en la frase cuando se cita su trabajo: el nombre es parte de lo que se dice."
@@ -6984,6 +7075,10 @@ msgstr "Antecedentes"
 msgid "Bar"
 msgstr "Barra"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Bar over a letter: a mean"
+msgstr "Barra sobre una letra: una media"
+
 #: src/renderer/viewers/chart-data/words.ts
 #: src/renderer/viewers/csv/ChartSide.tsx
 msgid "Bars"
@@ -7017,6 +7112,10 @@ msgstr "Antes de los cambios del agente"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Before you deposit it"
 msgstr "Antes de depositarlo"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Begins an environment"
+msgstr "Empieza un entorno"
 
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "Begins another .tex beside this one, for you to shorten. Its numbers, figures and citations stay tied to the project."
@@ -7081,11 +7180,21 @@ msgstr "Estudio de fatiga de palas"
 msgid "Blue"
 msgstr "Azul"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Bold"
 msgstr "Negrita"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Bold in a formula"
+msgstr "Negrita en una fórmula"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Bold symbols in formulas"
+msgstr "Símbolos en negrita en las fórmulas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/views/library/bibliometrics-data.ts
 #: src/renderer/views/library/library-import.ts
 msgid "Book"
@@ -7095,6 +7204,10 @@ msgstr "Libro"
 #: src/renderer/views/library/library-import.ts
 msgid "Book chapter"
 msgstr "Capítulo de libro"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Book or thesis, with much to choose"
+msgstr "Libro o tesis, con mucho que elegir"
 
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 #: src/renderer/views/discover/Start.tsx
@@ -7109,9 +7222,17 @@ msgstr "Los dos registros"
 msgid "Box"
 msgstr "Caja"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Box as a small page"
+msgstr "Caja como una página pequeña"
+
 #: src/renderer/viewers/chart-data/words.ts
 msgid "Box plot"
 msgstr "Diagrama de cajas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Brackets as tall as what they hold"
+msgstr "Paréntesis tan altos como lo que encierran"
 
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 msgid "Bring back"
@@ -7121,6 +7242,7 @@ msgstr "Recuperar"
 msgid "Bring back the recorded text"
 msgstr "Recuperar el texto registrado"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/map/MapShell.tsx
 msgid "Bring forward"
 msgstr "Traer adelante"
@@ -7165,6 +7287,7 @@ msgstr "Compilar automáticamente"
 msgid "Build failed"
 msgstr "Compilación fallida"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 msgid "Build now"
 msgstr "Compilar ahora"
@@ -7399,6 +7522,10 @@ msgstr "El mapa es demasiado grande"
 msgid "Caption"
 msgstr "Pie"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Caption of a figure or a table"
+msgstr "Pie de una figura o de una tabla"
+
 #: src/renderer/views/map/CardDetails.tsx
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Card"
@@ -7471,7 +7598,7 @@ msgstr "celda {place}"
 msgid "Cell {place} of {name}"
 msgstr "Celda {place} de {name}"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Cell above, below"
 msgstr "Celda anterior, siguiente"
 
@@ -7487,9 +7614,21 @@ msgstr "Acciones de la celda, también con el botón derecho del ratón"
 msgid "Cell discarded."
 msgstr "Celda descartada."
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Cell over several columns"
+msgstr "Celda sobre varias columnas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Cell over several rows"
+msgstr "Celda sobre varias filas"
+
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Cells are running"
 msgstr "Hay celdas en ejecución"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Cells over several rows"
+msgstr "Celdas sobre varias filas"
 
 #: src/renderer/viewers/chart-data/Stage.tsx
 msgid "centre"
@@ -7542,6 +7681,7 @@ msgstr "¿Cambiar <0>{path}</0>?"
 msgid "Change between and / or"
 msgstr "Cambiar entre y / o"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
 msgstr "Cambiar todas las iguales"
@@ -7671,6 +7811,10 @@ msgstr "Cambiando la versión {0}"
 msgid "Channels for each kind"
 msgstr "Canales de cada tipo"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Chapter, in books and theses"
+msgstr "Capítulo, en libros y tesis"
+
 #: src/renderer/viewers/csv/CsvChart.tsx
 #: src/renderer/viewers/csv/CsvViewer.tsx
 msgid "Chart"
@@ -7689,6 +7833,10 @@ msgstr "Datos del gráfico"
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Charts"
 msgstr "Gráficos"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Charts made from data"
+msgstr "Gráficas hechas con datos"
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
@@ -7842,6 +7990,10 @@ msgstr "Comprueba derivaciones"
 #: src/renderer/views/ledger/LedgerSummary.tsx
 msgid "Checks of all claims, by kind"
 msgstr "Comprobaciones de todas las afirmaciones, por tipo"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Chemical formulas"
+msgstr "Fórmulas químicas"
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Chemistry and materials"
@@ -8011,6 +8163,7 @@ msgid "Chosen for this project"
 msgstr "Elegidas para este proyecto"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
+#: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Citation"
 msgstr "Cita"
@@ -8032,10 +8185,18 @@ msgstr "Recuento de citas, {0}"
 msgid "Citation counts"
 msgstr "Número de citas"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Citation in brackets"
+msgstr "Cita entre paréntesis"
+
 #: src/renderer/views/settings/Project.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Citation style"
 msgstr "Estilo de cita"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Citation with the author in the sentence"
+msgstr "Cita con el autor en la frase"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Citation…"
@@ -8046,6 +8207,14 @@ msgstr "Cita…"
 msgid "Citations"
 msgstr "Citas"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Citations and references, with Biber"
+msgstr "Citas y referencias, con Biber"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Citations by author and year, with BibTeX"
+msgstr "Citas por autor y año, con BibTeX"
+
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Citations from the library"
 msgstr "Citas de la biblioteca"
@@ -8054,6 +8223,10 @@ msgstr "Citas de la biblioteca"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "citations unknown"
 msgstr "citas desconocidas"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Cite a reference"
+msgstr "Citar una referencia"
 
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "cited"
@@ -8367,6 +8540,10 @@ msgstr "Cerrar {name}"
 msgid "Close find"
 msgstr "Cerrar la búsqueda"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Close the file"
+msgstr "Cerrar el archivo"
+
 #: src/renderer/views/files/menus.ts
 msgid "Close the others"
 msgstr "Cerrar las demás"
@@ -8413,7 +8590,7 @@ msgstr "Código"
 msgid "Code above"
 msgstr "Código encima"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Code above, below"
 msgstr "Código encima, debajo"
 
@@ -8424,6 +8601,10 @@ msgstr "Código debajo"
 #: src/renderer/views/notebook/words.ts
 msgid "Code cell {number}"
 msgstr "Celda de código {number}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Code, as it is written"
+msgstr "Código, tal como se escribe"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Colab does not know who you are yet."
@@ -8469,6 +8650,10 @@ msgstr "Escala de color"
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Colour theme"
 msgstr "Tema de color"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Colours"
+msgstr "Colores"
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Colours of the picture"
@@ -8531,12 +8716,12 @@ msgstr "coma"
 msgid "Comma"
 msgstr "Coma"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/shell/Palette.tsx
-#: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Commands"
 msgstr "Acciones"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/HelpDialog.tsx
 msgid "Commands and keys"
 msgstr "Comandos y teclas"
 
@@ -8571,10 +8756,12 @@ msgstr "Comentario de {who}, {0}"
 msgid "Comment on this claim"
 msgstr "Comenta esta afirmación"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Comment out with %"
 msgstr "Comentar con %"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Comment…"
 msgstr "Comentar…"
@@ -8658,7 +8845,7 @@ msgstr "Completar tus bibliotecas…"
 msgid "complete, one by one"
 msgstr "completos, uno por uno"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Complete, or indent"
 msgstr "Completar o sangrar"
 
@@ -8972,6 +9159,10 @@ msgstr "Copiar desde el proyecto"
 msgid "Copy from the project…"
 msgstr "Copiar desde el proyecto…"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Copy its citation"
+msgstr "Copiar su cita"
+
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "Copy its name"
 msgstr "Copiar su nombre"
@@ -8992,6 +9183,7 @@ msgstr "Copiar id de OpenAlex"
 msgid "Copy or show"
 msgstr "Copiar o mostrar"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/menus.ts
 msgid "Copy path"
@@ -9032,6 +9224,10 @@ msgstr "Copiar a este proyecto"
 #: src/renderer/views/reader/Reader.tsx
 msgid "Copy with citation"
 msgstr "Copiar con la cita"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Copy, paste a card"
+msgstr "Copiar, pegar una tarjeta"
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Copy: {title}"
@@ -9202,7 +9398,7 @@ msgstr "Color propio {colour}"
 msgid "Cut"
 msgstr "Cortar"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Cut, copy"
 msgstr "Cortar, copiar"
 
@@ -9255,6 +9451,10 @@ msgstr "Fecha"
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Date added"
 msgstr "Fecha en que se añadió"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Date of the document"
+msgstr "Fecha del documento"
 
 #: src/renderer/viewers/chart-data/words.ts
 msgid "Dates"
@@ -9318,6 +9518,7 @@ msgstr "definición cambiada"
 msgid "Del"
 msgstr "Supr"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/ui/useTrash.ts
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -9325,7 +9526,6 @@ msgstr "Supr"
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/library/library-remove.ts
-#: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/settings/Memory.tsx
 msgid "Delete"
@@ -9447,6 +9647,7 @@ msgstr "Borrar tu respuesta…"
 msgid "Delete your last answer?"
 msgstr "¿Borrar tu última respuesta?"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FileViewer.tsx
@@ -9817,6 +10018,14 @@ msgstr "Rehecho"
 msgid "Dot"
 msgstr "Punto"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Dot of a product"
+msgstr "Punto de un producto"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Dot over a letter: a rate"
+msgstr "Punto sobre una letra: una derivada en el tiempo"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Dots and links"
 msgstr "Puntos y enlaces"
@@ -10023,6 +10232,14 @@ msgstr "Dibujar las notas como"
 msgid "Draw one bar first"
 msgstr "Dibuja antes una barra"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Drawing made with commands"
+msgstr "Dibujo hecho con comandos"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Drawings made with commands"
+msgstr "Dibujos hechos con comandos"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Drawn by hand. It can stay as it is, or be tightened to the line under it."
 msgstr "Dibujada a mano. Puede quedarse así, o ajustarse a la línea que hay debajo."
@@ -10160,7 +10377,7 @@ msgstr "Editar antes de aceptar…"
 msgid "Edit cell"
 msgstr "Editar la celda"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notebook/menus.ts
 msgid "Edit cells"
 msgstr "Editar celdas"
@@ -10168,6 +10385,10 @@ msgstr "Editar celdas"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Edit cells {where}"
 msgstr "Editar celdas {where}"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Edit its details"
+msgstr "Editar sus datos"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -10231,6 +10452,10 @@ msgstr "editado"
 msgid "Editing"
 msgstr "Edición"
 
+#: src/renderer/shell/Palette.tsx
+msgid "Editor"
+msgstr "Editor"
+
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Editor colour scheme"
@@ -10249,6 +10474,10 @@ msgstr "Tamaño de letra del editor en píxeles"
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Emphasis"
 msgstr "Cursiva"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Emphasis, in italics"
+msgstr "Énfasis, en cursiva"
 
 #: src/renderer/views/notebook/words.ts
 msgid "empty"
@@ -10296,6 +10525,14 @@ msgstr "Terminó"
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Ended in the last 7 days"
 msgstr "Terminados en los últimos 7 días"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Ends an environment"
+msgstr "Termina un entorno"
+
+#: src/renderer/viewers/manuscript/useCompletions.ts
+msgid "Ends the one that is open"
+msgstr "Termina el que está abierto"
 
 #: src/renderer/views/settings/sections.ts
 #: src/renderer/views/settings/Writing.tsx
@@ -10400,9 +10637,17 @@ msgstr "Ecuación {label}"
 msgid "Equation {printed}"
 msgstr "Ecuación {printed}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Equation with no number"
+msgstr "Ecuación sin número"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Equation, {place}line {line}"
 msgstr "Ecuación, {place}línea {line}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Equations: aligned, by cases, matrices"
+msgstr "Ecuaciones: alineadas, por casos, matrices"
 
 #: src/renderer/views/agent/SessionState.tsx
 msgid "Error"
@@ -10522,9 +10767,17 @@ msgstr "Todo está listo."
 msgid "Everything is saved."
 msgstr "Todo está guardado."
 
+#: src/renderer/shell/help-keys.ts
+msgid "Everything larger, smaller"
+msgstr "Todo más grande, más pequeño"
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "everywhere"
 msgstr "en todas partes"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Everywhere"
+msgstr "En toda la aplicación"
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -10828,6 +11081,14 @@ msgstr "Figura de {count, plural, one {# panel} other {# paneles}}"
 msgid "Figure of cell {cell}"
 msgstr "Figura de la celda {cell}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Figure over the two columns"
+msgstr "Figura sobre las dos columnas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Figure with its caption"
+msgstr "Figura con su pie"
+
 #: src/renderer/viewers/manuscript/FloatList.tsx
 msgid "Figure with no caption"
 msgstr "Figura sin pie"
@@ -10848,6 +11109,10 @@ msgstr "Figura, {title}"
 msgid "Figure, no panels"
 msgstr "Figura, sin paneles"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Figure, placed where it fits"
+msgstr "Figura, colocada donde cabe"
+
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Figure…"
 msgstr "Figura…"
@@ -10866,9 +11131,17 @@ msgstr "Figuras y tablas"
 msgid "Figures and tables you kept"
 msgstr "Figuras y tablas que guardaste"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Figures exactly where they are written"
+msgstr "Figuras exactamente donde se escriben"
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Figures in notes"
 msgstr "Figuras en las notas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Figures that do not leave their section"
+msgstr "Figuras que no salen de su sección"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Figures you kept"
@@ -10898,6 +11171,10 @@ msgstr "Archivo {index} de {total}"
 msgid "File {missing} not found"
 msgstr "No se encontró el archivo {missing}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "File of the references"
+msgstr "Archivo de las referencias"
+
 #: src/renderer/views/analysis/far/CopyFromProject.tsx
 msgid "File or folder of the project"
 msgstr "Archivo o carpeta del proyecto"
@@ -10919,6 +11196,7 @@ msgstr "Archivo, y qué líneas o filas"
 msgid "files"
 msgstr "archivos"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 #: src/renderer/views/agent/useMentions.ts
@@ -11083,7 +11361,7 @@ msgstr "Buscar"
 msgid "Find (Ctrl+F)"
 msgstr "Buscar (Ctrl+F)"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/HelpDialog.tsx
 msgid "Find a command"
 msgstr "Buscar un comando"
 
@@ -11103,6 +11381,7 @@ msgstr "Buscar un nombre"
 msgid "Find a theme, term or keyword"
 msgstr "Busca un tema, un término o una palabra clave"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
@@ -11120,6 +11399,10 @@ msgstr "Buscar evidencia en la biblioteca"
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Find in cells"
 msgstr "Buscar en las celdas"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Find in the document"
+msgstr "Buscar en el documento"
 
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Find in this document"
@@ -11173,6 +11456,7 @@ msgstr "Busca los trozos de {name} por su color, o arrastra sobre cada uno con l
 msgid "Find the points"
 msgstr "Buscar los puntos"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/fileMenu.ts
 msgid "Find where it is used"
@@ -11197,6 +11481,10 @@ msgstr "Encuentra pasajes que dicen lo mismo con otras palabras o en otro idioma
 #: src/renderer/views/settings/models.tsx
 msgid "Finds sources; changes nothing"
 msgstr "Encuentra fuentes; no cambia nada"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Finer spacing of the text"
+msgstr "Espaciado más fino del texto"
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Finish the update"
@@ -11236,6 +11524,10 @@ msgstr "Primer componente"
 msgid "First image of {name}"
 msgstr "Primera imagen de {name}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "First line of a table"
+msgstr "Primera línea de una tabla"
+
 #: src/renderer/views/analysis/Variables.tsx
 msgid "First rows of {name}"
 msgstr "Primeras filas de {name}"
@@ -11257,6 +11549,7 @@ msgstr "Ajusta una tendencia a data/sst_monthly.csv y dala con su incertidumbre,
 msgid "Fit a trend to data/sst_monthly.csv and report it with an uncertainty."
 msgstr "Ajusta una tendencia a data/sst_monthly.csv y da el resultado con su incertidumbre."
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "Fit page"
 msgstr "Ajustar a la página"
@@ -11282,6 +11575,7 @@ msgstr "Ajustar a la ventana"
 msgid "Fit to view"
 msgstr "Ajustar a la vista"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/map/MapShell.tsx
 msgid "Fit view"
 msgstr "Ajustar la vista"
@@ -11365,11 +11659,11 @@ msgstr "Plegar todos los títulos"
 msgid "Fold this section"
 msgstr "Plegar esta sección"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Fold, unfold a heading"
 msgstr "Plegar, desplegar un título"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Fold, unfold all headings"
 msgstr "Plegar, desplegar todos los títulos"
 
@@ -11470,6 +11764,10 @@ msgstr "Para una red que bloquea conda-forge. Los paquetes de tus entornos viene
 #: src/renderer/viewers/figure-panels/CaptionStep.tsx
 msgid "For a person who cannot see it."
 msgstr "Para quien no puede verla."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "For all"
+msgstr "Para todo"
 
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "For data that may not leave this computer. It is about jobs: what the agent reads still goes to its model."
@@ -11635,6 +11933,10 @@ msgstr "encontrados, con las subcarpetas."
 #: src/renderer/views/files/check/words.ts
 msgid "Found: {0}. The journal takes: {1}."
 msgstr "Encontrados: {0}. La revista admite: {1}."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Fraction"
+msgstr "Fracción"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Fractional"
@@ -11833,6 +12135,10 @@ msgstr "Completo: cada par cuenta 1."
 msgid "Function"
 msgstr "Función"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Function defined by cases"
+msgstr "Función definida por casos"
+
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Funders"
 msgstr "Financiadores"
@@ -11949,6 +12255,10 @@ msgstr "Seguir"
 msgid "Go through this server first"
 msgstr "Pasar antes por este servidor"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Go to a place by its name"
+msgstr "Ir a un lugar por su nombre"
+
 #: src/renderer/shell/Palette.tsx
 msgid "Go to Agent"
 msgstr "Ir a Agente"
@@ -11993,6 +12303,7 @@ msgstr "Ir a Biblioteca desde un manuscrito"
 msgid "Go to line {line}"
 msgstr "Ir a la línea {line}"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Go to line…"
 msgstr "Ir a la línea…"
@@ -12009,6 +12320,7 @@ msgstr "Ir a Notas para abrir un mapa"
 msgid "Go to row"
 msgstr "Ir a la fila"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/text/lean/LeanViewer.tsx
 msgid "Go to where it is defined"
@@ -12065,6 +12377,10 @@ msgstr "GPL 3.0: lo que se haga con él sigue siendo abierto"
 msgid "GPUs"
 msgstr "GPU"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Gradient"
+msgstr "Gradiente"
+
 #: src/renderer/setup/setup-items.ts
 #: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
@@ -12084,6 +12400,14 @@ msgstr "Grafo"
 msgid "Graph controls"
 msgstr "Controles del grafo"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Greater than or equal"
+msgstr "Mayor o igual"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Greek letter"
+msgstr "Letra griega"
+
 #: src/renderer/pdf/HighlightColours.tsx
 msgid "Green"
 msgstr "Verde"
@@ -12096,6 +12420,7 @@ msgstr "Sesión de investigación con tus fuentes"
 msgid "Grounded sessions are not available."
 msgstr "Las sesiones basadas en tus fuentes no están disponibles."
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/map/useCards.ts
@@ -12181,6 +12506,10 @@ msgstr "Aún no tiene nombre"
 msgid "has something like a password"
 msgstr "tiene algo que parece una contraseña"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Hat over a letter: an estimate"
+msgstr "Acento circunflejo sobre una letra: una estimación"
+
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "Have it reviewed"
 msgstr "Pedir una revisión"
@@ -12193,6 +12522,10 @@ msgstr "Pedir una revisión…"
 #: src/renderer/views/agent/NewSessionMenu.tsx
 msgid "Have something reviewed…"
 msgstr "Pedir la revisión de algo…"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Head and foot of the pages"
+msgstr "Encabezado y pie de las páginas"
 
 #. placeholder {0}: column + 1
 #: src/renderer/views/reader/Printed.tsx
@@ -12207,7 +12540,7 @@ msgstr "título"
 msgid "Heading"
 msgstr "Título"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Heading above, below"
 msgstr "Título encima, debajo"
 
@@ -12231,15 +12564,23 @@ msgstr "Mapa de calor"
 msgid "held"
 msgstr "retenido"
 
+#: src/renderer/shell/help-keys.ts
+#: src/renderer/shell/HelpDialog.tsx
+#: src/renderer/shell/Palette.tsx
+#: src/renderer/ui/HelpButton.tsx
 #: src/renderer/views/notebook/FnHelp.tsx
 msgid "Help"
 msgstr "Ayuda"
+
+#: src/renderer/ui/HelpButton.tsx
+msgid "Help (F1)"
+msgstr "Ayuda (F1)"
 
 #: src/renderer/views/notebook/FnHelp.tsx
 msgid "Help on {name}"
 msgstr "Ayuda de {name}"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Help on a function, or less indent"
 msgstr "Ayuda de una función, o menos sangría"
 
@@ -12268,6 +12609,10 @@ msgstr "Ocultar la columna"
 #: src/renderer/views/notebook/menus.ts
 msgid "Hide or show"
 msgstr "Ocultar o mostrar"
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Hide the PDF (Ctrl+Alt+V)"
+msgstr "Ocultar el PDF (Ctrl+Alt+V)"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Hide the picture’s marks"
@@ -12379,6 +12724,10 @@ msgstr "Eje horizontal"
 msgid "hours"
 msgstr "horas"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "How captions look"
+msgstr "Aspecto de los pies de figura"
+
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 msgid "How do you sign?"
 msgstr "¿Cómo firmas?"
@@ -12402,6 +12751,10 @@ msgstr "Cómo se hizo"
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "How it was made is not said."
 msgstr "No se dice cómo se hizo."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "How lists look"
+msgstr "Aspecto de las listas"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "How manuscripts become a PDF, and what helps you write."
@@ -12451,13 +12804,45 @@ msgstr "Cómo se escriben los textos"
 msgid "How thoroughly"
 msgstr "Con qué profundidad"
 
+#: src/renderer/shell/help-keys.ts
+msgid "How to analyse data"
+msgstr "Cómo analizar datos"
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "How to connect"
 msgstr "Cómo conectar"
 
+#: src/renderer/shell/help-keys.ts
+msgid "How to find literature"
+msgstr "Cómo buscar literatura"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to keep claims and their evidence"
+msgstr "Cómo llevar las afirmaciones y su evidencia"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "How to look for it"
 msgstr "Cómo buscarlo"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to organise your references"
+msgstr "Cómo organizar tus referencias"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to read and annotate"
+msgstr "Cómo leer y anotar"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to use notes and maps"
+msgstr "Cómo usar notas y mapas"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to work with the agent"
+msgstr "Cómo trabajar con el agente"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to write a paper"
+msgstr "Cómo escribir un artículo"
 
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "How will you analyse it?"
@@ -12506,6 +12891,10 @@ msgstr "Ignorar esta regla en el proyecto"
 #: src/renderer/views/map/useCards.ts
 msgid "Image"
 msgstr "Imagen"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Implies"
+msgstr "Implica"
 
 #: src/renderer/views/library/LibraryShell.tsx
 msgid "Import"
@@ -12652,6 +13041,10 @@ msgstr "en el texto"
 msgid "In the window"
 msgstr "En la ventana"
 
+#: src/renderer/viewers/manuscript/useCompletions.ts
+msgid "In this manuscript"
+msgstr "En este manuscrito"
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "in this notebook"
 msgstr "en este cuaderno"
@@ -12754,6 +13147,10 @@ msgstr "No concluyente"
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Indentation"
 msgstr "Sangría"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Infinity"
+msgstr "Infinito"
 
 #: src/renderer/views/analysis/StdinField.tsx
 msgid "Input requested by cell {cell}"
@@ -12904,6 +13301,10 @@ msgstr "Institución"
 msgid "Institutions"
 msgstr "Instituciones"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Integral"
+msgstr "Integral"
+
 #: src/renderer/outputs/HtmlOutput.tsx
 msgid "Interactive output of cell {cell}"
 msgstr "Salida interactiva de la celda {cell}"
@@ -12913,7 +13314,7 @@ msgstr "Salida interactiva de la celda {cell}"
 msgid "Interface size"
 msgstr "Tamaño de la interfaz"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Interrupt"
 msgstr "Interrumpir"
 
@@ -12928,6 +13329,10 @@ msgstr "Interrumpir (I I): no se ejecuta nada"
 #: src/renderer/views/notebook/Toolbar.tsx
 msgid "Interrupt kernel"
 msgstr "Interrumpir el kernel"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Intersection"
+msgstr "Intersección"
 
 #: src/renderer/views/settings/Voice.tsx
 msgid "Introduction"
@@ -12985,6 +13390,10 @@ msgstr "está vacío"
 msgid "is equal to"
 msgstr "es igual a"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Is in the set"
+msgstr "Está en el conjunto"
+
 #: src/renderer/views/library/library-import.ts
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "Is it this work?"
@@ -13005,6 +13414,10 @@ msgstr "es sobre lo mismo que «{title}»"
 #: src/renderer/viewers/csv/FilterBox.tsx
 msgid "is one of"
 msgstr "es uno de"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Is part of the set"
+msgstr "Es parte del conjunto"
 
 #: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/views/settings/Permissions.tsx
@@ -13982,6 +14395,10 @@ msgstr "No los encontrará todos: lee también la discusión de tus trabajos pri
 msgid "It works with any computer with Linux that you reach with ssh, such as a workstation or a cluster with Slurm, and with Google Colab."
 msgstr "Funciona con cualquier ordenador con Linux al que llegues con ssh, como una estación de trabajo o un clúster con Slurm, y con Google Colab."
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Italics"
+msgstr "Cursiva"
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "item {number}"
 msgstr "punto {number}"
@@ -14587,6 +15004,10 @@ msgstr "Tipo"
 msgid "Kind of chart"
 msgstr "Tipo de gráfico"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Kind of document"
+msgstr "Clase de documento"
+
 #: src/renderer/viewers/csv/tableLive.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Kind of file"
@@ -14675,6 +15096,10 @@ msgstr "Última comprobación"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Last checked on {lastChecked}"
 msgstr "Última comprobación: {lastChecked}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Last line of a table"
+msgstr "Última línea de una tabla"
 
 #: src/renderer/views/discover/Results.tsx
 msgid "Last looked: {looked}."
@@ -14796,7 +15221,7 @@ msgstr "Quitar los comentarios con %"
 msgid "Leave out…"
 msgstr "Excluir…"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Leave the cell"
 msgstr "Salir de la celda"
 
@@ -14825,6 +15250,10 @@ msgstr "Leyenda"
 msgid "Length"
 msgstr "Extensión"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Less than or equal"
+msgstr "Menor o igual"
+
 #: src/renderer/views/computers/QueuedJob.tsx
 msgid "Let it go"
 msgstr "Liberar"
@@ -14837,6 +15266,14 @@ msgstr "Permitir que el agente traduzca tu texto"
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Let the agent’s commands run isolated"
 msgstr "Permite que las órdenes del agente se ejecuten aisladas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Letter"
+msgstr "Carta"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Letter of a set of numbers"
+msgstr "Letra de un conjunto de números"
 
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 msgid "Letter size, pt"
@@ -14861,6 +15298,10 @@ msgstr "Letra de la interfaz"
 #: src/renderer/viewers/figure-panels/facts.ts
 msgid "Letters of the panels: {size} pt."
 msgstr "Letras de los paneles: {size} pt."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Letters with accents in the PDF"
+msgstr "Letras con acentos en el PDF"
 
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
@@ -14888,6 +15329,7 @@ msgstr "Bibliotecas, en orden"
 msgid "library"
 msgstr "biblioteca"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/viewers/manuscript/Details.tsx
@@ -15019,6 +15461,10 @@ msgstr "Claro"
 msgid "Light background"
 msgstr "Fondo claro"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Limit"
+msgstr "Límite"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Limits"
 msgstr "Límites"
@@ -15069,6 +15515,10 @@ msgstr "Se añadió la línea {line} al preámbulo. Las figuras, las tablas y lo
 msgid "line {line}, page {page}"
 msgstr "línea {line}, página {page}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Line across a table"
+msgstr "Línea a lo ancho de una tabla"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Line endings"
@@ -15080,10 +15530,14 @@ msgstr "Finales de línea"
 msgid "Line from {0} to {1}"
 msgstr "Línea de {0} a {1}"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notebook/menus.ts
 msgid "Line numbers"
 msgstr "Números de línea"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Line under the head of a table"
+msgstr "Línea bajo el encabezado de una tabla"
 
 #: src/renderer/viewers/chart-data/words.ts
 msgid "Linear"
@@ -15154,6 +15608,10 @@ msgstr "Enlace a {target}"
 msgid "Link to each other"
 msgstr "Se enlazan entre sí"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Link with words of its own"
+msgstr "Enlace con sus propias palabras"
+
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Link…"
 msgstr "Enlace…"
@@ -15162,6 +15620,10 @@ msgstr "Enlace…"
 #: src/renderer/views/library/BibliometricsDock.tsx
 msgid "Linked to {0}"
 msgstr "Enlazado con {0}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Links in the PDF"
+msgstr "Enlaces en el PDF"
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Links that are updated"
@@ -15186,9 +15648,33 @@ msgstr "Enlaces: {0} de {1}"
 msgid "List"
 msgstr "Lista"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "List of figures"
+msgstr "Lista de figuras"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "List of references"
+msgstr "Lista de referencias"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "List of references, with BibTeX"
+msgstr "Lista de referencias, con BibTeX"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "List of tables"
+msgstr "Lista de tablas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "List of terms and what they mean"
+msgstr "Lista de términos y lo que significan"
+
 #: src/renderer/views/settings/models.tsx
 msgid "List prices for a million tokens."
 msgstr "Precios de lista por un millón de tokens."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "List with points"
+msgstr "Lista con puntos"
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Literature search"
@@ -15463,6 +15949,10 @@ msgstr "poco"
 msgid "Low"
 msgstr "Bajo"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Lowered text"
+msgstr "Texto bajado, subíndice"
+
 #. placeholder {0}: lowestToken(s).toFixed(2)
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Lowest colour {0}:1"
@@ -15616,7 +16106,7 @@ msgstr "Crear borrador"
 msgid "Make it"
 msgstr "Crear"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Make it a heading"
 msgstr "Convertir en título"
 
@@ -15629,7 +16119,7 @@ msgstr "Volver a hacerlo"
 msgid "Make it clearer"
 msgstr "Hacerlo más claro"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Make it code, text, plain"
 msgstr "Convertir en código, texto, plano"
 
@@ -15736,6 +16226,7 @@ msgstr "Gestionar bibliotecas…"
 msgid "manuscript"
 msgstr "manuscrito"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/index.ts
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Manuscript"
@@ -15781,6 +16272,7 @@ msgstr "Mapa, solo lectura"
 msgid "Map: {name}. Drag the background to pan, scroll to zoom, drag a card to move it. Right-click for actions."
 msgstr "Mapa: {name}. Arrastra el fondo para moverte, usa la rueda para el zoom, arrastra una tarjeta para moverla. Clic derecho para ver las acciones."
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notes/NotesSide.tsx
 msgid "Maps"
 msgstr "Mapas"
@@ -15854,6 +16346,18 @@ msgstr "Marcas de un color"
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Match case"
 msgstr "Distinguir mayúsculas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Matrix"
+msgstr "Matriz"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Matrix in round brackets"
+msgstr "Matriz entre paréntesis"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Matrix in square brackets"
+msgstr "Matriz entre corchetes"
 
 #: src/renderer/views/agent/ModelPick.tsx
 msgid "maximum"
@@ -15983,7 +16487,7 @@ msgstr "Unir"
 msgid "Merge and split"
 msgstr "Unir y dividir"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notebook/menus.ts
 msgid "Merge the selected cells"
 msgstr "Unir las celdas seleccionadas"
@@ -15996,12 +16500,12 @@ msgstr "Unir con otra referencia"
 msgid "Merge with another…"
 msgstr "Unir con otra…"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notebook/menus.ts
 msgid "Merge with the one above"
 msgstr "Unir con la anterior"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notebook/menus.ts
 msgid "Merge with the one below"
 msgstr "Unir con la siguiente"
@@ -16340,6 +16844,10 @@ msgstr "Más para esta tabla"
 msgid "More rows"
 msgstr "Más filas"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "More symbols for formulas"
+msgstr "Más símbolos para fórmulas"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "More than {most} MB cannot be sent to {name} from here."
 msgstr "Desde aquí no se pueden enviar más de {most} MB a {name}."
@@ -16378,7 +16886,7 @@ msgstr "Obras más citadas"
 msgid "Move"
 msgstr "Mover"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Move and select"
 msgstr "Mover y seleccionar"
 
@@ -16400,9 +16908,17 @@ msgstr "Mover o copiar"
 msgid "Move points and lines"
 msgstr "Mover puntos y líneas"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Move the card"
+msgstr "Mover la tarjeta"
+
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Move the page"
 msgstr "Mover la página"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Move the page with the hand"
+msgstr "Mover la página con la mano"
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Move the vocabulary into its libraries"
@@ -16430,7 +16946,7 @@ msgstr "Mover a la derecha"
 msgid "Move up"
 msgstr "Subir"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Move up, down"
 msgstr "Subir, bajar"
 
@@ -16539,6 +17055,10 @@ msgstr "Nombre de la serie"
 msgid "Name of the variable"
 msgstr "Nombre de la variable"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Name of this place, to refer to it"
+msgstr "Nombre de este lugar, para referirse a él"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "name one of the works found"
 msgstr "Indica una de las obras encontradas"
@@ -16546,6 +17066,10 @@ msgstr "Indica una de las obras encontradas"
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Name or type"
 msgstr "Nombre o tipo"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Name something of the project"
+msgstr "Nombrar algo del proyecto"
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Name this version"
@@ -16760,6 +17284,10 @@ msgstr "Biblioteca nueva"
 msgid "New library…"
 msgstr "Biblioteca nueva…"
 
+#: src/renderer/shell/help-keys.ts
+msgid "New line"
+msgstr "Línea nueva"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "New manuscript"
 msgstr "Manuscrito nuevo"
@@ -16792,6 +17320,7 @@ msgstr "Nota nueva"
 msgid "New note or map"
 msgstr "Nota o mapa nuevo"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notes/useNotesDesk.tsx
 msgid "New note…"
 msgstr "Nota nueva…"
@@ -16810,6 +17339,14 @@ msgstr "Nuevo problema abierto"
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "New or changed"
 msgstr "Lo nuevo o cambiado"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "New page"
+msgstr "Página nueva"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "New page, after the figures that wait"
+msgstr "Página nueva, tras las figuras pendientes"
 
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReviewQueue.tsx
@@ -16833,6 +17370,7 @@ msgstr "Proyecto nuevo…"
 msgid "New references are completed by themselves when they arrive. This asks again for what is still missing. It never goes around a paywall or a robot check."
 msgstr "Las referencias nuevas se completan solas al llegar. Esto vuelve a preguntar por lo que aún falta. Nunca se salta un muro de pago ni un control de robots."
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/analysis/placeMenus.tsx
 msgid "New script"
 msgstr "Nuevo script"
@@ -17016,7 +17554,7 @@ msgstr "Ninguna afirmación, mapa o manuscrito la usa."
 msgid "No claims yet"
 msgstr "Aún no hay afirmaciones"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/HelpDialog.tsx
 msgid "No command matches."
 msgstr "Ningún comando coincide."
 
@@ -17853,6 +18391,10 @@ msgstr "Ninguno todavía. Envía uno desde un script o un cuaderno: Ejecutar, M�
 msgid "none, nobody looked for it yet"
 msgstr "ninguna, nadie la ha buscado aún"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Normal size"
+msgstr "Tamaño normal"
+
 #: src/renderer/views/discover/Builder.tsx
 msgid "not"
 msgstr "no"
@@ -18010,6 +18552,10 @@ msgstr "Sin enriquecer"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Not enriched."
 msgstr "Sin enriquecer."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Not equal"
+msgstr "Distinto"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Not excluded."
@@ -18298,6 +18844,10 @@ msgstr "Nota"
 msgid "Note actions"
 msgstr "Acciones de la nota"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Note at the foot of the page"
+msgstr "Nota al pie de la página"
+
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Note connections"
 msgstr "Conexiones entre notas"
@@ -18423,6 +18973,7 @@ msgstr "Los cuadernos siguen en el entorno por defecto hasta que elijas otro. No
 msgid "notes"
 msgstr "notas"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/files/FilesShell.tsx
@@ -18453,6 +19004,10 @@ msgstr "Grafo de notas: notas unidas por sus conexiones. Usa la rueda para el zo
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Notes list"
 msgstr "Lista de notas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Notes of what is left to do"
+msgstr "Notas de lo que falta por hacer"
 
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Notes on this source"
@@ -18844,10 +19399,30 @@ msgstr "número"
 msgid "Number"
 msgstr "Número"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Number of a figure, table or section"
+msgstr "Número de una figura, tabla o sección"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Number of an equation, in brackets"
+msgstr "Número de una ecuación, entre paréntesis"
+
 #: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/computers/QueuedJob.tsx
 msgid "Number there"
 msgstr "Número allí"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Number, written well"
+msgstr "Número, bien escrito"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Numbered equation"
+msgstr "Ecuación numerada"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Numbered list"
+msgstr "Lista numerada"
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 #: src/renderer/views/files/check/words.ts
@@ -18857,6 +19432,10 @@ msgstr "Números"
 #: src/renderer/views/files/check/words.ts
 msgid "Numbers are read from the text by their usual form. A test, a mean or a percentage written in another way is not seen, and images are not read."
 msgstr "Los números se leen del texto por su forma habitual. Una prueba, una media o un porcentaje escritos de otra manera no se ven, y las imágenes no se leen."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Numbers of the lines, for the reviewers"
+msgstr "Números de línea, para los revisores"
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Numbers, references and claims are checked all the same"
@@ -18891,6 +19470,10 @@ msgstr "nada"
 #: src/renderer/views/settings/models.tsx
 msgid "Off"
 msgstr "Desactivado"
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "Offer pieces of LaTeX ready to fill in"
+msgstr "Ofrecer piezas de LaTeX listas para rellenar"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "offline: Crossref did not answer; try again later"
@@ -19009,6 +19592,10 @@ msgstr "Una carpeta que un repositorio y otros programas saben leer, y su .zip. 
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "one of {choices}"
 msgstr "uno de {choices}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "One of several figures together"
+msgstr "Una de varias figuras juntas"
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "One of the values is not a number."
@@ -19468,6 +20055,10 @@ msgstr "Abrir en arXiv"
 msgid "Open or create a project first"
 msgstr "Abre o crea primero un proyecto"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Open or edit the card"
+msgstr "Abrir o editar la tarjeta"
+
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -19520,6 +20111,7 @@ msgstr "Abrir el archivo"
 msgid "Open the folder"
 msgstr "Abrir la carpeta"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/agent/Remembers.tsx
 msgid "Open the note"
 msgstr "Abrir la nota"
@@ -19557,6 +20149,10 @@ msgstr "Abrir el PDF en esta figura"
 #: src/renderer/viewers/figure-panels/PictureStep.tsx
 msgid "Open the picture"
 msgstr "Abrir la imagen"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Open the reference"
+msgstr "Abrir la referencia"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Open the result"
@@ -19607,6 +20203,7 @@ msgstr "Abrir esta conversación en Agente"
 msgid "Open this folder"
 msgstr "Abrir esta carpeta"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/files/menus.ts
 msgid "Open to the side"
 msgstr "Abrir al lado"
@@ -19640,6 +20237,10 @@ msgstr "Abriendo {name}…"
 msgid "Opening the PDF…"
 msgstr "Abriendo el PDF…"
 
+#: src/renderer/shell/HelpDialog.tsx
+msgid "Opens in your browser"
+msgstr "Se abre en tu navegador"
+
 #: src/renderer/setup/SetupGuide.tsx
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/views/startup/Welcome.tsx
@@ -19660,8 +20261,8 @@ msgstr "Opciones"
 msgid "Options of {name}"
 msgstr "Opciones de {name}"
 
+#: src/renderer/shell/HelpDialog.tsx
 #: src/renderer/views/discover/Builder.tsx
-#: src/renderer/views/notebook/KeysDialog.tsx
 msgid "or"
 msgstr "o"
 
@@ -19781,7 +20382,7 @@ msgstr "Salida"
 msgid "Output of cell {cell}"
 msgstr "Salida de la celda {cell}"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Output of the cell"
 msgstr "Salida de la celda"
 
@@ -19866,6 +20467,10 @@ msgstr "Página {page}"
 msgid "page {page}, on {on}"
 msgstr "página {page}, en {on}"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Page before, after"
+msgstr "Página anterior, siguiente"
+
 #: src/renderer/views/reader/ReaderToolbar.tsx
 msgid "Page number"
 msgstr "Número de página"
@@ -19874,12 +20479,20 @@ msgstr "Número de página"
 msgid "Page of cell {cell}"
 msgstr "Página de la celda {cell}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Page where a label is"
+msgstr "Página donde está una etiqueta"
+
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "Pages"
 msgstr "Páginas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Pages of another PDF"
+msgstr "Páginas de otro PDF"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Pandoc is not on this computer yet: download it first"
@@ -19921,6 +20534,10 @@ msgstr "Panel {name}: {dpi} ppp una vez impreso."
 msgid "Panels"
 msgstr "Paneles"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Paragraph with a title"
+msgstr "Párrafo con título"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "Paragraphs have about {words} words."
 msgstr "Los párrafos tienen unas {words} palabras."
@@ -19940,6 +20557,10 @@ msgstr "Una parte está en la red, a la que aquí no tiene acceso. JupyterLab la
 #: src/renderer/i18n/server-sentences.ts
 msgid "Part of the versions cannot be read."
 msgstr "Parte de las versiones no se puede leer."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Partial derivative"
+msgstr "Derivada parcial"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Partly."
@@ -20009,7 +20630,7 @@ msgstr "Pega aquí todos sus comentarios"
 msgid "Paste below"
 msgstr "Pegar debajo"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Paste below, above"
 msgstr "Pegar debajo, encima"
 
@@ -20120,12 +20741,17 @@ msgstr "Elegidas: {label}"
 
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 #: src/renderer/viewers/figure-panels/PictureStep.tsx
+#: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Picture"
 msgstr "Imagen"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Picture of {name}"
 msgstr "Imagen de {name}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Pictures"
+msgstr "Imágenes"
 
 #: src/renderer/pdf/HighlightColours.tsx
 msgid "Pink"
@@ -20253,6 +20879,10 @@ msgstr "Gráficas"
 msgid "Plugins found"
 msgstr "Complementos encontrados"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Plus or minus"
+msgstr "Más o menos"
+
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "PNG, JPEG or SVG. A PDF cannot be a panel: save it as SVG or PNG first."
 msgstr "PNG, JPEG o SVG. Un PDF no puede ser un panel: guárdalo antes como SVG o PNG."
@@ -20272,6 +20902,10 @@ msgstr "Señalar otro pasaje…"
 #: src/renderer/views/files/check/CheckDetails.tsx
 msgid "Point at the passage…"
 msgstr "Señalar el pasaje…"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Point of a list"
+msgstr "Punto de una lista"
 
 #. placeholder {0}: v("by")
 #: src/renderer/views/files/check/words.ts
@@ -20425,6 +21059,10 @@ msgstr "Problemas y registro"
 msgid "Process there"
 msgstr "Proceso allí"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Product"
+msgstr "Producto"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "Program"
 msgstr "Programa"
@@ -20474,6 +21112,10 @@ msgstr "project.yaml es demasiado grande"
 msgid "project.yaml must be a regular file"
 msgstr "project.yaml tiene que ser un archivo normal"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Proof"
+msgstr "Demostración"
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "proofs"
 msgstr "demostraciones"
@@ -20482,6 +21124,10 @@ msgstr "demostraciones"
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Proofs"
 msgstr "Demostraciones"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Proportional to"
+msgstr "Proporcional a"
 
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Proposal"
@@ -20610,6 +21256,18 @@ msgstr "Guardar aparte los archivos viejos…"
 msgid "Put the selected text in {0}"
 msgstr "Poner el texto seleccionado en {0}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Puts a chapter here, on a new page"
+msgstr "Pone aquí un capítulo, en página nueva"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Puts another file here"
+msgstr "Pone aquí otro archivo"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Puts what follows in the middle"
+msgstr "Centra lo que sigue"
+
 #: src/renderer/views/analysis/far/FarKernel.tsx
 msgid "Python goes on there. What it prints comes when the computer answers again."
 msgstr "Python sigue allí. Lo que escriba llegará cuando el ordenador vuelva a contestar."
@@ -20633,6 +21291,14 @@ msgstr "Python espera en la cola de {computer}"
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Python, R or Julia, each project with its own packages. Without it, notebooks open but cannot run."
 msgstr "Python, R o Julia, cada proyecto con sus propios paquetes. Sin esto, los cuadernos se abren pero no se pueden ejecutar."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Quantities, numbers and units"
+msgstr "Cantidades, números y unidades"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Quantity with its unit"
+msgstr "Cantidad con su unidad"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Query {which} of {all}."
@@ -20667,6 +21333,10 @@ msgstr "Colas"
 msgid "Quiet hours"
 msgstr "Horas de silencio"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Quotation marks of each language"
+msgstr "Comillas de cada idioma"
+
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "Quote not found"
 msgstr "Cita no encontrada"
@@ -20674,6 +21344,10 @@ msgstr "Cita no encontrada"
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Raise the number in Filters, or hide a theme."
 msgstr "Sube el número en Filtros u oculta un tema."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Raised text"
+msgstr "Texto elevado, superíndice"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Ran a calculation"
@@ -20833,6 +21507,7 @@ msgstr "Solo lectura: no se le puede añadir nada."
 msgid "read, not cited"
 msgstr "leído, no citado"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/library/LibraryShell.tsx
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Reader"
@@ -21008,6 +21683,10 @@ msgstr "Referencia"
 msgid "Reference {name}"
 msgstr "Referencia {name}"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Reference above, below"
+msgstr "Referencia de arriba, de abajo"
+
 #: src/renderer/views/notebook/CellView.tsx
 msgid "Reference created:"
 msgstr "Referencia creada:"
@@ -21034,6 +21713,10 @@ msgstr "Estilo de las referencias: sin comprobar"
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Reference to a label…"
 msgstr "Referencia a una etiqueta…"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Reference with its word: “figure 3”"
+msgstr "Referencia con su palabra: «figura 3»"
 
 #: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/files/check/words.ts
@@ -21081,6 +21764,10 @@ msgstr "Referencias que hay que mirar mejor. Siempre está: no se puede editar n
 #: src/renderer/shell/Palette.tsx
 msgid "References were not searched. {0}"
 msgstr "No se ha buscado en las referencias. {0}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "References with their word: “figure 3”"
+msgstr "Referencias con su palabra: «figura 3»"
 
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "References you confirmed"
@@ -21177,6 +21864,10 @@ msgstr "Relevante"
 #: src/renderer/views/discover/Start.tsx
 msgid "Relevant if"
 msgstr "Relevante si"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Relevant, unclear, not relevant"
+msgstr "Relevante, dudosa, no relevante"
 
 #: src/renderer/views/analysis/Notice.tsx
 msgid "Reload theirs"
@@ -21348,6 +22039,7 @@ msgstr "Cambiar el nombre de la nota"
 msgid "Rename project"
 msgstr "Cambiar el nombre del proyecto"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Rename the label…"
 msgstr "Cambiar el nombre de la etiqueta…"
@@ -21356,6 +22048,7 @@ msgstr "Cambiar el nombre de la etiqueta…"
 msgid "Rename the session"
 msgstr "Cambiar el nombre de la sesión"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/menus.ts
@@ -21438,6 +22131,10 @@ msgstr "Informe"
 msgid "Report ready"
 msgstr "Informe listo"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Report, with chapters"
+msgstr "Informe, con capítulos"
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Report…"
 msgstr "Informe…"
@@ -21508,8 +22205,8 @@ msgstr "Resuelto. Sigue en Mostrar, Resueltos."
 msgid "Resources"
 msgstr "Recursos"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/analysis/KernelDialog.tsx
-#: src/renderer/views/notebook/KeysDialog.tsx
 msgid "Restart"
 msgstr "Reiniciar"
 
@@ -21595,6 +22292,10 @@ msgstr "Se apoya en datos estimados"
 msgid "Result"
 msgstr "Resultado"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Result above, below"
+msgstr "Resultado de arriba, de abajo"
+
 #: src/renderer/ui/claim-words.ts
 msgid "Result repeated"
 msgstr "Resultado repetido"
@@ -21603,6 +22304,7 @@ msgstr "Resultado repetido"
 msgid "results"
 msgstr "resultados"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
@@ -21828,6 +22530,10 @@ msgstr "Filas"
 msgid "Rows {fromRow} to {toRow} of {rows}"
 msgstr "Filas {fromRow} a {toRow} de {rows}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Rows and columns"
+msgstr "Filas y columnas"
+
 #. placeholder {0}: dayOf(check.rules.takenOn)
 #. placeholder {1}: check.rules.source
 #: src/renderer/views/files/check/words.ts
@@ -21867,13 +22573,13 @@ msgstr "Reglas con las que comprobar…"
 msgid "Rules: {0}, taken on {1} from {2}."
 msgstr "Reglas: {0}, consultadas el {1} en {2}."
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 #: src/renderer/views/notebook/CellView.tsx
-#: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/RunDetails.tsx
 #: src/renderer/views/scripts/menus.ts
@@ -21938,6 +22644,7 @@ msgstr "Ejecutar como trabajo…"
 msgid "Run before it"
 msgstr "Ejecutado antes"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/scripts/menus.ts
 msgid "Run block and go on"
 msgstr "Ejecutar el bloque y seguir"
@@ -21978,11 +22685,11 @@ msgstr "Detalles de la ejecución de la celda {cell}"
 msgid "Run every cell, in order"
 msgstr "Ejecuta todas las celdas, en orden"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Run it and add one below"
 msgstr "Ejecutar y añadir una debajo"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Run it and go on"
 msgstr "Ejecutar y seguir"
 
@@ -22023,14 +22730,16 @@ msgstr "Ejecutar en otro ordenador"
 msgid "Run scripts {where}"
 msgstr "Ejecutar scripts {where}"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/scripts/menus.ts
 msgid "Run selection or line"
 msgstr "Ejecutar la selección o la línea"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Run the cell"
 msgstr "Ejecutar la celda"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/analysis/Notice.tsx
 #: src/renderer/views/scripts/menus.ts
 msgid "Run the file"
@@ -22052,6 +22761,7 @@ msgstr "¿Repetir la misma búsqueda?"
 msgid "Run them again"
 msgstr "Volver a ejecutarlos"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/scripts/menus.ts
 msgid "Run this block"
 msgstr "Ejecutar este bloque"
@@ -22261,6 +22971,7 @@ msgstr "Muestra de la interfaz con el tamaño elegido"
 msgid "Sat"
 msgstr "Sáb"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
@@ -22363,7 +23074,7 @@ msgstr "Guardar la lista como…"
 msgid "Save the name"
 msgstr "Guardar el nombre"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Save the notebook"
 msgstr "Guardar el cuaderno"
 
@@ -22503,15 +23214,20 @@ msgstr "Cribado"
 msgid "Script"
 msgstr "Script"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Script letter"
+msgstr "Letra caligráfica"
+
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "scripts"
 msgstr "scripts"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Scripts"
 msgstr "Scripts"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Scroll a long output"
 msgstr "Desplazar una salida larga"
 
@@ -22560,6 +23276,7 @@ msgstr "La búsqueda por significado encuentra también lo que está dicho con o
 msgid "Search cancelled"
 msgstr "Búsqueda cancelada"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/ui/TitleBar.tsx
 msgid "Search everything"
 msgstr "Buscar en todo"
@@ -22576,6 +23293,7 @@ msgstr "Buscar aquí y en la red"
 msgid "Search in files"
 msgstr "Buscar en los archivos"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Search in files…"
 msgstr "Buscar en los archivos…"
@@ -22802,10 +23520,18 @@ msgstr "Segunda mirada"
 msgid "Second vertical axis"
 msgstr "Segundo eje vertical"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Section"
+msgstr "Sección"
+
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
 msgid "Section “{0}”: there"
 msgstr "Sección «{0}»: está"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Section inside a section"
+msgstr "Sección dentro de una sección"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Section, {place}line {line}"
@@ -22961,7 +23687,7 @@ msgstr "Selecciona un trabajo para verlo aquí."
 msgid "Select all"
 msgstr "Seleccionar todo"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Select all cells"
 msgstr "Seleccionar todas las celdas"
 
@@ -22977,7 +23703,7 @@ msgstr "Selecciónala en el resumen, o pégala"
 msgid "Select it in the text, or paste it"
 msgstr "Selecciónala en el texto, o pégala"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Select more cells"
 msgstr "Seleccionar más celdas"
 
@@ -23005,9 +23731,13 @@ msgstr "Selecciona antes las notas"
 msgid "Select the words in the text, then press Enter"
 msgstr "Selecciona las palabras en el texto y pulsa Intro"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Select to the top, the end"
 msgstr "Seleccionar hasta el principio, el final"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Select, write, connect"
+msgstr "Seleccionar, escribir, conectar"
 
 #: src/renderer/views/notebook/words.ts
 msgid "selected"
@@ -23046,6 +23776,7 @@ msgstr "punto y coma"
 msgid "Semicolon"
 msgstr "Punto y coma"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/agent/AskBox.tsx
 #: src/renderer/views/analysis/StdinField.tsx
 msgid "Send"
@@ -23276,6 +24007,18 @@ msgstr "Decidido por ti."
 msgid "Settled with your answers"
 msgstr "Resueltas con tus respuestas"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Several equations, aligned"
+msgstr "Varias ecuaciones, alineadas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Several equations, aligned, with no numbers"
+msgstr "Varias ecuaciones, alineadas, sin números"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Several figures together, each with its caption"
+msgstr "Varias figuras juntas, cada una con su pie"
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Several specialists, your answer, and judges."
 msgstr "Varios especialistas, tu respuesta y jueces."
@@ -23396,7 +24139,7 @@ msgstr "Ver los {count}"
 msgid "Show all {total}"
 msgstr "Mostrar las {total}"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notebook/menus.ts
 msgid "Show and hide"
 msgstr "Mostrar y ocultar"
@@ -23476,6 +24219,7 @@ msgstr "Mostrar en Biblioteca"
 msgid "Show in the file manager"
 msgstr "Mostrar en el gestor de archivos"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Show in the PDF"
 msgstr "Mostrar en el PDF"
@@ -23487,6 +24231,10 @@ msgstr "Mostrar en el texto"
 #: src/renderer/views/files/menus.ts
 msgid "Show in the tree"
 msgstr "Mostrar en el árbol"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Show it on both sides"
+msgstr "Mostrarlo en los dos lados"
 
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "Show keywords"
@@ -23518,10 +24266,16 @@ msgstr "Mostrar solo estos"
 msgid "Show or hide spaces and tabs"
 msgstr "Mostrar u ocultar los espacios y las tabulaciones"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/shell/Palette.tsx
 msgid "Show or hide the dock"
 msgstr "Mostrar u ocultar el panel derecho"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Show or hide the PDF"
+msgstr "Mostrar u ocultar el PDF"
+
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/shell/Palette.tsx
 msgid "Show or hide the side panel"
 msgstr "Mostrar u ocultar el panel lateral"
@@ -23564,8 +24318,13 @@ msgid "Show the numbers"
 msgstr "Mostrar los números"
 
 #: src/renderer/viewers/manuscript/BuildButton.tsx
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Show the PDF"
 msgstr "Mostrar el PDF"
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Show the PDF (Ctrl+Alt+V)"
+msgstr "Mostrar el PDF (Ctrl+Alt+V)"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Show the picture’s marks"
@@ -23620,6 +24379,10 @@ msgstr "Inicio de sesión"
 msgid "Signed in with your account"
 msgstr "Con tu cuenta"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Similar, or distributed as"
+msgstr "Similar, o distribuido como"
+
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "since {since}"
 msgstr "desde {since}"
@@ -23630,6 +24393,10 @@ msgstr "desde {since}"
 #: src/renderer/views/files/FileDetails.tsx
 msgid "Size"
 msgstr "Tamaño"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Size and margins of the page"
+msgstr "Tamaño y márgenes de la página"
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Size of the interface"
@@ -23667,6 +24434,11 @@ msgstr "Tamaños de la figura"
 msgid "Skip this site"
 msgstr "Saltar este sitio"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Slide, in a presentation"
+msgstr "Diapositiva, en una presentación"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "Slides"
 msgstr "Diapositivas"
@@ -23686,6 +24458,10 @@ msgstr "Pendiente"
 #: src/renderer/views/settings/sections.ts
 msgid "Slurm"
 msgstr "Slurm"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Small capitals"
+msgstr "Versalitas"
 
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Small map"
@@ -23839,6 +24615,18 @@ msgstr "Fuentes citadas en esta respuesta"
 msgid "Sources claims rest on"
 msgstr "Fuentes en las que se apoyan las afirmaciones"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Space across"
+msgstr "Espacio horizontal"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Space between lines"
+msgstr "Espacio entre líneas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Space down"
+msgstr "Espacio vertical"
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Space the versions use"
 msgstr "Espacio que ocupan las versiones"
@@ -23880,7 +24668,7 @@ msgctxt "two records"
 msgid "Split"
 msgstr "Separar"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notebook/menus.ts
 msgid "Split at the cursor"
 msgstr "Dividir en el cursor"
@@ -23902,6 +24690,10 @@ msgstr "Separar en 2 registros…"
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Split. Both records are in {0}."
 msgstr "Separadas. Ambos registros están en {0}."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Square root"
+msgstr "Raíz cuadrada"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "ssh says: {said}"
@@ -24206,6 +24998,10 @@ msgstr "Acciones del plan del estudio"
 msgid "Study plan to show"
 msgstr "Plan del estudio que mostrar"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Style of the references, with BibTeX"
+msgstr "Estilo de las referencias, con BibTeX"
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Subject"
 msgstr "Objeto"
@@ -24386,9 +25182,18 @@ msgstr "Sugerencia: crear {environment}"
 msgid "Suggestions"
 msgstr "Sugerencias"
 
+#: src/renderer/views/settings/sections.ts
+#: src/renderer/views/settings/Writing.tsx
+msgid "Suggestions while you write"
+msgstr "Sugerencias mientras escribes"
+
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Suggests {its}"
 msgstr "Sugiere {its}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Sum"
+msgstr "Suma"
 
 #: src/renderer/views/files/menus.ts
 msgid "Summarise"
@@ -24397,6 +25202,10 @@ msgstr "Resumir"
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Summarise this note"
 msgstr "Resume esta nota"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Summary of the document"
+msgstr "Resumen del documento"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Sun"
@@ -24453,6 +25262,7 @@ msgstr "tabulador"
 msgid "Tab"
 msgstr "Tabulador"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Tab leaves the text"
 msgstr "Tab sale del texto"
@@ -24483,6 +25293,22 @@ msgstr "Tabla {number}"
 msgid "Table of cell {cell}"
 msgstr "Tabla de la celda {cell}"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Table of contents"
+msgstr "Índice de contenidos"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Table over the two columns"
+msgstr "Tabla sobre las dos columnas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Table that goes on over several pages"
+msgstr "Tabla que sigue en varias páginas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Table with its caption"
+msgstr "Tabla con su título"
+
 #: src/renderer/viewers/manuscript/FloatList.tsx
 msgid "Table with no caption"
 msgstr "Tabla sin título"
@@ -24495,6 +25321,10 @@ msgstr "Tabla, {place}línea {line}"
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "Table, {title}"
 msgstr "Tabla, {title}"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Table, placed where it fits"
+msgstr "Tabla, colocada donde cabe"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Table…"
@@ -24513,6 +25343,18 @@ msgstr "Tablas"
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "tables and plots"
 msgstr "tablas y gráficos"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Tables as wide as you say"
+msgstr "Tablas del ancho que digas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Tables over several pages"
+msgstr "Tablas en varias páginas"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Tables with good lines"
+msgstr "Tablas con buenas líneas"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Tables you kept"
@@ -24572,6 +25414,10 @@ msgstr "Retirar"
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "Take it out"
 msgstr "Quitarlo"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Take it out of the library…"
+msgstr "Quitarla de la biblioteca…"
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "Take it out of the list?"
@@ -24724,11 +25570,15 @@ msgstr "texto"
 msgid "Text"
 msgstr "Texto"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Text and code"
+msgstr "Texto y código"
+
 #: src/renderer/views/notebook/menus.ts
 msgid "Text below"
 msgstr "Texto debajo"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/notebook/menus.ts
 msgid "Text beside its source"
 msgstr "Texto junto a su fuente"
@@ -24736,6 +25586,18 @@ msgstr "Texto junto a su fuente"
 #: src/renderer/views/notebook/words.ts
 msgid "Text cell"
 msgstr "Celda de texto"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Text exactly as it is written"
+msgstr "Texto exactamente como se escribe"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Text in colour"
+msgstr "Texto en color"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Text in the middle"
+msgstr "Texto centrado"
 
 #: src/renderer/viewers/figure-panels/facts.ts
 msgid "Text inside panel {name}: {size} pt."
@@ -26016,6 +26878,10 @@ msgstr "El archivo de gramática de este proyecto no es válido."
 msgid "The groups are worked out each time you open the graph, so they can change"
 msgstr "Los grupos se calculan cada vez que abres el grafo, así que pueden cambiar"
 
+#: src/renderer/shell/HelpDialog.tsx
+msgid "The guides are on the web, and there is no network."
+msgstr "Las guías están en la web, y no hay red."
+
 #: src/renderer/views/files/check/words.ts
 msgid "The headings of the text were read. It may have another name."
 msgstr "Se leyeron los títulos del texto. Puede que tenga otro nombre."
@@ -26077,7 +26943,7 @@ msgstr "El kernel se paró tras {idle} sin uso"
 msgid "The key {path} is not there."
 msgstr "La clave {path} no está ahí."
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/HelpDialog.tsx
 msgid "The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first."
 msgstr "Las teclas de JupyterLab. Las de una letra funcionan cuando no escribes en una celda: pulsa antes Esc."
 
@@ -26088,6 +26954,10 @@ msgstr "No se sabe de qué tipo son estos trabajos."
 #: src/renderer/i18n/server-sentences.ts
 msgid "the label already has this name"
 msgstr "la etiqueta ya tiene este nombre"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "The language of the document"
+msgstr "El idioma del documento"
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "The last 256 KiB of the log. What came before was not kept."
@@ -27051,6 +27921,10 @@ msgstr "Las fuentes no tenían nada nuevo para esta referencia."
 msgid "The sources that answered have nothing with this search."
 msgstr "Las fuentes que respondieron no tienen nada con esta búsqueda."
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "The start of a whole article"
+msgstr "El comienzo de un artículo completo"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the stored PDF no longer matches its hash"
 msgstr "El PDF guardado ya no coincide con su hash"
@@ -27170,6 +28044,10 @@ msgstr "El texto es el de entonces"
 #: src/renderer/i18n/server-sentences.ts
 msgid "The text of that work is not in your library."
 msgstr "El texto de ese trabajo no está en tu biblioteca."
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "The text of the document"
+msgstr "El texto del documento"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The text of this version is missing or damaged."
@@ -27472,6 +28350,18 @@ msgstr "Después por esta, de mayor a menor"
 msgid "Then by this, smallest first"
 msgstr "Después por esta, de menor a mayor"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Theorem"
+msgstr "Teorema"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Theorem and its proof"
+msgstr "Teorema y su demostración"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Theorems and proofs"
+msgstr "Teoremas y demostraciones"
+
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "Theorems of this file"
 msgstr "Teoremas de este archivo"
@@ -27547,6 +28437,10 @@ msgstr "ya hay demasiados informes de esta revisión"
 #: src/renderer/i18n/server-sentences.ts
 msgid "there are too many tables of that name"
 msgstr "Hay demasiadas tablas con ese nombre"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "There is"
+msgstr "Existe"
 
 #. placeholder {0}: target.newer
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -27631,6 +28525,7 @@ msgstr "No hay ninguna lista en la que buscar"
 msgid "There is no list yet"
 msgstr "Todavía no hay lista"
 
+#: src/renderer/shell/HelpDialog.tsx
 #: src/renderer/views/environments/making.tsx
 msgid "There is no network"
 msgstr "No hay red"
@@ -27924,6 +28819,10 @@ msgstr "Piensa: {how}"
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Third component"
 msgstr "Tercer componente"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Third level of section"
+msgstr "Tercer nivel de sección"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this answer has no citation {n}"
@@ -28379,6 +29278,10 @@ msgstr "Esta página no tiene texto, así que no se puede seleccionar ni buscar 
 msgid "This page of Google is not waiting any more. Open it again."
 msgstr "Esta página de Google ya no está esperando. Ábrela otra vez."
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "This paragraph begins with no space"
+msgstr "Este párrafo empieza sin sangría"
+
 #: src/renderer/views/reader/EvidenceCard.tsx
 msgid "This passage"
 msgstr "Este pasaje"
@@ -28670,6 +29573,10 @@ msgstr "Los de {computer}"
 msgid "Those of this project ({0})"
 msgstr "Los de este proyecto ({0})"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Three dots"
+msgstr "Tres puntos"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "through another server"
 msgstr "a través de otro servidor"
@@ -28715,6 +29622,7 @@ msgstr "tiempo para terminar"
 msgid "times"
 msgstr "veces"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "Times"
 msgstr "Veces"
@@ -28750,6 +29658,10 @@ msgstr "Título y descripción del proyecto"
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "Title match"
 msgstr "Coincidencia de título"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Title of the document"
+msgstr "Título del documento"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Title only"
@@ -28985,6 +29897,10 @@ msgstr "Dos columnas, {mm} mm"
 msgid "Two columns, mm"
 msgstr "Dos columnas, mm"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Two figures side by side"
+msgstr "Dos figuras, una al lado de la otra"
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Two known values are the same, or on the same place."
 msgstr "Dos valores conocidos son iguales o están en el mismo lugar."
@@ -29035,6 +29951,10 @@ msgstr "Escrito por {0} el {date}."
 msgid "Typed by you"
 msgstr "Escrito por ti"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Typewriter letter, for code and file names"
+msgstr "Letra de máquina, para código y nombres de archivo"
+
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Unavailable"
@@ -29063,6 +29983,10 @@ msgstr "bajo un tema que ya no existe"
 msgid "Under the file"
 msgstr "Debajo del archivo"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Underlined"
+msgstr "Subrayado"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/viewers/shared/parts.tsx
@@ -29081,7 +30005,7 @@ msgstr "Deshacer"
 msgid "Undo (Ctrl+Z)"
 msgstr "Deshacer (Ctrl+Z)"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Undo, redo"
 msgstr "Deshacer, rehacer"
 
@@ -29114,11 +30038,16 @@ msgstr "Desplegar todos los títulos"
 msgid "Unfold this section"
 msgstr "Desplegar esta sección"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Union"
+msgstr "Unión"
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "unit"
 msgstr "unidad"
 
 #: src/renderer/viewers/manuscript/CellPicker.tsx
+#: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/views/files/Columns.tsx
 msgid "Unit"
 msgstr "Unidad"
@@ -29281,6 +30210,10 @@ msgstr "Actualizando {name}"
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Updating the project"
 msgstr "Actualizando el proyecto"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Upright letters in a formula"
+msgstr "Letras rectas en una fórmula"
 
 #: src/renderer/views/settings/sections.ts
 msgid "Usage and cost this month"
@@ -29698,6 +30631,7 @@ msgstr "Formas de ejecutar"
 msgid "We accept it, and the discussion now names it as a limitation."
 msgstr "Lo aceptamos, y la discusión ahora lo nombra como una limitación."
 
+#: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/views/notes/NoteForm.tsx
 msgid "Web address"
 msgstr "Dirección web"
@@ -29871,9 +30805,17 @@ msgstr "¿Qué modelos de fatiga se usan para uniones pegadas de materiales comp
 msgid "What fatigue models are used for bonded joints, and how were they validated?"
 msgstr "¿Qué modelos de fatiga se usan para uniones adhesivas y cómo se validaron?"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "What follows is an appendix"
+msgstr "Lo que sigue es un apéndice"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "What for"
 msgstr "Para qué"
+
+#: src/renderer/viewers/manuscript/CitePopup.tsx
+msgid "What goes here"
+msgstr "Lo que va aquí"
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "What goes in"
@@ -30437,7 +31379,7 @@ msgstr "¿Qué obra es?"
 msgid "While {PRODUCT_NAME} is open. New works wait here; nothing enters your library by itself."
 msgstr "Mientras {PRODUCT_NAME} está abierto. Las obras nuevas esperan aquí; nada entra en tu biblioteca por sí solo."
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "While writing"
 msgstr "Al escribir"
 
@@ -30477,6 +31419,10 @@ msgstr "Lo retiene quien administra el clúster: solo ellos pueden liberarlo."
 #: src/renderer/viewers/manuscript/Compose.tsx
 msgid "Who sees it"
 msgstr "Quién lo ve"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Who signs it"
+msgstr "Quién lo firma"
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Whole words"
@@ -30617,6 +31563,10 @@ msgstr "Palabras copiadas de una fuente: no se comprobó todo"
 msgid "Words copied from a source: not checked"
 msgstr "Palabras copiadas de una fuente: sin comprobar"
 
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Words in a formula"
+msgstr "Palabras en una fórmula"
+
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Words in the abstract"
 msgstr "Palabras del resumen"
@@ -30644,6 +31594,10 @@ msgstr "Palabras de la figura"
 #: src/renderer/views/map/nodes.tsx
 msgid "Words of the line"
 msgstr "Palabras de la línea"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Words quoted in their own paragraph"
+msgstr "Palabras citadas en su propio párrafo"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Words that mean the same"
@@ -30810,6 +31764,7 @@ msgstr "Estaciones de trabajo, clústeres y Google Colab"
 msgid "World map of recorded affiliation countries"
 msgstr "Mapa del mundo con los países de las afiliaciones registradas"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Wrap long lines"
 msgstr "Ajustar las líneas largas"
@@ -30859,7 +31814,7 @@ msgstr "Escribe de 1 a 1440 min. El valor no se guardó."
 msgid "Write how many, from 1 to {MOST}"
 msgstr "Escribe cuántos, de 1 a {MOST}"
 
-#: src/renderer/views/notebook/KeysDialog.tsx
+#: src/renderer/shell/help-keys.ts
 msgid "Write in the cell"
 msgstr "Escribir en la celda"
 
@@ -30958,6 +31913,10 @@ msgstr "Escribe lo que pide su guía para autores. Lo que dejes vacío no se com
 #: src/renderer/views/settings/models.tsx
 msgid "Writes and runs code, calculations and scripts"
 msgstr "Escribe y ejecuta código, cálculos y scripts"
+
+#: src/renderer/viewers/manuscript/latex-words.ts
+msgid "Writes the title, the authors and the date"
+msgstr "Escribe el título, los autores y la fecha"
 
 #: src/renderer/views/settings/models.tsx
 msgid "writing"
@@ -31413,6 +32372,10 @@ msgstr "Tus archivos se guardaron primero. El PDF cambia solo si la compilación
 msgid "Your files, your sources and the agent's answers are not translated."
 msgstr "Tus archivos, tus fuentes y las respuestas del agente no se traducen."
 
+#: src/renderer/shell/help-keys.ts
+msgid "Your first hour"
+msgstr "Tu primera hora"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "Your Google account"
 msgstr "Tu cuenta de Google"
@@ -31621,6 +32584,10 @@ msgstr "Acercar"
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Zoom in (+)"
 msgstr "Acercar (+)"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Zoom in, out"
+msgstr "Acercar, alejar"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 #: src/renderer/views/map/MapCanvas.tsx

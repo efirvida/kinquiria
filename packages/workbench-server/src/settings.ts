@@ -46,6 +46,7 @@ const defaults: Record<string, Value> = {
   "manuscript.quietSeconds": 3,
   "manuscript.language": DEFAULT_LANGUAGE,
   "manuscript.translate": true,
+  "manuscript.pieces": true,
   "computers.stay": false,
   "sources.contactEmail": "",
   "person.name": "",

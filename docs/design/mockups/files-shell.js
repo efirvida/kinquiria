@@ -21,6 +21,8 @@
     'text-cursor': '<path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1"/><path d="M7 22h1a4 4 0 0 0 4-4v-1"/><path d="M7 2h1a4 4 0 0 1 4 4v1"/>',
     'highlighter': '<path d="M14.5 5.5l4 4-7.5 7.5H7v-4z"/><path d="M12.5 7.5l4 4M4 20.5h9"/>',
     'sticky-note': '<path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9l-5 6H7a2 2 0 0 1-2-2z"/><path d="M14 20v-4a2 2 0 0 1 2-2h3M9 8.5h6M9 12h3"/>',
+    layers: '<path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
+    'panel-right': '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/>',
     'text-quote': '<path d="M17 6H3M21 12H8M21 18H8M3 12v6"/>',
     'hash': '<path d="M5 9h14M5 15h14M10 4l-2 16M16 4l-2 16"/>',
     'monitor': '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',

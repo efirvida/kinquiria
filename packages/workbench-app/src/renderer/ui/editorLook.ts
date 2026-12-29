@@ -1,4 +1,4 @@
-/** What a person switches on in the editor by its commands (F1). Kept on this computer, for every file. */
+/** What a person switches on in the editor by its commands (Ctrl+Shift+P). Kept on this computer, for every file. */
 export interface EditorLook {
   /** The small picture of the whole text at the right. */
   readonly minimap: boolean;

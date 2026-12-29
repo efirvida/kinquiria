@@ -6,6 +6,7 @@
     - /url: welcome.html
   - button "Search everything Ctrl K"
   - 'button "For you: 9 waiting"'
+  - button "Help"
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
@@ -89,6 +90,11 @@
       - option /\d+ s/
       - option /\d+ s/
       - option /\d+ s/
+  - region "Suggestions while you write":
+    - heading "Suggestions while you write" [level=2]
+    - paragraph: Offer pieces of LaTeX ready to fill in
+    - paragraph: "A figure, a table, an equation: type a backslash and its name. Without them the commands are still offered."
+    - switch "Offer pieces of LaTeX ready to fill in" [checked]
   - region "Grammar and spelling":
     - heading "Grammar and spelling" [level=2]
     - list "Grammar and spelling":

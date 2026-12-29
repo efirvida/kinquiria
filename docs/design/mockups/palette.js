@@ -2,7 +2,8 @@
  * Kinquiria mockups: search and commands (ADR-0013, ADR-0075). One box for going to a place, finding something of the
  * project, and doing something; it replaces menus nobody can remember. Opens from the title bar and with Ctrl+K or ⌘K.
  * The address of any page with #search shows it open, and with #search-missed shows it after a search that could not read
- * everything. Typing ">" keeps only the commands. What was typed is also a question for the agent: its row is the last one,
+ * everything. Typing ">" keeps only the commands, and Ctrl+Shift+P opens it so (ADR-0109); with an editor of text behind it, the
+ * commands of the editor come first, under "Editor", with their keys. What was typed is also a question for the agent: its row is the last one,
  * drawn only with a model (?model=none, ?model=down).
  */
 (function () {
@@ -61,6 +62,7 @@
   list.addEventListener('click', function (e) { run(e.target.closest('.palette-row')); });
   scrim.addEventListener('mousedown', function (e) { if (e.target === scrim) { e.preventDefault(); close(); } });
   document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') { e.preventDefault(); open(); input.value = '> '; draw(); return; }
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); if (scrim.hidden) open(); else close(); return; }
     if (scrim.hidden) return;
     if (e.key === 'Escape') { e.stopPropagation(); close(); }

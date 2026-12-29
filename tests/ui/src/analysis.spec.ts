@@ -93,7 +93,7 @@ test.describe("writing", () => {
   test("Ctrl+Shift+H lists the commands and their keys, and finds one", async ({ page, app }) => {
     await open(page, app);
     await page.keyboard.press("Control+Shift+h");
-    const dialog = page.getByRole("dialog", { name: "Commands and keys" });
+    const dialog = page.getByRole("dialog", { name: "Help" });
     await expect(dialog.getByRole("searchbox", { name: "Find a command" })).toBeFocused();
     await page.keyboard.type("merge");
     await expect(dialog.locator("dt")).toHaveText(["Merge the selected cells", "Merge with the one above", "Merge with the one below"]);

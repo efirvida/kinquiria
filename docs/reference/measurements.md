@@ -4,14 +4,18 @@ What was measured, with what, and how to repeat it. A number that cannot be repe
 
 ## The search in the sources
 
-Made on 2026-12-28 with [LitQA2](https://huggingface.co/datasets/futurehouse/lab-bench) (CC BY-SA 4.0): questions that only one article answers, asked as they are written to the search the agent uses. No model writes or judges anything. Why it is done this way: [ADR-0104](../decisions/0104-the-search-is-measured-with-public-questions.md).
+Made on 2026-12-29 with [LitQA2](https://huggingface.co/datasets/futurehouse/lab-bench) (CC BY-SA 4.0): questions that only one article answers, asked as they are written to the search the agent uses. No model writes or judges anything. Why it is done this way: [ADR-0104](../decisions/0104-the-search-is-measured-with-public-questions.md).
 
-The library has the 91 articles of those questions that PubMed Central gives away with their PDF: 11,372 passages, 93 questions. In 90 of them the sentence that answers is in the text that was read from the PDF; in the other three it is written in other words or is in a figure.
+The library has the 91 articles of those questions that PubMed Central gives away with their PDF: 10,556 passages, 93 questions. In 85 of them the sentence that answers was found in one passage of the text read from the PDF; in the other eight it is cut between two passages, is written in other words or is in a figure.
 
 | | First | In the first 5 | In the answer (15 passages) |
 | --- | --- | --- | --- |
 | The right article, by words | 92 of 93 | 93 of 93 | 93 of 93 |
-| The very sentence, by words | 30 of 90 | 61 of 90 | 71 of 90 |
+| The right article, by words and meaning | 91 of 93 | 93 of 93 | 93 of 93 |
+| The very sentence, by words | 26 of 85 | 57 of 85 | 66 of 85 |
+| The very sentence, by words and meaning | 36 of 85 | 67 of 85 | 76 of 85 |
+
+By words a question took 72 ms; by words and meaning, 400 ms. Preparing the meaning of the whole library took a little over three hours, once.
 
 An article often says the same in several places, so a question whose sentence was not found may still have its answer in another passage. That is not counted here.
 

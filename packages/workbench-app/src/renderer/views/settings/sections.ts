@@ -83,6 +83,7 @@ export const SECTIONS: readonly SettingsSection[] = [
     found: [
       [msg({ message: "LaTeX" }), "pdf"],
       [msg`Engine`, "pdf"],
+      [msg`Suggestions while you write`, "suggestions"],
       [msg`Grammar and spelling`, "grammar"],
       [msg`Dictionary`, "grammar"],
       [msg`Help with the language`, "language-help"],

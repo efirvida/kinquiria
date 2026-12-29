@@ -96,6 +96,12 @@
               <div class="set-row" data-s="found both"><div><p class="row-title"><label for="engine">Engine</label></p><p class="meta">The program that makes the PDF.</p></div><div class="ctl"><select class="select" id="engine" data-default="pdfLaTeX"><option>pdfLaTeX</option><option selected>XeLaTeX</option><option>LuaLaTeX</option></select></div></div>              <div class="set-row"><div><p class="row-title" id="auto-t">Build the PDF when you stop typing</p><p class="meta">Your files are saved first, so the PDF always shows what is on disk.</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="auto" aria-checked="true" aria-labelledby="auto-t" data-default="on"></button></div></div>              <div class="set-row"><div><p class="row-title"><label for="ab-quiet">Wait before building</label></p><p class="meta">After the last key you press.</p></div><div class="ctl"><select class="select" id="ab-quiet" data-default="3 s"><option>1 s</option><option>2 s</option><option selected>3 s</option><option>5 s</option><option>10 s</option><option>20 s</option><option>30 s</option></select></div></div>
             </div>
           </section>
+          <section class="set-section" id="suggestions" aria-labelledby="suggestions-title">
+            <div class="sec-head"><div class="grow"><h2 class="sec-title" id="suggestions-title">Suggestions while you write</h2></div></div>
+            <div class="card rows">
+              <div class="set-row"><div><p class="row-title" id="pieces-t">Offer pieces of LaTeX ready to fill in</p><p class="meta">A figure, a table, an equation: type a backslash and its name. Without them the commands are still offered.</p></div><div class="ctl"><button class="switch" type="button" role="switch" id="pieces" aria-checked="true" aria-labelledby="pieces-t" data-default="on"></button></div></div>
+            </div>
+          </section>
           <section class="set-section" id="grammar" aria-labelledby="grammar-title">
             <div class="sec-head"><div class="grow"><h2 class="sec-title" id="grammar-title">Grammar and spelling</h2></div></div>
             <ul class="rows card" aria-label="Grammar and spelling">

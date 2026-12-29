@@ -1,5 +1,6 @@
 - banner:
   - text: Kinquiria
+  - button "Help"
   - 'button "Theme: Light"'
 - main "Welcome":
   - heading "Kinquiria" [level=1]

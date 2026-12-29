@@ -1,23 +1,65 @@
-import { openCitation, openKqMacro } from "@kinquiria/formats";
+import { definitionsPlace, openCitation, openKqMacro } from "@kinquiria/formats";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { type RefObject, useCallback, useRef, useState } from "react";
 import { useEvent } from "../../bridge/bridge";
+import { i18n } from "../../i18n/language";
 import type { IconName } from "../../ui/Icon";
+import { pathBetween } from "../../ui/paths";
 import type { TextEditorHandle } from "../../ui/TextEditor";
 import type { HostApi } from "../types";
 import { type CiteOption, citeOption } from "./citations";
 import type { InsertKind } from "./InsertDialog";
 import { windowsFor } from "./insertKinds";
+import {
+  commandOffers,
+  nameOffers,
+  type Offer,
+  openArgument,
+  openEnvironment,
+  preambleFor,
+  toSnippet,
+} from "./latex-offers";
+import { CLASSES, COMMANDS, ENVIRONMENTS, PACKAGES, PIECES } from "./latex-words";
 import { choicesOf, filtered, type PickerKind, type RowView } from "./references";
 import { typedCommand } from "./typedCommand";
+
+/** A row of the list: something to write, or the window of Insert, to search and to look at what is chosen. */
+export type Choice =
+  | { readonly option: CiteOption; readonly icon: IconName; readonly offer?: Offer }
+  | { readonly window: InsertKind };
+
+const disabled = (row: Choice | undefined): boolean =>
+  row !== undefined && "option" in row && row.option.disabled === true;
+
+/** What the list needs of the manuscript, as it is when it is asked. */
+export interface Around {
+  /** The folder of the main file: the paths of LaTeX begin there. */
+  readonly folder: string;
+  /** Whether the pieces ready to fill in are offered (Settings › Writing). */
+  readonly pieces: boolean;
+  readonly labels: readonly { readonly name: string; readonly hint: string }[];
+}
+
+const PICTURES = /\.(pdf|png|jpe?g|eps)$/i;
+
+/** An offer of LaTeX as a row: what it needs is said, because its line of the preamble is written too. */
+const offerRow = (offer: Offer): Choice => ({
+  offer,
+  icon: offer.piece ? "layers" : "code",
+  option: {
+    key: offer.key,
+    hint: offer.hint,
+    ...(offer.needs === undefined
+      ? {}
+      : { title: i18n._(msg`${offer.hint}. It needs the package ${offer.needs}.`) }),
+  },
+});
 
 interface Open {
   /** The macro whose argument is being typed; "cite" for a citation. */
   readonly list: string;
-  readonly icon: IconName;
-  readonly options: readonly CiteOption[];
-  /** The last rows: each opens the window of Insert, to search and to look at what is chosen. */
-  readonly windows: readonly InsertKind[];
-  /** Counts the options and, after them, the windows. */
+  readonly rows: readonly Choice[];
   readonly selected: number;
   /** 1-based column where the key being typed starts, and what has been typed of it. */
   readonly column: number;
@@ -66,12 +108,14 @@ export interface Typed {
  * The list the editor opens while a key is being typed (files-manuscript.html #complete): after `\cite{` it asks the project's
  * libraries (`library.sources`, filtered by what has been typed) and offers their references; Enter or Tab writes the one
  * selected. Its last row opens the window of Insert, where the reference is searched and looked at. After `\kqfigure{`, `\kqtable{`, `\kqcaption{`, `\kqvalue{` and `\kqcite{` it offers what the project keeps of that type.
- * After `\\` alone, or the first letters of a name, it offers what only this application can put in.
+ * After `\\` alone, or the first letters of a name, it offers what only this application can put in, and after it the pieces
+ * and the commands of LaTeX; after `\begin{`, `\ref{`, `\usepackage{` and the like, the names that go there (ADR-0111).
  */
 export function useCompletions(
   host: HostApi,
   editor: RefObject<TextEditorHandle | null>,
   onWindow: (kind: InsertKind, typed: Typed) => void,
+  around: RefObject<Around>,
 ) {
   const [open, setOpen] = useState<Open>();
   const asked = useRef(0);
@@ -101,21 +145,90 @@ export function useCompletions(
       const macro = caret && !cite ? openKqMacro(caret.before) : undefined;
       const command =
         caret && !cite && !macro ? typedCommand(caret.before, caret.after) : undefined;
-      const named = command === undefined ? [] : windowsFor(command);
-      if (caret && command !== undefined && named.length > 0 && !pressed) {
+      const argument = caret && !cite && !macro ? openArgument(caret.before) : undefined;
+      if (caret && (command !== undefined || argument !== undefined)) {
         if (caret.before === settled.current) return close();
-        asked.current++;
-        setOpen({
-          list: "insert",
-          icon: "plus",
-          options: [],
-          windows: named,
-          selected: 0,
-          column: caret.column - command.length - 1,
-          query: command,
-          top: caret.top,
-        });
-        return;
+        const ask = ++asked.current;
+        const query = command ?? argument?.query ?? "";
+        const draw = (rows: readonly Choice[]) => {
+          if (ask !== asked.current) return;
+          setOpen(
+            rows.length === 0
+              ? undefined
+              : {
+                  list: command === undefined ? "names" : "insert",
+                  rows,
+                  selected: 0,
+                  column: caret.column - query.length - (command === undefined ? 0 : 1),
+                  query,
+                  top: caret.top,
+                },
+          );
+        };
+        // A press on what is written opens nothing.
+        if (pressed) {
+          settled.current = caret.before;
+          return close();
+        }
+        const { folder, pieces, labels } = around.current;
+        const text = editor.current?.text() ?? "";
+        const at = editor.current?.offset() ?? 0;
+        const say = (words: MessageDescriptor) => i18n._(words);
+        if (command !== undefined)
+          return draw([
+            ...windowsFor(command).map((window) => ({ window })),
+            ...commandOffers(command, {
+              pieces: pieces ? PIECES : [],
+              commands: COMMANDS,
+              // Without what is being typed, which would offer itself.
+              text: text.slice(0, at - command.length - 1) + text.slice(at),
+              say,
+              own: i18n._(msg`In this manuscript`),
+            }).map(offerRow),
+          ]);
+        switch (argument?.of) {
+          case "environment":
+            return draw(nameOffers("environment", query, ENVIRONMENTS, say).map(offerRow));
+          case "package":
+            return draw(nameOffers("package", query, PACKAGES, say).map(offerRow));
+          case "class":
+            return draw(nameOffers("class", query, CLASSES, say).map(offerRow));
+          case "end": {
+            const name = openEnvironment(text.slice(0, at));
+            const hint = i18n._(msg`Ends the one that is open`);
+            return draw(
+              name?.startsWith(query) ? [offerRow({ key: name, hint, body: `${name}}‹0›` })] : [],
+            );
+          }
+          case "label": {
+            const low = query.toLowerCase();
+            return draw(
+              labels
+                .filter(({ name }) => name.toLowerCase().includes(low))
+                .map((option) => ({
+                  icon: "hash",
+                  option: { key: option.name, hint: option.hint },
+                })),
+            );
+          }
+          default: {
+            const wanted = argument?.of === "picture" ? PICTURES : /\.tex$/i;
+            const typed = query.slice(query.lastIndexOf("/") + 1);
+            host.request("files.find", { query: typed, limit: 50 }).then(
+              ({ files }) =>
+                draw(
+                  files
+                    .filter(({ path }) => wanted.test(path))
+                    .map(({ path }) => ({
+                      icon: argument?.of === "picture" ? "image" : "file-code",
+                      option: { key: pathBetween(folder, path), hint: "" },
+                    })),
+                ),
+              () => draw([]),
+            );
+            return;
+          }
+        }
       }
       if (!caret || (!cite && !macro)) {
         held.current = undefined;
@@ -133,16 +246,20 @@ export function useCompletions(
         windows: readonly InsertKind[],
       ) => {
         if (ask !== asked.current) return;
-        const first = options.findIndex((option) => option.disabled !== true);
+        const rows: Choice[] = [
+          ...options.map((option) => ({ option, icon })),
+          ...windows.map((window) => ({ window })),
+        ];
         setOpen(
-          options.length + windows.length === 0
+          rows.length === 0
             ? undefined
             : {
                 list,
-                icon,
-                options,
-                windows,
-                selected: first < 0 ? options.length : first,
+                rows,
+                selected: Math.max(
+                  0,
+                  rows.findIndex((row) => !disabled(row)),
+                ),
                 column: from + 1,
                 query,
                 top: caret.top,
@@ -180,16 +297,23 @@ export function useCompletions(
         failed,
       );
     },
-    [host, editor, close],
+    [host, editor, close, around],
   );
 
   const pick = useCallback(
     (index: number) => {
-      const chosen = open?.options[index];
+      const row = open?.rows[index];
       const caret = editor.current?.caret();
-      const window = open?.windows[index - open.options.length];
+      const chosen = row !== undefined && "option" in row ? row.option : undefined;
+      const window = row !== undefined && "window" in row ? row.window : undefined;
       // The answer to the last key may be on its way: the list is still that of the text before it.
-      const typed = open && caret?.before.slice(open.column - 1).trimStart();
+      const typed =
+        open &&
+        caret?.before
+          .slice(open.column - 1)
+          .trimStart()
+          // The column of a command is that of its backslash, which is not of its name.
+          .replace(open.list === "insert" ? /^\\/ : "", "");
       if (open && caret && window) {
         settled.current = caret.before;
         close();
@@ -201,6 +325,24 @@ export function useCompletions(
       }
       // A key chosen for other words than those typed would cite another work.
       if (!open || !caret || !chosen || chosen.disabled || typed !== open.query) return;
+      const offer = row !== undefined && "offer" in row ? row.offer : undefined;
+      if (offer !== undefined) {
+        const text = editor.current?.text() ?? "";
+        // The editor closes a brace by itself: what is written has its own.
+        const closing = open.list === "names" && offer.body.includes("}") && caret.after[0] === "}";
+        const place = offer.needs === undefined ? undefined : definitionsPlace(text);
+        const line = place === undefined ? "" : preambleFor(offer.needs ?? "", offer.body, text);
+        settled.current = undefined;
+        close();
+        editor.current?.insertSnippet(toSnippet(offer.body), {
+          over: caret.column - open.column,
+          after: closing ? 1 : 0,
+          ...(place === undefined || line === ""
+            ? {}
+            : { also: [{ offset: place.offset, text: line }] }),
+        });
+        return;
+      }
       settled.current = caret.before.slice(0, open.column - 1) + chosen.key;
       close();
       editor.current?.replaceBeforeCaret(open.column, chosen.key);
@@ -212,14 +354,14 @@ export function useCompletions(
   const onKey = useCallback(
     (event: KeyboardEvent): boolean => {
       if (!open || event.ctrlKey || event.metaKey || event.altKey) return false;
-      const count = open.options.length + open.windows.length;
+      const count = open.rows.length;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         const way = event.key === "ArrowDown" ? 1 : -1;
         // A row of a `kq` list that cannot be inserted is passed over.
         let next = open.selected;
         for (let tries = 0; tries < count; tries++) {
           next = (next + way + count) % count;
-          if (open.options[next]?.disabled !== true) break;
+          if (!disabled(open.rows[next])) break;
         }
         setOpen({ ...open, selected: next });
         return true;

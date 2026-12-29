@@ -439,7 +439,7 @@ The maintainer, 2026-12-09: "The CSV viewer should be more minimal, it should on
 - **Comparing.** *Compare with* (the other version on disk, what is saved, the last recorded version, another file) and the *Compare* button of a file that changed outside draw the differences in the place of the text, read only, through `ui/Diff.tsx`. Answering the question about the other version ends the comparison with it.
 - **Replacing in files.** The search in files replaces, in one place, one file or all of them, with the result shown first and an *Undo*. A file with unsaved text is replaced in its open text and is not saved by it.
 - **What the agent is told of a selection.** Lines and columns in a text; in a table the cells, as an RFC 7111 fragment by their place in the file. Never the content.
-- **The editor.** Go to a place by its name (Ctrl+Shift+O), the words of the file while code is written, where a name is used, more languages (each one a small file loaded when it is needed), and two switches in F1: the small picture of the text, and spaces and tabs.
+- **The editor.** Go to a place by its name (Ctrl+Shift+O), the words of the file while code is written, where a name is used, more languages (each one a small file loaded when it is needed), and two switches among its commands (Ctrl+Shift+P): the small picture of the text, and spaces and tabs.
 
 ## Amendment 2026-12-25: the viewer of HDF5 files
 

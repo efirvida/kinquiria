@@ -5,6 +5,7 @@
   - link "Untitled study":
     - /url: welcome.html#selector
   - button "Search everything Ctrl K"
+  - button "Help"
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":

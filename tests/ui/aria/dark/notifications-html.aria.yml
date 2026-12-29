@@ -6,6 +6,7 @@
     - /url: welcome.html
   - button "Search everything Ctrl K"
   - 'button "For you: 9 waiting" [expanded]'
+  - button "Help"
   - 'button "Theme: Dark"'
 - navigation "Activities":
   - link "Agent":

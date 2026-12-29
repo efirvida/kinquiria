@@ -1,9 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { Icon, type IconName } from "../../ui/Icon";
-import type { CiteOption } from "./citations";
-import type { InsertKind } from "./InsertDialog";
+import { Icon } from "../../ui/Icon";
 import { INSERT_KINDS } from "./insertKinds";
+import type { Choice } from "./useCompletions";
 
 /** The height of a line of the editor, and a little air. */
 const LINE = 25;
@@ -14,19 +13,14 @@ const LINE = 25;
  */
 export function CitePopup({
   list,
-  icon,
-  options,
-  windows,
+  rows,
   selected,
   top,
   onPick,
 }: {
   /** The macro whose argument is being typed; "cite" for a citation. */
   list: string;
-  icon: IconName;
-  options: readonly CiteOption[];
-  /** The rows after them, which open the window of Insert. */
-  windows: readonly InsertKind[];
+  rows: readonly Choice[];
   selected: number;
   top: number;
   onPick(index: number): void;
@@ -54,45 +48,45 @@ export function CitePopup({
       kqcite: t`Passages you noted`,
       kqnote: t`Your notes`,
       insert: t`Insert`,
+      names: t`What goes here`,
     }[list] ?? t`Citations from the library`;
   return (
     <div className="cite-pop menu" role="listbox" aria-label={name} ref={node}>
-      {options.map((option, index) => (
-        <button
-          className="menu-item"
-          type="button"
-          role="option"
-          key={option.key}
-          aria-selected={index === selected}
-          {...(option.disabled
-            ? { "aria-disabled": true, title: option.hint }
-            : { title: option.title })}
-          // The editor keeps the focus: a click chooses without taking the caret away.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => onPick(index)}
-        >
-          <Icon name={option.disabled ? "alert" : icon} />
-          <span className="cite-id">{option.key}</span>
-          <span className="hint">{option.hint}</span>
-        </button>
-      ))}
-      {INSERT_KINDS.filter(({ kind }) => windows.includes(kind)).map(
-        ({ kind, icon: own, row }, at) => (
+      {rows.map((row, index) => {
+        const own =
+          "window" in row ? INSERT_KINDS.find(({ kind }) => kind === row.window) : undefined;
+        const option = "option" in row ? row.option : undefined;
+        return (
           <button
-            className="menu-item pick-row-open"
+            className={own === undefined ? "menu-item" : "menu-item pick-row-open"}
             type="button"
             role="option"
-            key={kind}
-            data-insert={kind}
-            aria-selected={options.length + at === selected}
+            key={own?.kind ?? `${index} ${option?.key}`}
+            data-insert={own?.kind}
+            aria-selected={index === selected}
+            aria-disabled={option?.disabled || undefined}
+            title={option?.disabled ? option.hint : option?.title}
+            // The editor keeps the focus: a click chooses without taking the caret away.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onPick(options.length + at)}
+            onClick={() => onPick(index)}
           >
-            <Icon name={list === "insert" ? own : "search"} />
-            <span>{list === "insert" ? i18n._(row) : t`Search and preview…`}</span>
+            {own !== undefined ? (
+              <>
+                <Icon name={list === "insert" ? own.icon : "search"} />
+                <span>{list === "insert" ? i18n._(own.row) : t`Search and preview…`}</span>
+              </>
+            ) : (
+              "option" in row && (
+                <>
+                  <Icon name={row.option.disabled ? "alert" : row.icon} />
+                  <span className="cite-id">{row.option.key}</span>
+                  <span className="hint">{row.option.hint}</span>
+                </>
+              )
+            )}
           </button>
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }

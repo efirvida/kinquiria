@@ -331,21 +331,8 @@
     : [['0412', 'Cell 3', 'today 11:33', '0.4 s', 'Failed'], ['0411', 'Cell 2', 'today 11:31', '1.2 s', 'Finished'], ['0410', 'Cell 1, clean start', 'today 11:02', '0.3 s', 'Finished'], ['0398', 'Cell 2', 'yesterday 17:20', '1.3 s', 'Finished']]).map(runRow).join('')}</tbody></table></div>` });
 
   /* Every command of a notebook and its key: JupyterLab's own (ADR-0064). */
-  const KEYS = [
-    ['Run', [['Run the cell', 'Ctrl+Enter'], ['Run it and go on', 'Shift+Enter'], ['Run it and add one below', 'Alt+Enter'], ['Interrupt', 'I  I'], ['Restart', '0  0']]],
-    ['Move and select', [['Cell above, below', '↑ ↓  or  K J'], ['Select more cells', 'Shift+↑  Shift+↓'], ['Select to the top, the end', 'Shift+Home  Shift+End'], ['Select all cells', 'Ctrl+A'], ['Write in the cell', 'Enter'], ['Leave the cell', 'Esc  or  Ctrl+M']]],
-    ['Add and change', [['Code above, below', 'A  B'], ['Heading above, below', 'Shift+A  Shift+B'], ['Make it code, text, plain', 'Y  M  R'], ['Make it a heading', '1 … 6'], ['Split at the cursor', 'Ctrl+Shift+-'], ['Merge the selected cells', 'Shift+M'], ['Merge with the one above', 'Ctrl+Backspace'], ['Merge with the one below', 'Ctrl+Shift+M']]],
-    ['Edit cells', [['Cut, copy', 'X  C'], ['Paste below, above', 'V  Shift+V'], ['Delete', 'D  D'], ['Undo, redo', 'Z  Shift+Z'], ['Move up, down', 'Ctrl+Shift+↑  ↓']]],
-    ['Show and hide', [['Output of the cell', 'O'], ['Scroll a long output', 'Shift+O'], ['Line numbers', 'Shift+L'], ['Text beside its source', 'Shift+R'], ['Fold, unfold a heading', '←  →'], ['Fold, unfold all headings', 'Ctrl+Shift+←  →']]],
-    ['While writing', [['Complete, or indent', 'Tab'], ['Help on a function, or less indent', 'Shift+Tab'], ['Save the notebook', 'Ctrl+S']]],
-  ];
-  dialog('keys', { title: 'Commands and keys', wide: true, first: '.input', note: 'The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first.', inner: `<div class="field dialog-field">${icon('search')}<label class="sr-only" for="keys-q">Find a command</label><input class="input" id="keys-q" type="search" placeholder="Find a command"></div><div class="an-keys" tabindex="0" role="region" aria-label="Commands"><div class="an-cols">${KEYS.map((g) => `<section><h3 class="section-label">${g[0]}</h3><dl>${g[1].map((k) => `<div><dt>${k[0]}</dt><dd>${k[1].split('  ').map((x) => x === 'or' ? 'or' : `<kbd>${esc(x)}</kbd>`).join(' ')}</dd></div>`).join('')}</dl></section>`).join('')}</div><p class="meta an-none" hidden>No command matches.</p></div>` });
-  document.addEventListener('input', (e) => {
-    if (e.target.id !== 'keys-q') return;
-    const q = e.target.value.trim().toLowerCase(), box = $('.an-keys');
-    $$('section', box).forEach((s) => { const rows = $$('dl > div', s); rows.forEach((r) => { r.hidden = !r.textContent.toLowerCase().includes(q); }); s.hidden = rows.every((r) => r.hidden); });
-    $('.an-none', box).hidden = $$('section', box).some((s) => !s.hidden);
-  });
+  // Every command of a notebook and its key is in the help of the place (help.js).
+  dlg.keys = () => window.Help && window.Help.open();
 
   /* ---------- The form that makes an environment: first use and the environments page ---------- */
   const form = $('[data-part="env-form"]');

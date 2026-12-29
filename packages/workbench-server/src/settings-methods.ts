@@ -108,6 +108,8 @@ export const SETTING_KEYS = [
   "manuscript.language",
   // Whether the agent may put the person's text in another language (ADR-0022 decision 6).
   "manuscript.translate",
+  // Whether the editor offers pieces of LaTeX ready to fill in (ADR-0111).
+  "manuscript.pieces",
   "sources.contactEmail",
   // How the person signs what others read (ADR-0086 decision 12).
   "person.name",

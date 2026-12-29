@@ -1,0 +1,143 @@
+// biome-ignore-all lint/a11y/noNoninteractiveTabindex: a region that scrolls must be reachable by keyboard
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Fragment, useEffect, useState } from "react";
+import { useBridge } from "../bridge/bridge";
+import { openPage } from "../bridge/native";
+import { HELP_SITE } from "../product";
+import { useRoute } from "../route";
+import { Icon } from "../ui/Icon";
+import { Modal } from "../ui/Modal";
+import { useOnline } from "../ui/useOnline";
+import { guideOf, keysOf } from "./help-keys";
+
+/** The keys of a row as the mockup writes them. */
+function Keys({ keys }: { keys: string }) {
+  const { t } = useLingui();
+  return (
+    <dd>
+      {keys.split("  ").map((key, at) => (
+        <Fragment key={key}>
+          {at > 0 && " "}
+          {key === "or" ? t`or` : <kbd>{key}</kbd>}
+        </Fragment>
+      ))}
+    </dd>
+  );
+}
+
+/**
+ * Help (docs/design/mockups/help.js): the guide of the place on screen, and every command of it with its keys. The keys of
+ * a notebook are JupyterLab's own (ADR-0064).
+ */
+function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const at = useRoute();
+  const online = useOnline();
+  const [query, setQuery] = useState("");
+  // Welcome has no address of its own in the list of places.
+  const route = welcome ? "start" : at;
+  const guide = guideOf(route);
+  const wanted = query.trim().toLowerCase();
+  const shown = keysOf(route)
+    .map(
+      ([name, rows]) =>
+        [
+          name,
+          rows.filter(([what, keys]) => `${what} ${keys}`.toLowerCase().includes(wanted)),
+        ] as const,
+    )
+    .filter(([, rows]) => rows.length > 0);
+  const page = (address: string, name: string) => (
+    <button
+      className="btn btn-sm"
+      type="button"
+      aria-disabled={!online || undefined}
+      title={online ? t`Opens in your browser` : t`There is no network`}
+      onClick={() => online && openPage(bridge, `${HELP_SITE}${address}`)}
+    >
+      {name}
+      <Icon name="external" size="sm" />
+    </button>
+  );
+  return (
+    <Modal title={t`Help`} className="help-dialog" onCancel={onClose}>
+      <div className="help-guides">
+        {page(`/${guide.page}`, guide.name)}
+        {page("", t`All the help`)}
+      </div>
+      {!online && (
+        <p className="dialog-note">
+          <Trans>The guides are on the web, and there is no network.</Trans>
+        </p>
+      )}
+      {route === "notebook" && (
+        <p className="dialog-note">
+          <Trans>
+            The keys of JupyterLab. Those of one letter work when you are not writing in a cell:
+            press Esc first.
+          </Trans>
+        </p>
+      )}
+      <div className="field dialog-field">
+        <Icon name="search" />
+        <label className="sr-only" htmlFor="keys-q">
+          <Trans>Find a command</Trans>
+        </label>
+        <input
+          className="input"
+          id="keys-q"
+          type="search"
+          data-autofocus
+          placeholder={t`Find a command`}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
+      <section className="help-keys" tabIndex={0} aria-label={t`Commands and keys`}>
+        <div className="help-cols">
+          {shown.map(([name, rows]) => (
+            <section key={name}>
+              <h3 className="section-label">{name}</h3>
+              <dl>
+                {rows.map(([what, keys]) => (
+                  <div key={what}>
+                    <dt>{what}</dt>
+                    <Keys keys={keys} />
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </div>
+        {shown.length === 0 && (
+          <p className="meta">
+            <Trans>No command matches.</Trans>
+          </p>
+        )}
+      </section>
+    </Modal>
+  );
+}
+
+/** The help of every screen: F1, its button of the title bar and the menus that ask for it open it. */
+export function Help({ welcome }: { welcome: boolean }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "F1") return;
+      // Before the editor of text, whose F1 is its own list of commands.
+      event.preventDefault();
+      event.stopPropagation();
+      show();
+    };
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("kinquiria-help", show);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("kinquiria-help", show);
+    };
+  }, []);
+  return open ? <HelpDialog welcome={welcome} onClose={() => setOpen(false)} /> : null;
+}

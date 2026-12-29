@@ -40,6 +40,7 @@ export function BuildButton({
   const pdf: MenuRow = {
     label: t`Show the PDF`,
     checked: pdfShown,
+    keys: "Ctrl+Alt+V",
     run: () => act.showPdf(!pdfShown),
   };
   const settings = () => {

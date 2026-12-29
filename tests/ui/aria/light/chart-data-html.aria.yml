@@ -6,6 +6,7 @@
     - /url: welcome.html
   - button "Search everything Ctrl K"
   - 'button "For you: 9 waiting"'
+  - button "Help"
   - 'button "Theme: Light"'
 - navigation "Activities":
   - link "Agent":
@@ -79,6 +80,7 @@
         - option "Points" [selected]
         - option "Lines"
         - option "Bars"
+        - option "Stacked bars"
         - option "Histogram"
         - option "Box plot"
         - option "Polar"

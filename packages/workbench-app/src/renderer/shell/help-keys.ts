@@ -1,0 +1,249 @@
+import { t } from "@lingui/core/macro";
+import type { Route } from "../route";
+
+/** What is done and with which keys: two spaces between keys, and the word "or" between two ways. */
+export type KeyRow = readonly [what: string, keys: string];
+export type KeyGroup = readonly [name: string, rows: readonly KeyRow[]];
+
+const everywhere = (): KeyGroup => [
+  t`Everywhere`,
+  [
+    [t`Search everything`, "Ctrl+K"],
+    [t`Commands`, "Ctrl+Shift+P"],
+    [t`Help`, "F1"],
+    [t`Show or hide the side panel`, "Ctrl+B"],
+    [t`Show or hide the dock`, "Ctrl+J"],
+    [t`Everything larger, smaller`, "Ctrl +  Ctrl −"],
+    [t`Normal size`, "Ctrl 0"],
+  ],
+];
+
+const notebook = (): KeyGroup[] => [
+  [
+    t`Run`,
+    [
+      [t`Run the cell`, "Ctrl+Enter"],
+      [t`Run it and go on`, "Shift+Enter"],
+      [t`Run it and add one below`, "Alt+Enter"],
+      [t`Interrupt`, "I  I"],
+      [t`Restart`, "0  0"],
+    ],
+  ],
+  [
+    t`Move and select`,
+    [
+      [t`Cell above, below`, "↑ ↓  or  K J"],
+      [t`Select more cells`, "Shift+↑  Shift+↓"],
+      [t`Select to the top, the end`, "Shift+Home  Shift+End"],
+      [t`Select all cells`, "Ctrl+A"],
+      [t`Write in the cell`, "Enter"],
+      [t`Leave the cell`, "Esc  or  Ctrl+M"],
+    ],
+  ],
+  [
+    t`Add and change`,
+    [
+      [t`Code above, below`, "A  B"],
+      [t`Heading above, below`, "Shift+A  Shift+B"],
+      [t`Make it code, text, plain`, "Y  M  R"],
+      [t`Make it a heading`, "1 … 6"],
+      [t`Split at the cursor`, "Ctrl+Shift+-"],
+      [t`Merge the selected cells`, "Shift+M"],
+      [t`Merge with the one above`, "Ctrl+Backspace"],
+      [t`Merge with the one below`, "Ctrl+Shift+M"],
+    ],
+  ],
+  [
+    t`Edit cells`,
+    [
+      [t`Cut, copy`, "X  C"],
+      [t`Paste below, above`, "V  Shift+V"],
+      [t`Delete`, "D  D"],
+      [t`Undo, redo`, "Z  Shift+Z"],
+      [t`Move up, down`, "Ctrl+Shift+↑  ↓"],
+    ],
+  ],
+  [
+    t`Show and hide`,
+    [
+      [t`Output of the cell`, "O"],
+      [t`Scroll a long output`, "Shift+O"],
+      [t`Line numbers`, "Shift+L"],
+      [t`Text beside its source`, "Shift+R"],
+      [t`Fold, unfold a heading`, "←  →"],
+      [t`Fold, unfold all headings`, "Ctrl+Shift+←  →"],
+    ],
+  ],
+  [
+    t`While writing`,
+    [
+      [t`Complete, or indent`, "Tab"],
+      [t`Help on a function, or less indent`, "Shift+Tab"],
+      [t`Save the notebook`, "Ctrl+S"],
+    ],
+  ],
+];
+
+const script = (): KeyGroup => [
+  t`Scripts`,
+  [
+    [t`New script`, "Ctrl+Alt+N"],
+    [t`Run the file`, "F5"],
+    [t`Run this block`, "Ctrl+Enter"],
+    [t`Run block and go on`, "Shift+Enter"],
+    [t`Run selection or line`, "F9"],
+  ],
+];
+
+const files = (): KeyGroup[] => [
+  [
+    t`Files`,
+    [
+      [t`Open to the side`, "Ctrl+Enter"],
+      [t`Rename…`, "F2"],
+      [t`Delete…`, "Del"],
+      [t`Copy path`, "Ctrl+Alt+C"],
+      [t`Search in files…`, "Ctrl+Shift+F"],
+      [t`Save`, "Ctrl+S"],
+      [t`Close the file`, "Ctrl+W"],
+      [t`Show it on both sides`, "Ctrl+\\"],
+    ],
+  ],
+  [
+    t`Text and code`,
+    [
+      [t`Find and replace`, "Ctrl+F"],
+      [t`Go to line…`, "Ctrl+G"],
+      [t`Go to a place by its name`, "Ctrl+Shift+O"],
+      [t`Change every one like this`, "Ctrl+F2"],
+      [t`Wrap long lines`, "Alt+Z"],
+      [t`Undo, redo`, "Ctrl+Z  Ctrl+Shift+Z"],
+      [t`Tab leaves the text`, "Ctrl+M"],
+    ],
+  ],
+  [
+    t`Manuscript`,
+    [
+      [t`Build now`, "Ctrl+Alt+B"],
+      [t`Show or hide the PDF`, "Ctrl+Alt+V"],
+      [t`Show in the PDF`, "Ctrl+Alt+J"],
+      [t`Cite a reference`, "Ctrl+Alt+C"],
+      [t`Comment…`, "Ctrl+Alt+M"],
+      [t`Comment out with %`, "Ctrl+/"],
+      [t`Go to where it is defined`, "F12"],
+      [t`Find where it is used`, "Shift+F12"],
+      [t`Rename the label…`, "F2"],
+    ],
+  ],
+];
+
+const maps = (): KeyGroup[] => [
+  [
+    t`Notes`,
+    [
+      [t`New note…`, "N"],
+      [t`Open the note`, "Enter"],
+      [t`Rename…`, "F2"],
+      [t`Delete…`, "Del"],
+      [t`Save`, "Ctrl+S"],
+    ],
+  ],
+  [
+    t`Maps`,
+    [
+      [t`Select, write, connect`, "V  N  C"],
+      [t`Open or edit the card`, "Enter"],
+      [t`Move the card`, "↑  ↓  ←  →"],
+      [t`Copy, paste a card`, "Ctrl+C  Ctrl+V"],
+      [t`Group`, "Ctrl+G"],
+      [t`Bring forward`, "]"],
+      [t`Zoom in, out`, "+  -"],
+      [t`Fit view`, "0"],
+    ],
+  ],
+];
+
+const PLACES: Partial<Record<Route, () => KeyGroup[]>> = {
+  agent: () => [
+    [
+      t`Agent`,
+      [
+        [t`Send`, "Enter"],
+        [t`New line`, "Shift+Enter"],
+        [t`Name something of the project`, "@"],
+      ],
+    ],
+  ],
+  library: () => [
+    [
+      t`Library`,
+      [
+        [t`Reference above, below`, "↑  ↓"],
+        [t`Open the reference`, "Enter"],
+        [t`Edit its details`, "E"],
+        [t`Copy its citation`, "Ctrl+C"],
+        [t`Take it out of the library…`, "Del"],
+      ],
+    ],
+  ],
+  reader: () => [
+    [
+      t`Reader`,
+      [
+        [t`Find in the document`, "Ctrl+F"],
+        [t`Page before, after`, "PgUp  PgDn"],
+        [t`Zoom in, out`, "Ctrl +  Ctrl −"],
+        [t`Fit page`, "Ctrl 0"],
+        [t`Move the page with the hand`, "H"],
+      ],
+    ],
+  ],
+  discover: () => [
+    [
+      t`Results`,
+      [
+        [t`Result above, below`, "↑  ↓"],
+        [t`Relevant, unclear, not relevant`, "R  U  N"],
+      ],
+    ],
+  ],
+  files,
+  manuscript: files,
+  notes: maps,
+  map: maps,
+  notebook: () => [...notebook(), script()],
+};
+
+/** The keys of the place on screen, and after them those that work in all of them. */
+export const keysOf = (route: Route): KeyGroup[] => [...(PLACES[route]?.() ?? []), everywhere()];
+
+/** The guide of the place on screen: what it teaches, and its page on the web site. */
+export function guideOf(route: Route): { page: string; name: string } {
+  switch (route) {
+    case "agent":
+      return { page: "agent", name: t`How to work with the agent` };
+    case "files":
+    case "manuscript":
+      return { page: "write-a-paper", name: t`How to write a paper` };
+    case "reader":
+      return { page: "read-and-annotate", name: t`How to read and annotate` };
+    case "discover":
+    case "systematic":
+      return { page: "find-literature", name: t`How to find literature` };
+    case "notes":
+    case "map":
+      return { page: "maps-and-notes", name: t`How to use notes and maps` };
+    case "notebook":
+    case "environments":
+    case "computers":
+    case "kept-results":
+    case "deposit":
+      return { page: "analyse-data", name: t`How to analyse data` };
+    case "ledger":
+      return { page: "claims", name: t`How to keep claims and their evidence` };
+    default:
+      return route === "start" || route.startsWith("settings")
+        ? { page: "first-hour", name: t`Your first hour` }
+        : { page: "library", name: t`How to organise your references` };
+  }
+}

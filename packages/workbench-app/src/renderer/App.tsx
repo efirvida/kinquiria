@@ -25,12 +25,14 @@ import {
   useRoute,
 } from "./route";
 import { Bell, ForYouList } from "./shell/ForYou";
+import { Help } from "./shell/HelpDialog";
 import { useTellAgent } from "./shell/looking";
 import { Palette, usePaletteKey } from "./shell/Palette";
 import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
 import { ActivityBar } from "./ui/ActivityBar";
 import { AgentModelProvider } from "./ui/AgentModel";
+import { type EditorCommand, editorCommands } from "./ui/editor-commands";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
 import { Splitter, usePanelShortcuts } from "./ui/Splitter";
@@ -211,14 +213,19 @@ function Workbench({
   // What opened the list or the search box gets the focus back.
   const opener = useRef<HTMLElement>(null);
   const [listOpen, setListOpen] = useState(false);
-  const [searching, setSearching] = useState(false);
+  // What the search box begins with; undefined while it is closed.
+  const [searching, setSearching] = useState<string>();
+  const [editor, setEditor] = useState<readonly EditorCommand[]>([]);
   const toggleList = (from: HTMLElement) => {
     opener.current = from;
     setListOpen((open) => !open);
   };
-  usePaletteKey(() => {
-    if (!searching) opener.current = document.activeElement as HTMLElement | null;
-    setSearching(!searching);
+  usePaletteKey((commands) => {
+    if (searching === undefined) {
+      opener.current = document.activeElement as HTMLElement | null;
+      setEditor(editorCommands());
+    }
+    setSearching(commands ? "> " : searching === undefined ? "" : undefined);
   });
   const panels = usePanels();
   usePanelShortcuts();
@@ -242,7 +249,8 @@ function Workbench({
         onSwitch={onSwitch}
         onSearch={(from) => {
           opener.current = from;
-          setSearching(true);
+          setEditor([]);
+          setSearching("");
         }}
         bell={
           // An empty project has no list yet (start.html): the bell comes with the first thing in it.
@@ -324,10 +332,13 @@ function Workbench({
           }}
         />
       )}
-      {searching && (
+      {searching !== undefined && (
         <Palette
+          key={searching}
+          first={searching}
+          editor={editor}
           onClose={() => {
-            setSearching(false);
+            setSearching(undefined);
             opener.current?.focus();
           }}
         />
@@ -431,7 +442,13 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
       window.location.hash = "";
     before.current = opened;
   }, [opened]);
-  if (state.desktop === false) return <Workbench />;
+  if (state.desktop === false)
+    return (
+      <>
+        <Workbench />
+        <Help welcome={false} />
+      </>
+    );
   return (
     <>
       {state.session?.active ? (
@@ -446,6 +463,7 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
       ) : (
         <Welcome state={state} controller={controller} />
       )}
+      <Help welcome={!state.session?.active && !route.startsWith("settings")} />
       <StartupDialog state={state} controller={controller} />
       {leave.dialog}
       {jobs.dialog}

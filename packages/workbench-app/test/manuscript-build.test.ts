@@ -44,6 +44,7 @@ const state = (answer: Answer | undefined, more: Partial<Build> = {}): Build => 
   stale: false,
   auto: true,
   translates: true,
+  pieces: true,
   quietSeconds: 3,
   available: true,
   fetches: false,

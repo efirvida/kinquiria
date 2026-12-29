@@ -12,6 +12,7 @@ import { go, goFile, HREF, noteHref } from "../../route";
 import { useLooking } from "../../shell/looking";
 import { copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Failure } from "../../ui/Failure";
+import { openHelp } from "../../ui/HelpButton";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPlace } from "../../ui/Menu";
 import { NoteDialog } from "../../ui/NoteDialog";
@@ -69,7 +70,6 @@ import {
   widen,
 } from "./collapse";
 import { copyImage, isImage, outputData } from "./copyout";
-import { KeysDialog } from "./KeysDialog";
 import { type Command, commandFor, type Pending } from "./keys";
 import { notebookLanguage } from "./language";
 import {
@@ -606,7 +606,6 @@ export function NotebookShell({
   const [making, setMaking] = useState<Making>();
   const [made, setMade] = useState<{ key: string; made: Made }>();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const [showKeys, setShowKeys] = useState(false);
   const [jobsStarted, setJobsStarted] = useState(0);
   /** The cell a job is being made of, by its place. */
   const [jobOf, setJobOf] = useState<number>();
@@ -774,7 +773,7 @@ export function NotebookShell({
         go("files");
       }),
       openLab: project(() => void openLab()),
-      keys: () => setShowKeys(true),
+      keys: openHelp,
       details: () => key !== undefined && onDetails(key),
       keep: () => at !== undefined && void artifacts.keep(index, at),
       note: () => make("note"),
@@ -944,7 +943,7 @@ export function NotebookShell({
         void save();
       } else if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "h") {
         event.preventDefault();
-        setShowKeys(true);
+        openHelp();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -1164,7 +1163,6 @@ export function NotebookShell({
               }}
             />
           )}
-          {showKeys && <KeysDialog onClose={() => setShowKeys(false)} />}
           {making !== undefined &&
             makingRow !== undefined &&
             doc.path !== undefined &&

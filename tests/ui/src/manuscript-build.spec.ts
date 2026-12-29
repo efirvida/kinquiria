@@ -188,12 +188,22 @@ test("a bibliography the person wrote is left as it is, and the panel says so as
   expect(readFileSync(join(app.fixture.projectDir, "refs.bib"), "utf8")).toBe("% written by hand\n");
 });
 
-test("the PDF is hidden, shown and saved from the menu of the build", async ({ page, app }) => {
+test("the PDF is hidden and shown with its button, its keys and the menu of the build, which also saves it; hidden, it stays so", async ({ page, app }) => {
   await openState(page, app, "built");
   await expect(pane(page).locator(".ms-page")).toHaveText(/^1 of \d+$/);
   await inMenu(page, "Show the PDF", "menuitemcheckbox");
   await expect(pane(page)).toHaveCount(0);
   await inMenu(page, "Show the PDF", "menuitemcheckbox");
+  await expect(pane(page).locator("canvas[data-drawn]").first()).toBeVisible();
+  const toggle = page.getByRole("button", { name: "Show the PDF", exact: true });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(pane(page)).toHaveCount(0);
+  await page.reload();
+  await page.evaluate(() => { location.hash = "#/manuscript"; });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(pane(page)).toHaveCount(0);
+  await page.keyboard.press("Control+Alt+v");
   await expect(pane(page).locator("canvas[data-drawn]").first()).toBeVisible();
   await buildState(page).click();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save the PDF as…" }).click()]);

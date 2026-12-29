@@ -1,7 +1,9 @@
 import type { LabelUse } from "@kinquiria/formats";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
+import { i18n } from "../../i18n/language";
 import { Ask } from "../../ui/Ask";
 import { Icon } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
@@ -48,18 +50,31 @@ const labelsOf = (labels: readonly LabelUse[], structure: Structure, path: strin
   ...structure.labels.filter(({ file }) => file !== path),
 ];
 
-function labelRows(
+function placeOf(kind: LabelUse["kind"], place: string, line: number): string {
+  switch (kind) {
+    case "equation":
+      return i18n._(msg`Equation, ${place}line ${line}`);
+    case "figure":
+      return i18n._(msg`Figure, ${place}line ${line}`);
+    case "table":
+      return i18n._(msg`Table, ${place}line ${line}`);
+    default:
+      return i18n._(msg`Section, ${place}line ${line}`);
+  }
+}
+
+/** They as rows, with what each one is and where. */
+export function labelRows(
   labels: readonly LabelUse[],
   structure: Structure,
   path: string,
-  words: Readonly<Record<LabelUse["kind"], (place: string, line: number) => string>>,
 ): RowView[] {
   return labelsOf(labels, structure, path).map(({ name, kind, file, line }) => ({
     key: keyOf({ name, file }),
     name,
     icon: "hash",
     title: name,
-    meta: words[kind](file === path ? "" : `${baseName(file)} `, line),
+    meta: placeOf(kind, file === path ? "" : `${baseName(file)} `, line),
     insertion: kind === "equation" ? `\\eqref{${name}}` : `\\ref{${name}}`,
   }));
 }
@@ -161,16 +176,11 @@ export function InsertDialog({
       kind === "citation"
         ? sources.rows
         : kind === "label"
-          ? labelRows(labels, structure, path, {
-              equation: (place, line) => t`Equation, ${place}line ${line}`,
-              figure: (place, line) => t`Figure, ${place}line ${line}`,
-              table: (place, line) => t`Table, ${place}line ${line}`,
-              section: (place, line) => t`Section, ${place}line ${line}`,
-            })
+          ? labelRows(labels, structure, path)
           : kept.result?.type === "value"
             ? tables && valueRows(kept.result, tables, structure.language)
             : kept.result && choicesOf(kept.result),
-    [kind, sources.rows, labels, structure, path, kept.result, tables, t],
+    [kind, sources.rows, labels, structure, path, kept.result, tables],
   );
   const rows = all === undefined ? undefined : kind === "citation" ? all : filtered(all, query);
   const first = step(rows ?? [], -1, 1);

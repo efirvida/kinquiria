@@ -33,7 +33,7 @@ import "monaco-editor/editor/contrib/lineSelection/browser/lineSelection";
 import "monaco-editor/editor/contrib/linesOperations/browser/linesOperations";
 import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/readOnlyMessage/browser/contribution";
-import "monaco-editor/editor/contrib/snippet/browser/snippetController2";
+import { SnippetController2 } from "monaco-editor/editor/contrib/snippet/browser/snippetController2";
 import "monaco-editor/editor/contrib/multicursor/browser/multicursor";
 import "monaco-editor/editor/contrib/suggest/browser/suggestController";
 import "monaco-editor/editor/contrib/toggleTabFocusMode/browser/toggleTabFocusMode";
@@ -45,6 +45,7 @@ import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoSymbol
 import "monaco-editor/features/find/register";
 import { activeScheme, getAppearance, onRestyled } from "../appearance/appearance";
 import { monacoTheme } from "../appearance/schemes";
+import { offerCommands, openCommands } from "./editor-commands";
 import { BesideNumber, BlockBetweenLines } from "./editor-places";
 import { EDITOR_LOOK, editorLook, toggleEditorLook } from "./editorLook";
 import { keepPast, takePast } from "./editorPast";
@@ -307,7 +308,6 @@ const ACTIONS = {
   changeAll: "editor.action.changeAll",
   goToLine: "editor.action.gotoLine",
   tabLeaves: "editor.action.toggleTabFocusMode",
-  commands: "editor.action.quickCommand",
 } as const;
 
 /** What a viewer may do to the editor without seeing Monaco. */
@@ -341,6 +341,20 @@ export interface TextEditorHandle {
       also?: readonly { offset: number; text: string }[];
     },
   ): void;
+  /**
+   * Writes a snippet (Monaco's: its places are gone through with Tab) over `over` characters before the caret and `after`
+   * after it, together with `also`, as one undoable edit.
+   */
+  insertSnippet(
+    snippet: string,
+    options: {
+      over: number;
+      after: number;
+      also?: readonly { offset: number; text: string }[];
+    },
+  ): void;
+  /** The whole text as it is now, with the last key. */
+  text(): string;
   /** The caret as an offset in the text. */
   offset(): number | undefined;
   /** The selection as offsets in the text; the two are the caret when nothing is selected. */
@@ -355,7 +369,7 @@ export interface TextEditorHandle {
   /** Selects a 1-based line (the caret at its start), scrolls to it and focuses; false when there is no such line. */
   selectLine(line: number): boolean;
   /** What the editor's own actions do, for a menu that is not Monaco's. */
-  run(command: "paste" | keyof typeof ACTIONS): void;
+  run(command: "paste" | "commands" | keyof typeof ACTIONS): void;
   /** The selected text; "" when nothing is selected. */
   selected(): string;
   /** Tab goes to the next control instead of writing in the text. It is so in every editor at once. */
@@ -725,7 +739,31 @@ export function TextEditor(props: TextEditorProps) {
         );
       showMarkers.current();
       showMarks.current();
+      const { _standaloneKeybindingService: bound } = made as unknown as {
+        _standaloneKeybindingService?: {
+          lookupKeybinding(id: string): { getLabel(): string | null } | undefined;
+        };
+      };
+      const withdraw = offerCommands({
+        focused: () => made.hasWidgetFocus(),
+        commands: () =>
+          made
+            .getSupportedActions()
+            // Its own list of commands: the application has one, and these are in it.
+            .filter(({ id, label }) => id !== "editor.action.quickCommand" && label !== "")
+            .map((action) => {
+              const keys = bound?.lookupKeybinding(action.id)?.getLabel();
+              return {
+                id: action.id,
+                name: action.label,
+                ...(keys && { keys }),
+                run: () => void action.run(),
+              };
+            })
+            .sort((a, b) => a.name.localeCompare(b.name)),
+      });
       disposables.push(
+        { dispose: withdraw },
         made.onDidChangeCursorPosition(() => {
           showMarks.current();
           showLine.current();
@@ -924,6 +962,15 @@ export function TextEditor(props: TextEditorProps) {
           "editorTextFocus && !editorReadonly && !suggestWidgetVisible",
         );
       }
+      /** An edit elsewhere, in the text as it is before the one at the caret. */
+      const beside = ({ offset, text }: { offset: number; text: string }) => {
+        const at = model.getPositionAt(offset);
+        return {
+          range: monaco.Range.fromPositions(at, at),
+          text,
+          forceMoveMarkers: true,
+        };
+      };
       const handle = latest.current.handle;
       if (handle)
         handle.current = {
@@ -979,6 +1026,7 @@ export function TextEditor(props: TextEditorProps) {
                 .catch(() => undefined);
               return;
             }
+            if (command === "commands") return openCommands();
             const action = made.getAction(ACTIONS[command]);
             // A command that belongs to every editor at once is not an action of this one.
             if (action === null) made.trigger("menu", ACTIONS[command], null);
@@ -1113,6 +1161,18 @@ export function TextEditor(props: TextEditorProps) {
             ]);
             made.focus();
           },
+          text: () => made.getValue(),
+          insertSnippet(snippet, { over, after, also = [] }) {
+            made.focus();
+            made.pushUndoStop();
+            made.executeEdits("insert", also.map(beside));
+            SnippetController2.get(made)?.insert(snippet, {
+              overwriteBefore: over,
+              overwriteAfter: after,
+              undoStopBefore: false,
+              undoStopAfter: true,
+            });
+          },
           insert(text, options) {
             const model = made.getModel();
             const selected = made.getSelection();
@@ -1137,19 +1197,7 @@ export function TextEditor(props: TextEditorProps) {
             }
             made.pushUndoStop();
             made.executeEdits("insert", [
-              ...(options?.also ?? []).map((edit) => {
-                const at = model.getPositionAt(edit.offset);
-                return {
-                  range: {
-                    startLineNumber: at.lineNumber,
-                    startColumn: at.column,
-                    endLineNumber: at.lineNumber,
-                    endColumn: at.column,
-                  },
-                  text: edit.text,
-                  forceMoveMarkers: true,
-                };
-              }),
+              ...(options?.also ?? []).map(beside),
               { range: selection, text: written, forceMoveMarkers: true },
             ]);
             made.pushUndoStop();
