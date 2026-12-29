@@ -37,8 +37,8 @@
   - group: /Vocabulary \d+/
   - group: /Imports \d+/
   - group:
-    - text: Reviews
-    - navigation "Reviews":
+    - text: Systematic reviews
+    - navigation "Systematic reviews":
       - link /Cohesive zones in fatigue of bonded joints \d+/:
         - /url: reviews.html
   - text: Discover

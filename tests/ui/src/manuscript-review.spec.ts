@@ -48,7 +48,12 @@ async function comment(page: Page, line: number, words: string, text: string): P
 test("a person comments on some words, answers, resolves, opens again and deletes, and the .tex holds none of it", async ({ page, app }) => {
   const text = saved(app);
   await open(page, app);
-  await expect(dock(page).getByRole("tab", { name: /^Review/ })).toHaveCount(0);
+  await dock(page).getByRole("tab", { name: "Review" }).click();
+  await expect(dock(page)).toContainText("Nothing to review yet.");
+  await dock(page).getByRole("button", { name: "Comment" }).click();
+  // With nothing selected, it is of the sentence where the cursor is.
+  await expect(dock(page).getByRole("article", { name: "New comment on line 1" })).toBeVisible();
+  await dock(page).getByRole("button", { name: "Cancel" }).click();
   await selectWords(page, 15, "48 coupons");
   await page.keyboard.press("Control+Alt+m");
   const draft = dock(page).getByRole("article", { name: "New comment on line 15" });
@@ -208,7 +213,7 @@ test("in the suggesting mode what is typed is a suggestion, accepted or rejected
   expect(saved(app)).toBe(before.replace("service, yet", "service, but"));
 
   // Out of the mode the person writes in the text again.
-  await button(page, "Suggesting").click();
+  await page.getByRole("main").getByRole("button", { name: "Suggesting" }).click();
   await said(page, "Your changes go straight into the text");
   await caret(page, 1);
   await page.keyboard.type("% mine\n");

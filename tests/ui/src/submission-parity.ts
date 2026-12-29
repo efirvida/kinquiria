@@ -148,7 +148,7 @@ const state = (name: string, drive: (page: Page) => Promise<void> = async () => 
     await stubCheck(page, viewOf(change));
     await openFiles(page, "main.tex");
     await source(page).waitFor({ state: "attached" });
-    await button(page, "More for this manuscript").click();
+    await button(page, "Submit and share").click();
     await page.getByRole("menuitem", { name: "Check before submitting…" }).click();
     await page.locator(".sc h2").waitFor();
     await drive(page);

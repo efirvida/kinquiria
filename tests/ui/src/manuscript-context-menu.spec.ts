@@ -170,7 +170,7 @@ test("F12 goes to where a label is defined, and Shift+F12 looks for where it is 
   await page.keyboard.press("F12");
   await expect(page.getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 29, Col 47 /);
   await page.keyboard.press("Shift+F12");
-  await expect(page.getByLabel("Search in files", { exact: true })).toHaveValue("fig:life");
+  await expect(page.getByRole("searchbox", { name: "Search in files" })).toHaveValue("fig:life");
 });
 
 test("Ask the agent about the text opens the conversation with the words chosen", async ({ page, app }) => {

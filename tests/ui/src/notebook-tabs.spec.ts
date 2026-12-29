@@ -155,7 +155,7 @@ test("closing a tab with unsaved edits asks first; a clean one closes at once", 
   await expect(dialog).toHaveCount(0);
   await closeTab(page, FIT);
   await expect(tabs(page)).toHaveCount(0);
-  await expect(page.getByText("Choose a script or a notebook in the list to open it here.")).toBeVisible();
+  await expect(page.getByText("Choose a script or a notebook in the list")).toBeVisible();
 });
 
 test("the tab bar is operable by keyboard", async ({ page, app }) => {

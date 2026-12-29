@@ -23,6 +23,9 @@ const AGENT = "";
 export interface ReviewActs {
   /** Words chosen for a new comment; absent while none is being written. */
   readonly composing: Commented | undefined;
+  /** Writes a comment on the words selected in the text. */
+  comment(): void;
+  suggest(on: boolean): void;
   post(text: string, kind: Comment["kind"] | "note"): Promise<void>;
   cancel(): void;
   go(at: Place): void;
@@ -37,7 +40,16 @@ export interface ReviewActs {
 }
 
 /** The Review tab of the dock (files-manuscript.html #review): suggestions and comments on the open file, one list. */
-export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs }) {
+export function ReviewPanel({
+  review,
+  suggesting,
+  acts,
+}: {
+  review: Review;
+  /** Whether what is typed becomes a suggestion; absent where it always does (a copy somebody sent). */
+  suggesting: boolean | undefined;
+  acts: ReviewActs;
+}) {
   const { t } = useLingui();
   const list = useRef<HTMLDivElement>(null);
   const comments = useRef(new Map<string, CommentCardHandle>());
@@ -245,6 +257,9 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
     />
   );
   const blockedCount = blocked.length;
+  const empty =
+    review.waiting + review.comments.length + review.resolved.length + review.suggestions.length ===
+      0 && acts.composing === undefined;
   // A review can come back when the text has gone on: what was said of words that are gone is kept apart.
   const goneSuggestion = ({ proposal, decided }: SuggestionItem) =>
     proposal.by.guest === true && decided === undefined && isStale(proposal);
@@ -270,7 +285,38 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
         inside.current = event.relatedTarget === null && !event.target.isConnected;
       }}
     >
+      <div className="rv-head">
+        <button className="btn btn-sm" type="button" title="Ctrl+Alt+M" onClick={acts.comment}>
+          <Icon name="comment" />
+          <Trans context="to write one">Comment</Trans>
+        </button>
+        <span className="grow" />
+        {suggesting !== undefined && (
+          // biome-ignore lint/a11y/useSemanticElements: the mockup draws the two as a group of buttons.
+          <div className="seg" role="group" aria-label={t`What you type`}>
+            <button type="button" aria-pressed={!suggesting} onClick={() => acts.suggest(false)}>
+              <Trans>Editing</Trans>
+            </button>
+            <button
+              type="button"
+              aria-pressed={suggesting}
+              title={t`Your changes become suggestions.`}
+              onClick={() => acts.suggest(true)}
+            >
+              <Trans>Suggesting</Trans>
+            </button>
+          </div>
+        )}
+      </div>
       {review.error !== undefined && <Failure text={review.error} />}
+      {empty && (
+        <p className="fx-empty">
+          <Trans>
+            Nothing to review yet. Put the cursor in a sentence, or select words, and press Comment.
+            With Suggesting, your changes wait to be accepted.
+          </Trans>
+        </p>
+      )}
       {acts.composing !== undefined && (
         <Compose
           key={`${acts.composing.anchor.start} ${acts.composing.anchor.exact}`}
@@ -329,7 +375,7 @@ export function ReviewPanel({ review, acts }: { review: Review; acts: ReviewActs
           <div className="stack">{blocked.map(suggestionCard)}</div>
         </details>
       )}
-      <div className="rv-head">
+      <div className="rv-head" hidden={empty}>
         <MenuButton className="btn btn-sm btn-ghost" label={t`Show`} rows={showRows}>
           {filter === "all" ? t`Show all` : names[filter]}
           <Icon name="chevron-down" size="sm" />

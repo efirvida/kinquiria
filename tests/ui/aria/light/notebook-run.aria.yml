@@ -4,6 +4,7 @@
   - link "project" [disabled]
   - button "Search everything Ctrl K"
   - 'button "For you: 1 waiting"'
+  - button "Help"
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -34,8 +35,16 @@
     - listitem:
       - link "coupons":
         - /url: "#/notebook"
-  - text: Kept results
-  - list "Kept results":
+  - text: Where it runs
+  - list "Where it runs":
+    - listitem:
+      - link "Environments":
+        - /url: "#/environments"
+    - listitem:
+      - link "Other computers":
+        - /url: "#/computers"
+  - text: Reproduce and share
+  - list "Reproduce and share":
     - listitem:
       - link "Run again and compare":
         - /url: "#/kept-results"

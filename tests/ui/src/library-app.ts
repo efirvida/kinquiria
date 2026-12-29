@@ -61,7 +61,7 @@ function agentOf(given: AgentScript | AgentScripts): ReturnType<typeof scriptAge
   };
 }
 
-export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notes|notebook|environments|kept-results|deposit|reader|start|ledger|settings)(\/[\w-]+)*(\?[^#]*)?$/;
+export const APP_ROUTE = /^#\/(library|files|agent|discover|manuscript|map|notes|notebook|environments|computers|kept-results|deposit|reader|start|ledger|settings)(\/[\w-]+)*(\?[^#]*)?$/;
 
 /** A 1×1 transparent PNG, for an image output. */
 export const TINY_PNG =

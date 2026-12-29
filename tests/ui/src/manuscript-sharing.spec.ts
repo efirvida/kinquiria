@@ -28,7 +28,7 @@ async function fileOf(page: Page) {
 
 test("the manuscript goes out in one file, signed, and that version is kept", async ({ page, app }) => {
   await open(page, app);
-  await button(page, "More for this manuscript").click();
+  await button(page, "Submit and share").click();
   await choose(page, "Send for review…");
   // Others see the name, so it is asked before the first file.
   await dialog(page).getByRole("textbox", { name: "Name" }).fill("M. Alvarez");
@@ -51,7 +51,7 @@ test("the manuscript goes out in one file, signed, and that version is kept", as
 
 test("one .tex for the journal is made in a folder of its own, without comments and without macros of the application", async ({ page, app }) => {
   await open(page, app);
-  await button(page, "More for this manuscript").click();
+  await button(page, "Submit and share").click();
   await choose(page, "Export", "One .tex for the journal…");
   await expect(dialog(page).getByRole("button", { name: "Choose the folder…" })).toBeFocused();
   await dialog(page).getByRole("button", { name: "Choose the folder…" }).click();
@@ -66,7 +66,7 @@ test("one .tex for the journal is made in a folder of its own, without comments 
 test("a Word document is made once its program is here, with the styles of a file when one is given", async ({ page, app }) => {
   await open(page, app);
   const ask = async () => {
-    await button(page, "More for this manuscript").click();
+    await button(page, "Submit and share").click();
     await choose(page, "Export", "Word document…");
   };
   const make = dialog(page).getByRole("button", { name: "Export…" });
@@ -92,7 +92,7 @@ test("slides and a poster begin another file beside the manuscript, which opens,
   const before = saved(app);
   const file = (name: string) => join(app.fixture.projectDir, name);
   const ask = async (what: string) => {
-    await button(page, "More for this manuscript").click();
+    await button(page, "Submit and share").click();
     await choose(page, "Export", "Slides or a poster…");
     await dialog(page).getByRole("radio", { name: what }).click();
     await expect(dialog(page).getByText(/^It takes .*figure/)).toBeVisible();
@@ -132,7 +132,7 @@ test("a PDF goes to somebody without the application, and their notes come back 
   await app.call("settings.set", { scope: "user", key: "person.name", value: "M. Alvarez" });
   await open(page, app);
   const send = async () => {
-    await button(page, "More for this manuscript").click();
+    await button(page, "Submit and share").click();
     await choose(page, "Send for review…");
   };
   await send();

@@ -66,8 +66,9 @@
   // What the menus of the place offer, besides what has its keys above: the application reads it from the menus themselves.
   var HERE = {
     claims: ['New claim', 'New open problem', 'Study plan', 'Sort by number', 'Save this view…'],
+    analysis: ['New script', 'New notebook', 'Manage environments…', 'Other computers…'],
     library: ['Add a reference…', 'Import references (.bib, .ris)…', 'Import from Zotero…', 'Import a folder of PDFs…', 'Systematic review…', 'Manage libraries…'],
-    files: ['New file…', 'New folder…', 'New notebook', 'New figure of several panels…', 'Fold all folders']
+    files: ['New file…', 'New folder…', 'New script', 'New notebook', 'New figure of several panels…', 'Fold all folders']
   };
   var here = (HERE[current] || []).map(function (name) { return [name, '']; });
   var groups = (KEYS[place[0]] || []).concat(here.length ? [['What you can do here', here]] : [], KEYS.everywhere);

@@ -78,6 +78,7 @@
       - img "Unsaved changes"
   - button "PDF up to date"
   - button "Show the PDF" [pressed]
+  - button "Submit and share"
   - button "More for this manuscript"
   - region "LaTeX source":
     - toolbar "Insert from the project":
@@ -126,6 +127,10 @@
     - tab "Review 6" [selected]
     - tab "Versions"
   - tabpanel "Review 6":
+    - button "Comment"
+    - group "What you type":
+      - button "Editing" [pressed]
+      - button "Suggesting"
     - article "The agent suggests a sentence":
       - text: /The agent suggests line \d+/
       - insertion: /Failure initiated at the adhesive interface in \d+ of \d+ coupons\./

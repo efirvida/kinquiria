@@ -4,6 +4,7 @@
   - link "ledger-fixture" [disabled]
   - button "Search everything Ctrl K"
   - 'button "For you: 0 waiting"'
+  - button "Help"
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":

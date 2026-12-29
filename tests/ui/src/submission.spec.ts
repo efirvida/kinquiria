@@ -18,7 +18,7 @@ const section = (page: Page, name: string) => viewer(page).locator("details").fi
 const row = (page: Page, words: string | RegExp) => viewer(page).getByRole("button", { name: words });
 const dialog = (page: Page) => page.getByRole("dialog");
 const more = async (page: Page, name: string) => {
-  await viewer(page).getByRole("button", { name: /^More/ }).click();
+  await viewer(page).getByRole("button", { name: name.startsWith("Check before") ? "Submit and share" : /^More/ }).click();
   await page.getByRole("menuitem", { name }).or(page.getByRole("menuitemcheckbox", { name })).click();
 };
 const openSection = async (page: Page, name: string) => {

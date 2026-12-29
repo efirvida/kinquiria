@@ -19,7 +19,7 @@ import type { OpenedPdf } from "../../pdf/pdf";
 import { HREF } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
-import { Menu } from "../../ui/Menu";
+import { Menu, MenuButton } from "../../ui/Menu";
 import { baseName, dirName } from "../../ui/paths";
 import {
   type EditorMark,
@@ -54,7 +54,7 @@ import { type Finding, grammarStatus, suggestionsOf, wordOf, writingOf } from ".
 import { InsertBar, useInsertBar } from "./InsertBar";
 import { InsertDialog, type InsertKind, labelRows } from "./InsertDialog";
 import { AnswerDialog, LetterDialog } from "./LetterDialogs";
-import { moreRows, runMarkKey, type Target, textMenu } from "./menus";
+import { moreRows, runMarkKey, shareRows, type Target, textMenu } from "./menus";
 import { Outline } from "./Outline";
 import { objectAt, objectsOf, type TextObject } from "./objects";
 import { PdfPane } from "./PdfPane";
@@ -531,8 +531,20 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   // What the head and the dock draw is made again only when what it shows changes; what it does is read when it is used.
   const saveText = () =>
     void (suggesting.on ? suggesting.flush().catch(() => undefined) : document.save());
-  const act = useRef({ save, suggest });
-  act.current = { save, suggest };
+  const share = () =>
+    shareRows({
+      exportPdf: save,
+      exportTex: sharing.flatten,
+      exportWord: sharing.word,
+      makeTalk: () => setMakingTalk(true),
+      check: () => host.openCheck(root ?? path),
+      writeLetter: () => setDrafting("letter"),
+      answerReviewers: () => setDrafting("answer"),
+      sendForReview: sharing.send,
+      openReview: () => reviewFile.current?.click(),
+    });
+  const act = useRef({ save, suggest, share });
+  act.current = { save, suggest, share };
   const hasPdf = pdf !== undefined;
   const toolbar = useMemo(
     () =>
@@ -573,6 +585,15 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           >
             <Icon name="panel-right" />
           </button>
+          <MenuButton
+            className="btn btn-sm"
+            commands={t`This manuscript`}
+            label={t`Submit and share`}
+            rows={() => act.current.share()}
+          >
+            <Trans>Submit and share</Trans>
+            <Icon name="chevron-down" size="sm" />
+          </MenuButton>
         </>
       ),
     [build, conflict, pages, pdfShown, session, hasPdf, suggesting.on, isCopy, setPdfShown, t],
@@ -642,46 +663,46 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       review.replace(item.id);
     },
     ask: (about: string, words: string) => askFromReview(words, about),
+    comment: () => {
+      const words = chosenWords();
+      if (words !== undefined) return comment(words);
+      setSaid(t`There are no words here to comment on.`);
+      editor.current?.focus();
+    },
   };
   const latestActs = useRef(reviewActs);
   latestActs.current = reviewActs;
   const reviewed = useMemo(
-    () =>
-      review.waiting +
-        review.comments.length +
-        review.resolved.length +
-        review.suggestions.length ===
-        0 &&
-      review.error === undefined &&
-      composing === undefined
-        ? undefined
-        : {
-            count: review.waiting,
-            panel: (
-              <ReviewPanel
-                review={review}
-                acts={{
-                  composing,
-                  post: (words, kind) => latestActs.current.post(words, kind),
-                  cancel: () => {
-                    setComposing(undefined);
-                    editor.current?.focus();
-                  },
-                  go: ({ line: at }) => editor.current?.goToLine(at),
-                  say: setSaid,
-                  discuss: (item, words) => latestActs.current.discuss(item, words),
-                  again: (item) => latestActs.current.again(item),
-                  ask: (about, words) => latestActs.current.ask(about, words),
-                  choosePlace: (id) => {
-                    setPlacing(id);
-                    setSaid(t`Select the words in the text, then press Enter`);
-                    editor.current?.focus();
-                  },
-                }}
-              />
-            ),
-          },
-    [review, composing, t],
+    () => ({
+      count: review.waiting,
+      panel: (
+        <ReviewPanel
+          review={review}
+          suggesting={isCopy ? undefined : suggesting.on}
+          acts={{
+            composing,
+            comment: () => latestActs.current.comment(),
+            suggest: (on) => act.current.suggest(on),
+            post: (words, kind) => latestActs.current.post(words, kind),
+            cancel: () => {
+              setComposing(undefined);
+              editor.current?.focus();
+            },
+            go: ({ line: at }) => editor.current?.goToLine(at),
+            say: setSaid,
+            discuss: (item, words) => latestActs.current.discuss(item, words),
+            again: (item) => latestActs.current.again(item),
+            ask: (about, words) => latestActs.current.ask(about, words),
+            choosePlace: (id) => {
+              setPlacing(id);
+              setSaid(t`Select the words in the text, then press Enter`);
+              editor.current?.focus();
+            },
+          }}
+        />
+      ),
+    }),
+    [review, composing, suggesting.on, isCopy, t],
   );
   const versions = useVersions(host, document, text);
   const [asked, setAsked] = useState<VersionAsk>();
@@ -783,21 +804,13 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               save: saveText,
               editor: editor.current,
               exportPdf: save,
-              exportTex: sharing.flatten,
-              exportWord: sharing.word,
-              makeTalk: () => setMakingTalk(true),
-              check: () => host.openCheck(root ?? path),
               fromRecords: () => setDrafting("methods"),
-              writeLetter: () => setDrafting("letter"),
-              answerReviewers: () => setDrafting("answer"),
               suggesting: suggesting.on,
               suggest,
               bar,
               showBar,
               versions: () => host.showDock("versions"),
               nameVersion: () => setAsked({ kind: "name" }),
-              sendForReview: sharing.send,
-              openReview: () => reviewFile.current?.click(),
               giveBack: isCopy ? sharing.give : undefined,
             }),
         },

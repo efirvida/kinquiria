@@ -358,7 +358,7 @@ interface ManuscriptScreen {
   open(page: Page, app: LibraryApp): Promise<void>;
 }
 const exportTex = async (page: Page) => {
-  await button(page, "More for this manuscript").click();
+  await button(page, "Submit and share").click();
   await choose(page, "Export", "One .tex for the journal…");
   await expect(page.getByRole("dialog").getByRole("button", { name: "Choose the folder…" })).toBeEnabled();
 };
@@ -366,7 +366,7 @@ const exportTex = async (page: Page) => {
 export const installWord = (app: LibraryApp) => installFakePandoc(join(dirname(app.fixture.registry), "tools", "pandoc"));
 const exportWord = async (page: Page, app?: LibraryApp) => {
   if (app !== undefined) installWord(app);
-  await button(page, "More for this manuscript").click();
+  await button(page, "Submit and share").click();
   await choose(page, "Export", "Word document…");
   const make = page.getByRole("dialog").getByRole("button", { name: "Export…" });
   if (app === undefined) await button(page, "Download Pandoc…").waitFor();
@@ -374,7 +374,7 @@ const exportWord = async (page: Page, app?: LibraryApp) => {
   return make;
 };
 const makeTalk = async (page: Page) => {
-  await button(page, "More for this manuscript").click();
+  await button(page, "Submit and share").click();
   await choose(page, "Export", "Slides or a poster…");
   await expect(page.getByRole("dialog").getByRole("button", { name: "Make it" })).toBeEnabled();
 };
@@ -473,7 +473,7 @@ async function composeOn(page: Page, key = "m"): Promise<void> {
 export async function suggestInstead(page: Page): Promise<void> {
   await button(page, "More for this manuscript").click();
   await page.getByRole("menuitemcheckbox", { name: "Suggest instead of editing" }).click();
-  await button(page, "Suggesting").waitFor();
+  await page.getByRole("main").getByRole("button", { name: "Suggesting" }).waitFor();
   await page.mouse.move(0, 0);
 }
 
@@ -632,7 +632,7 @@ export async function chooseJournal(app: LibraryApp): Promise<void> {
   await app.call("submission.check", { path: "main.tex", rules });
 }
 export async function askFor(page: Page, row: "Write the letter to the editor…" | "Answer the reviewers…" | "Methods from the records…"): Promise<Locator> {
-  await button(page, "More for this manuscript").click();
+  await button(page, row === "Methods from the records…" ? "More for this manuscript" : "Submit and share").click();
   await choose(page, row);
   return page.getByRole("dialog");
 }
@@ -680,14 +680,14 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
   }, true),
   versions("send", async (page) => {
     await dock(page).getByRole("tab", { name: "Versions" }).click();
-    await button(page, "More for this manuscript").click();
+    await button(page, "Submit and share").click();
     await choose(page, "Send for review…");
     await page.getByRole("dialog").getByRole("textbox", { name: "What you ask of them" }).fill("Please look at the results first.");
     await page.getByRole("dialog").getByRole("list").waitFor();
   }, false, readyToSend),
   versions("send-pdf", async (page) => {
     await dock(page).getByRole("tab", { name: "Versions" }).click();
-    await button(page, "More for this manuscript").click();
+    await button(page, "Submit and share").click();
     await choose(page, "Send for review…");
     await page.getByRole("dialog").getByRole("radio", { name: /^A PDF, for anybody/ }).click();
     await page.getByRole("dialog").getByRole("list").waitFor();
@@ -870,6 +870,7 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
   }),
   state("menu-grammar", async (page) => menuOn(page, 16, "shows")),
   state("menu-more", async (page) => button(page, "More for this manuscript").click()),
+  state("menu-share", async (page) => button(page, "Submit and share").click()),
   state("export-tex", exportTex),
   state("exported", async (page) => {
     await exportTex(page);

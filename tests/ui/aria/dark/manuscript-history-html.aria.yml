@@ -26,6 +26,7 @@
 - complementary "Files side panel":
   - heading "Files" [level=2]
   - button "New"
+  - button "Search in files"
   - button "More for files"
   - tree "Project files":
     - treeitem "data has changed files" [level=1]:
@@ -77,6 +78,7 @@
       - img "Unsaved changes"
   - button "PDF up to date"
   - button "Show the PDF" [pressed]
+  - button "Submit and share"
   - button "More for this manuscript"
   - text: What changed since Sent to Priya Change 1 of 5
   - button "Previous change"

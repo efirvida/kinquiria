@@ -8793,6 +8793,7 @@ msgid "Comment"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Compose.tsx
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgctxt "to write one"
 msgid "Comment"
 msgstr ""
@@ -10570,6 +10571,7 @@ msgstr ""
 msgid "edited"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/notes/NotePage.tsx
 msgid "Editing"
 msgstr ""
@@ -19498,6 +19500,10 @@ msgstr ""
 msgid "Nothing to put in yet. When the project has data, a script or a notebook, you can make here the package that a repository keeps."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Nothing to review yet. Put the cursor in a sentence, or select words, and press Comment. With Suggesting, your changes wait to be accepted."
+msgstr ""
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Nothing to review."
 msgstr ""
@@ -25374,6 +25380,10 @@ msgstr ""
 msgid "submission journal errors"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Submit and share"
+msgstr ""
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "Suggest a card from the library"
 msgstr ""
@@ -25515,6 +25525,7 @@ msgid "Suggested tags"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Suggesting"
 msgstr ""
 
@@ -28771,6 +28782,7 @@ msgstr ""
 msgid "There are no values yet."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "There are no words here to comment on."
 msgstr ""
@@ -29540,6 +29552,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "This makes version {next}. The checks have to be done again."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "This manuscript"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
@@ -31638,6 +31654,10 @@ msgstr ""
 msgid "What you leave empty is taken from the ssh settings of this computer. The key is not read or copied here."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "What you type"
+msgstr ""
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "What you type is marked as typed by you."
 msgstr ""
@@ -32766,6 +32786,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Your changes become suggestions"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Your changes become suggestions."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx

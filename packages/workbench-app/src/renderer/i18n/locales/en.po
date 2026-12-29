@@ -8793,6 +8793,7 @@ msgid "Comment"
 msgstr "Comment"
 
 #: src/renderer/viewers/manuscript/Compose.tsx
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgctxt "to write one"
 msgid "Comment"
 msgstr "Comment"
@@ -10570,6 +10571,7 @@ msgstr "Edit…"
 msgid "edited"
 msgstr "edited"
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/notes/NotePage.tsx
 msgid "Editing"
 msgstr "Editing"
@@ -19498,6 +19500,10 @@ msgstr "nothing to look at"
 msgid "Nothing to put in yet. When the project has data, a script or a notebook, you can make here the package that a repository keeps."
 msgstr "Nothing to put in yet. When the project has data, a script or a notebook, you can make here the package that a repository keeps."
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Nothing to review yet. Put the cursor in a sentence, or select words, and press Comment. With Suggesting, your changes wait to be accepted."
+msgstr "Nothing to review yet. Put the cursor in a sentence, or select words, and press Comment. With Suggesting, your changes wait to be accepted."
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Nothing to review."
 msgstr "Nothing to review."
@@ -25374,6 +25380,10 @@ msgstr "Subjects"
 msgid "submission journal errors"
 msgstr "submission journal errors"
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Submit and share"
+msgstr "Submit and share"
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "Suggest a card from the library"
 msgstr "Suggest a card from the library"
@@ -25515,6 +25525,7 @@ msgid "Suggested tags"
 msgstr "Suggested tags"
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Suggesting"
 msgstr "Suggesting"
 
@@ -28771,6 +28782,7 @@ msgstr "There are no themes yet."
 msgid "There are no values yet."
 msgstr "There are no values yet."
 
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "There are no words here to comment on."
 msgstr "There are no words here to comment on."
@@ -29541,6 +29553,10 @@ msgstr "This library is read-only: the decision is made where it is kept."
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "This makes version {next}. The checks have to be done again."
 msgstr "This makes version {next}. The checks have to be done again."
+
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "This manuscript"
+msgstr "This manuscript"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "This manuscript has no label yet."
@@ -31638,6 +31654,10 @@ msgstr "What you import waits here until you choose its library."
 msgid "What you leave empty is taken from the ssh settings of this computer. The key is not read or copied here."
 msgstr "What you leave empty is taken from the ssh settings of this computer. The key is not read or copied here."
 
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "What you type"
+msgstr "What you type"
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "What you type is marked as typed by you."
 msgstr "What you type is marked as typed by you."
@@ -32767,6 +32787,10 @@ msgstr "Your changes are still here and have not been saved."
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Your changes become suggestions"
 msgstr "Your changes become suggestions"
+
+#: src/renderer/viewers/manuscript/ReviewPanel.tsx
+msgid "Your changes become suggestions."
+msgstr "Your changes become suggestions."
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Your changes become suggestions. Press to edit directly."

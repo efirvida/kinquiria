@@ -107,7 +107,7 @@ test.describe("the answer to the reviewers", () => {
 
 test("with no model, the menu has neither of them", async ({ page, app }) => {
   await open(page, app);
-  await page.getByRole("button", { name: "More for this manuscript" }).click();
+  await page.getByRole("button", { name: "Submit and share" }).click();
   await expect(page.getByRole("menuitem", { name: "Check before submitting…" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /letter to the editor|Answer the reviewers/ })).toHaveCount(0);
 });

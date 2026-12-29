@@ -265,6 +265,12 @@ export function textMenu(
   };
 }
 
+const pdfRow = (run: (() => void) | undefined): MenuRow => ({
+  label: i18n._(msg`The PDF…`),
+  ...(run ? { run } : { reason: i18n._(msg`There is no PDF yet.`) }),
+});
+const exports = (rows: readonly MenuRow[]): MenuRow => ({ label: i18n._(msg`Export`), sub: rows });
+
 /** The "…" of a manuscript (files-manuscript.html #menu-more). */
 export const moreRows = (
   host: HostRows,
@@ -272,39 +278,23 @@ export const moreRows = (
     save(): void;
     editor: TextEditorHandle | null;
     exportPdf?: (() => void) | undefined;
-    exportTex(): void;
-    exportWord(): void;
-    makeTalk(): void;
-    check(): void;
     fromRecords(): void;
-    writeLetter(): void;
-    answerReviewers(): void;
     suggesting: boolean;
     suggest(on: boolean): void;
     bar: boolean;
     showBar(shown: boolean): void;
     versions(): void;
     nameVersion(): void;
-    sendForReview(): void;
-    openReview(): void;
     /** In a copy somebody sent, the text is not the person's: only what they say of it is. */
     giveBack?: (() => void) | undefined;
   },
 ): readonly MenuRow[] => {
-  const pdf: MenuRow = {
-    label: i18n._(msg`The PDF…`),
-    ...(act.exportPdf ? { run: act.exportPdf } : { reason: i18n._(msg`There is no PDF yet.`) }),
-  };
-  const exports = (rows: readonly MenuRow[]): MenuRow => ({
-    label: i18n._(msg`Export`),
-    sub: rows,
-  });
   if (act.giveBack !== undefined)
     return [
       { label: i18n._(msg`Give it back…`), run: act.giveBack },
       "-",
       { label: i18n._(msg`Find`), keys: "Ctrl+F", run: () => act.editor?.run("find") },
-      exports([pdf]),
+      exports([pdfRow(act.exportPdf)]),
       ...host.openAs,
     ];
   return [
@@ -325,29 +315,7 @@ export const moreRows = (
     { label: i18n._(msg`Versions`), icon: "history", run: act.versions },
     { label: i18n._(msg`Name this version…`), run: act.nameVersion },
     "-",
-    { label: i18n._(msg`Send for review…`), run: act.sendForReview },
-    { label: i18n._(msg`Open a review that came back…`), run: act.openReview },
-    "-",
-    { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
     { label: i18n._(msg`Methods from the records…`), run: act.fromRecords },
-    {
-      label: i18n._(msg`Write the letter to the editor…`),
-      icon: "sparkle",
-      agent: true,
-      run: act.writeLetter,
-    },
-    {
-      label: i18n._(msg`Answer the reviewers…`),
-      icon: "sparkle",
-      agent: true,
-      run: act.answerReviewers,
-    },
-    exports([
-      { label: i18n._(msg`One .tex for the journal…`), run: act.exportTex },
-      { label: i18n._(msg`Word document…`), run: act.exportWord },
-      { label: i18n._(msg`Slides or a poster…`), run: act.makeTalk },
-      pdf,
-    ]),
     ...host.openAs,
     "-",
     {
@@ -357,3 +325,39 @@ export const moreRows = (
     },
   ];
 };
+
+/** What leaves the manuscript: "Submit and share" in the bar (files-manuscript.html #menu-share). */
+export const shareRows = (act: {
+  exportPdf?: (() => void) | undefined;
+  exportTex(): void;
+  exportWord(): void;
+  makeTalk(): void;
+  check(): void;
+  writeLetter(): void;
+  answerReviewers(): void;
+  sendForReview(): void;
+  openReview(): void;
+}): readonly MenuRow[] => [
+  { label: i18n._(msg`Check before submitting…`), icon: "list-checks", run: act.check },
+  {
+    label: i18n._(msg`Write the letter to the editor…`),
+    icon: "sparkle",
+    agent: true,
+    run: act.writeLetter,
+  },
+  {
+    label: i18n._(msg`Answer the reviewers…`),
+    icon: "sparkle",
+    agent: true,
+    run: act.answerReviewers,
+  },
+  exports([
+    { label: i18n._(msg`One .tex for the journal…`), run: act.exportTex },
+    { label: i18n._(msg`Word document…`), run: act.exportWord },
+    { label: i18n._(msg`Slides or a poster…`), run: act.makeTalk },
+    pdfRow(act.exportPdf),
+  ]),
+  "-",
+  { label: i18n._(msg`Send for review…`), run: act.sendForReview },
+  { label: i18n._(msg`Open a review that came back…`), run: act.openReview },
+];
