@@ -1,12 +1,13 @@
 import { constants } from "node:fs";
-import { copyFile, cp, lstat, mkdir, realpath, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, realpath, stat } from "node:fs/promises";
 import { basename, extname, isAbsolute, join, relative, sep } from "node:path";
+import { fillFolder } from "@kinquiria/workbench-server/fill-folder";
 
 /** What became of the files a person gave to a project. */
 export interface AddedFiles {
   /** The paths of the copies in the project. */
   readonly added: string[];
-  /** The names of what could not be copied: what cannot be read, or a folder that has the project inside. */
+  /** The names of what could not be copied: what cannot be read, what is not a file, or a folder that has the project inside. */
   readonly refused: string[];
 }
 
@@ -27,8 +28,12 @@ export async function addFiles(
   const refused: string[] = [];
   const dir = await folderIn(projectDir, to);
   for (const path of paths) {
-    if (typeof path !== "string" || !isAbsolute(path)) continue;
-    const name = basename(path);
+    // What another program gives without a file of its own (a message, a picture of a page) has no path.
+    const name = typeof path === "string" ? basename(path) : "";
+    if (typeof path !== "string" || !isAbsolute(path) || OWN.test(name)) {
+      refused.push(name);
+      continue;
+    }
     try {
       if (dir === undefined) throw new Error("not a folder of the project");
       const what = await stat(path);
@@ -67,16 +72,7 @@ async function copyFolder(path: string, dir: string, name: string): Promise<stri
   const from = await realpath(path);
   if (isInside(from, await realpath(dir))) throw new Error("a folder cannot be copied into itself");
   const made = await underFreeName(name, "", (free) => mkdir(join(dir, free)));
-  try {
-    await cp(from, join(dir, made), {
-      recursive: true,
-      filter: async (one) => basename(one) !== ".git" && !(await lstat(one)).isSymbolicLink(),
-    });
-  } catch (error) {
-    // Half a folder would look as if it were whole.
-    await rm(join(dir, made), { recursive: true, force: true });
-    throw error;
-  }
+  await fillFolder(from, join(dir, made));
   return made;
 }
 

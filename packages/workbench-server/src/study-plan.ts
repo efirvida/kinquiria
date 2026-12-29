@@ -4,11 +4,12 @@
  * each claim: which expectation it answers, or that it was found on the way. The record of a claim does not change for it,
  * and nothing here judges: it says what was fixed when, and what was kept before.
  */
-import { readFileSync } from "node:fs";
+
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { isRecord } from "./common-schemas.js";
 import { refusal } from "./errors.js";
+import { readKept } from "./kept-file.js";
 import type { Methods } from "./methods.js";
 
 type Written = Methods["plan.fix"]["params"]["plan"];
@@ -63,25 +64,16 @@ export function createStudyPlan(options: {
 }) {
   const file = () => layoutPath(options.projectDir, "studyPlan");
 
-  function load(): Kept {
-    let text: string;
-    try {
-      text = readFileSync(file(), "utf8");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return { versions: [], marks: [] };
-      throw error;
-    }
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      value = undefined;
-    }
-    // Damaged, it is not read as "there is no plan": what is written over cannot be brought back.
-    if (!isRecord(value) || !Array.isArray(value.versions) || !Array.isArray(value.marks))
-      throw refusal("rejected", "The file of the study plan cannot be read.");
-    return value as unknown as Kept;
-  }
+  const load = (): Kept =>
+    readKept<Kept>(
+      file(),
+      { versions: [], marks: [] },
+      (value) =>
+        isRecord(value) && Array.isArray(value.versions) && Array.isArray(value.marks)
+          ? (value as unknown as Kept)
+          : undefined,
+      () => refusal("rejected", "The file of the study plan cannot be read."),
+    );
   const store = (kept: Kept) => writeWhole(file(), jsonText({ format: 1, ...kept }));
 
   const markOf = ({ marks }: Kept, claim: string): string | undefined =>

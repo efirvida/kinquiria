@@ -3,12 +3,13 @@
  * that the theorem states what the equation says, only a person does. So a tie keeps the two texts they compared, and when
  * one of them is another now, it is said until somebody compares them again. An equation is known by its label.
  */
-import { readFileSync } from "node:fs";
+
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { labelledText, sameEquation } from "@kinquiria/formats";
 import { isRecord } from "./common-schemas.js";
 import { domainAsync, refusal } from "./errors.js";
+import { readKept } from "./kept-file.js";
 import type { createManuscriptService } from "./manuscript.js";
 import type { Methods } from "./methods.js";
 import type { Signer } from "./person.js";
@@ -61,28 +62,20 @@ export function createEquationTies(options: {
   const { signer } = options;
   const file = () => layoutPath(options.projectDir, "equationTies");
 
-  function load(): readonly Tie[] {
-    let text: string;
-    try {
-      text = readFileSync(file(), "utf8");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw error;
-    }
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      value = undefined;
-    }
-    // Damaged, it is not read as "nothing is tied": what is written over cannot be brought back.
-    if (!isRecord(value) || !Array.isArray(value.ties) || !value.ties.every(isTie))
-      throw refusal(
-        "rejected",
-        "The file that says which theorem proves each equation cannot be read.",
-      );
-    return value.ties;
-  }
+  const load = (): readonly Tie[] =>
+    readKept<readonly Tie[]>(
+      file(),
+      [],
+      (value) =>
+        isRecord(value) && Array.isArray(value.ties) && value.ties.every(isTie)
+          ? value.ties
+          : undefined,
+      () =>
+        refusal(
+          "rejected",
+          "The file that says which theorem proves each equation cannot be read.",
+        ),
+    );
   const place = ({ manuscript, label }: Tie) => JSON.stringify([manuscript, label]);
   const store = (ties: readonly Tie[]) =>
     writeWhole(

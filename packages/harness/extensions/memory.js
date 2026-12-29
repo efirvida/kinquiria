@@ -71,10 +71,11 @@ export default function memory(pi) {
     const opened = openMemory(ctx?.cwd ?? process.cwd(), { ...ofConversation(ctx), timeoutMs: 500 });
     const line = memoryLine("status" in opened ? opened : await opened.available(), has);
     // Its program can be running in one turn and not in the next: that is told, not written into the instructions.
-    if (told?.content?.startsWith(line)) return undefined;
-    // What is remembered is told once, when the conversation begins.
-    const start = told === undefined && !("status" in opened) ? await opened.start() : "";
-    const content = start === "" ? line : `${line}\n\n${start}`;
-    return { message: { customType: "memory", content, display: false } };
+    // What is remembered is told once, in the first turn in which it can be read.
+    const start = told?.details?.started === true || "status" in opened ? undefined : await opened.start();
+    const started = told?.details?.started === true || typeof start === "string";
+    if (told?.content?.startsWith(line) && (typeof start !== "string" || start === "")) return undefined;
+    const content = typeof start !== "string" || start === "" ? line : `${line}\n\n${start}`;
+    return { message: { customType: "memory", content, display: false, details: { started } } };
   });
 }

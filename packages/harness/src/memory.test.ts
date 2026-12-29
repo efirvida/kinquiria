@@ -250,7 +250,7 @@ describe("agent memory (ADR-0024)", () => {
     await first.conclude("Choose a mesh\nDone: the fine one");
     await first.conclude("Choose a mesh\nDone: the fine one; Next: run it");
     // Its own conversation is not told what it said itself.
-    assert.doesNotMatch(await first.start(), /Choose a mesh/);
+    assert.doesNotMatch(String(await first.start()), /Choose a mesh/);
     const start = await (openMemory(a, { ...base, conversation: "c2" }) as EngramMemory).start();
     assert.equal(
       start,
@@ -267,7 +267,12 @@ describe("agent memory (ADR-0024)", () => {
       await first.save({ title: `Rule ${at}`, content: "z".repeat(900), type: "note" });
       await first.correct(at + 5, { title: `Rule ${at}`, content: "z".repeat(900) });
     }
-    assert.ok((await first.start()).length <= 3000);
+    const full = String(await first.start());
+    assert.ok(full.length <= 3000);
+    // What does not fit is said to be there, and the last conversations are told all the same.
+    assert.match(full, /\d+ more: memory_search finds them/);
+    const other = openMemory(a, { ...base, conversation: "c3" }) as EngramMemory;
+    assert.match(String(await other.start()), /Choose a mesh/);
   });
 
   it("is there when only this process was late the first time", async () => {

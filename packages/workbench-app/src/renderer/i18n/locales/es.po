@@ -6612,6 +6612,10 @@ msgstr "Otro archivo…"
 msgid "Another library is being exported or opened. Wait until it ends."
 msgstr "Se está exportando o abriendo otra biblioteca. Espera a que termine."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Another library took its name meanwhile. Open it again."
+msgstr "Otra biblioteca tomó su nombre mientras tanto. Vuelve a abrirla."
+
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "Another place"
 msgstr "Otro sitio"
@@ -19582,6 +19586,10 @@ msgid "Nothing can be run in a folder of {name}."
 msgstr "No se puede ejecutar nada en una carpeta de {name}."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Nothing can be written in the folder of your libraries."
+msgstr "No se puede escribir en la carpeta de tus bibliotecas."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Nothing can be written in this folder."
 msgstr "No se puede escribir en esta carpeta."
 
@@ -25290,6 +25298,10 @@ msgid "Something failed"
 msgstr "Algo falló"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Something in {name} cannot be read, so it was not copied."
+msgstr "Hay algo en {name} que no se puede leer, así que no se copió."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Something in the project uses this result now."
 msgstr "Ahora algo del proyecto usa este resultado."
 
@@ -25300,6 +25312,10 @@ msgstr "Se está haciendo algo en este momento."
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Something of it has changed since."
 msgstr "Algo ha cambiado desde entonces."
+
+#: src/renderer/views/files/useSeveral.ts
+msgid "something that is not a file"
+msgstr "algo que no es un archivo"
 
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Sort by evidence against"
@@ -29780,6 +29796,10 @@ msgstr "Esta figura todavía no tiene paneles"
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This file"
 msgstr "Este archivo"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file cannot be read."
+msgstr "Este archivo no se puede leer."
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "This file cannot be shown"

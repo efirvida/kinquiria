@@ -54,6 +54,8 @@ export interface SupportOptions {
   /** The passages of the project, that a manuscript names by their id. */
   readonly references: () => ReferenceIndex;
   readonly claims: () => Promise<readonly AcceptedClaim[]>;
+  /** The reference as its library names it today: one joined with another is that one. */
+  readonly current: (qualifiedRef: string) => string;
 }
 
 /** The references that the manuscripts of the project cite, by their key or by a passage of them. */
@@ -84,7 +86,7 @@ export async function readSupport(
   maps: readonly string[],
 ): Promise<Support> {
   const { keys, where } = options.citable();
-  const [used, accepted, texts] = await Promise.all([
+  const [used, claims, texts] = await Promise.all([
     citedIn(options, keys),
     options.claims(),
     Promise.all(
@@ -93,6 +95,11 @@ export async function readSupport(
   ]);
   for (const text of texts)
     for (const [, ref = ""] of text.matchAll(/ref:([\w.-]+:[\w-]+)/g)) used.add(ref);
+  // Of what another project that shares the library claims, only what is about a reference that this work names.
+  const accepted = claims.filter(
+    ({ elsewhere, evidence }) =>
+      !elsewhere || evidence.some(({ ref }) => ref !== undefined && used.has(ref)),
+  );
   for (const { evidence } of accepted)
     for (const { ref } of evidence) if (ref !== undefined) used.add(ref);
 
@@ -102,40 +109,44 @@ export async function readSupport(
     catalogs.set(root, catalog);
     return catalog;
   };
-  const references = [...used].flatMap((ref): UsedReference[] => {
-    const place = where.get(ref);
-    const key = keys[ref]?.key;
-    if (place === undefined || key === undefined) return [];
-    const { libraryRoot, sourceId } = place;
-    const catalog = catalogOf(libraryRoot);
-    const work = citedWork(catalog.state, sourceId);
-    if (work === undefined) return [];
-    const pdf = newestPdf(libraryRoot, catalog, sourceId);
-    const info = pdf === undefined ? undefined : statSync(pdf, { throwIfNoEntry: false });
-    return [
-      {
-        key,
-        libraryRoot,
-        sourceId,
-        title: work.title,
-        authors: work.authors.map(({ family, given }) =>
-          given === undefined ? family : `${given} ${family}`,
-        ),
-        ...(work.year === undefined ? {} : { year: work.year }),
-        ...(work.doi === undefined ? {} : { doi: work.doi }),
-        ...(pdf === undefined || info === undefined
-          ? {}
-          : {
-              pdf: {
-                file: pdf,
-                bytes: info.size,
-                stamp: `${info.size}-${info.mtimeMs}`,
-                open: describeSource(catalog.state.descriptors, sourceId).openAccess.value === true,
-              },
-            }),
-      },
-    ];
-  });
+  // A map and a passage keep the name that a reference had.
+  const references = [...new Set([...used].map(options.current))].flatMap(
+    (ref): UsedReference[] => {
+      const place = where.get(ref);
+      const key = keys[ref]?.key;
+      if (place === undefined || key === undefined) return [];
+      const { libraryRoot, sourceId } = place;
+      const catalog = catalogOf(libraryRoot);
+      const work = citedWork(catalog.state, sourceId);
+      if (work === undefined) return [];
+      const pdf = newestPdf(libraryRoot, catalog, sourceId);
+      const info = pdf === undefined ? undefined : statSync(pdf, { throwIfNoEntry: false });
+      return [
+        {
+          key,
+          libraryRoot,
+          sourceId,
+          title: work.title,
+          authors: work.authors.map(({ family, given }) =>
+            given === undefined ? family : `${given} ${family}`,
+          ),
+          ...(work.year === undefined ? {} : { year: work.year }),
+          ...(work.doi === undefined ? {} : { doi: work.doi }),
+          ...(pdf === undefined || info === undefined
+            ? {}
+            : {
+                pdf: {
+                  file: pdf,
+                  bytes: info.size,
+                  stamp: `${info.size}-${info.mtimeMs}`,
+                  open:
+                    describeSource(catalog.state.descriptors, sourceId).openAccess.value === true,
+                },
+              }),
+        },
+      ];
+    },
+  );
   return {
     references: references.sort((a, b) => (a.key < b.key ? -1 : 1)),
     claims: accepted.map(({ text, evidence }) => ({

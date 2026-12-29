@@ -6612,6 +6612,10 @@ msgstr "Another file…"
 msgid "Another library is being exported or opened. Wait until it ends."
 msgstr "Another library is being exported or opened. Wait until it ends."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Another library took its name meanwhile. Open it again."
+msgstr "Another library took its name meanwhile. Open it again."
+
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "Another place"
 msgstr "Another place"
@@ -19582,6 +19586,10 @@ msgid "Nothing can be run in a folder of {name}."
 msgstr "Nothing can be run in a folder of {name}."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Nothing can be written in the folder of your libraries."
+msgstr "Nothing can be written in the folder of your libraries."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Nothing can be written in this folder."
 msgstr "Nothing can be written in this folder."
 
@@ -25290,6 +25298,10 @@ msgid "Something failed"
 msgstr "Something failed"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Something in {name} cannot be read, so it was not copied."
+msgstr "Something in {name} cannot be read, so it was not copied."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Something in the project uses this result now."
 msgstr "Something in the project uses this result now."
 
@@ -25300,6 +25312,10 @@ msgstr "Something is being done now."
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Something of it has changed since."
 msgstr "Something of it has changed since."
+
+#: src/renderer/views/files/useSeveral.ts
+msgid "something that is not a file"
+msgstr "something that is not a file"
 
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Sort by evidence against"
@@ -29780,6 +29796,10 @@ msgstr "This figure has no panels yet"
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This file"
 msgstr "This file"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file cannot be read."
+msgstr "This file cannot be read."
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "This file cannot be shown"

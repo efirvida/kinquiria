@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FALLBACK_SIZE, ReaderPages, type Size } from "../../pdf/ReaderPages";
+import { ReaderPages } from "../../pdf/ReaderPages";
 import { NO_MATCHES, READS_ONLY } from "../../pdf/types";
+import { usePageSizes } from "../../pdf/usePageSizes";
 import type { useOpenPdf } from "../../pdf/useReader";
 import { Failure } from "../../ui/Failure";
 
@@ -53,22 +54,8 @@ export function PdfGutter({
   onPoint?: ((place: { page: number; x: number; y: number }) => void) | undefined;
 }) {
   const gutter = useRef<HTMLDivElement>(null);
-  const [sizes, setSizes] = useState<ReadonlyMap<number, Size>>(new Map());
+  const { sizeOf, onSize } = usePageSizes();
   const [room, setRoom] = useState({ width: 0, height: 0 });
-  const onSize = useCallback((number: number, size: Size) => {
-    setSizes((known) => {
-      const had = known.get(number);
-      if (
-        had !== undefined &&
-        Math.abs(had.width - size.width) < 0.5 &&
-        Math.abs(had.height - size.height) < 0.5
-      )
-        return known;
-      return new Map(known).set(number, size);
-    });
-  }, []);
-  const first = sizes.get(1) ?? FALLBACK_SIZE;
-  const sizeOf = useCallback((number: number): Size => sizes.get(number) ?? first, [sizes, first]);
   useEffect(() => {
     const box = gutter.current;
     if (box === null) return;
@@ -78,6 +65,7 @@ export function PdfGutter({
     watch.observe(box);
     return () => watch.disconnect();
   }, []);
+  const first = sizeOf(1);
   const fits = Math.min(
     widest,
     (room.width - 32) / first.width,

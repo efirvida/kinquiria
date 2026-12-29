@@ -3,11 +3,12 @@
  * person's: nothing marks a work as read because its PDF was opened, and the agent only reads it. One file of the project, so a
  * library that cannot be written to has its marks too.
  */
-import { readFileSync } from "node:fs";
+
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { isRecord } from "./common-schemas.js";
 import { InvalidParams, refusal } from "./errors.js";
+import { readKept } from "./kept-file.js";
 import type { Methods } from "./methods.js";
 import { READING_STATES } from "./reading-methods.js";
 
@@ -33,25 +34,16 @@ export function createReading(options: {
 }) {
   const file = () => layoutPath(options.projectDir, "reading");
 
-  function load(): readonly ReadingMark[] {
-    let text: string;
-    try {
-      text = readFileSync(file(), "utf8");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-      throw error;
-    }
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      value = undefined;
-    }
-    // Damaged, it is not read as "nothing is marked": what is written over cannot be brought back.
-    if (!isRecord(value) || !Array.isArray(value.marks) || !value.marks.every(isMark))
-      throw refusal("rejected", "The file of what is to read cannot be read.");
-    return value.marks;
-  }
+  const load = (): readonly ReadingMark[] =>
+    readKept<readonly ReadingMark[]>(
+      file(),
+      [],
+      (value) =>
+        isRecord(value) && Array.isArray(value.marks) && value.marks.every(isMark)
+          ? value.marks
+          : undefined,
+      () => refusal("rejected", "The file of what is to read cannot be read."),
+    );
 
   /** One mark for each reference as it is named today, the newest first. Of two that were joined the newest counts. */
   function marks(): ReadingMark[] {

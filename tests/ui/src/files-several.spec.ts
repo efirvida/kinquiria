@@ -88,6 +88,22 @@ test("dragging to a folder moves, a name that is taken there is refused in words
   expect(there("data/c.txt")).toBe(true);
 });
 
+test("what another window of the application drags is of its project, and moves nothing of this one", async ({ page, app }) => {
+  const there = await start(page, app);
+  await row(page, "a.txt").dragTo(row(page, "old"));
+  await expect.poll(() => there("old/a.txt")).toBe(true);
+  const data = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    transfer.setData("application/x-kinquiria-files", '["data/c.txt"]');
+    return transfer;
+  });
+  await row(page, "data").dispatchEvent("dragover", { dataTransfer: data });
+  await expect(row(page, "data")).not.toHaveClass(/is-drop/);
+  await row(page, "data").dispatchEvent("drop", { dataTransfer: data });
+  await expect(row(page, "data")).not.toHaveClass(/is-drop/);
+  expect([there("old/a.txt"), there("data/a.txt"), there("data/c.txt")]).toEqual([true, false, true]);
+});
+
 /** Drops files of the computer on a row, as the file manager of the system does. */
 async function dropFiles(page: Page, on: string, names: readonly string[]): Promise<void> {
   const data = await page.evaluateHandle((all) => {

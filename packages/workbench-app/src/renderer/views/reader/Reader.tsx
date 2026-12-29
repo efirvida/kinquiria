@@ -24,7 +24,7 @@ import { colourRows, useColourNames } from "../../pdf/HighlightColours";
 import { URGENCY, workOf } from "../../pdf/page-work";
 import { byPage, isRegion, isWhole, passagesOf, quoteIn } from "../../pdf/passages";
 import type { OpenedPdf } from "../../pdf/pdf";
-import { FALLBACK_SIZE, ReaderPages, type Size } from "../../pdf/ReaderPages";
+import { ReaderPages } from "../../pdf/ReaderPages";
 import { inboxIdOf, type ReaderTarget } from "../../pdf/target";
 import {
   type Annotation,
@@ -36,6 +36,7 @@ import {
   type Tool,
 } from "../../pdf/types";
 import { useFigureName } from "../../pdf/useFigureName";
+import { usePageSizes } from "../../pdf/usePageSizes";
 import {
   SCAN_ALL_UP_TO,
   useAnnotations,
@@ -240,28 +241,11 @@ export function Reader({
   const findButton = useRef<HTMLButtonElement>(null);
 
   // ---- the pages ----
-  // The size of each page at scale 1, as the pages report it; the column lays every page out from these.
-  const [sizes, setSizes] = useState<ReadonlyMap<number, Size>>(new Map());
-  const onSize = useCallback((number: number, size: Size) => {
-    setSizes((known) => {
-      const had = known.get(number);
-      if (
-        had !== undefined &&
-        Math.abs(had.width - size.width) < 0.5 &&
-        Math.abs(had.height - size.height) < 0.5
-      )
-        return known;
-      return new Map(known).set(number, size);
-    });
-  }, []);
-  const firstSize = sizes.get(1) ?? FALLBACK_SIZE;
-  const sizeOf = useCallback(
-    (number: number): Size => sizes.get(number) ?? firstSize,
-    [sizes, firstSize],
-  );
+  // The column lays every page out from the sizes that the pages report.
+  const { sizeOf, onSize, forget } = usePageSizes();
   const doc = pdf?.doc;
   useEffect(() => {
-    setSizes(new Map());
+    forget();
     if (doc === undefined) return;
     let live = true;
     void doc.getPage(1).then((first) => {
@@ -271,7 +255,7 @@ export function Reader({
     return () => {
       live = false;
     };
-  }, [doc, onSize]);
+  }, [doc, onSize, forget]);
   const lastPage = pdf?.pages ?? 1;
   const shown = Math.min(Math.max(1, page), lastPage);
   const { zoom, step: stepZoom, fit } = useZoom(gutter, () => sizeOf(shown), pdf !== undefined);

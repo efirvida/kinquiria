@@ -90,6 +90,11 @@ export interface LedgerLibrary {
 /** An accepted claim and what it rests on. `ref`: the reference, when it is one. */
 export interface AcceptedClaim {
   readonly text: string;
+  /**
+   * It rests on passages of notes, and this project has none of them: projects that share a library share its claims, so
+   * this one is most likely of another.
+   */
+  readonly elsewhere: boolean;
   readonly evidence: readonly {
     readonly relation: string;
     readonly ref?: string;
@@ -645,6 +650,10 @@ export function createLedgerService(options: LedgerServiceOptions) {
     /** The accepted claims whole, with what each rests on. A draft says nothing yet to anybody else. */
     async accepted(): Promise<readonly AcceptedClaim[]> {
       const found = new Map<string, AcceptedClaim>();
+      const own = new Set((await options.passages()).map(({ note }) => note));
+      const from = new Map<string, string[]>();
+      for (const [note, claims] of await this.claimsByNote())
+        for (const { id } of claims) from.set(id, [...(from.get(id) ?? []), note]);
       for (const { book, library } of await open())
         for (const { id, status } of (await book.claims()).rows) {
           if (status !== "promoted" || found.has(id)) continue;
@@ -652,6 +661,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
           if (claim === undefined) continue;
           found.set(id, {
             text: claim.text,
+            elsewhere: from.has(id) && !(from.get(id) ?? []).some((note) => own.has(note)),
             evidence: claim.evidence.map(({ relation, page, quote, target }) => ({
               relation,
               ...(page === undefined ? {} : { page }),

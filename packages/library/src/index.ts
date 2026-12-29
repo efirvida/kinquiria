@@ -32,6 +32,7 @@ export * from "./enrichments.js";
 export * from "./exclusions.js";
 export * from "./folder-import.js";
 export * from "./fulltext.js";
+export { grouped } from "./grouped.js";
 export * from "./identity-ops.js";
 export * from "./import-inbox.js";
 export * from "./ingest.js";

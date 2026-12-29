@@ -671,6 +671,21 @@ test("copy into another folder keeps the name when it is free, and a folder goes
     );
   }));
 
+test(
+  "a folder with something that cannot be read is not left half copied",
+  {
+    skip: process.platform === "win32" || process.getuid?.() === 0,
+  },
+  async () =>
+    withProject(async ({ dir, docs }) => {
+      await mkdir(join(dir, "data"), { recursive: true });
+      await writeFile(join(dir, "data", "a.csv"), "x\n");
+      await writeFile(join(dir, "data", "b.csv"), "y\n", { mode: 0o000 });
+      assert.match((await code(docs.copy({ path: "data" }))).message, /data cannot be read/);
+      assert.equal(existsSync(join(dir, "data-copy")), false);
+    }),
+);
+
 test("a kept table is read and copied, and never written, renamed or deleted as a file", async () =>
   withProject(async ({ dir, docs }) => {
     const kept = ".kinquiria/kept-outputs/files/fit.csv";

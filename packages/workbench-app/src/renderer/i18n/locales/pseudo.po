@@ -6612,6 +6612,10 @@ msgstr ""
 msgid "Another library is being exported or opened. Wait until it ends."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Another library took its name meanwhile. Open it again."
+msgstr ""
+
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "Another place"
 msgstr ""
@@ -19582,6 +19586,10 @@ msgid "Nothing can be run in a folder of {name}."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Nothing can be written in the folder of your libraries."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Nothing can be written in this folder."
 msgstr ""
 
@@ -25290,6 +25298,10 @@ msgid "Something failed"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Something in {name} cannot be read, so it was not copied."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Something in the project uses this result now."
 msgstr ""
 
@@ -25299,6 +25311,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Something of it has changed since."
+msgstr ""
+
+#: src/renderer/views/files/useSeveral.ts
+msgid "something that is not a file"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
@@ -29779,6 +29795,10 @@ msgstr ""
 #: src/renderer/views/files/FileGroup.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "This file"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file cannot be read."
 msgstr ""
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx

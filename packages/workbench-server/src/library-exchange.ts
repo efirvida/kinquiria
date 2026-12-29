@@ -2,9 +2,11 @@
  * A whole library as one `.kqlibrary` file (ADR-0112 decision 6): what it would hold, making it where the person says, and
  * opening the one that somebody sent as a library of theirs. The file is a .zip; what is in it is `library-file.ts`'s.
  */
+import { existsSync } from "node:fs";
 import { link, mkdir, mkdtemp, rename, rm, stat, statfs, unlink } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
+import { listConcepts, listKeywordAssertions, readTaxonomy } from "@kinquiria/harness";
 import {
   createLibrary,
   type LibraryFileHeader,
@@ -18,7 +20,7 @@ import { refusal } from "./errors.js";
 import type { LibraryServiceOptions } from "./library-common.js";
 import type { LibraryShelves } from "./library-shelves.js";
 import { Refused } from "./managed-tool.js";
-import { extractZip } from "./managed-tool-archive.js";
+import { extractZip, TooLarge } from "./managed-tool-archive.js";
 import type { Methods } from "./methods.js";
 import { fitsInZip, writeZip } from "./zip-file.js";
 
@@ -48,6 +50,7 @@ export function createLibraryExchange(options: LibraryServiceOptions, shelves: L
     }
   }
 
+  const noRoom = () => refusal("rejected", "There is not enough space on the disk.");
   const notOne = () => refusal("rejected", "This is not an exported library, or it is damaged.");
   /** What a file of somebody else has wrong, said as one of two things. */
   async function theirs<T>(work: () => Promise<T>): Promise<T> {
@@ -59,9 +62,13 @@ export function createLibraryExchange(options: LibraryServiceOptions, shelves: L
           "rejected",
           "This library was exported by a later version of the application.",
         );
-      const { code } = error as NodeJS.ErrnoException;
+      const { code, path } = error as NodeJS.ErrnoException;
       if (code === "ENOENT") throw refusal("not_found", "This file is not there.");
-      if (code === "ENOSPC") throw refusal("rejected", "There is not enough space on the disk.");
+      if (code === "ENOSPC") throw noRoom();
+      if (code === "EACCES" || code === "EPERM" || code === "EROFS")
+        throw path?.startsWith(resolve(options.libraryHome))
+          ? refusal("rejected", "Nothing can be written in the folder of your libraries.")
+          : refusal("rejected", "This file cannot be read.");
       if (error instanceof LibraryFileProblem || error instanceof Refused || code !== undefined)
         throw notOne();
       throw error;
@@ -146,8 +153,7 @@ export function createLibraryExchange(options: LibraryServiceOptions, shelves: L
             );
           const needs = sizes.reduce((sum, { bytes }) => sum + bytes, 0);
           const disk = await statfs(folder);
-          if (disk.bavail * disk.bsize < needs)
-            throw refusal("rejected", "There is not enough space on the disk.");
+          if (disk.bavail * disk.bsize < needs) throw noRoom();
           part = join(folder, `.${location.id}-${process.pid}-${at.getTime()}.part`);
           await writeZip(
             part,
@@ -168,8 +174,7 @@ export function createLibraryExchange(options: LibraryServiceOptions, shelves: L
           const { code } = error as NodeJS.ErrnoException;
           if (code === "EACCES" || code === "EPERM" || code === "EROFS")
             throw refusal("rejected", "Nothing can be written in this folder.");
-          if (code === "ENOSPC")
-            throw refusal("rejected", "There is not enough space on the disk.");
+          if (code === "ENOSPC") throw noRoom();
           throw error;
         } finally {
           await rm(work, { recursive: true, force: true });
@@ -207,24 +212,42 @@ export function createLibraryExchange(options: LibraryServiceOptions, shelves: L
           const work = await mkdtemp(join(home, ".opening-"));
           try {
             const disk = await statfs(home);
+            // It is on the disk twice until it is ready.
+            const room = Math.floor((disk.bavail * disk.bsize) / 2);
             await extractZip(
               from,
               join(work, "file"),
-              {
-                // It is on the disk twice until it is ready.
-                maxBytes: Math.min(MAX_OPEN_BYTES, Math.floor((disk.bavail * disk.bsize) / 2)),
-                maxEntries: MAX_ENTRIES,
-              },
+              { maxBytes: Math.min(MAX_OPEN_BYTES, room), maxEntries: MAX_ENTRIES },
+              signal,
+            ).catch((error: unknown) => {
+              throw error instanceof TooLarge && room < MAX_OPEN_BYTES ? noRoom() : error;
+            });
+            const made = join(work, "made");
+            const id = shelves.freshId(header.id);
+            await unpackLibrary(
+              join(work, "file", INSIDE),
+              made,
+              { from: header.id, to: id },
               signal,
             );
-            const made = join(work, "made");
-            await unpackLibrary(join(work, "file", INSIDE), made, signal);
-            const id = shelves.freshId(header.id);
+            try {
+              for (const read of [readTaxonomy, listConcepts, listKeywordAssertions]) read(made);
+            } catch {
+              throw notOne();
+            }
             const again = id === header.id ? undefined : /-(\d+)$/.exec(id)?.[1];
             const name = again === undefined ? header.name : `${header.name} (${again})`;
             createLibrary({ root: made, id, name, ts: options.now().toISOString() });
             const root = join(home, id);
-            await rename(made, root);
+            await rename(made, root).catch((error: NodeJS.ErrnoException) => {
+              // Another window opened the same file at the same time.
+              if (existsSync(root))
+                throw refusal(
+                  "rejected",
+                  "Another library took its name meanwhile. Open it again.",
+                );
+              throw error;
+            });
             options.changed(id);
             return { id, name, root };
           } finally {

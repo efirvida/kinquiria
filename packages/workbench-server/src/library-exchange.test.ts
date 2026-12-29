@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { test } from "node:test";
+import { readTaxonomy } from "@kinquiria/harness";
 import { loadCatalogState } from "@kinquiria/library";
 import { errorOf, withHarness } from "./test-support.js";
 
@@ -11,6 +12,11 @@ test("a library is exported as one file, and who opens it can work with it", () 
     mkdirSync(folder);
     const holds = await call("library.file.read", { libraryId: "thesis" });
     assert.ok(holds.references > 0 && holds.all.count >= holds.open.count);
+    const { themeId } = await call("taxonomy.theme.save", {
+      theme: { label: "Fracture", definition: "Cracks" },
+      libraryId: "thesis",
+    });
+    await call("taxonomy.assign.add", { themeId, ref: "thesis:S-0001" });
     const made = await call("library.file.make", { libraryId: "thesis", folder, articles: "all" });
     assert.equal(basename(made.path), "thesis.kqlibrary");
     assert.equal(made.references, holds.references);
@@ -34,6 +40,12 @@ test("a library is exported as one file, and who opens it can work with it", () 
     const opened = await call("library.file.open", { file: made.path });
     assert.deepEqual([opened.id, opened.name], ["thesis-2", "Thesis (2)"]);
     assert.deepEqual(loadCatalogState(opened.root).problems, []);
+    const words = readTaxonomy(opened.root);
+    assert.ok(words.themes.some(({ label }) => label === "Fracture"));
+    assert.deepEqual(
+      words.assignments.map(({ ref }) => ref),
+      ["thesis-2:S-0001"],
+    );
     await call("library.register", { root: opened.root });
     const { path } = await call("library.libraries", {});
     await call("library.path.save", { resolution: [...path.map(({ id }) => id), opened.id] });
@@ -105,7 +117,8 @@ test("what is not an exported library is refused, and so is a folder that is not
     }
     // A byte that changed in the middle: the archive says what each file is.
     const changed = Buffer.from(bytes);
-    const at = Math.floor(bytes.length / 2);
+    // The first file: its header has 30 bytes and its name.
+    const at = 30 + bytes.readUInt16LE(26) + bytes.readUInt16LE(28) + 5;
     changed[at] = (changed[at] ?? 0) ^ 0xff;
     writeFileSync(file, changed);
     assert.equal(errorOf(await raw("library.file.open", { file })).code, "rejected");

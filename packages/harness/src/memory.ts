@@ -34,6 +34,9 @@ export const MEMORY_LIMITS = Object.freeze({
   maxListed: 1000,
   /** What a conversation begins with. */
   startChars: 3000,
+  /** The most of it that the person's own words take, and the conversations with them. */
+  startOwnChars: 2000,
+  startWithConversationsChars: 2600,
   startEntryChars: 300,
   startConversations: 3,
   startOthers: 12,
@@ -321,11 +324,12 @@ export class EngramMemory {
 
   /**
    * What a conversation begins with, short: what the person wrote, what the last conversations came to, and the titles of
-   * the rest, the newest first. Nothing that was replaced. Empty when there is nothing to say.
+   * the rest, the newest first. Nothing that was replaced. Empty when there is nothing to say; what does not fit is said to be
+   * there, because the person was told that what they write is read.
    */
-  async start(): Promise<string> {
+  async start(): Promise<string | Unavailable> {
     const listed = await this.list();
-    if (listed.status !== "ok") return "";
+    if (listed.status !== "ok") return listed;
     const own = `${CONVERSATION_MEMORY}/${this.#session}`;
     const memories = listed.memories.filter(
       ({ replacedBy, topic }) => replacedBy === undefined && topic !== own,
@@ -333,14 +337,15 @@ export class EngramMemory {
     const short = ({ content }: MemoryHit) => {
       const line = content.replace(/\s+/g, " ").trim();
       const most = MEMORY_LIMITS.startEntryChars;
-      return line.length > most ? `${line.slice(0, most)}…` : line;
+      return line.length > most ? `${line.slice(0, most)}… (memory_get has the rest)` : line;
     };
-    const parts: [string, string[]][] = [
+    const parts: [string, string[], number][] = [
       [
         "Written by the person:",
         memories
           .filter(({ type }) => type === PERSON_MEMORY)
           .map((one) => `- [${one.id}] ${one.title}: ${short(one)}`),
+        MEMORY_LIMITS.startOwnChars,
       ],
       [
         "What the last conversations came to:",
@@ -348,6 +353,7 @@ export class EngramMemory {
           .filter(({ type }) => type === CONVERSATION_MEMORY)
           .slice(0, MEMORY_LIMITS.startConversations)
           .map((one) => `- [${one.id}] ${one.updated.slice(0, 10)}: ${short(one)}`),
+        MEMORY_LIMITS.startWithConversationsChars,
       ],
       [
         "Others, the newest first (memory_get reads one):",
@@ -355,15 +361,22 @@ export class EngramMemory {
           .filter(({ type }) => type !== PERSON_MEMORY && type !== CONVERSATION_MEMORY)
           .slice(0, MEMORY_LIMITS.startOthers)
           .map((one) => `- [${one.id}] ${one.type}: ${one.title}`),
+        MEMORY_LIMITS.startChars,
       ],
     ];
     let text = "";
-    for (const [head, lines] of parts)
-      for (const [at, line] of lines.entries()) {
-        const more = `\n${at === 0 ? `${head}\n` : ""}${line}`;
-        if (text.length + more.length > MEMORY_LIMITS.startChars) return text.trim();
+    for (const [head, lines, most] of parts) {
+      let said = 0;
+      for (const line of lines) {
+        const more = `\n${said === 0 ? `${head}\n` : ""}${line}`;
+        // One that is long does not take the place of a short one after it.
+        if (text.length + more.length > most - 50) continue;
         text += more;
+        said++;
       }
+      const left = lines.length - said;
+      if (left > 0) text += `\n- ${left} more: memory_search finds them.`;
+    }
     return text.trim();
   }
 

@@ -25,6 +25,9 @@ export interface TreeLimits {
 }
 export const TREE_LIMITS: TreeLimits = { maxBytes: 2 * 1024 ** 3, maxEntries: 50_000 };
 
+/** It holds more bytes than its limit. */
+export class TooLarge extends Refused {}
+
 const damaged = (what: string) =>
   new Refused(`The archive is damaged: ${what}. Nothing was installed.`);
 const unpackable = (name: string) =>
@@ -64,7 +67,7 @@ class Tree {
       );
     this.bytes += size;
     if (this.bytes > this.limits.maxBytes)
-      throw new Refused(
+      throw new TooLarge(
         "The archive holds more than this application will unpack. Nothing was installed.",
       );
     const parts = rel.split("/");

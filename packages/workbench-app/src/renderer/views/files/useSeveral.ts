@@ -47,6 +47,7 @@ export function useSeveral({
   }>();
   const [over, setOver] = useState<string>();
   const undo = useRef<readonly Move[]>([]);
+  /** Empty when it is another window of the application that drags: its files are of another project. */
   const dragged = useRef<readonly string[]>([]);
   const opening = useRef<{ readonly dir: string; readonly timer: ReturnType<typeof setTimeout> }>(
     undefined,
@@ -116,7 +117,7 @@ export function useSeveral({
     try {
       const answer = await desktop(bridge).request("files.add", { files, to: dir });
       const { added = [], refused = [] } = answer ?? {};
-      const names = refused.join(", ");
+      const names = refused.map((name) => name || t`something that is not a file`).join(", ");
       if (refused.length > 0) onFailure(t`Not copied: ${names}. What cannot be read stays out.`);
       if (added.length === 0) return say("");
       onMade(added);
@@ -204,6 +205,7 @@ export function useSeveral({
       if (!outside && !event.dataTransfer.types.includes(DRAGGED)) return;
       const entry = entryAt(event);
       const dir = folderOf(entry);
+      if (!outside && dragged.current.length === 0) return;
       const copying = outside || isCopy(event);
       if (!copying && movesInto(dragged.current, dir).length === 0) return endDrag();
       event.preventDefault();
@@ -217,7 +219,10 @@ export function useSeveral({
     onDragLeave: (event: DragEvent) => {
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) endDrag();
     },
-    onDragEnd: endDrag,
+    onDragEnd: () => {
+      dragged.current = [];
+      endDrag();
+    },
     onDrop: (event: DragEvent) => {
       const outside = event.dataTransfer.types.includes(OUTSIDE);
       if (!outside && !event.dataTransfer.types.includes(DRAGGED)) return;
@@ -225,7 +230,9 @@ export function useSeveral({
       endDrag();
       const dir = folderOf(entryAt(event));
       if (outside) return void bring([...event.dataTransfer.files], dir);
-      void (isCopy(event) ? copyTo : moveTo)(dragged.current, dir);
+      const paths = dragged.current;
+      dragged.current = [];
+      if (paths.length > 0) void (isCopy(event) ? copyTo : moveTo)(paths, dir);
     },
   };
 

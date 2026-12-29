@@ -13,7 +13,6 @@ import {
   chmod,
   constants,
   copyFile,
-  cp,
   link,
   lstat,
   mkdir,
@@ -57,6 +56,7 @@ import { copyNames } from "./copy-names.js";
 import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { errno, sha256OfFile } from "./file-io.js";
+import { fillFolder } from "./fill-folder.js";
 import type { History, HistoryAuthor } from "./history.js";
 import { inTurn } from "./in-turn.js";
 import {
@@ -684,10 +684,13 @@ export function createDocumentService(options: DocumentServiceOptions) {
     const { source, ...made } = await copyNamed(params);
     if (source !== undefined)
       await domainAsync(async () => {
-        await cp(source, confine(made.path).target, {
-          recursive: true,
-          filter: async (from) =>
-            basename(from) !== ".git" && !(await lstat(from)).isSymbolicLink(),
+        await fillFolder(source, confine(made.path).target).catch((error: unknown) => {
+          const name = basename(source);
+          throw errno(error) === "ENOSPC"
+            ? refusal("rejected", "There is not enough space on the disk.")
+            : refusal("rejected", "Something in {name} cannot be read, so it was not copied.", {
+                name,
+              });
         });
         options.changed([made.path], {});
       });

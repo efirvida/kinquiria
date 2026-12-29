@@ -90,6 +90,9 @@ jobs:
         run: |
           pnpm exec tsc --build
           pnpm --filter @kinquiria/workbench-app build
+      # Without it the application offers to set the computer up, as it should, and these tests are of one that is ready.
+      - name: Install what isolates the commands of the agent
+        run: sudo apt-get install -y bubblewrap
       - name: Check the desktop application
         run: pnpm --filter @kinquiria/ui-tests exec playwright test --grep "@real" --project=light
         env:

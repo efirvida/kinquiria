@@ -33,7 +33,7 @@ after(() => {
   for (const path of made) rmSync(path, { recursive: true, force: true });
 });
 
-const BIB = String.raw`@article{one, title = {Open work}, doi = {10.1000/one}, author = {Lovelace, Ada}, year = 2015, file = {:/home/ada/My papers/one.pdf:pdf}}
+const BIB = String.raw`@article{one, title = {Open work}, doi = {10.1000/one}, author = {Lovelace, Ada}, year = 2015, annote = {PRIVATE OPINION}, note = {PRIVATE NOTE}, comment = {PRIVATE COMMENT}, file = {:/home/ada/My papers/one.pdf:pdf}}
 @article{two, title = {Closed work}, doi = {10.1000/two}, author = {Turing, Alan}, year = 2016}
 @article{three, title = {Deleted work}, doi = {10.1000/three}, author = {Hopper, Grace}, year = 2017}
 `;
@@ -123,7 +123,7 @@ test("a library that is packed and opened has the same references, articles, the
   const { to, header } = await packed(root, "all");
   assert.deepEqual(await readLibraryHeader(to), header);
   const opened = join(folder(), "made");
-  await unpackLibrary(to, opened);
+  await unpackLibrary(to, opened, { from: "thesis", to: "thesis-2" });
   const [before, now] = [loadCatalogState(root), loadCatalogState(opened)];
   assert.deepEqual(now.problems, []);
   assert.deepEqual(
@@ -142,11 +142,12 @@ test("no folder of the owner goes, and an article goes only when it was chosen",
   const said = readdirSync(join(to, "records"))
     .map((name) => readFileSync(join(to, "records", name), "utf8"))
     .join("");
-  assert.doesNotMatch(said, /home\/ada|My papers/);
+  assert.doesNotMatch(said, /home\/ada|My papers|PRIVATE/);
+  assert.match(readFileSync(join(root, "library/imports/I-0001.json"), "utf8"), /PRIVATE OPINION/);
   assert.match(said, /refs\.bib/);
   assert.equal(readdirSync(to).includes("articles"), false);
   const opened = join(folder(), "made");
-  await unpackLibrary(to, opened);
+  await unpackLibrary(to, opened, { from: "thesis", to: "thesis-2" });
   const { state, problems } = loadCatalogState(opened);
   assert.deepEqual(problems, []);
   assert.equal(state.assets.length, 0);
@@ -165,7 +166,7 @@ test("a file that is not right is refused", async () => {
     await assert.rejects(
       async () => {
         await readLibraryHeader(to);
-        await unpackLibrary(to, opened);
+        await unpackLibrary(to, opened, { from: "thesis", to: "thesis-2" });
       },
       (error) =>
         error instanceof LibraryFileProblem || (error as { code?: string }).code === "EEXIST",
@@ -188,23 +189,52 @@ test("a file that is not right is refused", async () => {
   });
 });
 
-test("only the folders of a computer are taken out of a text", () => {
-  const same = [
+test("the words of a library go with it, and name its references by the name it has now", async () => {
+  const root = await library();
+  mkdirSync(join(root, "vocabulary"));
+  const line = {
+    type: "taxonomy.added",
+    ref: "thesis:S-0001",
+    themeId: "fracture",
+    approvedBy: "Ada",
+    ts: TS,
+  };
+  writeFileSync(join(root, "vocabulary/taxonomy.jsonl"), `${JSON.stringify(line)}\n`);
+  // What waits for its owner is not for others.
+  writeFileSync(join(root, "vocabulary/proposals.jsonl"), "{}\n");
+  const { to } = await packed(root, "none");
+  assert.deepEqual(readdirSync(join(to, "vocabulary")), ["taxonomy.jsonl"]);
+  const opened = join(folder(), "made");
+  await unpackLibrary(to, opened, { from: "thesis", to: "thesis-2" });
+  assert.deepEqual(JSON.parse(readFileSync(join(opened, "vocabulary/taxonomy.jsonl"), "utf8")), {
+    ...line,
+    ref: "thesis-2:S-0001",
+  });
+});
+
+test("a line that no library writes is refused before it fills the memory", async () => {
+  const { to } = await packed(await library(), "none");
+  writeFileSync(join(to, "records/sources.jsonl"), Buffer.alloc(70 * 1024 ** 2, "a"));
+  await assert.rejects(
+    unpackLibrary(to, join(folder(), "made"), { from: "thesis", to: "thesis" }),
+    LibraryFileProblem,
+  );
+});
+
+test("of a path the name of the file is left, and a text is not touched", () => {
+  for (const text of [
     "https://example.org/home/papers/a.pdf",
-    "https://doi.org/10.1000/one",
-    "either/or, and/or",
+    "In /media/ and in /home/ada they say it",
     "doi:10.1000/home/x",
-    "ratio 1:/2",
-  ];
-  for (const text of same) assert.equal(withoutFolders(text), text);
-  assert.equal(withoutFolders("file = {/home/ada/My papers/a.pdf}"), "file = {a.pdf}");
-  assert.equal(withoutFolders(":home/ada/a.pdf:pdf"), ":a.pdf:pdf");
-  assert.equal(withoutFolders(String.raw`{C\:\\Users\\Ada\\a.pdf}`), "{a.pdf}");
-  assert.equal(withoutFolders("file:///Users/ada/a.pdf"), "a.pdf");
-  assert.deepEqual(withoutFolders({ inputName: "D:\\refs\\my refs.bib" }), {
-    inputName: "my refs.bib",
-  });
-  assert.deepEqual(withoutFolders({ retrievedFrom: "https://a.org/b.pdf" }), {
-    retrievedFrom: "https://a.org/b.pdf",
-  });
+  ])
+    assert.equal(withoutFolders(text), text);
+  assert.equal(withoutFolders("file://localhost/Users/ada/a.pdf"), "a.pdf");
+  for (const [path, name] of [
+    ["D:\\refs\\my refs.bib", "my refs.bib"],
+    ["/srv/lab/ada/x.pdf", "x.pdf"],
+    ["~/Papers, 2020/x.pdf", "x.pdf"],
+    ["papers/review-confidential/refs.bib", "refs.bib"],
+    ["https://a.org/b.pdf", "https://a.org/b.pdf"],
+  ])
+    assert.deepEqual(withoutFolders({ inputName: path }), { inputName: name });
 });

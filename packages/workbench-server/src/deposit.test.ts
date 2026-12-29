@@ -10,6 +10,7 @@ import { depositTools } from "@kinquiria/harness";
 import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
 import { checkCrate } from "./crate-check.js";
 import { isOrcid } from "./deposit-methods.js";
+import { readSupport } from "./deposit-references.js";
 import { availabilityOf, contributionsOf } from "./deposit-words.js";
 import { crateMetadata } from "./ro-crate.js";
 import { checkProofs, errorOf, markPassage, withHarness } from "./test-support.js";
@@ -315,6 +316,13 @@ test("it has the references that the work uses with the passages its claims rest
     assert.ok((part?.references ?? 0) >= 2);
     await call("deposit.save", { part: { id: "other", goes: true } });
     assert.equal((await referencesOf())?.references, (part?.references ?? 0) + 1);
+    // A reference that was joined with another goes as that one, though the map has the name it had.
+    await call("library.merge", {
+      qualifiedRef: PAPER,
+      otherRef: apart.qualifiedRef,
+      keep: [],
+    });
+    assert.equal((await referencesOf())?.references, part?.references);
     await call("deposit.save", { part: { id: "other", goes: false } });
     const article = part?.files.find(({ path }) => path === `references/articles/${paper}.pdf`);
     assert.deepEqual([article?.goes, article?.says], [false, ["theirs"]]);
@@ -362,7 +370,46 @@ test("it has the references that the work uses with the passages its claims rest
     const third = await filesOf();
     assert.equal(existsSync(join(third.folder, "references")), false);
     assert.doesNotMatch(third.read("ro-crate-metadata.json"), /ScholarlyArticle/);
+
+    // The references alone are a package too.
+    for (const { id: each } of (await call("deposit.read", {})).parts)
+      await call("deposit.save", { part: { id: each, goes: each === "references" } });
+    await call("deposit.save", { file: { path: article?.path ?? "", goes: false } });
+    assert.match((await filesOf()).read("references/references.bib"), new RegExp(`\\{${key},`));
   }));
+
+test("of a claim of another project that shares the library, only what is about a reference of this work goes", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "deposit-claims-"));
+  try {
+    await writeFile(join(dir, "a.canvas"), "ref:lab:S-0001 ");
+    const claim = (text: string, ref: string, elsewhere: boolean) => ({
+      text,
+      elsewhere,
+      evidence: [{ relation: "supports", ref }],
+    });
+    const { claims } = await readSupport(
+      {
+        projectDir: dir,
+        scanner: { scan: async () => ({ files: { manuscript: [] } }) } as never,
+        citable: () => ({ keys: {}, where: new Map() }) as never,
+        references: () => (() => undefined) as never,
+        claims: async () => [
+          claim("Mine", "lab:S-0002", false),
+          claim("Of another work", "lab:S-0003", true),
+          claim("Of another work, about what this one names", "lab:S-0001", true),
+        ],
+        current: (ref) => ref,
+      },
+      ["a.canvas"],
+    );
+    assert.deepEqual(
+      claims.map(({ text }) => text),
+      ["Mine", "Of another work, about what this one names"],
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test("a project that came from somebody else cannot name another folder as its package, to have it removed", async () => {
   await withHarness(async (harness) => {

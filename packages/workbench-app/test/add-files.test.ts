@@ -25,7 +25,7 @@ it("copies the files a person gives to the project under free names, and says wh
     ]);
     assert.deepEqual(answer, {
       added: ["data-2.csv", "refs.bib", "folder"],
-      refused: ["gone.pdf"],
+      refused: ["gone.pdf", "relative.txt", ""],
     });
     assert.deepEqual((await readdir(project)).sort(), [
       "data-2.csv",
@@ -68,6 +68,11 @@ it("copies files and whole folders into a folder of the project, and never outsi
         { added: [], refused: ["a.csv"] },
         to,
       );
+    // What has no file of its own, and what is of Git.
+    assert.deepEqual(await addFiles(project, ["", join(run, ".git")], "data"), {
+      added: [],
+      refused: ["", ".git"],
+    });
     // The folder that has the project inside.
     assert.deepEqual(await addFiles(project, [join(dir, "from")], "data"), {
       added: [],

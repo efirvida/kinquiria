@@ -49,6 +49,7 @@ import { LibraryCatalog, qualifyRef } from "@kinquiria/library";
 import { NO_KEY_REASON } from "./citations.js";
 import { granted } from "./discover.js";
 import { domain, domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
+import { worksInLibraries } from "./in-library.js";
 import type { LibraryService } from "./library-service.js";
 import type { DiscoverWork, Events, Methods } from "./methods.js";
 
@@ -189,47 +190,6 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       throw refusal("read_only_library", "library {libraryId} is read-only", { libraryId });
     return target;
   }
-  /**
-   * The libraries of the path, read once for a whole answer: opening a catalogue per work would make a
-   * list of a hundred works take seconds.
-   */
-  function libraryIndex() {
-    const locations = options.library
-      .libraries()
-      .path.filter((location) => location.status === "ok" || location.status === "unnamed");
-    const catalogs = new Map<string, LibraryCatalog>();
-    const catalogOf = (id: string, root: string | undefined) => {
-      if (root === undefined) return undefined;
-      let catalog = catalogs.get(id);
-      if (catalog === undefined) {
-        catalog = LibraryCatalog.open(root);
-        catalogs.set(id, catalog);
-      }
-      return catalog;
-    };
-    return { locations, catalogOf };
-  }
-  type LibraryIndex = ReturnType<typeof libraryIndex>;
-  function inLibrary(work: StoredWork, index: LibraryIndex): DiscoverWork["library"] {
-    for (const location of index.locations) {
-      const imported = [work.imported, ...(work.importedTo ?? [])].find(
-        (item) => item?.libraryId === location.id,
-      );
-      if (imported) return { libraryId: location.id, sourceId: imported.sourceId };
-      const catalog = index.catalogOf(location.id, location.root);
-      if (catalog === undefined) continue;
-      for (const [scheme, value] of [
-        ["doi", work.doi],
-        ["arxiv", work.arxiv],
-      ] as const) {
-        if (value === undefined) continue;
-        const source = catalog.byIdentifier(scheme, value)[0];
-        if (source) return { libraryId: location.id, sourceId: source.id };
-      }
-    }
-    const imported = work.imported ?? work.importedTo?.[0];
-    return imported ? { libraryId: imported.libraryId, sourceId: imported.sourceId } : null;
-  }
   /** The provider's own description of the work, without the fields that already have a place. */
   function detailsOf(work: StoredWork): NonNullable<DiscoverWork["details"]> {
     const f = work.fields ?? work.entry.fields;
@@ -280,7 +240,11 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     ];
     return { open: f.openAccess === true || urls.length > 0, pdfUrls: urls };
   }
-  function workOf(key: string, index: LibraryIndex, expansion?: ExpansionRecord): DiscoverWork {
+  function workOf(
+    key: string,
+    libraryOf: ReturnType<typeof worksInLibraries>,
+    expansion?: ExpansionRecord,
+  ): DiscoverWork {
     const work = readWork(workspace, key);
     if (!work) throw refusal("not_found", "work not found");
     const f = work.fields ?? work.entry.fields;
@@ -289,7 +253,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       key,
       foundBy: work.foundBy,
       providers: work.providers ?? [work.provider],
-      library: inLibrary(work, index),
+      library: libraryOf(work),
       access: accessOf(work),
       details: detailsOf(work),
       relevance: judgedRelevance(readJudgment(workspace, key)),
@@ -379,17 +343,19 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     };
   }
   const expansionResult = (expansion: ExpansionRecord) => {
-    const index = libraryIndex();
+    const libraryOf = worksInLibraries(options.library);
     return {
       expansion: expansionSummary(expansion),
-      candidates: expansion.candidates.map((candidate) => workOf(candidate.key, index, expansion)),
+      candidates: expansion.candidates.map((candidate) =>
+        workOf(candidate.key, libraryOf, expansion),
+      ),
       hidden: [...(expansion.rejected ?? [])],
     };
   };
 
   /** What the agent proposes to add, with each work as it stands now. */
   const proposedOf = ({ id, ts, gap, works, decision }: ProposedWorks) => {
-    const index = libraryIndex();
+    const libraryOf = worksInLibraries(options.library);
     return {
       id,
       ts,
@@ -397,7 +363,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       works: works.flatMap(({ key, reason, packet }) =>
         readWork(workspace, key) === undefined
           ? []
-          : [{ work: workOf(key, index), reason, ...(packet === undefined ? {} : { packet }) }],
+          : [{ work: workOf(key, libraryOf), reason, ...(packet === undefined ? {} : { packet }) }],
       ),
       ...(decision === undefined
         ? {}
@@ -552,13 +518,13 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       return checked(() => {
         const run = recordRun(workspace, input);
         options.changed({ runId: run.id });
-        const index = libraryIndex();
+        const libraryOf = worksInLibraries(options.library);
         return {
           runId: run.id,
           hidden: [...(run.rejected ?? [])],
           hits: run.hits,
           unique: run.keys.length,
-          results: run.keys.map((key) => workOf(key, index)),
+          results: run.keys.map((key) => workOf(key, libraryOf)),
         };
       });
     },
@@ -570,10 +536,10 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     run: ({ runId }: Methods["discover.run"]["params"]) =>
       checked(() => {
         const run = runOf(runId);
-        const index = libraryIndex();
+        const libraryOf = worksInLibraries(options.library);
         return {
           run: runSummary(run),
-          results: run.keys.map((key) => workOf(key, index)),
+          results: run.keys.map((key) => workOf(key, libraryOf)),
           hidden: [...(run.rejected ?? [])],
         };
       }),

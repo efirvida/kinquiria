@@ -9,13 +9,7 @@
 
 import { resolve } from "node:path";
 import { type CredentialStore, type HttpClient, providerKey } from "@kinquiria/discovery";
-import {
-  readJudgment,
-  readWork,
-  type StoredWork,
-  saveWork,
-  snapshotStore,
-} from "@kinquiria/harness";
+import { readJudgment, readWork, saveWork, snapshotStore } from "@kinquiria/harness";
 import { LibraryCatalog } from "@kinquiria/library";
 import { granted } from "./discover.js";
 import {
@@ -27,6 +21,7 @@ import {
 } from "./discover-expand.js";
 import { judgedRelevance, validateYears } from "./discover-state.js";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
+import { worksInLibraries } from "./in-library.js";
 import type { LibraryService } from "./library-service.js";
 import type { DiscoverWork, Methods } from "./methods.js";
 import { oneAtATime } from "./one-at-a-time.js";
@@ -104,51 +99,10 @@ export function createCitationsService(options: CitationsOptions) {
     return { seeds, withoutDoi };
   }
 
-  function libraryIndex() {
-    const locations = options.library
-      .libraries()
-      .path.filter((location) => location.status === "ok" || location.status === "unnamed");
-    const catalogs = new Map<string, LibraryCatalog>();
-    return {
-      locations,
-      catalog: (id: string, root: string | undefined) => {
-        if (root === undefined) return undefined;
-        let found = catalogs.get(id);
-        if (found === undefined) {
-          found = LibraryCatalog.open(root);
-          catalogs.set(id, found);
-        }
-        return found;
-      },
-    };
-  }
-  function inLibrary(
-    work: StoredWork,
-    index: ReturnType<typeof libraryIndex>,
-  ): DiscoverWork["library"] {
-    for (const location of index.locations) {
-      const imported = [work.imported, ...(work.importedTo ?? [])].find(
-        (item) => item?.libraryId === location.id,
-      );
-      if (imported) return { libraryId: location.id, sourceId: imported.sourceId };
-      const catalog = index.catalog(location.id, location.root);
-      if (catalog === undefined) continue;
-      for (const [scheme, value] of [
-        ["doi", work.doi],
-        ["arxiv", work.arxiv],
-      ] as const) {
-        if (value === undefined) continue;
-        const source = catalog.byIdentifier(scheme, value)[0];
-        if (source) return { libraryId: location.id, sourceId: source.id };
-      }
-    }
-    const imported = work.imported ?? work.importedTo?.[0];
-    return imported ? { libraryId: imported.libraryId, sourceId: imported.sourceId } : null;
-  }
   function rowOf(
     entry: { key: string; cites: string[] },
     stored: Stored,
-    index: ReturnType<typeof libraryIndex>,
+    libraryOf: ReturnType<typeof worksInLibraries>,
   ): DiscoverWork | undefined {
     const work = readWork(workspace, entry.key);
     if (work === undefined) return undefined;
@@ -176,7 +130,7 @@ export function createCitationsService(options: CitationsOptions) {
       key: work.key,
       foundBy: [],
       providers: work.providers ?? [work.provider],
-      library: inLibrary(work, index),
+      library: libraryOf(work),
       access: { open: f.openAccess === true || urls.length > 0, pdfUrls: urls },
       details,
       relevance: judgedRelevance(readJudgment(workspace, work.key)),
@@ -235,7 +189,7 @@ export function createCitationsService(options: CitationsOptions) {
   function view(libraryId: string): CitationsResult {
     const { seeds, withoutDoi } = seedsOf(libraryId);
     const stored = load(libraryId);
-    const index = libraryIndex();
+    const libraryOf = worksInLibraries(options.library);
     const live = new Set(seeds.map((seed) => seed.sourceId));
     const inYears = ({ year }: DiscoverWork) => {
       const { yearFrom, yearTo } = stored ?? {};
@@ -246,7 +200,7 @@ export function createCitationsService(options: CitationsOptions) {
       ? stored.works
           .map((entry) => ({ ...entry, cites: entry.cites.filter((id) => live.has(id)) }))
           .filter((entry) => entry.cites.length > 0)
-          .map((entry) => rowOf(entry, stored, index))
+          .map((entry) => rowOf(entry, stored, libraryOf))
           .filter((row): row is DiscoverWork => row !== undefined)
           .sort(
             (a, b) =>

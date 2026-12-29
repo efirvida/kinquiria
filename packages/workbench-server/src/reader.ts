@@ -82,15 +82,10 @@ async function startsWithPdf(target: string): Promise<boolean> {
 
 /** The PDFs of a reference, the newest one first; not what was made from them. */
 const pdfsOf = (catalog: LibraryCatalog, sourceId: string) => {
-  const versions = new Set(catalog.versionsOf(sourceId).map((v) => v.id));
-  return [...catalog.state.assets]
-    .reverse()
-    .filter(
-      (a) =>
-        versions.has(a.sourceVersionId) &&
-        a.derivedFrom === undefined &&
-        a.mediaType === ASSET_MEDIA_TYPE.pdf,
-    );
+  return catalog
+    .assetsOf(sourceId)
+    .filter((a) => a.derivedFrom === undefined && a.mediaType === ASSET_MEDIA_TYPE.pdf)
+    .reverse();
 };
 /** The file of the newest one. */
 export function newestPdf(

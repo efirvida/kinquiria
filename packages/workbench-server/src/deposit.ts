@@ -5,7 +5,7 @@
  * and what to look at before it is public is said beside it, without stopping anything.
  */
 
-import { constants, existsSync, readFileSync } from "node:fs";
+import { constants, existsSync } from "node:fs";
 import {
   copyFile,
   mkdir,
@@ -45,6 +45,7 @@ import type { EnvironmentPackage, EnvironmentSummary } from "./environments.js";
 import { type EquationTies, theoremKey } from "./equation-ties.js";
 import { domainAsync, refusal, safeMessage } from "./errors.js";
 import { sha256OfFile } from "./file-io.js";
+import { readKept } from "./kept-file.js";
 import type { createManuscriptService } from "./manuscript.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
@@ -191,6 +192,10 @@ const isMade = (path: unknown): boolean =>
   path === layoutRelative("deposit", basename(path));
 
 export type Deposit = ReturnType<typeof createDeposit>;
+/** Whether something of a part goes: a file of it, or what the application writes. The list of references needs no article. */
+const goesAtAll = ({ id, goes, files }: Read["parts"][number]): boolean =>
+  goes && (id === "references" || files.length === 0 || files.some((file) => file.goes));
+
 export function createDeposit(options: DepositOptions) {
   const { projectDir } = options;
   const folder = layoutPath(projectDir, "deposit");
@@ -201,22 +206,15 @@ export function createDeposit(options: DepositOptions) {
   const seen = new Map<string, { readonly stamp: string; readonly says: readonly Says[] }>();
 
   function load(): Kept {
-    let text: string;
-    try {
-      text = readFileSync(stateFile, "utf8");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return NOTHING;
-      throw error;
-    }
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      value = undefined;
-    }
-    if (!isRecord(value) || !isRecord(value.parts) || !isRecord(value.files))
-      throw refusal("rejected", "The file of the package to deposit cannot be read.");
-    const { made, ...kept } = value as unknown as Kept;
+    const { made, ...kept } = readKept<Kept>(
+      stateFile,
+      NOTHING,
+      (value) =>
+        isRecord(value) && isRecord(value.parts) && isRecord(value.files)
+          ? (value as unknown as Kept)
+          : undefined,
+      () => refusal("rejected", "The file of the package to deposit cannot be read."),
+    );
     // The package made before is removed when it is made again, and this file may have come with somebody else's project:
     // nothing outside this folder is ever taken for a package.
     const ours =
@@ -431,13 +429,7 @@ export function createDeposit(options: DepositOptions) {
         .flatMap((part) => (part.goes ? part.files.filter(({ goes }) => goes) : []))
         .map(({ path }) => path),
     );
-    const has = (id: PartId) =>
-      parts.some(
-        (part) =>
-          part.id === id &&
-          part.goes &&
-          (part.files.length === 0 || part.files.some(({ goes }) => goes)),
-      );
+    const has = (id: PartId) => parts.some((part) => part.id === id && goesAtAll(part));
     const here = new Set(files.map(({ path }) => path));
     const language = options.language();
     const { of: _of, ...madeAs } = kept.made ?? {};
@@ -855,7 +847,9 @@ export function createDeposit(options: DepositOptions) {
             (sum, part) => sum + (part.goes ? part.files.filter(({ goes }) => goes).length : 0),
             0,
           );
-          if (own.of === 0) throw refusal("rejected", "Nothing goes in: choose something first.");
+          // The list of references, the plan and the environment go without a file of the person.
+          if (!looked.read.parts.some(goesAtAll))
+            throw refusal("rejected", "Nothing goes in: choose something first.");
           work = build(looked, own.stop.signal)
             .then((made) => {
               const { failed: _failed, ...kept } = load();

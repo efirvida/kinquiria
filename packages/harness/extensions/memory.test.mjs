@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { memoryLine } from "../dist/index.js";
+import { memoryLine, writeProject } from "../dist/index.js";
 import memoryExtension from "./memory.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -65,6 +66,42 @@ test("without project.yaml the tool and the turn both say memory is unavailable"
     const { message } = await hooks.before_agent_start({}, { cwd });
     assert.match(message.content, /^Project memory: unavailable \(the project has no project.yaml/);
   } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("a conversation that began while the memory was late is told what it holds in its next turn, once", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "memory-ext-"));
+  writeProject(cwd, { schema: "kinquiria.project/1", project: { id: "thesis", title: "Thesis" } });
+  let late = true;
+  const server = createServer((request, response) => {
+    if (late) return;
+    const project = new URL(request.url ?? "/", "http://x").searchParams.get("project");
+    const rule = { id: 1, project, type: "person", title: "Units", content: "Always SI", updated_at: "2026-12-29 10:00:00" };
+    response.setHeader("content-type", "application/json");
+    response.end(JSON.stringify(request.url?.startsWith("/observations") ? [rule] : {}));
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", () => done(undefined)));
+  const before = process.env.KINQUIRIA_ENGRAM_URL;
+  process.env.KINQUIRIA_ENGRAM_URL = `http://127.0.0.1:${/** @type {import("node:net").AddressInfo} */ (server.address()).port}`;
+  try {
+    const { pi, hooks } = host();
+    memoryExtension(pi);
+    const branch = [];
+    const turn = async () => {
+      const answer = await hooks.before_agent_start({}, { cwd, sessionManager: { getSessionId: () => "c1", getBranch: () => branch } });
+      if (answer !== undefined) branch.push({ type: "custom_message", ...answer.message });
+      return answer?.message.content;
+    };
+    assert.match(await turn(), /^Project memory: unavailable/);
+    late = false;
+    assert.match(await turn(), /Units: Always SI/);
+    assert.equal(await turn(), undefined);
+  } finally {
+    if (before === undefined) delete process.env.KINQUIRIA_ENGRAM_URL;
+    else process.env.KINQUIRIA_ENGRAM_URL = before;
+    server.closeAllConnections();
+    server.close();
     rmSync(cwd, { recursive: true, force: true });
   }
 });

@@ -1498,6 +1498,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       citable: () => library.citable(),
       references: () => readReferences(options.projectDir, library.scopes()),
       claims: () => ledger.accepted(),
+      current: (ref) => library.currentRef(ref),
     },
     environment: () => environments.defaultEnvironment(),
     packages: (name) => environments.packages(name),

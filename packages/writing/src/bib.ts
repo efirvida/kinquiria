@@ -4,7 +4,7 @@
  * Entries are keyed by the stable internal source id, not by an import-scoped
  * citekey. Fields the library does not hold are reported, not invented.
  */
-import { loadCatalogState } from "@kinquiria/library";
+import { grouped, loadCatalogState } from "@kinquiria/library";
 
 export interface BibProblem {
   readonly sourceId: string;
@@ -59,17 +59,31 @@ export interface CitedWork {
   readonly abstract?: string;
 }
 
+/** What is asked of a state by id, looked up once: a list of references asks it for each one. */
+const lookups = new WeakMap<CatalogState, ReturnType<typeof lookupOf>>();
+const lookupOf = ({ sources, versions, authorships, authors }: CatalogState) => ({
+  sources: new Map(sources.map((one) => [one.id, one])),
+  versions: grouped(versions, ({ sourceId }) => sourceId),
+  authorships: grouped(authorships, ({ sourceVersionId }) => sourceVersionId),
+  authors: new Map(authors.map((one) => [one.id, one])),
+});
+function lookup(state: CatalogState) {
+  const known = lookups.get(state) ?? lookupOf(state);
+  lookups.set(state, known);
+  return known;
+}
+
 /** A work of the library, by its source id; undefined when the library has none with that id. */
 export function citedWork(state: CatalogState, id: string): CitedWork | undefined {
-  const source = state.sources.find((s) => s.id === id);
+  const by = lookup(state);
+  const source = by.sources.get(id);
   if (!source) return undefined;
-  const versions = state.versions.filter((v) => v.sourceId === id);
+  const versions = by.versions.get(id) ?? [];
   // Prefer the published form; fall back to the first version by id.
   const version = versions.find((v) => v.versionKind === "publication") ?? versions[0];
-  const authors = state.authorships
-    .filter((a) => a.sourceVersionId === version?.id)
-    .sort((a, b) => a.position - b.position)
-    .map((a) => state.authors.find((x) => x.id === a.authorId))
+  const authors = (by.authorships.get(version?.id ?? "") ?? [])
+    .toSorted((a, b) => a.position - b.position)
+    .map((a) => by.authors.get(a.authorId))
     .filter((a): a is NonNullable<typeof a> => a !== undefined)
     .map((a) =>
       a.familyName && a.givenName
