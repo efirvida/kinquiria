@@ -1,0 +1,194 @@
+/**
+ * All that is done on other computers for a project, put together (ADR-0087, ADR-0108): the computers with their jobs, the
+ * folders where an analysis is, what was run in them and their terminals. What one of them changes for the others is said here.
+ */
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { layoutPath } from "@kinquiria/core";
+import { type ComputersOptions, createComputers } from "./computers.js";
+import type { FarJob } from "./computers-methods.js";
+import { createFarFolders } from "./far-folders.js";
+import { createFarRuns } from "./far-runs.js";
+import { createFarTerminals } from "./far-terminals.js";
+import type { Methods, WorkbenchEvent } from "./protocol.js";
+import { remoteServices } from "./services/registry.js";
+
+export interface RemoteWorkOptions {
+  readonly projectDir: string;
+  readonly configDir: string;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly now: () => Date;
+  readonly emit: (event: WorkbenchEvent) => void;
+  /** What the jobs need of the analysis of the project. */
+  readonly analysis: Pick<ComputersOptions, "code" | "files" | "packs" | "stays" | "waiting">;
+}
+
+export function createRemoteWork({
+  projectDir,
+  configDir,
+  env,
+  now,
+  emit,
+  analysis,
+}: RemoteWorkOptions) {
+  const farTask = ({ id, name, path, state }: FarJob) => ({
+    id,
+    kind: "job" as const,
+    owner: "app" as const,
+    state:
+      state === "finished"
+        ? ("done" as const)
+        : state === "stopped"
+          ? ("cancelled" as const)
+          : state === "failed" || state === "unsent"
+            ? ("failed" as const)
+            : ("running" as const),
+    name,
+    path,
+    far: true,
+  });
+  const ownEnv = Object.fromEntries(
+    Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
+  );
+  const computers = createComputers({
+    projectDir: projectDir,
+    configDir,
+    services: remoteServices({
+      ssh: {
+        env: ownEnv,
+        home: ownEnv.HOME ?? homedir(),
+        ...(env.KINQUIRIA_SSH === undefined ? {} : { program: env.KINQUIRIA_SSH }),
+      },
+      colab: {
+        env: ownEnv,
+        configDir,
+        keepDir: join(layoutPath(projectDir, "jobs"), "elsewhere"),
+        ...(env.KINQUIRIA_COLAB === undefined ? {} : { program: env.KINQUIRIA_COLAB }),
+      },
+    }),
+    now,
+    ...analysis,
+    changed: (path) =>
+      emit({ event: "computers.changed", data: path === undefined ? {} : { path } }),
+    emit: (job) => emit({ event: "task.updated", data: { task: farTask(job) } }),
+  });
+
+  const farFolders = createFarFolders({
+    listFile: join(layoutPath(projectDir, "jobs"), "folders.json"),
+    computers: computers.withFiles,
+    open: computers.filesOf,
+    toolsOf: computers.toolsOf,
+    knownFile: join(configDir, "far-computers.json"),
+    now,
+  });
+
+  const farRuns = createFarRuns({
+    dir: join(layoutPath(projectDir, "jobs"), "in-folders"),
+    folder: farFolders.find,
+    head: farFolders.head,
+    place: computers.runsOf,
+    has: (computer) => computers.withFiles().includes(computer),
+    now,
+    changed: (id) => emit({ event: "folders.changed", data: { id } }),
+  });
+
+  const farTerminals = createFarTerminals({
+    folder: farFolders.find,
+    place: computers.toolsOf,
+    said: (data) => emit({ event: "folders.said", data }),
+    ended: (data) => emit({ event: "folders.hungup", data }),
+  });
+
+  const handlers = {
+    "folders.list": () => farFolders.list(),
+    "folders.look": (params) => farFolders.look(params),
+    "folders.add": (params) => farFolders.add(params),
+    "folders.modules": (params) => farFolders.modules(params),
+    "folders.words": (params) => farFolders.words(params),
+    "folders.prepare": (params) => farFolders.prepare(params),
+    "folders.attempt": (params) => farFolders.attempt(params),
+    "folders.remove": (params) => {
+      const gone = farFolders.remove(params);
+      farTerminals.leave({ folder: params.id });
+      farRuns.leave(params.id);
+      return gone;
+    },
+    "folders.tree": (params) => farFolders.tree(params),
+    "folders.read": (params) => farFolders.read(params),
+    "folders.write": (params) => farFolders.write(params),
+    "folders.create": (params) => farFolders.create(params),
+    "folders.mkdir": (params) => farFolders.mkdir(params),
+    "folders.rename": (params) => farFolders.rename(params),
+    "folders.delete": (params) => farFolders.delete(params),
+    "folders.line": (params) => farRuns.line(params),
+    "folders.run": (params) => farRuns.run(params),
+    "folders.terminal": (params) => farTerminals.open(params),
+    "folders.type": (params) => farTerminals.type(params),
+    "folders.resize": (params) => farTerminals.resize(params),
+    "folders.hangup": (params) => farTerminals.hangUp(params),
+    "folders.runs": (params) => farRuns.runs(params),
+    "folders.printed": (params) => farRuns.printed(params),
+    "folders.ask": (params) => farRuns.ask(params),
+    "folders.stop": (params) => farRuns.stop(params),
+    "folders.forget": (params) => farRuns.forget(params),
+    "computers.list": () => computers.list(),
+    "computers.look": (params) => computers.look(params),
+    "computers.signIn": (params) => computers.signIn(params),
+    "computers.signInCode": (params) => computers.signInCode(params),
+    "computers.signInCancel": (params) => computers.signInCancel(params),
+    "computers.written": (params) => computers.written(params),
+    "computers.add": async (params) => {
+      const added = await computers.add(params);
+      farRuns.resume();
+      return added;
+    },
+    "computers.change": (params) => {
+      farFolders.changed(params.name);
+      farTerminals.leave({ computer: params.name });
+      return computers.change(params);
+    },
+    "computers.remove": ({ name }) => {
+      farFolders.changed(name);
+      farTerminals.leave({ computer: name });
+      return computers.remove(name);
+    },
+    "computers.read": ({ name }) => computers.read(name),
+    "computers.ask": ({ name }) => computers.ask(name),
+    "computers.inputs": (params) => computers.inputs(params),
+    "computers.send": (params) => computers.send(params),
+    "computers.jobs": ({ path }) => computers.jobs(path),
+    "computers.job": ({ id }) => computers.job(id),
+    "computers.stop": ({ id }) => computers.stop(id),
+    "computers.queued": ({ name, id }) => computers.queued(name, id),
+    "computers.manage": (params) => computers.manage(params),
+    "computers.again": (params) => computers.again(params),
+    "computers.drop": ({ name }) => computers.drop(name),
+    "computers.forget": ({ id, there }) => computers.forget(id, there),
+    "computers.files": ({ id }) => computers.files(id),
+    "computers.bring": (params) => computers.bring(params),
+  } satisfies {
+    [M in Extract<keyof Methods, `folders.${string}` | `computers.${string}`>]: (
+      params: Methods[M]["params"],
+    ) => Methods[M]["result"] | Promise<Methods[M]["result"]>;
+  };
+
+  return {
+    handlers,
+    /** For the agent. */
+    port: computers.port,
+    /** The jobs that are on their way, wait or run, among the tasks of the application. */
+    tasks: () => computers.active().map(farTask),
+    /** Goes on asking about what was sent or run another day. */
+    resume(): void {
+      computers.resume();
+      farRuns.resume();
+    },
+    /** What was sent goes on there. */
+    close(): void {
+      computers.close();
+      farFolders.close();
+      farRuns.close();
+      farTerminals.close();
+    },
+  };
+}

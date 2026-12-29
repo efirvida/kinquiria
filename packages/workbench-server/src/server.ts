@@ -1,5 +1,4 @@
 import type { watch } from "node:fs";
-import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { keptPlace, layoutPath, projectState } from "@kinquiria/core";
 import { personActorId } from "@kinquiria/core/person";
@@ -37,8 +36,6 @@ import { citedWho, familyName } from "./cite-name.js";
 import { createCitingService } from "./citing.js";
 import { createClaimPort } from "./claim-port.js";
 import { createColumns, type DescribedTable } from "./columns.js";
-import { createComputers } from "./computers.js";
-import type { FarJob } from "./computers-methods.js";
 import { checkCrate } from "./crate-check.js";
 import { createDeposit, type Deposit } from "./deposit.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
@@ -57,9 +54,6 @@ import { createEnrichmentService } from "./enrichment.js";
 import { createEnvironmentPacks } from "./environment-pack.js";
 import { createEquationTies } from "./equation-ties.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
-import { createFarFolders } from "./far-folders.js";
-import { createFarRuns } from "./far-runs.js";
-import { createFarTerminals } from "./far-terminals.js";
 import { createFigures } from "./figures.js";
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
@@ -139,7 +133,7 @@ import {
   passagesCiting,
 } from "./reference-uses.js";
 import { createReferencesService } from "./references.js";
-import { sshShell } from "./remote-shell.js";
+import { createRemoteWork } from "./remote-work.js";
 import { resultCard } from "./result-card.js";
 import { createResultsCheck } from "./results-check.js";
 import type { ResultsCheck } from "./results-check-methods.js";
@@ -150,7 +144,6 @@ import { createReviewsService } from "./reviews.js";
 import { createSavedWatch } from "./saved-watch.js";
 import { createScanText, type ScanTextOptions } from "./scan-text.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
-import { remoteServices } from "./services/registry.js";
 import { prefersManagedLatex } from "./settings.js";
 import { createStudyPlan } from "./study-plan.js";
 import { createSubmissionService } from "./submission.js";
@@ -953,79 +946,22 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
   });
 
-  const farTask = ({ id, name, path, state }: FarJob) => ({
-    id,
-    kind: "job" as const,
-    owner: "app" as const,
-    state:
-      state === "finished"
-        ? ("done" as const)
-        : state === "stopped"
-          ? ("cancelled" as const)
-          : state === "failed" || state === "unsent"
-            ? ("failed" as const)
-            : ("running" as const),
-    name,
-    path,
-    far: true,
-  });
-  const ownEnv = Object.fromEntries(
-    Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
-  );
-  const computers = createComputers({
+  const remote = createRemoteWork({
     projectDir: options.projectDir,
     configDir,
-    services: remoteServices({
-      ssh: {
-        env: ownEnv,
-        home: ownEnv.HOME ?? homedir(),
-        ...(env.KINQUIRIA_SSH === undefined ? {} : { program: env.KINQUIRIA_SSH }),
-      },
-      colab: {
-        env: ownEnv,
-        configDir,
-        keepDir: join(layoutPath(options.projectDir, "jobs"), "elsewhere"),
-        ...(env.KINQUIRIA_COLAB === undefined ? {} : { program: env.KINQUIRIA_COLAB }),
-      },
-    }),
+    env,
     now,
-    code: (path, cells) =>
-      cells === undefined && extname(path).toLowerCase() === ".py"
-        ? scripts.jobCode(path)
-        : notebook.jobCode(path, cells),
-    files: filesOfAnalysis,
-    packs: createEnvironmentPacks(environments),
-    stays: () => settings.get({ scope: "project" }).values["computers.stay"]?.value === true,
-    waiting: (path) => suggestions.waitingFile(path),
-    changed: (path) =>
-      emit({ event: "computers.changed", data: path === undefined ? {} : { path } }),
-    emit: (job) => emit({ event: "task.updated", data: { task: farTask(job) } }),
-  });
-
-  const farFolders = createFarFolders({
-    listFile: join(layoutPath(options.projectDir, "jobs"), "folders.json"),
-    computers: computers.withFiles,
-    open: computers.filesOf,
-    toolsOf: computers.toolsOf,
-    knownFile: join(configDir, "far-computers.json"),
-    now,
-  });
-
-  const farRuns = createFarRuns({
-    dir: join(layoutPath(options.projectDir, "jobs"), "in-folders"),
-    folder: farFolders.find,
-    head: farFolders.head,
-    place: computers.runsOf,
-    has: (computer) => computers.withFiles().includes(computer),
-    now,
-    changed: (id) => emit({ event: "folders.changed", data: { id } }),
-  });
-
-  const farTerminals = createFarTerminals({
-    folder: farFolders.find,
-    place: computers.toolsOf,
-    said: (data) => emit({ event: "folders.said", data }),
-    ended: (data) => emit({ event: "folders.hungup", data }),
+    emit,
+    analysis: {
+      code: (path, cells) =>
+        cells === undefined && extname(path).toLowerCase() === ".py"
+          ? scripts.jobCode(path)
+          : notebook.jobCode(path, cells),
+      files: filesOfAnalysis,
+      packs: createEnvironmentPacks(environments),
+      stays: () => settings.get({ scope: "project" }).values["computers.stay"]?.value === true,
+      waiting: (path) => suggestions.waitingFile(path),
+    },
   });
 
   /** A result was kept: there is one more to compare. */
@@ -1272,7 +1208,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         manuscriptPort: manuscript.portFor,
         suggestionPort: suggestions.portFor,
         proofPort: proofs.port,
-        computersPort: computers.port,
+        computersPort: remote.port,
         commandEnvironment: () => environments.commandEnvironment(),
         scriptPort: createScriptPort(
           scripts,
@@ -2208,72 +2144,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "scripts.configure": (params) => scripts.configure(params),
     "scripts.run": (params) => scripts.run(params),
     "scripts.runs": ({ path }) => scripts.runs(path),
-    "folders.list": () => farFolders.list(),
-    "folders.look": (params) => farFolders.look(params),
-    "folders.add": (params) => farFolders.add(params),
-    "folders.modules": (params) => farFolders.modules(params),
-    "folders.words": (params) => farFolders.words(params),
-    "folders.prepare": (params) => farFolders.prepare(params),
-    "folders.attempt": (params) => farFolders.attempt(params),
-    "folders.remove": (params) => {
-      const gone = farFolders.remove(params);
-      farTerminals.leave({ folder: params.id });
-      farRuns.leave(params.id);
-      return gone;
-    },
-    "folders.tree": (params) => farFolders.tree(params),
-    "folders.read": (params) => farFolders.read(params),
-    "folders.write": (params) => farFolders.write(params),
-    "folders.create": (params) => farFolders.create(params),
-    "folders.mkdir": (params) => farFolders.mkdir(params),
-    "folders.rename": (params) => farFolders.rename(params),
-    "folders.delete": (params) => farFolders.delete(params),
-    "folders.line": (params) => farRuns.line(params),
-    "folders.run": (params) => farRuns.run(params),
-    "folders.terminal": (params) => farTerminals.open(params),
-    "folders.type": (params) => farTerminals.type(params),
-    "folders.resize": (params) => farTerminals.resize(params),
-    "folders.hangup": (params) => farTerminals.hangUp(params),
-    "folders.runs": (params) => farRuns.runs(params),
-    "folders.printed": (params) => farRuns.printed(params),
-    "folders.ask": (params) => farRuns.ask(params),
-    "folders.stop": (params) => farRuns.stop(params),
-    "folders.forget": (params) => farRuns.forget(params),
-    "computers.list": () => computers.list(),
-    "computers.look": (params) => computers.look(params),
-    "computers.signIn": (params) => computers.signIn(params),
-    "computers.signInCode": (params) => computers.signInCode(params),
-    "computers.signInCancel": (params) => computers.signInCancel(params),
-    "computers.written": (params) => computers.written(params),
-    "computers.add": async (params) => {
-      const added = await computers.add(params);
-      farRuns.resume();
-      return added;
-    },
-    "computers.change": (params) => {
-      farFolders.changed(params.name);
-      farTerminals.leave({ computer: params.name });
-      return computers.change(params);
-    },
-    "computers.remove": ({ name }) => {
-      farFolders.changed(name);
-      farTerminals.leave({ computer: name });
-      return computers.remove(name);
-    },
-    "computers.read": ({ name }) => computers.read(name),
-    "computers.ask": ({ name }) => computers.ask(name),
-    "computers.inputs": (params) => computers.inputs(params),
-    "computers.send": (params) => computers.send(params),
-    "computers.jobs": ({ path }) => computers.jobs(path),
-    "computers.job": ({ id }) => computers.job(id),
-    "computers.stop": ({ id }) => computers.stop(id),
-    "computers.queued": ({ name, id }) => computers.queued(name, id),
-    "computers.manage": (params) => computers.manage(params),
-    "computers.again": (params) => computers.again(params),
-    "computers.drop": ({ name }) => computers.drop(name),
-    "computers.forget": ({ id, there }) => computers.forget(id, there),
-    "computers.files": ({ id }) => computers.files(id),
-    "computers.bring": (params) => computers.bring(params),
+    ...remote.handlers,
     "jobs.start": (params) => jobs.start(params),
     "jobs.list": ({ path }) => jobs.list(path),
     "jobs.read": ({ id }) => jobs.read(id),
@@ -2313,7 +2184,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         ...citationCounts.tasks(),
         ...application.tasks(),
         ...jobs.running().map(jobTask),
-        ...computers.active().map(farTask),
+        ...remote.tasks(),
         ...[resultsCheck.running() ?? []].flat().map(checkTask),
       ],
     }),
@@ -2400,18 +2271,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   embeddings.scheduleAll();
 
   // Jobs that were sent another day are followed again.
-  computers.resume();
-  farRuns.resume();
+  remote.resume();
 
   return {
     handle: createDispatcher({ table, closed: () => closed, read: named }),
     subscribe: listeners.subscribe,
     async close() {
       closed = true;
-      computers.close();
-      farFolders.close();
-      farRuns.close();
-      farTerminals.close();
+      remote.close();
       await Promise.all([jobs.close(), resultsCheck.close(), deposit.close()]);
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();
