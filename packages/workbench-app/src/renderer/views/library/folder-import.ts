@@ -32,6 +32,23 @@ const worksCould = (count: number): string =>
     ? i18n._(msg`1 work could be this file`)
     : i18n._(msg`${{ count }} works could be this file`);
 
+/** Why a file was not read, as the import says it, in the words of a person; `again` when it is worth trying again. */
+export function whyNotRead(reason: string): { readonly text: string; readonly again: boolean } {
+  if (reason === "not a PDF")
+    return {
+      text: i18n._(
+        msg`This file is not a PDF, though its name says so. Open it to check, or leave it out.`,
+      ),
+      again: false,
+    };
+  if (reason === "PDF exceeds asset byte limit")
+    return {
+      text: i18n._(msg`The PDF is too large: a library takes files of up to 200 MB.`),
+      again: false,
+    };
+  return { text: reason, again: true };
+}
+
 /** One file of a result as it stands now: what happened to it, and what its document still needs. */
 export function fileRow(
   file: ImportedFile,
@@ -47,7 +64,7 @@ export function fileRow(
       label: i18n._(msg`Not read`),
       icon: "x-circle",
       tone: "error",
-      meta: file.reason,
+      meta: whyNotRead(file.reason).text,
     };
   const held = file.status === "skipped_known" ? library.importedTo : found?.promotedTo?.libraryId;
   if (held !== undefined) {

@@ -31,7 +31,7 @@ export function ConfirmRemove({
   onCancel,
 }: {
   act: Act;
-  /** `title` says how many references they are. */
+  /** `title` says how many they are. */
   many?: boolean;
   title: string;
   libraryName?: string;

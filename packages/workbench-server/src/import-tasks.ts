@@ -2,8 +2,8 @@
  * Folder-import preview and background tasks. The server owns the tasks, so a window that
  * reloads finds them again in `tasks.list`. The import itself is `importFolder` from the harness.
  */
-import { lstatSync, readFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { extname, join, resolve } from "node:path";
 import { slashed } from "@kinquiria/core/slashes";
 import type { HttpClient } from "@kinquiria/discovery";
 import { importFolder, listImportFolder } from "@kinquiria/harness";
@@ -201,6 +201,11 @@ export function createImportTasks(options: ImportTasksOptions) {
     preview(params: { folder: string; libraryId: string }): Preview {
       const { root } = options.target(params.libraryId);
       return domain(() => {
+        if (!existsSync(resolve(options.projectDir, params.folder)))
+          throw refusal(
+            "not_found",
+            "This folder is not there. Check the path, or choose it again.",
+          );
         const listed = listImportFolder(options.projectDir, params.folder, true);
         const files = listed.files.map((file) => join(listed.folder, file));
         const pdfs = files.filter((path) => extname(path).toLowerCase() === ".pdf");

@@ -34,6 +34,7 @@ import { DockScroll, LibraryDock, type LibraryDockTab } from "./LibraryDock";
 import { LibraryDetails, LibraryManager } from "./LibraryManager";
 import { LibrarySwitcher } from "./LibrarySwitcher";
 import { inboxCounts } from "./library-import";
+import { ManagerDialogs } from "./ManagerDialogs";
 import { ManyReferences } from "./ManyReferences";
 import { ReferenceBody } from "./ReferenceDock";
 import { RetractionReview } from "./RetractionReview";
@@ -166,6 +167,12 @@ export function LibraryShell() {
     setDock("reference"),
   );
   const manager = useLibraryManager(libraries.data, libraries.reload);
+  // What was done to a library from the side panel is said, and undone, in Manage libraries.
+  const { said } = manager;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when something new is said
+  useEffect(() => {
+    if (said !== undefined && route !== "manage") go("manage");
+  }, [said]);
   const folderImport = useFolderImport(route === "import", path, inbox);
   const askAbout = ({ qualifiedRef, metadata }: SourceDetail) => {
     // What the agent is told is for it, not for the person: it is not translated.
@@ -230,6 +237,7 @@ export function LibraryShell() {
             onComplete={() => setDialog("complete")}
             onAddReference={() => setDialog("add")}
             onImportBib={bib.start}
+            onZotero={() => setDialog("zotero")}
           />
         );
         break;
@@ -338,9 +346,11 @@ export function LibraryShell() {
 
   return (
     <>
+      <ManagerDialogs manager={manager} />
       <aside className="sidepanel" aria-label={t`Library side panel`}>
         <LibrarySwitcher
           path={path}
+          manager={manager}
           selected={scopeLocation?.id ?? null}
           workKind={scopeLocation === undefined ? undefined : workKind}
           onAddReference={() => setDialog("add")}

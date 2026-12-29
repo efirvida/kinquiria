@@ -87,8 +87,8 @@ function Isolation() {
               </p>
               <p className="meta">
                 <Trans>
-                  They reach only the folders and hosts below. Notebook cells run with your own
-                  rights, whoever wrote them.
+                  Each one reaches only the files and the sites that it names when you are asked.
+                  Notebook cells run with your own rights, whoever wrote them.
                 </Trans>
               </p>
             </div>

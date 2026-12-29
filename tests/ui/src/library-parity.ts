@@ -296,6 +296,10 @@ const LIBRARY: Record<string, State> = {
       await dock(page).getByRole("button", { name: "Delete…" }).click();
     },
   },
+  menu: {
+    hash: "#library-menu",
+    drive: (page) => page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem").nth(1).click({ button: "right" }),
+  },
   export: { hash: "#export", drive: (page) => page.getByRole("toolbar").getByRole("button", { name: "More", exact: true }).click() },
   "reading list": {
     hash: "#reading-list",
@@ -734,7 +738,19 @@ const held = (fields: string): State["drive"] => async (page, app) => {
   }
   await page.getByRole("button", { name: /^To confirm/ }).click();
 };
+/** Three documents selected with Ctrl: two that can be added and one whose details are missing. */
+const threeDocuments = (then?: (page: Page) => Promise<void>) => async (page: Page) => {
+  const row = (title: string) => page.locator("#inbox-table tbody tr").filter({ hasText: title });
+  await row("Cohesive-zone calibration under spectrum").click();
+  await row("Bond-line thickness and static strength").click({ modifiers: ["Control"] });
+  await row("Fatigue behaviour of adhesively bonded scarf repairs").click({ modifiers: ["Control"] });
+  await then?.(page);
+};
 const INBOX: Record<string, State> = {
+  many: { hash: "#many", drive: threeDocuments() },
+  "many menu": { hash: "#many-menu", drive: threeDocuments((page) => page.locator("#inbox-table tr[aria-selected=true]").nth(1).click({ button: "right" })) },
+  "many add": { hash: "#many-add", drive: threeDocuments((page) => page.getByRole("button", { name: "Add 3 to a library…" }).click()) },
+  "many discard": { hash: "#many-discard", drive: threeDocuments((page) => page.getByRole("button", { name: "Discard 3…" }).click()) },
   match: {
     hash: "#match",
     sources: "nothing",

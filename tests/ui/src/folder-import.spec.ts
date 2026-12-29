@@ -29,7 +29,7 @@ test("the page says what the folder holds before anything is read", async ({ pag
   await expect(start(page)).toBeEnabled();
   await folder(page).fill("nowhere");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("This folder is not there. Check the path, or choose it again.");
   await expect(start(page)).toBeDisabled();
   expect(seen.errors).toEqual([]);
 });
@@ -45,7 +45,9 @@ test("the result has a row for every file, its groups filter it, and nothing ent
   await show.getByRole("button", { name: /^Not read/ }).click();
   await expect(files(page).getByRole("row")).toHaveCount(2);
   await expect(dock(page).getByRole("heading", { level: 2, name: "broken.pdf" })).toBeVisible();
-  await expect(dock(page).getByRole("button", { name: "Try again" })).toBeVisible();
+  // What is in the file does not change by reading it again.
+  await expect(dock(page)).toContainText("This file is not a PDF, though its name says so.");
+  await expect(dock(page).getByRole("button", { name: "Try again" })).toHaveCount(0);
   await show.getByRole("button", { name: /^All/ }).click();
   await expect(files(page).getByRole("row")).toHaveCount(7);
   // The arrows move through the files, and the dock follows.

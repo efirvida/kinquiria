@@ -2,11 +2,9 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
+import { SelectedList } from "./SelectedList";
 import type { SourceRow } from "./types";
 import type { ManyActions } from "./useManyReferences";
-
-/** More names than these are a list that nobody reads. */
-const SHOWN = 100;
 
 /** Several references selected (library.html `#ref-many`): what can be done with them, and which they are. */
 export function ManyReferences({
@@ -17,7 +15,6 @@ export function ManyReferences({
   actions: ManyActions;
 }) {
   const { t } = useLingui();
-  const rest = many.length - SHOWN;
   return (
     <>
       <section className="ref-sec" aria-labelledby="many-title">
@@ -62,33 +59,20 @@ export function ManyReferences({
           })}
         </div>
       </section>
-      <section className="ref-sec" aria-labelledby="many-list-label">
-        <h3 className="ref-label" id="many-list-label">
-          <Trans context="the references that are selected">Selected</Trans>
-        </h3>
-        <ul className="ref-many">
-          {many.slice(0, SHOWN).map((row) => (
-            <li key={row.qualifiedRef}>
-              <span className="cell-title" title={row.title}>
-                {row.title}
-              </span>
-              <span className="meta">
-                {[
-                  (row.authorCount ?? 1) > 1 && row.firstAuthor !== undefined
-                    ? t`${row.firstAuthor} et al.`
-                    : row.firstAuthor,
-                  row.year,
-                ]
-                  .filter((part) => part !== undefined)
-                  .join(" · ")}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {rest > 0 && (
-          <p className="meta">{t`${plural(rest, { one: "and # more", other: "and # more" })}`}</p>
-        )}
-      </section>
+      <SelectedList
+        rows={many.map((row) => ({
+          id: row.qualifiedRef,
+          title: row.title,
+          line: [
+            (row.authorCount ?? 1) > 1 && row.firstAuthor !== undefined
+              ? t`${row.firstAuthor} et al.`
+              : row.firstAuthor,
+            row.year,
+          ]
+            .filter((part) => part !== undefined)
+            .join(" · "),
+        }))}
+      />
     </>
   );
 }

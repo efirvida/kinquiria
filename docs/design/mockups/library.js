@@ -13,6 +13,7 @@
      #add-reference, #add-found, #add-known, #add-nothing         Add a reference, and the three answers
      #many, #many-menu            three references selected, and their right-click
      #many-delete                 deleting them
+     #library-menu                the right-click on a library of the side panel
      #reading-list                what is to read, from the side panel
      #export                      the page's "…", with the list as a file
      #two-pdfs                    a reference with several PDFs: each opens from Details
@@ -475,7 +476,7 @@
   const addRow = text => addMenu.find(item => item.textContent.includes(text));
   addRow('Add a reference')?.addEventListener('click', event => { event.preventDefault(); $('lib-add').click(); addReference(); });
   addRow('.bib')?.addEventListener('click', event => { event.preventDefault(); importBib(); });
-  $('empty-add').onclick = () => addReference(); $('empty-bib').onclick = importBib;
+  $('empty-add').onclick = () => addReference(); $('empty-bib').onclick = importBib; $('empty-zotero').onclick = () => { location.hash = '#zotero'; };
 
   /* ---------- Import from Zotero: what is read waits in Documents to review; nothing is written in Zotero ---------- */
   function zotero(state = 'ready') {
@@ -519,6 +520,7 @@
       if (hash === 'many-menu') { const at = byRef('haverkamp').getBoundingClientRect(); contextMenu(new MouseEvent('contextmenu', { clientX: at.left + 200, clientY: at.top + 12 }), 'These references', manyRows, byRef('haverkamp')); }
     }
     F.reading.value = hash === 'reading-list' ? 'to_read' : F.reading.value;
+    if (hash === 'library-menu') { const row = items.find(item => item.dataset.scope === 'thesis'), at = row.getBoundingClientRect(); row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: at.left + 60, clientY: at.top + 12 })); }
     if (hash === 'reading-list') { ['okonkwo', 'whitfield', 'moreau'].forEach(name => { byRef(name).dataset.reading = 'to_read'; }); apply(); items.forEach(item => item.setAttribute('aria-selected', 'false')); document.querySelector('.sidepanel [href$="#reading-list"]').setAttribute('aria-current', 'page'); }
     if (hash === 'export') $('lib-more').click();
     if (hash === 'retraction' || hash === 'doi') showTab('panel-review');

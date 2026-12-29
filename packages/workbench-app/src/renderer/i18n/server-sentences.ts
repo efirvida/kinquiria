@@ -260,6 +260,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "This file is too long for Lean to read it here.": msg({ message: "This file is too long for Lean to read it here." }),
   "This folder belongs to the application and is not edited as a file": msg({ message: "This folder belongs to the application and is not edited as a file" }),
   "This folder is not there.": msg({ message: "This folder is not there." }),
+  "This folder is not there. Check the path, or choose it again.": msg({ message: "This folder is not there. Check the path, or choose it again." }),
   "This is a review that came back. Open it from the manuscript it is about, in its “…” menu.": msg({ message: "This is a review that came back. Open it from the manuscript it is about, in its “…” menu." }),
   "This is not a data package that can be read.": msg({ message: "This is not a data package that can be read." }),
   "This is not a kept result.": msg({ message: "This is not a kept result." }),

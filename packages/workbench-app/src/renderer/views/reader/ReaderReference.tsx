@@ -148,7 +148,7 @@ function useWaitingDocument(id: string | undefined) {
           )}
           {discarding && (
             <DiscardDialog
-              row={row}
+              rows={[row]}
               path={path}
               onCancel={() => setDiscarding(false)}
               onDiscarded={() => {

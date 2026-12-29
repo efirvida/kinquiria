@@ -133,17 +133,23 @@ function Workbench({
   const info = useRequest("app.info", {});
   useEvent("project.renamed", info.reload);
   const files = useRequest("files.tree", project ? {} : null);
+  // The descriptor is in the hidden folder, which the tree never lists: an empty project has no entries.
+  const empty = files.data?.entries.length === 0;
+  useEvent("files.changed", () => {
+    if (empty) files.reload();
+  });
   const projectPath = project?.path;
+  const opened = useRef<string>(undefined);
   const about = info.data;
   useEffect(() => {
-    if (!projectPath || !files.data || !about) return;
-    // The descriptor is in the hidden folder, which the tree never lists: an empty project has no entries.
-    const empty = files.data.entries.length === 0;
+    // Where a project opens is chosen once: what comes to an empty one afterwards moves nobody.
+    if (!projectPath || !files.data || !about || opened.current === projectPath) return;
+    opened.current = projectPath;
     if (window.location.hash && !empty) return;
     // A copy to review is one manuscript: it opens there.
     if (about.reviewCopy !== undefined) goFile(about.reviewCopy);
     else go(empty ? "start" : "files");
-  }, [projectPath, files.data, about]);
+  }, [projectPath, files.data, about, empty]);
   const route = useRoute();
   const view =
     route === "start" && project
@@ -267,7 +273,7 @@ function Workbench({
       <div
         className={`workbench${noDock ? " no-dock" : ""}${panels.side.hidden ? " side-hidden" : ""}${panels.dock.hidden ? " dock-hidden" : ""}`}
       >
-        <ActivityBar route={view === "start" ? "files" : route} />
+        <ActivityBar route={view === "start" ? "files" : route} files={empty ? "start" : "files"} />
         <PanelToggles hasDock={!noDock} />
         <Splitter panel="side" />
         {!noDock && <Splitter panel="dock" />}

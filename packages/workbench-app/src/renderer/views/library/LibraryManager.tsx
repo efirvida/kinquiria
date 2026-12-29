@@ -10,7 +10,6 @@ import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { goToRow } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { DockScroll } from "./LibraryDock";
-import { ManagerDialogs } from "./ManagerDialogs";
 import { ActNotice } from "./RemoveReference";
 import { isReadOnly, type Location, nameOf, type Share } from "./types";
 import type { LibraryManagerState } from "./useLibraryManager";
@@ -30,8 +29,11 @@ function useCount() {
       : t`${plural(location.sourceCount ?? 0, { one: "# reference", other: "# references" })}`;
 }
 
-/** What can be done with the selected library: the rows of its "…" and of a right-click. */
-function useLibraryRows(manager: LibraryManagerState) {
+/**
+ * What can be done with the selected library: the rows of its "…" and of a right-click. `beside`: in the side panel, where
+ * the order is not changed and the keys of this page do nothing.
+ */
+export function useLibraryRows(manager: LibraryManagerState, beside = false) {
   const { t } = useLingui();
   const bridge = useBridge();
   return (location: Location): readonly MenuRow[] => {
@@ -39,14 +41,14 @@ function useLibraryRows(manager: LibraryManagerState) {
     const at = here.findIndex(({ id }) => id === location.id);
     const { root } = location;
     const rows: MenuRow[] = [];
-    if (at > 0)
+    if (at > 0 && !beside)
       rows.push({
         label: t`Move up`,
         icon: "chevron-up",
         hint: t`Alt ↑`,
         run: () => manager.move(location.id, at - 1),
       });
-    if (at < here.length - 1)
+    if (at < here.length - 1 && !beside)
       rows.push({
         label: t`Move down`,
         icon: "chevron-down",
@@ -61,7 +63,12 @@ function useLibraryRows(manager: LibraryManagerState) {
       });
     else
       rows.push(
-        { label: t`Rename…`, icon: "pencil", hint: "F2", run: () => manager.open("rename") },
+        {
+          label: t`Rename…`,
+          icon: "pencil",
+          ...(beside ? {} : { hint: "F2" }),
+          run: () => manager.open("rename"),
+        },
         {
           label: t`Show in file manager`,
           icon: "folder-open",
@@ -75,7 +82,7 @@ function useLibraryRows(manager: LibraryManagerState) {
     rows.push("-", {
       label: t`Remove from this project…`,
       icon: "x",
-      hint: t`Del`,
+      ...(beside ? {} : { hint: t`Del` }),
       run: () => manager.open("remove"),
     });
     return rows;
@@ -306,7 +313,6 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
           }}
         />
       )}
-      <ManagerDialogs manager={manager} />
     </>
   );
 }

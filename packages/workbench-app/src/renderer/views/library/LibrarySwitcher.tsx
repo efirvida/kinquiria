@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import {
   go,
@@ -13,10 +13,12 @@ import {
 } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
-import { MenuButton, type MenuRow } from "../../ui/Menu";
+import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { Tree, TreeRow, Twisty } from "../../ui/Tree";
 import { kindLabel } from "./bibliometrics-data";
+import { useLibraryRows } from "./LibraryManager";
 import { isReadOnly, type Location, nameOf } from "./types";
+import type { LibraryManagerState } from "./useLibraryManager";
 
 /** The pages that draw the library tree's selection: those whose mockup has data-current="references". */
 const REFERENCE_ROUTES: ReadonlySet<string> = new Set([
@@ -42,6 +44,7 @@ const Waiting = ({ title, children }: { title: string; children: ReactNode }) =>
 export function LibrarySwitcher({
   path,
   selected,
+  manager,
   workKind,
   onSelect,
   onSaved,
@@ -59,6 +62,8 @@ export function LibrarySwitcher({
   selected: string | null;
   /** The document kind chosen under the selected library (Bibliometrics' key), or none. */
   workKind?: string | undefined;
+  /** The libraries, for the right-click on one of them. */
+  manager: LibraryManagerState;
   onSelect(id: string | null, workKind?: string): void;
   onSaved?(id: string): void;
   onAddReference(): void;
@@ -77,6 +82,13 @@ export function LibrarySwitcher({
 }) {
   const { t, i18n } = useLingui();
   const route = useRoute();
+  const rowsOf = useLibraryRows(manager, true);
+  const [menuAt, setMenuAt] = useState<{
+    location: Location;
+    x: number;
+    y: number;
+    from: HTMLElement;
+  }>();
   // The page of a theme is a page of the Taxonomy.
   const here = route === "theme" ? "taxonomy" : route;
   const saved = useRequest("discover.saved.list", {});
@@ -213,6 +225,16 @@ export function LibrarySwitcher({
                     onPick={() => {
                       if (location.status === "ok") onSelect(location.id);
                     }}
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      manager.select(location.id);
+                      setMenuAt({
+                        location,
+                        x: event.clientX,
+                        y: event.clientY,
+                        from: event.currentTarget,
+                      });
+                    }}
                   >
                     <Twisty open={open} />
                     <Icon name="library" />
@@ -261,6 +283,17 @@ export function LibrarySwitcher({
               );
             })}
           </Tree>
+          {menuAt !== undefined && (
+            <Menu
+              label={t`This library`}
+              at={menuAt}
+              rows={rowsOf(menuAt.location)}
+              onClose={(refocus) => {
+                setMenuAt(undefined);
+                if (refocus) menuAt.from.focus();
+              }}
+            />
+          )}
           <nav className="tree" aria-label={t`To read, and themes`}>
             <a
               className="tree-row"

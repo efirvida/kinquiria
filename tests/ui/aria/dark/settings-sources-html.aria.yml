@@ -51,7 +51,7 @@
   - group "Which projects these settings are for":
     - button "This project" [pressed]
     - button "All projects"
-  - status: What you change here is only for Blade fatigue study.
+  - status: What you change here is only for Blade fatigue study, except what is the same in all projects.
   - heading "Library and sources" [level=1]
   - paragraph: Where papers are searched, and how your library is read and searched.
   - region "Search services":

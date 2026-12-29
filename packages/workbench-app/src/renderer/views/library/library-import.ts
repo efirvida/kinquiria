@@ -54,6 +54,10 @@ export const readyAtOnce = (documents: readonly InboxRow[]): readonly InboxRow[]
       row.state === "waiting" && readiness(row) === "ready" && row.excludedFrom === undefined,
   );
 
+/** Those that several can add together: what has to be confirmed is looked at one by one. */
+export const addedTogether = (documents: readonly InboxRow[]): readonly InboxRow[] =>
+  documents.filter((row) => row.state === "waiting" && readiness(row) !== "confirm");
+
 /** A time as the mockup writes it: `2026-10-25 10:12`, in UTC, so every reader sees the same line. */
 export function whenOf(iso: string): string {
   return iso.slice(0, 16).replace("T", " ");

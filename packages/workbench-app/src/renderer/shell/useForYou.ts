@@ -36,6 +36,8 @@ export interface ForYouItem {
   title: string;
   meta?: string | undefined;
   href?: string | undefined;
+  /** Where it is seen, when that is more than its own page: the beginning of those addresses. */
+  readonly seenAt?: string;
   /** What to do before the page opens (choose the session that asks). */
   open?: (() => void) | undefined;
   failed?: boolean;
@@ -282,6 +284,8 @@ export function useForYou(): ForYou {
       icon: "library",
       title: t`${plural(toReview, { one: "# document to review", other: "# documents to review" })}`,
       href: HREF.imports,
+      // The import of a folder shows them too, one by one.
+      seenAt: HREF.import,
       since: latest(inbox.map((document) => document.importedAt)),
     });
   const pending = keywords.data?.counts.pending ?? 0;

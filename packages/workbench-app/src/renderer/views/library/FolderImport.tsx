@@ -11,7 +11,13 @@ import { rowTo } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { libraryNameIn } from "./AddToLibrary";
 import { FolderField } from "./FolderField";
-import { type FileGroup, type FileRow, groupCounts, identification } from "./folder-import";
+import {
+  type FileGroup,
+  type FileRow,
+  groupCounts,
+  identification,
+  whyNotRead,
+} from "./folder-import";
 import { InboxDialogs, type InboxState, SameIdentifier, WorksFound } from "./ImportsInbox";
 import { DockScroll } from "./LibraryDock";
 import { fileName } from "./library-import";
@@ -414,10 +420,10 @@ function FileState({
             <b>
               <Trans>Not read.</Trans>
             </b>{" "}
-            {file.reason}
+            {whyNotRead(file.reason).text}
           </span>
         </p>
-        {state.stage === "result" && (
+        {state.stage === "result" && whyNotRead(file.reason).again && (
           <button className="btn btn-sm" type="button" id="file-retry" onClick={state.again}>
             <Icon name="refresh" />
             <Trans>Try again</Trans>

@@ -42,6 +42,7 @@ export function LibraryContainer({
   onComplete,
   onAddReference,
   onImportBib,
+  onZotero,
 }: {
   path: readonly Location[];
   libraryId: string | null;
@@ -58,6 +59,7 @@ export function LibraryContainer({
   onComplete(): void;
   onAddReference(): void;
   onImportBib(): void;
+  onZotero(): void;
 }) {
   const { t, i18n } = useLingui();
   const labels = useColumnLabels();
@@ -168,6 +170,10 @@ export function LibraryContainer({
           <button className="btn" type="button" id="empty-bib" onClick={onImportBib}>
             <Icon name="upload" />
             <Trans>Import references (.bib, .ris)…</Trans>
+          </button>
+          <button className="btn" type="button" id="empty-zotero" onClick={onZotero}>
+            <Icon name="book-open" />
+            <Trans>Import from Zotero…</Trans>
           </button>
           <a className="btn" href={HREF.import}>
             <Icon name="folder-open" />

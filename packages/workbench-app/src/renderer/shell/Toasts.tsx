@@ -13,22 +13,30 @@ import type { ForYou, ForYouItem } from "./useForYou";
 const STAYS_MS = 8000;
 
 interface Notice
-  extends Pick<ForYouItem, "id" | "title" | "meta" | "href" | "open" | "agent" | "icon"> {
+  extends Pick<
+    ForYouItem,
+    "id" | "title" | "meta" | "href" | "seenAt" | "open" | "agent" | "icon"
+  > {
   key: string;
   kind: NoticeKind;
+  /** The agent is stopped until it is answered, or something went wrong: only the person closes it. */
+  stays: boolean;
 }
 
-/** The person is looking at it: the question, the conversation that ended, or the page where the work that ended is seen. */
-const isSeen = ({ key, id = key, kind, href }: Notice): boolean =>
+/**
+ * The person is looking at it: the question, the conversation that ended, or the page where the work that ended, or what
+ * waits to be decided, is seen.
+ */
+const isSeen = ({ key, id = key, kind, stays, href, seenAt = href }: Notice): boolean =>
   document.hasFocus() &&
   (isOnScreen(id) ||
-    (kind === "app_done" && href !== undefined && window.location.hash.startsWith(href)));
+    ((kind === "app_done" || (kind === "needs_you" && !stays)) &&
+      seenAt !== undefined &&
+      window.location.hash.startsWith(seenAt)));
 
 function Toast({ notice, onClose }: { notice: Notice; onClose(): void }) {
   const { t } = useLingui();
-  const { kind, title, meta, href, open, agent, icon } = notice;
-  // What waits for the person, and what went wrong, stays until they close it.
-  const stays = kind === "needs_you" || kind === "failed";
+  const { kind, title, meta, href, open, agent, icon, stays } = notice;
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -104,9 +112,11 @@ export function Toasts({ list }: { list: ForYou }) {
     [bridge],
   );
   const news: Notice[] = [
-    ...[...list.ask, ...list.decide].map((item) => ({ ...item, kind: "needs_you" as const })),
+    ...list.ask.map((item) => ({ ...item, kind: "needs_you" as const, stays: true })),
+    // It waits in For you for as long as it takes: the message only says that it came.
+    ...list.decide.map((item) => ({ ...item, kind: "needs_you" as const, stays: false })),
     ...list.ended.flatMap((item) =>
-      item.kind === undefined ? [] : [{ ...item, kind: item.kind }],
+      item.kind === undefined ? [] : [{ ...item, kind: item.kind, stays: item.kind === "failed" }],
     ),
   ];
   const latest = useRef(news);
@@ -129,6 +139,13 @@ export function Toasts({ list }: { list: ForYou }) {
       return left.length === all.length ? all : left;
     });
   }, [ready, keys, tell]);
+
+  // Who goes to the page a message is about has read it.
+  useEffect(() => {
+    const arrived = () => setShown((all) => all.filter((one) => !isSeen(one)));
+    window.addEventListener("hashchange", arrived);
+    return () => window.removeEventListener("hashchange", arrived);
+  }, []);
 
   // Work of the agent that takes long: said once, and never stopped.
   const working = list.run.filter(({ agent }) => agent);
@@ -157,6 +174,7 @@ export function Toasts({ list }: { list: ForYou }) {
                 ...item,
                 key: `long ${item.key}`,
                 kind: "agent_done" as const,
+                stays: false,
                 meta: t`The agent is still working.`,
               })),
               settings,

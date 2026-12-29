@@ -41,6 +41,12 @@ test("Start: Refresh reads the project again, and a project that gained files le
     await refresh();
     await page.waitForTimeout(500);
     await expect(screen(page)).toBeVisible();
+    // Files leads there for as long as the project is empty.
+    const activities = page.getByRole("navigation", { name: "Activities" });
+    await activities.getByRole("link", { name: "Library", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "This library is empty" })).toBeVisible();
+    await activities.getByRole("link", { name: "Files", exact: true }).click();
+    await expect(screen(page)).toBeVisible();
     // A file arrives outside the app; the person refreshes and the project is no longer an empty one.
     await writeFile(join(folder, "notes.md"), "# Notes\n");
     await refresh();

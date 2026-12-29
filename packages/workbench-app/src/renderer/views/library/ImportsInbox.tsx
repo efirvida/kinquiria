@@ -8,6 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { rowTo } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
+import { EMPTY_SELECTION, type Modifiers, pick, type Selection } from "../../ui/selection";
 import {
   AddToLibrary,
   DiscardDialog,
@@ -18,6 +19,7 @@ import {
 } from "./AddToLibrary";
 import { DockScroll, LibraryDock, type LibraryDockTab } from "./LibraryDock";
 import {
+  addedTogether,
   authorsText,
   documentMeta,
   documentTitle,
@@ -34,6 +36,7 @@ import {
 } from "./library-import";
 import { inboxReaderTarget } from "./library-remove";
 import { ReferenceEditor } from "./ReferenceEditor";
+import { SelectedList } from "./SelectedList";
 import { TitleMatch, WhichWork } from "./TitleMatch";
 import type { InboxRow, Location } from "./types";
 import type { BibImport } from "./useBibImport";
@@ -50,6 +53,13 @@ export interface InboxState {
   reload(): void;
   readonly selected: InboxRow | undefined;
   select(id: string): void;
+  /** Those selected, when they are several and still wait: what is asked of one of them is asked of all. */
+  readonly many: readonly InboxRow[];
+  /** The ids selected: one, unless Ctrl, Shift or Ctrl+A took more. */
+  readonly picked: ReadonlySet<string>;
+  /** A click or a key on a row, with what is held; `order` is the list as it is shown. */
+  pick(id: string, order: readonly string[], held: Modifiers): void;
+  pickAll(order: readonly string[]): void;
   /** Which dialog is open, for the documents it is about. */
   readonly dialog: { readonly kind: "add" | "edit" | "discard"; readonly ids: readonly string[] };
   open(kind: "add" | "edit" | "discard", ids: readonly string[]): void;
@@ -79,23 +89,52 @@ export function useImportsInbox(): InboxState {
     again.current = false;
     inbox.reload();
   }, [inbox.loading]);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION);
+  const setSelectedId = (id: string) => setSelection(pick(EMPTY_SELECTION, [id], id));
   const [dialog, setDialog] = useState<InboxState["dialog"]>(NONE);
   const [discarded, setDiscarded] = useState<string>();
   const [results, setResults] = useState<Readonly<Record<string, ResultLine>>>({});
   const known = inbox.data?.documents ?? NO_ROWS;
   const documents = known.filter((row) => row.state === "waiting" || results[row.id] !== undefined);
+  const selected = documents.find((row) => row.id === selection.primary) ?? documents[0];
+  const several = documents.filter(
+    (row) => row.state === "waiting" && selection.selected.includes(row.id),
+  );
+  const many = several.length > 1 ? several : NO_ROWS;
   return {
     documents,
     known,
     error: inbox.error,
     loaded: inbox.data !== undefined,
     reload: inbox.reload,
-    selected: documents.find((row) => row.id === selectedId) ?? documents[0],
+    selected,
     select: setSelectedId,
+    many,
+    picked: new Set(
+      many.length > 0 ? many.map((row) => row.id) : selected === undefined ? [] : [selected.id],
+    ),
+    // The first row is the one shown before anything was picked: a range begins there.
+    pick: (id, order, held) =>
+      setSelection(
+        pick(
+          selection.primary === undefined && selected !== undefined
+            ? pick(EMPTY_SELECTION, order, selected.id)
+            : selection,
+          order,
+          id,
+          held,
+        ),
+      ),
+    pickAll: (order) =>
+      setSelection((was) => ({
+        selected: order,
+        ...(order[0] === undefined
+          ? {}
+          : { primary: was.primary ?? order[0], anchor: was.anchor ?? order[0] }),
+      })),
     dialog,
     open: (kind, ids) => {
-      if (ids.length === 1) setSelectedId(ids[0]);
+      if (ids.length === 1 && ids[0] !== undefined) setSelectedId(ids[0]);
       setDialog({ kind, ids });
     },
     close: () => setDialog(NONE),
@@ -144,6 +183,32 @@ function useDocumentRows(inbox: InboxState) {
   };
 }
 
+/** What can be done with the several documents selected: their right-click and the buttons of the dock. */
+function useManyRows(inbox: InboxState) {
+  const { t } = useLingui();
+  return () => {
+    const { many } = inbox;
+    const add = addedTogether(many).map((row) => row.id);
+    return [
+      {
+        label: t`${plural(add.length, { one: "Add # to a library…", other: "Add # to a library…" })}`,
+        icon: "library" as const,
+        ...(add.length === 0 ? { reason: t`These have to be confirmed one by one` } : {}),
+        run: () => inbox.open("add", add),
+      },
+      {
+        label: t`${plural(many.length, { one: "Discard #…", other: "Discard #…" })}`,
+        icon: "trash" as const,
+        run: () =>
+          inbox.open(
+            "discard",
+            many.map((row) => row.id),
+          ),
+      },
+    ];
+  };
+}
+
 /** Documents to review (imports-inbox.html): what was imported and has no library yet. */
 export function ImportsMain({
   inbox,
@@ -167,6 +232,7 @@ export function ImportsMain({
   }>();
   const body = useRef<HTMLTableSectionElement>(null);
   const rowsOf = useDocumentRows(inbox);
+  const manyRows = useManyRows(inbox);
   const nameIn = libraryNameIn(path);
   const counts = inboxCounts(inbox.documents);
   const ready = readyAtOnce(inbox.documents);
@@ -177,6 +243,9 @@ export function ImportsMain({
       (group === "" || (row.state === "waiting" && readiness(row) === group)) &&
       `${documentTitle(row)} ${documentMeta(row)} ${fromOf(row)}`.toLowerCase().includes(query),
   );
+  const order = shown.map((row) => row.id);
+  /** The row is one of several selected. */
+  const several = (row: InboxRow) => inbox.many.some(({ id }) => id === row.id);
   const listed = inbox.error === undefined && inbox.documents.length > 0;
 
   const show = (next: Readiness | "") => {
@@ -191,8 +260,16 @@ export function ImportsMain({
     const row = next === undefined ? undefined : shown[next];
     if (row !== undefined && next !== undefined) {
       event.preventDefault();
-      inbox.select(row.id);
+      inbox.pick(row.id, order, { range: event.shiftKey });
       body.current?.rows[next]?.focus();
+    } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      inbox.pickAll(order);
+    } else if (several(selected) && (event.key === "Enter" || event.key === "Delete")) {
+      event.preventDefault();
+      const [add, discard] = manyRows();
+      const asked = event.key === "Enter" ? add : discard;
+      if (asked !== undefined && !("reason" in asked)) asked.run();
     } else if (selected.state === "waiting" && event.key === "Enter") {
       event.preventDefault();
       inbox.open("add", [selected.id]);
@@ -203,7 +280,7 @@ export function ImportsMain({
   };
   const onContextMenu = (event: MouseEvent<HTMLElement>, row: InboxRow) => {
     event.preventDefault();
-    inbox.select(row.id);
+    if (!several(row)) inbox.select(row.id);
     if (row.state === "waiting")
       setMenuAt({ row, x: event.clientX, y: event.clientY, from: event.currentTarget });
   };
@@ -319,6 +396,7 @@ export function ImportsMain({
             id="inbox-table"
             // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the table as a grid whose rows are selected with the keys
             role="grid"
+            aria-multiselectable="true"
             aria-label={t`Documents waiting for a library`}
           >
             <colgroup>
@@ -347,12 +425,17 @@ export function ImportsMain({
                 return (
                   <tr
                     key={row.id}
-                    aria-selected={row.id === selected?.id}
+                    aria-selected={inbox.picked.has(row.id)}
                     tabIndex={row.id === selected?.id ? 0 : -1}
                     onClick={(event) => {
                       if ((event.target as HTMLElement).closest("button, a") === null)
-                        inbox.select(row.id);
+                        inbox.pick(row.id, order, {
+                          toggle: event.ctrlKey || event.metaKey,
+                          range: event.shiftKey,
+                        });
                     }}
+                    // Shift and a click select rows, not the words between them.
+                    onMouseDown={(event) => event.shiftKey && event.preventDefault()}
                     onContextMenu={(event) => onContextMenu(event, row)}
                   >
                     <td>
@@ -431,9 +514,9 @@ export function ImportsMain({
       )}
       {menuAt !== undefined && (
         <Menu
-          label={t`This document`}
+          label={several(menuAt.row) ? t`These documents` : t`This document`}
           at={menuAt}
-          rows={rowsOf(menuAt.row)}
+          rows={several(menuAt.row) ? manyRows() : rowsOf(menuAt.row)}
           onClose={(refocus) => {
             setMenuAt(undefined);
             if (refocus) menuAt.from.focus();
@@ -532,7 +615,7 @@ export function InboxDialogs({ inbox, path }: { inbox: InboxState; path: readonl
   if (kind === "discard")
     return (
       <DiscardDialog
-        row={row}
+        rows={rows}
         path={path}
         onCancel={inbox.close}
         onDiscarded={(title) => {
@@ -798,6 +881,7 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
   const row = inbox.error === undefined ? inbox.selected : undefined;
   const target = row === undefined ? undefined : inboxReaderTarget(row);
   const waiting = row?.state === "waiting";
+  const manyRows = useManyRows(inbox);
   const add = () => row !== undefined && inbox.open("add", [row.id]);
   return (
     <LibraryDock tab={tab} onTab={setTab}>
@@ -805,6 +889,39 @@ export function ImportsDock({ inbox, path }: { inbox: InboxState; path: readonly
         <p className="muted lb-pad" id="ref-none">
           <Trans>Select a document to see it here.</Trans>
         </p>
+      ) : inbox.many.length > 0 && inbox.error === undefined ? (
+        <DockScroll label={t`Selected documents`}>
+          <section className="ref-sec" aria-labelledby="many-title">
+            <h2 className="ref-title" id="many-title">
+              {t`${plural(inbox.many.length, { one: "# document selected", other: "# documents selected" })}`}
+            </h2>
+            <p className="ref-line">
+              <Trans>Hold Ctrl or Shift and click a document to add it or take it out.</Trans>
+            </p>
+            <div className="ref-actions ref-many-acts">
+              {manyRows().map(({ label, icon, run, ...rest }) => (
+                <button
+                  key={icon}
+                  className="btn"
+                  type="button"
+                  disabled={"reason" in rest}
+                  title={"reason" in rest ? rest.reason : undefined}
+                  onClick={run}
+                >
+                  <Icon name={icon} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
+          <SelectedList
+            rows={inbox.many.map((one) => ({
+              id: one.id,
+              title: documentTitle(one),
+              line: documentMeta(one),
+            }))}
+          />
+        </DockScroll>
       ) : (
         <DockScroll label={t`Selected document`}>
           <InboxSummary

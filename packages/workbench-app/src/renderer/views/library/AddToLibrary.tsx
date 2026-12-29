@@ -1,3 +1,4 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { HREF } from "../../route";
@@ -54,31 +55,38 @@ export const libraryNameIn = (path: readonly Location[]) => (id: string) => {
 export const exclusionOf = (row: InboxRow) =>
   row.state === "waiting" ? row.excludedFrom : undefined;
 
-/** The confirmation of Discard: the document leaves Documents to review for good; the person's notes stay. */
+/** The confirmation of Discard: the document, or the several selected, leaves Documents to review for good; the person's notes stay. */
 export function DiscardDialog({
-  row,
+  rows,
   path,
   onCancel,
   onDiscarded,
 }: {
-  row: InboxRow;
+  rows: readonly InboxRow[];
   path: readonly Location[];
   onCancel(): void;
-  /** The document is gone; `title` is how it was called. */
+  /** They are gone; `title` is how the document was called, or how many they were. */
   onDiscarded(title: string): void;
 }) {
+  const { t } = useLingui();
   const bridge = useBridge();
-  const title = documentTitle(row);
-  const from = exclusionOf(row)?.libraryId;
+  const many = rows.length > 1;
+  const [first] = rows;
+  const title =
+    many || first === undefined
+      ? t`${plural(rows.length, { one: "# document", other: "# documents" })}`
+      : documentTitle(first);
+  const from = rows.map((row) => exclusionOf(row)?.libraryId).find((id) => id !== undefined);
   return (
     <ConfirmRemove
       act="discard"
+      many={many}
       title={title}
-      hasPdf={inboxReaderTarget(row) !== undefined}
+      hasPdf={rows.some((row) => inboxReaderTarget(row) !== undefined)}
       {...(from === undefined ? {} : { excludedFrom: libraryNameIn(path)(from) })}
       onCancel={onCancel}
       onConfirm={async () => {
-        await bridge.request("imports.discard", { id: row.id });
+        for (const { id } of rows) await bridge.request("imports.discard", { id });
         onDiscarded(title);
       }}
     />

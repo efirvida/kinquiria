@@ -51,7 +51,7 @@
   - group "Which projects these settings are for":
     - button "This project" [pressed]
     - button "All projects"
-  - status: What you change here is only for Blade fatigue study.
+  - status: What you change here is only for Blade fatigue study, except what is the same in all projects.
   - heading "Permissions" [level=1]
   - paragraph: What the agent may do on its own. What you run yourself is not limited here.
   - region "Isolation":
@@ -59,7 +59,7 @@
     - list "Isolation":
       - listitem:
         - paragraph: The agent’s commands run isolated
-        - paragraph: They reach only the folders and hosts below. Notebook cells run with your own rights, whoever wrote them.
+        - paragraph: Each one reaches only the files and the sites that it names when you are asked. Notebook cells run with your own rights, whoever wrote them.
         - text: "On"
   - region "The agent always asks before":
     - heading "The agent always asks before" [level=2]

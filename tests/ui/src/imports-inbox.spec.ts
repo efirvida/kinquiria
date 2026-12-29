@@ -295,3 +295,31 @@ test("a document found only by its title is one question: rejected it waits for 
     await app.close();
   }
 });
+
+test("several documents are added or discarded at once; the ones to confirm wait their turn", async ({ page, app }) => {
+  await importRefs(app);
+  await openApp(page, app, "#/library/imports");
+  await rowOf(page, WAVE).click();
+  await page.keyboard.press("Control+a");
+  await expect(dock(page).getByRole("heading", { name: "4 documents selected" })).toBeVisible();
+  // One of the four has the DOI of a reference of the library: it is not added with the others.
+  await dock(page).getByRole("button", { name: "Add 3 to a library…" }).click();
+  await chooser(page).getByRole("button", { name: "Add to library", exact: true }).click();
+  await expect(inboxTable(page).getByText("Added to Thesis.")).toHaveCount(3);
+  await expect(rowOf(page, ADAPTIVE)).toContainText("Same DOI in Thesis");
+});
+
+test("Shift takes a range of documents, and Delete discards them all", async ({ page, app }) => {
+  await importRefs(app);
+  await openApp(page, app, "#/library/imports");
+  const rows = inboxTable(page).getByRole("row");
+  await rows.nth(1).click();
+  await rows.nth(3).click({ modifiers: ["Shift"] });
+  await expect(inboxTable(page).getByRole("row", { selected: true })).toHaveCount(3);
+  await page.keyboard.press("Delete");
+  const ask = page.getByRole("alertdialog", { name: "Discard these documents?" });
+  await expect(ask).toContainText("Discard 3 documents?");
+  await ask.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(page.locator("#discard-result")).toContainText("Discarded 3 documents.");
+});

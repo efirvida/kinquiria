@@ -65,7 +65,17 @@ const SETTINGS: Entry = {
   ],
 };
 
-function Item({ entry, route, closed }: { entry: Entry; route: Route; closed?: boolean }) {
+function Item({
+  entry,
+  route,
+  closed,
+  href = HREF[entry.route],
+}: {
+  entry: Entry;
+  route: Route;
+  closed?: boolean;
+  href?: string;
+}) {
   const { i18n, t } = useLingui();
   const panels = usePanels();
   const current = (entry.active ?? [entry.route]).includes(route);
@@ -90,7 +100,7 @@ function Item({ entry, route, closed }: { entry: Entry; route: Route; closed?: b
   return (
     <a
       className="act"
-      href={HREF[entry.route]}
+      href={href}
       aria-label={label}
       title={label}
       aria-current={current ? "page" : undefined}
@@ -111,14 +121,29 @@ function Item({ entry, route, closed }: { entry: Entry; route: Route; closed?: b
 }
 
 /** `closed`: no project is open, so only Settings can be shown (it was opened from Welcome). */
-export function ActivityBar({ route, closed = false }: { route: Route; closed?: boolean }) {
+export function ActivityBar({
+  route,
+  closed = false,
+  files = "files",
+}: {
+  route: Route;
+  closed?: boolean;
+  /** Where Files leads: a project with nothing in it has its beginning there. */
+  files?: "files" | "start";
+}) {
   const { t } = useLingui();
   // Icons only, unless the person asks for the names in Settings > Appearance (ADR-0075 decision 4).
   const names = useSyncExternalStore(subscribeAppearance, () => getAppearance().sideNames);
   return (
     <nav className={`activitybar${names ? " has-labels" : ""}`} aria-label={t`Activities`}>
       {ENTRIES.map((entry) => (
-        <Item key={entry.route} entry={entry} route={route} closed={closed} />
+        <Item
+          key={entry.route}
+          entry={entry}
+          route={route}
+          closed={closed}
+          href={HREF[entry.route === "files" ? files : entry.route]}
+        />
       ))}
       <span className="spacer" />
       <Item entry={SETTINGS} route={route} />

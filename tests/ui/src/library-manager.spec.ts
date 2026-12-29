@@ -249,3 +249,23 @@ test("closing the dialog while a library is exported stops it", async ({ page, a
   letGo();
   await expect(said(page)).toBeEmpty();
 });
+
+test("a library is renamed from the side panel, over the page the person is on", async ({ page, app }) => {
+  await openApp(page, app, "#/library/keywords");
+  const row = page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem", { name: /^Thesis/ });
+  await row.click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "This library" });
+  await expect(menu.getByRole("menuitem")).toHaveText(["Rename…", "Show in file manager", "Share…", "Export library…", "Remove from this project…"]);
+  await menu.getByRole("menuitem", { name: "Rename…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rename library" });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page).toHaveURL(/#\/library\/keywords$/);
+  await row.click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Rename…" }).click();
+  await dialog.getByRole("textbox").fill("My thesis");
+  await dialog.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(page.getByRole("tree", { name: "Libraries and collections" })).toContainText("My thesis");
+  // What was done is said where it can be undone.
+  await expect(page).toHaveURL(/#\/library\/manage$/);
+  await expect(said(page)).toBeVisible();
+});

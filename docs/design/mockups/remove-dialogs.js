@@ -132,12 +132,12 @@
     const d = build();
     const deleting = kind === 'delete';
     const name = '<b>' + esc(title) + '</b>';
-    document.getElementById('rm-title').textContent = many ? 'Delete these references?' : deleting ? 'Delete this reference?' : 'Discard this document?';
+    document.getElementById('rm-title').textContent = many ? (deleting ? 'Delete these references?' : 'Discard these documents?') : deleting ? 'Delete this reference?' : 'Discard this document?';
     document.getElementById('rm-note').innerHTML = deleting
       ? 'Delete ' + name + ' from <b>' + esc(library) + '</b>?'
       : 'Discard ' + name + '?';
     document.getElementById('rm-goes').textContent = many
-      ? 'The references leave the library for good, and their PDF copies are removed.'
+      ? (deleting ? 'The references leave the library for good, and their PDF copies are removed.' : 'The documents leave Documents to review, and the PDF copies kept for them are removed.')
       : deleting
       ? 'The reference leaves the library for good, and its PDF copy is removed.'
       : (hasPdf ? 'The document leaves Documents to review, and the PDF copy kept for it is removed.' : 'The document leaves Documents to review. The .bib file is not changed.') +

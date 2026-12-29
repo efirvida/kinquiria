@@ -51,7 +51,7 @@
   - group "Which projects these settings are for":
     - button "This project" [pressed]
     - button "All projects"
-  - status: What you change here is only for Blade fatigue study.
+  - status: What you change here is only for Blade fatigue study, except what is the same in all projects.
   - heading "Writing" [level=1]
   - paragraph: How manuscripts become a PDF, and what helps you write.
   - region "PDF of your manuscripts":

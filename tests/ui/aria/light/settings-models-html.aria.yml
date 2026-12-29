@@ -51,7 +51,7 @@
   - group "Which projects these settings are for":
     - button "This project" [pressed]
     - button "All projects"
-  - status: What you change here is only for Blade fatigue study.
+  - status: What you change here is only for Blade fatigue study, except what is the same in all projects.
   - heading "Agent and models" [level=1]
   - paragraph: Which services the agent uses, and which model does what. Changes apply to new work.
   - region "Model providers":

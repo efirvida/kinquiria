@@ -10,6 +10,7 @@
    #imported (what a .bib file brought), #from-zotero (what was read from Zotero), #match (a work found only by its title, to accept or reject), #conflict (a DOI another
    library already holds), #conflict-title (a library held the document back: it has a work with the same title. Held back
    for its authors and year, the card says "Same authors and year").
+   #many (three documents selected), #many-menu (their right-click), #many-add and #many-discard (what is asked of them).
    Discard: #discard (the confirmation for a document of a folder import) and #discard-excluded (for a document
    excluded from a library). Open PDF opens the reader on the document's stored PDF copy; a .bib entry has none. */
 (() => {
@@ -27,7 +28,7 @@
   const { menu, contextMenu } = LibraryUI;
   let group = '';
   const sidepanelChip = document.querySelector('a.tree-row[href="imports-inbox.html"] .chip');
-  const refBody = document.querySelector('.ref-scroll');
+  const refBody = document.getElementById('ref-body');
   const refNone = document.getElementById('ref-none');
 
   const LIBRARIES = { thesis: 'Thesis', 'review-2024': 'Review 2024', 'survey-2022': 'Survey 2022', 'lab-shared': 'Lab shared', 'archive-2019': 'Archive 2019' };
@@ -58,7 +59,9 @@
   }
 
   /* Reference panel (dock): the selected document, its identifiers and where it came from. */
+  const refMany = document.getElementById('ref-many');
   function showSelected(row) {
+    refMany.hidden = true; refBody.hidden = false;
     rows.forEach(other => { other.setAttribute('aria-selected', String(other === row)); other.tabIndex = other === row ? 0 : -1; });
     document.getElementById('ref-kind').lastChild.textContent = row.dataset.kind;
     document.getElementById('ref-title').textContent = row.dataset.title || 'No title could be read';
@@ -320,8 +323,8 @@
 
   /* All the ready ones at once: one library for all. A document that was excluded before waits for its own decision. */
   const readyRows = () => waiting().filter(row => row.dataset.group === 'ready' && !row.dataset.excluded);
-  function openAddReady(from) {
-    addTarget = readyRows();
+  function openAddReady(from, list) {
+    addTarget = list || readyRows();
     addNote.innerHTML = 'Add <b>' + addTarget.length + ' documents</b>? Each becomes one reference in the library you choose. The ones to confirm stay here.';
     addDialog.querySelectorAll('input[name="al-target"]').forEach(input => { input.checked = false; });
     addButton.disabled = true;
@@ -374,6 +377,26 @@
     });
   }
 
+  /* Several documents selected with Ctrl or Shift, as in the references: what is asked of one of them is asked of all. The
+     ones to confirm are looked at one by one, so they are not added with the others. */
+  const picked = () => rows.filter(row => row.getAttribute('aria-selected') === 'true');
+  const together = () => picked().filter(row => row.dataset.group !== 'confirm');
+  const discardMany = from => RemoveDialogs.confirm({ kind: 'discard', many: true, title: picked().length + ' documents', from,
+    onConfirm: () => { picked().forEach(row => { row.hidden = true; row.dataset.state = 'discarded'; }); updateCounts(); showSelected(waiting()[0]); return { ok: true }; } });
+  const manyRows = () => [
+    { label: 'Add ' + together().length + ' to a library…', icon: 'library', act: () => openAddReady(document.getElementById('many-add'), together()) },
+    { label: 'Discard ' + picked().length + '…', icon: 'trash', act: () => discardMany(document.getElementById('many-discard')) }
+  ];
+  function many(list) {
+    list = rows.filter(row => list.includes(row));
+    if (list.length < 2) return showSelected(list[0] || rows[0]);
+    rows.forEach(row => { row.setAttribute('aria-selected', String(list.includes(row))); row.tabIndex = row === list[0] ? 0 : -1; });
+    refBody.hidden = true; refMany.hidden = false;
+    document.getElementById('many-title').textContent = list.length + ' documents selected';
+    ['many-add', 'many-discard'].forEach((id, at) => { const button = document.getElementById(id); button.lastChild.textContent = manyRows()[at].label; button.onclick = manyRows()[at].act; });
+    document.getElementById('many-list').innerHTML = list.map(row => '<li><span class="cell-title">' + escape(row.querySelector('.cell-title').textContent) + '</span><span class="meta">' + escape(row.querySelector('.cell-meta').textContent) + '</span></li>').join('');
+  }
+
   /* Wiring: a row selects; its actions show on the selected, hovered or focused row, and a right-click gives the same rows. */
   const actionRows = row => [
     { label: 'Add to library…', icon: 'library', act: () => openAdd(row, document.getElementById('ref-more')) },
@@ -383,13 +406,20 @@
     { label: 'Discard…', icon: 'trash', key: 'Del', act: () => openDiscard(row, document.getElementById('ref-more')) }
   ];
   rows.forEach(row => {
-    row.addEventListener('click', event => { if (!event.target.closest('button, a')) showSelected(row); });
-    row.addEventListener('contextmenu', event => { showSelected(row); contextMenu(event, 'This document', () => actionRows(row), row); });
+    row.addEventListener('click', event => {
+      if (event.target.closest('button, a')) return;
+      const seen = waiting();
+      if (event.ctrlKey || event.metaKey) many(picked().includes(row) ? picked().filter(one => one !== row) : rows.filter(one => one === row || picked().includes(one)));
+      else if (event.shiftKey) { const [a, b] = [seen.indexOf(selectedRow()), seen.indexOf(row)].sort((x, y) => x - y); many(seen.slice(a, b + 1)); }
+      else showSelected(row);
+    });
+    row.addEventListener('contextmenu', event => { if (picked().length > 1 && picked().includes(row)) return contextMenu(event, 'These documents', manyRows, row); showSelected(row); contextMenu(event, 'This document', () => actionRows(row), row); });
     row.querySelector('.inbox-more').addEventListener('click', () => showSelected(row));
     menu(row.querySelector('.inbox-more'), 'This document', () => actionRows(row));
   });
   table.tBodies[0].addEventListener('keydown', event => {
     if (event.target.closest('button, a')) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') { event.preventDefault(); many(waiting()); return; }
     const seen = waiting(), i = seen.indexOf(selectedRow());
     const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: seen.length - 1 }[event.key];
     if (seen[next]) { event.preventDefault(); showSelected(seen[next]); seen[next].focus(); }
@@ -488,6 +518,13 @@
   }
   window.addEventListener('hashchange', showHashState);
   showHashState();
+  if (location.hash.startsWith('#many')) {
+    many(['ruiz2020', 'smith2019', 'brandt2016'].map(doc => rows.find(row => row.dataset.doc === doc)));
+    if (location.hash === '#many-add') manyRows()[0].act();
+    if (location.hash === '#many-discard') manyRows()[1].act();
+    if (location.hash === '#many-menu') { const at = picked()[1].getBoundingClientRect(); contextMenu(new MouseEvent('contextmenu', { clientX: at.left + 200, clientY: at.top + 12 }), 'These documents', manyRows, picked()[1]); }
+    return;
+  }
   const START = { '#match': 'ferreira2009', '#conflict': 'hassan2023', '#conflict-title': 'hassan2023', '#imported': 'brandt2016' };
   if (FILL_STATES[location.hash] === undefined && !location.hash.startsWith('#kw-') && !location.hash.startsWith('#discard')) showSelected(rows.find(row => row.dataset.doc === START[location.hash]) || rows[0]);
 })();

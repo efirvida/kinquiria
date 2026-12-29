@@ -49,7 +49,7 @@
     $$('[data-only]').forEach((e) => { e.hidden = e.dataset.only !== to; });
     $$('[data-level]').forEach((e) => { e.classList.toggle('is-shared', to === 'project'); });
     const note = $('#scope-note');
-    if (note && $('[data-to="project"]', scope) && !$('[data-to="project"]', scope).disabled) note.textContent = to === 'project' ? 'What you change here is only for Blade fatigue study.' : 'A project can have its own value instead.';
+    if (note && $('[data-to="project"]', scope) && !$('[data-to="project"]', scope).disabled) note.textContent = to === 'project' ? 'What you change here is only for Blade fatigue study, except what is the same in all projects.' : 'A project can have its own value instead.';
     kept.forEach((k, c) => write(c, k[to]));
     changedAll();
     document.dispatchEvent(new CustomEvent('scope', { detail: to }));

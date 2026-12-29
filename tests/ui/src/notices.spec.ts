@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
@@ -184,4 +184,32 @@ test("the desktop application sends a message of the system, with its sound, as 
     await app.close();
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+/** A work of a .bib file, that waits in Documents to review. */
+async function brings(app: LibraryApp, name: string) {
+  await writeFile(join(app.fixture.projectDir, `${name}.bib`), `@article{${name}, title={The work ${name}}, year={2024}}\n`);
+  await app.call("library.importFile", { path: `${name}.bib`, libraryId: "thesis" });
+}
+
+test("documents to review are told, and the message closes by itself", async ({ page, app }) => {
+  await page.clock.install({ time: NOON });
+  await openApp(page, app);
+  await expect(bell(page)).toBeVisible();
+  await brings(app, "one");
+  await expect(message(page)).toContainText("1 document to review");
+  await page.clock.fastForward(9_000);
+  await expect(message(page)).toHaveCount(0);
+  await bell(page).click();
+  await expect(page.getByRole("dialog", { name: "For you" })).toContainText("1 document to review");
+});
+
+test("the message of documents to review goes when their page is opened, and is not shown there", async ({ page, app }) => {
+  await openApp(page, app, "#/library/keywords");
+  await expect(bell(page)).toBeVisible();
+  await brings(app, "one");
+  await expect(message(page)).toContainText("1 document to review");
+  await page.evaluate(() => { location.hash = "#/library/imports"; });
+  await expect(page.getByRole("heading", { level: 1, name: "Documents to review" })).toBeVisible();
+  await expect(message(page)).toHaveCount(0);
 });

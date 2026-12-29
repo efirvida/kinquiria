@@ -184,7 +184,10 @@ export function SettingsShell({
             {fixed && shown === "user" ? (
               why
             ) : shown === "project" ? (
-              <Trans>What you change here is only for {projectName}.</Trans>
+              <Trans>
+                What you change here is only for {projectName}, except what is the same in all
+                projects.
+              </Trans>
             ) : (
               <Trans>A project can have its own value instead.</Trans>
             )}

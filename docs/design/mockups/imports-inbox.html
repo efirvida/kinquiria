@@ -140,7 +140,7 @@
         <div class="notice is-error inbox-offline" role="alert" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div><p>Documents to review cannot be read right now. Nothing was changed.</p><button class="btn btn-sm" type="button" id="inbox-retry">Try again</button></div></div>
       </div>
       <div class="table-scroll inbox-scroll" role="region" aria-label="Documents to review" tabindex="0">
-          <table class="table is-two-line inbox-table" id="inbox-table" role="grid" aria-label="Documents waiting for a library">
+          <table class="table is-two-line inbox-table" id="inbox-table" role="grid" aria-multiselectable="true" aria-label="Documents waiting for a library">
             <colgroup><col><col style="width:176px"><col style="width:164px"><col style="width:44px"></colgroup>
             <thead>
               <tr><th scope="col">Document</th><th scope="col">State</th><th scope="col">From</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
@@ -248,7 +248,21 @@
       </div>
       <div class="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference">
         <p class="muted lb-pad" id="ref-none" hidden>Select a document to see it here.</p>
-        <div class="dock-scroll ref-scroll" role="region" aria-label="Selected document" tabindex="0">
+        <div class="dock-scroll ref-scroll" id="ref-many" role="region" aria-label="Selected documents" tabindex="0" hidden>
+          <section class="ref-sec" aria-labelledby="many-title">
+            <h2 class="ref-title" id="many-title">3 documents selected</h2>
+            <p class="ref-line">Hold Ctrl or Shift and click a document to add it or take it out.</p>
+            <div class="ref-actions ref-many-acts">
+              <button class="btn" type="button" id="many-add"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Add 3 to a library…</button>
+              <button class="btn" type="button" id="many-discard"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Discard 3…</button>
+            </div>
+          </section>
+          <section class="ref-sec" aria-labelledby="many-list-label">
+            <h3 class="ref-label" id="many-list-label">Selected</h3>
+            <ul class="ref-many" id="many-list"></ul>
+          </section>
+        </div>
+        <div class="dock-scroll ref-scroll" id="ref-body" role="region" aria-label="Selected document" tabindex="0">
           <section class="ref-sec" aria-labelledby="ref-title">
             <div class="ref-kind">
               <span class="chip" id="ref-kind"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg>Journal article</span>

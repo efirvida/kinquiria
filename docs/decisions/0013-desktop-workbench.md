@@ -404,7 +404,7 @@ interactive guards, not a new storage constraint or background network-computati
     Every one of them is a **task** with an owner (the agent or the app), a state (queued, running, needs you, done, failed, cancelled) and a link to its result.
     - **One task list.** The server keeps the tasks and their history, so they survive a window reload. A Tasks panel shows running tasks with progress and lets a person cancel one.
     - **Notifications by urgency.**
-      - *Needs you* (a confirmation, a proposal waiting, a key to enter) stays in a notification center until it is handled, and raises a badge.
+      - *Needs you* (a confirmation, a proposal waiting, a key to enter) stays in a notification center until it is handled, and raises a badge. The message of a question that stops the agent stays on screen until it is closed; that of something that only waits to be decided (documents to review, proposed keywords) closes by itself, and is not shown to who is on its page (2026-12-29).
       - *Done* shows a short toast and stays in the center. There is no toast for what the person is looking at: the page of the work that ended, or the conversation that finished (2026-12-26).
       - *Failed* shows a toast with the reason and a link to the log.
       - When the window is not focused, *needs you* and *failed* also raise a native OS notification. *Done* does so only when a person asked to be told.

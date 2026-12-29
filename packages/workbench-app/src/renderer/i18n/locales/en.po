@@ -291,6 +291,16 @@ msgstr "{0, plural, one {# different work} other {# different works}}"
 msgid "{0, plural, one {# disagreement, not settled} other {# disagreements, not settled}}"
 msgstr "{0, plural, one {# disagreement, not settled} other {# disagreements, not settled}}"
 
+#. placeholder {0}: inbox.many.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {# document selected} other {# documents selected}}"
+msgstr "{0, plural, one {# document selected} other {# documents selected}}"
+
+#. placeholder {0}: rows.length
+#: src/renderer/views/library/AddToLibrary.tsx
+msgid "{0, plural, one {# document} other {# documents}}"
+msgstr "{0, plural, one {# document} other {# documents}}"
+
 #. placeholder {0}: coverage?.droppedItems ?? 0
 #. placeholder {1}: coverage?.droppedLinks ?? 0
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -729,6 +739,11 @@ msgstr "{0, plural, one {# work is cited here but is not in the library} other {
 msgid "{0, plural, one {# work} other {# works}}"
 msgstr "{0, plural, one {# work} other {# works}}"
 
+#. placeholder {0}: add.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {Add # to a library…} other {Add # to a library…}}"
+msgstr "{0, plural, one {Add # to a library…} other {Add # to a library…}}"
+
 #. placeholder {0}: chosen.length
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "{0, plural, one {Add # to project keywords} other {Add # to project keywords}}"
@@ -753,6 +768,11 @@ msgstr "{0, plural, one {Add the # ready to a library…} other {Add the # ready
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {confirm it} other {confirm them}}"
 msgstr "{0, plural, one {confirm it} other {confirm them}}"
+
+#. placeholder {0}: many.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {Discard #…} other {Discard #…}}"
+msgstr "{0, plural, one {Discard #…} other {Discard #…}}"
 
 #. placeholder {0}: claims.length
 #: src/renderer/views/library/RetractionReview.tsx
@@ -3648,7 +3668,7 @@ msgstr "{reports, plural, one {The report is in:} =2 {The two reports are in:} =
 msgid "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
 msgstr "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
 
-#: src/renderer/views/library/ManyReferences.tsx
+#: src/renderer/views/library/SelectedList.tsx
 msgid "{rest, plural, one {and # more} other {and # more}}"
 msgstr "{rest, plural, one {and # more} other {and # more}}"
 
@@ -10166,6 +10186,10 @@ msgstr "Discard"
 msgid "Discard <0>{title}</0>?"
 msgstr "Discard <0>{title}</0>?"
 
+#: src/renderer/views/library/library-remove.ts
+msgid "Discard these documents?"
+msgstr "Discard these documents?"
+
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Discard this document"
 msgstr "Discard this document"
@@ -10684,6 +10708,10 @@ msgstr "Each one becomes a reference in the library you choose. Nothing else is 
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Each one is cited by three or more of these references."
 msgstr "Each one is cited by three or more of these references."
+
+#: src/renderer/views/settings/Permissions.tsx
+msgid "Each one reaches only the files and the sites that it names when you are asked. Notebook cells run with your own rights, whoever wrote them."
+msgstr "Each one reaches only the files and the sites that it names when you are asked. Notebook cells run with your own rights, whoever wrote them."
 
 #: src/renderer/views/settings/models.tsx
 msgid "Each one you mark reviews by itself, without seeing the others. Different families make different mistakes; each one adds time and cost. Up to five; with none marked, it is the model of the agent."
@@ -13135,6 +13163,10 @@ msgstr "History…"
 msgid "Hold"
 msgstr "Hold"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Hold Ctrl or Shift and click a document to add it or take it out."
+msgstr "Hold Ctrl or Shift and click a document to add it or take it out."
+
 #: src/renderer/views/library/ManyReferences.tsx
 msgid "Hold Ctrl or Shift and click a reference to add it or take it out."
 msgstr "Hold Ctrl or Shift and click a reference to add it or take it out."
@@ -13365,6 +13397,7 @@ msgstr "Import from Zotero"
 
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Import from Zotero…"
 msgstr "Import from Zotero…"
@@ -24501,7 +24534,7 @@ msgstr "Select, write, connect"
 msgid "selected"
 msgstr "selected"
 
-#: src/renderer/views/library/ManyReferences.tsx
+#: src/renderer/views/library/SelectedList.tsx
 msgctxt "the references that are selected"
 msgid "Selected"
 msgstr "Selected"
@@ -24509,6 +24542,10 @@ msgstr "Selected"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Selected document"
 msgstr "Selected document"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Selected documents"
+msgstr "Selected documents"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Selected file"
@@ -27257,6 +27294,10 @@ msgstr "The document leaves Documents to review. The .bib file is not changed."
 msgid "The document was not made"
 msgstr "The document was not made"
 
+#: src/renderer/views/library/library-remove.ts
+msgid "The documents leave Documents to review, and the PDF copies kept for them are removed."
+msgstr "The documents leave Documents to review, and the PDF copies kept for them are removed."
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
 msgstr "The documents wait in Documents to review, where you choose a library for each. The PDFs in your folder are not moved or changed."
@@ -28228,6 +28269,10 @@ msgstr "the PDF is not open (open it again)"
 #: src/renderer/i18n/server-sentences.ts
 msgid "the PDF is not there (the file was moved or deleted)"
 msgstr "the PDF is not there (the file was moved or deleted)"
+
+#: src/renderer/views/library/folder-import.ts
+msgid "The PDF is too large: a library takes files of up to 200 MB."
+msgstr "The PDF is too large: a library takes files of up to 200 MB."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the PDF of that passage is not in the library, so the passage cannot be looked for"
@@ -29435,6 +29480,14 @@ msgstr "These claims rest on it. They stay, and each one says so until you repla
 msgid "These columns do not make a surface"
 msgstr "These columns do not make a surface"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "These documents"
+msgstr "These documents"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "These have to be confirmed one by one"
+msgstr "These have to be confirmed one by one"
+
 #: src/renderer/views/library/LibraryTable.tsx
 msgid "These references"
 msgstr "These references"
@@ -29560,10 +29613,6 @@ msgstr "They ran {at} in {environment}, in {time}."
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "They ran {at}, in {time}."
 msgstr "They ran {at}, in {time}."
-
-#: src/renderer/views/settings/Permissions.tsx
-msgid "They reach only the folders and hosts below. Notebook cells run with your own rights, whoever wrote them."
-msgstr "They reach only the folders and hosts below. Notebook cells run with your own rights, whoever wrote them."
 
 #: src/renderer/views/settings/Library.tsx
 msgid "They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files."
@@ -29863,6 +29912,10 @@ msgstr "This file is kept as it came, so it is not changed. Work on a copy of it
 msgid "this file is not a PDF"
 msgstr "this file is not a PDF"
 
+#: src/renderer/views/library/folder-import.ts
+msgid "This file is not a PDF, though its name says so. Open it to check, or leave it out."
+msgstr "This file is not a PDF, though its name says so. Open it to check, or leave it out."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "this file is not a table"
 msgstr "this file is not a table"
@@ -29910,6 +29963,10 @@ msgstr "This folder is empty."
 #: src/renderer/i18n/server-sentences.ts
 msgid "This folder is not there."
 msgstr "This folder is not there."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This folder is not there. Check the path, or choose it again."
+msgstr "This folder is not there. Check the path, or choose it again."
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "This function needs values above zero, and the line has others. Choose another one."
@@ -30000,6 +30057,7 @@ msgid "This kind of file is not opened here."
 msgstr "This kind of file is not opened here."
 
 #: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "This library"
 msgstr "This library"
 
@@ -30471,6 +30529,10 @@ msgstr "Those of {computer}"
 #: src/renderer/views/computers/FarFields.tsx
 msgid "Those of this project ({0})"
 msgstr "Those of this project ({0})"
+
+#: src/renderer/views/library/library-remove.ts
+msgid "Those that were excluded from a library are deleted from there too."
+msgstr "Those that were excluded from a library are deleted from there too."
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Three dots"
@@ -32115,8 +32177,8 @@ msgid "What you change becomes a suggestion."
 msgstr "What you change becomes a suggestion."
 
 #: src/renderer/views/settings/SettingsShell.tsx
-msgid "What you change here is only for {projectName}."
-msgstr "What you change here is only for {projectName}."
+msgid "What you change here is only for {projectName}, except what is the same in all projects."
+msgstr "What you change here is only for {projectName}, except what is the same in all projects."
 
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "What you change here is your own assertion, laid over what was read from the file and the records. The original stays in the history; nothing is overwritten."

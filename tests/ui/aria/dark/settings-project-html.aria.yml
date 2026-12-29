@@ -51,7 +51,7 @@
   - group "Which projects these settings are for":
     - button "This project" [pressed]
     - button "All projects" [disabled]
-  - status: What you change here is only for Blade fatigue study.
+  - status: What you change here is only for Blade fatigue study, except what is the same in all projects.
   - heading "About the project" [level=1]
   - paragraph: What the agent knows of your project before you ask. It reads it when a conversation starts, and again when it changes.
   - region "The project":
