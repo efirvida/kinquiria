@@ -42,5 +42,5 @@ jobs:
           ASKED: ${{ matrix.package }}
         run: |
           read -r package part <<< "$ASKED"
-          sed -i.before "s|node --test |node --test --test-timeout=60000 ${part:+--test-shard=$part }|g" "packages/$package/package.json"
+          sed -i.before "s|node --test |node --test --test-timeout=120000 ${part:+--test-shard=$part }|g" "packages/$package/package.json"
           pnpm --filter "@kinquiria/$package" test

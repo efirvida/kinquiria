@@ -102,10 +102,12 @@ describe("one change is one file read (a large library)", () => {
     const before = loadCatalogState(root).state;
     const folder = join(root, "library", "imports");
     const file = join(folder, readdirSync(folder)[0] as string);
-    writeFileSync(file, `${readFileSync(file, "utf8")}\n`);
     const until = Date.now() + 5000;
-    while (loadCatalogState(root).state === before && Date.now() < until)
-      await new Promise((resolve) => setTimeout(resolve, 20));
+    // Another program writes. On macOS a folder begins to be watched a moment after it is asked for: it writes until it is seen.
+    do {
+      writeFileSync(file, `${readFileSync(file, "utf8")}\n`);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    } while (loadCatalogState(root).state === before && Date.now() < until);
     const after = loadCatalogState(root).state;
     assert.notEqual(after, before);
     assert.notEqual(after.imports[0], before.imports[0]);
