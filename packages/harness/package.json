@@ -21,7 +21,7 @@
     "@kinquiria/library": "workspace:*",
     "@kinquiria/writing": "workspace:*",
     "@huggingface/transformers": "^4.3.1",
-    "pdfjs-dist": "6.4.299",
+    "pdfjs-dist": "6.5.438",
     "yaml": "^2.9.1"
   },
   "optionalDependencies": {
