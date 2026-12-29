@@ -58,6 +58,8 @@ export type PermissionOffer =
       leftOut?: number;
       moved?: boolean;
       fresh?: boolean;
+      /** The environment of the project that goes with it, and about its size when it is not there yet. */
+      environment?: { name: string; lock: string; bytes?: number };
     };
 
 /** The answer to a confirmation that offered `remember`: approval, and the scope when the box was ticked. */

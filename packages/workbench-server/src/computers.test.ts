@@ -243,7 +243,7 @@ describe("the environment of the project, on another computer", { skip: linux },
     withEnvironment(async (h, folder, { packed }) => {
       const { environment } = await h.call("computers.inputs", { path: SCRIPT });
       assert.equal(environment?.name, "fatigue-fe");
-      assert.equal(environment?.bytes, 4000);
+      assert.equal(environment?.bytes, 12_003_000);
       const first = [
         await sendPlain(h, { environment: true }),
         await sendPlain(h, { environment: true }),
@@ -382,8 +382,8 @@ describe("a computer with no queue", { skip: linux }, () => {
 
   it("does not take for running one that ended and that its parent has not taken yet", async () => {
     const own = await mkdtemp(join(tmpdir(), "kq-ended-"));
-    // What `exec` puts in the place of the shell never asks how its child ended.
-    const parent = spawn("sh", ["-c", "true & echo $!; exec sleep 60"]);
+    // What `exec` puts in the place of the shell, before its child ends, never asks how it ended.
+    const parent = spawn("sh", ["-c", "sleep 0.5 & echo $!; exec sleep 60"]);
     try {
       const [said] = (await once(parent.stdout, "data")) as [Buffer];
       const number = String(said).trim();

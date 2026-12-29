@@ -131,7 +131,6 @@ The first part is built: a cluster with Slurm, its page, and scripts and noteboo
 
 **What is left:**
 
-- The environment of the project is not sent (amendment, 5): the one of the cluster is used, and the record says so.
 - An approval for several runs until a date (decision 8) is not offered: each one is asked about.
 - The remote kernel.
 
@@ -157,6 +156,16 @@ The first part is built: a cluster with Slurm, its page, and scripts and noteboo
 **A notebook that was sent is not written in the record of runs**, and will not be: neither is one that runs here as a job. That record is of the scripts, and a notebook keeps its own in its cells, which a job does not touch. The job itself keeps what was sent, what it printed and what it made.
 
 **A project that stays here** (decision 4): *Settings, Notebooks and environments, Do not send jobs to other computers*, for one project or for all. With it on no job is sent, neither by the person nor by the agent, and the pages say why. It is about jobs: what the agent reads still goes to its model, and the setting says so.
+
+**The environment of the project goes with a job** (decision 5; 2026-12-28), when the person or the agent chooses it in place of the Python of the other computer:
+
+- **It is packed here** from its lock with `pixi-pack`, for the processor of the other computer, so its nodes need no internet and no pixi. A lock that was not solved for that system is solved in a copy; the one of the project does not change.
+- **It is sent once.** Every later job with the same lock uses the copy that is there. Two jobs that need it at the same time wait for one pack. It goes compressed, and the job says how much of it has gone, because it can take minutes.
+- **It is unpacked where the job runs**, by the first job that needs it. The job is written down with the name and the lock of the environment, and is no longer *not pinned*.
+- **What it takes there is seen**, in the details of the computer, and is deleted there when no job uses it.
+- **Not on Colab**, whose machine ends with each job and would need it every time.
+
+Tried on a real cluster with Slurm whose own Python is 3.6: a job ran with Python 3.12 and the numpy of the lock. The pack was 114 MB and took eight minutes over a slow line, before it was compressed (82 MB now); unpacking took 83 s, and the job after it began at once.
 
 ## Review of 2026-12-25 (past)
 

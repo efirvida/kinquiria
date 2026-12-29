@@ -80,12 +80,13 @@ export const filesBySsh = (
         there: said?.[1]?.trim() === "there",
       };
     },
-    async send(name, folder, lock, from, signal) {
+    async send(name, folder, lock, from, signal, sent) {
       const answer = await shell.send(
         name,
         [{ from, files: [PACK] }],
         takePack(folder, lock),
         signal,
+        sent,
       );
       return answer.out.split("\n").includes("@@arrived") ? undefined : lastWords(answer) || "?";
     },

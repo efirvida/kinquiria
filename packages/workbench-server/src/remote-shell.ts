@@ -5,6 +5,7 @@
 import { spawn } from "node:child_process";
 import { type Readable, Transform, type Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
 import { BEGIN, quoted } from "./far-script.js";
 
@@ -31,6 +32,8 @@ export interface RemoteShell {
     packs: readonly { readonly from: string; readonly files: readonly string[] }[],
     line: string,
     signal?: AbortSignal,
+    /** Told now and then how many bytes have gone. What is given with it goes compressed. */
+    sent?: (bytes: number) => void,
   ): Promise<RemoteAnswer>;
   /** Unpacks here, in an empty folder, what a line of `sh` there packs. */
   bring(host: string, line: string, into: string, signal?: AbortSignal): Promise<RemoteAnswer>;
@@ -62,6 +65,22 @@ function afterGreeting(): Transform {
       const rest = held.subarray(at + mark.length);
       held = undefined;
       done(null, rest);
+    },
+  });
+}
+
+/** Says every two seconds how many bytes went through it. */
+function counting(sent: (bytes: number) => void): Transform {
+  let bytes = 0;
+  let said = Date.now();
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      bytes += chunk.length;
+      if (Date.now() - said >= 2000) {
+        said = Date.now();
+        sent(bytes);
+      }
+      done(null, chunk);
     },
   });
 }
@@ -132,12 +151,9 @@ export function sshShell(options: {
   const both = async (
     from: Running,
     to: Running,
-    greeted = false,
+    through: readonly Transform[],
   ): Promise<readonly RemoteAnswer[]> => {
-    await (greeted
-      ? pipeline(from.stdout, afterGreeting(), to.stdin)
-      : pipeline(from.stdout, to.stdin)
-    ).catch(() => to.stdin.destroy());
+    await pipeline([from.stdout, ...through, to.stdin]).catch(() => to.stdin.destroy());
     return Promise.all([from.ended, to.ended]);
   };
   return {
@@ -146,8 +162,9 @@ export function sshShell(options: {
       there.stdin.end(script);
       return there.ended;
     },
-    async send(host, packs, line, signal) {
-      const time = limited(3600, signal);
+    async send(host, packs, line, signal, sent) {
+      // What says how it goes is large: it is compressed, and has the time that a slow connection needs.
+      const time = limited(sent === undefined ? 3600 : 6 * 3600, signal);
       const pack = startProgram(
         "tar",
         [
@@ -157,7 +174,11 @@ export function sshShell(options: {
         ],
         { env: { ...options.env, COPYFILE_DISABLE: "1" }, keep: false, signal: time },
       );
-      const [packed, there] = await both(pack, connect(host, `sh -c ${quoted(line)}`, true, time));
+      const [packed, there] = await both(
+        pack,
+        connect(host, `sh -c ${quoted(line)}`, true, time),
+        sent === undefined ? [] : [createGzip({ level: 1 }), counting(sent)],
+      );
       if (packed?.code !== 0 && there?.code === 0)
         return { code: 1, out: there.out, err: packed?.err ?? "" };
       return there as RemoteAnswer;
@@ -171,7 +192,7 @@ export function sshShell(options: {
         keep: false,
         signal: time,
       });
-      const [sent, unpacked] = await both(there, unpack, true);
+      const [sent, unpacked] = await both(there, unpack, [afterGreeting()]);
       return (sent?.code !== 0 ? sent : unpacked) as RemoteAnswer;
     },
   };

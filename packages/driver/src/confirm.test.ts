@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { headlessUiCompat } from "./compat.js";
-import { confirmDecision, rememberOffer } from "./confirm.js";
+import { confirmDecision, permissionOffer, rememberOffer } from "./confirm.js";
 import type { AgentScript, DialogAnswer, DialogRequest } from "./index.js";
 import { ScriptedDriver } from "./index.js";
 
@@ -107,4 +107,27 @@ test("a scripted dialog may be answered with a decision", async () => {
   const wrong = await ScriptedDriver.create(script, async () => ({ approved: true }));
   await assert.rejects(wrong.prompt("go"), /dialog answer/);
   await wrong.dispose();
+});
+
+test("a job says which environment goes with it, and one that cannot be read is not taken for none", () => {
+  const job = {
+    kind: "job",
+    computer: "tower",
+    path: "a.py",
+    queue: "cpu",
+    maxSeconds: 60,
+    cores: 1,
+    memoryGb: 1,
+    gpus: 0,
+    before: "",
+    code: "1",
+    files: [],
+  };
+  const environment = { name: "fatigue-fe", lock: "1afcf942", bytes: 9 };
+  assert.deepEqual(permissionOffer({ permission: { ...job, environment } }), {
+    ...job,
+    environment,
+  });
+  assert.deepEqual(permissionOffer({ permission: job }), job);
+  assert.equal(permissionOffer({ permission: { ...job, environment: { name: 1 } } }), undefined);
 });

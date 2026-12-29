@@ -53,9 +53,16 @@ export function rememberOffer(options: unknown): RememberOffer | undefined {
 const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((one) => typeof one === "string");
 
+function environmentOffer(value: unknown) {
+  if (!isRecord(value) || typeof value.name !== "string" || typeof value.lock !== "string")
+    return undefined;
+  const { name, lock, bytes } = value;
+  return { name, lock, ...(typeof bytes === "number" ? { bytes } : {}) };
+}
+
 function jobOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
   const { computer, path, queue, before, code } = offer;
-  const { maxSeconds, cores, memoryGb, gpus, files, leftOut, moved, fresh } = offer;
+  const { maxSeconds, cores, memoryGb, gpus, files, leftOut, moved, fresh, environment } = offer;
   if (
     typeof computer !== "string" ||
     typeof path !== "string" ||
@@ -74,8 +81,10 @@ function jobOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
       ? [{ path: file.path, bytes: file.bytes }]
       : [],
   );
-  // A file that cannot be shown is not sent without being seen.
-  if (sent.length !== files.length) return undefined;
+  const packages = environmentOffer(environment);
+  // What cannot be shown is not sent without being seen.
+  if (sent.length !== files.length || (environment !== undefined && packages === undefined))
+    return undefined;
   const asks = { computer, path, queue, maxSeconds, cores, memoryGb, gpus, before };
   return {
     kind: "job",
@@ -85,6 +94,7 @@ function jobOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
     ...(typeof leftOut === "number" && leftOut > 0 ? { leftOut } : {}),
     ...(moved === true ? { moved: true } : {}),
     ...(fresh === true ? { fresh } : {}),
+    ...(packages === undefined ? {} : { environment: packages }),
   };
 }
 

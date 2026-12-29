@@ -25,7 +25,10 @@ export interface EnvironmentToSend {
   readonly bytes?: number;
 }
 
-/** The size of the packages of a lock for one system. In the pack they are written in base64. */
+/** The program that unpacks them there, which goes in the pack. */
+const UNPACKER_BYTES = 12_000_000;
+
+/** About what is sent for the packages of a lock on one system. */
 export function packedBytes(lock: string, platform: string): number | undefined {
   const wanted = new Set(explicitPackages(lock, platform)?.split("\n").slice(2, -1));
   let bytes = 0;
@@ -36,7 +39,7 @@ export function packedBytes(lock: string, platform: string): number | undefined 
     const size = /^ {2}size: (\d+)$/.exec(line)?.[1];
     if (counted && size !== undefined) bytes += Number(size);
   }
-  return bytes === 0 ? undefined : Math.round((bytes * 4) / 3);
+  return bytes === 0 ? undefined : bytes + UNPACKER_BYTES;
 }
 
 export function createEnvironmentPacks(

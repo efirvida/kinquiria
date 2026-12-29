@@ -2161,6 +2161,14 @@ msgstr "{frontierDropped} works were not followed to the next step."
 msgid "{full, plural, one {# reference} other {# references}}"
 msgstr "{full, plural, one {# reference} other {# references}}"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{gone} of about {whole} sent."
+msgstr "{gone} of about {whole} sent."
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{gone} sent."
+msgstr "{gone} sent."
+
 #: src/renderer/views/settings/Library.tsx
 msgid "{good} yours"
 msgstr "{good} yours"

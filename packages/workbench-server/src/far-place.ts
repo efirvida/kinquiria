@@ -100,6 +100,8 @@ export interface FarPlace {
       lock: string,
       from: string,
       signal: AbortSignal,
+      /** Told now and then how many bytes have gone. */
+      sent: (bytes: number) => void,
     ): Promise<string | undefined>;
     /** Deletes all of them there; false when it could not. */
     drop(name: string, folder: string, signal: AbortSignal): Promise<boolean>;

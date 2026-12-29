@@ -27,7 +27,7 @@ if [ -e "$at/ready/env/bin/python" ] || [ -s "$at/${PACK}" ]; then echo there; f
 `;
 /** Takes a pack that arrives by `tar`. It has its name only when all of it is there. */
 export const takePack = (folder: string, lock: string): string =>
-  `at=${environmentAt(folder, lock)} && mkdir -p "$at/arriving.$$" && tar -xf - -C "$at/arriving.$$" && mv "$at/arriving.$$/${PACK}" "$at/${PACK}" && rmdir "$at/arriving.$$" && echo && echo @@arrived`;
+  `at=${environmentAt(folder, lock)} && mkdir -p "$at/arriving.$$" && tar -xzf - -C "$at/arriving.$$" && mv "$at/arriving.$$/${PACK}" "$at/${PACK}" && rmdir "$at/arriving.$$" && echo && echo @@arrived`;
 /** Deletes every environment there, and nothing else. */
 export function dropEnvironments(folder: string): string {
   if (!/^\/[^\0\n\r]+$/.test(folder)) throw new Error("not a folder");

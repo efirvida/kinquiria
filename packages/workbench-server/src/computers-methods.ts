@@ -67,6 +67,8 @@ const farJob = object(
     environment: object({ name: nonEmpty(), lock: nonEmpty() }),
     /** While it is being sent: the environment is packed here, or on its way. */
     step: oneOf(["packing", "environment"]),
+    /** The bytes of the environment that have gone, of about how many. */
+    progress: object({ sent: num() }, { of: num() }),
   },
 );
 export type FarJob = Infer<typeof farJob>;

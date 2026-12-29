@@ -64,7 +64,7 @@ const TOWER_HAS = [{ name: "no-queue", cores: 64, busyCores: 19, memoryGb: 251, 
 /** The states of computers.html, and the parts of a script that are of another computer (`script`). */
 const STATES = [
   "rest", "waiting", "finished", "failed", "no-answer", "brought", "queues", "details", "menu-computer", "no-jobs", "none", "stays",
-  "new", "new-asking", "new-found", "new-refused", "edit", "stop", "bring", "forget", "remove", "packing", "unpacked", "drop",
+  "new", "new-asking", "new-found", "new-refused", "edit", "stop", "bring", "forget", "remove", "packing", "going", "unpacked", "drop",
   "ssh", "ssh-finished", "ssh-failed", "ssh-computer", "ssh-details", "new-ssh-found", "ssh-edit",
   "colab", "colab-finished", "colab-refused", "colab-machines", "colab-details",
   "new-colab", "new-colab-found", "new-colab-missing", "new-colab-out", "stop-colab", "bring-colab", "forget-colab",
@@ -72,14 +72,14 @@ const STATES = [
 type State = (typeof STATES)[number];
 
 /** A job whose environment is being packed, and one whose environment could not be. */
-const ON_ITS_WAY = { packing: { state: "sending", step: "packing" }, unpacked: { state: "unsent", why: "environment", said: "no wheel of mypackage" } };
+const ON_ITS_WAY = { packing: { state: "sending", step: "packing" }, going: { state: "sending", step: "environment", progress: { sent: 43_000_000, of: 180_000_000 } }, unpacked: { state: "unsent", why: "environment", said: "no wheel of mypackage" } };
 
 /** What is behind these answers is tested in the server, against a stand-in cluster (computers.test.ts). */
 export async function answerComputers(page: Page, state: State | "script"): Promise<void> {
   const silent = state === "no-answer";
   const google = /^colab|^(stop|bring|forget)-colab$/.test(state);
   const tower = state.startsWith("ssh");
-  const jobs = google ? COLAB_JOBS : tower ? TOWER_JOBS : state === "no-jobs" ? [] : Object.values(JOBS).map((one) => (one === JOBS.boot && /^(packing|unpacked)$/.test(state) ? { ...one, ...ON_ITS_WAY[state as "packing"], number: undefined, seconds: undefined, environment: SENT_WITH } : /^(brought|forget)$/.test(state) && one === JOBS.mesh ? { ...one, brought: MADE.slice(0, 2).map(({ path }) => path) } : one));
+  const jobs = google ? COLAB_JOBS : tower ? TOWER_JOBS : state === "no-jobs" ? [] : Object.values(JOBS).map((one) => (one === JOBS.boot && /^(packing|going|unpacked)$/.test(state) ? { ...one, ...ON_ITS_WAY[state as "packing"], number: undefined, seconds: undefined, environment: SENT_WITH } : /^(brought|forget)$/.test(state) && one === JOBS.mesh ? { ...one, brought: MADE.slice(0, 2).map(({ path }) => path) } : one));
   const computer = { ...(google ? COLAB_COMPUTER : tower ? TOWER_COMPUTER : COMPUTER), answered: silent ? today(13, 2) : new Date().toISOString(), ...(silent ? { silent: { since: today(13, 2), said: "Connection timed out" } } : {}) };
   const of = (id: unknown) => jobs.find((one) => one.id === id) ?? JOBS.sweep;
   const made = google ? MODEL : MADE;
@@ -141,7 +141,7 @@ async function driveTower(page: Page, state: State): Promise<void> {
 async function drive(page: Page, state: State): Promise<void> {
   if (state.startsWith("ssh")) return driveTower(page, state);
   if (/^colab|^(stop|bring|forget)-colab$/.test(state)) return driveColab(page, state);
-  const chosen = { packing: "Bootstrap of the interval", unpacked: "Bootstrap of the interval", waiting: "Bootstrap of the interval", finished: "Mesh of the scarf joint", bring: "Mesh of the scarf joint", forget: "Mesh of the scarf joint", brought: "Mesh of the scarf joint", failed: "Cohesive fit" }[state as string];
+  const chosen = { packing: "Bootstrap of the interval", going: "Bootstrap of the interval", unpacked: "Bootstrap of the interval", waiting: "Bootstrap of the interval", finished: "Mesh of the scarf joint", bring: "Mesh of the scarf joint", forget: "Mesh of the scarf joint", brought: "Mesh of the scarf joint", failed: "Cohesive fit" }[state as string];
   if (state === "none") {
     await expect(main(page).getByRole("heading", { name: "Run on another computer" })).toBeVisible();
     return;

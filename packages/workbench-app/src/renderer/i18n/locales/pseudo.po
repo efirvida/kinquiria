@@ -2161,6 +2161,14 @@ msgstr ""
 msgid "{full, plural, one {# reference} other {# references}}"
 msgstr ""
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{gone} of about {whole} sent."
+msgstr ""
+
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{gone} sent."
+msgstr ""
+
 #: src/renderer/views/settings/Library.tsx
 msgid "{good} yours"
 msgstr ""

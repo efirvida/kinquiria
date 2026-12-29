@@ -651,7 +651,7 @@ export function createComputers(options: ComputersOptions) {
     const say_ = (change: Partial<FarJob>) => {
       const kept = load(id);
       if (kept === undefined) return;
-      const { step: _step, ...rest } = kept.job;
+      const { step: _step, progress: _progress, ...rest } = kept.job;
       say(kept, { ...kept, job: { ...rest, ...change } });
     };
     const { lock } = environment;
@@ -664,7 +664,13 @@ export function createComputers(options: ComputersOptions) {
       try {
         await options.packs?.pack(environment.name, found.arch, own, over.signal);
         say_({ step: "environment" });
-        const said = await there.send(computer, root, lock, own, over.signal);
+        const said = await there.send(computer, root, lock, own, over.signal, (sentBytes) => {
+          const of = options.packs?.current()?.bytes;
+          say_({
+            step: "environment",
+            progress: { sent: sentBytes, ...(of === undefined || of < sentBytes ? {} : { of }) },
+          });
+        });
         if (said !== undefined) throw new Error(said);
       } finally {
         rmSync(own, { recursive: true, force: true });

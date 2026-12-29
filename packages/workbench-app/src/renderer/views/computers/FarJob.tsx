@@ -56,6 +56,8 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
   const plain = job.queue === NO_QUEUE;
   const { computer } = job;
   const name = job.environment?.name ?? "";
+  const gone = size(job.progress?.sent);
+  const whole = size(job.progress?.of);
   if (silent && isActive(job))
     return job.state === "running"
       ? t`Not known since ${since}. Then it was running, since ${began}.`
@@ -65,7 +67,16 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
       if (job.step === "packing")
         return t`The environment ${name} is being packed on this computer. It is done once for ${computer}.`;
       if (job.step === "environment")
-        return t`The environment ${name} is on its way. It is sent once to ${computer}.`;
+        return [
+          t`The environment ${name} is on its way. It is sent once to ${computer}.`,
+          job.progress === undefined
+            ? ""
+            : job.progress.of === undefined
+              ? t`${gone} sent.`
+              : t`${gone} of about ${whole} sent.`,
+        ]
+          .filter(Boolean)
+          .join(" ");
       return t`It is on its way since ${sent}.`;
     case "waiting":
       return [t`Sent ${sent}.`, whyWaits(job.reason)].filter(Boolean).join(" ");
