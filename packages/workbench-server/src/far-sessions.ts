@@ -40,6 +40,15 @@ export function startFarSession(
     readonly ownDir: string;
     readonly now: () => Date;
     onChange?(): void;
+    /** It is there, with this number: whoever knows it can give it back. */
+    onTaken?(taken: {
+      readonly computer: string;
+      readonly job: PlaceJob;
+      readonly number: string;
+      readonly folder: string;
+    }): void;
+    /** It was given back. */
+    onGiven?(job: string): void;
     /** For the tests. */
     readonly pausesMs?: readonly number[];
   },
@@ -117,6 +126,9 @@ export function startFarSession(
       const sending = deliver(AbortSignal.timeout(180_000));
       delivered = sending.catch(() => undefined);
       number = await sending;
+      options.onTaken?.({ computer, job, number, folder });
+      // It is there; the reason of a wait comes later.
+      waits("");
       for (;;) {
         signal.throwIfAborted();
         const found = await there.look(computer, id, number, folder, signal);
@@ -131,6 +143,7 @@ export function startFarSession(
       const signal = AbortSignal.timeout(120_000);
       if (mine !== undefined) await place.stop(computer, job, mine, folder, signal);
       await place.discard?.(computer, id, folder, signal);
+      options.onGiven?.(id);
     },
     ...(options.onChange === undefined ? {} : { onChange: options.onChange }),
     ...(options.pausesMs === undefined ? {} : { pausesMs: options.pausesMs }),

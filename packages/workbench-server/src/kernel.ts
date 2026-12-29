@@ -90,7 +90,7 @@ export interface PythonKernelOptions extends PythonKernelRequest {
   /** The process started, restarted or stopped, for whatever reason: `process()` says which. */
   readonly onProcess?: () => void;
   /** Starts the worker somewhere else than here; `python`, `cwd` and `env` are then not used. */
-  readonly link?: () => KernelLink;
+  readonly link?: (changed: () => void) => KernelLink;
   /** The worker script to run. For tests that point it elsewhere; a host never sets it. */
   readonly workerPath?: string;
   /** Ceiling on a worker's start before its first cell. Default 60 s; tests inject a small one. */
@@ -426,7 +426,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
 
   const start = (): Session => {
     if (session !== undefined) return session;
-    const child = (options.link ?? startHere)();
+    const child = options.link?.(() => options.onProcess?.()) ?? startHere();
     let finish: (how: string) => void = () => undefined;
     const exited = new Promise<string>((resolve) => {
       finish = resolve;
@@ -1015,6 +1015,12 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       running: session?.isReady === true,
       ...(startedAt === undefined ? {} : { startedAt }),
       ...(stopped === undefined ? {} : { stopped }),
+      ...(session?.child.far?.waitsFor === undefined
+        ? {}
+        : { waitsFor: session.child.far.waitsFor }),
+      ...(session?.child.far?.awaySince === undefined
+        ? {}
+        : { awaySince: session.child.far.awaySince }),
       ...(ran && session === undefined ? { ended: true } : {}),
     }),
     shutdown() {

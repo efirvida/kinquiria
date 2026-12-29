@@ -101,7 +101,7 @@ cd ${quoted(folder)} || exit 1
 ${BORN}killed() { awk '$1 == "oom_kill" { print $2 }' /proc/vmstat; }
 echo "$$ $(born $$) $boot $(date +%s)" > process.new && mv process.new process
 before=$(killed)
-export OMP_NUM_THREADS=${cores}
+${cores > 0 ? `export OMP_NUM_THREADS=${cores}` : ""}
 bash run.sh
 code=$?
 echo "$code $(date +%s) $(($(killed) - before))" > ended.new && mv ended.new ended

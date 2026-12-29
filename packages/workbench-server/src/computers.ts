@@ -1367,6 +1367,14 @@ export function createComputers(options: ComputersOptions) {
       const { modules, queue, terminals } = backendOf(kind);
       return { modules, queue, terminals, before };
     },
+    /** Who has a kernel on one of them, and whether it takes its turn in a queue. */
+    sessionsOf(name: string) {
+      const { kind, folder: at, before } = find(name);
+      const { place, traits } = backendOf(kind);
+      if (place.session === undefined)
+        throw refusal("rejected", "No notebook can be run on {name}.", { name });
+      return { place, folder: at, before, queued: traits.runsOn === "queues" };
+    },
     /** Who runs what is in a folder of one of them. */
     runsOf(name: string): { runs: PlaceRuns; folder: string; before: string } {
       const { kind, folder: at, before } = find(name);

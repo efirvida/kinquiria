@@ -86,6 +86,12 @@ export const kernelInfo = object(
     stoppedAfterSeconds: num(),
     ended: bool(),
     idleSeconds: num(),
+    // It runs on another computer (ADR-0108): in a queue, it has to be said first what it asks for; then why it
+    // waits, and since when it does not answer.
+    computer: nonEmpty(),
+    asksFirst: bool(),
+    waitsFor: str(),
+    awaySince: nonEmpty(),
   },
 );
 

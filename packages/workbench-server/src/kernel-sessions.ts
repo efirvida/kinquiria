@@ -93,6 +93,7 @@ export function createKernelSessions(options: KernelSessionsOptions) {
         reason: gate.reason,
         ...(gate.needsEnvironment === true ? { needsEnvironment: true } : {}),
         ...(gate.missingLanguage === undefined ? {} : { missingLanguage: gate.missingLanguage }),
+        ...(gate.asksFirst === true ? { asksFirst: true } : {}),
         ...(gate.description === undefined ? {} : gate.description),
       };
     const process = session === undefined ? undefined : existing(session)?.process?.();
@@ -117,6 +118,8 @@ export function createKernelSessions(options: KernelSessionsOptions) {
             running: process.running,
             ...(process.ended === true ? { ended: true } : {}),
             ...(process.startedAt === undefined ? {} : { startedAt: process.startedAt }),
+            ...(process.waitsFor === undefined ? {} : { waitsFor: process.waitsFor }),
+            ...(process.awaySince === undefined ? {} : { awaySince: process.awaySince }),
             ...(process.stopped === undefined
               ? {}
               : { stoppedAfterSeconds: process.stopped.afterSeconds }),

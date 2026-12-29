@@ -4,7 +4,18 @@ import { TEXT_ENCODINGS } from "@kinquiria/formats";
 import { empty } from "./common-schemas.js";
 import { sentence } from "./computers-methods.js";
 import { documentRead, fileEntry } from "./files-methods.js";
-import { array, bool, type Infer, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
+import {
+  anything,
+  array,
+  bool,
+  type Infer,
+  int,
+  nonEmpty,
+  num,
+  object,
+  oneOf,
+  str,
+} from "./schema.js";
 
 const farFolder = object({
   id: nonEmpty(),
@@ -76,6 +87,37 @@ const farRun = object(
     reason: nonEmpty(),
   },
 );
+
+/** What is asked of a notebook of a folder: the methods of those of the project, with the same params and results. */
+const OF_A_NOTEBOOK = [
+  "notebook.read",
+  "notebook.save",
+  "notebook.run",
+  "notebook.cancel",
+  "notebook.input",
+  "notebook.restart",
+  "notebook.shutdown",
+  "notebook.help",
+  "notebook.complete",
+  "notebook.variables",
+  "notebook.variable",
+] as const;
+const TOLD_OF_A_NOTEBOOK = [
+  "notebook.changed",
+  "notebook.kernel",
+  "notebook.output",
+  "notebook.output.clear",
+  "notebook.input.request",
+  "notebook.run.done",
+] as const;
+/** What a kernel asks of the queue of there. */
+const sessionAsks = object({
+  queue: nonEmpty(),
+  maxSeconds: int(),
+  cores: int(),
+  memoryGb: int(),
+  gpus: int(),
+});
 
 const screen = { cols: int(), rows: int() };
 
@@ -164,7 +206,20 @@ export const FOLDERS_METHODS = {
     params: object({ id: nonEmpty(), path: nonEmpty(), line: nonEmpty() }),
     result: object({ runs: array(nonEmpty()) }),
   },
-  /** The newest first. `silent`: why nothing is known of them now. */
+  /** `params` and the answer are those of that method. */
+  "folders.notebook": {
+    params: object({ id: nonEmpty(), method: oneOf(OF_A_NOTEBOOK), params: anything() }),
+    result: anything(),
+  },
+  /** What the kernels of the folder ask of the queue; nothing until the person says it, or where there is no queue. */
+  "folders.session": {
+    params: object({ id: nonEmpty() }),
+    result: object({ queued: bool() }, { asks: sessionAsks }),
+  },
+  "folders.sessionAsks": {
+    params: object({ id: nonEmpty(), asks: sessionAsks }),
+    result: empty,
+  },
   /** The terminal of the folder: a new one, or the one that is open with what it printed last. */
   "folders.terminal": {
     params: object({ id: nonEmpty(), ...screen }),
@@ -174,6 +229,7 @@ export const FOLDERS_METHODS = {
   "folders.type": { params: object({ terminal: nonEmpty(), text: str() }), result: empty },
   "folders.resize": { params: object({ terminal: nonEmpty(), ...screen }), result: empty },
   "folders.hangup": { params: object({ id: nonEmpty() }), result: empty },
+  /** The newest first. `silent`: why nothing is known of them now. */
   "folders.runs": {
     params: object({ id: nonEmpty() }),
     result: object({ runs: array(farRun) }, { silent: sentence }),
@@ -194,9 +250,15 @@ export const FOLDERS_METHODS = {
 export const FOLDERS_EVENTS = {
   /** Something is known of what was run in a folder that was not. */
   "folders.changed": object({ id: nonEmpty() }),
-  /** A terminal printed this. */
+  /** What was told of a notebook of the folder, as the event of those of the project. */
+  "folders.notebook": object({
+    id: nonEmpty(),
+    event: oneOf(TOLD_OF_A_NOTEBOOK),
+    data: anything(),
+  }),
   /** How much of a copy is here. */
   "folders.copied": object({ copy: nonEmpty(), bytes: int() }),
+  /** A terminal printed this. */
   "folders.said": object({ terminal: nonEmpty(), text: str() }),
   "folders.hungup": object({ terminal: nonEmpty() }),
 } as const;

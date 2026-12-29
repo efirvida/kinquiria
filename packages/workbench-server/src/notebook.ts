@@ -124,9 +124,12 @@ export interface KernelProcess {
   readonly running: boolean;
   /** When the variables it holds began: its start, or its last restart. */
   readonly startedAt?: string;
-  /** It stopped by itself because nobody used it, after this long (ADR-0053 decision 1). */
   /** A process ran and there is none now; false before the first one. */
   readonly ended?: boolean;
+  /** On another computer: what it waits for before it begins, and since when it does not answer. */
+  readonly waitsFor?: string;
+  readonly awaySince?: string;
+  /** It stopped by itself because nobody used it, after this long (ADR-0053 decision 1). */
   readonly stopped?: { readonly why: "idle"; readonly afterSeconds: number };
 }
 export interface VariableRow {
@@ -227,7 +230,10 @@ export function cellPosition(cells: readonly NbCell[], address: CellAddress): nu
 
 export interface KernelDescription {
   readonly python?: string;
-  readonly environment: string;
+  /** Absent on another computer: there it is what its modules and its lines load. */
+  readonly environment?: string;
+  /** It runs on another computer, this one. */
+  readonly computer?: string;
   /** The first 8 characters of the environment's lock digest. */
   readonly lockfile?: string;
   readonly sandboxed: boolean;
@@ -243,6 +249,8 @@ export interface KernelGate {
   readonly reason?: string;
   /** The reason is that no environment exists: the view offers to create one (ADR-0050). */
   readonly needsEnvironment?: boolean;
+  /** The person has to say first what it asks of a queue. */
+  readonly asksFirst?: boolean;
   /** The reason is that the environment has no kernel for this language. */
   readonly missingLanguage?: string;
   readonly description?: KernelDescription;
@@ -257,6 +265,11 @@ export interface NotebookServiceOptions extends KernelSessionsOptions {
   /** The names of the project's notes that are in a library: a new note takes none of them. */
   readonly takenNotes?: () => ReadonlySet<string>;
   readonly projectDir: string;
+  /** The files are not those of the project but of a folder of another computer (ADR-0108), which checks each path. */
+  readonly elsewhere?: {
+    read(path: string): Promise<Buffer>;
+    write(path: string, bytes: Buffer, baseRevision: string): Promise<{ revision: string }>;
+  };
   /** The shared walk that finds the project's files by type; one of its own, without a cache, when absent. */
   readonly scanner?: ProjectScanner;
   /** The kernels, when the server shares them with the consoles; its own from the options when absent. */
@@ -282,6 +295,23 @@ export interface NotebookServiceOptions extends KernelSessionsOptions {
     password: boolean,
   ) => void;
 }
+
+/** A run that ended, as it is told. */
+export const runDone = (runId: string, status: RunStatus, report: RunReport | undefined) => ({
+  runId,
+  status,
+  ...(report === undefined
+    ? {}
+    : {
+        ...(report.executionCount === undefined ? {} : { executionCount: report.executionCount }),
+        usage: {
+          wallSeconds: report.wallSeconds,
+          cpuSeconds: report.cpuSeconds,
+          peakRssKb: report.peakRssKb,
+        },
+        ...(report.files === undefined ? {} : { files: report.files }),
+      }),
+});
 
 const isNotebook = (path: string) => extname(path).toLowerCase() === ".ipynb";
 /** The revision of a file `list` did not read: it names no content a save could be based on. */
@@ -310,14 +340,19 @@ export function createNotebookService(options: NotebookServiceOptions) {
       },
     });
   // A notebook is a project file outside hidden folders, the same set `list` shows.
-  const confine = (path: string): ProjectPath => {
-    const place = confineToProject(options.projectDir, path, "visible");
+  const { elsewhere } = options;
+  const confine = (path: string): Pick<ProjectPath, "rel" | "target"> => {
+    const place =
+      elsewhere === undefined
+        ? confineToProject(options.projectDir, path, "visible")
+        : { rel: path, target: path };
     if (!isNotebook(place.target)) throw refusal("rejected", "not a .ipynb file");
     return place;
   };
 
   /** The file's bytes, once it is known to be a regular file small enough to hold in memory. */
   async function readBytes(target: string): Promise<Buffer> {
+    if (elsewhere !== undefined) return elsewhere.read(target);
     try {
       const stat = await lstat(target);
       if (!stat.isFile()) throw refusal("rejected", "not a file");
@@ -576,10 +611,12 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return serial(() =>
       domainAsync(async () => {
         const { target, rel } = confine(params.path);
+        const bytes = Buffer.from(serializeNotebook(params.notebook), "utf8");
+        if (elsewhere !== undefined) return elsewhere.write(rel, bytes, params.baseRevision);
         return documents.commit({
           rel,
           target,
-          bytes: Buffer.from(serializeNotebook(params.notebook), "utf8"),
+          bytes,
           baseRevision: params.baseRevision,
           limit: MAX_NOTEBOOK_BYTES,
           tooLarge: () => refusal("rejected", "notebook too large"),

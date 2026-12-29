@@ -9,6 +9,7 @@ import { type ComputersOptions, createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
 import { createFarCopies, type FarCopiesOptions } from "./far-copies.js";
 import { createFarFolders } from "./far-folders.js";
+import { createFarNotebooks, type FarNotebooksOptions } from "./far-notebooks.js";
 import { createFarRuns } from "./far-runs.js";
 import { createFarTerminals } from "./far-terminals.js";
 import { createFoldersPort } from "./folders-port.js";
@@ -23,6 +24,8 @@ export interface RemoteWorkOptions {
   readonly emit: (event: WorkbenchEvent) => void;
   /** Where what is copied from there goes, and where it is said that it came from there. */
   readonly project: Pick<FarCopiesOptions, "documents" | "cameFrom">;
+  /** The limits of a cell and of a kernel, as the settings say now. */
+  readonly limits: FarNotebooksOptions["limits"];
   /** What the jobs need of the analysis of the project. */
   readonly analysis: Pick<ComputersOptions, "code" | "files" | "packs" | "stays" | "waiting">;
 }
@@ -34,6 +37,7 @@ export function createRemoteWork({
   now,
   emit,
   project,
+  limits,
   analysis,
 }: RemoteWorkOptions) {
   const farTask = ({ id, name, path, state }: FarJob) => ({
@@ -107,6 +111,18 @@ export function createRemoteWork({
     copied: (data) => emit({ event: "folders.copied", data }),
   });
 
+  const farNotebooks = createFarNotebooks({
+    projectDir,
+    folders: farFolders,
+    place: computers.sessionsOf,
+    asksFile: join(layoutPath(projectDir, "jobs"), "sessions-ask.json"),
+    takenFile: join(layoutPath(projectDir, "jobs"), "sessions-taken.json"),
+    ownDir: join(layoutPath(projectDir, "jobs"), "sessions"),
+    limits,
+    now,
+    told: (id, event, data) => emit({ event: "folders.notebook", data: { id, event, data } }),
+  });
+
   const farTerminals = createFarTerminals({
     folder: farFolders.find,
     place: computers.toolsOf,
@@ -126,6 +142,7 @@ export function createRemoteWork({
       const gone = farFolders.remove(params);
       farTerminals.leave({ folder: params.id });
       farRuns.leave(params.id);
+      farNotebooks.leave(params.id);
       return gone;
     },
     "folders.tree": (params) => farFolders.tree(params),
@@ -140,6 +157,9 @@ export function createRemoteWork({
     "folders.leave": (params) => farCopies.leave(params),
     "folders.line": (params) => farRuns.line(params),
     "folders.run": (params) => farRuns.run(params),
+    "folders.notebook": (params) => farNotebooks.notebook(params),
+    "folders.session": (params) => farNotebooks.session(params),
+    "folders.sessionAsks": (params) => farNotebooks.ask(params),
     "folders.terminal": (params) => farTerminals.open(params),
     "folders.type": (params) => farTerminals.type(params),
     "folders.resize": (params) => farTerminals.resize(params),
@@ -163,11 +183,13 @@ export function createRemoteWork({
     "computers.change": (params) => {
       farFolders.changed(params.name);
       farTerminals.leave({ computer: params.name });
+      farNotebooks.changed(params.name);
       return computers.change(params);
     },
     "computers.remove": ({ name }) => {
       farFolders.changed(name);
       farTerminals.leave({ computer: name });
+      farNotebooks.changed(name);
       return computers.remove(name);
     },
     "computers.read": ({ name }) => computers.read(name),
@@ -201,6 +223,7 @@ export function createRemoteWork({
     resume(): void {
       computers.resume();
       farRuns.resume();
+      farNotebooks.resume();
     },
     /** What was sent goes on there. */
     close(): void {
@@ -209,6 +232,7 @@ export function createRemoteWork({
       farFolders.close();
       farRuns.close();
       farTerminals.close();
+      farNotebooks.close();
     },
   };
 }

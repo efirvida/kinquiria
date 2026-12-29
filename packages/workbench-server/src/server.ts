@@ -102,6 +102,7 @@ import {
   type Kernel,
   type KernelGate,
   type KernelHost,
+  runDone,
 } from "./notebook.js";
 import { listArtifacts } from "./notebook-notes.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
@@ -850,26 +851,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     inputRequested: (runId, cellId, prompt, password) =>
       emit({ event: "notebook.input.request", data: { runId, cellId, prompt, password } }),
     done: (runId, status, report) =>
-      emit({
-        event: "notebook.run.done",
-        data: {
-          runId,
-          status,
-          ...(report === undefined
-            ? {}
-            : {
-                ...(report.executionCount === undefined
-                  ? {}
-                  : { executionCount: report.executionCount }),
-                usage: {
-                  wallSeconds: report.wallSeconds,
-                  cpuSeconds: report.cpuSeconds,
-                  peakRssKb: report.peakRssKb,
-                },
-                ...(report.files === undefined ? {} : { files: report.files }),
-              }),
-        },
-      }),
+      emit({ event: "notebook.run.done", data: runDone(runId, status, report) }),
   });
 
   const scripts = createScriptsService({
@@ -956,6 +938,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     emit,
     project: { documents, cameFrom },
+    limits: notebookLimits,
     analysis: {
       code: (path, cells) =>
         cells === undefined && extname(path).toLowerCase() === ".py"
