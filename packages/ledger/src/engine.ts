@@ -1728,9 +1728,10 @@ export class FileLedger {
       }
     }
 
-    // Orphan staging directories with no prepare record.
+    // Orphan staging directories with no prepare record. Git keeps no empty folder, so a clone may not have this one.
     const prepared = new Set(prepares.map(({ txId }) => txId));
-    for (const entry of readdirSync(join(this.root, "ledger/staging"))) {
+    const staging = join(this.root, "ledger/staging");
+    for (const entry of existsSync(staging) ? readdirSync(staging) : []) {
       if (prepared.has(idOfFileName(entry))) continue;
       drift.push({
         kind: "unadmitted-staging",

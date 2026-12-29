@@ -347,6 +347,9 @@ describe("reindex (rebuildable, idempotent, never authoritative)", () => {
     };
     rmSync(join(root, "ledger/index"), { recursive: true, force: true });
     rmSync(join(root, "ledger/revisions"), { recursive: true, force: true });
+    // As in a clone: git keeps no empty folder.
+    rmSync(join(root, "ledger/staging"), { recursive: true, force: true });
+    rmSync(join(root, "ledger/snapshots"), { recursive: true, force: true });
     const before = files();
     const reader = new FileLedger(root, { readOnly: true });
     const done = await reader.reindex();
