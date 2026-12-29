@@ -68,12 +68,13 @@ export function AgentShell() {
     text: string,
     extras: MessageExtras,
     choice: ModelChoice | undefined,
+    onlyMySources: boolean,
   ): Promise<boolean> => {
     try {
       const { sessionId } = await bridge.request("agent.session.create", {
         kind: "research",
         ...choice,
-        ...(fresh?.onlyMySources === true ? { grounded: {} } : {}),
+        ...(onlyMySources ? { grounded: {} } : {}),
       });
       await bridge.request("agent.prompt", { sessionId, text, ...extras });
       sessions.reload();

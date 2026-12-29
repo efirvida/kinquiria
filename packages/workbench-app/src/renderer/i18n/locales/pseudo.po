@@ -13638,6 +13638,10 @@ msgstr ""
 msgid "It answers only a part"
 msgstr ""
 
+#: src/renderer/views/agent/Composer.tsx
+msgid "It answers only with what your library and your notes say, and cites each passage"
+msgstr ""
+
 #: src/renderer/views/files/check/CheckDetails.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "It answers the item"
@@ -19933,6 +19937,7 @@ msgid "Only for this project"
 msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
+#: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/agent/NewSessionMenu.tsx
 msgid "Only from my sources"
 msgstr ""

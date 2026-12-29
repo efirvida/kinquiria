@@ -13638,6 +13638,10 @@ msgstr "Responde a todo"
 msgid "It answers only a part"
 msgstr "Responde solo a una parte"
 
+#: src/renderer/views/agent/Composer.tsx
+msgid "It answers only with what your library and your notes say, and cites each passage"
+msgstr "Responde solo con lo que dicen tu biblioteca y tus notas, y cita cada pasaje"
+
 #: src/renderer/views/files/check/CheckDetails.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "It answers the item"
@@ -19933,6 +19937,7 @@ msgid "Only for this project"
 msgstr "Solo para este proyecto"
 
 #: src/renderer/shell/palette-commands.ts
+#: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/agent/NewSessionMenu.tsx
 msgid "Only from my sources"
 msgstr "Solo a partir de mis fuentes"

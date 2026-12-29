@@ -120,6 +120,8 @@ interface ComposerProps {
   working?: boolean;
   /** It answers from the person's sources (ADR-0029): the box is "Ask your sources". */
   grounded?: boolean;
+  /** The button that says what a new session answers from. */
+  onlyMySources?: { readonly on: boolean; turn(on: boolean): void };
   /** What can be done here by hand, said where there is no model. */
   byHand?: ReactNode;
   /** What the message is about, over the box, or `inside` it. */
@@ -171,6 +173,7 @@ function Box({
   disabled: off = false,
   working = false,
   grounded = false,
+  onlyMySources,
   about,
   inside,
   label,
@@ -367,6 +370,19 @@ function Box({
             ) : (
               <ModelPick models={model.models} disabled={fixed} onChoose={model.onChoose} />
             ))}
+          {onlyMySources !== undefined && (
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              aria-pressed={onlyMySources.on}
+              title={t`It answers only with what your library and your notes say, and cites each passage`}
+              disabled={disabled}
+              onClick={() => onlyMySources.turn(!onlyMySources.on)}
+            >
+              <Icon name="book-open" />
+              {t`Only from my sources`}
+            </button>
+          )}
           {onCancel !== undefined && (
             <button className="btn btn-sm send" type="button" onClick={onCancel}>
               {t`Cancel`}

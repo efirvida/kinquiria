@@ -82,6 +82,21 @@ test.describe("a grounded session: scope, citations, notes", () => {
     await expect(row.locator(".sess-sub")).toHaveText("Only from your sources");
   });
 
+  test("the box of a new session says what it answers from, and what was written stays when that changes", async ({ page, app }) => {
+    await openApp(page, app, "#/agent");
+    await page.getByRole("button", { name: "New session", exact: true }).first().click();
+    const fresh = page.getByRole("region", { name: "New session", exact: true });
+    const mine = fresh.getByRole("button", { name: "Only from my sources", exact: true });
+    await expect(mine).toHaveAttribute("aria-pressed", "false");
+    await fresh.getByRole("textbox", { name: "Ask the agent", exact: true }).fill(GROUNDED_TITLE);
+    await mine.click();
+    await expect(mine).toHaveAttribute("aria-pressed", "true");
+    const box = fresh.getByRole("textbox", { name: "Ask your sources", exact: true });
+    await expect(box).toHaveValue(GROUNDED_TITLE);
+    await box.press("Enter");
+    await expect(session(page).locator(".s-sub")).toHaveText("Answers only from 2 libraries and your notes");
+  });
+
   test("About this session: ticking a source changes the next search and the header; what it read is listed", async ({ page, app }) => {
     await openGrounded(page, app);
     const sub = session(page).locator(".s-sub");

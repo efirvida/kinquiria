@@ -16,13 +16,20 @@ export function StartPage({
   question,
   onStart,
 }: {
+  /** How it begins; the box has the button that changes it. */
   onlyMySources: boolean;
   /** What was written in the search box to ask here. */
   question?: string | undefined;
-  onStart(text: string, extras: MessageExtras, choice: ModelChoice | undefined): Promise<boolean>;
+  onStart(
+    text: string,
+    extras: MessageExtras,
+    choice: ModelChoice | undefined,
+    onlyMySources: boolean,
+  ): Promise<boolean>;
 }) {
   const { t } = useLingui();
   const [choice, setChoice] = useState<ModelChoice>();
+  const [mine, setMine] = useState(onlyMySources);
   const [draft, setDraft] = useState(question === undefined ? undefined : { text: question });
   const [focus] = useState({});
   const hasModel = useHasModel();
@@ -48,13 +55,14 @@ export function StartPage({
           <Composer
             place="start"
             byHand={t`Everything below works without one.`}
-            grounded={onlyMySources}
-            {...(onlyMySources ? {} : { label: t`Ask the agent` })}
+            grounded={mine}
+            {...(mine ? {} : { label: t`Ask the agent` })}
+            onlyMySources={{ on: mine, turn: setMine }}
             naming
             model={{ models, onChoose: setChoice }}
             draft={draft}
             focus={focus}
-            onSend={(text, extras) => onStart(text, extras, choice)}
+            onSend={(text, extras) => onStart(text, extras, choice, mine)}
           />
           {hasModel && (
             <>
