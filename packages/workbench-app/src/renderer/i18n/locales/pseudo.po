@@ -30872,6 +30872,10 @@ msgstr ""
 msgid "Writing in the project"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Writing on another computer"
+msgstr ""
+
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesTable.tsx
 msgid "Written by"
@@ -30902,6 +30906,10 @@ msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Wrote in the project"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Wrote on another computer"
 msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx

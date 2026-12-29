@@ -1,3 +1,5 @@
+import { isRecord } from "./common-schemas.js";
+
 /**
  * What each tool of the agent does, said once: the conversation speaks of it by `does` and `place`, and the trace of work
  * handed to a helper by `step`: what it did, and never who did it nor by which tool. The page puts it in the person's
@@ -7,6 +9,7 @@ export const WORK_DOES = [
   "look",
   "search",
   "write",
+  "write-there",
   "suggest",
   "run",
   "proof",
@@ -83,7 +86,8 @@ const TOOLS: readonly (readonly [RegExp, ToolWork])[] = [
   [/^computers_read$/, { does: "jobs", step: "jobs" }],
   [/^folders_read$/, look("files", "read")],
   [/^folders_run$/, { does: "run", step: "run-script" }],
-  [/^folders_(copy|send)$/, { does: "write" }],
+  [/^folders_copy$/, { does: "write" }],
+  [/^folders_send$/, { does: "write-there" }],
   [/^computers_send$/, { does: "send-job", step: "send-job" }],
   [/^library_(accept|approve|bind|import|enrich|run)_/, { does: "write", step: "libraries" }],
   [/^(library_|reading_list$)/, look("library", "libraries")],
@@ -95,8 +99,14 @@ const TOOLS: readonly (readonly [RegExp, ToolWork])[] = [
   [/^evidence_verify_locator$/, look("claims", "quotation")],
   [/^(claim_|evidence_|results_check$|scout_check_refs$)/, look("claims")],
 ];
-export const workOf = (tool: string): ToolWork =>
-  TOOLS.find(([test]) => test.test(tool))?.[1] ?? { does: "other" };
+export function workOf(tool: string, input?: unknown): ToolWork {
+  const work = TOOLS.find(([test]) => test.test(tool))?.[1] ?? { does: "other" };
+  // The tools that write a cell or a line do it in a folder of another computer too, when they are given one.
+  const there = isRecord(input) && typeof input.folder === "string";
+  return there && work.does === "write" && /^(notebook|script)_/.test(tool)
+    ? { ...work, does: "write-there" }
+    : work;
+}
 
 export interface WorkStep {
   readonly tool: string;

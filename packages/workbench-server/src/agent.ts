@@ -184,8 +184,8 @@ export interface AgentService {
 }
 
 /** The name of a tool in a conversation, with what it does. */
-const toolOf = (name: string) => {
-  const { does, place } = workOf(name);
+const toolOf = (name: string, input?: unknown) => {
+  const { does, place } = workOf(name, input);
   return { tool: clean(name), does, ...(place === undefined ? {} : { place }) };
 };
 
@@ -650,7 +650,7 @@ export function createAgentService(options: {
           put(session, {
             kind: "tool",
             id: `tool:${event.id}`,
-            ...toolOf(event.name),
+            ...toolOf(event.name, event.input),
             state: "running",
             summary: describeInput(event.input),
           });
@@ -734,6 +734,7 @@ export function createAgentService(options: {
           kind: "tool",
           id: `tool:${event.id}`,
           ...toolOf(event.name),
+          ...(before?.kind === "tool" && before.does !== undefined ? { does: before.does } : {}),
           state: event.isError ? "error" : "done",
           summary: summary !== "" ? summary : before?.kind === "tool" ? before.summary : "",
         });

@@ -44,4 +44,11 @@ test("the conversation says of each tool what it does: what changes or suggests 
     ),
     ["look library", "write", "search", "run", "other"],
   );
+  // What is written on another computer is not said to be in the project; what is copied from there is.
+  const there = { folder: "f-1", path: "scripts/lap.slurm" };
+  assert.equal(workOf("script_edit", there).does, "write-there");
+  assert.equal(workOf("notebook_insert", there).does, "write-there");
+  assert.equal(workOf("script_edit", { path: "fit.py" }).does, "write");
+  assert.equal(workOf("folders_send", there).does, "write-there");
+  assert.equal(workOf("folders_copy", there).does, "write");
 });

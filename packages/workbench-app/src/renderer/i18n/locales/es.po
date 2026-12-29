@@ -30872,6 +30872,10 @@ msgstr "Redacción – revisión y edición"
 msgid "Writing in the project"
 msgstr "Escribiendo en el proyecto"
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Writing on another computer"
+msgstr "Escribiendo en otra computadora"
+
 #: src/renderer/views/notes/NotesFilters.tsx
 #: src/renderer/views/notes/NotesTable.tsx
 msgid "Written by"
@@ -30903,6 +30907,10 @@ msgstr "Escribió"
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Wrote in the project"
 msgstr "Escribió en el proyecto"
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Wrote on another computer"
+msgstr "Escribió en otra computadora"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx

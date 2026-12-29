@@ -31,13 +31,16 @@ function scriptLines(value: unknown): RememberOffer["script"] {
 export function rememberOffer(options: unknown): RememberOffer | undefined {
   const offer = isRecord(options) ? options.remember : undefined;
   if (!isRecord(offer)) return undefined;
-  const { kind, notebook, cell, before, after, script, leftOut, moved } = offer;
+  const { kind, notebook, cell, before, after, script, leftOut, moved, there } = offer;
   if (kind !== "run" && kind !== "edit") return undefined;
   if (typeof notebook !== "string" || typeof cell !== "string" || typeof after !== "string")
     return undefined;
   if (before !== undefined && typeof before !== "string") return undefined;
   const lines = scriptLines(script);
   if (script !== undefined && lines === undefined) return undefined;
+  const { folder, computer } = isRecord(there) ? there : {};
+  const isThere = typeof folder === "string" && typeof computer === "string";
+  if (there !== undefined && !isThere) return undefined;
   return {
     kind,
     notebook,
@@ -47,6 +50,7 @@ export function rememberOffer(options: unknown): RememberOffer | undefined {
     after,
     ...(typeof leftOut === "number" && leftOut > 0 ? { leftOut } : {}),
     ...(moved === true ? { moved: true } : {}),
+    ...(isThere ? { there: { folder, computer } } : {}),
   };
 }
 

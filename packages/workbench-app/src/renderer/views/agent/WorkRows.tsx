@@ -84,6 +84,7 @@ const ICON: Record<Sort, IconName> = {
   look: "book-open",
   search: "search",
   write: "pencil",
+  "write-there": "pencil",
   suggest: "pencil",
   run: "terminal",
   proof: "check-circle",
@@ -122,6 +123,8 @@ function wordsOf(sort: Sort, steps: readonly ToolItem[], running: boolean): stri
       return running ? t`Searching the literature` : t`Searched the literature`;
     case "write":
       return running ? t`Writing in the project` : t`Wrote in the project`;
+    case "write-there":
+      return running ? t`Writing on another computer` : t`Wrote on another computer`;
     case "suggest":
       return running ? t`Suggesting a change` : t`Suggested a change`;
     case "run":

@@ -176,7 +176,7 @@ describe("a notebook in a folder of another computer", { skip: !able }, () => {
   });
 
   it("is worked with by the agent in the same session, and keeps what it ran", async (t) => {
-    const { study, run, ask, agent, wrote } = await rig(t, false);
+    const { study, run, ask, agent, wrote, events } = await rig(t, false);
     const path = "forces.ipynb";
     await run("c0");
     const { computer, notebooks, scripts } = agent();
@@ -195,6 +195,8 @@ describe("a notebook in a folder of another computer", { skip: !able }, () => {
     assert.deepEqual({ ...ran, runId: "" }, { runId: "", status: "ok", outputs: `${study} 42` });
     const { notebook } = await ask("notebook.read", { path });
     assert.match(JSON.stringify(notebook.cells[1]), /"origin":"agent".*42|42.*"origin":"agent"/);
+    // The page that has it open hears of the new cell, and of what it printed.
+    assert.equal(events.filter(({ event }) => event === "notebook.changed").length, 2);
 
     writeFileSync(join(study, "fit.py"), "a = 2\nprint(a + 1)\n");
     writeFileSync(join(study, "case.slurm"), "#SBATCH -t 5\n");

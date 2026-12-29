@@ -24,6 +24,8 @@ export interface RememberOffer {
   leftOut?: number;
   /** The file changed while the person was answering: this asks again, about the file as it is now. */
   moved?: boolean;
+  /** The folder of another computer that the file is in: it is asked about each time. */
+  there?: { folder: string; computer: string };
 }
 
 /**

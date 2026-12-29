@@ -316,7 +316,13 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
     forAgent(id: string) {
       const { service, begin, consoleKernel } = of(id);
       const queued = () => options.place(folders.find(id).computer).queued;
-      return { service, begin, consoleKernel, queued };
+      // Nobody looks at the files of there: the page that has it open is told of what it did not save.
+      const save: typeof service.save = async (params) => {
+        const saved = await service.save(params);
+        options.told(id, "notebook.changed", { path: params.path, revision: saved.revision });
+        return saved;
+      };
+      return { service: { ...service, save }, begin, consoleKernel, queued };
     },
     session({ id }: Methods["folders.session"]["params"]): Methods["folders.session"]["result"] {
       const { computer } = folders.find(id);
