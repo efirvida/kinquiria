@@ -34,7 +34,6 @@
 .nb-md:focus-visible { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 
 /* ---------- Cells ---------- */
-.nb { max-width: none; }
 /* A long line wraps, as it does in the editor: the mockup's lines never overflow, a cell's can. */
 .an-main .src .line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* workbench.css sets the headings of every `.md` (agent replies, notes); a text cell keeps the mockup's 24 px for a second level, and steps from it. */
