@@ -34,14 +34,17 @@ import { DockScroll, LibraryDock, type LibraryDockTab } from "./LibraryDock";
 import { LibraryDetails, LibraryManager } from "./LibraryManager";
 import { LibrarySwitcher } from "./LibrarySwitcher";
 import { inboxCounts } from "./library-import";
+import { ManyReferences } from "./ManyReferences";
 import { ReferenceBody } from "./ReferenceDock";
 import { RetractionReview } from "./RetractionReview";
+import { NO_FILTERS } from "./reference-filters";
 import { TitleMatch } from "./TitleMatch";
-import type { SourceDetail } from "./types";
+import type { SourceDetail, SourceRow } from "./types";
 import { useBibImport } from "./useBibImport";
 import { useBibliometrics } from "./useBibliometrics";
 import { useFolderImport } from "./useFolderImport";
 import { useLibraryManager } from "./useLibraryManager";
+import { useManyReferences } from "./useManyReferences";
 import { useReferenceActions } from "./useReferenceActions";
 import { useReviewQueue } from "./useReviewQueue";
 import { useVocabulary } from "./useVocabulary";
@@ -84,9 +87,19 @@ export function LibraryShell() {
   // A reference another view sent here (a wikilink on a map) is opened and selected from the start.
   const [asked] = useState(takePendingReference);
   const [selected, setSelected] = useState<string | undefined>(asked);
-  useLooking(selected === undefined ? {} : { ids: [selected] });
+  // The ones taken together with it, when they are several.
+  const [picked, setPicked] = useState<readonly SourceRow[]>([]);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  useLooking(
+    picked.length > 1
+      ? { ids: picked.map(({ qualifiedRef }) => qualifiedRef) }
+      : selected === undefined
+        ? {}
+        : { ids: [selected] },
+  );
   const open = (ref: string) => {
     setSelected(ref);
+    setPicked([]);
     setDock(takePendingReview() ? "review" : "reference");
   };
   // Asked for while the Library is the page on screen: the search box.
@@ -118,6 +131,15 @@ export function LibraryShell() {
   const [about, setAbout] = useState<AgentContext>();
   const [dialog, setDialog] = useState<"add" | "complete" | "zotero">();
   const actions = useReferenceActions();
+  const many = useManyReferences(
+    picked,
+    { path: libraries.data?.path ?? [], registered: libraries.data?.registered ?? [] },
+    () => {
+      setPicked([]);
+      setSelected(undefined);
+    },
+  );
+  const several = route === "library" && picked.length > 1;
   // A link may name a reference by a record that was joined with another one: the one it is part of is selected.
   const partOf = selected === undefined ? undefined : actions.partOf(selected);
   useEffect(() => {
@@ -194,8 +216,17 @@ export function LibraryShell() {
             libraryId={scopeLocation?.id ?? null}
             workKind={scopeLocation === undefined ? undefined : workKind}
             selected={selected}
+            picked={picked}
+            filters={filters}
+            onFilters={setFilters}
             actions={actions}
-            onSelect={setSelected}
+            many={many}
+            onSelect={(ref, rows) => {
+              setSelected(ref);
+              setPicked(rows.length > 1 ? rows : []);
+              many.clear();
+              if (rows.length > 1) setDock("reference");
+            }}
             onComplete={() => setDialog("complete")}
             onAddReference={() => setDialog("add")}
             onImportBib={bib.start}
@@ -319,6 +350,13 @@ export function LibraryShell() {
           keywordGroupCount={counted.loading ? undefined : counted.groups.length}
           pendingProposals={queue.waiting}
           taxonomyCount={taxonomyCount}
+          readingList={route === "library" && filters.reading === "to_read"}
+          onReadingList={() => {
+            setLibraryId(null);
+            setWorkKind(undefined);
+            setFilters({ ...NO_FILTERS, reading: "to_read" });
+            go("library");
+          }}
           onSaved={(id) => {
             window.location.hash = resultsHref({ kind: "saved", id });
           }}
@@ -327,6 +365,8 @@ export function LibraryShell() {
             // A library row clears only the type; a type row sets it.
             setLibraryId(id);
             setWorkKind(kind);
+            // The row "To read" set this filter; another row takes it off.
+            if (filters.reading === "to_read") setFilters({ ...filters, reading: "" });
             if (route !== "library" && route !== "bibliometrics") go("library");
           }}
         />
@@ -409,7 +449,7 @@ export function LibraryShell() {
             about={about}
             icon={route === "manage" ? "library" : "file-text"}
             review={
-              route !== "library" ? undefined : reported !== undefined ? (
+              route !== "library" || several ? undefined : reported !== undefined ? (
                 <RetractionReview
                   key={reported.qualifiedRef}
                   detail={reported}
@@ -450,13 +490,19 @@ export function LibraryShell() {
               <BibliometricsDetails state={bibliometrics} />
             ) : (
               <DockScroll>
-                <ReferenceBody qualifiedRef={selected} actions={actions} ask={askAbout} />
+                {route === "library" && many.notice}
+                {several ? (
+                  <ManyReferences many={picked} actions={many} />
+                ) : (
+                  <ReferenceBody qualifiedRef={selected} actions={actions} ask={askAbout} />
+                )}
               </DockScroll>
             )}
           </LibraryDock>
         )
       )}
       {actions.dialogs}
+      {many.dialog}
       {dialog === "add" && (
         <AddReference
           path={path}

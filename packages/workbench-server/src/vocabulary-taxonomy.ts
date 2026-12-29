@@ -401,6 +401,25 @@ export function createVocabularyTaxonomyService(options: {
         return {};
       }),
 
+    reference: ({ ref }: { ref: string }) =>
+      domain((): Methods["taxonomy.reference"]["result"] => {
+        const { root } = options.scopes.read(ref.slice(0, ref.lastIndexOf(":")));
+        const { themes, assignments } = readTaxonomy(root);
+        const states = new Map(
+          assignments.filter((one) => one.ref === ref).map((one) => [one.themeId, one.state]),
+        );
+        const real = themes.filter((theme) => !theme.reserved);
+        return {
+          themes: real.flatMap(({ id, label }) => {
+            const state = states.get(id);
+            return state === undefined ? [] : [{ id, label, state }];
+          }),
+          others: real.flatMap(({ id, label }) =>
+            states.get(id) === "confirmed" ? [] : [{ id, label }],
+          ),
+        };
+      }),
+
     assignments: (params: { libraryId?: string; themeId: string }) =>
       domain((): Methods["taxonomy.theme.assignments"]["result"] => {
         const scope = options.scopes.read(params.libraryId);

@@ -226,6 +226,15 @@ test("overriding and refusing: unknown theme and no taxonomy are rejected", () =
       sourceRef: ref,
       themeId: "loading.variable-amplitude",
     });
+    const inTheme = await h.call("taxonomy.reference", { ref });
+    assert.deepEqual(
+      inTheme.themes
+        .map(({ id, state }) => [id, state])
+        .filter(([, state]) => state === "confirmed"),
+      [["loading.variable-amplitude", "confirmed"]],
+    );
+    assert.ok(!inTheme.others.some(({ id }) => id === "loading.variable-amplitude"));
+    assert.ok(!inTheme.others.some(({ id }) => id === "unclear"), "only real themes");
     noVersions(
       await h.call("taxonomy.assign.override", {
         sourceRef: ref,

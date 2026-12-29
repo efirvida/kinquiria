@@ -178,6 +178,24 @@ test("library.source.citation writes the reference as text, as BibTeX and as a k
     assert.match(cited.bibtex, /^@\w+\{adaptive,/);
   }));
 
+test("library.export gives the references named as a file, with the keys of the manuscript", () =>
+  withHarness(async ({ call, raw }) => {
+    const refs = ["thesis:S-0005", "thesis:S-0001"];
+    const { file, count } = await call("library.export", { refs, format: "bibtex" });
+    assert.equal(count, 2);
+    const text = Buffer.from(file, "base64").toString("utf8");
+    assert.ok(text.indexOf("@") < text.indexOf("{adaptive,"), "in the order asked");
+    assert.match(text, /abstract = \{/);
+    const plain = async (format: "keys" | "text") =>
+      Buffer.from((await call("library.export", { refs, format })).file, "base64").toString("utf8");
+    assert.match(await plain("keys"), /^[^,\s]+,adaptive$/);
+    assert.match((await plain("text")).split("\n\n")[1] ?? "", /^Lovelace, A\. \(2019\)/);
+    assert.equal(
+      errorOf(await raw("library.export", { refs: ["thesis:S-9999"], format: "ris" })).code,
+      "not_found",
+    );
+  }));
+
 test("what a person writes to find a reference is read as a DOI, an arXiv number, an ISBN or a title", () => {
   assert.deepEqual(readSought("https://doi.org/10.1000/XYZ.1"), {
     kind: "doi",

@@ -15,8 +15,10 @@ import {
   type SortKey,
   tableWidth,
 } from "./reference-filters";
+import type { Modifiers } from "./selection";
 import { TypedChip } from "./TypedChip";
 import type { Searchable, SourceRow } from "./types";
+import type { ManyActions } from "./useManyReferences";
 
 const SEARCHABLE_LOOK: Record<Searchable, { tone: "on" | "off"; icon: "file-text" | "file" }> = {
   full_text: { tone: "on", icon: "file-text" },
@@ -50,30 +52,44 @@ export function useColumnLabels(): Record<SortKey, string> {
   };
 }
 
+const modifiersOf = (event: {
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly shiftKey: boolean;
+}): Modifiers => ({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey });
+
 /** The references table of library.html: a grid ordered by a click on a column, with the title the widest one. */
 export function LibraryTable({
   title,
   rows,
   selected,
+  picked,
   columns,
   sort,
   actions,
+  many,
   busy,
   onSort,
   onSelect,
+  onSelectAll,
   onMore,
   children,
 }: {
   title: string;
   rows: readonly SourceRow[];
+  /** The one the dock shows, and where the keys are. */
   selected: string | undefined;
+  /** Every reference selected; more than one when the person took several. */
+  picked: ReadonlySet<string>;
   columns: readonly Column[];
   sort: Sort;
   actions: RowActions;
+  many: ManyActions;
   /** The rows answer the previous question; the new ones are being read. */
   busy: boolean;
   onSort(sort: Sort): void;
-  onSelect(ref: string): void;
+  onSelect(ref: string, modifiers?: Modifiers): void;
+  onSelectAll(): void;
   /** Read the next rows; absent when every row is here. */
   onMore: (() => void) | undefined;
   /** Under the rows: nothing matches, or the list could not be read. */
@@ -101,16 +117,22 @@ export function LibraryTable({
   const rowOf = (ref: string) =>
     body.current?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(ref)}"]`);
 
+  /** The row is one of several selected: what is asked of it is asked of all. */
+  const several = (ref: string) => picked.size > 1 && picked.has(ref);
+
   const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: SourceRow) => {
     const to = rowTo(event.key, rows.indexOf(row), rows.length);
     const target = to === undefined ? undefined : rows[to];
     if (target !== undefined) {
       event.preventDefault();
-      onSelect(target.qualifiedRef);
+      onSelect(target.qualifiedRef, { range: event.shiftKey });
       rowOf(target.qualifiedRef)?.focus();
     } else if (event.key === " ") {
       event.preventDefault();
-      onSelect(row.qualifiedRef);
+      onSelect(row.qualifiedRef, modifiersOf(event));
+    } else if (event.key.toLowerCase() === "a" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      onSelectAll();
     } else if (event.key === "Enter") {
       event.preventDefault();
       onSelect(row.qualifiedRef);
@@ -123,15 +145,17 @@ export function LibraryTable({
       // Selected text is copied as everywhere; with none, the citation is.
       if (window.getSelection()?.toString() !== "") return;
       event.preventDefault();
-      actions.cite(row.qualifiedRef);
+      if (several(row.qualifiedRef)) many.copyCitations();
+      else actions.cite(row.qualifiedRef);
     } else if (event.key === "Delete") {
       event.preventDefault();
+      if (several(row.qualifiedRef)) return many.remove();
       onSelect(row.qualifiedRef);
       actions.remove(row.qualifiedRef);
     } else if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
       event.preventDefault();
       const at = event.currentTarget.getBoundingClientRect();
-      onSelect(row.qualifiedRef);
+      if (!several(row.qualifiedRef)) onSelect(row.qualifiedRef);
       setMenu({ ref: row.qualifiedRef, x: at.left + 24, y: at.bottom });
     }
   };
@@ -193,6 +217,7 @@ export function LibraryTable({
           className="table"
           // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockup draws the table as a grid whose rows are selected with the keys
           role="grid"
+          aria-multiselectable="true"
           aria-label={t`References in ${title}`}
           aria-busy={busy}
           style={{ minWidth: tableWidth(columns) }}
@@ -214,13 +239,20 @@ export function LibraryTable({
               <tr
                 key={row.qualifiedRef}
                 data-ref={row.qualifiedRef}
-                aria-selected={row.qualifiedRef === selected}
+                aria-selected={picked.has(row.qualifiedRef)}
                 tabIndex={row.qualifiedRef === roving ? 0 : -1}
-                onClick={() => onSelect(row.qualifiedRef)}
+                onMouseDown={(event) => {
+                  // Taking several rows does not select their text.
+                  if (event.shiftKey) event.preventDefault();
+                }}
+                onClick={(event) => {
+                  event.currentTarget.focus();
+                  onSelect(row.qualifiedRef, modifiersOf(event));
+                }}
                 onDoubleClick={() => open(row)}
                 onContextMenu={(event) => {
                   event.preventDefault();
-                  onSelect(row.qualifiedRef);
+                  if (!several(row.qualifiedRef)) onSelect(row.qualifiedRef);
                   setMenu({ ref: row.qualifiedRef, x: event.clientX, y: event.clientY });
                 }}
                 onKeyDown={(event) => onKeyDown(event, row)}
@@ -252,9 +284,9 @@ export function LibraryTable({
       </section>
       {menu !== undefined && (
         <Menu
-          label={t`This reference`}
+          label={several(menu.ref) ? t`These references` : t`This reference`}
           at={menu}
-          rows={actions.items(menu.ref)}
+          rows={several(menu.ref) ? many.rows() : actions.items(menu.ref)}
           onClose={(restore) => {
             setMenu(undefined);
             if (restore) rowOf(menu.ref)?.focus();

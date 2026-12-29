@@ -49,7 +49,7 @@ test("Themes shows the theme count, never the version, and Keywords shows its co
   await seedPanelCounts(app);
   await openApp(page, app, "#/library/keywords");
   const vocabulary = side(page).getByRole("navigation", { name: "Vocabulary", exact: true });
-  const taxonomy = page.getByRole("navigation", { name: "Themes" }).getByRole("link");
+  const taxonomy = page.getByRole("navigation", { name: "To read, and themes" }).getByRole("link", { name: /^Themes/ });
   const count = taxonomy.locator(".badge-count");
   await expect(count).toHaveText(/^\d+$/);
   await expect(count).toHaveAttribute("title", /^\d+ themes?$/);

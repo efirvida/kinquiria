@@ -27,6 +27,16 @@ interface State {
 const grid = (page: Page) => page.getByRole("grid", { name: /^References in/ });
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
 const row = (page: Page, name: string | RegExp) => page.getByRole("menuitem", { name });
+/** Three references of the library that can be written, which can be copied to another one. */
+async function selectThree(page: Page, app: LibraryApp): Promise<void> {
+  const other = (await app.call("library.create", { name: "Bonded joints" })) as { root: string };
+  await app.call("library.register", { root: other.root });
+  const mine = grid(page).locator('tr[data-ref^="thesis:"]');
+  await mine.nth(0).click();
+  for (const at of [1, 2]) await mine.nth(at).click({ modifiers: ["ControlOrMeta"] });
+  await expect(dock(page).getByRole("heading", { name: "3 references selected" })).toBeVisible();
+  await expect(dock(page).getByRole("button", { name: "Copy to another library" })).toBeVisible();
+}
 /** The reference's own "…". */
 async function more(page: Page): Promise<void> {
   await dock(page).getByRole("button", { name: "More for this reference" }).click();
@@ -271,6 +281,30 @@ const LIBRARY: Record<string, State> = {
     },
   },
   "ref menu": { hash: "#ref-menu", drive: more },
+  many: { hash: "#many", drive: selectThree },
+  "many menu": {
+    hash: "#many-menu",
+    async drive(page, app) {
+      await selectThree(page, app);
+      await grid(page).locator('tr[data-ref^="thesis:"]').nth(1).click({ button: "right" });
+    },
+  },
+  "many delete": {
+    hash: "#many-delete",
+    async drive(page, app) {
+      await selectThree(page, app);
+      await dock(page).getByRole("button", { name: "Delete…" }).click();
+    },
+  },
+  export: { hash: "#export", drive: (page) => page.getByRole("toolbar").getByRole("button", { name: "More", exact: true }).click() },
+  "reading list": {
+    hash: "#reading-list",
+    async drive(page, app) {
+      const { rows } = (await app.call("library.sources", { libraryId: "thesis", limit: 3 })) as { rows: { qualifiedRef: string }[] };
+      for (const { qualifiedRef } of rows) await app.call("reading.set", { qualifiedRef, state: "to_read" });
+      await page.getByRole("link", { name: /^To read/ }).click();
+    },
+  },
   "to read": {
     hash: "#to-read",
     async drive(page) {

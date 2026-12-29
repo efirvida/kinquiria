@@ -3,17 +3,34 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
 import type { SourceRow } from "./types";
 
-type Params = Omit<Methods["library.sources"]["params"], "offset" | "limit">;
+export type SourceParams = Omit<Methods["library.sources"]["params"], "offset" | "limit">;
 
 const FIRST = 100;
 /** The most rows `library.sources` gives in one answer. */
 const PAGE = 500;
 
+/** Every row the parameters give, not only the ones that were scrolled to. */
+export async function allSourceRows(
+  bridge: ReturnType<typeof useBridge>,
+  params: SourceParams,
+): Promise<readonly SourceRow[]> {
+  const rows: SourceRow[] = [];
+  for (;;) {
+    const page = await bridge.request("library.sources", {
+      ...params,
+      offset: rows.length,
+      limit: PAGE,
+    });
+    rows.push(...page.rows);
+    if (page.rows.length === 0 || rows.length >= page.total) return rows;
+  }
+}
+
 /**
  * The rows of the references table, read as the person scrolls. A change of the library reads again as many rows as
  * were on screen, and replaces them together, so the table never jumps to its first page.
  */
-export function useSourceRows(params: Params) {
+export function useSourceRows(params: SourceParams) {
   const bridge = useBridge();
   const key = JSON.stringify(params);
   const [state, setState] = useState<{
@@ -45,7 +62,7 @@ export function useSourceRows(params: Params) {
         let total = 0;
         do {
           const page = await bridge.request("library.sources", {
-            ...(JSON.parse(key) as Params),
+            ...(JSON.parse(key) as SourceParams),
             offset: rows.length,
             limit: Math.min(PAGE, asked - rows.length),
           });

@@ -60,6 +60,8 @@ export interface ConfirmCopy {
 /** The confirmation of Delete (a library reference) and of Discard (a waiting document): what goes and what stays. */
 export function confirmCopy(input: {
   act: Act;
+  /** Several references are deleted together. */
+  many?: boolean;
   /** The waiting document holds a PDF copy; a bibliography entry does not. */
   hasPdf?: boolean;
   /** The name of the library an excluded document came from. */
@@ -67,8 +69,16 @@ export function confirmCopy(input: {
 }): ConfirmCopy {
   if (input.act === "delete")
     return {
-      heading: i18n._(msg`Delete this reference?`),
-      goes: i18n._(msg`The reference leaves the library for good, and its PDF copy is removed.`),
+      heading:
+        input.many === true
+          ? i18n._(msg`Delete these references?`)
+          : i18n._(msg`Delete this reference?`),
+      goes:
+        input.many === true
+          ? i18n._(
+              msg`The references leave the library for good, and their PDF copies are removed.`,
+            )
+          : i18n._(msg`The reference leaves the library for good, and its PDF copy is removed.`),
       stays: notesStay(),
       confirm: i18n._(msg`Delete`),
     };

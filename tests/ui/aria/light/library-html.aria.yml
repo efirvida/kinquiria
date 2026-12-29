@@ -31,7 +31,9 @@
     - treeitem /All libraries \d+,\d+/ [level=1] [selected]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
-  - navigation "Themes":
+  - navigation "To read, and themes":
+    - link "To read 3":
+      - /url: library.html#reading-list
     - link "Themes 9":
       - /url: taxonomy.html
   - group: /Vocabulary \d+/
@@ -148,6 +150,7 @@
       - button "Show more"
     - group: Notes 3
     - group: Keywords 5
+    - group: Themes 1
     - group: Used in 2 claims, 1 map, 1 manuscript
     - group: How it is cited not read yet
     - group: Details identifiers, file, checks

@@ -146,7 +146,7 @@
       </form>
 
       <div class="table-scroll" role="region" aria-label="References" tabindex="0">
-        <table class="table" role="grid" aria-label="References in All libraries">
+        <table class="table" role="grid" aria-multiselectable="true" aria-label="References in All libraries">
           <colgroup><col><col data-col="author" style="width:134px"><col data-col="year" style="width:56px"><col data-col="venue" style="width:150px"><col data-col="text" style="width:108px"><col data-col="library" style="width:96px" hidden><col data-col="cited" style="width:76px" hidden><col data-col="claims" style="width:66px" hidden><col data-col="files" style="width:56px" hidden><col data-col="added" style="width:96px" hidden></colgroup>
           <thead>
             <tr>
@@ -278,6 +278,25 @@
       </div>
       <div class="dock-body" role="tabpanel" id="panel-reference" aria-labelledby="tab-reference">
         <div class="dock-scroll ref-scroll" id="ref-none" hidden><p class="muted">Select a reference to see it here.</p></div>
+        <div class="dock-scroll ref-scroll" id="ref-many" hidden>
+          <div id="many-notice"></div>
+          <section class="ref-sec" aria-labelledby="many-title">
+            <h2 class="ref-title" id="many-title">3 references selected</h2>
+            <p class="ref-line">Hold Ctrl or Shift and click a reference to add it or take it out.</p>
+            <div class="ref-actions ref-many-acts">
+              <button class="btn" type="button" id="many-cite"><svg class="i" aria-hidden="true"><use href="#i-quote"/></svg>Copy citations<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+              <button class="btn" type="button" id="many-export"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Export<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+              <button class="btn" type="button" id="many-read"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg>Mark as to read</button>
+              <button class="btn" type="button" id="many-theme"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Add to a theme<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+              <button class="btn" type="button" id="many-copy"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Copy to another library<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+              <button class="btn" type="button" id="many-delete"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete…</button>
+            </div>
+          </section>
+          <section class="ref-sec" aria-labelledby="many-list-label">
+            <h3 class="ref-label" id="many-list-label">Selected</h3>
+            <ul class="ref-many" id="many-list"></ul>
+          </section>
+        </div>
         <div class="dock-scroll ref-scroll" id="ref-body">
           <div id="ref-notice"></div>
           <div class="ref-kind">
@@ -327,6 +346,10 @@
             </ul>
             <div class="kw-foot"><button class="btn btn-sm btn-primary" type="button" id="kw-add" disabled>Add to project keywords</button></div>
 
+          </details>
+          <details class="ref-fold" id="ref-themes"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Themes</span><span class="meta">1</span></summary>
+            <ul class="keywords" aria-label="Themes"><li><a class="chip" href="taxonomy.html">Bonded joints</a></li></ul>
+            <button class="btn btn-sm" type="button" id="theme-add"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add to a theme<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
           </details>
           <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Used in</span><span class="meta">2 claims, 1 map, 1 manuscript</span></summary>
             <dl class="ref-dl is-wide" style="margin-top:2px">

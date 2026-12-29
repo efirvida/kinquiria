@@ -209,6 +209,17 @@ export const VOCABULARY_TAXONOMY_METHODS = {
     params: object({ sourceRef: nonEmpty(), themeId }, { fromThemeId: themeId, libraryId }),
     result: object({}),
   },
+  /**
+   * The themes one reference is in, and the ones of its library it can be added to (`taxonomy.assign.add`). The places that
+   * always exist (none, other, unclear) are not themes. The library is the one of the reference.
+   */
+  "taxonomy.reference": {
+    params: object({ ref: nonEmpty() }),
+    result: object({
+      themes: array(object({ id: themeId, label: str(), state: oneOf(["confirmed", "proposed"]) })),
+      others: array(object({ id: themeId, label: str() })),
+    }),
+  },
   /** The sources under one theme, with the state each counts as, and the theme's own history. */
   "taxonomy.theme.assignments": {
     params: object({ themeId }, { libraryId }),

@@ -40,19 +40,29 @@ function bibEscape(value: string): string {
 
 type CatalogState = ReturnType<typeof loadCatalogState>["state"];
 
-/** One entry of the .bib for one source, under the key given; the content rules are the same for every caller. */
-function bibEntry(
-  state: CatalogState,
-  id: string,
-  key: string,
-): { entry?: string; problems: BibProblem[] } {
+/** What the library holds of a work, as a list of references writes it. A field nobody declared is absent. */
+export interface CitedWork {
+  /** The type of its BibTeX entry. */
+  readonly type: string;
+  readonly title: string;
+  readonly authors: readonly { readonly family: string; readonly given?: string }[];
+  readonly year?: string;
+  readonly container?: string;
+  readonly volume?: string;
+  readonly pages?: string;
+  readonly publisher?: string;
+  readonly doi?: string;
+  readonly arxiv?: string;
+  readonly isbn?: string;
+  readonly issn?: string;
+  readonly url?: string;
+  readonly abstract?: string;
+}
+
+/** A work of the library, by its source id; undefined when the library has none with that id. */
+export function citedWork(state: CatalogState, id: string): CitedWork | undefined {
   const source = state.sources.find((s) => s.id === id);
-  if (!source) {
-    return {
-      problems: [{ sourceId: id, code: "source_unknown", detail: "no such source in the library" }],
-    };
-  }
-  const problems: BibProblem[] = [];
+  if (!source) return undefined;
   const versions = state.versions.filter((v) => v.sourceId === id);
   // Prefer the published form; fall back to the first version by id.
   const version = versions.find((v) => v.versionKind === "publication") ?? versions[0];
@@ -61,75 +71,124 @@ function bibEntry(
     .sort((a, b) => a.position - b.position)
     .map((a) => state.authors.find((x) => x.id === a.authorId))
     .filter((a): a is NonNullable<typeof a> => a !== undefined)
-    .map((a) => (a.familyName && a.givenName ? `${a.familyName}, ${a.givenName}` : a.displayName));
-  const year = version?.issued?.match(/^\d{4}/)?.[0];
-  const doi = source.externalIds.find((e) => e.scheme === "doi")?.value;
-  const arxiv = source.externalIds.find((e) => e.scheme === "arxiv")?.value;
-
-  const missing = [
-    ...(authors.length === 0 ? ["author"] : []),
-    ...(year === undefined ? ["year"] : []),
-  ];
-  if (missing.length > 0) {
-    problems.push({
-      sourceId: id,
-      code: "missing_field",
-      detail: `no ${missing.join(", ")} in the library`,
-    });
-  }
-
+    .map((a) =>
+      a.familyName && a.givenName
+        ? { family: a.familyName, given: a.givenName }
+        : { family: a.displayName },
+    );
+  const identifier = (scheme: string) => source.externalIds.find((e) => e.scheme === scheme)?.value;
   const declaredType = version?.entryType?.toLowerCase();
   const type =
-    source.workKind === "preprint" || arxiv
+    source.workKind === "preprint" || identifier("arxiv")
       ? "misc"
       : source.workKind === "chapter" &&
           (declaredType === "inproceedings" || declaredType === "conference")
         ? "inproceedings"
         : (ENTRY_TYPE[source.workKind ?? ""] ?? "misc");
-  const url = source.externalIds.find((e) => e.scheme === "url")?.value;
-  const text = (name: string, value: string | undefined): [string, string][] =>
-    value === undefined || value.trim() === "" ? [] : [[name, bibEscape(value.trim())]];
+  const field = <K extends keyof CitedWork>(name: K, value: string | undefined) =>
+    value === undefined || value.trim() === "" ? {} : { [name]: value.trim() };
+  return {
+    type,
+    title: source.title,
+    authors,
+    ...field("year", version?.issued?.match(/^\d{4}/)?.[0]),
+    ...field("container", version?.container),
+    ...field("volume", version?.volume),
+    ...field("pages", version?.pages),
+    ...field("publisher", version?.publisher),
+    ...field("doi", identifier("doi")),
+    ...field("arxiv", identifier("arxiv")),
+    ...field("isbn", identifier("isbn")),
+    ...field("issn", identifier("issn")),
+    ...field("url", identifier("url")),
+    ...field("abstract", versions.find((v) => v.abstract !== undefined)?.abstract),
+  };
+}
+
+/** The entry of a work under the key given; the content rules are the same for every caller. */
+export function bibtexEntry(
+  work: CitedWork,
+  key: string,
+  /** What goes after what a citation needs: the abstract and the keywords of an exported reference. */
+  extra: readonly (readonly [string, string | undefined])[] = [],
+): string {
+  const { type } = work;
+  const field = (name: string, value: string | undefined): [string, string][] =>
+    value === undefined ? [] : [[name, bibEscape(value)]];
   // What the version record declares, in the field each entry type reads it from. The library keeps no issue number.
   const declared: [string, string][] =
     type === "article"
       ? [
-          ...text("journal", version?.container),
-          ...text("volume", version?.volume),
-          ...text("pages", version?.pages),
+          ...field("journal", work.container),
+          ...field("volume", work.volume),
+          ...field("pages", work.pages),
         ]
       : type === "incollection" || type === "inproceedings"
         ? [
-            ...text("booktitle", version?.container),
-            ...text("volume", version?.volume),
-            ...text("pages", version?.pages),
-            ...text("publisher", version?.publisher),
+            ...field("booktitle", work.container),
+            ...field("volume", work.volume),
+            ...field("pages", work.pages),
+            ...field("publisher", work.publisher),
           ]
         : type === "book"
           ? [
-              ...text("series", version?.container),
-              ...text("volume", version?.volume),
-              ...text("publisher", version?.publisher),
+              ...field("series", work.container),
+              ...field("volume", work.volume),
+              ...field("publisher", work.publisher),
             ]
-          : [...text("howpublished", version?.container), ...text("publisher", version?.publisher)];
+          : [...field("howpublished", work.container), ...field("publisher", work.publisher)];
+  const raw = (name: string, value: string | undefined): [string, string][] =>
+    value === undefined ? [] : [[name, value]];
   const fields: [string, string][] = [
-    ...(authors.length > 0
-      ? ([["author", authors.map(bibEscape).join(" and ")]] as [string, string][])
+    ...(work.authors.length > 0
+      ? field(
+          "author",
+          work.authors
+            .map(({ family, given }) => (given === undefined ? family : `${family}, ${given}`))
+            .join(" and "),
+        )
       : []),
-    ["title", bibEscape(source.title)],
-    ...(year ? ([["year", year]] as [string, string][]) : []),
+    ...field("title", work.title),
+    ...raw("year", work.year),
     ...declared,
-    ...(doi ? ([["doi", doi]] as [string, string][]) : []),
-    ...(url ? ([["url", url]] as [string, string][]) : []),
-    ...(arxiv
-      ? ([
-          ["eprint", arxiv],
-          ["archivePrefix", "arXiv"],
-        ] as [string, string][])
-      : []),
+    ...raw("doi", work.doi),
+    ...raw("url", work.url),
+    ...raw("eprint", work.arxiv),
+    ...raw("archivePrefix", work.arxiv === undefined ? undefined : "arXiv"),
+    ...extra.flatMap(([name, value]) => field(name, value)),
   ];
-  const entry = `@${type}{${key},\n${fields.map(([k, v]) => `  ${k} = {${v}}`).join(",\n")}\n}\n`;
+  return `@${type}{${key},\n${fields.map(([k, v]) => `  ${k} = {${v}}`).join(",\n")}\n}\n`;
+}
+
+/** One entry of the .bib for one source, with what its record lacks. */
+function bibEntry(
+  state: CatalogState,
+  id: string,
+  key: string,
+): { entry?: string; problems: BibProblem[] } {
+  const work = citedWork(state, id);
+  if (work === undefined)
+    return {
+      problems: [{ sourceId: id, code: "source_unknown", detail: "no such source in the library" }],
+    };
+  const missing = [
+    ...(work.authors.length === 0 ? ["author"] : []),
+    ...(work.year === undefined ? ["year"] : []),
+  ];
   // A missing field is reported with the entry, which is still written.
-  return { entry, problems };
+  return {
+    entry: bibtexEntry(work, key),
+    problems:
+      missing.length === 0
+        ? []
+        : [
+            {
+              sourceId: id,
+              code: "missing_field",
+              detail: `no ${missing.join(", ")} in the library`,
+            },
+          ],
+  };
 }
 
 export function generateBib(libraryRoot: string, sourceIds: readonly string[]): BibResult {

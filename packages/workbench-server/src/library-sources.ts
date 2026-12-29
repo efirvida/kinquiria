@@ -480,6 +480,21 @@ export function createLibrarySources(options: LibraryServiceOptions, shelves: Li
         }
         return { keys, where, labels };
       },
+      /** The keywords of each reference: the ones declared, and then the ones a person added. */
+      keywords(): ReadonlyMap<string, readonly string[]> {
+        return new Map(
+          openPath().flatMap(({ location, catalog }) => {
+            const manual = manualKeywordsOf(location.root);
+            return sourceViews(catalog, location.id).map(
+              (view) =>
+                [
+                  view.qualifiedRef,
+                  withManualKeywords(view.keywords, manual.get(view.qualifiedRef) ?? []),
+                ] as const,
+            );
+          }),
+        );
+      },
       /** `claims`: how many claims rest on each reference, by qualified ref, when the caller read the ledgers. */
       sources(
         params: Methods["library.sources"]["params"],

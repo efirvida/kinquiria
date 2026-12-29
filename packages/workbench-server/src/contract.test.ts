@@ -299,6 +299,7 @@ const readCalls: Calls = [
   ["library.source.citing", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.citing.read", { qualifiedRef: "thesis:S-0001" }],
   ["library.source.citation", { qualifiedRef: "thesis:S-0001" }],
+  ["library.export", { refs: ["thesis:S-0001"], format: "ris" }],
   ["library.reference.find", { text: "10.5555/thesis.1" }],
   ["library.retrieve", { query: "wave" }],
   ["import.folder.preview", { folder: "papers", libraryId: "thesis" }],
@@ -559,6 +560,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("taxonomy.get", { themeId: savedTheme.themeId });
         await exercise("taxonomy.assign.run", {});
         await exercise("taxonomy.theme.assignments", { themeId: savedTheme.themeId });
+        await exercise("taxonomy.reference", { ref: "thesis:S-0001" });
         await exercise("taxonomy.theme.save", {
           theme: {
             label: "Contract second",

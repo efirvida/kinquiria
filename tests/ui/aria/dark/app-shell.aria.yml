@@ -26,15 +26,21 @@
 - complementary "Files side panel":
   - heading "Files" [level=2]
   - button "New"
+  - button "Search in files"
   - button "More for files"
   - paragraph: This project has no files yet.
 - main "File viewer":
-  - paragraph: Open a file from the tree to read it here.
+  - heading "Open a file from the tree" [level=2]
+  - paragraph: Manuscripts, tables, pictures, code and PDFs open here, each in its own viewer.
+  - paragraph:
+    - button "New file…"
+    - button "New manuscript…"
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
     - tab "Details" [selected]
-  - tabpanel "Details"
+  - tabpanel "Details":
+    - paragraph: Open a file to see what it is, where it came from and when it changed.
   - button "Hide dock"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · ledger-fixture

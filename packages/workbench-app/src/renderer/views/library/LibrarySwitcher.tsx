@@ -52,6 +52,8 @@ export function LibrarySwitcher({
   pendingProposals,
   waitingDocuments,
   taxonomyCount,
+  readingList,
+  onReadingList,
 }: {
   path: readonly Location[];
   selected: string | null;
@@ -67,6 +69,9 @@ export function LibrarySwitcher({
   pendingProposals?: number | undefined;
   /** Documents waiting for a person to add them to a library (the Imports section's count). */
   waitingDocuments?: number | undefined;
+  /** The table shows what is to read. */
+  readingList: boolean;
+  onReadingList(): void;
   /** Themes in the project's taxonomy (the number the Taxonomy row opens). */
   taxonomyCount?: number | undefined;
 }) {
@@ -80,6 +85,9 @@ export function LibrarySwitcher({
   const reviews = useRequest("systematic.list", {});
   useEvent("systematic.changed", reviews.reload);
   useEvent("library.changed", reviews.reload);
+  const reading = useRequest("reading.list", {});
+  useEvent("reading.changed", reading.reload);
+  const toRead = reading.data?.marks.filter(({ state }) => state === "to_read").length;
   const place = systematicPlace(useHash());
   const active = path.find((location) => location.id === selected);
   // The document kinds of the open library, counted as Bibliometrics counts them.
@@ -98,7 +106,7 @@ export function LibrarySwitcher({
   const aggregateCount = read.every((location) => location.sourceCount !== undefined)
     ? read.reduce((total, location) => total + (location.sourceCount ?? 0), 0)
     : undefined;
-  const showSelection = REFERENCE_ROUTES.has(route);
+  const showSelection = REFERENCE_ROUTES.has(route) && !readingList;
   const stateOf: Record<Location["status"], string> = {
     ok: t`Ready`,
     missing: t`Folder not found`,
@@ -253,7 +261,31 @@ export function LibrarySwitcher({
               );
             })}
           </Tree>
-          <nav className="tree" aria-label={t`Themes`}>
+          <nav className="tree" aria-label={t`To read, and themes`}>
+            <a
+              className="tree-row"
+              href={HREF.library}
+              aria-current={readingList ? "page" : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                onReadingList();
+              }}
+            >
+              <Icon name="bookmark" />
+              <span className="label">
+                <Trans>To read</Trans>
+              </span>
+              {toRead !== undefined && (
+                <span className="trail">
+                  <span
+                    className="badge-count"
+                    title={t`${plural(toRead, { one: "# reference to read", other: "# references to read" })}`}
+                  >
+                    {number(toRead)}
+                  </span>
+                </span>
+              )}
+            </a>
             <a
               className="tree-row"
               href={HREF.taxonomy}

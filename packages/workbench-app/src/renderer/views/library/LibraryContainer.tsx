@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useDeferredValue, useRef, useState } from "react";
-import { useEvent, useRequest } from "../../bridge/bridge";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
@@ -15,12 +15,15 @@ import {
   filterParams,
   NO_FILTERS,
   nextSort,
+  type ReferenceFilters,
   readColumns,
   type SortKey,
   storeColumns,
 } from "./reference-filters";
-import { type Location, nameOf } from "./types";
-import { useSourceRows } from "./useSourceRows";
+import { type Modifiers, pick } from "./selection";
+import { type Location, nameOf, type SourceRow } from "./types";
+import type { ManyActions } from "./useManyReferences";
+import { allSourceRows, useSourceRows } from "./useSourceRows";
 
 const ORDERS: readonly SortKey[] = ["title", "author", "year", "citedBy", "added"];
 
@@ -30,7 +33,11 @@ export function LibraryContainer({
   libraryId,
   workKind,
   selected,
+  picked,
+  filters,
+  onFilters: setFilters,
   actions,
+  many,
   onSelect,
   onComplete,
   onAddReference,
@@ -40,8 +47,14 @@ export function LibraryContainer({
   libraryId: string | null;
   workKind?: string | undefined;
   selected: string | undefined;
+  /** The references selected, when they are several. */
+  picked: readonly SourceRow[];
+  filters: ReferenceFilters;
+  onFilters(filters: ReferenceFilters): void;
   actions: RowActions;
-  onSelect(ref: string): void;
+  many: ManyActions;
+  /** `rows`: all the ones selected. */
+  onSelect(ref: string, rows: readonly SourceRow[]): void;
   onComplete(): void;
   onAddReference(): void;
   onImportBib(): void;
@@ -49,7 +62,6 @@ export function LibraryContainer({
   const { t, i18n } = useLingui();
   const labels = useColumnLabels();
   const [text, setText] = useState("");
-  const [filters, setFilters] = useState(NO_FILTERS);
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [columns, setColumns] = useState<readonly Column[]>(readColumns);
   const search = useRef<HTMLInputElement>(null);
@@ -61,13 +73,65 @@ export function LibraryContainer({
     ...(libraryId === null ? {} : { libraryId }),
     ...(workKind === undefined ? {} : { workKind }),
   };
-  const rows = useSourceRows({
+  const params = {
     ...scope,
     ...(deferred === "" ? {} : { filter: deferred }),
     ...filterParams(filters, inProject),
     ...(columns.includes("claims") ? { includeClaims: true } : {}),
     sort,
-  });
+  };
+  const rows = useSourceRows(params);
+  const bridge = useBridge();
+  // Shift takes all from here.
+  const [anchor, setAnchor] = useState<string>();
+  const chosenRefs = useMemo(
+    () =>
+      new Set(
+        picked.length > 1
+          ? picked.map(({ qualifiedRef }) => qualifiedRef)
+          : selected === undefined
+            ? []
+            : [selected],
+      ),
+    [picked, selected],
+  );
+  const select = (ref: string, modifiers: Modifiers = {}) => {
+    const byRef = new Map([...picked, ...rows.rows].map((row) => [row.qualifiedRef, row]));
+    // The rows of the table come first, in its order; the ones taken with Ctrl+A and not read yet are after them.
+    const order = [
+      ...new Set([...rows.rows.map(({ qualifiedRef }) => qualifiedRef), ...chosenRefs]),
+    ];
+    const next = pick(
+      {
+        selected: [...chosenRefs],
+        ...(selected === undefined ? {} : { primary: selected, anchor: anchor ?? selected }),
+      },
+      order,
+      ref,
+      modifiers,
+    );
+    // Something stays selected: the last one cannot be taken out.
+    if (next.primary === undefined) return;
+    setAnchor(next.anchor);
+    onSelect(
+      next.primary,
+      next.selected.flatMap((one) => byRef.get(one) ?? []),
+    );
+  };
+  const selectAll = async () => {
+    const every = await allSourceRows(bridge, params);
+    const [first] = every;
+    if (first !== undefined) onSelect(selected ?? first.qualifiedRef, every);
+  };
+  // Another list: what was selected in the one before is not on screen.
+  const asked = JSON.stringify({ ...params, sort: undefined });
+  const list = useRef(asked);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when what is asked changes
+  useEffect(() => {
+    if (list.current === asked) return;
+    list.current = asked;
+    if (picked.length > 1 && selected !== undefined) onSelect(selected, []);
+  }, [asked]);
   // Everything in the scope, for "8 of 1,296" and to tell an empty library from one where nothing matches.
   const whole = useRequest("library.sources", { ...scope, limit: 1 });
   useEvent("library.changed", whole.reload);
@@ -156,6 +220,13 @@ export function LibraryContainer({
               icon: "download",
               run: onComplete,
             },
+            {
+              label: t`Export this list`,
+              icon: "download",
+              sub: many.exportRows(async () =>
+                (await allSourceRows(bridge, params)).map(({ qualifiedRef }) => qualifiedRef),
+              ),
+            },
             "-",
             {
               label: t`Order by`,
@@ -186,12 +257,15 @@ export function LibraryContainer({
         title={title}
         rows={rows.rows}
         selected={selected}
+        picked={chosenRefs}
         columns={columns}
         sort={sort}
         actions={actions}
+        many={many}
         busy={rows.stale}
         onSort={setSort}
-        onSelect={onSelect}
+        onSelect={select}
+        onSelectAll={() => void selectAll()}
         onMore={rows.total !== undefined && rows.rows.length < rows.total ? rows.more : undefined}
       >
         {rows.error !== undefined && <Failure>{rows.error}</Failure>}

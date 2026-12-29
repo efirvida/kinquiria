@@ -15,6 +15,7 @@ import { kindLabel } from "./bibliometrics-data";
 import { HowCited } from "./HowCited";
 import { KeywordPicker } from "./KeywordPicker";
 import { Reading } from "./Reading";
+import { Themes } from "./Themes";
 import { TypedCaption, TypedChip } from "./TypedChip";
 import { providerName, type SourceDetail } from "./types";
 
@@ -168,6 +169,14 @@ export function ReferenceDetail({
           />
         )}
       </Fold>
+      {!inReader && (
+        <Themes
+          key={`themes:${ref}`}
+          reference={ref}
+          libraryId={detail.libraryId}
+          readOnly={readOnly}
+        />
+      )}
       <UsedIn reference={ref} openClaim={actions.openClaim} />
       {!inReader && <HowCited key={`citing:${ref}`} reference={ref} />}
       <Facts

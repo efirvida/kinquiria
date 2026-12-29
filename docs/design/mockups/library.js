@@ -11,6 +11,10 @@
      #complete, #complete-running, #complete-waiting, #complete-done, #complete-cancelled, #complete-offline
                                   Complete this library. The older names #get-full-texts… and #enrich-library… open the same.
      #add-reference, #add-found, #add-known, #add-nothing         Add a reference, and the three answers
+     #many, #many-menu            three references selected, and their right-click
+     #many-delete                 deleting them
+     #reading-list                what is to read, from the side panel
+     #export                      the page's "…", with the list as a file
      #two-pdfs                    a reference with several PDFs: each opens from Details
      #history, #merge, #split     the history of a reference, and joining or separating records
      #citing, #citing-reading     how other works cite the reference, before it is asked and while it is read
@@ -128,8 +132,12 @@
     [...table.tHead.rows[0].cells].forEach(th => { if ((th.dataset.col || 'title') === by) th.setAttribute('aria-sort', down ? 'descending' : 'ascending'); else th.removeAttribute('aria-sort'); });
   }
   table.tHead.addEventListener('click', event => { const th = event.target.closest('th'); if (th) sort(th.dataset.col || 'title'); });
+  /* A list or a selection as a file: the same three formats everywhere. */
+  const FORMATS = what => [['BibTeX (.bib)', 'bib'], ['RIS (.ris)', 'ris'], ['CSL-JSON (.json)', 'json']].map(([label, ext]) => ({ label, act: () => said(what + ' saved in references.' + ext + '.') }));
+  const said = text => { const at = $('ref-many').hidden ? 'ref-notice' : 'many-notice'; $(at).innerHTML = '<div class="rm-notice" role="status">' + icon('check-circle') + '<div class="rm-notice-text"><p>' + text + '</p></div></div>'; };
   menu($('lib-more'), 'More', () => [
     { label: scope === 'all' ? 'Complete your libraries…' : 'Complete this library…', icon: 'download', act: () => complete('ready') },
+    { label: 'Export this list', icon: 'download', sub: FORMATS('214 references') },
     { sep: true },
     { label: 'Order by', icon: 'sort', sub: [['title', 'Title'], ['author', 'Author'], ['year', 'Year'], ['cited', 'Cited by'], ['added', 'Date added']].map(([by, label]) => ({ label: label + (by === order.by ? (order.down ? ' ↓' : ' ↑') : ''), act: () => sort(by) })) },
     { label: 'Columns', icon: 'columns', sub: COLUMNS.map(([name, label]) => ({ label, checked: isOn(name), act: on => setColumn(name, on) })) }
@@ -140,7 +148,7 @@
   function select(row) {
     selected = row;
     rows.forEach(other => { other.setAttribute('aria-selected', String(other === row)); other.tabIndex = other === row ? 0 : -1; });
-    $('ref-none').hidden = !!row; $('ref-body').hidden = !row;
+    $('ref-none').hidden = !!row; $('ref-body').hidden = !row; $('ref-many').hidden = true;
     $('ref-notice').innerHTML = '';
     reviewTab.hidden = !row || (row.dataset.retraction !== 'reported' && !row.dataset.doiMatch);
     $('retraction').hidden = !row || row.dataset.retraction !== 'reported'; $('doi-match').hidden = !row || !row.dataset.doiMatch;
@@ -173,6 +181,7 @@
       '<section class="ref-sec" aria-labelledby="other-abs"><h3 class="ref-label" id="other-abs">Abstract</h3>' + (ref.abstract ? '<p class="abstract">' + esc(ref.abstract) + '</p>' : '<p class="muted">Not known yet.</p>') + '</section>' +
       fold('Notes', id0(row) ? '1' : '0', (id0(row) ? '<ul class="note-list"><li class="note-row">' + icon('pencil') + '<span class="loc">p. 6 · Table 2</span><span class="text">Overload cases only</span></li></ul>' : '<p class="muted">No notes on this work.</p>') + '<button class="btn btn-sm" type="button">' + icon('plus') + 'New note</button>') +
       fold('Keywords', String(ref.keywords.length), ref.keywords.length ? '<ul class="keywords">' + ref.keywords.map(word => '<li><span class="chip">' + esc(word) + '</span></li>').join('') + '</ul>' : '<p class="muted">None known.</p>') +
+      fold('Themes', '0', '<p class="muted">In no theme.</p><button class="btn btn-sm" type="button">' + icon('plus') + 'Add to a theme' + icon('chevron-down', 'i-sm') + '</button>') +
       fold('Used in', ref.used || 'nothing yet', ref.used ? '<p class="ref-line">' + ref.used + '. <a href="ledger.html">Open the claims</a></p>' : '<p class="muted">No claim, map or manuscript uses it.</p>') +
       fold('How it is cited', ...citing(ref.doi ? 'ask' : 'no-doi')).replace('<details', '<details data-citing') +
       fold('Details', 'identifiers, file, checks', '<dl class="ref-dl"><dt>Library</dt><dd>' + (readOnly(row) ? 'Lab shared <span class="muted">· read-only</span>' : 'thesis') + '</dd><dt>DOI</dt><dd>' + (ref.doi ? '<span class="id">' + ref.doi + '</span>' : 'None known') + '</dd>' +
@@ -278,13 +287,48 @@
   ReferenceEditor.bind($('ref-edit'));
   if (location.hash === '#edit-readonly') { $('ref-more').disabled = true; $('ref-details').open = true; }
 
+  /* Several references, as a list of files does it: Ctrl adds or takes out one, Shift takes all from the last one, Ctrl+A takes all. */
+  const picked = () => rows.filter(row => row.getAttribute('aria-selected') === 'true');
+  const themes = () => ['Fatigue models', 'Bonded joints', 'FE validation'].map(label => ({ label, act: () => said(picked().length > 1 ? picked().length + ' references added to ' + label + '.' : 'Added to ' + label + '.') }));
+  const manyRows = () => [
+    { label: 'Copy citations', icon: 'quote', sub: ['As text (APA)', 'As BibTeX', 'Keys for the manuscript'].map(label => ({ label, act: () => said('Copied.') })) },
+    { label: 'Export', icon: 'download', sub: FORMATS(picked().length + ' references') },
+    { label: 'Mark as to read', icon: 'bookmark', act: () => said(picked().length + ' references marked as to read.') },
+    { label: 'Add to a theme', icon: 'list-tree', sub: themes() },
+    { label: 'Copy to another library', icon: 'library', sub: [{ label: 'Lab shared', act: () => said(picked().length + ' references copied to Lab shared.') }] },
+    { sep: true },
+    { label: 'Delete…', icon: 'trash', key: 'Del', act: removeMany }];
+  const removeMany = () => RemoveDialogs.confirm({ kind: 'delete', many: picked().length, title: picked().length + ' references', library: 'thesis', from: $('many-delete'), onConfirm: () => { select(null); return { ok: true }; } });
+  function many(list) {
+    if (list.length < 2) { select(list[0] || selected); return; }
+    selected = list[list.length - 1];
+    rows.forEach(row => { row.setAttribute('aria-selected', String(list.includes(row))); row.tabIndex = row === selected ? 0 : -1; });
+    reviewTab.hidden = true; showTab('panel-reference');
+    $('ref-none').hidden = true; $('ref-body').hidden = true; $('ref-many').hidden = false; $('many-notice').innerHTML = '';
+    $('many-title').textContent = list.length + ' references selected';
+    $('many-list').innerHTML = picked().map(row => '<li><span class="cell-title">' + esc(cell(row, 'title')) + '</span><span class="meta">' + esc(cell(row, 'author')) + ' · ' + cell(row, 'year') + '</span></li>').join('');
+  }
+  [['many-cite', 0], ['many-export', 1], ['many-theme', 3], ['many-copy', 4]].forEach(([id, at]) => menu($(id), manyRows()[at].label, () => manyRows()[at].sub));
+  $('many-read').onclick = () => manyRows()[2].act();
+  $('many-delete').onclick = removeMany;
+  menu($('theme-add'), 'Add to a theme', themes);
   rows.forEach(row => {
-    row.addEventListener('click', () => select(row));
+    row.addEventListener('click', event => {
+      const seen = rows.filter(one => !one.hidden);
+      if (event.ctrlKey || event.metaKey) many(picked().includes(row) ? picked().filter(one => one !== row) : [...picked(), row]);
+      else if (event.shiftKey) { const [a, b] = [seen.indexOf(selected), seen.indexOf(row)].sort((x, y) => x - y); many(seen.slice(a, b + 1)); }
+      else select(row);
+    });
     row.addEventListener('dblclick', () => { location.href = 'reader.html'; });
-    row.addEventListener('contextmenu', event => { select(row); contextMenu(event, 'This reference', refRows, row); });
+    row.addEventListener('contextmenu', event => {
+      if (picked().length > 1 && picked().includes(row)) return contextMenu(event, 'These references', manyRows, row);
+      select(row); contextMenu(event, 'This reference', refRows, row);
+    });
   });
   table.tBodies[0].addEventListener('keydown', event => {
     const seen = rows.filter(row => !row.hidden), i = seen.indexOf(selected);
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') { event.preventDefault(); many(seen); return; }
+    if (picked().length > 1 && event.key === 'Delete') { removeMany(); return; }
     const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: seen.length - 1 }[event.key];
     if (seen[next]) { event.preventDefault(); select(seen[next]); seen[next].focus(); }
     else if (event.key === 'Enter') location.href = 'reader.html';
@@ -469,6 +513,14 @@
     if (hash === 'doi') { byRef('lindqvist').dataset.doiMatch = 'yes'; document.querySelector('dialog[open]')?.close(); }
     if (hash === 'to-read' || hash === 'read') byRef('okonkwo').dataset.reading = hash.replace('-', '_');
     select(start ? byRef(start) : selected || byRef('okonkwo'));
+    if (hash.startsWith('many')) {
+      many(['okonkwo', 'haverkamp', 'moreau'].map(byRef));
+      if (hash === 'many-delete') removeMany();
+      if (hash === 'many-menu') { const at = byRef('haverkamp').getBoundingClientRect(); contextMenu(new MouseEvent('contextmenu', { clientX: at.left + 200, clientY: at.top + 12 }), 'These references', manyRows, byRef('haverkamp')); }
+    }
+    F.reading.value = hash === 'reading-list' ? 'to_read' : F.reading.value;
+    if (hash === 'reading-list') { ['okonkwo', 'whitfield', 'moreau'].forEach(name => { byRef(name).dataset.reading = 'to_read'; }); apply(); items.forEach(item => item.setAttribute('aria-selected', 'false')); document.querySelector('.sidepanel [href$="#reading-list"]').setAttribute('aria-current', 'page'); }
+    if (hash === 'export') $('lib-more').click();
     if (hash === 'retraction' || hash === 'doi') showTab('panel-review');
     if (hash === 'retracted') decide(true);
     if (hash.startsWith('citing')) paintCiting(hash.slice(7) || 'ask');

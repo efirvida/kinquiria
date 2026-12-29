@@ -67,6 +67,13 @@
   display: flex; align-items: center; gap: var(--s-2); min-height: 24px; margin-bottom: 2px;
   font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted);
 }
+/* Several references selected: what can be done with them, and which they are. */
+.ref-many { margin: 0; padding: 0; list-style: none; }
+.ref-many li { display: flex; align-items: baseline; gap: var(--s-2); padding: 3px 0; }
+.ref-many .cell-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref-many .meta { flex: none; }
+.ref-many-refused { display: block; margin-top: var(--s-1); }
+.ref-actions.ref-many-acts { flex-wrap: wrap; }
 .ref-label .count { font-weight: 400; font-variant-numeric: tabular-nums; }
 .ref-label .btn { margin-left: auto; }
 

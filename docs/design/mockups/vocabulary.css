@@ -4,9 +4,6 @@
  */
 
 /* ---------- Side panel: the Vocabulary section is a list of links ---------- */
-a.tree-row[aria-current="page"] { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
-a.tree-row[aria-current="page"] .i { color: var(--primary); }
-a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
 .tree-row .chip { height: 16px; padding: 0 6px; font-size: var(--text-xs); }
 
 /* ---------- Bars under the tab bar ---------- */

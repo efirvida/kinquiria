@@ -28,6 +28,7 @@ import { KEYWORD_SELECTION_METHODS } from "./keyword-selection-methods.js";
 import { KEYWORD_VARIANTS_METHODS } from "./keyword-variants-methods.js";
 import { LEDGER_EVENTS, LEDGER_METHODS } from "./ledger-methods.js";
 import { LIBRARY_COPY_METHODS } from "./library-copy-methods.js";
+import { LIBRARY_EXPORT_METHODS } from "./library-export-methods.js";
 import { LIBRARY_EVENTS, LIBRARY_METHODS } from "./library-methods.js";
 import { MANUSCRIPT_EVENTS, MANUSCRIPT_METHODS } from "./manuscript-methods.js";
 import { MAP_EVENTS, MAP_METHODS } from "./map-methods.js";
@@ -114,6 +115,7 @@ export const METHODS = {
   ...KEYWORD_PROVENANCE_METHODS,
   ...KEYWORD_SELECTION_METHODS,
   ...LIBRARY_COPY_METHODS,
+  ...LIBRARY_EXPORT_METHODS,
   ...FOLDER_IMPORT_METHODS,
   ...ZOTERO_METHODS,
   ...citationsMethods(discoverWork),

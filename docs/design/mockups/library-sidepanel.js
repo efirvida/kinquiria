@@ -41,7 +41,8 @@
             <li class="tree-row literature-collection" role="treeitem" aria-level="2" aria-selected="false" tabindex="-1" data-scope="group-shared" data-work-kind="article" data-total="1000" hidden><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Journal article</span><span class="trail"><span class="badge-count">1,000</span></span></li>
             <li class="tree-row literature-collection" role="treeitem" aria-level="2" aria-selected="false" tabindex="-1" data-scope="group-shared" data-work-kind="book" data-total="82" hidden><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Book</span><span class="trail"><span class="badge-count">82</span></span></li>
           </ul>
-          <nav class="tree" aria-label="Themes">
+          <nav class="tree" aria-label="To read, and themes">
+            <a class="tree-row" href="library.html#reading-list"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg><span class="label">To read</span><span class="trail"><span class="badge-count" title="3 references to read">3</span></span></a>
             <a class="tree-row" href="taxonomy.html"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span class="label">Themes</span><span class="trail"><span class="badge-count" title="9 themes">9</span></span></a>
           </nav>
         </div>

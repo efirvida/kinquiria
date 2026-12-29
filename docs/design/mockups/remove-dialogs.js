@@ -10,7 +10,7 @@
      RemoveDialogs.exclude(foot, { library, dependants })
                                   writes the notice "Excluded. It is waiting in Documents to review. Undo" into foot.
                                   With dependants it lists what rests on the reference, in words. Undo restores it.
-     RemoveDialogs.confirm({ kind, title, library, hasPdf, excludedFrom, onConfirm, from })
+     RemoveDialogs.confirm({ kind, many, title, library, hasPdf, excludedFrom, onConfirm, from })
                                   kind "delete" (a library reference) or "discard" (a waiting document). A dialog with a
                                   corner Close, no Esc, Cancel, and a danger button. onConfirm returns { ok:false, message }
                                   to show a refusal (has_dependants) in words and keep the dialog open.
@@ -128,15 +128,17 @@
     return dialog;
   }
 
-  function confirm({ kind, title, library, hasPdf = true, excludedFrom, onConfirm, from }) {
+  function confirm({ kind, many, title, library, hasPdf = true, excludedFrom, onConfirm, from }) {
     const d = build();
     const deleting = kind === 'delete';
     const name = '<b>' + esc(title) + '</b>';
-    document.getElementById('rm-title').textContent = deleting ? 'Delete this reference?' : 'Discard this document?';
+    document.getElementById('rm-title').textContent = many ? 'Delete these references?' : deleting ? 'Delete this reference?' : 'Discard this document?';
     document.getElementById('rm-note').innerHTML = deleting
       ? 'Delete ' + name + ' from <b>' + esc(library) + '</b>?'
       : 'Discard ' + name + '?';
-    document.getElementById('rm-goes').textContent = deleting
+    document.getElementById('rm-goes').textContent = many
+      ? 'The references leave the library for good, and their PDF copies are removed.'
+      : deleting
       ? 'The reference leaves the library for good, and its PDF copy is removed.'
       : (hasPdf ? 'The document leaves Documents to review, and the PDF copy kept for it is removed.' : 'The document leaves Documents to review. The .bib file is not changed.') +
         (excludedFrom ? ' It was excluded from ' + excludedFrom + ', so it is deleted from there too.' : '');

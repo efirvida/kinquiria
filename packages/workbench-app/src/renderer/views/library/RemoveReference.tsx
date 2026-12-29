@@ -22,6 +22,7 @@ import {
 /** The confirmation of Delete (a library reference) and of Discard (a waiting document). A refusal is shown inside it. */
 export function ConfirmRemove({
   act,
+  many = false,
   title,
   libraryName,
   hasPdf,
@@ -30,6 +31,8 @@ export function ConfirmRemove({
   onCancel,
 }: {
   act: Act;
+  /** `title` says how many references they are. */
+  many?: boolean;
   title: string;
   libraryName?: string;
   hasPdf?: boolean;
@@ -43,6 +46,7 @@ export function ConfirmRemove({
   const [busy, setBusy] = useState(false);
   const copy = confirmCopy({
     act,
+    many,
     ...(hasPdf === undefined ? {} : { hasPdf }),
     ...(excludedFrom === undefined ? {} : { excludedFrom }),
   });

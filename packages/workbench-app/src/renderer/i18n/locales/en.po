@@ -565,6 +565,11 @@ msgstr "{0, plural, one {# reference has none} other {# references have none}}"
 msgid "{0, plural, one {# reference no source has answered for} other {# references no source has answered for}}"
 msgstr "{0, plural, one {# reference no source has answered for} other {# references no source has answered for}}"
 
+#. placeholder {0}: many.length
+#: src/renderer/views/library/ManyReferences.tsx
+msgid "{0, plural, one {# reference selected} other {# references selected}}"
+msgstr "{0, plural, one {# reference selected} other {# references selected}}"
+
 #. placeholder {0}: unchecked.data.never
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# reference was never checked} other {# references were never checked}}"
@@ -855,6 +860,12 @@ msgstr "{0} (needs a second person in the project)"
 msgid "{0} (not available now)"
 msgstr "{0} (not available now)"
 
+#. placeholder {0}: count(refs.length)
+#. placeholder {1}: theme.label
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "{0} added to {1}."
+msgstr "{0} added to {1}."
+
 #. placeholder {0}: row.refuting
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "{0} against"
@@ -928,6 +939,11 @@ msgstr "{0} cites the other record. Its check of the passage has to be done agai
 msgid "{0} completed"
 msgstr "{0} completed"
 
+#. placeholder {0}: count(done.copied)
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "{0} copied to {name}."
+msgstr "{0} copied to {name}."
+
 #. placeholder {0}: list(data.omittedLibraries)
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "{0} could not be read."
@@ -938,8 +954,14 @@ msgstr "{0} could not be read."
 msgid "{0} deleted."
 msgstr "{0} deleted."
 
+#. placeholder {0}: count(refs.length - refused.length)
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "{0} deleted. Your notes and annotations stay in the project."
+msgstr "{0} deleted. Your notes and annotations stay in the project."
+
 #. placeholder {0}: row.firstAuthor
 #: src/renderer/views/library/LibraryTable.tsx
+#: src/renderer/views/library/ManyReferences.tsx
 msgid "{0} et al."
 msgstr "{0} et al."
 
@@ -1056,6 +1078,16 @@ msgstr "{0} is read-only: its references cannot be edited or removed here."
 msgid "{0} is read-only: nothing is added to it here."
 msgstr "{0} is read-only: nothing is added to it here."
 
+#. placeholder {0}: count(done.reused)
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "{0} it already had."
+msgstr "{0} it already had."
+
+#. placeholder {0}: count(done.pending)
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "{0} it may already have: your decision waits in Imports."
+msgstr "{0} it may already have: your decision waits in Imports."
+
 #. placeholder {0}: joined.records
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{0} joined"
@@ -1070,6 +1102,11 @@ msgstr "{0} links, at least {min} shared references · keywords of the authors a
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "{0} links, at least {min} shared references · keywords of the authors only"
 msgstr "{0} links, at least {min} shared references · keywords of the authors only"
+
+#. placeholder {0}: count(refs.length)
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "{0} marked as to read."
+msgstr "{0} marked as to read."
 
 #. placeholder {0}: library.name
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -1263,6 +1300,11 @@ msgstr "{0} rows are still being read."
 #: src/renderer/views/files/check/words.ts
 msgid "{0} said that nothing in the text answers it."
 msgstr "{0} said that nothing in the text answers it."
+
+#. placeholder {0}: count(made.count)
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "{0} saved in {name}."
+msgstr "{0} saved in {name}."
 
 #. placeholder {0}: refused.running
 #. placeholder {1}: refused.most
@@ -2698,6 +2740,10 @@ msgstr "{n, plural, one {# percentage is the one its count gives} other {# perce
 msgid "{n, plural, one {# reference agrees with the library} other {# references agree with the library}}"
 msgstr "{n, plural, one {# reference agrees with the library} other {# references agree with the library}}"
 
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "{n, plural, one {# reference} other {# references}}"
+msgstr "{n, plural, one {# reference} other {# references}}"
+
 #: src/renderer/views/files/check/words.ts
 msgid "{n, plural, one {# table comes from an analysis: its numbers were not checked} other {# tables come from an analysis: their numbers were not checked}}"
 msgstr "{n, plural, one {# table comes from an analysis: its numbers were not checked} other {# tables come from an analysis: their numbers were not checked}}"
@@ -3095,6 +3141,10 @@ msgstr "{names} gives {time} at most. The job would never start."
 #: src/renderer/views/analysis/far/batch-help.ts
 msgid "{names} has no GPUs."
 msgstr "{names} has no GPUs."
+
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "{names} is read-only."
+msgstr "{names} is read-only."
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "{names}, signed in with your account."
@@ -3517,6 +3567,10 @@ msgstr "{reports, plural, one {The report is in:} =2 {The two reports are in:} =
 msgid "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
 msgstr "{requested} asked for: {checked} checked, {cached} known, {skipped} skipped, {unverified} without an answer"
 
+#: src/renderer/views/library/ManyReferences.tsx
+msgid "{rest, plural, one {and # more} other {and # more}}"
+msgstr "{rest, plural, one {and # more} other {and # more}}"
+
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "{results, plural, one {your kept result} other {your # kept results}}"
 msgstr "{results, plural, one {your kept result} other {your # kept results}}"
@@ -3799,6 +3853,10 @@ msgstr "{tool} stopped after {time} s. No new PDF was made."
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "{TOP} of {0}"
 msgstr "{TOP} of {0}"
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "{toRead, plural, one {# reference to read} other {# references to read}}"
+msgstr "{toRead, plural, one {# reference to read} other {# references to read}}"
 
 #: src/renderer/shell/useForYou.ts
 msgid "{toReview, plural, one {# document to review} other {# documents to review}}"
@@ -5757,6 +5815,11 @@ msgstr "Add to a manuscript…"
 msgid "Add to a term…"
 msgstr "Add to a term…"
 
+#: src/renderer/views/library/Themes.tsx
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "Add to a theme"
+msgstr "Add to a theme"
+
 #: src/renderer/views/library/LibraryChoice.tsx
 msgid "Add to library"
 msgstr "Add to library"
@@ -6647,6 +6710,7 @@ msgstr "as a variant of {term}"
 msgid "As any work"
 msgstr "As any work"
 
+#: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "As BibTeX"
 msgstr "As BibTeX"
@@ -6669,6 +6733,7 @@ msgstr "as now"
 msgid "As pdf, eps, tiff."
 msgstr "As pdf, eps, tiff."
 
+#: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "As text (APA)"
 msgstr "As text (APA)"
@@ -9161,6 +9226,7 @@ msgstr "Copied to {0}."
 msgid "Copied: <0>{link}</0>"
 msgstr "Copied: <0>{link}</0>"
 
+#: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Copied."
 msgstr "Copied."
@@ -9217,6 +9283,10 @@ msgstr "Copy as Python"
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Copy citation"
 msgstr "Copy citation"
+
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "Copy citations"
+msgstr "Copy citations"
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Copy DOI"
@@ -9280,6 +9350,7 @@ msgstr "Copy the text"
 msgid "Copy the values"
 msgstr "Copy the values"
 
+#: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Copy to another library"
 msgstr "Copy to another library"
@@ -9498,6 +9569,7 @@ msgstr "Credentials store could not be accessed securely. Check owner-only permi
 msgid "CSV table save"
 msgstr "CSV table save"
 
+#: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Ctrl C"
 msgstr "Ctrl C"
@@ -9631,6 +9703,7 @@ msgstr "definition changed"
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryManager.tsx
+#: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notes/useNoteActions.tsx
@@ -9737,6 +9810,10 @@ msgstr "Delete theme"
 msgid "Delete theme…"
 msgstr "Delete theme…"
 
+#: src/renderer/views/library/library-remove.ts
+msgid "Delete these references?"
+msgstr "Delete these references?"
+
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Delete this comment?"
 msgstr "Delete this comment?"
@@ -9771,6 +9848,7 @@ msgstr "Delete your last answer?"
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FileViewer.tsx
 #: src/renderer/views/files/menus.ts
+#: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "Delete…"
@@ -11060,6 +11138,7 @@ msgstr "Exponential"
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/ui/ChartExport.tsx
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/views/library/useManyReferences.tsx
 msgid "Export"
 msgstr "Export"
 
@@ -11095,6 +11174,10 @@ msgstr "Export the report"
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Export the works"
 msgstr "Export the works"
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Export this list"
+msgstr "Export this list"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Export to Word"
@@ -12845,6 +12928,10 @@ msgstr "History…"
 msgid "Hold"
 msgstr "Hold"
 
+#: src/renderer/views/library/ManyReferences.tsx
+msgid "Hold Ctrl or Shift and click a reference to add it or take it out."
+msgstr "Hold Ctrl or Shift and click a reference to add it or take it out."
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Hold messages and sounds"
 msgstr "Hold messages and sounds"
@@ -13157,6 +13244,10 @@ msgstr "In full"
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "In no theme"
 msgstr "In no theme"
+
+#: src/renderer/views/library/Themes.tsx
+msgid "In no theme."
+msgstr "In no theme."
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "In project"
@@ -13788,6 +13879,7 @@ msgstr "It copies {path} from {computer} to {to}: {much}. Nothing of the project
 msgid "It copies {path} from the project to {to}: {much}. Nothing of there is written over."
 msgstr "It copies {path} from the project to {to}: {much}. Nothing of there is written over."
 
+#: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 #: src/renderer/views/reader/Printed.tsx
 msgid "It could not be copied."
@@ -15081,6 +15173,10 @@ msgstr "Key saved"
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Key U in the list"
 msgstr "Key U in the list"
+
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "Keys for the manuscript"
+msgstr "Keys for the manuscript"
 
 #: src/renderer/shell/palette-commands.ts
 msgid "keys shortcuts"
@@ -16499,6 +16595,10 @@ msgstr "Mark as retracted?"
 msgid "Mark as retracted…"
 msgstr "Mark as retracted…"
 
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "Mark as to read"
+msgstr "Mark as to read"
+
 #: src/renderer/views/settings/WorkTable.tsx
 msgid "Mark the models that may be used for each kind of work. With several, the agent takes for each task the one it needs: a small one for what is easy, the best one for what is hard."
 msgstr "Mark the models that may be used for each kind of work. With several, the agent takes for each task the one it needs: a small one for what is easy, the best one for what is hard."
@@ -17615,6 +17715,11 @@ msgstr "New theme"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "New theme: {0}"
 msgstr "New theme: {0}"
+
+#: src/renderer/views/library/Themes.tsx
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "New theme…"
+msgstr "New theme…"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "New themes"
@@ -24095,6 +24200,11 @@ msgstr "Select, write, connect"
 msgid "selected"
 msgstr "selected"
 
+#: src/renderer/views/library/ManyReferences.tsx
+msgctxt "the references that are selected"
+msgid "Selected"
+msgstr "Selected"
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Selected document"
 msgstr "Selected document"
@@ -25528,6 +25638,10 @@ msgstr "Suggested tag"
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "Suggested tags"
 msgstr "Suggested tags"
+
+#: src/renderer/views/library/Themes.tsx
+msgid "Suggested: nobody has confirmed it yet"
+msgstr "Suggested: nobody has confirmed it yet"
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
@@ -28086,6 +28200,10 @@ msgstr "The records were not read"
 msgid "The reference leaves the library for good, and its PDF copy is removed."
 msgstr "The reference leaves the library for good, and its PDF copy is removed."
 
+#: src/renderer/views/library/library-remove.ts
+msgid "The references leave the library for good, and their PDF copies are removed."
+msgstr "The references leave the library for good, and their PDF copies are removed."
+
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "The references of other works"
 msgstr "The references of other works"
@@ -28704,6 +28822,7 @@ msgstr "Theme: {name}, {held}"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/theme-parts.tsx
+#: src/renderer/views/library/Themes.tsx
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/library/VocabularyPages.tsx
@@ -28990,6 +29109,10 @@ msgstr "These claims rest on it. They stay, and each one says so until you repla
 msgid "These columns do not make a surface"
 msgstr "These columns do not make a surface"
 
+#: src/renderer/views/library/LibraryTable.tsx
+msgid "These references"
+msgstr "These references"
+
 #: src/renderer/views/library/library-remove.ts
 msgid "These rest on it and stay as they are:"
 msgstr "These rest on it and stay as they are:"
@@ -29059,6 +29182,10 @@ msgstr "They are given to who asks for them"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "They are in {0}. Nothing was deleted."
 msgstr "They are in {0}. Nothing was deleted."
+
+#: src/renderer/views/library/useManyReferences.tsx
+msgid "They are in different libraries, and each library has its own themes."
+msgstr "They are in different libraries, and each library has its own themes."
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "They are in the project because they are cited. Remove the citations to take them out."
@@ -30160,6 +30287,7 @@ msgid "To prove at line {line}"
 msgstr "To prove at line {line}"
 
 #: src/renderer/views/library/LibraryFilters.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/library/Reading.tsx
 msgid "To read"
 msgstr "To read"
@@ -30167,6 +30295,10 @@ msgstr "To read"
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "To read this file, Lean runs what is written in it, as a notebook does. Do it only with files you trust."
 msgstr "To read this file, Lean runs what is written in it, as a notebook does. Do it only with files you trust."
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "To read, and themes"
+msgstr "To read, and themes"
 
 #: src/renderer/setup/setup-items.ts
 msgid "To remember what you told it in earlier sessions, the agent needs Engram, a small free program."

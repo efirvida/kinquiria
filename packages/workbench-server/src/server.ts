@@ -21,6 +21,7 @@ import {
   writeSessionConstraints,
 } from "@kinquiria/harness";
 import { readLibraryManifest } from "@kinquiria/library";
+import { exportReferences } from "@kinquiria/writing";
 import { createAgentService } from "./agent.js";
 import { type AgentOptions, configuredAgent } from "./agent-setup.js";
 import { createAnnotationsService } from "./annotations.js";
@@ -1608,6 +1609,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "taxonomy.assign.confirm": (params) => taxonomy.confirm(params),
     "taxonomy.assign.add": (params) => taxonomy.add(params),
     "taxonomy.assign.override": (params) => taxonomy.override(params),
+    "taxonomy.reference": (params) => taxonomy.reference(params),
     "taxonomy.theme.assignments": (params) => taxonomy.assignments(params),
     "settings.set": (params) => {
       const done = settings.set(params);
@@ -1695,6 +1697,29 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         text: apaText(metadata),
         bibtex: bibtexOf(place.libraryRoot, place.sourceId, key),
       };
+    },
+    "library.export": ({ refs, format }) => {
+      const { keys, where } = library.citable();
+      const keywords = library.keywords();
+      const named = refs.map((ref) => {
+        const place = where.get(ref);
+        const key = keys[ref]?.key;
+        if (place === undefined || key === undefined)
+          throw refusal("not_found", "{ref} is not in a library of this project", { ref });
+        return { ...place, key, keywords: keywords.get(ref) ?? [] };
+      });
+      const { text, count } =
+        format === "keys"
+          ? { text: named.map(({ key }) => key).join(","), count: named.length }
+          : format === "text"
+            ? {
+                text: refs
+                  .map((ref) => apaText(library.source({ qualifiedRef: ref }).metadata))
+                  .join("\n\n"),
+                count: named.length,
+              }
+            : exportReferences(named, format);
+      return { file: Buffer.from(text).toString("base64"), count };
     },
     "library.source": (params) => library.source(params),
     "library.source.edit": (params) => library.sourceEdit(params),
