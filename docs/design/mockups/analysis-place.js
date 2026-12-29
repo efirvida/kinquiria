@@ -37,6 +37,7 @@
     'help-circle': '<circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.500v.1"/>',
     'history': '<path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4l3 2"/>',
     'info': '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>',
+    'layers': '<path d="M12 3.5l9 4.5-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
     'list-checks': '<path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
     'monitor': '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
     'more': '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',
@@ -69,11 +70,12 @@
     const row = (name, ico, href, extra = '') => `<li><a class="tree-row" href="${href}"${name === files.dataset.open ? ' aria-current="page"' : ''}>${FileIcons.file(ico === 'notebook' ? `${name}.ipynb` : name)}<span class="label">${name}</span>${extra}</a></li>`;
     const waits = `<span class="trail"><span class="ico-box" title="The agent wrote a cell that has not run">${icon('sparkle', 'i-sm ico-agent')}</span></span>`;
     files.innerHTML = `<div class="panel-head"><h2 class="panel-title">Analysis</h2><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="new" aria-label="New" title="New">${icon('plus')}</button></div>
-      <button class="an-place" type="button" data-menu="place">${icon('folder')}<span class="label">This project</span>${icon('chevron-down', 'i-sm')}</button>
+      <button class="an-place" type="button" data-menu="place" title="Where the files are: this project, or a folder of a server or a cluster">${icon('folder')}<span class="label">This project</span>${icon('chevron-down', 'i-sm')}</button>
       <div class="panel-body">
         <div class="panel-section"><div class="section-label">Scripts</div><ul class="tree" aria-label="Scripts">${row('fit_sn.py', 'file-code', 'analysis.html')}${row('clean_coupons.py', 'file-code', '#')}${row('bootstrap.py', 'file-code', '#')}</ul></div>
         <div class="panel-section"><div class="section-label">Notebooks</div><ul class="tree" aria-label="Notebooks">${files.dataset.open === 'Untitled' ? row('Untitled', 'notebook', '#') : ''}${row('fatigue-sn-fit', 'notebook', 'notebook.html', files.dataset.waits ? waits : '')}${row('coupon-cleaning', 'notebook', '#')}${row('fractography', 'notebook', '#')}${row('mesh-convergence', 'notebook', '#')}</ul></div>
-        <div class="panel-section"><div class="section-label">Kept results</div><ul class="tree" aria-label="Kept results"><li><a class="tree-row" href="analysis-results.html"${files.dataset.open === 'results' ? ' aria-current="page"' : ''}>${icon('refresh')}<span class="label">Run again and compare</span></a></li><li><a class="tree-row" href="deposit.html"${files.dataset.open === 'deposit' ? ' aria-current="page"' : ''}>${icon('folder-open')}<span class="label">Package to deposit</span></a></li></ul></div>
+        <div class="panel-section"><div class="section-label">Where it runs</div><ul class="tree" aria-label="Where it runs"><li><a class="tree-row" href="environments.html">${icon('layers')}<span class="label">Environments</span></a></li><li><a class="tree-row" href="computers.html">${icon('monitor')}<span class="label">Other computers</span></a></li></ul></div>
+        <div class="panel-section"><div class="section-label">Reproduce and share</div><ul class="tree" aria-label="Reproduce and share"><li><a class="tree-row" href="analysis-results.html"${files.dataset.open === 'results' ? ' aria-current="page"' : ''}>${icon('refresh')}<span class="label">Run again and compare</span></a></li><li><a class="tree-row" href="deposit.html"${files.dataset.open === 'deposit' ? ' aria-current="page"' : ''}>${icon('folder-open')}<span class="label">Package to deposit</span></a></li></ul></div>
       </div>`;
   }
 

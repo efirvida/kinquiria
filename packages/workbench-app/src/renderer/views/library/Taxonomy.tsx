@@ -224,7 +224,7 @@ export function TaxonomyMain({
   return (
     <>
       <h1 className="sr-only">
-        <Trans>Taxonomy</Trans>
+        <Trans>Themes</Trans>
       </h1>
       <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Themes`}>
         <VocabularyScopeMenu

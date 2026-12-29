@@ -250,6 +250,7 @@
     let open = aside.dataset.open || '';
     aside.innerHTML = `<div class="panel-head"><h2 class="panel-title">Files</h2>
         <button class="btn btn-ghost btn-icon btn-sm" type="button" id="fx-new" aria-label="New" title="New">${icon('plus')}</button>
+        <button class="btn btn-ghost btn-icon btn-sm" type="button" id="fx-side-find" aria-label="Search in files" title="Search in files (Ctrl+Shift+F)">${icon('search')}</button>
         <button class="btn btn-ghost btn-icon btn-sm" type="button" id="fx-side-more" aria-label="More for files" title="More">${icon('more')}</button></div>
       <div class="fx-search" id="fx-search" hidden></div>
       <div class="panel-body"><div class="fx-name" id="fx-name" hidden></div><ul class="tree" role="tree" aria-label="Project files" id="fx-tree"></ul></div>
@@ -359,7 +360,8 @@
     };
     context(tree, (target) => { const row = target.closest('[role=treeitem]'); return row && { rows: rowsFor(row.dataset.path), label: `${row.dataset.path}` }; });
 
-    popup($('#fx-new'), () => [{ label: 'New file…', icon: 'file-plus', run: () => create('file') }, { label: 'New folder…', icon: 'folder-plus', run: () => create('folder') }, '-', { label: 'New manuscript', icon: 'file-text', sub: ['Article…', 'Report…', 'Thesis…'].map((label) => ({ label, run: () => create('manuscript', 'main.tex') })) }, { label: 'New notebook', icon: 'notebook', run: () => leave('Analysis', 'notebook.html') }, { label: 'New figure of several panels…', icon: 'columns', run: figure }, { label: 'Copy files into the project…', icon: 'upload' }], 'New');
+    popup($('#fx-new'), () => [{ label: 'New file…', icon: 'file-plus', run: () => create('file') }, { label: 'New folder…', icon: 'folder-plus', run: () => create('folder') }, '-', { label: 'New manuscript', icon: 'file-text', sub: ['Article…', 'Report…', 'Thesis…'].map((label) => ({ label, run: () => create('manuscript', 'main.tex') })) }, { label: 'New script', icon: 'file-code', run: () => leave('Analysis', 'analysis.html') }, { label: 'New notebook', icon: 'notebook', run: () => leave('Analysis', 'notebook.html') }, { label: 'New figure of several panels…', icon: 'columns', run: figure }, { label: 'Copy files into the project…', icon: 'upload' }], 'New');
+    $('#fx-side-find').addEventListener('click', () => search());
     popup($('#fx-side-more'), () => [{ label: 'Search in files…', icon: 'search', key: 'Ctrl+Shift+F', run: () => search() }, '-', { label: 'Only changed files', hint: '5', checked: onlyChanged, run: () => { onlyChanged = !onlyChanged; draw(); } }, { label: 'Hidden and generated files', checked: extra, run: () => { extra = !extra; draw(); } }, '-', { label: 'Fold all folders', run: () => { unfolded.clear(); draw(); } }, { label: 'Read the folder again', icon: 'refresh' }, { label: 'Check before submitting…', icon: 'list-checks', href: 'submission-check.html' }], 'More for files');
 
     /* Search in every text file of the project; its answers take the place of the tree. */

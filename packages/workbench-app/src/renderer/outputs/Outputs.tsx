@@ -405,6 +405,7 @@ function OutActions({
               className="btn btn-sm"
               type="button"
               disabled={keeping?.busy === true}
+              title={t`Keep it to put it in the manuscript, to use it as evidence and to check it again`}
               onClick={() => keeping?.onKeep(output)}
             >
               <Icon name="pin" />

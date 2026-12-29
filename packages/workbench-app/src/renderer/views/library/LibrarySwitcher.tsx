@@ -152,20 +152,7 @@ export function LibrarySwitcher({
         </span>
       ),
     },
-    { label: t`Review queue`, icon: "inbox", route: "review-queue", end: proposals },
-    {
-      label: t`Taxonomy`,
-      icon: "list-tree",
-      route: "taxonomy",
-      end: taxonomyCount !== undefined && (
-        <span
-          className="badge-count"
-          title={t`${plural(taxonomyCount, { one: "# theme", other: "# themes" })}`}
-        >
-          {number(taxonomyCount)}
-        </span>
-      ),
-    },
+    { label: t`Suggested keywords`, icon: "inbox", route: "review-queue", end: proposals },
     { label: t`Vocabulary map`, icon: "scatter", route: "vocabulary-map", end: undefined },
   ] as const;
   const section = { className: "panel-section is-folded", summaryClass: "section-label" };
@@ -266,6 +253,28 @@ export function LibrarySwitcher({
               );
             })}
           </Tree>
+          <nav className="tree" aria-label={t`Themes`}>
+            <a
+              className="tree-row"
+              href={HREF.taxonomy}
+              aria-current={here === "taxonomy" ? "page" : undefined}
+            >
+              <Icon name="list-tree" />
+              <span className="label">
+                <Trans>Themes</Trans>
+              </span>
+              {taxonomyCount !== undefined && (
+                <span className="trail">
+                  <span
+                    className="badge-count"
+                    title={t`${plural(taxonomyCount, { one: "# theme", other: "# themes" })}`}
+                  >
+                    {number(taxonomyCount)}
+                  </span>
+                </span>
+              )}
+            </a>
+          </nav>
         </div>
         <Fold
           {...section}
@@ -306,8 +315,13 @@ export function LibrarySwitcher({
           </nav>
         </Fold>
         {reviews.data !== undefined && reviews.data.reviews.length > 0 && (
-          <Fold {...section} id="lib-reviews" label={t`Reviews`} opened={route === "systematic"}>
-            <nav className="tree" aria-label={t`Reviews`}>
+          <Fold
+            {...section}
+            id="lib-reviews"
+            label={t`Systematic reviews`}
+            opened={route === "systematic"}
+          >
+            <nav className="tree" aria-label={t`Systematic reviews`}>
               {reviews.data.reviews.map(({ id, name, waiting }) => (
                 <a
                   key={id}
@@ -346,6 +360,16 @@ export function LibrarySwitcher({
                 <Trans>Search literature</Trans>
               </span>
             </a>
+            <a
+              className="tree-row"
+              href={systematicHref("new")}
+              aria-current={place?.id === "new" ? "page" : undefined}
+            >
+              <Icon name="list-checks" />
+              <span className="label">
+                <Trans>Systematic review…</Trans>
+              </span>
+            </a>
           </nav>
         </div>
         <Fold
@@ -359,6 +383,13 @@ export function LibrarySwitcher({
             )
           }
         >
+          {saved.data?.saved.length === 0 && (
+            <p className="empty">
+              <Trans>
+                Save a search among its results, and it can be repeated here for what is new.
+              </Trans>
+            </p>
+          )}
           <ul className="tree" aria-label={t`Saved searches`}>
             {saved.data?.saved.map((item) => (
               <li key={item.id}>

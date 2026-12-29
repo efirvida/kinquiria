@@ -51,7 +51,7 @@ const fixed = (more: Parameters<typeof seedPlan>[1] = {}) => (app: LibraryApp) =
 const STATES: Record<string, State> = {
   "": { seed: draft },
   empty: { seed: async () => {} },
-  fixing: { seed: draft, drive: (page) => press(page, "Fix the plan…") },
+  fixing: { seed: draft, drive: (page) => press(page, "Register the plan…") },
   fixed: { seed: fixed() },
   late: { seed: fixed({ late: 3 }) },
   changing: { seed: fixed(), drive: (page) => press(page, "Change the plan…") },

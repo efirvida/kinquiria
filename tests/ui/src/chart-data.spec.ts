@@ -85,7 +85,7 @@ test("from a figure of a paper to its table: the axes are read from the page, an
   await page.mouse.move(to.x, to.y, { steps: 6 });
   await page.mouse.up();
   await page.locator("#rd-figure").getByRole("button", { name: "Extract…" }).click();
-  await page.getByRole("menuitem", { name: "Extract data…" }).click();
+  await page.getByRole("menuitem", { name: "Extract data from the chart…" }).click();
   await picture(page).waitFor();
   await expect(page.getByText("Read from the numbers printed beside the axes.")).toBeVisible();
   await expect(page.getByLabel("Value at x2")).toHaveValue("10^7");
@@ -127,7 +127,7 @@ test("a chart on a scanned page, with no text and with grain: its area is marked
   await page.mouse.move(to.x, to.y, { steps: 6 });
   await page.mouse.up();
   await page.locator("#rd-figure").getByRole("button", { name: "Extract…" }).click();
-  await page.getByRole("menuitem", { name: "Extract data…" }).click();
+  await page.getByRole("menuitem", { name: "Extract data from the chart…" }).click();
   await expect(page.getByText("No numbers could be read in this picture.")).toBeVisible();
   await page.getByLabel("Scale").first().selectOption({ label: "Logarithmic" });
   for (const { at } of [...X.known, ...Y.known]) await click(page, ...at!);
@@ -161,7 +161,7 @@ test("a figure with two charts: one is chosen and read by itself, and then the o
   await page.mouse.move(to.x, to.y, { steps: 6 });
   await page.mouse.up();
   await page.locator("#rd-figure").getByRole("button", { name: "Extract…" }).click();
-  await page.getByRole("menuitem", { name: "Extract data…" }).click();
+  await page.getByRole("menuitem", { name: "Extract data from the chart…" }).click();
   const chosen = (name: string) => page.locator(".cd-row").filter({ hasText: name });
   await expect(page.getByRole("heading", { name: "Which chart of the figure?" })).toBeVisible();
   await expect(button(page, "Next: axes")).toBeDisabled();
@@ -313,7 +313,7 @@ test("an image of the project becomes a chart from its menu", async ({ page, app
   await openApp(page, app, "#/files");
   await openFiles(page, "figures/plot.png");
   await button(page, "More for this file").click();
-  await page.getByRole("menuitem", { name: "Extract data…" }).click();
+  await page.getByRole("menuitem", { name: "Extract data from the chart…" }).click();
   await expect(page.getByText("No numbers could be read in this picture.")).toBeVisible();
   expect(saved(app, "data/charts/plot.chart.json").picture).toMatchObject({ width: 660, height: 440 });
 });

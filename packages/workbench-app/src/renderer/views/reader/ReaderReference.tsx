@@ -176,7 +176,7 @@ export function ReaderReference({
   claim,
   setClaim,
 }: {
-  target: ReaderTarget | undefined;
+  target: ReaderTarget;
   pdf: OpenedPdf | undefined;
   /** The short name of the PDF ("Okonkwo 2019"). */
   name: string;
@@ -246,7 +246,7 @@ export function ReaderReference({
             <h2 className="ref-title" id="ref-title">
               {pdf?.title || pdf?.name || name}
             </h2>
-            {target !== undefined && "path" in target && <p className="ref-line">{target.path}</p>}
+            {"path" in target && <p className="ref-line">{target.path}</p>}
           </section>
         )}
       </div>

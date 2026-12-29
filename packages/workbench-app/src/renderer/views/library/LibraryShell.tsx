@@ -56,7 +56,12 @@ function useViewTabs(route: Route): readonly TabSpec<Route>[] {
   const { t } = useLingui();
   const views: TabSpec<Route>[] = [
     { id: "library", label: t`References`, icon: "book-open" },
-    { id: "bibliometrics", label: t`Bibliometrics`, icon: "bar-chart" },
+    {
+      id: "bibliometrics",
+      label: t`Bibliometrics`,
+      icon: "bar-chart",
+      title: t`Who writes, when, where and with whom: charts of your library`,
+    },
   ];
   if (route === "manage") views.push({ id: "manage", label: t`Libraries`, icon: "library" });
   if (route === "import") views.push({ id: "import", label: t`Import`, icon: "folder-open" });

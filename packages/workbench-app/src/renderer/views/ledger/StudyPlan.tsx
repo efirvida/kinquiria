@@ -162,7 +162,7 @@ function PlanPanel({
   if (versions.length === 0)
     return (
       <p className="lg-nothing">
-        {t`Fix the plan to see here its versions and the claims that were not in it.`}
+        {t`Register the plan to see here its versions and the claims that were not in it.`}
       </p>
     );
   const claims = (title: string, list: readonly NamedClaim[]) =>
@@ -228,9 +228,9 @@ function FixPlan({
   const { t } = useLingui();
   return (
     <Asking
-      title={t`Fix the plan?`}
+      title={t`Register the plan?`}
       note={t`It is kept as it is now, with the date and your name. You can still change it later: each version stays, with the reason of the change.`}
-      go={t`Fix the plan`}
+      go={t`Register the plan`}
       onCancel={onCancel}
       onGo={onFix}
     >
@@ -255,11 +255,11 @@ function KeptBefore({ version: { version, results } }: { version: PlanVersion })
   const said =
     version === 1
       ? results === 1
-        ? t`1 of your results was kept before this plan was fixed.`
-        : t`${results} of your results were kept before this plan was fixed.`
+        ? t`1 of your results was kept before this plan was registered.`
+        : t`${results} of your results were kept before this plan was registered.`
       : results === 1
-        ? t`1 of your results was kept before version ${version} was fixed.`
-        : t`${results} of your results were kept before version ${version} was fixed.`;
+        ? t`1 of your results was kept before version ${version} was registered.`
+        : t`${results} of your results were kept before version ${version} was registered.`;
   return (
     <p className="notice">
       <Icon name="info" />
@@ -299,7 +299,7 @@ function useDraft(onWritten: (next: PlanAnswers) => void) {
       clearTimeout(timer.current);
       timer.current = setTimeout(() => void flush(), SAVE_MS);
     },
-    /** What is still waiting is not written after the plan was fixed. */
+    /** What is still waiting is not written after the plan was registered. */
     drop() {
       clearTimeout(timer.current);
       waiting.current = undefined;
@@ -363,7 +363,7 @@ function DraftPlan({
             disabled={answers.question.trim() === ""}
             onClick={() => setAsking(true)}
           >
-            {t`Fix the plan…`}
+            {t`Register the plan…`}
           </button>
         }
         body={
@@ -504,8 +504,8 @@ export function StudyPlan({
         <PlanFrame
           standing={
             plan.versions.length === 1
-              ? t`Fixed on ${dayOf(shown.at)}`
-              : t`Version ${shown.version}, fixed on ${dayOf(shown.at)}`
+              ? t`Registered on ${dayOf(shown.at)}`
+              : t`Version ${shown.version}, registered on ${dayOf(shown.at)}`
           }
           action={
             <button

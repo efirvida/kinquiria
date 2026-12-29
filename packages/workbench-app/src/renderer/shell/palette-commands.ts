@@ -163,7 +163,7 @@ export function commandsOfTheApplication(): Command[] {
     ),
     {
       key: "chart",
-      name: t`Extract data…`,
+      name: t`Extract data from the chart…`,
       kind: files,
       also: t`chart graph digitize table CSV figure`,
       off: t`Open the picture, or choose the figure in the PDF.`,

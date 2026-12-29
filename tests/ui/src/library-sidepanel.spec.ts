@@ -29,12 +29,12 @@ test("the add menu brings a reference, a .bib file or a folder", async ({ page, 
   await expect(page).toHaveURL(/#\/library\/import$/);
 });
 
-test("the Vocabulary section lists the mockup's four rows, and Vocabulary map is a live route", async ({ page, app }) => {
+test("the Vocabulary section lists the rows of the mockup, and Vocabulary map is a live route", async ({ page, app }) => {
   await seedKeywordMapParity(app, { select: false });
   await seedPanelCounts(app);
   await openApp(page, app, "#/library/keywords");
   const vocabulary = side(page).getByRole("navigation", { name: "Vocabulary", exact: true });
-  await expect(vocabulary.getByRole("link")).toHaveText([/^Keywords/, /^Review queue/, /^Taxonomy/, /^Vocabulary map$/]);
+  await expect(vocabulary.getByRole("link")).toHaveText([/^Keywords/, /^Suggested keywords/, /^Vocabulary map$/]);
   const map = vocabulary.getByRole("link", { name: "Vocabulary map", exact: true });
   await expect(map).toHaveAttribute("href", "#/library/vocabulary-map");
   await expect(map).not.toHaveAttribute("aria-disabled", "true");
@@ -45,11 +45,11 @@ test("the Vocabulary section lists the mockup's four rows, and Vocabulary map is
   await expect(side(page).getByRole("link", { name: "Vocabulary map", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
-test("Taxonomy shows the theme count, never the version, and Keywords shows its count", async ({ page, app }) => {
+test("Themes shows the theme count, never the version, and Keywords shows its count", async ({ page, app }) => {
   await seedPanelCounts(app);
   await openApp(page, app, "#/library/keywords");
   const vocabulary = side(page).getByRole("navigation", { name: "Vocabulary", exact: true });
-  const taxonomy = vocabulary.getByRole("link", { name: /^Taxonomy/ });
+  const taxonomy = page.getByRole("navigation", { name: "Themes" }).getByRole("link");
   const count = taxonomy.locator(".badge-count");
   await expect(count).toHaveText(/^\d+$/);
   await expect(count).toHaveAttribute("title", /^\d+ themes?$/);

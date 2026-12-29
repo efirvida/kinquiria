@@ -1,7 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { type ReaderTarget, useReaderPage, useReaderTarget } from "../../pdf/target";
+import { go, goImport } from "../../route";
 import { useLooking } from "../../shell/looking";
+import { Empty } from "../../ui/Empty";
 import { togglePanel } from "../../ui/panels";
 import type { AgentAsk, AgentContext } from "../agent/DockAgent";
 import { Reader, type ReaderSide } from "./Reader";
@@ -43,6 +45,27 @@ export default function ReaderShell({ views }: { views: ReactNode }) {
       },
     };
   }, []);
+  if (target === undefined)
+    return (
+      <main className="main literature-main" aria-label={t`Reader`}>
+        {views}
+        <Empty
+          title={t`Read a paper closely`}
+          acts={
+            <>
+              <button className="btn" type="button" onClick={() => go("library")}>
+                {t`Choose it in the Library`}
+              </button>
+              <button className="btn" type="button" onClick={() => goImport()}>
+                {t`Import a folder of PDFs…`}
+              </button>
+            </>
+          }
+        >
+          {t`Open the PDF of a reference, or one of Files, to mark it, take notes and extract its tables.`}
+        </Empty>
+      </main>
+    );
   return (
     <Reader target={target} asked={asked} side={side}>
       {({ title, body, frame, details, notes, onPage }) => (

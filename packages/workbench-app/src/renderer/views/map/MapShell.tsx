@@ -22,10 +22,12 @@ import {
   mapInWords,
   type NewCard,
 } from "../../ui/canvas";
+import { Empty } from "../../ui/Empty";
 import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { type MenuAction, MenuButton, type MenuRow } from "../../ui/Menu";
+import { runThere } from "../../ui/menu-commands";
 import { useDockDefault } from "../../ui/panels";
 import { useTrash } from "../../ui/useTrash";
 import { ClaimDetails } from "../notes/ClaimDetails";
@@ -553,9 +555,16 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
       />
       <main className="main" aria-label={t`Map`}>
         {none && !map.maps.loading && map.maps.data?.length === 0 && (
-          <p className="empty">
-            <Trans>Make a map to start thinking on a canvas.</Trans>
-          </p>
+          <Empty
+            title={t`Think on a canvas`}
+            acts={
+              <button className="btn" type="button" onClick={() => runThere("map", t`New map…`)}>
+                {t`New map…`}
+              </button>
+            }
+          >
+            {t`A map has your notes, references and figures as cards, which you place and join as you see them.`}
+          </Empty>
         )}
         {!none && (
           <>

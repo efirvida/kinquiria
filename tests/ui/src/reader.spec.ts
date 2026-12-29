@@ -452,7 +452,10 @@ test("reader: a page with no text layer and a file that is not there say so in w
   await expect(page.locator(".rd-canvas")).toHaveCount(0);
 
   await openApp(page, app, "#/reader");
-  await expect(page.getByRole("alert").first()).toContainText("No PDF was named");
+  await expect(page.getByRole("heading", { name: "Read a paper closely" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button", { name: "Choose it in the Library" }).click();
+  await expect(page).toHaveURL(/#\/library$/);
 });
 
 test("reader: a PDF of more than 50 MB is read by ranges, not whole", async ({ page, app }) => {
@@ -696,7 +699,7 @@ test("reader: a figure is named under the hand, a click takes all of it, and its
   await expect(page.locator(".rd-region-name").filter({ visible: true })).toHaveText(["Figure 1"]);
   await page.mouse.click(...at(200, 360));
   const bar = figureBar(page, "Figure 1");
-  await expect(bar.getByRole("button")).toHaveText(["Extract data…", "Note", "Mark", "Evidence…", "Ask the agent", ""]);
+  await expect(bar.getByRole("button")).toHaveText(["Extract data from the chart…", "Note", "Mark", "Evidence…", "Ask the agent", ""]);
   await expect(page.locator(".rd-region.is-chosen .rd-handle")).toHaveCount(4);
   await page.screenshot({ path: info.outputPath("reader-figure.png") });
 
@@ -816,7 +819,7 @@ test("reader: a table is read from the page, corrected and kept as a CSV beside 
   await page.mouse.move(...at(390, 262), { steps: 8 });
   await page.mouse.up();
   await figureBar(page, "Marked area").getByRole("button", { name: "Extract…" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Extract data…", "Extract table…", "Extract equation…"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Extract data from the chart…", "Extract table…", "Extract equation…"]);
   await page.getByRole("menuitem", { name: "Extract table…" }).click();
   const dialog = page.getByRole("dialog", { name: "Marked area" });
   await expect(dialog.getByRole("row")).toHaveCount(4);

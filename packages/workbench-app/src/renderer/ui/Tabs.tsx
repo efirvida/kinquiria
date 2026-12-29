@@ -7,6 +7,8 @@ export interface TabSpec<Id extends string> {
   label: string;
   icon?: IconName;
   closeLabel?: string;
+  /** What is in it, when its name may not say it. */
+  title?: string;
   /** A count after the label (the Agent tab's cells waiting), left out when it is zero. */
   count?: number;
   /** The count is the size of the tab's content, not something that waits: plain digits, drawn when it is zero too. */
@@ -73,6 +75,7 @@ export function Tabs<Id extends string>({
           aria-selected={tab.id === selected}
           aria-controls={panelId(prefix, tab.id)}
           tabIndex={tab.id === selected ? 0 : -1}
+          title={tab.title}
           onClick={() => onSelect(tab.id)}
         >
           {tab.icon !== undefined && <Icon name={tab.icon} />}

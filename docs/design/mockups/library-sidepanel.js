@@ -41,13 +41,15 @@
             <li class="tree-row literature-collection" role="treeitem" aria-level="2" aria-selected="false" tabindex="-1" data-scope="group-shared" data-work-kind="article" data-total="1000" hidden><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Journal article</span><span class="trail"><span class="badge-count">1,000</span></span></li>
             <li class="tree-row literature-collection" role="treeitem" aria-level="2" aria-selected="false" tabindex="-1" data-scope="group-shared" data-work-kind="book" data-total="82" hidden><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="label">Book</span><span class="trail"><span class="badge-count">82</span></span></li>
           </ul>
+          <nav class="tree" aria-label="Themes">
+            <a class="tree-row" href="taxonomy.html"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span class="label">Themes</span><span class="trail"><span class="badge-count" title="9 themes">9</span></span></a>
+          </nav>
         </div>
         <details class="panel-section is-folded">
           <summary class="section-label"><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Vocabulary</span><span class="chip chip-selected" title="16 proposals wait for a person">16</span></summary>
           <nav class="tree" aria-label="Vocabulary">
             <a class="tree-row" href="keywords.html"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="label">Keywords</span><span class="trail"><span class="badge-count" title="318 keywords">318</span></span></a>
-            <a class="tree-row" href="keyword-review.html"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Review queue</span><span class="trail"><span class="chip chip-selected" title="16 proposals wait for a person">16</span></span></a>
-            <a class="tree-row" href="taxonomy.html"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg><span class="label">Taxonomy</span><span class="trail"><span class="badge-count" title="9 themes">9</span></span></a>
+            <a class="tree-row" href="keyword-review.html"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Suggested keywords</span><span class="trail"><span class="chip chip-selected" title="16 proposals wait for a person">16</span></span></a>
             <a class="tree-row" href="vocabulary-map.html"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg><span class="label">Vocabulary map</span></a>
           </nav>
         </details>
@@ -61,6 +63,7 @@
           <div class="section-label">Discover</div>
           <nav class="tree" aria-label="Discover">
             <a class="tree-row" href="discover-search.html#start"><svg class="i" aria-hidden="true"><use href="#i-compass"/></svg><span class="label">Search literature</span></a>
+            <a class="tree-row" href="reviews.html#new"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg><span class="label">Systematic review…</span></a>
           </nav>
         </div>
         <details class="panel-section is-folded">

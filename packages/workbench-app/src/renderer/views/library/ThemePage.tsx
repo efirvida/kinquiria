@@ -49,8 +49,8 @@ export function ThemePage({
     <a
       className="btn btn-ghost btn-icon btn-sm"
       href={HREF.taxonomy}
-      aria-label={t`Back to Taxonomy`}
-      title={t`Back to Taxonomy`}
+      aria-label={t`Back to the themes`}
+      title={t`Back to the themes`}
     >
       <Icon name="arrow-left" />
     </a>

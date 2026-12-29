@@ -44,7 +44,7 @@
   - heading "Study plan" [level=1]
   - toolbar "Study plan actions":
     - status: Draft, saved
-    - button "Fix the plan…"
+    - button "Register the plan…"
   - region "Study plan":
     - paragraph: Write it before you look at the data. Later, each claim can say whether you planned to look for it or found it on the way.
     - text: What do you want to find out?
@@ -70,6 +70,6 @@
     - tab "Details" [selected]
   - tabpanel "Details":
     - region "About the plan":
-      - paragraph: Fix the plan to see here its versions and the claims that were not in it.
+      - paragraph: Register the plan to see here its versions and the claims that were not in it.
 - contentinfo "Status bar":
   - button "2 running"

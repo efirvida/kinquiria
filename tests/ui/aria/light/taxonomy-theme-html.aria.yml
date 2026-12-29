@@ -31,25 +31,20 @@
     - treeitem /All libraries \d+,\d+/ [level=1]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
-  - group:
-    - text: /Vocabulary \d+/
-    - navigation "Vocabulary":
-      - link /Keywords \d+/:
-        - /url: keywords.html
-      - link /Review queue \d+/:
-        - /url: keyword-review.html
-      - link "Taxonomy 9":
-        - /url: taxonomy.html
-      - link "Vocabulary map":
-        - /url: vocabulary-map.html
+  - navigation "Themes":
+    - link "Themes 9":
+      - /url: taxonomy.html
+  - group: /Vocabulary \d+/
   - group: /Imports \d+/
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
       - /url: discover-search.html#start
+    - link "Systematic review…":
+      - /url: reviews.html#new
   - group: Saved searches 3 new
 - main "Theme":
-  - link "Back to Taxonomy":
+  - link "Back to the themes":
     - /url: taxonomy.html
   - heading "Variable-amplitude loading" [level=1]
   - text: in Loading and spectra

@@ -121,7 +121,9 @@ export function PlaceButton({
         align="start"
         className="an-place"
         label={t`Where the analysis is`}
-        {...(folder === undefined ? {} : { title: folder.path })}
+        title={
+          folder?.path ?? t`Where the files are: this project, or a folder of a server or a cluster`
+        }
         rows={rows}
       >
         <Icon name={folder === undefined ? "folder" : "monitor"} />

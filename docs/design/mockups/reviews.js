@@ -10,7 +10,7 @@
 
   /* The side panel's Reviews section: it exists only in a project that has a review. */
   const panel = document.querySelector('.sidepanel .panel-body');
-  panel.querySelector('[aria-label="Imports"]').closest('details').insertAdjacentHTML('afterend', '<details class="panel-section is-folded" id="lib-reviews" open><summary class="section-label">' + icon('chevron-right', 'i-sm twisty') + '<span class="label">Reviews</span></summary><nav class="tree" aria-label="Reviews"><a class="tree-row" href="reviews.html" aria-current="page">' + icon('list-checks') + '<span class="label">Cohesive zones in fatigue of bonded joints</span><span class="trail"><span class="chip chip-selected" title="14 works wait for your decision">14</span></span></a></nav></details>');
+  panel.querySelector('[aria-label="Imports"]').closest('details').insertAdjacentHTML('afterend', '<details class="panel-section is-folded" id="lib-reviews" open><summary class="section-label">' + icon('chevron-right', 'i-sm twisty') + '<span class="label">Systematic reviews</span></summary><nav class="tree" aria-label="Systematic reviews"><a class="tree-row" href="reviews.html" aria-current="page">' + icon('list-checks') + '<span class="label">Cohesive zones in fatigue of bonded joints</span><span class="trail"><span class="chip chip-selected" title="14 works wait for your decision">14</span></span></a></nav></details>');
 
   const CRITERIA = { E1: 'Not about bonded joints', E2: 'No fatigue loading', E3: 'No cohesive-zone model', E4: 'No test data to compare with' };
   const WORKS = [

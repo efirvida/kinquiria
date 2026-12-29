@@ -615,6 +615,11 @@ export function ClaimPanel({
   const cited = claim.evidence.find(({ target }) => target.ref !== undefined && !target.retracted);
   // A claim enters the record with a passage that was found in its source (ADR-0006).
   const found = claim.states["locator-validity"] === "pass";
+  const needs = found
+    ? undefined
+    : claim.evidence.length === 0
+      ? t`It needs a passage that was found in its source first.`
+      : t`Every passage has to be found in its source first.`;
   const { open, total } = claim.findings;
   return (
     <>
@@ -679,13 +684,7 @@ export function ClaimPanel({
               className="btn btn-primary"
               type="button"
               disabled={busy || !found}
-              title={
-                found
-                  ? undefined
-                  : claim.evidence.length === 0
-                    ? t`It needs a passage that was found in its source first.`
-                    : t`Every passage has to be found in its source first.`
-              }
+              title={needs}
               onClick={() => void act(() => bridge.request("ledger.claim.accept", { id }))}
             >
               {t`Accept`}
@@ -699,10 +698,16 @@ export function ClaimPanel({
               {byAgent ? t`Reject` : t`Discard`}
             </button>
           </div>
+          {needs !== undefined && <p className="meta">{needs}</p>}
         </section>
       )}
       <section aria-label={t`Evidence`}>
-        <h2 className="ref-label">{t`Evidence`}</h2>
+        <div className="lg-sec">
+          <h2 className="ref-label">{t`Evidence`}</h2>
+          <button className="btn btn-sm" type="button" onClick={onEdit}>
+            {t`Add evidence…`}
+          </button>
+        </div>
         <EvidenceList claim={claim} onCompare={onCompare} />
       </section>
       <section aria-label={t`Checks`}>

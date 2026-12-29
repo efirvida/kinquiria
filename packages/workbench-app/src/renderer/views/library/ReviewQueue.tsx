@@ -353,7 +353,7 @@ export function ReviewQueueMain({
   return (
     <>
       <h1 className="sr-only">
-        <Trans>Review queue</Trans>
+        <Trans>Suggested keywords</Trans>
       </h1>
       <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Queue filters`}>
         <MenuButton

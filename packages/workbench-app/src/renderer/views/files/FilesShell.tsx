@@ -12,9 +12,11 @@ import { openPage } from "../../bridge/native";
 import { goImport, takeNewFileAsked, takePendingFile } from "../../route";
 import { placeIn, useLooking } from "../../shell/looking";
 import { copyText } from "../../ui/clipboard";
+import { Empty } from "../../ui/Empty";
 import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { runThere } from "../../ui/menu-commands";
 import { togglePanel, useDockDefault } from "../../ui/panels";
 import { panelId, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import type { Caret } from "../../ui/TextEditor";
@@ -712,6 +714,11 @@ export function FilesShell({
       ],
     },
     {
+      label: t`New script`,
+      icon: "file-code",
+      run: () => runThere("notebook", t`New script`),
+    },
+    {
       label: t`New notebook`,
       icon: "notebook",
       run: () => leave({ place: "analysis" }),
@@ -722,15 +729,16 @@ export function FilesShell({
       run: () => startCreate("figure", FIGURE_FOLDER),
     },
   ];
+  const searchFiles = () => {
+    togglePanel("side", false);
+    setSearching(true);
+  };
   const filesRows = (): readonly MenuRow[] => [
     {
       label: t`Search in files…`,
       icon: "search",
       keys: "Ctrl+Shift+F",
-      run: () => {
-        togglePanel("side", false);
-        setSearching(true);
-      },
+      run: searchFiles,
     },
     "-",
     {
@@ -772,6 +780,15 @@ export function FilesShell({
           >
             <Icon name="plus" />
           </MenuButton>
+          <button
+            className="btn btn-ghost btn-icon btn-sm"
+            type="button"
+            aria-label={t`Search in files`}
+            title={t`Search in files (Ctrl+Shift+F)`}
+            onClick={searchFiles}
+          >
+            <Icon name="search" />
+          </button>
           <MenuButton
             commands={t`Files`}
             className="btn btn-ghost btn-icon btn-sm"
@@ -867,9 +884,21 @@ export function FilesShell({
       </aside>
       <main className="main" aria-label={t`File viewer`}>
         {active === undefined ? (
-          <p className="empty">
-            <Trans>Open a file from the tree to read it here.</Trans>
-          </p>
+          <Empty
+            title={t`Open a file from the tree`}
+            acts={
+              <>
+                <button className="btn" type="button" onClick={() => startCreate("file")}>
+                  {t`New file…`}
+                </button>
+                <button className="btn" type="button" onClick={() => startCreate("article")}>
+                  {t`New manuscript…`}
+                </button>
+              </>
+            }
+          >
+            {t`Manuscripts, tables, pictures, code and PDFs open here, each in its own viewer.`}
+          </Empty>
         ) : (
           <>
             <h1 className="sr-only" id="page-title">

@@ -126,12 +126,35 @@ export function SidePanel({
             ))}
           </ul>
         </div>
+        <div className="panel-section">
+          <div className="section-label">
+            <Trans>Where it runs</Trans>
+          </div>
+          <ul className="tree" aria-label={t`Where it runs`}>
+            <li>
+              <a className="tree-row" href={HREF.environments}>
+                <Icon name="layers" />
+                <span className="label">
+                  <Trans>Environments</Trans>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a className="tree-row" href={HREF.computers}>
+                <Icon name="monitor" />
+                <span className="label">
+                  <Trans>Other computers</Trans>
+                </span>
+              </a>
+            </li>
+          </ul>
+        </div>
         {(page !== undefined || (scripts?.length ?? 0) + (notebooks?.length ?? 0) > 0) && (
           <div className="panel-section">
             <div className="section-label">
-              <Trans>Kept results</Trans>
+              <Trans>Reproduce and share</Trans>
             </div>
-            <ul className="tree" aria-label={t`Kept results`}>
+            <ul className="tree" aria-label={t`Reproduce and share`}>
               <li>
                 <a
                   className="tree-row"

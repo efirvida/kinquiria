@@ -20,7 +20,7 @@ test("a review is made from the Library, and its works are decided with the keys
   const seen = await watch(page, app.origin);
   await openApp(page, app);
   // No review yet: the side panel has no section for them.
-  await expect(page.getByRole("navigation", { name: "Reviews" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Systematic reviews" })).toHaveCount(0);
   await page.getByRole("button", { name: "Add to the library" }).click();
   await page.getByRole("menuitem", { name: "Systematic review…" }).click();
   await expect(main(page).getByRole("heading", { name: "New systematic review" })).toBeVisible();
@@ -47,7 +47,7 @@ test("a review is made from the Library, and its works are decided with the keys
   await expect(page).toHaveURL(/#\/library\/systematic\/V-0001$/);
   await expect(main(page).getByRole("heading", { name: REVIEW_NAME })).toBeVisible();
   await expect(main(page).getByText("Protocol version 1")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Reviews" }).getByRole("link", { name: new RegExp(REVIEW_NAME) })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Systematic reviews" }).getByRole("link", { name: new RegExp(REVIEW_NAME) })).toHaveAttribute("aria-current", "page");
   const review = (await app.call("systematic.get", { id: "V-0001" })) as { protocol: { criteria: { id: string }[]; fields: { name: string }[] } };
   expect(review.protocol.criteria.map((c) => c.id)).toEqual(["I1", "E1", "E2"]);
   expect(review.protocol.fields.map((f) => f.name)).toEqual(["Material"]);
@@ -99,7 +99,7 @@ test("a review is made from the Library, and its works are decided with the keys
   await show(page).selectOption("include");
   await expect(workRow(page, WORKS.adler.t)).toHaveCount(1);
   // The side panel counts what still waits.
-  await expect(page.getByRole("navigation", { name: "Reviews" }).getByRole("link", { name: new RegExp(REVIEW_NAME) })).toContainText("12");
+  await expect(page.getByRole("navigation", { name: "Systematic reviews" }).getByRole("link", { name: new RegExp(REVIEW_NAME) })).toContainText("12");
   clean(seen);
 });
 

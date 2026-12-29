@@ -26,6 +26,7 @@
 - complementary "Files side panel":
   - heading "Files" [level=2]
   - button "New"
+  - button "Search in files"
   - button "More for files"
   - tree "Project files":
     - treeitem "data" [expanded] [level=1]

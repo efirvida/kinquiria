@@ -16,7 +16,7 @@ export type Opening =
   | { readonly state: "ready"; readonly pdf: OpenedPdf };
 
 /** Open the PDF the address names; a refusal is kept in words. */
-export function useOpenPdf(target: ReaderTarget | undefined): Opening {
+export function useOpenPdf(target: ReaderTarget): Opening {
   const { t } = useLingui();
   const bridge = useBridge();
   const [opening, setOpening] = useState<Opening>({ state: "loading" });
@@ -33,13 +33,6 @@ export function useOpenPdf(target: ReaderTarget | undefined): Opening {
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `target`.
   useEffect(() => {
-    if (target === undefined) {
-      setOpening({
-        state: "failed",
-        message: t`No PDF was named. Open one from a reference or from Files.`,
-      });
-      return;
-    }
     let live = true;
     let opened: PDFDocumentProxy | undefined;
     setOpening({ state: "loading" });

@@ -132,7 +132,9 @@ function Goals({ lean }: { lean: Lean }) {
       ) : (
         <p className="meta">
           {answer?.state !== "read" ? (
-            <Trans>The cursor is not in a proof.</Trans>
+            <Trans>
+              The cursor is not in a proof. Put it inside one, and here is what is left to prove.
+            </Trans>
           ) : broken ? (
             <Trans>Nothing left to prove here.</Trans>
           ) : (

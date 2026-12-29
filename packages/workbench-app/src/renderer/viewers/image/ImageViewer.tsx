@@ -64,12 +64,21 @@ export default function ImageViewer({ document, host }: ViewerProps) {
     host,
     {
       ...(shape === undefined ? {} : { size: `${shape}, ${size}` }),
+      ...(pixels === undefined
+        ? {}
+        : {
+            toolbar: (
+              <button className="btn btn-sm" type="button" onClick={() => void extract(pixels)}>
+                {t`Extract data from the chart…`}
+              </button>
+            ),
+          }),
       menu: lookMenu(host, [
         { label: t`Fit to the window`, keys: "Ctrl+0", run: () => setReal(false) },
         { label: t`Real size`, keys: "Ctrl+1", run: () => setReal(true) },
         "-",
         {
-          label: t`Extract data…`,
+          label: t`Extract data from the chart…`,
           icon: "table",
           ...(pixels === undefined
             ? { reason: t`The picture is not on screen yet.` }
@@ -85,7 +94,7 @@ export default function ImageViewer({ document, host }: ViewerProps) {
         put.row,
       ]),
     },
-    `${shape} ${size} ${t`Real size`}`,
+    `${shape} ${size} ${pixels === undefined} ${t`Real size`}`,
   );
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

@@ -19,7 +19,12 @@ export function FileDetails({
   live: LiveContributions | undefined;
 }) {
   const { t } = useLingui();
-  if (document === undefined || viewer === undefined) return <div className="dock-scroll" />;
+  if (document === undefined || viewer === undefined)
+    return (
+      <div className="dock-scroll">
+        <p className="meta">{t`Open a file to see what it is, where it came from and when it changed.`}</p>
+      </div>
+    );
   const described = viewer.describe(document);
   const { came } = document.read;
   const cameFacts = (from: NonNullable<typeof came>): (readonly [string, string])[] => {

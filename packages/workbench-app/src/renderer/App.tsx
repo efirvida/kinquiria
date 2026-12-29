@@ -14,6 +14,7 @@ import {
 import { AppearanceSync } from "./appearance/sync";
 import { BridgeProvider, type Request, useBridge, useEvent, useRequest } from "./bridge/bridge";
 import { projectCache } from "./bridge/project-cache";
+import { useReaderTarget } from "./pdf/target";
 import {
   discoverPlace,
   go,
@@ -231,7 +232,10 @@ function Workbench({
   usePanelShortcuts();
   // A new search has the page to itself; building one has the vocabulary beside it (discover-search.html#start).
   const discovering = discoverPlace(useHash())?.page;
+  const reading = useReaderTarget();
   const noDock =
+    // The reader with no PDF has nothing to say beside it.
+    (route === "reader" && reading === undefined) ||
     discovering === "question" ||
     discovering === "works" ||
     view === "start" ||

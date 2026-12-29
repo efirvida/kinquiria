@@ -522,6 +522,7 @@ export function Start({
               <textarea
                 className="textarea"
                 aria-label={t`Your question`}
+                placeholder={t`For example: which fatigue models are used for bonded composite joints?`}
                 rows={3}
                 value={options.question}
                 onChange={(event) => onChange({ question: event.currentTarget.value })}

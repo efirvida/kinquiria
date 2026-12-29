@@ -165,7 +165,7 @@ export function Reader({
   onPages,
   children,
 }: {
-  target: ReaderTarget | undefined;
+  target: ReaderTarget;
   asked: AskedPlace;
   side: ReaderSide;
   /** With two files side by side, the keys of the page act on one of them. */
@@ -624,8 +624,7 @@ export function Reader({
   };
 
   // ---- the agent ----
-  const named =
-    target === undefined ? "" : "ref" in target ? `the reference ${target.ref}` : target.path;
+  const named = "ref" in target ? `the reference ${target.ref}` : target.path;
   // What the agent is told is for it, not for the person: it is not translated.
   const onPage: AgentContext = {
     shown: t`${title} · p. ${shown}`,
@@ -737,13 +736,11 @@ export function Reader({
     page,
     box: rect,
     ...(pdf === undefined ? {} : { sha256: pdf.byteHash }),
-    ...(target === undefined
-      ? {}
-      : "ref" in target
-        ? { ref: target.ref }
-        : inboxIdOf(target) === undefined
-          ? { path: target.path }
-          : {}),
+    ...("ref" in target
+      ? { ref: target.ref }
+      : inboxIdOf(target) === undefined
+        ? { path: target.path }
+        : {}),
   });
   const extractPrinted = (made: Pending, as: "table" | "equation") => {
     setChosen(undefined);
@@ -753,7 +750,7 @@ export function Reader({
   /** The data behind a chart (ADR-0082): a file of the project, which opens in Files. */
   const extractData = async (made: Pending) => {
     const rect = made.rects[0];
-    if (pdf === undefined || rect === undefined || target === undefined) return;
+    if (pdf === undefined || rect === undefined) return;
     setChosen(undefined);
     try {
       const name = nameOn(made.page, made.rects);
@@ -805,7 +802,11 @@ export function Reader({
   const extractRows = (made: Pending): readonly MenuAction[] => {
     const kind = kindOn(made.page, made.rects[0]);
     const rows = {
-      chart: { label: t`Extract data…`, icon: "table", run: () => void extractData(made) },
+      chart: {
+        label: t`Extract data from the chart…`,
+        icon: "table",
+        run: () => void extractData(made),
+      },
       table: {
         label: t`Extract table…`,
         icon: "table",

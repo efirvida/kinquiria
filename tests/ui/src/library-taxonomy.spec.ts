@@ -7,7 +7,7 @@ import { type LibraryApp, openApp, seedDiscover, test } from "./library-app.ts";
 
 // Taxonomy (taxonomy.html) and the page of a theme (taxonomy-theme.html): the themes of one library as a tree, what a
 // theme includes and excludes, and the references that wait for a person or that a person confirmed.
-const main = (page: Page) => page.getByRole("main", { name: "Taxonomy", exact: true });
+const main = (page: Page) => page.getByRole("main", { name: "Themes", exact: true });
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock", exact: true });
 const table = (page: Page) => page.getByRole("table", { name: "Themes and their references", exact: true });
 const row = (page: Page, name: string) => table(page).locator(`tr[data-theme-label="${name}"]`);
@@ -230,7 +230,7 @@ test("Taxonomy: the page of a theme lists its references and its coverage; a the
   // What the last walk of references says is missing, and the keyword with the fewest references.
   await expect(place).toContainText("1 work is cited here but is not in the library");
   await expect(place).toContainText("Only 2 references about ageing");
-  await place.getByRole("link", { name: /Taxonomy/ }).first().click();
+  await place.getByRole("link", { name: /themes/i }).first().click();
   await expect(confirmed(page, "Variable amplitude")).toHaveText("1");
 });
 

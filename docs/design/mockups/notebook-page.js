@@ -9,7 +9,7 @@
   const use = (n, c = 'i') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   ['#cell-4', '#tab-agent .tab-count', '[data-part="jobs"]', '.kept', '.saved-line'].forEach((s) => $$(s).forEach((one) => one.remove()));
   // Nothing of it was kept in the project yet.
-  $$('.out-actions').forEach((one) => { if (!$('[data-act="keep"]', one)) one.insertAdjacentHTML('afterbegin', '<button class="btn btn-sm" type="button" data-act="keep"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Keep</button>'); });
+  $$('.out-actions').forEach((one) => { if (!$('[data-act="keep"]', one)) one.insertAdjacentHTML('afterbegin', '<button class="btn btn-sm" type="button" data-act="keep" title="Keep it to put it in the manuscript, to use it as evidence and to check it again"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Keep</button>'); });
   // A heading can be folded, as in notebook-keys.html, and a table is named by its cell.
   $('#cell-0').setAttribute('aria-label', 'Text cell, heading'); $('#cell-0').classList.add('is-heading');
   $('#cell-0 .cell-gutter').innerHTML = `<button class="btn btn-ghost btn-icon btn-sm heading-toggle" type="button" aria-expanded="true" aria-label="Fold this section" title="Fold this section">${use('chevron-right', 'i twisty')}</button>`;
@@ -140,7 +140,7 @@
       where('no environment', 'is-off');
       say(`${ic('info')}<div class="conflict-body"><h3 class="conflict-title">This project has no environment</h3><p>You can read and write, but cells cannot run yet.</p><div class="card-actions"><a class="btn btn-sm" href="notebook-first-use.html">Create an environment…</a></div></div>`);
       $('.toolbar .btn-primary').disabled = true;
-      place().vars.empty('There is no kernel, so there are no variables.');
+      place().vars.empty('Nothing has run here yet. The variables are listed when a cell or a script runs.');
     },
     far() { quiet(); },
     'far-new'() {

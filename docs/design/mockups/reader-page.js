@@ -252,7 +252,7 @@
   /* A figure, a table or an equation: a click takes all of it, its corners adjust the box, and its bar says what can be done with it.
      It is not text: nothing is selected, the note shows its picture and not a quote, and the mark is a frame. */
   const figbar = $('rd-figure');
-  const EXTRACT = { table: 'Extract table…', chart: 'Extract data…', equation: 'Extract equation…' };
+  const EXTRACT = { table: 'Extract table…', chart: 'Extract data from the chart…', equation: 'Extract equation…' };
   let chosen = null;
   function unchoose() { figbar.hidden = true; if (chosen) { chosen.classList.remove('is-chosen'); chosen.querySelectorAll('.rd-handle').forEach(h => h.remove()); if (chosen.classList.contains('rd-drag')) chosen.remove(); } chosen = null; }
   const figNote = el => NOTES.find(n => n.figure === nameOf(el));

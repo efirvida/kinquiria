@@ -52,8 +52,16 @@
     - listitem:
       - link "mesh-convergence":
         - /url: "#"
-  - text: Kept results
-  - list "Kept results":
+  - text: Where it runs
+  - list "Where it runs":
+    - listitem:
+      - link "Environments":
+        - /url: environments.html
+    - listitem:
+      - link "Other computers":
+        - /url: computers.html
+  - text: Reproduce and share
+  - list "Reproduce and share":
     - listitem:
       - link "Run again and compare":
         - /url: analysis-results.html

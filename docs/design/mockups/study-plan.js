@@ -46,10 +46,10 @@
   /* What was kept before a version was fixed: the first one is the plan, and each later one is named. */
   function late(old) {
     var n = state.version > 1 && !old ? 5 : state.late;
-    return n ? '<p class="notice">' + icon('info') + '<span>' + n + ' of your results were kept before ' + (state.version > 1 && !old ? 'version 2' : 'this plan') + ' was fixed.</span></p>' : '';
+    return n ? '<p class="notice">' + icon('info') + '<span>' + n + ' of your results were kept before ' + (state.version > 1 && !old ? 'version 2' : 'this plan') + ' was registered.</span></p>' : '';
   }
   function side() {
-    if (state.is === 'draft') return '<p class="lg-nothing">Fix the plan to see here its versions and the claims that were not in it.</p>';
+    if (state.is === 'draft') return '<p class="lg-nothing">Register the plan to see here its versions and the claims that were not in it.</p>';
     var versions = [['Version 1', '3 November 2026, by you', '']];
     if (state.version > 1) versions.unshift(['Version 2', '20 November 2026, by you', 'Only 18 joints could be made.']);
     return '<section aria-label="Versions"><h2 class="ref-label">Versions</h2><ul class="sp-side">' + versions.map(function (v, i) {
@@ -63,8 +63,8 @@
     var draft = state.is === 'draft', changing = state.is === 'changing', old = state.shown && state.shown < state.version;
     $('fix').hidden = !draft; $('change').hidden = draft || changing || !!old; $('current').hidden = !old;
     $('fix').disabled = draft && !state.values.question;
-    $('plan-is').textContent = draft ? (state.values.question ? 'Draft' : 'Not written') : 'Fixed';
-    $('standing').textContent = draft ? (state.values.question ? 'Draft, saved' : 'Not written yet') : old ? 'Version 1, fixed on 3 November 2026' : changing ? 'Changing version 1' : state.version > 1 ? 'Version 2, fixed on 20 November 2026' : 'Fixed on 3 November 2026';
+    $('plan-is').textContent = draft ? (state.values.question ? 'Draft' : 'Not written') : 'Registered';
+    $('standing').textContent = draft ? (state.values.question ? 'Draft, saved' : 'Not written yet') : old ? 'Version 1, registered on 3 November 2026' : changing ? 'Changing version 1' : state.version > 1 ? 'Version 2, registered on 20 November 2026' : 'Registered on 3 November 2026';
     $('plan').innerHTML = draft || changing ? form(state.values, changing) : late(old) + read(state.values);
     $('detail').innerHTML = side();
     $('about-id').textContent = 'the study plan';

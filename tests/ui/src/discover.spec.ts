@@ -150,7 +150,7 @@ test("Discover keeps the side panel of the Library, and no strip of views", asyn
   const side = page.getByRole("complementary", { name: "Library side panel", exact: true });
   await expect(side.getByRole("button", { name: "Add to the library", exact: true })).toHaveAttribute("aria-haspopup", "menu");
   await side.locator("summary", { hasText: "Vocabulary" }).click();
-  for (const [name, href] of [["Keywords", "#/library/keywords"], ["Taxonomy", "#/library/taxonomy"]])
+  for (const [name, href] of [["Keywords", "#/library/keywords"], ["Themes", "#/library/taxonomy"]])
     await expect(side.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", href!);
   await expect(page.getByRole("tablist", { name: "Library views" })).toHaveCount(0);
   await side.getByRole("treeitem").first().click();

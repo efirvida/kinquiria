@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { useBridge, useRequest } from "../../bridge/bridge";
 import type { NotebookFile } from "../../outputs/types";
 import { go } from "../../route";
+import { Empty } from "../../ui/Empty";
 import { useDockDefault } from "../../ui/panels";
 import { unsavedGuard } from "../../unsaved";
 import { filesUnsaved } from "../files/unsaved";
@@ -175,13 +176,25 @@ function ProjectAnalysis({
         <>
           <main className="main an-main" aria-label={t`Analysis`}>
             <h1 className="sr-only">{t`Analysis`}</h1>
-            <p className="empty">
-              {!known
-                ? t`Loading…`
-                : empty
-                  ? t`Press + in the side panel to make the first script or notebook.`
-                  : t`Choose a script or a notebook in the list to open it here.`}
-            </p>
+            {known ? (
+              <Empty
+                title={empty ? t`Analyse your data` : t`Choose a script or a notebook in the list`}
+                acts={
+                  <>
+                    <button className="btn" type="button" onClick={() => void make("script")}>
+                      {t`New script`}
+                    </button>
+                    <button className="btn" type="button" onClick={() => void make("notebook")}>
+                      {t`New notebook`}
+                    </button>
+                  </>
+                }
+              >
+                {t`In Python, R or Julia, on this computer or on another one. The figures and tables that you keep go to the manuscript.`}
+              </Empty>
+            ) : (
+              <p className="empty">{t`Loading…`}</p>
+            )}
           </main>
           <Dock
             path={undefined}

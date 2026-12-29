@@ -134,6 +134,7 @@
         - button "Reject"
       - region "Evidence":
         - heading "Evidence" [level=2]
+        - button "Add evidence…"
         - heading "For 1" [level=3]
         - blockquote: “the slope changed by 6 % after conditioning”
         - link /Moreau et al\. \d+/:

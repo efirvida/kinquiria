@@ -58,6 +58,11 @@ fieldset.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
 .facts dt { color: var(--ink-muted); }
 .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
 .main > .empty { padding: var(--s-6); }
+/* A place with nothing yet: what it is for, and how it is begun (ui/Empty.tsx). */
+.empty-place { display: grid; justify-items: center; gap: var(--s-2); max-width: 46ch; margin: var(--s-6) auto; padding: 0 var(--s-4); text-align: center; color: var(--ink-muted); }
+.empty-place h2 { font-size: var(--text-lg); font-weight: 600; color: var(--ink); }
+.empty-place p { margin: 0; }
+.empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin-top: var(--s-2); }
 
 
 /* Menus (ui/Menu): files-shell.css draws `.fx-menu`. Here is what the menus of the other mockups draw beside it. */

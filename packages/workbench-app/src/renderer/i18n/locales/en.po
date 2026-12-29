@@ -3526,12 +3526,12 @@ msgid "{results} of your results are already kept. The plan will say so."
 msgstr "{results} of your results are already kept. The plan will say so."
 
 #: src/renderer/views/ledger/StudyPlan.tsx
-msgid "{results} of your results were kept before this plan was fixed."
-msgstr "{results} of your results were kept before this plan was fixed."
+msgid "{results} of your results were kept before this plan was registered."
+msgstr "{results} of your results were kept before this plan was registered."
 
 #: src/renderer/views/ledger/StudyPlan.tsx
-msgid "{results} of your results were kept before version {version} was fixed."
-msgstr "{results} of your results were kept before version {version} was fixed."
+msgid "{results} of your results were kept before version {version} was registered."
+msgstr "{results} of your results were kept before version {version} was registered."
 
 #: src/renderer/shell/useForYou.ts
 msgid "{retracted, plural, one {# rests on a retracted source} other {# rest on a retracted source}}"
@@ -4448,12 +4448,12 @@ msgid "1 of your results is already kept. The plan will say so."
 msgstr "1 of your results is already kept. The plan will say so."
 
 #: src/renderer/views/ledger/StudyPlan.tsx
-msgid "1 of your results was kept before this plan was fixed."
-msgstr "1 of your results was kept before this plan was fixed."
+msgid "1 of your results was kept before this plan was registered."
+msgstr "1 of your results was kept before this plan was registered."
 
 #: src/renderer/views/ledger/StudyPlan.tsx
-msgid "1 of your results was kept before version {version} was fixed."
-msgstr "1 of your results was kept before version {version} was fixed."
+msgid "1 of your results was kept before version {version} was registered."
+msgstr "1 of your results was kept before version {version} was registered."
 
 #: src/renderer/viewers/csv/chartDrawing.tsx
 msgid "1 row"
@@ -4772,6 +4772,10 @@ msgstr "A machine is on its way."
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "A manuscript cannot show what this note is on"
 msgstr "A manuscript cannot show what this note is on"
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "A map has your notes, references and figures as cards, which you place and join as you see them."
+msgstr "A map has your notes, references and figures as cards, which you place and join as you see them."
 
 #. placeholder {0}: v("mean")
 #. placeholder {1}: v("n")
@@ -6364,6 +6368,10 @@ msgstr "An SVG file: the build makes an image of it at 300 ppi"
 msgid "Analyse data"
 msgstr "Analyse data"
 
+#: src/renderer/views/analysis/AnalysisShell.tsx
+msgid "Analyse your data"
+msgstr "Analyse your data"
+
 #: src/renderer/views/settings/models.tsx
 msgid "analysis"
 msgstr "analysis"
@@ -7058,10 +7066,6 @@ msgstr "Back to Analysis"
 msgid "Back to my drawing"
 msgstr "Back to my drawing"
 
-#: src/renderer/views/library/ThemePage.tsx
-msgid "Back to Taxonomy"
-msgstr "Back to Taxonomy"
-
 #: src/renderer/views/files/Compare.tsx
 msgid "Back to the file"
 msgstr "Back to the file"
@@ -7085,6 +7089,10 @@ msgstr "Back to the page"
 #: src/renderer/views/agent/review/ReviewPage.tsx
 msgid "Back to the session"
 msgstr "Back to the session"
+
+#: src/renderer/views/library/ThemePage.tsx
+msgid "Back to the themes"
+msgstr "Back to the themes"
 
 #: src/renderer/views/library/HowCited.tsx
 msgid "background"
@@ -8102,8 +8110,8 @@ msgid "Choose a number of the table."
 msgstr "Choose a number of the table."
 
 #: src/renderer/views/analysis/AnalysisShell.tsx
-msgid "Choose a script or a notebook in the list to open it here."
-msgstr "Choose a script or a notebook in the list to open it here."
+msgid "Choose a script or a notebook in the list"
+msgstr "Choose a script or a notebook in the list"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Choose another figure…"
@@ -8132,6 +8140,10 @@ msgstr "Choose folder…"
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "Choose for the project’s keywords"
 msgstr "Choose for the project’s keywords"
+
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Choose it in the Library"
+msgstr "Choose it in the Library"
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 msgid "Choose its place…"
@@ -10708,6 +10720,7 @@ msgid "Environment {name}"
 msgstr "Environment {name}"
 
 #: src/renderer/setup/setup-items.ts
+#: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
 #: src/renderer/views/settings/Disk.tsx
 #: src/renderer/views/settings/Notebooks.tsx
@@ -11104,8 +11117,8 @@ msgstr "Extract as"
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/viewers/image/ImageViewer.tsx
 #: src/renderer/views/reader/Reader.tsx
-msgid "Extract data…"
-msgstr "Extract data…"
+msgid "Extract data from the chart…"
+msgstr "Extract data from the chart…"
 
 #: src/renderer/views/reader/Reader.tsx
 msgid "Extract equation…"
@@ -11731,33 +11744,8 @@ msgid "Fix the error of what I ran in the console."
 msgstr "Fix the error of what I ran in the console."
 
 #: src/renderer/views/ledger/StudyPlan.tsx
-msgid "Fix the plan"
-msgstr "Fix the plan"
-
-#: src/renderer/views/ledger/StudyPlan.tsx
-msgid "Fix the plan to see here its versions and the claims that were not in it."
-msgstr "Fix the plan to see here its versions and the claims that were not in it."
-
-#: src/renderer/views/ledger/StudyPlan.tsx
-msgid "Fix the plan?"
-msgstr "Fix the plan?"
-
-#: src/renderer/views/ledger/StudyPlan.tsx
-msgid "Fix the plan…"
-msgstr "Fix the plan…"
-
-#: src/renderer/views/ledger/StudyPlan.tsx
 msgid "Fix version {next}"
 msgstr "Fix version {next}"
-
-#: src/renderer/views/ledger/LedgerSidePanel.tsx
-msgid "Fixed"
-msgstr "Fixed"
-
-#. placeholder {0}: dayOf(shown.at)
-#: src/renderer/views/ledger/StudyPlan.tsx
-msgid "Fixed on {0}"
-msgstr "Fixed on {0}"
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "fixed on {day}"
@@ -11934,6 +11922,10 @@ msgstr "For example: the notice is about another version"
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "For example: thesis"
 msgstr "For example: thesis"
+
+#: src/renderer/views/discover/Start.tsx
+msgid "For example: which fatigue models are used for bonded composite joints?"
+msgstr "For example: which fatigue models are used for bonded composite joints?"
 
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "For jobs that need more than this computer. The first two are reached with ssh, and Colab with your Google account."
@@ -13059,6 +13051,7 @@ msgstr "Import a folder of PDFs"
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryContainer.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/reader/ReaderShell.tsx
 msgid "Import a folder of PDFs…"
 msgstr "Import a folder of PDFs…"
 
@@ -13166,6 +13159,10 @@ msgstr "In no theme"
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "In project"
 msgstr "In project"
+
+#: src/renderer/views/analysis/AnalysisShell.tsx
+msgid "In Python, R or Julia, on this computer or on another one. The figures and tables that you keep go to the manuscript."
+msgstr "In Python, R or Julia, on this computer or on another one. The figures and tables that you keep go to the manuscript."
 
 #: src/renderer/setup/setup-items.ts
 msgid "In the application’s folder"
@@ -14895,6 +14892,11 @@ msgstr "Keep it again in the notebook."
 msgid "Keep it here"
 msgstr "Keep it here"
 
+#: src/renderer/outputs/Outputs.tsx
+#: src/renderer/views/scripts/ScriptPlots.tsx
+msgid "Keep it to put it in the manuscript, to use it as evidence and to check it again"
+msgstr "Keep it to put it in the manuscript, to use it as evidence and to check it again"
+
 #: src/renderer/ui/ChangedOutside.tsx
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Keep mine"
@@ -14994,7 +14996,6 @@ msgstr "Kept outputs"
 
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
-#: src/renderer/views/analysis/SidePanel.tsx
 msgid "Kept results"
 msgstr "Kept results"
 
@@ -16236,10 +16237,6 @@ msgstr "Make a map from the selected notes…"
 msgid "Make a map from these notes…"
 msgstr "Make a map from these notes…"
 
-#: src/renderer/views/map/MapShell.tsx
-msgid "Make a map to start thinking on a canvas."
-msgstr "Make a map to start thinking on a canvas."
-
 #: src/renderer/outputs/Outputs.tsx
 #: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
@@ -16422,6 +16419,10 @@ msgstr "Manuscripts · {0}"
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Manuscripts are written in LaTeX. Without it you can write, but not make a PDF."
 msgstr "Manuscripts are written in LaTeX. Without it you can write, but not make a PDF."
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Manuscripts, tables, pictures, code and PDFs open here, each in its own viewer."
+msgstr "Manuscripts, tables, pictures, code and PDFs open here, each in its own viewer."
 
 #: src/renderer/views/notes/NoteParts.tsx
 msgid "map"
@@ -17492,11 +17493,16 @@ msgstr "New manuscript in {dir}/"
 msgid "New manuscript in the project"
 msgstr "New manuscript in the project"
 
+#: src/renderer/views/files/FilesShell.tsx
+msgid "New manuscript…"
+msgstr "New manuscript…"
+
 #: src/renderer/views/notes/useNotesDesk.tsx
 msgid "New map"
 msgstr "New map"
 
 #: src/renderer/shell/palette-commands.ts
+#: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notes/useNotesDesk.tsx
 msgid "New map…"
 msgstr "New map…"
@@ -17520,6 +17526,7 @@ msgid "New note…"
 msgstr "New note…"
 
 #: src/renderer/shell/palette-commands.ts
+#: src/renderer/views/analysis/AnalysisShell.tsx
 #: src/renderer/views/analysis/placeMenus.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "New notebook"
@@ -17568,7 +17575,9 @@ msgstr "New references are completed by themselves when they arrive. This asks a
 
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/shell/palette-commands.ts
+#: src/renderer/views/analysis/AnalysisShell.tsx
 #: src/renderer/views/analysis/placeMenus.tsx
+#: src/renderer/views/files/FilesShell.tsx
 msgid "New script"
 msgstr "New script"
 
@@ -18043,10 +18052,6 @@ msgstr "No PDF attached"
 #: src/renderer/viewers/manuscript/Preview.tsx
 msgid "No PDF in your library."
 msgstr "No PDF in your library."
-
-#: src/renderer/pdf/useReader.ts
-msgid "No PDF was named. Open one from a reference or from Files."
-msgstr "No PDF was named. Open one from a reference or from Files."
 
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/PdfPane.tsx
@@ -19296,6 +19301,10 @@ msgstr "Nothing found."
 msgid "Nothing goes in: choose something first."
 msgstr "Nothing goes in: choose something first."
 
+#: src/renderer/views/analysis/Variables.tsx
+msgid "Nothing has run here yet. The variables are listed when a cell or a script runs."
+msgstr "Nothing has run here yet. The variables are listed when a cell or a script runs."
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Nothing here adds, edits or removes its references."
 msgstr "Nothing here adds, edits or removes its references."
@@ -19494,8 +19503,8 @@ msgid "Nothing to review."
 msgstr "Nothing to review."
 
 #: src/renderer/views/analysis/KeptResults.tsx
-msgid "Nothing to run yet. Keep a figure or a table that a script or a notebook makes, and here you can run it again and compare."
-msgstr "Nothing to run yet. Keep a figure or a table that a script or a notebook makes, and here you can run it again and compare."
+msgid "Nothing to run yet. Press Keep under a figure or a table of a script or a notebook, and here you can run it again and compare."
+msgstr "Nothing to run yet. Press Keep under a figure or a table of a script or a notebook, and here you can run it again and compare."
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Nothing waits for a library"
@@ -20079,8 +20088,12 @@ msgid "Open a check and select a finding to see its passages and its arithmetic.
 msgstr "Open a check and select a finding to see its passages and its arithmetic."
 
 #: src/renderer/views/files/FilesShell.tsx
-msgid "Open a file from the tree to read it here."
-msgstr "Open a file from the tree to read it here."
+msgid "Open a file from the tree"
+msgstr "Open a file from the tree"
+
+#: src/renderer/views/files/FileDetails.tsx
+msgid "Open a file to see what it is, where it came from and when it changed."
+msgstr "Open a file to see what it is, where it came from and when it changed."
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Open a review copy…"
@@ -20359,6 +20372,10 @@ msgstr "Open the PDF"
 msgid "Open the PDF at this figure"
 msgstr "Open the PDF at this figure"
 
+#: src/renderer/views/reader/ReaderShell.tsx
+msgid "Open the PDF of a reference, or one of Files, to mark it, take notes and extract its tables."
+msgstr "Open the PDF of a reference, or one of Files, to mark it, take notes and extract its tables."
+
 #: src/renderer/viewers/figure-panels/PictureStep.tsx
 msgid "Open the picture"
 msgstr "Open the picture"
@@ -20541,6 +20558,7 @@ msgid "Other"
 msgstr "Other"
 
 #: src/renderer/shell/palette-commands.ts
+#: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/settings/Notebooks.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Other computers"
@@ -21231,10 +21249,6 @@ msgstr "Preprints in physics, mathematics and computing"
 msgid "preregistration hypothesis protocol"
 msgstr "preregistration hypothesis protocol"
 
-#: src/renderer/views/analysis/AnalysisShell.tsx
-msgid "Press + in the side panel to make the first script or notebook."
-msgstr "Press + in the side panel to make the first script or notebook."
-
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "Press to start it again."
 msgstr "Press to start it again."
@@ -21646,6 +21660,7 @@ msgstr "Read"
 msgid "Read {files}."
 msgstr "Read {files}."
 
+#: src/renderer/views/reader/ReaderShell.tsx
 #: src/renderer/views/startup/Start.tsx
 msgid "Read a paper closely"
 msgstr "Read a paper closely"
@@ -22057,6 +22072,31 @@ msgstr "Refresh from the DOI"
 msgid "Refresh the list of models"
 msgstr "Refresh the list of models"
 
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Register the plan"
+msgstr "Register the plan"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Register the plan to see here its versions and the claims that were not in it."
+msgstr "Register the plan to see here its versions and the claims that were not in it."
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Register the plan?"
+msgstr "Register the plan?"
+
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Register the plan…"
+msgstr "Register the plan…"
+
+#: src/renderer/views/ledger/LedgerSidePanel.tsx
+msgid "Registered"
+msgstr "Registered"
+
+#. placeholder {0}: dayOf(shown.at)
+#: src/renderer/views/ledger/StudyPlan.tsx
+msgid "Registered on {0}"
+msgstr "Registered on {0}"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Regular expression"
@@ -22434,6 +22474,10 @@ msgstr "Reported by {who}"
 msgid "Reproduce a result"
 msgstr "Reproduce a result"
 
+#: src/renderer/views/analysis/SidePanel.tsx
+msgid "Reproduce and share"
+msgstr "Reproduce and share"
+
 #: src/renderer/shell/palette-commands.ts
 msgid "reproduce results"
 msgstr "reproduce results"
@@ -22709,12 +22753,6 @@ msgstr "Review of {what} finished"
 msgid "review queue"
 msgstr "review queue"
 
-#: src/renderer/views/library/LibrarySwitcher.tsx
-#: src/renderer/views/library/ReviewQueue.tsx
-#: src/renderer/views/library/VocabularyPages.tsx
-msgid "Review queue"
-msgstr "Review queue"
-
 #: src/renderer/views/startup/Start.tsx
 msgid "Review the literature"
 msgstr "Review the literature"
@@ -22752,7 +22790,6 @@ msgid "Reviewing"
 msgstr "Reviewing"
 
 #: src/renderer/views/agent/SessionList.tsx
-#: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Reviews"
 msgstr "Reviews"
 
@@ -23296,6 +23333,10 @@ msgstr "Save (Ctrl+S)"
 msgid "Save a copy"
 msgstr "Save a copy"
 
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Save a search among its results, and it can be repeated here for what is new."
+msgstr "Save a search among its results, and it can be repeated here for what is new."
+
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "Save all"
 msgstr "Save all"
@@ -23581,9 +23622,14 @@ msgstr "Search for it"
 msgid "Search here and on the network"
 msgstr "Search here and on the network"
 
+#: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Search in files"
 msgstr "Search in files"
+
+#: src/renderer/views/files/FilesShell.tsx
+msgid "Search in files (Ctrl+Shift+F)"
+msgstr "Search in files (Ctrl+Shift+F)"
 
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/shell/palette-commands.ts
@@ -25453,7 +25499,10 @@ msgstr "Suggested from the text"
 msgid "Suggested in {put}, before the references."
 msgstr "Suggested in {put}, before the references."
 
+#: src/renderer/views/library/LibrarySwitcher.tsx
+#: src/renderer/views/library/ReviewQueue.tsx
 #: src/renderer/views/library/VocabularyMap.tsx
+#: src/renderer/views/library/VocabularyPages.tsx
 msgid "Suggested keywords"
 msgstr "Suggested keywords"
 
@@ -25564,6 +25613,10 @@ msgstr "Systematic review"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Systematic review…"
 msgstr "Systematic review…"
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Systematic reviews"
+msgstr "Systematic reviews"
 
 #: src/renderer/viewers/index.ts
 msgid "tab"
@@ -25771,12 +25824,6 @@ msgstr "Taken on"
 #: src/renderer/views/settings/models.tsx
 msgid "Takes data out of papers and files; runs nothing"
 msgstr "Takes data out of papers and files; runs nothing"
-
-#: src/renderer/views/library/LibrarySwitcher.tsx
-#: src/renderer/views/library/Taxonomy.tsx
-#: src/renderer/views/library/VocabularyPages.tsx
-msgid "Taxonomy"
-msgstr "Taxonomy"
 
 #: src/renderer/shell/palette-commands.ts
 msgid "taxonomy collections classify folders"
@@ -26706,8 +26753,8 @@ msgid "The copy was stopped."
 msgstr "The copy was stopped."
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
-msgid "The cursor is not in a proof."
-msgstr "The cursor is not in a proof."
+msgid "The cursor is not in a proof. Put it inside one, and here is what is left to prove."
+msgstr "The cursor is not in a proof. Put it inside one, and here is what is left to prove."
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "The curve you drew"
@@ -28638,10 +28685,12 @@ msgid "Theme: {name}, {held}"
 msgstr "Theme: {name}, {held}"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/theme-parts.tsx
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
+#: src/renderer/views/library/VocabularyPages.tsx
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "Themes"
 msgstr "Themes"
@@ -28836,10 +28885,6 @@ msgstr "There is no kept figure or table {id}."
 #: src/renderer/views/analysis/useKernel.tsx
 msgid "There is no kernel"
 msgstr "There is no kernel"
-
-#: src/renderer/views/analysis/Variables.tsx
-msgid "There is no kernel, so there are no variables."
-msgstr "There is no kernel, so there are no variables."
 
 #: src/renderer/views/analysis/Variables.tsx
 msgid "There is no list to search"
@@ -29089,6 +29134,10 @@ msgstr "Things to look at in {name}, checked {when}. There is no score: what is 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Things to look at in {name}. There is no score: what is ready to send is for you to decide."
 msgstr "Things to look at in {name}. There is no score: what is ready to send is for you to decide."
+
+#: src/renderer/views/map/MapShell.tsx
+msgid "Think on a canvas"
+msgstr "Think on a canvas"
 
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/WorkTable.tsx
@@ -30823,8 +30872,8 @@ msgstr "version {0}"
 #. placeholder {0}: shown.version
 #. placeholder {1}: dayOf(shown.at)
 #: src/renderer/views/ledger/StudyPlan.tsx
-msgid "Version {0}, fixed on {1}"
-msgstr "Version {0}, fixed on {1}"
+msgid "Version {0}, registered on {1}"
+msgstr "Version {0}, registered on {1}"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Version {revision}: the text or its limits changed, {when}"
@@ -31638,6 +31687,7 @@ msgid "Where it prints: %x its name, %j its number."
 msgstr "Where it prints: %x its name, %j its number."
 
 #: src/renderer/views/analysis/JobDialog.tsx
+#: src/renderer/views/analysis/SidePanel.tsx
 msgid "Where it runs"
 msgstr "Where it runs"
 
@@ -31656,6 +31706,10 @@ msgstr "Where the analysis is"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Where the answer is remembered"
 msgstr "Where the answer is remembered"
+
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "Where the files are: this project, or a folder of a server or a cluster"
+msgstr "Where the files are: this project, or a folder of a server or a cluster"
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Where the rules are from"
@@ -31791,6 +31845,10 @@ msgstr "Who sees it"
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Who signs it"
 msgstr "Who signs it"
+
+#: src/renderer/views/library/LibraryShell.tsx
+msgid "Who writes, when, where and with whom: charts of your library"
+msgstr "Who writes, when, where and with whom: charts of your library"
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Whole words"

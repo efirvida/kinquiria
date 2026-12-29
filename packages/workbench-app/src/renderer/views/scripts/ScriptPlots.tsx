@@ -84,7 +84,13 @@ export function ScriptPlots({ plots, script }: { plots: readonly Plot[]; script:
       )}
       <div className="ref-actions">
         {file === undefined ? (
-          <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void keep()}>
+          <button
+            className="btn btn-sm"
+            type="button"
+            disabled={busy}
+            onClick={() => void keep()}
+            title={t`Keep it to put it in the manuscript, to use it as evidence and to check it again`}
+          >
             <Icon name="pin" />
             <Trans>Keep</Trans>
           </button>

@@ -73,9 +73,9 @@ theorem damage_eqStress (s : Finset ℕ) (n σ : ℕ → ℝ) (C m : ℝ)
     changed: () => { dirty(true); show('done', 28, null, goals(28, still) + theorems(BOTH('proved', 'changed'), 'Checked today at 09:41, before the last change.')); },
     reading: () => show('done', 24, null, '<p class="fx-empty" role="status">Lean is reading the file. The first time takes some seconds.</p>'),
     // The caret is in a definition; the caret is after a step that was left with a “sorry”; nothing is declared yet.
-    outside: () => show('done', 6, null, goals(6, '<p class="meta">The cursor is not in a proof.</p>') + theorems(BOTH('proved', 'proved'), CHECKED)),
+    outside: () => show('done', 6, null, goals(6, '<p class="meta">The cursor is not in a proof. Put it inside one, and here is what is left to prove.</p>') + theorems(BOTH('proved', 'proved'), CHECKED)),
     'after-gap': () => show('gap', 28, null, goals(28, '<p class="meta">Nothing left to prove here.</p>') + theorems(BOTH('proved', 'gap'), CHECKED.split(' It rests')[0])),
-    empty: () => show('done', 1, null, goals(1, '<p class="meta">The cursor is not in a proof.</p>') + theorems({}, 'This file has no theorems yet.')),
+    empty: () => show('done', 1, null, goals(1, '<p class="meta">The cursor is not in a proof. Put it inside one, and here is what is left to prove.</p>') + theorems({}, 'This file has no theorems yet.')),
     // A theorem on an axiom of the file; a file Lean did not accept when it was checked; one its kernel refuses; a check that did not end.
     assumes: () => show('done', 31, null, goals(31, '<p class="meta">Nothing left: this proof is complete.</p>') + theorems(BOTH('proved', 'assumes'), CHECKED.split(' It rests')[0])),
     refused: () => show('done', 31, null, goals(31, '<p class="meta">Nothing left: this proof is complete.</p>') + theorems(BOTH('none', 'none'), 'Checked today at 09:41: the kernel of Lean refuses what this file builds, so nothing in it counts as proved.')),

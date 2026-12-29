@@ -9899,7 +9899,7 @@
   },
   {
     "screen": "taxonomy",
-    "item": "columnheader \"Open problems\" in main \"Taxonomy\" {} icons=[]",
+    "item": "columnheader \"Open problems\" in main \"Themes\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
     "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
@@ -9920,14 +9920,14 @@
   },
   {
     "screen": "keyword review",
-    "item": "heading \"lap shear strength and single-lap shear strength\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "item": "heading \"lap shear strength and single-lap shear strength\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
   },
   {
     "screen": "keyword review",
-    "item": "heading \"hygrothermal ageing and environmental ageing\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "item": "heading \"hygrothermal ageing and environmental ageing\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
@@ -9941,38 +9941,38 @@
   },
   {
     "screen": "keyword review",
-    "item": "heading \"crack growth and crack propagation\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "item": "heading \"crack growth and crack propagation\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
   },
   {
     "screen": "keyword review",
-    "item": "heading \"bonded joint and adhesive bonded joint\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "item": "heading \"bonded joint and adhesive bonded joint\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
   },
   {
     "screen": "keyword review",
-    "item": "heading \"stiffness degradation and stiffness loss\" in main \"Review queue\" {\"level\":3} icons=[]",
+    "item": "heading \"stiffness degradation and stiffness loss\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
   },
   {
     "screen": "keywords empty",
-    "item": "link \"Review queue #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The number beside Review queue is data: nothing waits in this project."
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
   },
   {
     "screen": "keywords empty",
-    "item": "link \"Review queue\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The number beside Review queue is data: nothing waits in this project."
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
   },
   {
     "screen": "migration plan",
@@ -10008,20 +10008,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
     "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
-  },
-  {
-    "screen": "taxonomy empty",
-    "item": "link \"Review queue #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The number beside Review queue is data: nothing waits in this project."
-  },
-  {
-    "screen": "taxonomy empty",
-    "item": "link \"Review queue\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The number beside Review queue is data: nothing waits in this project."
   },
   {
     "screen": "vocabulary map",
@@ -12783,14 +12769,14 @@
   },
   {
     "screen": "files replace-files",
-    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
+    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-search\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
     "kind": "missing",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#amendment-2026-12-24-two-files-side-by-side-comparing-replacing-in-files-and-the-encoding-of-a-text",
     "reason": "The files found are data: the application lists them in the order of their paths, and the fixture of the mockup writes them in another."
   },
   {
     "screen": "files replace-files",
-    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
+    "item": "ordering in complementary \"Files side panel\": [\"heading \\\"FILES\\\" in complementary \\\"Files side panel\\\" {\\\"level\\\":2} icons=[]\",\"button \\\"New\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-plus\\\"]\",\"button \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-search\\\"]\",\"button \\\"More for files\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-more\\\"]\",\"searchbox \\\"Search in files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Search options\\\" in complementary \\\"Files side panel\\\" {\\\"expanded\\\":false} icons=[\\\"i-filter\\\"]\",\"button \\\"Back to the files\\\" in complementary \\\"Files side panel\\\" {} icons=[\\\"i-x\\\"]\",\"textbox \\\"Replace with\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"button \\\"Replace\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"textbox \\\"Only in these files\\\" in complementary \\\"Files side panel\\\" {} icons=[]\",\"checkbox \\\"Replace in main.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in data/coupons.csv\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\",\"checkbox \\\"Replace in sections/results.tex\\\" in complementary \\\"Files side panel\\\" {\\\"checked\\\":\\\"true\\\"} icons=[]\"]",
     "kind": "extra",
     "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#amendment-2026-12-24-two-files-side-by-side-comparing-replacing-in-files-and-the-encoding-of-a-text",
     "reason": "The files found are data: the application lists them in the order of their paths, and the fixture of the mockup writes them in another."

@@ -17,7 +17,7 @@ test("a person writes the plan, fixes it, changes it with a reason, and says whi
   await openApp(page, app, "#/ledger");
   await expect(page.getByRole("treeitem", { name: /^Study plan/ })).toContainText("Not written");
   await openPlan(page);
-  await expect(page.getByRole("button", { name: "Fix the plan…" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Register the plan…" })).toBeDisabled();
   await asks(page, "What do you want to find out?").fill("Does thickness shorten the life?");
   await asks(page, "What do you expect to find?").fill("Life falls with thickness\nOrder matters less");
   // What is still being typed is there after a look at another list, and after the page is opened again.
@@ -31,9 +31,9 @@ test("a person writes the plan, fixes it, changes it with a reason, and says whi
   await expect(asks(page, "How will you analyse it?")).toHaveValue("A log-linear fit");
   expect(await serious(page)).toEqual([]);
 
-  await press(page, "Fix the plan…");
-  await page.getByRole("dialog", { name: "Fix the plan?" }).getByRole("button", { name: "Fix the plan" }).click();
-  await expect(plan(page).getByRole("status")).toHaveText(/^Fixed on /);
+  await press(page, "Register the plan…");
+  await page.getByRole("dialog", { name: "Register the plan?" }).getByRole("button", { name: "Register the plan" }).click();
+  await expect(plan(page).getByRole("status")).toHaveText(/^Registered on /);
   await expect(plan(page).getByText("No claim yet")).toHaveCount(2);
   expect(await serious(page)).toEqual([]);
 
@@ -53,7 +53,7 @@ test("a person writes the plan, fixes it, changes it with a reason, and says whi
   await expect(asks(page, "Why does the plan change?")).toBeFocused();
   await asks(page, "Why does the plan change?").fill("Too few joints");
   await press(page, "Fix version 2");
-  await expect(plan(page).getByRole("status")).toHaveText(/^Version 2, fixed on /);
+  await expect(plan(page).getByRole("status")).toHaveText(/^Version 2, registered on /);
   await expect(dock(page).getByRole("region", { name: "Versions" })).toContainText("Too few joints");
   // The first version stays, with the claim that answers it.
   await press(page, "See version 1");
@@ -70,11 +70,11 @@ test("a plan fixed after a result was kept says so, and so does the claim that r
   await openPlan(page);
   await asks(page, "What do you want to find out?").fill("Does life fall?");
   await asks(page, "What do you expect to find?").fill("It falls");
-  await press(page, "Fix the plan…");
-  const sure = page.getByRole("dialog", { name: "Fix the plan?" });
+  await press(page, "Register the plan…");
+  const sure = page.getByRole("dialog", { name: "Register the plan?" });
   await expect(sure).toContainText("1 of your results is already kept.");
-  await sure.getByRole("button", { name: "Fix the plan" }).click();
-  await expect(plan(page)).toContainText("1 of your results was kept before this plan was fixed.");
+  await sure.getByRole("button", { name: "Register the plan" }).click();
+  await expect(plan(page)).toContainText("1 of your results was kept before this plan was registered.");
   await app.call("ledger.claim.save", { id, text: "Life falls", plan: "E-1" });
   await page.getByRole("treeitem", { name: /^All claims/ }).click();
   await selectClaim(page, id);

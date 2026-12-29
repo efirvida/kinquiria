@@ -303,7 +303,7 @@ function Page({
           </div>
           <p className="meta" role="status">
             {empty
-              ? t`Nothing to run yet. Keep a figure or a table that a script or a notebook makes, and here you can run it again and compare.`
+              ? t`Nothing to run yet. Press Keep under a figure or a table of a script or a notebook, and here you can run it again and compare.`
               : said}
           </p>
         </div>

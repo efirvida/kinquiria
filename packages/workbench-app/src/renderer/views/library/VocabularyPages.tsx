@@ -135,8 +135,8 @@ function Pages({ route, path, libraryId, everything, queue, failure, onFullTexts
   const about = useAbout(route, { taxonomy, list, map, queue });
   const label = {
     keywords: t`Keywords`,
-    "review-queue": t`Review queue`,
-    taxonomy: t`Taxonomy`,
+    "review-queue": t`Suggested keywords`,
+    taxonomy: t`Themes`,
     theme: t`Theme`,
     "vocabulary-map": t`Vocabulary map`,
   }[route];

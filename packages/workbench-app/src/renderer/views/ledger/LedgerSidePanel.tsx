@@ -152,7 +152,7 @@ export function LedgerSidePanel({
                 key: "plan",
                 icon: "file-text",
                 label: t`Study plan`,
-                trail: { none: t`Not written`, draft: t`Draft`, fixed: t`Fixed` }[plan],
+                trail: { none: t`Not written`, draft: t`Draft`, fixed: t`Registered` }[plan],
                 on: "plan" in shown,
                 shown: { plan: true },
               },

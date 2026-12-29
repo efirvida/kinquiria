@@ -161,7 +161,7 @@ export function Variables({
   const name = languageName(language);
   const none =
     state === "none"
-      ? t`There is no kernel, so there are no variables.`
+      ? t`Nothing has run here yet. The variables are listed when a cell or a script runs.`
       : state === "stopped"
         ? t`The kernel is stopped, so it holds no variables.`
         : language !== "python"

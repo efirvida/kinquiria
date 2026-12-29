@@ -31,6 +31,9 @@
     - treeitem /All libraries \d+,\d+/ [level=1]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
+  - navigation "Themes":
+    - link "Themes 9":
+      - /url: taxonomy.html
   - group: /Vocabulary \d+/
   - group:
     - text: /Imports \d+/
@@ -41,6 +44,8 @@
   - navigation "Discover":
     - link "Search literature":
       - /url: discover-search.html#start
+    - link "Systematic review…":
+      - /url: reviews.html#new
   - group: Saved searches 3 new
 - main "Documents to review":
   - heading "Documents to review" [level=1]

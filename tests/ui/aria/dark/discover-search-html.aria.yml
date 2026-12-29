@@ -31,12 +31,17 @@
     - treeitem /All libraries \d+,\d+/ [level=1]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
+  - navigation "Themes":
+    - link "Themes 9":
+      - /url: taxonomy.html
   - group: /Vocabulary \d+/
   - group: /Imports \d+/
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
       - /url: discover-search.html#start
+    - link "Systematic review…":
+      - /url: reviews.html#new
   - group:
     - text: Saved searches 3 new
     - list "Saved searches":

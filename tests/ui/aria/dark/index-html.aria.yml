@@ -104,7 +104,7 @@
         - 'link "Move the project vocabulary The banner and the three-step dialog that move a project’s own preferred terms, themes and proposals into their libraries: plan, move, archive. vocabulary-migration.html"':
           - /url: vocabulary-migration.html
       - listitem:
-        - link "Review queue Pending same-concept pairs, inferred keywords and vocabulary imports, each with its origin, stability and a person’s accept, reject or split. keyword-review.html":
+        - link "Suggested keywords Pending same-concept pairs, inferred keywords and vocabulary imports, each with its origin, stability and a person’s accept, reject or split. keyword-review.html":
           - /url: keyword-review.html
       - listitem:
         - link "Taxonomy Themes in a tree, with their references, the ones to confirm and their open problems. taxonomy.html":
