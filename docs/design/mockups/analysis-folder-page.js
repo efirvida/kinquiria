@@ -58,11 +58,21 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
   window.AnalysisMenus = {
     file: ['scripts/joint.sh', () => [{ label: 'Open' }, null, { label: 'New file…' }, { label: 'New folder…' }, null, { label: 'Rename…', key: 'F2' }, { label: 'Delete…', key: 'Del', act: 'delete-file' }, null, { label: 'Copy path', key: 'Ctrl+Alt+C' }]],
     run: ['Ways to run', () => [{ label: 'Run', icon: 'play', key: 'F5' }, { label: 'Run with…', icon: 'sliders', act: 'run-with' }]],
-    newfile: ['New', () => [{ label: 'New file…', icon: 'file' }, { label: 'New folder…', icon: 'folder' }]],
+    newfile: ['New', () => [{ label: 'New file…', icon: 'file' }, { label: 'New batch script…', icon: 'file-code' }, { label: 'New folder…', icon: 'folder' }]],
   };
   // The tree is the one of Files, without the marks of the snapshots.
   $('#af-tree').innerHTML = TREE.map(([name, level, folder]) => `<li class="tree-row" role="treeitem" aria-level="${level + 1}"${folder ? ` aria-expanded="${folder === 'open'}"` : ''} aria-selected="${name === 'mesh_levels.slurm'}" tabindex="${name === 'mesh_levels.slurm' ? 0 : -1}" data-name="${name}" style="--lvl:${level}">${folder ? use(folder === 'open' ? 'chevron-down' : 'chevron-right', 'i twisty') : '<span class="twisty-gap"></span>'}${folder ? FileIcons.folder(name, folder === 'open') : FileIcons.file(name)}<span class="label">${name}</span></li>`).join('');
-  $('#doc').innerHTML = `<div class="ed-scroll"><div class="code ed" role="textbox" aria-multiline="true" aria-label="mesh_levels.slurm" tabindex="0">${TEXT.split('\n').map((l, i) => `<div class="code-line${i === 10 ? ' is-cur' : ''}"><span class="ln">${i + 1}</span><span class="lc">${esc(l)}${i === 10 ? '<span class="caret" aria-hidden="true"></span>' : ''}</span></div>`).join('')}</div></div>`;
+  // A batch script while it is written: what its queue and this computer have, where the caret is.
+  const QUEUES = [['short', 'up to 20 min · 48 cores in each node'], ['cpu', 'up to 4 d · 48 cores in each node'], ['gpu', 'up to 4 d · 48 cores in each node · with GPUs']];
+  const OPTIONS = [['--account=', 'Whose hours it uses.'], ['--nodes=', 'How many nodes.'], ['--ntasks-per-node=', 'How many processes in each node.'], ['--cpus-per-task=', 'How many cores for each process.'], ['--mem=', 'The memory in each node, as 16G.'], ['--mem-per-cpu=', 'The memory for each core, as 4G.'], ['--gres=', 'Its graphics cards in each node.'], ['--error=', 'Where its errors go, if apart.'], ['--array=', 'Once for each number, as 1-10.'], ['--dependency=', 'The jobs that have to end before it.'], ['--exclusive', 'Nobody else has work in its nodes.'], ['--mail-type=', 'When it writes you an email.']];
+  const HELPS = { '#script-options': [6, '#SBATCH --', 10, OPTIONS], '#script-queues': [2, '#SBATCH --partition=', 20, QUEUES], '#script-modules': [7, 'module load open', 12, [['openfoam/v2312', ''], ['openmpi/4.1.4', ''], ['openmpi/4.1.6', '']]], '#script-refused': [2, '#SBATCH --partition=short'] };
+  const helps = HELPS[location.hash];
+  const LINES = TEXT.split('\n');
+  if (helps) LINES[helps[0]] = helps[1];
+  const CUR = helps ? helps[0] : 10;
+  const WAVE = '04:00:00';
+  const drawn = (l) => (location.hash === '#script-refused' ? esc(l).replace(WAVE, `<span class="ln-err">${WAVE}</span>`) : esc(l));
+  $('#doc').innerHTML = `<div class="ed-scroll"><div class="code ed" role="textbox" aria-multiline="true" aria-label="mesh_levels.slurm" tabindex="0">${LINES.map((l, i) => `<div class="code-line${i === CUR ? ' is-cur' : ''}"><span class="ln">${i + 1}</span><span class="lc">${drawn(l)}${i === CUR ? '<span class="caret" aria-hidden="true"></span>' : ''}</span></div>`).join('')}</div></div>`;
   const dirty = (on) => { $('#save').hidden = !on; $('.mod-dot').hidden = !on; };
   dirty(false);
   $('#save').addEventListener('click', () => dirty(false));
@@ -85,10 +95,26 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     $('#fr-runs').innerHTML = `<div class="fr-list"><div class="an-h"><h2 class="section-label">Runs</h2><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Ask now" title="Ask now">${use('refresh')}</button></div>${silent ? `<p class="notice is-warn" role="status">${use('alert')}<span>campus-cluster does not answer.</span></p>` : ''}<ul>${list.map((k) => `<li><button class="fr-run" type="button" aria-pressed="${k === on}"><span class="label">${RUNS[k][0]}</span><span class="job-state${RUNS[k][2]}">${use(silent && k === 'going' ? 'alert' : RUNS[k][3])}${silent && k === 'going' ? 'not known' : RUNS[k][1]}</span><span class="meta tnum">${RUNS[k][4]}</span></button></li>`).join('')}</ul></div>`
       + `<article class="fr-said" aria-label="${name}"><div class="job-head"><code class="job-name mono">${line}</code>${stop ? '<button class="btn btn-sm" type="button" data-act="stop-run">Stop…</button>' : '<button class="btn btn-sm btn-ghost" type="button">Take out of the list</button>'}</div><p class="meta tnum">${says}</p>${printed ? `<pre class="out-text" role="log" tabindex="0" aria-label="What it printed">${printed}</pre>` : ''}</article>`;
   };
+  const suggest = () => {
+    const [, text, from, list] = helps, caret = $('.caret').getBoundingClientRect(), one = $('.is-cur .lc').getBoundingClientRect(), typed = text.slice(from);
+    const ul = document.createElement('ul');
+    ul.className = 'complete is-batch'; ul.setAttribute('role', 'listbox'); ul.setAttribute('aria-label', 'Completions');
+    ul.innerHTML = list.map(([n, d], i) => `<li role="option" aria-selected="${i === 0}"><span class="c-name">${typed ? `<b>${typed}</b>${n.slice(typed.length)}` : n}</span><span class="c-detail">${d}</span></li>`).join('');
+    document.body.append(ul);
+    ul.style.left = `${caret.left - typed.length * 7.8}px`; ul.style.top = `${one.bottom + 2}px`;
+  };
   const rest = ['finished', 'failed'];
   // The question is asked over the run that it is about.
   if (location.hash === '#stop-run') runs(['going'], 'going');
   window.AnalysisActs = {
+    'script-options': suggest, 'script-queues': suggest, 'script-modules': suggest,
+    'script-refused'() {
+      const at = $('.ln-err').getBoundingClientRect(), tip = document.createElement('div');
+      tip.className = 'cm-tooltip cm-tooltip-hover ln-tip'; tip.setAttribute('role', 'tooltip');
+      tip.innerHTML = '<p>short gives 20 min at most. The job would never start.</p><p class="meta">Asked today 13:20</p>';
+      document.body.append(tip); tip.style.left = `${at.left}px`; tip.style.top = `${at.top - tip.offsetHeight - 2}px`;
+    },
+    'new-batch'() { name('New batch script in scripts/', 'Enter to create, Esc to cancel'); },
     'run-going'() { runs(['going', ...rest], 'going'); },
     'run-waiting'() { runs(['waiting', ...rest], 'waiting'); },
     'run-finished'() { runs(['going', ...rest], 'finished'); },

@@ -180,4 +180,37 @@ describe("the free space", () => {
       });
     assert.equal(spaceOf([]), undefined);
   });
+
+  it("the words of its scripts are what this cluster has, and a script begins with them", async () => {
+    await withCluster(async (h, cluster, study) => {
+      const { folder } = await h.call("folders.add", { computer: NAME, path: study });
+      const { id } = folder;
+      const { at, words } = await h.call("folders.words", { id });
+      assert.deepEqual(
+        [words?.mark, words?.first, words?.accounts],
+        ["#SBATCH", "cpu", ["blades"]],
+      );
+      assert.deepEqual(
+        words?.queues.map(({ name, longest }) => [name, longest]),
+        [
+          ["short", "00:20:00"],
+          ["cpu", "4-00:00:00"],
+          ["long", "31-00:00:00"],
+          ["gpu", "4-00:00:00"],
+        ],
+      );
+      assert.deepEqual(words?.cards, [{ queue: "gpu", write: "gpu:v100:1", most: 4 }]);
+      await h.call("folders.prepare", { id, modules: ["openmpi/4.1.4"], before: "source env.sh" });
+      // It does not answer now: the last that was known is used.
+      writeFileSync(join(cluster, "down"), "");
+      assert.equal((await h.call("folders.words", { id })).at, at);
+      await assert.rejects(h.call("folders.words", { id, again: true }), /timed out/);
+      rmSync(join(cluster, "down"));
+      await h.call("folders.create", { id, path: "my mesh.slurm", batch: true });
+      assert.equal(
+        readFileSync(join(study, "my mesh.slurm"), "utf8"),
+        "#!/bin/bash\n#SBATCH --job-name=my-mesh\n#SBATCH --partition=cpu\n#SBATCH --time=01:00:00\n#SBATCH --ntasks=1\n#SBATCH --cpus-per-task=1\n#SBATCH --output=%x-%j.out\n\nmodule load openmpi/4.1.4\nsource env.sh\n\nsrun ",
+      );
+    });
+  });
 });

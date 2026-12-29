@@ -17,10 +17,15 @@ import { InvalidParams, type MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { PlaceError, type PlaceFiles } from "./places/place-files.js";
 import { isModule, type PlaceModules } from "./places/place-modules.js";
+import type { PlaceQueue } from "./places/place-queue.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
 type Folder = Methods["folders.add"]["result"]["folder"];
-type KeptModules = Methods["folders.modules"]["result"];
+/** What was asked of a computer, each with its time. */
+interface Known {
+  readonly modules?: Methods["folders.modules"]["result"];
+  readonly words?: Methods["folders.words"]["result"];
+}
 type Entry = Methods["folders.tree"]["result"]["entries"][number];
 
 /** The size the editor is built for: a longer text is only looked at, by its end. */
@@ -38,9 +43,13 @@ export interface FarFoldersOptions {
   readonly open: (computer: string) => PlaceFiles;
   readonly idleMs?: number;
   /** Of one of them, with the lines before any work there; nothing where there can be none. */
-  readonly modulesOf: (computer: string) => { modules: PlaceModules | undefined; before: string };
-  /** Where the modules of each computer are kept: they are the same for every project. */
-  readonly modulesFile: string;
+  readonly toolsOf: (computer: string) => {
+    readonly modules: PlaceModules | undefined;
+    readonly queue: PlaceQueue | undefined;
+    readonly before: string;
+  };
+  /** Where what each computer has is kept: its modules, and the words of its queue. It is the same for every project. */
+  readonly knownFile: string;
   readonly now: () => Date;
 }
 
@@ -96,6 +105,30 @@ export function createFarFolders(options: FarFoldersOptions) {
   };
 
   const over = new AbortController();
+  const known = () => readConfiguration(options.knownFile) as Record<string, Known>;
+  /** What is kept of a computer, or what it says now. */
+  async function asked<K extends keyof Known>(
+    computer: string,
+    what: K,
+    again: boolean,
+    ask: () => Promise<NonNullable<Known[K]>>,
+  ): Promise<NonNullable<Known[K]>> {
+    const had = known()[computer]?.[what];
+    if (!again && had !== undefined) return had as NonNullable<Known[K]>;
+    const found = await ask();
+    const now = known();
+    writeConfiguration(options.knownFile, {
+      ...now,
+      [computer]: { ...now[computer], [what]: found },
+    });
+    return found;
+  }
+  const wordsOf = (computer: string, again = false) =>
+    asked(computer, "words", again, async () => {
+      const at = options.now().toISOString();
+      const words = await options.toolsOf(computer).queue?.words(computer, over.signal);
+      return { at, ...(words === undefined ? {} : { words }) };
+    });
   const checked = (modules: readonly string[], before: string): void => {
     const wrong = modules.find((name) => !isModule(name));
     if (wrong !== undefined)
@@ -315,11 +348,23 @@ export function createFarFolders(options: FarFoldersOptions) {
         }
         return { revision: revisionOf(data) };
       }),
-    create: ({ id, path }: Methods["folders.create"]["params"]) =>
-      at(id, path, async (files, there) => {
-        await files.write(there, Buffer.alloc(0), "new");
+    async create({
+      id,
+      path,
+      batch = false,
+    }: Methods["folders.create"]["params"]): Promise<Record<string, never>> {
+      const { computer, modules, before } = find(id);
+      const { words } = batch ? await wordsOf(computer) : {};
+      const name = nameOf(path).replace(/\.[^.]*$/, "");
+      const text =
+        words === undefined
+          ? ""
+          : (options.toolsOf(computer).queue?.begin({ words, name, modules, before }) ?? "");
+      return at(id, path, async (files, there) => {
+        await files.write(there, Buffer.from(text), "new");
         return {};
-      }),
+      });
+    },
     mkdir: ({ id, path }: Methods["folders.mkdir"]["params"]) =>
       at(id, path, async (files, there) => {
         await files.makeFolder(there);
@@ -341,25 +386,15 @@ export function createFarFolders(options: FarFoldersOptions) {
         return {};
       });
     },
-    async modules({
-      id,
-      again = false,
-    }: Methods["folders.modules"]["params"]): Promise<Methods["folders.modules"]["result"]> {
+    modules: ({ id, again = false }: Methods["folders.modules"]["params"]) => {
       const { computer } = find(id);
-      const { modules: place } = options.modulesOf(computer);
-      const at = options.now().toISOString();
-      if (place === undefined) return { at };
-      const kept = readConfiguration(options.modulesFile) as Record<string, KeptModules>;
-      const had = kept[computer];
-      if (!again && had !== undefined) return had;
-      const modules = await place.list(computer, over.signal);
-      const found = { at, ...(modules === undefined ? {} : { modules: [...modules] }) };
-      writeConfiguration(options.modulesFile, {
-        ...(readConfiguration(options.modulesFile) as Record<string, KeptModules>),
-        [computer]: found,
+      return asked(computer, "modules", again, async () => {
+        const at = options.now().toISOString();
+        const modules = await options.toolsOf(computer).modules?.list(computer, over.signal);
+        return { at, ...(modules === undefined ? {} : { modules: [...modules] }) };
       });
-      return found;
     },
+    words: ({ id, again }: Methods["folders.words"]["params"]) => wordsOf(find(id).computer, again),
     prepare({ id, modules, before }: Methods["folders.prepare"]["params"]): Record<string, never> {
       find(id);
       checked(modules, before);
@@ -375,7 +410,7 @@ export function createFarFolders(options: FarFoldersOptions) {
     }: Methods["folders.attempt"]["params"]): Promise<Methods["folders.attempt"]["result"]> {
       const { computer, path } = find(id);
       checked(modules, after);
-      const { modules: place, before } = options.modulesOf(computer);
+      const { modules: place, before } = options.toolsOf(computer);
       if (place === undefined)
         throw refusal("rejected", "{name} has no modules.", { name: computer });
       const tried = await place.attempt(computer, path, { before, modules, after }, over.signal);
@@ -387,8 +422,12 @@ export function createFarFolders(options: FarFoldersOptions) {
       at(id, path, async (files, there) =>
         (await files.readPart(there, 0, SNIFF_BYTES)).toString("latin1"),
       ),
-    /** What is open there is closed: how it is reached may have changed. */
-    drop,
+    /** How it is reached changed, or it is not in the list any more: nothing that was known of it holds. */
+    changed(computer: string): void {
+      drop(computer);
+      const { [computer]: _, ...rest } = known();
+      writeConfiguration(options.knownFile, rest);
+    },
     close(): void {
       over.abort();
       for (const computer of [...open.keys()]) drop(computer);

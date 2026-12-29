@@ -17,6 +17,7 @@ echo "Welcome to the campus cluster"
 exec sh -c "$2"`,
   sinfo: `
 [ "$1" = --version ] && { echo "slurm 23.11.1"; exit; }
+case "$*" in *first*) echo "first|short"; echo "first|cpu*"; exit;; *cards*) echo "cards|cpu|(null)"; echo "cards|gpu|gpu:v100:4(S:0-1)"; echo "cards|closed|gpu:a100:8"; exit;; esac
 echo "short|up|20:00|(null)|40/9/1/50|48|192000"
 echo "cpu|up|infinite|(null)|210/12/2/224|48|384000"
 echo "long|up|infinite|(null)|210/12/2/224|48|384000"
@@ -24,6 +25,7 @@ echo "gpu|up|infinite|gpu:v100:4|40/5/0/45|48|384000"
 echo "closed|up|infinite|(null)|0/3/0/3|48|384000"
 echo "old|inactive|infinite|(null)|0/3/0/3|48|384000"`,
   sacctmgr: `
+case "$*" in *format=account*) echo blades; echo blades; exit;; esac
 echo "short|1|1|"; echo "cpu|4|24|4-00:00:00"; echo "long|3|18|31-00:00:00"; echo "gpu|4|24|4-00:00:00"`,
   squeue: `
 only=; format=

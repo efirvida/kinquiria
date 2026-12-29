@@ -3171,6 +3171,48 @@
     "reason": "The list of completions is the one of the editor (Monaco), which names it."
   },
   {
+    "screen": "far folder script-options",
+    "item": "listbox \"Completions\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0108-an-environment-is-where-and-with-what.md#amendment-of-2026-12-29-a-folder-of-another-computer-and-what-is-run-is-run-there",
+    "reason": "The list of completions is the one of the editor (Monaco), which names it."
+  },
+  {
+    "screen": "far folder script-options",
+    "item": "listbox \"Suggest\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0108-an-environment-is-where-and-with-what.md#amendment-of-2026-12-29-a-folder-of-another-computer-and-what-is-run-is-run-there",
+    "reason": "The list of completions is the one of the editor (Monaco), which names it."
+  },
+  {
+    "screen": "far folder script-queues",
+    "item": "listbox \"Completions\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0108-an-environment-is-where-and-with-what.md#amendment-of-2026-12-29-a-folder-of-another-computer-and-what-is-run-is-run-there",
+    "reason": "The list of completions is the one of the editor (Monaco), which names it."
+  },
+  {
+    "screen": "far folder script-queues",
+    "item": "listbox \"Suggest\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0108-an-environment-is-where-and-with-what.md#amendment-of-2026-12-29-a-folder-of-another-computer-and-what-is-run-is-run-there",
+    "reason": "The list of completions is the one of the editor (Monaco), which names it."
+  },
+  {
+    "screen": "far folder script-modules",
+    "item": "listbox \"Completions\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0108-an-environment-is-where-and-with-what.md#amendment-of-2026-12-29-a-folder-of-another-computer-and-what-is-run-is-run-there",
+    "reason": "The list of completions is the one of the editor (Monaco), which names it."
+  },
+  {
+    "screen": "far folder script-modules",
+    "item": "listbox \"Suggest\" in main \"File viewer\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0108-an-environment-is-where-and-with-what.md#amendment-of-2026-12-29-a-folder-of-another-computer-and-what-is-run-is-run-there",
+    "reason": "The list of completions is the one of the editor (Monaco), which names it."
+  },
+  {
     "screen": "notebook details",
     "item": "button \"Keep fit-params.json\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
     "kind": "missing",

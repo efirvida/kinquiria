@@ -1005,8 +1005,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     listFile: join(layoutPath(options.projectDir, "jobs"), "folders.json"),
     computers: computers.withFiles,
     open: computers.filesOf,
-    modulesOf: computers.modulesOf,
-    modulesFile: join(configDir, "modules.json"),
+    toolsOf: computers.toolsOf,
+    knownFile: join(configDir, "far-computers.json"),
     now,
   });
 
@@ -2203,6 +2203,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "folders.look": (params) => farFolders.look(params),
     "folders.add": (params) => farFolders.add(params),
     "folders.modules": (params) => farFolders.modules(params),
+    "folders.words": (params) => farFolders.words(params),
     "folders.prepare": (params) => farFolders.prepare(params),
     "folders.attempt": (params) => farFolders.attempt(params),
     "folders.remove": (params) => farFolders.remove(params),
@@ -2228,11 +2229,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "computers.written": (params) => computers.written(params),
     "computers.add": (params) => computers.add(params),
     "computers.change": (params) => {
-      farFolders.drop(params.name);
+      farFolders.changed(params.name);
       return computers.change(params);
     },
     "computers.remove": ({ name }) => {
-      farFolders.drop(name);
+      farFolders.changed(name);
       return computers.remove(name);
     },
     "computers.read": ({ name }) => computers.read(name),

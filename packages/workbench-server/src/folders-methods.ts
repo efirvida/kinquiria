@@ -2,7 +2,7 @@
 import { TEXT_ENCODINGS } from "@kinquiria/formats";
 import { empty } from "./common-schemas.js";
 import { documentRead, fileEntry } from "./files-methods.js";
-import { array, bool, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
+import { array, bool, type Infer, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
 
 const farFolder = object({
   id: nonEmpty(),
@@ -16,6 +16,39 @@ const farFolder = object({
   /** The lines after them. */
   before: str(),
 });
+
+/** One that a batch script can ask for: `write` ends where its value begins, and `also` are its other ways. */
+const batchOption = object(
+  { write: nonEmpty(), also: array(nonEmpty()), about: nonEmpty() },
+  {
+    /** What is known of its value. */
+    value: oneOf(["queue", "time", "account", "cores", "gpus"]),
+    /** Values that anybody uses. */
+    offers: array(nonEmpty()),
+  },
+);
+/** The words of a batch script of there, with what that computer really has. */
+const queueWords = object(
+  {
+    /** What a line begins with to ask the queue for something: `#SBATCH`. */
+    mark: nonEmpty(),
+    options: array(batchOption),
+    queues: array(
+      object(
+        { name: nonEmpty(), cores: int(), memoryGb: int(), gpus: int() },
+        /** The longest time, and how a script writes it. */
+        { maxSeconds: int(), longest: nonEmpty() },
+      ),
+    ),
+    accounts: array(nonEmpty()),
+    /** The graphics cards of a queue: how one is asked for, and how many a node has. */
+    cards: array(object({ queue: nonEmpty(), write: nonEmpty(), most: int() })),
+  },
+  /** The queue of who says none. */
+  { first: nonEmpty() },
+);
+export type BatchOption = Infer<typeof batchOption>;
+export type QueueWords = Infer<typeof queueWords>;
 
 /** A line that the person ran in a folder, or one of the jobs that it gave to the queue of there. */
 const farRun = object(
@@ -63,6 +96,11 @@ export const FOLDERS_METHODS = {
     params: object({ id: nonEmpty() }, { again: bool() }),
     result: object({ at: nonEmpty() }, { modules: array(nonEmpty()) }),
   },
+  /** What a batch script of there can say, as it was at that time; nothing where there is no queue. */
+  "folders.words": {
+    params: object({ id: nonEmpty() }, { again: bool() }),
+    result: object({ at: nonEmpty() }, { words: queueWords }),
+  },
   /** Says what is loaded before what is run in it. */
   "folders.prepare": {
     params: object({ id: nonEmpty(), modules: array(nonEmpty()), before: str() }),
@@ -88,7 +126,11 @@ export const FOLDERS_METHODS = {
     ),
     result: object({ revision: nonEmpty() }),
   },
-  "folders.create": { params: object({ id: nonEmpty(), path: nonEmpty() }), result: empty },
+  /** Empty, or with `batch` as a batch script to be completed, with the modules of the folder. */
+  "folders.create": {
+    params: object({ id: nonEmpty(), path: nonEmpty() }, { batch: bool() }),
+    result: empty,
+  },
   "folders.mkdir": { params: object({ id: nonEmpty(), path: nonEmpty() }), result: empty },
   "folders.rename": {
     params: object({ id: nonEmpty(), from: nonEmpty(), to: nonEmpty() }),

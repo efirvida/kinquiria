@@ -205,3 +205,51 @@ test("modules are found, tried and kept, and what is run in the folder has them"
   await page.keyboard.press("F5");
   await expect(main(page).getByRole("log")).toContainText("with openmpi/4.1.4 openfoam/v2312, ready");
 });
+
+test("a batch script is begun, and written with what the queue and the modules of there have", async ({ page, app }) => {
+  const there = await study(page, app);
+  await choose(page);
+  await farTree(page, "fit_sn.py").focus();
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("menuitem", { name: "New batch script…" }).click();
+  await page.getByRole("textbox", { name: "New batch script in joint/" }).fill("mesh 2");
+  await page.keyboard.press("Enter");
+  await expect(farTree(page, "mesh 2.slurm")).toBeVisible();
+  const text = () => readFileSync(join(there, "mesh 2.slurm"), "utf8");
+  expect(text()).toContain("#SBATCH --job-name=mesh-2\n#SBATCH --partition=cpu\n#SBATCH --time=01:00:00\n");
+  const editor = main(page).locator(".monaco-editor").first();
+  const offered = editor.locator(".suggest-widget .monaco-list-row");
+  // The queue and the time are written again, each with what is offered.
+  await editor.locator(".view-line").nth(2).click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Shift+Home");
+  await page.keyboard.type("#SBATCH --part");
+  await expect(offered.first()).toContainText("--partition=");
+  await page.keyboard.press("Enter");
+  await expect(offered.filter({ hasText: "short" })).toContainText("up to 20 min");
+  await page.keyboard.type("sho");
+  await page.keyboard.press("Enter");
+  // The hour of the script is more than that queue gives, and the pointer says so.
+  const wrong = editor.locator(".squiggly-error");
+  await expect(wrong).toHaveCount(1);
+  await expect(async () => {
+    await page.mouse.move(700, 700);
+    await wrong.hover({ force: true });
+    await expect(page.getByRole("tooltip")).toContainText("short gives 20 min at most.", { timeout: 1500 });
+  }).toPass();
+  await editor.locator(".view-line").nth(3).click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Shift+Home");
+  await page.keyboard.type("#SBATCH --time=");
+  await expect(offered).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(wrong).toHaveCount(0);
+  await page.keyboard.press("Control+End");
+  await page.keyboard.press("Shift+Home");
+  await page.keyboard.type("module load openf");
+  await expect(offered.first()).toContainText("openfoam/v2312");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Control+s");
+  await expect.poll(text).toContain("#SBATCH --partition=short\n#SBATCH --time=00:20:00\n");
+  expect(text()).toMatch(/module load openfoam\/v2312$/);
+});

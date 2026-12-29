@@ -5,6 +5,7 @@
  */
 import { refusal } from "../errors.js";
 import { quoted } from "../far-script.js";
+import type { QueueWords } from "../folders-methods.js";
 import type { RemoteShell } from "../remote-shell.js";
 import { answerOf } from "../ssh-asks.js";
 
@@ -46,7 +47,22 @@ export interface JobSeen {
   readonly err?: string;
 }
 
+/** The words of the scripts of a queue (decision 19): those of PBS are another one. */
+export interface ScriptWords {
+  /** Asks what this cluster has. */
+  readonly ask: string;
+  read(parts: ReadonlyMap<string, readonly string[]>): QueueWords;
+  /** A script to be completed. */
+  begin(from: {
+    readonly words: QueueWords;
+    readonly name: string;
+    readonly modules: readonly string[];
+    readonly before: string;
+  }): string;
+}
+
 export interface QueueDesk {
+  readonly words: ScriptWords;
   isId(id: string): boolean;
   /** Says `done`, `other` when it is not the same, or `said …` with what the queue answers. */
   act(job: NamedJob, act: JobAct): string;
@@ -59,6 +75,8 @@ export interface QueueDesk {
 }
 
 export interface PlaceQueue {
+  words(name: string, signal: AbortSignal): Promise<QueueWords>;
+  readonly begin: ScriptWords["begin"];
   act(name: string, job: NamedJob, act: JobAct, signal: AbortSignal): Promise<void>;
   past(name: string, signal: AbortSignal): Promise<readonly PastJob[]>;
   look(
@@ -109,6 +127,9 @@ export function queueBySsh(shell: RemoteShell, desk: QueueDesk): PlaceQueue {
             .trim() || "?",
       });
     },
+    words: async (name, signal) =>
+      desk.words.read(await answerOf(shell, name, `echo @@kinquiria\n${desk.words.ask}\n`, signal)),
+    begin: desk.words.begin,
     async past(name, signal) {
       const parts = await answerOf(
         shell,

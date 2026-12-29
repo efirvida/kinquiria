@@ -1,0 +1,83 @@
+import type { Methods } from "@kinquiria/workbench-server/protocol";
+import { msg } from "@lingui/core/macro";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useBridge } from "../../../bridge/bridge";
+import { i18n } from "../../../i18n/language";
+import { saySentence } from "../../../i18n/server-said";
+import { when } from "../../../ui/when";
+import type { TextHelp } from "../../../viewers/types";
+import { whole } from "../../computers/words";
+import { type BatchKnown, checkBatch, completeBatch } from "./batch-help";
+import type { Folder } from "./useFarFolders";
+
+type Words = Methods["folders.words"]["result"];
+type Modules = Methods["folders.modules"]["result"];
+/** What is older is asked again, in the background: the queues are asked in a moment, and the modules can take long. */
+const WORDS_MS = 60 * 60_000;
+const MODULES_MS = 24 * WORDS_MS;
+
+/** What the computer of a folder is known to have, for who writes a batch script. With no answer, the last one that there was. */
+export function useBatchHelp(folder: Folder): {
+  /** It has a queue, so a batch script can be begun. */
+  readonly batches: boolean;
+  readonly help: TextHelp;
+} {
+  const bridge = useBridge();
+  const { id, computer, modules: loaded } = folder;
+  const [words, setWords] = useState<Words>();
+  const [modules, setModules] = useState<Modules>();
+  useEffect(() => {
+    let over = false;
+    const ask = async <T extends { readonly at: string }>(
+      get: (again: boolean) => Promise<T>,
+      oldest: number,
+      set: (found: T) => void,
+    ) => {
+      const kept = await get(false);
+      if (over) return;
+      set(kept);
+      if (Date.now() - Date.parse(kept.at) < oldest) return;
+      const found = await get(true);
+      if (!over) set(found);
+    };
+    // Without them it is an editor as any other: what does not answer is said by the files.
+    const no = () => undefined;
+    ask((again) => bridge.request("folders.words", { id, again }), WORDS_MS, setWords)
+      .then(() =>
+        ask((again) => bridge.request("folders.modules", { id, again }), MODULES_MS, setModules),
+      )
+      .catch(no);
+    return () => {
+      over = true;
+    };
+  }, [bridge, id]);
+  const at = words?.at ?? modules?.at;
+  const known = useMemo(
+    (): BatchKnown => ({
+      computer,
+      words: words?.words && {
+        ...words.words,
+        options: words.words.options.map((one) => ({ ...one, about: saySentence(one.about) })),
+      },
+      modules: modules?.modules,
+      loaded,
+      inWords: whole,
+      asked: at === undefined ? "" : i18n._(msg`Asked ${{ at: when(at) }}`),
+    }),
+    [computer, words, modules, loaded, at],
+  );
+  const complete = useCallback(
+    async (source: string, cursor: number) => completeBatch(source, cursor, known),
+    [known],
+  );
+  // It is there from the first moment, though it knows nothing yet: the editor is not made again when the answer comes.
+  const help = useMemo(
+    (): TextHelp => ({
+      languages: ["shell"],
+      complete,
+      check: (source) => checkBatch(source, known),
+    }),
+    [known, complete],
+  );
+  return { batches: words?.words !== undefined, help };
+}

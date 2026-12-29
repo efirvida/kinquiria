@@ -114,11 +114,13 @@ monaco.languages.registerDocumentSymbolProvider([...NAMED_LANGUAGES], {
 const forLanguage = (
   language: LanguageDef,
   completes: boolean,
+  /** It is completed by its place, besides the words of the file, and in its remarks. */
+  helped: boolean,
 ): monaco.editor.IEditorOptions & monaco.editor.IGlobalEditorOptions => ({
   // Code of a session asks its kernel as the person types a name or a dot, and is not offered the words of the file.
   quickSuggestions:
-    completes || language.code ? { other: true, comments: false, strings: false } : false,
-  wordBasedSuggestions: language.code && !completes ? "currentDocument" : "off",
+    completes || language.code ? { other: true, comments: helped, strings: false } : false,
+  wordBasedSuggestions: language.code && (!completes || helped) ? "currentDocument" : "off",
   occurrencesHighlight: language.code ? "singleFile" : "off",
 });
 const lookOptions = (cell: boolean): monaco.editor.IEditorOptions => {
@@ -188,6 +190,8 @@ export interface TextEditorProps {
   tabs?: boolean;
   /** What can follow the caret, asked of the kernel, as the person types and with Tab; without it the editor completes nothing. */
   complete?(source: string, cursor: number): Promise<EditorCompletions | undefined>;
+  /** What it completes is also in the remarks of the text, and is asked after these characters too. */
+  completeAfter?: string;
   /** Lines drawn apart by these classes (the blocks of a script), from the first to the last, 1-based. */
   lines?: readonly EditorLines[];
   /** The editor exists and `handle` is set. */
@@ -273,7 +277,13 @@ export interface EditorDiagnostics {
 /** What a completion source offered at a caret: where the replaced text begins (an offset) and the names. */
 export interface EditorCompletions {
   from: number;
-  items: readonly { label: string; kind: string; detail?: string }[];
+  items: readonly {
+    label: string;
+    kind: string;
+    detail?: string;
+    /** Something has to follow it: that is offered at once. */
+    more?: boolean;
+  }[];
 }
 
 const KINDS: Record<string, monaco.languages.CompletionItemKind> = {
@@ -620,7 +630,7 @@ export function TextEditor(props: TextEditorProps) {
             }
           : { alwaysConsumeMouseWheel: false },
         contextmenu: latest.current.onContextMenu === undefined,
-        ...forLanguage(language, completes),
+        ...forLanguage(language, completes, latest.current.completeAfter !== undefined),
         ...lookOptions(cell),
         suggestOnTriggerCharacters: completes,
         acceptSuggestionOnCommitCharacter: false,
@@ -855,7 +865,7 @@ export function TextEditor(props: TextEditorProps) {
       if (latest.current.complete) {
         disposables.push(
           monaco.languages.registerCompletionItemProvider(language.id, {
-            triggerCharacters: ["."],
+            triggerCharacters: [".", ...(latest.current.completeAfter ?? "")],
             async provideCompletionItems(on, at) {
               if (on !== model) return null;
               const answer = await ask(on.getValue(), on.getOffsetAt(at));
@@ -869,6 +879,10 @@ export function TextEditor(props: TextEditorProps) {
                   kind: KINDS[item.kind] ?? monaco.languages.CompletionItemKind.Variable,
                   insertText: item.label,
                   filterText: item.label,
+                  // What it begins goes on: its values are offered at once.
+                  ...(item.more
+                    ? { command: { id: "editor.action.triggerSuggest", title: "" } }
+                    : {}),
                   sortText: String(order).padStart(6, "0"),
                   range: {
                     startLineNumber: start.lineNumber,
@@ -1230,7 +1244,13 @@ export function TextEditor(props: TextEditorProps) {
       if (!model || model.getLanguageId() === props.language.id) return;
       monaco.editor.setModelLanguage(model, props.language.id);
       const { cell, complete, language } = latest.current;
-      editor.current?.updateOptions(forLanguage(language, cell === true || complete !== undefined));
+      editor.current?.updateOptions(
+        forLanguage(
+          language,
+          cell === true || complete !== undefined,
+          latest.current.completeAfter !== undefined,
+        ),
+      );
     });
   }, [props.language]);
 

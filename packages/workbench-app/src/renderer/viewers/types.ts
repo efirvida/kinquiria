@@ -5,7 +5,7 @@ import type { IconName } from "../ui/Icon";
 import type { Insertable } from "../ui/into-manuscript";
 import type { MenuRow } from "../ui/Menu";
 import type { StatusItem } from "../ui/StatusBar";
-import type { Caret } from "../ui/TextEditor";
+import type { Caret, EditorCompletions, EditorMarker } from "../ui/TextEditor";
 
 /** What the server read a file as (`files.read2`): the variants are told apart by `format`. */
 export type DocumentRead = Methods["files.read2"]["result"];
@@ -144,6 +144,14 @@ export interface Naming {
 }
 
 /** What a viewer may ask of the host. Data in, data out, so a viewer can later run behind a frame. */
+/** What helps to write a text where its place knows more than the text. */
+export interface TextHelp {
+  /** The languages of the texts it is for. */
+  readonly languages: readonly string[];
+  complete(source: string, cursor: number): Promise<EditorCompletions | undefined>;
+  check(source: string): readonly EditorMarker[];
+}
+
 export interface HostApi {
   /** The person is in this viewer: with two files side by side, a key of the page acts on one of them. */
   isCurrent(): boolean;
@@ -186,6 +194,8 @@ export interface HostApi {
   readonly openInSystem: (() => void) | undefined;
   /** Opens a page of the web in the person's browser. */
   openPage(url: string): void;
+  /** What the place of these files knows of what can be written in them. */
+  readonly help?: TextHelp | undefined;
 }
 
 /** What a text needs of the page around it, in Files and in the script page of Analysis. */

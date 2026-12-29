@@ -1,3 +1,4 @@
+import { slurmWords } from "../../../packages/workbench-server/dist/places/slurm-words.js";
 import { expect, type Page } from "@playwright/test";
 import { answerWith } from "./answer.ts";
 import type { PlaceScreen } from "./place-parity.ts";
@@ -17,6 +18,7 @@ const SCRIPT = "scripts/mesh_levels.slurm";
 const STATES = [
   "rest", "menu-place", "menu-newfile", "file-menu", "new-file", "rename", "changed", "conflict", "not-saved", "too-long", "no-text", "silent", "nothing-open",
   "run-going", "run-waiting", "run-finished", "run-failed", "run-refused", "runs-silent", "menu-run", "run-with", "stop-run",
+  "new-batch", "script-options", "script-queues", "script-modules", "script-refused",
   "modules", "modules-empty", "modules-find", "modules-asking", "modules-good", "modules-bad", "modules-none",
   "delete-file", "take-out", "choose", "choose-asking", "choose-silent", "choose-missing", "choose-none",
 ] as const;
@@ -72,6 +74,25 @@ const ranIn = (state: State): readonly object[] => {
   const first = state === "run-waiting" ? RUNS.waiting : state === "run-refused" ? RUNS.refused : RUNS.going;
   return [first, RUNS.finished, RUNS.failed];
 };
+/** The line that is being written, by its number, in each state that helps with it. */
+const WRITTEN: Readonly<Record<string, readonly [number, string]>> = {
+  "script-options": [6, "#SBATCH --"],
+  "script-queues": [2, "#SBATCH --partition="],
+  "script-modules": [7, "module load open"],
+  "script-refused": [2, "#SBATCH --partition=short"],
+};
+const scriptIn = (state: State): string =>
+  BATCH_SCRIPT.split("\n")
+    .map((line, at) => (WRITTEN[state]?.[0] === at ? WRITTEN[state][1] : line))
+    .join("\n");
+const queue = (name: string, maxSeconds: number, longest: string, gpus = 0) => ({ name, cores: 48, memoryGb: 384, gpus, maxSeconds, longest });
+const WORDS = {
+  mark: "#SBATCH",
+  options: slurmWords.read(new Map()).options,
+  queues: [queue("short", 1200, "00:20:00"), queue("cpu", 4 * 86_400, "4-00:00:00"), queue("gpu", 4 * 86_400, "4-00:00:00", 4)],
+  accounts: ["blades"],
+  cards: [{ queue: "gpu", write: "gpu:v100:1", most: 4 }],
+};
 class Refused extends Error {
   readonly code = "rejected";
 }
@@ -93,7 +114,7 @@ async function answerFolders(page: Page, state: State): Promise<void> {
         const base = { path: params.path, candidates: ["text"], bytes: 400, revision: `r${writes}`, modified: "2026-12-29T10:00:00.000Z" };
         if (state === "no-text") return { ...base, format: "binary", facts: {} };
         const long = state === "too-long" ? { limit: { mode: "read-only", reason: "This file is only to read here." } } : {};
-        return { ...base, format: "text", facts: {}, encoding: "utf-8", content: { text: BATCH_SCRIPT }, ...long };
+        return { ...base, format: "text", facts: {}, encoding: "utf-8", content: { text: scriptIn(state) }, ...long };
       }
       case "folders.write":
         if (state === "not-saved") return silent();
@@ -103,6 +124,8 @@ async function answerFolders(page: Page, state: State): Promise<void> {
       case "folders.modules":
         if (state === "modules-asking") return new Promise(() => undefined);
         return { at: today(13, 20), ...(state === "modules-none" ? {} : { modules: ["gcc/9.4.0", "gcc/12.2.0", "hdf5/1.14.0", "openfoam/v2312", "openmpi/4.1.4", "openmpi/4.1.6", "python/3.11", "python/3.12"] }) };
+      case "folders.words":
+        return { at: today(13, 20), words: WORDS };
       case "folders.attempt":
         return state === "modules-bad" ? { said: 'The following module(s) are unknown: "zlib/1.2"' } : { loaded: ["openmpi/4.1.4", "openfoam/v2312"] };
       case "folders.line":
@@ -178,6 +201,28 @@ async function drive(page: Page, state: State): Promise<void> {
       return fileMenu();
     case "new-file":
       return fileMenu("New file…");
+    case "new-batch":
+      await farTree(page, "joint.sh").focus();
+      await page.getByRole("button", { name: "New", exact: true }).click();
+      await page.getByRole("menuitem", { name: "New batch script…" }).click();
+      return expect(page.getByRole("textbox", { name: "New batch script in scripts/" })).toBeVisible();
+    case "script-options":
+    case "script-queues":
+    case "script-modules": {
+      const [line] = WRITTEN[state] ?? [0];
+      await page.locator(".monaco-editor .view-line").nth(line).click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Control+Space");
+      return expect(page.locator(".suggest-widget .monaco-list-row").first()).toBeVisible();
+    }
+    case "script-refused":
+      await expect(page.locator(".squiggly-error")).toBeVisible();
+      // A pointer that was there before the editor was ready says nothing: it comes again.
+      return expect(async () => {
+        await page.mouse.move(700, 700);
+        await page.locator(".squiggly-error").hover({ force: true });
+        await expect(page.getByRole("tooltip")).toBeVisible({ timeout: 1500 });
+      }).toPass();
     case "rename":
       return fileMenu("Rename…");
     case "delete-file":

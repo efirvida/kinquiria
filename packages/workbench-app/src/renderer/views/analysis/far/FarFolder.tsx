@@ -25,9 +25,12 @@ import { RunSplit } from "../toolbar";
 import { FarRuns, RunWith, useFarRuns } from "./FarRuns";
 import { ModulesButton } from "./Modules";
 import { PlaceButton } from "./PlaceButton";
+import { useBatchHelp } from "./useBatchHelp";
 import type { FarFolders, FarSession } from "./useFarFolders";
 
 const TABS = "far";
+/** `batch`: a script of the queue, begun. */
+type NewThere = "file" | "folder" | "batch";
 
 /** Analysis in a folder of another computer (analysis-folder.html): the tree and the editor of Files, over the files of there. */
 export function FarFolder({ far, session }: { far: FarFolders; session: FarSession }) {
@@ -67,7 +70,7 @@ function Page({
   const { document: doc, error, viewer } = useOpenFile(documents, active);
   const [chosen, setChosen] = useState<Pick<Entry, "path" | "kind">>();
   const [naming, setNaming] = useState<
-    { readonly make: "file" | "folder"; readonly dir: string } | { readonly rename: Entry }
+    { readonly make: NewThere; readonly dir: string } | { readonly rename: Entry }
   >();
   const [deleting, setDeleting] = useState<Entry>();
   const [compared, setCompared] = useState<{ readonly path: string; readonly with: Against }>();
@@ -75,6 +78,7 @@ function Page({
   const [focusTo, setFocusTo] = useState<{ path: string }>();
   const closeAsk = useCloseAsk();
   const runs = useFarRuns(folder.id);
+  const { batches, help } = useBatchHelp(folder);
   const [runsWith, setRunsWith] = useState(false);
   const [refused, setRefused] = useState<string>();
   const [sending, setSending] = useState(false);
@@ -171,30 +175,36 @@ function Page({
       contribute: () => () => undefined,
       publishCells: () => undefined,
       publishSelection: () => undefined,
+      help,
     }),
-    [bridge, documents, open],
+    [bridge, documents, open, help],
   );
 
   const dirOf = (entry: Pick<Entry, "path" | "kind"> | undefined): string =>
     entry === undefined ? "" : entry.kind === "dir" ? entry.path : dirName(entry.path);
-  const make = (kind: "file" | "folder", dir: string) => setNaming({ make: kind, dir });
+  const make = (kind: NewThere, dir: string) => setNaming({ make: kind, dir });
   const made = async (name: string): Promise<string | undefined> => {
     if (naming === undefined || !("make" in naming)) return undefined;
     const { make: kind, dir } = naming;
-    const checked = checkName(name, kind, dir);
+    // With no ending of its own, it has the usual one.
+    const whole =
+      kind === "batch" && name.trim() !== "" && !name.includes(".") ? `${name.trim()}.slurm` : name;
+    const checked = checkName(whole, kind === "folder" ? kind : "file", dir);
     if ("error" in checked) return checked.error;
     const { path } = checked;
     try {
       if (kind === "folder") await bridge.request("files.mkdir", { path });
+      else if (kind === "batch")
+        await bridge.request("folders.create", { id: folder.id, path, batch: true });
       else await bridge.request("files.create", { path });
     } catch (failure) {
-      return reasonOf(messageOf(failure), name.trim(), dir);
+      return reasonOf(messageOf(failure), whole.trim(), dir);
     }
     setNaming(undefined);
     tree.reveal(path);
     tree.refresh([path]);
     setFocusTo({ path });
-    if (kind === "file") open(path);
+    if (kind !== "folder") open(path);
     return undefined;
   };
   const renamed = (entry: Entry) => async (name: string) => {
@@ -242,9 +252,11 @@ function Page({
           }
         : {
             label:
-              naming.make === "file"
-                ? t`New file in ${naming.dir === "" ? folder.name : naming.dir}/`
-                : t`New folder in ${naming.dir === "" ? folder.name : naming.dir}/`,
+              naming.make === "batch"
+                ? t`New batch script in ${naming.dir === "" ? folder.name : naming.dir}/`
+                : naming.make === "file"
+                  ? t`New file in ${naming.dir === "" ? folder.name : naming.dir}/`
+                  : t`New folder in ${naming.dir === "" ? folder.name : naming.dir}/`,
             value: "",
             help: t`Enter to create, Esc to cancel`,
             submit: made,
@@ -264,6 +276,15 @@ function Page({
             title={t`New`}
             rows={[
               { label: t`New file…`, icon: "file", run: () => make("file", dirOf(chosen)) },
+              ...(batches
+                ? [
+                    {
+                      label: t`New batch script…`,
+                      icon: "file-code" as const,
+                      run: () => make("batch", dirOf(chosen)),
+                    },
+                  ]
+                : []),
               { label: t`New folder…`, icon: "folder", run: () => make("folder", dirOf(chosen)) },
             ]}
           >

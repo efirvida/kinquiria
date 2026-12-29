@@ -3,6 +3,7 @@
  * answers are read. Nothing here connects to anything. A person has other jobs on the same account, so the only thing
  * that ends one is `stopScript`, which names a single job by its number and first asks whose it is.
  */
+import { secondsOf, timeOf } from "./batch-time.js";
 import {
   BEGIN,
   type Ended,
@@ -29,13 +30,6 @@ export interface JobAsk extends Work {
   readonly gpus: number;
 }
 
-export const timeOf = (seconds: number): string => {
-  const minutes = Math.max(1, Math.ceil(seconds / 60));
-  const days = Math.floor(minutes / 1440);
-  const two = (value: number) => String(value).padStart(2, "0");
-  return `${days}-${two(Math.floor((minutes % 1440) / 60))}:${two(minutes % 60)}:00`;
-};
-
 /** `folder/stage` says how far it came: the lines before, or the script, and with what they ended. */
 export function jobScript(ask: JobAsk): string {
   return `#!/bin/bash
@@ -58,7 +52,7 @@ sinfo --version 2>/dev/null
 ${placePart}
 ${queuesPart()}`;
 
-function queuesPart(): string {
+export function queuesPart(): string {
   return `echo @@queues
 sinfo -h -o '%R|%a|%l|%G|%F|%c|%m' 2>/dev/null
 echo @@limits
@@ -103,25 +97,6 @@ export function stopScript(id: string, number: string): string {
 echo @@stop
 if [ "$(squeue -h -j ${number} -o %j 2>/dev/null)" = ${quoted(nameThere(id))} ]; then scancel ${number} && echo stopped; else echo other; fi
 `;
-}
-
-/** `4-00:00:00`, `20:00`, `infinite`. */
-export function secondsOf(text: string): number | undefined {
-  const found = /^(?:(\d+)-)?(?:(\d+):)?(\d+)(?::(\d+))?(?:\.\d+)?$/.exec(text.trim());
-  if (found === null) return undefined;
-  const [, days, first, second = "0", third] = found;
-  // With days, what comes is hours first; without them, `minutes:seconds` or `hours:minutes:seconds`.
-  const [h, m, s] =
-    third !== undefined
-      ? [first, second, third]
-      : days !== undefined
-        ? first === undefined
-          ? [second, "0", "0"]
-          : [first, second, "0"]
-        : first === undefined
-          ? ["0", second, "0"]
-          : ["0", first, second];
-  return Number(days ?? 0) * 86400 + Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s);
 }
 
 export function queuesOf(parts: ReadonlyMap<string, readonly string[]>): Queue[] {

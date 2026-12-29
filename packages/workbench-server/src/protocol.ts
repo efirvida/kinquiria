@@ -11,6 +11,7 @@ import { PROJECT_METHODS } from "./methods/project.js";
 import { BRIDGE_EVENTS as EVENTS, BRIDGE_METHODS as METHODS, type Methods } from "./methods.js";
 import { validate } from "./schema.js";
 
+export { secondsOf } from "./batch-time.js";
 export {
   CODE_LICENCES,
   CREDIT_ROLES,
@@ -34,7 +35,6 @@ export {
   TASK_STATES,
   type Task,
 } from "./methods.js";
-
 export type MethodName = keyof Methods;
 export type HostProjectMethod = keyof typeof PROJECT_METHODS;
 

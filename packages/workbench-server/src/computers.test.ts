@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { installFakeCluster } from "../test-fixtures/install-fake-cluster.mjs";
 import { installFakeColab } from "../test-fixtures/install-fake-colab.mjs";
+import { secondsOf } from "./batch-time.js";
 import { saidByColab } from "./colab-place.js";
 import { createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
@@ -15,7 +16,7 @@ import type { Exec } from "./environments.js";
 import { discardScript, partsOf } from "./far-script.js";
 import { isHost, sshShell, sshWords, wrongIn } from "./remote-shell.js";
 import { remoteServices } from "./services/registry.js";
-import { endedOf, jobScript, queuesOf, secondsOf, stopScript } from "./slurm.js";
+import { endedOf, jobScript, queuesOf, stopScript } from "./slurm.js";
 import { sshPlace } from "./ssh-place.js";
 import { withHarness } from "./test-support.js";
 

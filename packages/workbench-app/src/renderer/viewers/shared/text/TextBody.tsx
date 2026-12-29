@@ -32,7 +32,10 @@ export function TextBody({
   facts?: Pick<LiveContributions, "size" | "facts" | "columns">;
   /** What a text that runs adds to its editor (a script of Analysis): keys, names from the kernel, its blocks, and a card over it. */
   code?: Partial<
-    Pick<TextEditorProps, "onKey" | "complete" | "lines" | "diagnostics" | "onHover" | "onCursor">
+    Pick<
+      TextEditorProps,
+      "onKey" | "complete" | "completeAfter" | "lines" | "diagnostics" | "onHover" | "onCursor"
+    >
   > & {
     readonly handle: RefObject<TextEditorHandle | null>;
     readonly over?: ReactNode;
@@ -82,6 +85,7 @@ export function TextBody({
           }}
           onKey={(event) => code?.onKey?.(event) === true || tools.editorProps.onKey(event)}
           {...(code?.complete === undefined ? {} : { complete: code.complete })}
+          {...(code?.completeAfter === undefined ? {} : { completeAfter: code.completeAfter })}
           {...(code?.lines === undefined ? {} : { lines: code.lines })}
           {...(code?.diagnostics === undefined ? {} : { diagnostics: code.diagnostics })}
           {...(code?.onHover === undefined ? {} : { onHover: code.onHover })}

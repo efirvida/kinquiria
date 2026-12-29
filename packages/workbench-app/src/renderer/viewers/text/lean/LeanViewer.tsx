@@ -1,23 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import type { TextEditorHandle } from "../../../ui/TextEditor";
-import { HoverTip } from "../../shared/HoverTip";
 import { TextBody } from "../../shared/text/TextBody";
+import { useHoverCard } from "../../shared/useHoverCard";
 import type { TextHost, ViewerProps } from "../../types";
 import { GoalsPanel } from "./GoalsPanel";
 import { hoverParts, symbolBefore } from "./lean";
 import { useLean } from "./useLean";
-
-/** How long the pointer rests on a name before Lean is asked what it is. */
-const REST_MS = 350;
-
-interface Tip {
-  readonly offset: number;
-  readonly at: { left: number; top: number; bottom: number };
-  readonly said: readonly string[];
-  readonly states: string;
-  readonly about: string;
-}
 
 /** A Lean file (files-lean.html, ADR-0085): the text, and in the dock its goals and what it proves. */
 export default function LeanViewer(props: Omit<ViewerProps, "host"> & { host: TextHost }) {
@@ -27,36 +16,27 @@ export default function LeanViewer(props: Omit<ViewerProps, "host"> & { host: Te
   const text = document.text ?? "";
   const lean = useLean(host, document, text);
 
-  const [tip, setTip] = useState<Tip>();
-  const resting = useRef<{ timer?: ReturnType<typeof setTimeout>; mine: number }>({ mine: 0 });
-  useEffect(() => () => clearTimeout(resting.current.timer), []);
-  const hide = () => {
-    const now = resting.current;
-    now.mine++;
-    clearTimeout(now.timer);
-    now.timer = setTimeout(() => setTip(undefined), 120);
-  };
-  const onHover = (offset: number | undefined) => {
-    hide();
-    if (offset === undefined || lean.without !== undefined) return;
-    const now = resting.current;
-    const { mine } = now;
+  const { onHover, card } = useHoverCard(editor, async (offset) => {
+    if (lean.without !== undefined) return undefined;
     const said = (lean.current?.messages ?? [])
       .filter(({ from, to }) => offset >= from && offset <= to)
       .map((message) => message.text);
-    setTimeout(async () => {
-      if (mine !== now.mine) return;
-      const answer = await lean.about("proofs.hover", offset).catch(() => undefined);
-      const at = editor.current?.rectOf(offset);
-      if (mine !== now.mine || at === undefined) return;
-      const known =
-        answer?.state === "read" && "text" in answer
-          ? hoverParts(answer.text)
-          : { states: "", about: "" };
-      if (said.length === 0 && known.states === "" && known.about === "") return;
-      setTip({ offset, at, said, ...known });
-    }, REST_MS);
-  };
+    const answer = await lean.about("proofs.hover", offset).catch(() => undefined);
+    const { states, about } =
+      answer?.state === "read" && "text" in answer
+        ? hoverParts(answer.text)
+        : { states: "", about: "" };
+    if (said.length === 0 && states === "" && about === "") return undefined;
+    return (
+      <>
+        {said.map((one) => (
+          <p key={one}>{one}</p>
+        ))}
+        {states !== "" && <pre>{states}</pre>}
+        {about !== "" && <p className="meta">{about}</p>}
+      </>
+    );
+  });
 
   const goToDefinition = () => {
     const offset = editor.current?.offset();
@@ -128,21 +108,7 @@ export default function LeanViewer(props: Omit<ViewerProps, "host"> & { host: Te
           nodes: [panel],
           key: "goals",
         },
-        over: tip && (
-          <HoverTip
-            at={tip.at}
-            of={tip}
-            className="ln-tip"
-            onEnter={() => clearTimeout(resting.current.timer)}
-            onLeave={hide}
-          >
-            {tip.said.map((said) => (
-              <p key={said}>{said}</p>
-            ))}
-            {tip.states !== "" && <pre>{tip.states}</pre>}
-            {tip.about !== "" && <p className="meta">{tip.about}</p>}
-          </HoverTip>
-        ),
+        over: card,
       }}
     />
   );

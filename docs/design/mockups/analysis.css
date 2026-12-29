@@ -153,6 +153,7 @@
 .fm-try { display: flex; margin-top: var(--s-3); }
 .fm-try + .notice { margin-top: var(--s-2); }
 .an-folders > .meta { padding: var(--s-1) var(--s-2); }
+.complete.is-batch { position: fixed; bottom: auto; z-index: 40; width: 430px; transform: none; }
 .an-folders { height: 220px; margin: var(--s-2) 0 0; padding: var(--s-1); overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-control); list-style: none; }
 .an-folders .tree-row { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .an-folders .tree-row:hover { background: var(--sunken); }

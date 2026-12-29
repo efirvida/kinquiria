@@ -1,6 +1,8 @@
 /** Slurm, for what is run in a folder (ADR-0108, decision 15). A person has other jobs on the account: what ends one names it. */
+
+import { secondsOf } from "../batch-time.js";
 import { quoted } from "../far-script.js";
-import { secondsOf, whyOf } from "../slurm.js";
+import { whyOf } from "../slurm.js";
 import type { BatchQueue, JobThere, RunSaid } from "./place-runs.js";
 import { word } from "./run-lines.js";
 

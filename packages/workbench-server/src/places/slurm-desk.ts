@@ -1,8 +1,11 @@
 /** The jobs of an account in Slurm, for the person (ADR-0108, decisions 18 and 19). Nothing here names more than one job. */
+
+import { timeOf } from "../batch-time.js";
 import { quoted } from "../far-script.js";
-import { timeOf, whyOf } from "../slurm.js";
+import { whyOf } from "../slurm.js";
 import type { JobAct, NamedJob, QueueDesk } from "./place-queue.js";
 import { slurmQueue } from "./slurm-queue.js";
+import { slurmWords } from "./slurm-words.js";
 
 /** `123`, one task of a list `123_4`, or those of it that wait `123_[5-9]`. */
 const ID = /^\d+(_(\d+|\[[\d,-]+\]))?$/;
@@ -31,6 +34,7 @@ const does = (id: string, act: JobAct): string => {
 const SEEN = "@|@";
 
 export const slurmDesk: QueueDesk = {
+  words: slurmWords,
   isId: (id) => ID.test(id),
   // The number of a list is the same for all its tasks, so the whole line of this one is looked for.
   act: ({ id, mark }: NamedJob, act) => `export SLURM_BITSTR_LEN=0
@@ -70,6 +74,8 @@ else echo other; fi`,
           },
         ];
       })
+      // It says them from the first; of two that ended in the same second, the last one goes before.
+      .reverse()
       .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""))
       .slice(0, 50),
   look(id) {

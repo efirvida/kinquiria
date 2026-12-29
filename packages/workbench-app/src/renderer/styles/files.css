@@ -47,3 +47,12 @@
 .ch-side > .meta { margin-top: var(--s-2); }
 /* The bar stays on one line in the languages with longer words. */
 .find-bar .field { flex-basis: 100px; }
+
+/* What the editor offers while the person writes (notebook.css .complete): the name, and what it is at the end of its row. */
+.monaco-editor .suggest-widget { border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-float); overflow: hidden; }
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row { padding-inline: var(--s-2); border-radius: 0; }
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused { background: var(--primary-soft) !important; color: inherit !important; }
+/* The editor calls `main` a part of the row, as the page calls its own. */
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main { background: none; }
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main .monaco-highlighted-label .highlight { font-weight: 600; color: var(--primary) !important; }
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main > .left > .signature-label { margin-left: auto; padding-left: var(--s-3); opacity: 1; color: var(--ink-muted); font-size: var(--text-sm); }
