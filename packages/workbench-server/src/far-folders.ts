@@ -12,7 +12,7 @@ import {
   missingIn,
   SNIFF_BYTES,
 } from "@kinquiria/formats";
-import { revisionOf } from "./documents.js";
+import { newText, revisionOf } from "./documents.js";
 import { InvalidParams, type MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { PlaceError, type PlaceFiles } from "./places/place-files.js";
@@ -364,7 +364,7 @@ export function createFarFolders(options: FarFoldersOptions) {
       const name = nameOf(path).replace(/\.[^.]*$/, "");
       const text =
         words === undefined
-          ? ""
+          ? newText(path)
           : (options.toolsOf(computer).queue?.begin({ words, name, modules, before }) ?? "");
       return at(id, path, async (files, there) => {
         await files.write(there, Buffer.from(text), "new");

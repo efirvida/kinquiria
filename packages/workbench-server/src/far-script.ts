@@ -119,7 +119,7 @@ exit $code
 
 /** Where a session writes how to attach to it. */
 export const OPENED = "opened";
-/** Waits for a session to open, `seconds` at the most. `alive` says, in `sh`, what it waits for, and nothing when it ended. */
+/** Waits for a session to open, `seconds` at the most. `alive` says, in `sh`, `queued` and why, or `begins`; nothing when it ended. */
 export const sessionScript = (
   folder: string,
   alive: string,
@@ -138,7 +138,9 @@ if [ -s "$at/${OPENED}" ]; then echo open; elif [ -n "$waits" ]; then echo "wait
 export function sessionOf(lines: readonly string[] | undefined): SessionThere {
   const [first = "", ...rest] = lines ?? [];
   if (first === "open") return { state: "open" };
-  if (first.startsWith("waits ")) return { state: "waits", why: first.slice(6).trim() };
+  // What has its place waits for nobody: it loads what it needs.
+  if (first.startsWith("waits "))
+    return { state: "waits", why: /^waits queued (.*)$/.exec(first)?.[1]?.trim() ?? "" };
   return { state: "ended", said: rest.join("\n").trim() };
 }
 /** Attaches to a session, on the computer where it is. */

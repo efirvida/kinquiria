@@ -841,7 +841,9 @@ export function NotebookShell({
   const { computer = "" } = kernel ?? {};
   const status =
     kernelState === "waiting"
-      ? t`Python waits in the queue of ${computer}`
+      ? kernel?.waitsFor
+        ? t`Python waits in the queue of ${computer}`
+        : t`Python starts on ${computer}`
       : busyAt < 0
         ? labStarting
           ? t`JupyterLab is starting`

@@ -20416,6 +20416,10 @@ msgstr ""
 msgid "Python of {computer} cannot run notebooks yet"
 msgstr ""
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Python starts on {computer}"
+msgstr ""
+
 #: src/renderer/views/analysis/far/FarKernel.tsx
 msgid "Python waits for its turn on {computer}"
 msgstr ""

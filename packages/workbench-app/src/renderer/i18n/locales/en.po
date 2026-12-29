@@ -20416,6 +20416,10 @@ msgstr "Python goes on there. What it prints comes when the computer answers aga
 msgid "Python of {computer} cannot run notebooks yet"
 msgstr "Python of {computer} cannot run notebooks yet"
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Python starts on {computer}"
+msgstr "Python starts on {computer}"
+
 #: src/renderer/views/analysis/far/FarKernel.tsx
 msgid "Python waits for its turn on {computer}"
 msgstr "Python waits for its turn on {computer}"

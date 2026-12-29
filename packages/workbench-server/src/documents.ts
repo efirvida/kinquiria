@@ -70,6 +70,13 @@ import { skippedPath } from "./project-scan.js";
 import { type Discard, discardTo } from "./trash.js";
 import { readViewerSettings } from "./viewers.js";
 
+/** What a new file begins with: a notebook and a canvas with nothing in them are not an empty file. */
+export function newText(path: string): string {
+  const format = formatOf(path);
+  if (format === "canvas") return serializeCanvas(emptyCanvas());
+  return format === "ipynb" ? serializeNotebook(emptyNotebook(randomUUID())) : "";
+}
+
 /** Text the server reads whole, and so the most `maxBytes` may ask for. */
 export const MAX_READ_BYTES = 16 * 1024 * 1024;
 /** What `files.read2` hands back as content unless asked for more: the size the editor is built for. */
@@ -738,13 +745,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
       domainAsync(async () => {
         const { target, rel } = writableNew(params.path);
         const format = formatOf(rel);
-        const bytes = bytesOf(format, params, () =>
-          format === "canvas"
-            ? serializeCanvas(emptyCanvas())
-            : format === "ipynb"
-              ? serializeNotebook(emptyNotebook(randomUUID()))
-              : "",
-        );
+        const bytes = bytesOf(format, params, () => newText(rel));
         if (bytes.length > (WRITE_LIMITS[format] ?? DEFAULT_WRITE_LIMIT))
           throw refusal("rejected", "content too large");
         await writeNew(target, bytes);

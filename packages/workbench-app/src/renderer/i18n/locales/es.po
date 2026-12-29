@@ -20416,6 +20416,10 @@ msgstr "Python sigue allí. Lo que escriba llegará cuando el ordenador vuelva a
 msgid "Python of {computer} cannot run notebooks yet"
 msgstr "El Python de {computer} aún no puede ejecutar cuadernos"
 
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Python starts on {computer}"
+msgstr "Python se está iniciando en {computer}"
+
 #: src/renderer/views/analysis/far/FarKernel.tsx
 msgid "Python waits for its turn on {computer}"
 msgstr "Python espera su turno en {computer}"

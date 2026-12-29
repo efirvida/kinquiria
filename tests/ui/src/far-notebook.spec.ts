@@ -53,6 +53,7 @@ test("a notebook of a folder of there runs from the queue, keeps what it printed
   await start(page);
   await expect(whereIs(page, "waits")).toBeVisible();
   await expect(main(page).getByText(`Python waits for its turn on ${NAME}`)).toBeVisible();
+  await expect(main(page).getByText("Others with more priority go first.")).toBeVisible();
   rmSync(hold);
   await expect(cellsOf(page).nth(1).getByText("joint 42")).toBeVisible({ timeout: 30_000 });
   await expect(whereIs(page, "idle")).toBeVisible();

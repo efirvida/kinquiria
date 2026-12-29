@@ -84,10 +84,10 @@ ${queues ? queuesPart() : ""}
 ${usedPart(measured)}`;
 }
 
-/** What a job of ours waits for, or is doing; nothing when the queue does not have it, or its number is of another. */
+/** `queued` and why, or `begins`; nothing when the queue does not have it, or its number is of another. */
 export function waitsThere(id: string, number: string): string {
   if (!isNumber(number)) throw new Error("a job is asked about by its number");
-  return `squeue -h -j ${number} -o '%j %T %r' 2>/dev/null | sed -n ${quoted(`s/^${nameThere(id)} //p`)}`;
+  return `squeue -h -j ${number} -o '%j %T %r' 2>/dev/null | sed -n -e ${quoted(`s/^${nameThere(id)} PENDING /queued /p`)} -e t -e ${quoted(`s/^${nameThere(id)} .*/begins/p`)}`;
 }
 
 /** Ends one job, by its number, and only while that number has the name we gave it: the numbers are used again. */

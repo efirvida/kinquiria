@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 import { installFakeCluster } from "../test-fixtures/install-fake-cluster.mjs";
 import { createFarFolders } from "./far-folders.js";
+import { parseNotebook } from "./ipynb.js";
 import type { PlaceFiles } from "./places/place-files.js";
 import { validateResult } from "./protocol.js";
 import { sshService } from "./services/ssh.js";
@@ -195,6 +196,12 @@ describe("an analysis in a folder of another computer", {
     await folders.delete({ id, path: "results/notes.md" });
     await folders.delete({ id, path: "results" });
     assert.ok(!existsSync(join(there, "joint", "results")));
+    // A new notebook is one with nothing in it, and not an empty file.
+    await folders.create({ id, path: "forces.ipynb" });
+    assert.equal(
+      parseNotebook(readFileSync(join(there, "joint", "forces.ipynb"), "utf8")).nbformat,
+      4,
+    );
     // The folder itself is never what is deleted.
     assert.throws(() => folders.delete({ id, path: "" }), says(/not a path inside/));
   });

@@ -178,7 +178,11 @@ describe("a notebook in a folder of another computer", { skip: !able }, () => {
     const running = run("c0");
     await until(() => events.some(({ event }) => event === "notebook.kernel"), "nothing was said");
     // It is there, and why it waits is not known yet.
-    assert.equal((await ask("notebook.read", { path })).kernel.waitsFor, "");
+    const waitsFor = async () => (await ask("notebook.read", { path })).kernel.waitsFor;
+    assert.equal(await waitsFor(), "");
+    for (let tries = 0; tries < 100 && (await waitsFor()) === ""; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(await waitsFor(), "Priority");
     rmSync(join(home, "hold"));
     assert.equal((await running).status, "ok");
     assert.equal((await ask("notebook.read", { path })).kernel.waitsFor, undefined);

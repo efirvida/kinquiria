@@ -274,7 +274,7 @@ export function sshPlace(shell: RemoteShell): FarPlace {
             await answerOf(
               shell,
               name,
-              `${HOW}${sessionScript(folder, `how ${quoted(folder)}; [ "$how" = alive ] && echo starting`, seconds)}`,
+              `${HOW}${sessionScript(folder, `how ${quoted(folder)}; [ "$how" = alive ] && echo begins`, seconds)}`,
               signal,
             )
           ).get("session"),
