@@ -576,7 +576,7 @@ export function FilesShell({
   page.current = {
     openAt: (path, line) => {
       openPath(path);
-      goToLine(path, line);
+      if (line !== undefined) goToLine(path, line);
     },
     insertInto: (path, insert) => {
       openPath(path);
@@ -932,7 +932,7 @@ export function FilesShell({
                 openAt={(path, line) => {
                   // The passage is read beside its finding when the manuscript is open on the other side.
                   change((all) => besides(all, path, check.path));
-                  goToLine(path, line);
+                  if (line !== undefined) goToLine(path, line);
                 }}
                 leaveFor={leaveFor}
               />

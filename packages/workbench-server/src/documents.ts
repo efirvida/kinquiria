@@ -41,6 +41,7 @@ import {
   outlineOf,
   panelsOf,
   parseChart,
+  parseCrate,
   parseCsv,
   parseFigure,
   SNIFF_BYTES,
@@ -509,6 +510,14 @@ export function createDocumentService(options: DocumentServiceOptions) {
           figure === undefined || "problem" in figure
             ? { panels: 0, problem: figure?.problem ?? "the file is too large to read" }
             : { panels: panelsOf(figure).length };
+        return { format, ...base, ...asText, facts };
+      }
+      if (format === "crate") {
+        const crate = text === undefined ? undefined : parseCrate(text);
+        const facts =
+          crate === undefined || "problem" in crate
+            ? { files: 0, problem: crate?.problem ?? "large" }
+            : { files: crate.files.length };
         return { format, ...base, ...asText, facts };
       }
       if (format === "ipynb" || format === "canvas")

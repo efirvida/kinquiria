@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { crc32, inflateRawSync } from "node:zlib";
 import { depositTools } from "@kinquiria/harness";
 import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
+import { checkCrate } from "./crate-check.js";
 import { isOrcid } from "./deposit-methods.js";
 import { availabilityOf, contributionsOf } from "./deposit-words.js";
 import { crateMetadata } from "./ro-crate.js";
@@ -187,6 +189,19 @@ test("the package is read back whole, by its folder and by its .zip", async () =
     for (const [path, bytes] of zip)
       assert.deepEqual(readFileSync(join(dirname(folder), path)), bytes);
 
+    // Somebody else opens it (ADR-0106): copied into a project, every file is as it was.
+    const theirs = await mkdtemp(join(tmpdir(), "wb-theirs-"));
+    try {
+      await cp(folder, join(theirs, "package"), { recursive: true });
+      const checked = await checkCrate(theirs, "package/ro-crate-metadata.json");
+      assert.ok(checked.files.length > 3);
+      assert.deepEqual(
+        checked.files.filter(({ state }) => state !== "same"),
+        [],
+      );
+    } finally {
+      await rm(theirs, { recursive: true, force: true });
+    }
     const { "@graph": graph } = JSON.parse(
       readFileSync(join(folder, "ro-crate-metadata.json"), "utf8"),
     ) as { "@graph": Entity[] };

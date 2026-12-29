@@ -39,6 +39,7 @@ import { colabPlace } from "./colab-place.js";
 import { createColumns, type DescribedTable } from "./columns.js";
 import { createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
+import { checkCrate } from "./crate-check.js";
 import { createDeposit, type Deposit } from "./deposit.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
 import {
@@ -1839,6 +1840,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "files.snapshot": (params) => files.snapshot(params),
     "files.read": (params) => files.read(params),
     "files.read2": (params) => documents.read(params),
+    "crate.check": ({ path }) => checkCrate(options.projectDir, path),
     "hdf5.tree": (params) => hdf5.tree(params),
     "hdf5.window": (params) => hdf5.window(params),
     "hdf5.attributes": (params) => hdf5.attributes(params),

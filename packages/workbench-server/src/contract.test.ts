@@ -828,6 +828,15 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("hdf5.window", { path: "run.h5", dataset: "run/strain", rows: 2 });
         await exercise("hdf5.attributes", { path: "run.h5", dataset: "run/strain" });
         await exercise("files.read2", { path: "run.h5" });
+        const crate = {
+          "@graph": [
+            { "@id": "ro-crate-metadata.json", about: { "@id": "./" } },
+            { "@id": "./", hasPart: [{ "@id": "table.csv" }] },
+          ],
+        };
+        await writeFile(join(root, "ro-crate-metadata.json"), JSON.stringify(crate));
+        await exercise("crate.check", { path: "ro-crate-metadata.json" });
+        await exercise("files.read2", { path: "ro-crate-metadata.json" });
         // The document service: read in every format, then write, create, rename and delete.
         const csvDoc = (await exercise("files.read2", { path: "table.csv" })) as {
           format: string;

@@ -4,10 +4,10 @@ Files recognises a file by its **format id**. The id decides how the server read
 reports and which viewer opens it. The ids are declared once, in `@kinquiria/formats`, and used by the server
 and the renderer alike.
 
-Today's ids: `text`, `markdown`, `latex`, `csv`, `ipynb`, `canvas`, `chart`, `figure`, `image`, `pdf`, `media`, `hdf5`,
-`binary`.
+Today's ids: `text`, `markdown`, `latex`, `csv`, `ipynb`, `canvas`, `chart`, `figure`, `crate`, `image`, `pdf`, `media`,
+`hdf5`, `binary`.
 
-This guide follows `hdf5`, the most recent one.
+This guide follows `hdf5`.
 
 ## Do you need a new format?
 

@@ -148,6 +148,7 @@ node -e 'import("./packages/workbench-server/dist/methods.js").then((m) => conso
 | `reader.*` | 9 | The PDF reader: open, read bytes, objects on a page, extract a table or an equation, read the text of a scan | `reader.open` |
 | `annotations.*` | 3 | Highlights and notes on a PDF | `annotations.list` |
 | `sources.*` | 3 | Keys of literature providers (names and state, never values) | `sources.credentials.set` |
+| `crate.*` | 1 | Whether the files of a data package (RO-Crate) are as they were when it was made | `crate.check` |
 | `hdf5.*` | 3 | What an HDF5 file holds, a page of one of its tables, and the attributes of a table | `hdf5.window` |
 | `disk.*`, `routing.*`, `app.*` | 2 each | Disk use; which model does which kind of work; information about the server | `app.info` |
 | `usage.*`, `startup.*`, `pictures.*`, `tables.*`, `references.*`, `tasks.*`, `work.*` | 1 each | Model usage; readiness at start; pictures; tables; references; background tasks; what ended lately | `tasks.list` |

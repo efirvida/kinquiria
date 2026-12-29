@@ -64,6 +64,11 @@
 .stage-3d { flex: 1; min-height: 0; width: 100%; display: block; } .stage-3d path { stroke: var(--surface); stroke-width: .6; }
 .data-tree { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); width: 240px; padding: var(--s-3); border-right: 1px solid var(--border); overflow: auto; }
 
+/* A data package of somebody else (ADR-0106): the page of the check, with what it says of itself above. */
+.cr-facts { margin-bottom: var(--s-4); }
+.cr-link { padding: 0; border: 0; background: transparent; color: var(--primary); font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.cr-under { display: block; font-size: var(--text-sm); color: var(--ink-muted); }
+
 /* Check before submitting */
 .sc { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
 .sc-in { max-width: 760px; margin: 0 auto; padding: var(--s-5); }

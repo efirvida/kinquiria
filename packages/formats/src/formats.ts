@@ -5,6 +5,7 @@
  */
 
 import { isChartFile, validateChart } from "./chart-file.js";
+import { isCrateFile } from "./crate-file.js";
 import { decodeText } from "./encoding.js";
 import { isFigureFile, validateFigure } from "./figure-file.js";
 
@@ -17,6 +18,7 @@ export const FORMAT_IDS = [
   "canvas",
   "chart",
   "figure",
+  "crate",
   "image",
   "pdf",
   "media",
@@ -35,6 +37,7 @@ const TEXT_LIKE: ReadonlySet<FormatId> = new Set([
   "canvas",
   "chart",
   "figure",
+  "crate",
 ]);
 export const isTextFormat = (format: FormatId): boolean => TEXT_LIKE.has(format);
 
@@ -127,7 +130,9 @@ export function formatOf(path: string, head?: Uint8Array): FormatId {
     ? "chart"
     : isFigureFile(path)
       ? "figure"
-      : (known?.format ?? "text");
+      : isCrateFile(path)
+        ? "crate"
+        : (known?.format ?? "text");
   if (head !== undefined && isTextFormat(format) && sniff(head) === "binary") return "binary";
   if (head !== undefined && format === "hdf5" && !startsHdf5(head)) return "binary";
   return format;

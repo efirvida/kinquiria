@@ -21,6 +21,7 @@ test("every format id of the MVP exists", () => {
       "canvas",
       "chart",
       "figure",
+      "crate",
       "image",
       "pdf",
       "media",

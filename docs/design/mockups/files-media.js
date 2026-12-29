@@ -19,6 +19,22 @@
     <div class="seg" role="group" aria-label="Tool" id="rd-tools">${tool('hand', 'hand', 'Hand', 'Move the page')}${tool('select', 'text-cursor', 'Select', 'Select text')}${tool('highlight', 'highlighter', 'Highlight', 'Drag over text')}${tool('note', 'sticky-note', 'Note', 'Drag over text to note it')}${tool('figure', 'image', 'Figure', 'Click a figure, a table or an equation, or drag a box around one')}</div><span class="grow"></span>
     <button class="btn btn-ghost btn-icon btn-sm" type="button" id="rd-find" aria-label="Find in this document" title="Find (Ctrl+F)" aria-expanded="false">${icon('search')}</button><button class="btn btn-ghost btn-icon btn-sm" type="button" id="rd-more" aria-label="More" title="More" aria-expanded="false">${icon('more')}</button></div>
     <div id="rd-notice"></div><div class="rd-body"><div class="pdf-gutter" id="rd-gutter" tabindex="0" role="region" aria-label="Pages"><div class="stage"><article class="pdf-page rd-page" aria-label="Page 1 of iso-9664"><h2 class="sec">Adhesives</h2><h3 class="sub">Test methods for fatigue properties of structural adhesives in tensile shear</h3><p class="body">This page is an example. The document has 22 pages.</p><div class="pdf-pageno">1</div></article></div></div></div></div>`; };
+  /* ro-crate-metadata.json: what a data package says of itself. The files that are not as they were come first. */
+  const pack = () => {
+    const row = ([ico, look], text, under, meta) => `<li><button class="sc-row" type="button">${icon(ico, look)}<span>${text}${under ? `<span class="cr-under">${under}</span>` : ''}</span><span class="meta">${meta}</span></button></li>`;
+    const fold = (name, count, rows, open) => `<details${open ? ' open' : ''}><summary>${icon('chevron-right', 'i-sm twisty')}<b>${name}</b><span class="meta">${count}</span></summary><div class="sc-body"><ul>${rows.join('')}</ul></div></details>`;
+    const same = ['check', 'is-there'], look = ['alert', 'is-look'];
+    return `<div class="sc"><div class="sc-in"><h2>Fatigue of scarf joints: data and code</h2><p class="sc-lead">Lives of 48 scarf joints under constant amplitude, the script that fits them and the figures that come out.</p>
+      <dl class="fx-facts cr-facts"><dt>By</dt><dd>Ingrid Solberg, Tomás Ferreira</dd><dt>Date</dt><dd>14 November 2026</dd><dt>Licence</dt><dd><button class="cr-link" type="button">Creative Commons Attribution 4.0 International</button></dd><dt>Address</dt><dd><button class="cr-link" type="button">https://doi.org/10.5555/joints.48</button></dd></dl>
+      <div class="notice is-slim is-warn" role="status">${icon('alert')}<p>1 file has changed since the package was made. 1 file is missing. 3 are as they were.</p></div>
+      ${fold('What came from what', '2 results', [
+        row(['arrow-right', ''], 'sn-scarf.csv', 'Made by fit.py from scarf.csv', '12 November 2026'),
+        row(['arrow-right', ''], 'residuals.csv', 'Made by fit.py. What it read is not said.', '12 November 2026')], true)}
+      ${fold('Files', '5', [
+        row(look, 'scarf.csv', 'Lives of the 48 joints', 'changed'), row(['x', 'is-look'], 'residuals.csv', '', 'missing'),
+        row(same, 'README.md', '', '21 B'), row(same, 'sn-scarf.csv', '', '27 B'), row(same, 'fit.py', 'The fit', '24 B')], true)}
+      ${fold('Programs', '2', ['<li class="sc-row"><span></span><span>numpy</span><span class="meta">2.4.1</span></li>', '<li class="sc-row"><span></span><span>pandas</span><span class="meta">3.0.2</span></li>'], false)}</div></div>`;
+  };
   const V = {
     video: ['data', 'bench-run-01.mp4', 'play', 'MP4', '2 min 14 s, 1920 × 1080, 48.2 MB', () => `<div class="media-stage"><div class="media-frame" role="img" aria-label="First image of bench-run-01.mp4"><div class="media-poster">${icon('play', 'i-xl')}</div></div>${player('bench-run-01.mp4', '0:24 of 2:14')}</div>`],
     audio: ['data', 'frame-hum.wav', 'play', 'WAV', '35 s, 6.1 MB', () => `<div class="media-stage">${player('frame-hum.wav', '0:06 of 0:35')}</div>`],
@@ -29,6 +45,8 @@
     mesh: ['data', 'specimen.vtu', 'box', 'VTU', '18,420 cells, 7.3 MB', () => `<div class="media-stage"><svg class="stage-3d" viewBox="0 0 820 400" role="img" tabindex="0" aria-label="The specimen in 3D, coloured by peel stress. Arrow keys turn it.">${mesh()}</svg><div class="stage-foot"><label for="by">Colour</label><select class="select" id="by"><option>Peel stress, MPa</option><option>Shear stress, MPa</option><option>None</option></select><span class="tnum">0<i class="ch-ramp" style="margin:0 6px;vertical-align:middle"></i>38</span></div></div>`],
     dataset: ['data', 'strain-field.h5', 'box', 'HDF5', '2 tables, 212 MB', () => dataset(false), null, [['Table', 'run/strain'], ['Numbers', 'float64'], ['units', 'mm/mm'], ['gauge length', '25']]],
     'dataset-axes': ['data', 'strain-field.h5', 'box', 'HDF5', '3 tables, 212 MB', () => dataset(true), null, [['Table', 'run/images'], ['Numbers', 'float32']]],
+    package: ['scarf-joints', 'ro-crate-metadata.json', 'box', 'Data package', '5 files', pack],
+    'package-problem': ['scarf-joints', 'ro-crate-metadata.json', 'box', 'Data package', '412 B', () => `<div class="fx-empty">${icon('box')}<h2>This package cannot be read</h2><p>The file does not say which package it describes. It can be opened as text.</p></div>`],
     binary: ['data', 'frame-log.bin', 'file', 'Unknown kind', '212 kB', () => `<div class="fx-empty">${icon('file')}<h2>This file has no viewer</h2><p>frame-log.bin, 212 kB. The application of your system may open it.</p><div class="card-actions"><button class="btn" type="button">${icon('external')}Open it there</button></div></div>`],
     'no-viewer': ['data', 'm31-field.fits', 'box', 'FITS', '18 MB', () => `<div class="fx-empty">${icon('box')}<h2>A viewer for .fits files can be added</h2><p>It takes 14 MB and stays on this computer. Nothing of your project is sent.</p><div class="card-actions"><a class="btn btn-primary" href="settings-about.html">Add the viewer…</a><button class="btn" type="button">Open in another application</button></div></div>`],
   };
@@ -40,7 +58,7 @@
     $('#stage').innerHTML = draw(); $('#sb-pos').textContent = kind; const b = $('#go'); b.hidden = !go; if (go) b.textContent = go[0];
     $('#details').innerHTML = `<p class="fx-title">${esc(name)}</p><dl class="fx-facts"><dt>Place</dt><dd>${folder}/${name}</dd><dt>Size</dt><dd>${size}</dd><dt>Changed</dt><dd>today, 09:12</dd>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${Files.original(name)}`; $('.fx-about .trunc').textContent = name;
     $('#tab-notes').hidden = key !== 'pdf'; FilesDock(key === 'pdf' ? 'notes' : 'details');
-    Files.reveal(`${folder}/${name}`, ico);
+    Files.reveal(`${folder}/${name}`, ico, folder === 'scarf-joints' && [['fit.py', 'file-code', ''], ['README.md', 'file-text', ''], ['ro-crate-metadata.json', 'box', ''], ...(key === 'package' ? [['scarf.csv', 'table', ''], ['sn-scarf.csv', 'table', '']] : [])]);
     $$('#stage [aria-pressed]').forEach((x) => x.addEventListener('click', () => $$('#stage [aria-pressed]').forEach((y) => y.setAttribute('aria-pressed', String(x === y)))));
   }
   const leave = () => { const g = V[now][6]; Files.leave(g[1], g[2]); };

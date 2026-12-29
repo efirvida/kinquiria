@@ -113,6 +113,16 @@ export {
   tracePoints,
 } from "./chart-trace.js";
 export {
+  CRATE_MOST,
+  type CrateFile,
+  type CratePart,
+  type CrateProblem,
+  type CrateReading,
+  type CrateStep,
+  isCrateFile,
+  parseCrate,
+} from "./crate-file.js";
+export {
   type ColumnKind,
   type ColumnProfile,
   describeColumns,

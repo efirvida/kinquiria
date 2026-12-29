@@ -280,7 +280,7 @@
     }
     draw();
     /* Another file is open in the same page: its folder unfolds, the others fold. A file the sample tree lacks is added. */
-    Files.reveal = (path, ico) => { open = path; const [folder, name] = path.split('/'), at = TREE.find(([f]) => f === folder); if (at && !at[1].some(([n]) => n === name)) at[1].push([name, ico, '']); unfolded.clear(); unfolded.add(folder); draw(); };
+    Files.reveal = (path, ico, folderOf) => { open = path; const [folder, name] = path.split('/'); if (folderOf && !TREE.some(([f]) => f === folder)) TREE.splice(-2, 0, [folder, folderOf]); const at = TREE.find(([f]) => f === folder); if (at && !at[1].some(([n]) => n === name)) at[1].push([name, ico, '']); unfolded.clear(); unfolded.add(folder); draw(); };
     const rowOf = (path) => $$('[role=treeitem]', tree).find((r) => r.dataset.path === path);
     const fold = (folder, on) => { if (on) unfolded.add(folder); else unfolded.delete(folder); draw(); const r = rowOf(folder + '/'); r.tabIndex = 0; r.focus(); };
     const act = (row) => { if (row.dataset.folder) fold(row.dataset.folder, row.getAttribute('aria-expanded') !== 'true'); else if (row.dataset.href) location.href = row.dataset.href; else say(`${row.dataset.path} opens here`); };

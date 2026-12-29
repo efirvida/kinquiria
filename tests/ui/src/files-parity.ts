@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -226,6 +227,51 @@ export async function seedFilesProject(app: LibraryApp, large = false): Promise<
     await put("data/coupons.csv", `${[lines[0], ...rows].join("\n")}\n`);
   }
 }
+
+/** scarf-joints/, the package of files-media.html#package: one file changed since it was made and one is missing. */
+export const packageOf = (whole: boolean) => async (_page: Page, app: LibraryApp): Promise<void> => {
+  const folder = join(app.fixture.projectDir, "scarf-joints");
+  const made: Record<string, string> = whole
+    ? { "scarf.csv": "joint,cycles\nS01,8000\n", "residuals.csv": "joint,residual\n", "README.md": "# Fatigue of joints\n\n", "sn-scarf.csv": "stress,cycles\n40,90000000\n\n", "fit.py": "print('the scarf fit')\n\n" }
+    : { "README.md": "# Fatigue of joints\n\n", "fit.py": "print('the scarf fit')\n\n" };
+  const file = (name: string, description?: string) => ({
+    "@id": name,
+    "@type": "File",
+    name,
+    ...(description === undefined ? {} : { description }),
+    contentSize: String(made[name]?.length),
+    sha256: createHash("sha256").update(made[name] ?? "").digest("hex"),
+  });
+  const step = (id: string, result: string, more: object = {}) => ({ "@id": id, "@type": "CreateAction", instrument: { "@id": "fit.py" }, result: { "@id": result }, endTime: "2026-11-12T12:00:00+00:00", ...more });
+  const graph = [
+    { "@id": "ro-crate-metadata.json", "@type": "CreativeWork", about: { "@id": "./" } },
+    ...(whole
+      ? [
+          { "@id": "./", "@type": "Dataset", name: "Fatigue of scarf joints: data and code", description: "Lives of 48 scarf joints under constant amplitude, the script that fits them and the figures that come out.", datePublished: "2026-11-14T12:00:00+00:00", license: { "@id": "https://creativecommons.org/licenses/by/4.0/" }, identifier: "https://doi.org/10.5555/joints.48", author: [{ "@id": "#ingrid" }, { "@id": "#tomas" }] },
+          { "@id": "https://creativecommons.org/licenses/by/4.0/", "@type": "CreativeWork", name: "Creative Commons Attribution 4.0 International" },
+          { "@id": "#ingrid", "@type": "Person", name: "Ingrid Solberg" },
+          { "@id": "#tomas", "@type": "Person", name: "Tomás Ferreira" },
+          file("scarf.csv", "Lives of the 48 joints"),
+          file("residuals.csv"),
+          file("README.md"),
+          file("sn-scarf.csv"),
+          file("fit.py", "The fit"),
+          { "@id": "#numpy", "@type": "SoftwareApplication", name: "numpy", softwareVersion: "2.4.1" },
+          { "@id": "#pandas", "@type": "SoftwareApplication", name: "pandas", softwareVersion: "3.0.2" },
+          step("#run-1", "sn-scarf.csv", { object: { "@id": "scarf.csv" } }),
+          step("#run-2", "residuals.csv"),
+        ]
+      : []),
+  ];
+  await mkdir(folder, { recursive: true });
+  for (const [name, text] of Object.entries(made))
+    if (name !== "residuals.csv") await writeFile(join(folder, name), name === "scarf.csv" ? `${text}S02,9100\n` : text);
+  await writeFile(join(folder, "ro-crate-metadata.json"), JSON.stringify({ "@graph": graph }));
+  // It is no change of today: the tree marks nothing in it.
+  for (const args of [["add", "scarf-joints"], ["-c", "user.name=Test", "-c", "user.email=test@example.test", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "a package", "--", "scarf-joints"]])
+    execFileSync("git", args, { cwd: app.fixture.projectDir, stdio: "ignore", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } });
+};
+const openPackage = (page: Page) => openFiles(page, "scarf-joints/ro-crate-metadata.json", "data/coupons.csv", "scarf-joints/ro-crate-metadata.json");
 
 /** A full disk, as the server would say it, for the one request that writes a file: the stand-in of the #save-failed state. */
 export async function stubFullDisk(page: Page): Promise<void> {
@@ -728,6 +774,15 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
   }),
   media("notebook", openMedia("notebooks/fatigue-sn-fit.ipynb")),
   media("map", openMedia("docs/fatigue-models.canvas")),
+  media(
+    "package",
+    async (page) => {
+      await openPackage(page);
+      await page.getByRole("main", { name: "File viewer" }).getByText("1 file is missing.").waitFor();
+    },
+    { prepare: packageOf(true) },
+  ),
+  media("package-problem", openPackage, { prepare: packageOf(false) }),
   media("dataset", async (page) => {
     await openMedia("data/strain-field.h5")(page);
     await page.getByRole("main", { name: "File viewer" }).locator(".stage-doc table").waitFor();

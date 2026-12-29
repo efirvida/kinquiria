@@ -166,8 +166,8 @@ export interface HostApi {
   askWith(send: (sessionId: string) => Promise<unknown>): Promise<void>;
   /** Shows a tab of the dock, also when the dock is hidden. */
   showDock(tab: "agent" | "details" | "review" | "notes" | "versions" | "work"): void;
-  /** Opens a file of the project at a line. */
-  openAt(path: string, line: number): void;
+  /** Opens a file of the project, at a line when one is given: a table then opens as its text. */
+  openAt(path: string, line?: number): void;
   /** Opens a manuscript and its window to put something of the project in, with this one chosen. */
   insertInto(path: string, what: Insertable): void;
   /** Takes the person to the place where a file is worked on, with the question the host asks for it. */

@@ -127,6 +127,11 @@ const documentRead = variants("format", {
     { ...documentBase, facts: object({ panels: int() }, { problem: str() }) },
     documentOptional,
   ),
+  /** What a data package says of itself (ADR-0106): how many files it names, or why it cannot be read. */
+  crate: object(
+    { ...documentBase, facts: object({ files: int() }, { problem: str() }) },
+    documentOptional,
+  ),
   pdf: object({ ...documentBase, facts: object({ byteHash: nonEmpty() }) }, documentOptional),
   media: object({ ...documentBase, facts: object({}) }, documentOptional),
   /** An HDF5 file: what it holds is asked of `hdf5.tree`, never read with the file. */
@@ -199,6 +204,19 @@ export const FILES_METHODS = {
       ),
       matches: int(),
       truncated: bool(),
+    }),
+  },
+  /**
+   * Whether the files a data package names are as they were when it was made (ADR-0106), by their size and their SHA-256.
+   * `unknown`: it is there, and the package does not say how it was, or there was too much to read. Files of the web and
+   * paths that leave the folder of the package are not in the answer: they are never looked at.
+   */
+  "crate.check": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      files: array(
+        object({ path: nonEmpty(), state: oneOf(["same", "changed", "missing", "unknown"]) }),
+      ),
     }),
   },
   /**

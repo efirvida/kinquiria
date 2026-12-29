@@ -66,7 +66,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     // The text viewer also opens what has a better viewer, for a person who chooses it: any of them is text on disk.
     id: "text",
     label: () => i18n._(msg`Text`),
-    formats: ["text", "latex", "csv", "ipynb", "canvas", "chart", "figure", "image"],
+    formats: ["text", "latex", "csv", "ipynb", "canvas", "chart", "figure", "crate", "image"],
     priority: 1,
     scrolls: true,
     describe: (document) => ({
@@ -194,6 +194,22 @@ export const VIEWERS: readonly ViewerDefinition[] = [
           : formatBytes(read.bytes),
     }),
     load: () => import("./figure-panels/FigureViewer"),
+  },
+  {
+    // The data package of somebody else (ADR-0106).
+    id: "data-package",
+    label: () => i18n._(msg`Data package`),
+    formats: ["crate"],
+    priority: 10,
+    scrolls: true,
+    describe: ({ read }) => ({
+      kind: i18n._(msg`Data package`),
+      size:
+        read.format === "crate" && read.facts.problem === undefined
+          ? i18n._(msg`${plural({ files: read.facts.files }, { one: "# file", other: "# files" })}`)
+          : formatBytes(read.bytes),
+    }),
+    load: () => import("./data-package/DataPackageViewer"),
   },
   {
     id: "image",

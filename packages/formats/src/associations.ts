@@ -21,6 +21,7 @@ export const DEFAULT_VIEWERS: Readonly<Record<FormatId, string>> = {
   canvas: "map-preview",
   chart: "chart-data",
   figure: "figure-panels",
+  crate: "data-package",
   image: "image",
   pdf: "pdf",
   media: "media",

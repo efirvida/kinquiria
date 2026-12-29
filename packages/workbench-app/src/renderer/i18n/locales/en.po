@@ -595,6 +595,11 @@ msgstr "{0, plural, one {# resolved} other {# resolved}}"
 msgid "{0, plural, one {# result was kept after this run.} other {# results were kept after this run.}}"
 msgstr "{0, plural, one {# result was kept after this run.} other {# results were kept after this run.}}"
 
+#. placeholder {0}: crate.steps.length
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "{0, plural, one {# result} other {# results}}"
+msgstr "{0, plural, one {# result} other {# results}}"
+
 #. placeholder {0}: data.retracted
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {# retracted, or reported as retracted} other {# retracted, or reported as retracted}}"
@@ -1628,6 +1633,10 @@ msgstr "{cells, plural, one {# cell} other {# cells}}"
 msgid "{cells}, shown as NA"
 msgstr "{cells}, shown as NA"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "{changed, plural, one {# file has changed since the package was made.} other {# files have changed since the package was made.}}"
+msgstr "{changed, plural, one {# file has changed since the package was made.} other {# files have changed since the package was made.}}"
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "{changed, plural, one {One line changes.} other {# lines change.}}"
 msgstr "{changed, plural, one {One line changes.} other {# lines change.}}"
@@ -2103,6 +2112,7 @@ msgstr "{figure} · p. {0}"
 msgid "{file} changed outside the application. Choose a version first."
 msgstr "{file} changed outside the application. Choose a version first."
 
+#: src/renderer/viewers/index.ts
 #: src/renderer/views/startup/Migrate.tsx
 msgid "{files, plural, one {# file} other {# files}}"
 msgstr "{files, plural, one {# file} other {# files}}"
@@ -2477,6 +2487,10 @@ msgstr "{minutes, plural, one {Built # minute ago} other {Built # minutes ago}} 
 #: src/renderer/views/agent/when.ts
 msgid "{minutes} min"
 msgstr "{minutes} min"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "{missing, plural, one {# file is missing.} other {# files are missing.}}"
+msgstr "{missing, plural, one {# file is missing.} other {# files are missing.}}"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "{missing, plural, one {# passage was not looked for: its PDF is not in the library.} other {# passages were not looked for: their PDFs are not in the library.}}"
@@ -3043,6 +3057,10 @@ msgstr "{others, plural, one {# result that no analysis made is not compared.} o
 msgid "{others} did not"
 msgstr "{others} did not"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "{outside, plural, one {# is outside the package and was not looked at.} other {# are outside the package and were not looked at.}}"
+msgstr "{outside, plural, one {# is outside the package and was not looked at.} other {# are outside the package and were not looked at.}}"
+
 #: src/renderer/views/discover/found.ts
 msgid "{outsideYears} more are outside these years."
 msgstr "{outsideYears} more are outside these years."
@@ -3357,6 +3375,14 @@ msgstr "{running} running. Show the list"
 msgid "{said} Nothing was saved."
 msgstr "{said} Nothing was saved."
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "{same, plural, one {# is as it was.} other {# are as they were.}}"
+msgstr "{same, plural, one {# is as it was.} other {# are as they were.}}"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "{same, plural, one {The file is as it was when the package was made.} other {The # files are as they were when the package was made.}}"
+msgstr "{same, plural, one {The file is as it was when the package was made.} other {The # files are as they were when the package was made.}}"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "{scheme} {value} already belongs to {library} as {ref}"
 msgstr "{scheme} {value} already belongs to {library} as {ref}"
@@ -3620,6 +3646,10 @@ msgstr "{undecided, plural, one {# not decided yet} other {# not decided yet}}"
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{unknown, plural, one {# cannot be looked up and stays not checked} other {# cannot be looked up and stay not checked}}"
 msgstr "{unknown, plural, one {# cannot be looked up and stays not checked} other {# cannot be looked up and stay not checked}}"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "{unknown, plural, one {The package does not say how # file was, so a change in it cannot be seen.} other {The package does not say how # files were, so a change in them cannot be seen.}}"
+msgstr "{unknown, plural, one {The package does not say how # file was, so a change in it cannot be seen.} other {The package does not say how # files were, so a change in them cannot be seen.}}"
 
 #: src/renderer/views/settings/Usage.tsx
 msgid "{unknown} tokens have no known price and are not in it."
@@ -4599,6 +4629,10 @@ msgstr "a number is kept in a library, and the project has none"
 msgid "A number of a table is kept in a library with the result it comes from, and every library of this project is read-only."
 msgstr "A number of a table is kept in a library with the result it comes from, and every library of this project is read-only."
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "A package without a title"
+msgstr "A package without a title"
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "A panel has five reviewers at most."
 msgstr "A panel has five reviewers at most."
@@ -5575,6 +5609,7 @@ msgstr "Adding a reference to your library"
 msgid "Adding it back to {library} restores its edits, keywords and notes."
 msgstr "Adding it back to {library} restores its edits, keywords and notes."
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Address"
 msgstr "Address"
@@ -6898,6 +6933,10 @@ msgstr "Built just now with {tool} in {time} s."
 msgid "Built, {count} not found"
 msgstr "Built, {count} not found"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "By"
+msgstr "By"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "By citations"
 msgstr "By citations"
@@ -7286,6 +7325,7 @@ msgstr "Change to"
 msgid "Change…"
 msgstr "Change…"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
 #: src/renderer/views/files/FileTree.tsx
 msgid "changed"
 msgstr "changed"
@@ -7477,6 +7517,10 @@ msgstr "Checking for retractions"
 #: src/renderer/views/agent/AgentShell.tsx
 msgid "Checking the agent…"
 msgstr "Checking the agent…"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "Checking the files…"
+msgstr "Checking the files…"
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Checking the proof with Lean"
@@ -8879,6 +8923,10 @@ msgstr "Data availability"
 msgid "Data curation"
 msgstr "Data curation"
 
+#: src/renderer/viewers/index.ts
+msgid "Data package"
+msgstr "Data package"
+
 #: src/renderer/views/notes/NoteForm.tsx
 msgid "data/coupons.csv, rows 12 to 27"
 msgstr "data/coupons.csv, rows 12 to 27"
@@ -8886,6 +8934,10 @@ msgstr "data/coupons.csv, rows 12 to 27"
 #: src/renderer/views/library/bibliometrics-data.ts
 msgid "Dataset"
 msgstr "Dataset"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "Date"
+msgstr "Date"
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "Date added"
@@ -10505,6 +10557,7 @@ msgid "File, and which lines or rows"
 msgstr "File, and which lines or rows"
 
 #: src/renderer/ui/ActivityBar.tsx
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
 #: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/computers/ComputerDialogs.tsx
@@ -11896,6 +11949,10 @@ msgstr "How it looks"
 msgid "How it was made"
 msgstr "How it was made"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "How it was made is not said."
+msgstr "How it was made is not said."
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "How manuscripts become a PDF, and what helps you write."
 msgstr "How manuscripts become a PDF, and what helps you write."
@@ -12756,6 +12813,14 @@ msgstr "It does not say who made it."
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It does not say yet what they did."
 msgstr "It does not say yet what they did."
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "It does not say."
+msgstr "It does not say."
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "It does not say. Ask its authors before you use it."
+msgstr "It does not say. Ask its authors before you use it."
 
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
@@ -14249,6 +14314,7 @@ msgstr "Library side panel"
 msgid "Library views"
 msgstr "Library views"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
 #: src/renderer/views/settings/About.tsx
 msgid "Licence"
 msgstr "Licence"
@@ -14737,6 +14803,14 @@ msgstr "Made {madeAt}: {files}, {weight}."
 msgid "Made by"
 msgstr "Made by"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "Made by {programs} from {from}"
+msgstr "Made by {programs} from {from}"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "Made by {programs}. What it read is not said."
+msgstr "Made by {programs}. What it read is not said."
+
 #: src/renderer/views/files/FileTree.tsx
 msgid "made by the build"
 msgstr "made by the build"
@@ -14744,6 +14818,10 @@ msgstr "made by the build"
 #: src/renderer/views/files/FileTree.tsx
 msgid "Made by the build. Your changes here would be lost."
 msgstr "Made by the build. Your changes here would be lost."
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "Made from {from}. The program is not said."
+msgstr "Made from {from}. The program is not said."
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "made from the library"
@@ -15291,6 +15369,10 @@ msgstr "Minor concerns"
 #: src/renderer/views/settings/sections.ts
 msgid "Mirror for the packages"
 msgstr "Mirror for the packages"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "missing"
+msgstr "missing"
 
 #: src/renderer/views/agent/AboutSession.tsx
 #: src/renderer/views/agent/review/UnderWay.tsx
@@ -18070,6 +18152,10 @@ msgstr "On the page"
 msgid "On the page · p. {page}"
 msgstr "On the page · p. {page}"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "on the web"
+msgstr "on the web"
+
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "on this computer"
@@ -18851,6 +18937,10 @@ msgstr "Output of the cell"
 msgid "Output of this cell"
 msgstr "Output of this cell"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "outside the package"
+msgstr "outside the package"
+
 #. placeholder {0}: item.anchor.page
 #. placeholder {0}: line.page
 #. placeholder {0}: made.page
@@ -19482,6 +19572,10 @@ msgstr "Process there"
 #: src/renderer/views/settings/Writing.tsx
 msgid "Program"
 msgstr "Program"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "Programs"
+msgstr "Programs"
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Progress"
@@ -24590,6 +24684,10 @@ msgstr "The file could not be saved, and a job runs what is saved."
 msgid "The file could not be written"
 msgstr "The file could not be written"
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "The file does not say which package it describes. It can be opened as text."
+msgstr "The file does not say which package it describes. It can be opened as text."
+
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "The file holds more than is named here."
 msgstr "The file holds more than is named here."
@@ -24606,6 +24704,10 @@ msgstr "the file is not text"
 msgid "The file is not the one expected, so it was deleted."
 msgstr "The file is not the one expected, so it was deleted."
 
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "The file is not valid JSON. It can be opened as text."
+msgstr "The file is not valid JSON. It can be opened as text."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the file is too large"
 msgstr "the file is too large"
@@ -24613,6 +24715,10 @@ msgstr "the file is too large"
 #: src/renderer/i18n/server-sentences.ts
 msgid "the file is too large to go into a manuscript"
 msgstr "the file is too large to go into a manuscript"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "The file is too large."
+msgstr "The file is too large."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file of the package to deposit cannot be read."
@@ -26864,6 +26970,10 @@ msgstr "This is not a code cell"
 msgid "this is not a copy to review"
 msgstr "this is not a copy to review"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This is not a data package that can be read."
+msgstr "This is not a data package that can be read."
+
 #: src/renderer/views/library/folder-import.ts
 msgid "This is not a full DOI. A DOI looks like 10.1234/abcd."
 msgstr "This is not a full DOI. A DOI looks like 10.1234/abcd."
@@ -27032,6 +27142,14 @@ msgstr "This output is not an image"
 #: src/renderer/outputs/Outputs.tsx
 msgid "This output is of a kind that is not shown here ({kinds})."
 msgstr "This output is of a kind that is not shown here ({kinds})."
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "This package cannot be read"
+msgstr "This package cannot be read"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This package is too large to be read here."
+msgstr "This package is too large to be read here."
 
 #: src/renderer/pdf/PdfPage.tsx
 msgid "This page could not be drawn"
@@ -28363,6 +28481,10 @@ msgstr "What accepting does"
 #: src/renderer/views/settings/sections.ts
 msgid "What always asks"
 msgstr "What always asks"
+
+#: src/renderer/viewers/data-package/DataPackageViewer.tsx
+msgid "What came from what"
+msgstr "What came from what"
 
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "What changed in {title}"
