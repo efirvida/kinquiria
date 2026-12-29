@@ -56,6 +56,27 @@ export function permissionWords({
         .join(" "),
     };
   }
+  if (permission.kind === "line") {
+    const { computer, folder } = permission;
+    const modules = permission.modules.join(", ");
+    return {
+      title: t`May the agent run this on ${computer}?`,
+      note: [
+        modules === ""
+          ? t`It runs in ${folder}.`
+          : t`It runs in ${folder}, with ${modules} loaded.`,
+        t`It runs with your account there, and nothing closes it off.`,
+      ].join(" "),
+    };
+  }
+  if (permission.kind === "copy") {
+    const { computer, path, to, files } = permission;
+    const much = `${plural(files, { one: "# file", other: "# files" })}, ${size(permission.bytes)}`;
+    return {
+      title: t`May the agent copy this to the project?`,
+      note: t`It copies ${path} from ${computer} to ${to}: ${much}. Nothing of the project is written over.`,
+    };
+  }
   const { seconds, reads, writes, sites } = permission;
   const minutes = Math.ceil(seconds / 60);
   const longest =

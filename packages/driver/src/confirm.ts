@@ -103,6 +103,41 @@ function jobOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
   };
 }
 
+function lineOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
+  const { computer, folder, path, line, modules, code, leftOut, moved } = offer;
+  if (
+    typeof computer !== "string" ||
+    typeof folder !== "string" ||
+    typeof path !== "string" ||
+    typeof line !== "string" ||
+    typeof code !== "string" ||
+    !strings(modules)
+  )
+    return undefined;
+  return {
+    kind: "line",
+    computer,
+    folder,
+    path,
+    line,
+    modules,
+    code,
+    ...(typeof leftOut === "number" && leftOut > 0 ? { leftOut } : {}),
+    ...(moved === true ? { moved } : {}),
+  };
+}
+
+function copyOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
+  const { computer, path, to, files, bytes } = offer;
+  return typeof computer === "string" &&
+    typeof path === "string" &&
+    typeof to === "string" &&
+    typeof files === "number" &&
+    typeof bytes === "number"
+    ? { kind: "copy", computer, path, to, files, bytes }
+    : undefined;
+}
+
 /** What a tool said its permission is about, or `undefined` when it said nothing or it is malformed. */
 export function permissionOffer(options: unknown): PermissionOffer | undefined {
   const offer = isRecord(options) ? options.permission : undefined;
@@ -112,6 +147,8 @@ export function permissionOffer(options: unknown): PermissionOffer | undefined {
   if (offer.kind === "analyses")
     return strings(offer.analyses) ? { kind: "analyses", analyses: offer.analyses } : undefined;
   if (offer.kind === "job") return jobOffer(offer);
+  if (offer.kind === "line") return lineOffer(offer);
+  if (offer.kind === "copy") return copyOffer(offer);
   const { kind, command, seconds, reads, writes, sites } = offer;
   if (kind !== "command" || typeof command !== "string" || typeof seconds !== "number")
     return undefined;

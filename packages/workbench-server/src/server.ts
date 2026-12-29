@@ -1213,6 +1213,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         suggestionPort: suggestions.portFor,
         proofPort: proofs.port,
         computersPort: remote.port,
+        foldersPort: remote.foldersPort,
         commandEnvironment: () => environments.commandEnvironment(),
         scriptPort: createScriptPort(
           scripts,

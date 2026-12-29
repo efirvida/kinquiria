@@ -107,6 +107,14 @@ export type { PiLike, ToolContext, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
 export type { ImportFolderContext, ImportFolderRequest } from "./folder-import-tool.js";
 export { importFolder, listImportFolder } from "./folder-import-tool.js";
+export {
+  type CopyPermission,
+  type CopyPlan,
+  type FoldersPort,
+  folderTools,
+  type LinePermission,
+  type LinePlan,
+} from "./folder-tools.js";
 export * from "./grounded.js";
 export { type KeptPort, type KeptResult, keptTools } from "./kept-tools.js";
 export * from "./keyword-assertions.js";

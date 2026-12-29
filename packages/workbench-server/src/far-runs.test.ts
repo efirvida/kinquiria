@@ -129,6 +129,38 @@ describe("what is run in a folder of another computer", {
     ]);
   });
 
+  it("says what was run before a file only when it was one", async (t) => {
+    const { runs, write, until } = rig(t);
+    write("scripts/mesh.slurm", BATCH);
+    const send = async (line: string) => {
+      const made = await runs.run({ id: F, path: "scripts/mesh.slurm", line });
+      for (const id of made.runs) await until(id, /finished/);
+      return await Promise.all(made.runs.map((id) => runs.fresh(id)));
+    };
+    const whole = (time: number) => Math.floor(time / 1000) * 1000;
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 1100));
+    const [one] = await send("LEVEL=1 sbatch scripts/mesh.slurm");
+    await wait();
+    const began = Date.now();
+    await send("LEVEL=2 sbatch scripts/mesh.slurm");
+    // Its file has the second in which it was sent, with no parts of it.
+    assert.partialDeepStrictEqual(runs.before(F, whole(began), "a.csv"), {
+      line: "LEVEL=2 sbatch scripts/mesh.slurm",
+    });
+    await wait();
+    // All had ended: the last one.
+    assert.partialDeepStrictEqual(runs.before(F, Date.now(), "a.csv"), {
+      line: "LEVEL=2 sbatch scripts/mesh.slurm",
+    });
+    const together = Date.now();
+    await send("for l in 3 4; do LEVEL=$l sbatch scripts/mesh.slurm; done");
+    assert.deepEqual(runs.before(F, whole(together), "a.csv"), {});
+    const number = one?.number ?? "";
+    assert.partialDeepStrictEqual(runs.before(F, whole(together), `logs/mesh-${number}.out`), {
+      number: number,
+    });
+  });
+
   it("shows what the queue said of one that it did not take", async (t) => {
     const { runs, write, until } = rig(t);
     write("scripts/mesh.slurm", BATCH);

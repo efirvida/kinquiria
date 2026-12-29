@@ -11,6 +11,7 @@ import { createFarCopies, type FarCopiesOptions } from "./far-copies.js";
 import { createFarFolders } from "./far-folders.js";
 import { createFarRuns } from "./far-runs.js";
 import { createFarTerminals } from "./far-terminals.js";
+import { createFoldersPort } from "./folders-port.js";
 import type { Methods, WorkbenchEvent } from "./protocol.js";
 import { remoteServices } from "./services/registry.js";
 
@@ -193,6 +194,7 @@ export function createRemoteWork({
     handlers,
     /** For the agent. */
     port: computers.port,
+    foldersPort: createFoldersPort({ folders: farFolders, runs: farRuns, copies: farCopies }),
     /** The jobs that are on their way, wait or run, among the tasks of the application. */
     tasks: () => computers.active().map(farTask),
     /** Goes on asking about what was sent or run another day. */

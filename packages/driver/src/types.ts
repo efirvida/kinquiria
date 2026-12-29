@@ -63,7 +63,21 @@ export type PermissionOffer =
       fresh?: boolean;
       /** The environment of the project that goes with it, and about its size when it is not there yet. */
       environment?: { name: string; lock: string; bytes?: number };
-    };
+    }
+  /** A line in a folder of another computer, with what the file that it runs has: it is never remembered. */
+  | {
+      kind: "line";
+      computer: string;
+      folder: string;
+      path: string;
+      line: string;
+      modules: string[];
+      code: string;
+      leftOut?: number;
+      moved?: boolean;
+    }
+  /** Something of there, copied into the project. */
+  | { kind: "copy"; computer: string; path: string; to: string; files: number; bytes: number };
 
 /** The answer to a confirmation that offered `remember`: approval, and the scope when the box was ticked. */
 export interface ConfirmDecision {

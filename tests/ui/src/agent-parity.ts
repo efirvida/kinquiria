@@ -144,6 +144,33 @@ const jobScript = (more: object = {}) => asks(
   true,
 );
 
+const thereScript = asks(
+  {
+    kind: "confirm",
+    title: "Run this on campus-cluster?",
+    message: "",
+    permission: {
+      kind: "line",
+      computer: "campus-cluster",
+      folder: "/home/blades/scarf-joint",
+      path: "scripts/mesh_levels.slurm",
+      line: "LEVEL=1 sbatch scripts/mesh_levels.slurm",
+      modules: ["openmpi/4.1.4", "python/3.12"],
+      code: '#!/bin/bash\n#SBATCH --partition=cpu\n#SBATCH --time=00:20:00\nsrun ./solve --case case --level "$LEVEL"\n',
+    },
+  },
+  true,
+);
+const copyScript = asks(
+  {
+    kind: "confirm",
+    title: "Copy logs to the project?",
+    message: "",
+    permission: { kind: "copy", computer: "campus-cluster", path: "logs", to: "data/scarf-joint/logs", files: 14, bytes: 48_000_000 },
+  },
+  true,
+);
+
 /** What agent.html draws in "What it remembers". */
 const REMEMBERED = ["Fits use R = 0.1 unless the question says otherwise.", "Aborted tests (0 cycles) are left out of every fit."];
 
@@ -209,6 +236,8 @@ const STATES: Record<string, State> = {
   "job-ssh": { session: FIT, fit: jobScript({ computer: "lab-tower", queue: "no-queue", cores: 16, memoryGb: 251, gpus: 2 }), hash: "#job=ssh" },
   "job-colab": { session: FIT, fit: jobScript({ computer: "Google Colab", queue: "T4", cores: 2, memoryGb: 12, gpus: 1 }), hash: "#job=colab" },
   "job-new": { session: FIT, fit: jobScript({ ...PACKAGES, fresh: true }), hash: "#job=new" },
+  there: { session: FIT, fit: thereScript, hash: "#there" },
+  copy: { session: FIT, fit: copyScript, hash: "#copy" },
   literature: { session: SEARCH_QUESTION },
   repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },
   grounded,

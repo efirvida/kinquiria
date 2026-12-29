@@ -28,6 +28,8 @@ import {
   citedExtension,
   commandEnvironmentExtension,
   computerTools,
+  type FoldersPort,
+  folderTools,
   type GroundedPort,
   type GroundedScope,
   groundedExtension,
@@ -233,6 +235,8 @@ export function configuredAgent(options: {
   proofPort?: () => Promise<ProofPort | undefined>;
   /** Other computers (ADR-0087). Nothing while the person has added none. */
   computersPort?: () => ComputersPort | undefined;
+  /** Their folders where the person works (ADR-0108). Nothing while there is none. */
+  foldersPort?: () => FoldersPort | undefined;
   /** What a command of the agent runs with. */
   commandEnvironment?: () => CommandEnvironment | undefined;
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
@@ -306,6 +310,7 @@ export function configuredAgent(options: {
       const workplaces = {
         proofs,
         computers: options.computersPort?.(),
+        folders: options.foldersPort?.(),
         notebook: options.notebookPort?.(conversation),
         scripts: options.scriptPort,
         commands: options.commandEnvironment,
@@ -421,6 +426,7 @@ function piExtension(ports: {
   scripts?: ScriptPort | undefined;
   proofs?: ProofPort | undefined;
   computers?: ComputersPort | undefined;
+  folders?: FoldersPort | undefined;
   commands?: (() => CommandEnvironment | undefined) | undefined;
   permissions?: NotebookPermissions | undefined;
   grounded?: GroundedPort | undefined;
@@ -435,6 +441,7 @@ function piExtension(ports: {
     scripts,
     proofs,
     computers,
+    folders,
     commands,
     permissions,
     grounded,
@@ -449,6 +456,7 @@ function piExtension(ports: {
       notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
     proofs && readingExtension(proofTools(proofs)),
     computers && readingExtension(computerTools(computers)),
+    folders && readingExtension(folderTools(folders)),
     commands && commandEnvironmentExtension(commands),
     grounded && groundedExtension(grounded),
     cites && citedExtension(cites),
@@ -1350,10 +1358,12 @@ export function createAgentService(options: {
   };
   const remember = (session: Session, request: DialogRequest, answer: DialogAnswer): void => {
     const asked = request.kind === "confirm" ? request.permission : undefined;
-    // A job of another computer runs with the whole account there: each one is asked about.
+    // What runs on another computer has the whole account there: each one is asked about, and each copy from it.
     if (
       asked === undefined ||
       asked.kind === "job" ||
+      asked.kind === "line" ||
+      asked.kind === "copy" ||
       typeof answer !== "object" ||
       !answer.approved
     )

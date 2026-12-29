@@ -6,6 +6,7 @@
  * answer is the only way a permission is ever granted. Edits and runs are remembered separately.
  */
 import type { JobPermission } from "./computer-tools.js";
+import type { CopyPermission, LinePermission } from "./folder-tools.js";
 import type { AnalysesPermission } from "./results-check-tools.js";
 
 /** What an answer was about: cells, or scripts (ADR-0073). An answer about one does not cover the other. */
@@ -65,7 +66,7 @@ export interface NotebookConfirmUi {
   permit?(
     title: string,
     message: string,
-    permission: AnalysesPermission | JobPermission,
+    permission: AnalysesPermission | JobPermission | LinePermission | CopyPermission,
   ): Promise<boolean>;
 }
 

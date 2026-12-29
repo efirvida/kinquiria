@@ -29,37 +29,60 @@ export function DialogCard(props: {
 type Confirm = Extract<OpenDialog["request"], { kind: "confirm" }>;
 type Next = "ask" | "session" | "project";
 
+/** It is asked again, about what it is now. */
+function Moved() {
+  return (
+    <p className="gap">
+      <Icon name="alert" />
+      <span>
+        <Trans>A file changed since you were asked. This is how it is now.</Trans>
+      </span>
+    </p>
+  );
+}
+
+/** What is in a file that runs, folded, with how long it is. */
+function Code({
+  label,
+  before = "",
+  code,
+  leftOut = 0,
+}: {
+  label: string;
+  /** The lines that run before it, which are not of the file. */
+  before?: string;
+  code: string;
+  leftOut?: number;
+}) {
+  const lines = code.replace(/\n$/, "").split("\n").length + leftOut;
+  return (
+    <Fold
+      label={label}
+      end={<span className="meta">{plural(lines, { one: "# line", other: "# lines" })}</span>}
+    >
+      <pre className="ag-command">
+        <code>{before.trim() === "" ? code : `${before.trim()}\n\n${code}`}</code>
+      </pre>
+      {leftOut > 0 && (
+        <p className="meta">
+          {plural(leftOut, {
+            one: "# line more, which is not here.",
+            other: "# lines more, which are not here.",
+          })}
+        </p>
+      )}
+    </Fold>
+  );
+}
+
 /** What goes to another computer: the lines before, what runs and the files. */
 function JobSent({ job }: { job: Extract<NonNullable<Confirm["permission"]>, { kind: "job" }> }) {
   const { t } = useLingui();
   const { before, code, files, leftOut = 0, moved = false } = job;
-  const lines = code.replace(/\n$/, "").split("\n").length + leftOut;
   return (
     <>
-      {moved && (
-        <p className="gap">
-          <Icon name="alert" />
-          <span>
-            <Trans>A file changed since you were asked. This is how it is now.</Trans>
-          </span>
-        </p>
-      )}
-      <Fold
-        label={t`What runs`}
-        end={<span className="meta">{plural(lines, { one: "# line", other: "# lines" })}</span>}
-      >
-        <pre className="ag-command">
-          <code>{before.trim() === "" ? code : `${before.trim()}\n\n${code}`}</code>
-        </pre>
-        {leftOut > 0 && (
-          <p className="meta">
-            {plural(leftOut, {
-              one: "# line more, which is not here.",
-              other: "# lines more, which are not here.",
-            })}
-          </p>
-        )}
-      </Fold>
+      {moved && <Moved />}
+      <Code label={t`What runs`} before={before} code={code} leftOut={leftOut} />
       <Fold
         label={t`What is sent`}
         end={
@@ -97,6 +120,17 @@ function Permission({
   const [next, setNext] = useState<Next>("ask");
   const { title, note } = permissionWords(request);
   const { permission } = request;
+  // Nothing that goes on in another computer is allowed for the next times too.
+  const inSession =
+    permission &&
+    {
+      command: t`Allow this command in this session`,
+      site: t`Allow this site in this session`,
+      analyses: t`Allow it in this session`,
+      job: undefined,
+      line: undefined,
+      copy: undefined,
+    }[permission.kind];
   return (
     // biome-ignore lint/a11y/useSemanticElements: the mockup draws the card as a section with role="group"
     <section className="dialog is-inline" role="group" aria-labelledby={id}>
@@ -115,7 +149,20 @@ function Permission({
         </pre>
       )}
       {permission?.kind === "job" && <JobSent job={permission} />}
-      {permission !== undefined && permission.kind !== "job" && (
+      {permission?.kind === "line" && (
+        <>
+          {permission.moved === true && <Moved />}
+          <pre className="ag-command">
+            <code>{permission.line}</code>
+          </pre>
+          <Code
+            label={permission.path}
+            code={permission.code}
+            {...(permission.leftOut === undefined ? {} : { leftOut: permission.leftOut })}
+          />
+        </>
+      )}
+      {permission !== undefined && inSession !== undefined && (
         <div className="dialog-field ag-remember">
           <label className="field-label" htmlFor={`${id}-next`}>
             <Trans>Next time</Trans>
@@ -128,15 +175,7 @@ function Permission({
             onChange={(event) => setNext(event.target.value as Next)}
           >
             <option value="ask">{t`Ask every time`}</option>
-            <option value="session">
-              {
-                {
-                  command: t`Allow this command in this session`,
-                  site: t`Allow this site in this session`,
-                  analyses: t`Allow it in this session`,
-                }[permission.kind]
-              }
-            </option>
+            <option value="session">{inSession}</option>
             {permission.kind === "site" && (
               <option value="project">{t`Always allow this site in this project`}</option>
             )}

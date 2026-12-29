@@ -2145,6 +2145,7 @@ msgid "{file} changed outside the application. Choose a version first."
 msgstr ""
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/agent/permission-words.ts
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/startup/Migrate.tsx
 msgid "{files, plural, one {# file} other {# files}}"
@@ -3213,6 +3214,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} is not a text that can be read: it is too large, or not text"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is not a text."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -13034,6 +13039,10 @@ msgstr ""
 msgid "It connects to {reached}."
 msgstr ""
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "It copies {path} from {computer} to {to}: {much}. Nothing of the project is written over."
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 #: src/renderer/views/reader/Printed.tsx
 msgid "It could not be copied."
@@ -13228,6 +13237,10 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "It is a limitation"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It is a link to outside of the folder: the agent does not read it."
 msgstr ""
 
 #: src/renderer/views/computers/QueuedJob.tsx
@@ -13585,6 +13598,14 @@ msgstr ""
 msgid "It runs in {environment}, with your own permissions."
 msgstr ""
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs in {folder}, with {modules} loaded."
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs in {folder}."
+msgstr ""
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "It runs in the console, in {environment}, with your own permissions."
 msgstr ""
@@ -13601,6 +13622,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "It runs on {node}, and {name} answered from another one: try it again."
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs with your account there, and nothing closes it off."
 msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
@@ -15608,7 +15633,15 @@ msgid "May the agent connect to {site}?"
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
+msgid "May the agent copy this to the project?"
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
 msgid "May the agent run this calculation?"
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent run this on {computer}?"
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
@@ -29370,6 +29403,10 @@ msgstr ""
 
 #: src/renderer/views/settings/sections.ts
 msgid "What always asks"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "What begins with a dot is not read by the agent."
 msgstr ""
 
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx

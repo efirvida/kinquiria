@@ -26,6 +26,8 @@ interface Kept {
   readonly mark?: string;
   readonly out?: string;
   readonly err?: string;
+  /** When it was known that it had ended. */
+  readonly ended?: string;
   /** Since when nothing is known of it there. */
   readonly goneSince?: string;
 }
@@ -95,8 +97,10 @@ export function createFarRuns(options: FarRunsOptions) {
     }
     return [...memory.values()].sort((a, b) => b.run.at.localeCompare(a.run.at));
   };
-  const store = (kept: Kept) => {
+  const store = (given: Kept) => {
     all();
+    const justEnded = !isActive(given) && given.ended === undefined;
+    const kept = justEnded ? { ...given, ended: options.now().toISOString() } : given;
     if (isDeepStrictEqual(memory.get(kept.run.id), kept)) return;
     memory.set(kept.run.id, kept);
     writeWhole(fileOf(kept.run.id), jsonText(kept));
@@ -237,14 +241,26 @@ export function createFarRuns(options: FarRunsOptions) {
   };
 
   return {
-    /** What was run in a folder before a time: the job that a path names, or the last one that had begun. */
+    /**
+     * What was run in a folder before a time: the job that a path names, the only one that could be going on then, or
+     * the last one when all had ended. When several could, nothing is said: which one wrote is not known.
+     */
     before(folder: string, time: number, path: string) {
+      // The files of there have their time in whole seconds: what began in that same second was before.
+      const second = (at: number) => Math.floor(at / 1000);
       const began = all().filter(
-        ({ run }) => run.folder === folder && run.state !== "waiting" && Date.parse(run.at) <= time,
+        ({ run }) =>
+          run.folder === folder &&
+          run.state !== "waiting" &&
+          second(Date.parse(run.at)) <= second(time),
+      );
+      const going = began.filter(
+        ({ ended }) => ended === undefined || second(Date.parse(ended)) >= second(time),
       );
       const words = new Set(path.split(/[^A-Za-z0-9]+/));
       const kept =
-        began.find(({ run }) => run.number !== undefined && words.has(run.number)) ?? began[0];
+        began.find(({ run }) => run.number !== undefined && words.has(run.number)) ??
+        (going.length > 1 ? undefined : (going[0] ?? began[0]));
       if (kept === undefined) return {};
       const { run, modules = [] } = kept;
       return {
@@ -329,6 +345,12 @@ export function createFarRuns(options: FarRunsOptions) {
     printed({ run }: Methods["folders.printed"]["params"]): Methods["folders.printed"]["result"] {
       const { printed, errors } = find(run);
       return { printed, errors };
+    },
+    /** How one is now, asked there while it goes on. */
+    async fresh(id: string): Promise<FarRun> {
+      const kept = find(id);
+      if (isActive(kept) && options.has(kept.run.computer)) await ask(kept.run.computer);
+      return find(id).run;
     },
     async ask({ id }: Methods["folders.ask"]["params"]): Promise<Record<string, never>> {
       await ask(options.folder(id).computer);

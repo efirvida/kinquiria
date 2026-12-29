@@ -134,3 +134,20 @@ test("a job says which environment goes with it, and one that cannot be read is 
   assert.equal(permissionOffer({ permission: { ...job, environment: { name: 1 } } }), undefined);
   assert.equal(permissionOffer({ permission: { ...job, runsOn: "anywhere" } }), undefined);
 });
+
+test("a line and a copy of another computer are shown whole, or not taken for a permission", () => {
+  const line = {
+    kind: "line",
+    computer: "campus",
+    folder: "/home/a/joint",
+    path: "mesh.slurm",
+    line: "sbatch mesh.slurm",
+    modules: ["gcc/12"],
+    code: "srun true",
+  };
+  assert.deepEqual(permissionOffer({ permission: { ...line, leftOut: 0, extra: 1 } }), line);
+  assert.equal(permissionOffer({ permission: { ...line, modules: "gcc" } }), undefined);
+  const copy = { kind: "copy", computer: "campus", path: "a", to: "data/a", files: 1, bytes: 2 };
+  assert.deepEqual(permissionOffer({ permission: copy }), copy);
+  assert.equal(permissionOffer({ permission: { ...copy, bytes: "2" } }), undefined);
+});

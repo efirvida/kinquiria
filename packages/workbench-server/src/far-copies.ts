@@ -127,6 +127,16 @@ export function createFarCopies(options: FarCopiesOptions) {
       : { found, rel, target, over: revision };
   }
 
+  /** Where something of there would be in the project. */
+  function placeIn(path: string, to: string): string {
+    const name = path.split("/").at(-1) ?? path;
+    const into = to
+      .trim()
+      .replace(/^(\.\/)+/, "")
+      .replace(/\/+$/, "");
+    return documents.placeOf(into === "" || into === "." ? name : `${into}/${name}`).rel;
+  }
+
   async function bring({
     copy,
     id,
@@ -134,10 +144,7 @@ export function createFarCopies(options: FarCopiesOptions) {
     to,
   }: Methods["folders.bring"]["params"]): Promise<Methods["folders.bring"]["result"]> {
     const { computer, path: root } = options.folder(id);
-    const name = path.split("/").at(-1) ?? path;
-    const into = to.replace(/^(\.\/)+/, "").replace(/\/+$/, "");
-    const top = into === "" || into === "." ? name : `${into}/${name}`;
-    const { rel: whole } = documents.placeOf(top);
+    const top = placeIn(path, to);
     const over = new AbortController();
     const { signal } = over;
     going.set(copy, over);
@@ -228,7 +235,7 @@ export function createFarCopies(options: FarCopiesOptions) {
           throw error;
         }
       });
-      return { path: whole };
+      return { path: top };
     } catch (error) {
       if (signal.aborted && (error as Error).name === "AbortError")
         throw refusal("rejected", "The copy was stopped.");
@@ -241,6 +248,7 @@ export function createFarCopies(options: FarCopiesOptions) {
 
   return {
     bring,
+    placeIn,
     measure: ({ id, path }: Methods["folders.measure"]["params"]) =>
       options.at(id, path, async (files, there) => {
         const found = await filesUnder(files, there);

@@ -2145,6 +2145,7 @@ msgid "{file} changed outside the application. Choose a version first."
 msgstr "{file} changed outside the application. Choose a version first."
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/agent/permission-words.ts
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/startup/Migrate.tsx
 msgid "{files, plural, one {# file} other {# files}}"
@@ -3214,6 +3215,10 @@ msgstr "{path} is not a LaTeX, Markdown or plain text file: no other kind of fil
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} is not a text that can be read: it is too large, or not text"
 msgstr "{path} is not a text that can be read: it is too large, or not text"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is not a text."
+msgstr "{path} is not a text."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} is the public half of the key. Choose the file with the same name without .pub."
@@ -13034,6 +13039,10 @@ msgstr "It cites {0} of your works, {steps}."
 msgid "It connects to {reached}."
 msgstr "It connects to {reached}."
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "It copies {path} from {computer} to {to}: {much}. Nothing of the project is written over."
+msgstr "It copies {path} from {computer} to {to}: {much}. Nothing of the project is written over."
+
 #: src/renderer/views/library/useReferenceActions.tsx
 #: src/renderer/views/reader/Printed.tsx
 msgid "It could not be copied."
@@ -13229,6 +13238,10 @@ msgstr "It identifies the exact versions of every package"
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "It is a limitation"
 msgstr "It is a limitation"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It is a link to outside of the folder: the agent does not read it."
+msgstr "It is a link to outside of the folder: the agent does not read it."
 
 #: src/renderer/views/computers/QueuedJob.tsx
 msgid "It is a new job of {computer}, sent from {folder}."
@@ -13585,6 +13598,14 @@ msgstr "It runs closed off from the rest of the computer, for {longest} at most.
 msgid "It runs in {environment}, with your own permissions."
 msgstr "It runs in {environment}, with your own permissions."
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs in {folder}, with {modules} loaded."
+msgstr "It runs in {folder}, with {modules} loaded."
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs in {folder}."
+msgstr "It runs in {folder}."
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "It runs in the console, in {environment}, with your own permissions."
 msgstr "It runs in the console, in {environment}, with your own permissions."
@@ -13602,6 +13623,10 @@ msgstr "It runs on {0}, in {1}, as if you wrote it in a terminal there."
 #: src/renderer/i18n/server-sentences.ts
 msgid "It runs on {node}, and {name} answered from another one: try it again."
 msgstr "It runs on {node}, and {name} answered from another one: try it again."
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "It runs with your account there, and nothing closes it off."
+msgstr "It runs with your account there, and nothing closes it off."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "It runs with your own permissions."
@@ -15608,8 +15633,16 @@ msgid "May the agent connect to {site}?"
 msgstr "May the agent connect to {site}?"
 
 #: src/renderer/views/agent/permission-words.ts
+msgid "May the agent copy this to the project?"
+msgstr "May the agent copy this to the project?"
+
+#: src/renderer/views/agent/permission-words.ts
 msgid "May the agent run this calculation?"
 msgstr "May the agent run this calculation?"
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent run this on {computer}?"
+msgstr "May the agent run this on {computer}?"
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "May the agent run your analyses again?"
@@ -29371,6 +29404,10 @@ msgstr "What accepting does"
 #: src/renderer/views/settings/sections.ts
 msgid "What always asks"
 msgstr "What always asks"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "What begins with a dot is not read by the agent."
+msgstr "What begins with a dot is not read by the agent."
 
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "What came from what"

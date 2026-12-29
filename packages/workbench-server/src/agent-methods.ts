@@ -330,6 +330,28 @@ const permission = tagged("kind", {
       environment: object({ name: nonEmpty(), lock: nonEmpty() }, { bytes: num() }),
     },
   ),
+  // A line in a folder of another computer (ADR-0108): `code` is what the file `path` of there has.
+  line: object(
+    {
+      kind: lit("line"),
+      computer: nonEmpty(),
+      folder: nonEmpty(),
+      path: nonEmpty(),
+      line: nonEmpty(),
+      modules: array(nonEmpty()),
+      code: str(),
+    },
+    { leftOut: int(), moved: bool() },
+  ),
+  // Something of there, to the project.
+  copy: object({
+    kind: lit("copy"),
+    computer: nonEmpty(),
+    path: nonEmpty(),
+    to: nonEmpty(),
+    files: int(),
+    bytes: int(),
+  }),
 });
 
 const dialogRequest = tagged("kind", {
