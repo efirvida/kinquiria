@@ -53,7 +53,7 @@ exit 0
 // A stand-in for the `ssh` that goes through that program. The one that is kept open makes the file that others look for, for as
 // long as its machine is alive; the others do in the folder of the machine what they are asked.
 const SSH = `
-hold= path= proxy= sub=
+PATH="$PATH:/usr/bin:/bin"; export PATH; hold= path= proxy= sub=
 while [ $# -gt 0 ]; do case "$1" in
   -M) hold=1;; -N|-T|-tt|-t) ;; -s) sub=1;;
   -o) case "$2" in ControlPath=*) path=$(echo "\${2#*=}" | tr -d '"');; ProxyCommand=*) proxy=\${2#*=};; esac; shift;;

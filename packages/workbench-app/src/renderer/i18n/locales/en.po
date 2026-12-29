@@ -1733,6 +1733,7 @@ msgid "{confirmed} confirmed"
 msgstr "{confirmed} confirmed"
 
 #: src/renderer/views/agent/permission-words.ts
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
 #: src/renderer/views/computers/words.ts
 msgid "{cores, plural, one {# core} other {# cores}}"
 msgstr "{cores, plural, one {# core} other {# cores}}"
@@ -2217,6 +2218,10 @@ msgstr "{frontierDropped} works were not followed to the next step."
 msgid "{full, plural, one {# reference} other {# references}}"
 msgstr "{full, plural, one {# reference} other {# references}}"
 
+#: src/renderer/views/analysis/far/CopyFromProject.tsx
+msgid "{gone} of {all} copied."
+msgstr "{gone} of {all} copied."
+
 #: src/renderer/views/computers/FarJob.tsx
 msgid "{gone} of about {whole} sent."
 msgstr "{gone} of about {whole} sent."
@@ -2230,6 +2235,7 @@ msgid "{good} yours"
 msgstr "{good} yours"
 
 #: src/renderer/views/agent/permission-words.ts
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
 #: src/renderer/views/computers/QueuedJob.tsx
 #: src/renderer/views/computers/words.ts
 msgid "{gpus, plural, one {# GPU} other {# GPUs}}"
@@ -2782,8 +2788,16 @@ msgid "{name} gave the first {first} of {all} matches."
 msgstr "{name} gave the first {first} of {all} matches."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{name} gives no machines."
+msgstr "{name} gives no machines."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{name} has its own Python, and no environment is sent there."
 msgstr "{name} has its own Python, and no environment is sent there."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} has no machine of that kind."
+msgstr "{name} has no machine of that kind."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{name} has no modules."
@@ -3209,6 +3223,14 @@ msgid "{path} {found}."
 msgstr "{path} {found}."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{path} is a file there. Choose another folder."
+msgstr "{path} is a file there. Choose another folder."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is another file there. Choose another folder."
+msgstr "{path} is another file there. Choose another folder."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{path} is another file, or it was changed here. Choose another folder."
 msgstr "{path} is another file, or it was changed here. Choose another folder."
 
@@ -3233,8 +3255,16 @@ msgid "{path} is not a text."
 msgstr "{path} is not a text."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{path} is not in the project."
+msgstr "{path} is not in the project."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{path} is the public half of the key. Choose the file with the same name without .pub."
 msgstr "{path} is the public half of the key. Choose the file with the same name without .pub."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is too large: a file of up to {most} MB can go."
+msgstr "{path} is too large: a file of up to {most} MB can go."
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "{path} reads {reads}, and it does not go in."
@@ -4681,6 +4711,10 @@ msgstr "A line says “sorry”: this step is left without a proof."
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "A logarithmic axis has numbers above zero."
 msgstr "A logarithmic axis has numbers above zero."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A machine is on its way."
+msgstr "A machine is on its way."
 
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "A manuscript cannot show what this note is on"
@@ -6690,6 +6724,10 @@ msgstr "Asking Crossref, then OpenAlex, for DOI {shownDoi}. The fields stay as t
 #: src/renderer/views/notebook/words.ts
 msgid "asking for input"
 msgstr "asking for input"
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Asking Google for the machine…"
+msgstr "Asking Google for the machine…"
 
 #: src/renderer/views/computers/QueueFields.tsx
 msgid "Asking it what it has…"
@@ -8829,6 +8867,7 @@ msgstr "Copied."
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/analysis/far/CopyFromProject.tsx
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/map/MapShell.tsx
@@ -8877,6 +8916,14 @@ msgstr "Copy citation"
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Copy DOI"
 msgstr "Copy DOI"
+
+#: src/renderer/views/analysis/far/CopyFromProject.tsx
+msgid "Copy from the project"
+msgstr "Copy from the project"
+
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Copy from the project…"
+msgstr "Copy from the project…"
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "Copy its name"
@@ -9008,6 +9055,7 @@ msgstr "Counting"
 msgid "Counting again…"
 msgstr "Counting again…"
 
+#: src/renderer/views/analysis/far/CopyFromProject.tsx
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 msgid "Counting its files…"
 msgstr "Counting its files…"
@@ -10793,6 +10841,10 @@ msgstr "File {index} of {total}"
 msgid "File {missing} not found"
 msgstr "File {missing} not found"
 
+#: src/renderer/views/analysis/far/CopyFromProject.tsx
+msgid "File or folder of the project"
+msgstr "File or folder of the project"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "file too large"
 msgstr "file too large"
@@ -11292,6 +11344,11 @@ msgstr "Folder it runs in"
 msgid "Folder not found"
 msgstr "Folder not found"
 
+#. placeholder {0}: folder.name
+#: src/renderer/views/analysis/far/CopyFromProject.tsx
+msgid "Folder of {0}"
+msgstr "Folder of {0}"
+
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 msgid "Folder of the project"
 msgstr "Folder of the project"
@@ -11735,6 +11792,10 @@ msgstr "Gap between panels, mm"
 msgid "General knowledge, not from a source"
 msgstr "General knowledge, not from a source"
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Get another machine…"
+msgstr "Get another machine…"
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Get full text"
 msgstr "Get full text"
@@ -11743,6 +11804,10 @@ msgstr "Get full text"
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Get full texts"
 msgstr "Get full texts"
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Get the machine"
+msgstr "Get the machine"
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Getting ready"
@@ -11760,10 +11825,22 @@ msgstr "github.com and the store of Mathlib"
 msgid "Give it a name…"
 msgstr "Give it a name…"
 
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "Give it back"
+msgstr "Give it back"
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Give it back…"
 msgstr "Give it back…"
+
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "Give the machine back to Google?"
+msgstr "Give the machine back to Google?"
+
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "Give the machine back…"
+msgstr "Give the machine back…"
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Give the project a name."
@@ -11912,6 +11989,10 @@ msgstr "Google did not give a page to sign in. Try it again."
 #: src/renderer/i18n/server-sentences.ts
 msgid "Google did not take that code. Each code is good once: open the page again and copy the new one."
 msgstr "Google did not take that code. Each code is good once: open the page again and copy the new one."
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Google gives you a machine for this folder. It begins empty, and its files end with it: copy to the project what you want to keep."
+msgstr "Google gives you a machine for this folder. It begins empty, and its files end with it: copy to the project what you want to keep."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Google knows you, but the keyring of this computer did not keep it. Unlock the keyring, and sign in again."
@@ -13357,6 +13438,7 @@ msgstr "It is kept as it is now, with the date and your name. You can still chan
 msgid "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
 msgstr "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
 
+#: src/renderer/views/analysis/far/CopyFromProject.tsx
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It is made if it is not there."
@@ -13870,6 +13952,10 @@ msgstr "Its file is missing."
 #: src/renderer/views/agent/RecordCard.tsx
 msgid "Its file is too large to show here."
 msgstr "Its file is too large to show here."
+
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "Its files are deleted, and what runs there ends. What you copied to the project stays."
+msgstr "Its files are deleted, and what runs there ends. What you copied to the project stays."
 
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "Its files cannot be read"
@@ -15279,6 +15365,7 @@ msgstr "LTeX+ checks grammar and spelling on this computer. None of your text is
 msgid "LTeX+ checks your manuscripts as you write. It works without the network."
 msgstr "LTeX+ checks your manuscripts as you write. It works without the network."
 
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/computers/QueueFields.tsx
@@ -24996,6 +25083,10 @@ msgstr "The analyses run in a copy of the project, and it does not fit on this d
 msgid "the analysis does not support the conclusion"
 msgstr "the analysis does not support the conclusion"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The analysis has a machine of {name}. Give it back first, in Analysis."
+msgstr "The analysis has a machine of {name}. Give it back first, in Analysis."
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "the analysis supports the conclusion"
 msgstr "the analysis supports the conclusion"
@@ -25655,6 +25746,10 @@ msgstr "The files kept from earlier downloads are deleted: {files}. Environments
 msgid "The files of the environment in the project cannot be read."
 msgstr "The files of the environment in the project cannot be read."
 
+#: src/renderer/views/analysis/far/CopyFromProject.tsx
+msgid "The files of the project stay as they are."
+msgstr "The files of the project stay as they are."
+
 #. placeholder {0}: i18n.number(hidden)
 #: src/renderer/viewers/csv/CsvChart.tsx
 msgid "The filter hides {0} more."
@@ -25975,6 +26070,10 @@ msgstr "The longest it may take, and then it is stopped."
 #: src/renderer/views/analysis/far/batch-help.ts
 msgid "the longest of {name}"
 msgstr "the longest of {name}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The machine of {name} ended, and its files with it."
+msgstr "The machine of {name} ended, and its files with it."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the manuscript and its figures are too large for one file"
@@ -27764,6 +27863,10 @@ msgid "This computer has no colab, the program of Google that this uses."
 msgstr "This computer has no colab, the program of Google that this uses."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "This computer has no ssh, which is needed to work in the machine."
+msgstr "This computer has no ssh, which is needed to work in the machine."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "This computer has no ssh. Install OpenSSH and try again."
 msgstr "This computer has no ssh. Install OpenSSH and try again."
 
@@ -28215,6 +28318,10 @@ msgstr "This project cannot be updated"
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "This project could not be opened"
 msgstr "This project could not be opened"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This project has a machine already. Give it back first."
+msgstr "This project has a machine already. Give it back first."
 
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "This project has a vocabulary of its own from an earlier version"
@@ -30119,6 +30226,10 @@ msgstr "Which model"
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "Which model did what"
 msgstr "Which model did what"
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Which ones you can have depends on your plan with Google."
+msgstr "Which ones you can have depends on your plan with Google."
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Which passage answers it?"

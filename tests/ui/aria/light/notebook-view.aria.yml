@@ -25,6 +25,7 @@
 - complementary "Analysis side panel":
   - heading "Analysis" [level=2]
   - button "New"
+  - button "This project"
   - text: Scripts
   - paragraph: This project has no scripts yet.
   - list "Scripts"
@@ -33,6 +34,14 @@
     - listitem:
       - link "coupons":
         - /url: "#/notebook"
+  - text: Kept results
+  - list "Kept results":
+    - listitem:
+      - link "Run again and compare":
+        - /url: "#/kept-results"
+    - listitem:
+      - link "Package to deposit":
+        - /url: "#/deposit"
 - main "Notebook coupons":
   - heading "coupons" [level=1]
   - tablist "Open files":
@@ -70,9 +79,7 @@
   - tabpanel "Results":
     - region "Results of the kernel":
       - heading "Variables" [level=2]
-      - button "Search variables"
       - paragraph: There is no kernel, so there are no variables.
-      - region "The selected variable"
   - button "Hide dock"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · project

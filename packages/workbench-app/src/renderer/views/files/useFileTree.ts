@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { messageOf, useBridge } from "../../bridge/bridge";
+import { messageOf, refusalOf, useBridge } from "../../bridge/bridge";
 import { dirName, type Entry, type Vcs } from "./types";
 
 export interface Row {
@@ -62,6 +62,8 @@ export function useFileTree() {
   const [extra, setExtra] = useState(false);
   const [onlyChanged, setOnlyChanged] = useState(false);
   const [error, setError] = useState<string>();
+  /** What kind of refusal it is. */
+  const [code, setCode] = useState<string>();
   const [ready, setReady] = useState(false);
   const open = useRef(expanded);
   useEffect(() => {
@@ -81,10 +83,14 @@ export function useFileTree() {
             setVcs(result.vcs);
             setChanged(result.changed);
             setError(undefined);
+            setCode(undefined);
             setReady(true);
           },
           (failure: unknown) => {
-            if (dir === "") return void setError(messageOf(failure));
+            if (dir === "") {
+              setError(messageOf(failure));
+              return setCode(refusalOf(failure).code);
+            }
             // The dir is gone: drop it from the view instead of reporting an error nobody asked for.
             setExpanded((current) => new Set([...current].filter((path) => path !== dir)));
           },
@@ -176,6 +182,7 @@ export function useFileTree() {
     onlyChanged,
     setOnlyChanged,
     error,
+    code,
     ready,
     expand,
     collapse,

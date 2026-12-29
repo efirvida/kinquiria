@@ -124,6 +124,8 @@ export function useFarFolders(enabled: boolean) {
     folders,
     /** The computers whose folders can be opened. */
     computers: list.data?.computers ?? [],
+    /** Those that give a machine for the folder. */
+    machines: list.data?.machines ?? [],
     reload: list.reload,
     /** The chosen folder; with nothing, the analysis is in the project. */
     session,

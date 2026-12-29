@@ -110,7 +110,7 @@ export function colabService(
           ),
         },
         guide:
-          "Google Colab: each job has a machine of its own, and what it calls queues are the machines. CPU and T4 are given to any account when there are some free, the others only with a paid plan; cores or memory of 0 are not known before the machine is given, and asking for them changes nothing. It has its own Python, with internet, numpy, scipy, pandas, matplotlib and the usual packages of machine learning; `before` can be `pip install -q` of another, and `environment` is not for it. The files that are sent go to Google: say it to the person when the data may be private.",
+          "Google Colab: each job has a machine of its own, and what it calls queues are the machines. CPU and T4 are given to any account when there are some free, the others only with a paid plan; cores or memory of 0 are not known before the machine is given, and asking for them changes nothing. It has its own Python, with internet, numpy, scipy, pandas, matplotlib and the usual packages of machine learning; `before` can be `pip install -q` of another, and `environment` is not for it. The files that are sent go to Google: say it to the person when the data may be private. The person can also have a machine as a folder of the analysis: that one stays between runs, begins empty, and all its files are lost when it ends, so what matters is copied to the project.",
       },
     ],
     check: () => ({}),

@@ -65,6 +65,24 @@
         - paragraph: "/fatigue-fe is the one new notebooks use: Python \\d+\\.\\d+, \\d+ packages\\./"
         - link "Manage environments":
           - /url: environments.html
+  - region "Other computers":
+    - heading "Other computers" [level=2]
+    - list "Other computers":
+      - listitem:
+        - paragraph: Workstations, clusters and Google Colab
+        - paragraph: For jobs that need more than this computer. The first two are reached with ssh, and Colab with your Google account.
+        - link "Manage computers":
+          - /url: computers.html
+    - paragraph: Do not send jobs to other computers
+    - paragraph: "For data that may not leave this computer. It is about jobs: what the agent reads still goes to its model."
+    - switch "Do not send jobs to other computers"
+  - region "Proofs":
+    - heading "Proofs" [level=2]
+    - list "Proofs":
+      - listitem:
+        - paragraph: Lean
+        - paragraph: Checking a derivation needs Lean and Mathlib, its library of mathematics.
+        - button "Download Lean…": Download…
   - region "Time limits":
     - heading "Time limits" [level=2]
     - paragraph: Stop an idle kernel after

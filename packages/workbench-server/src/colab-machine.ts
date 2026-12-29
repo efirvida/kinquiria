@@ -154,7 +154,13 @@ export function colabMachine(options: {
       { env: options.env, keep: true, signal },
     );
     making.stdin.end();
-    const answer = await making.ended;
+    const answer = await making.ended.catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+      throw refusal(
+        "rejected",
+        "This computer has no ssh, which is needed to work in the machine.",
+      );
+    });
     if (answer.code !== 0)
       throw refusal("rejected", "ssh says: {said}", { said: lastWords(answer) || "?" });
   }

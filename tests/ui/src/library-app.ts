@@ -237,6 +237,7 @@ export async function startLibraryApp(
   await chmod(join(dir, "bin", "claude"), 0o755);
   // What is sent to another computer is packed with the tar of this one.
   if (existsSync("/usr/bin/tar")) await symlink("/usr/bin/tar", join(dir, "bin", "tar"));
+  if (existsSync("/usr/bin/ssh-keygen")) await symlink("/usr/bin/ssh-keygen", join(dir, "bin", "ssh-keygen"));
   const cluster = join(dir, "cluster");
   const network = fetchProviderNetwork();
   // The managed Tectonic's release: a stand-in on 127.0.0.1, named in the server's own environment (the page cannot reach it).
@@ -265,7 +266,7 @@ export async function startLibraryApp(
     registry: fixture.registry,
     now: options.now ?? (() => NOW),
     ...(options.savedWatch ? { savedWatch: options.savedWatch } : {}),
-    env: { PATH: join(dir, "bin"), WORKBENCH_OS_RELEASE: await osRelease(dir), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin, KINQUIRIA_SSH: installFakeCluster(cluster), KINQUIRIA_COLAB: installFakeColab(join(cluster, "colab")) },
+    env: { PATH: join(dir, "bin"), WORKBENCH_OS_RELEASE: await osRelease(dir), ...scanData.env, ...(release?.env ?? {}), ...(ltexRelease?.env ?? {}), KINQUIRIA_ZOTERO: zoteroServer.origin, KINQUIRIA_SSH: installFakeCluster(cluster), KINQUIRIA_COLAB: installFakeColab(join(cluster, "colab")), KINQUIRIA_COLAB_SSH: join(cluster, "colab", "colab-ssh") },
     credentialsPath,
     packages,
     ...(options.discoverOnline ? { http: { get: async () => ({ status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W100", doi: "https://doi.org/10.5555/discover.online", title: "Online fixture paper", publication_year: 2023, authorships: [] }] }) }) } } : {}),

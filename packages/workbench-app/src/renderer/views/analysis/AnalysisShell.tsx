@@ -15,7 +15,7 @@ import { Deposit } from "./Deposit";
 import { Dock, type DockTab } from "./Dock";
 import { FirstEnvironment } from "./FirstEnvironment";
 import { FarFolder } from "./far/FarFolder";
-import { PlaceButton } from "./far/PlaceButton";
+import { PlaceButton, usePlaceAsks } from "./far/PlaceButton";
 import type { FarFolders } from "./far/useFarFolders";
 import { KeptResults } from "./KeptResults";
 import { kindOf } from "./kinds";
@@ -104,6 +104,7 @@ function ProjectAnalysis({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [make]);
 
+  const placeAsks = usePlaceAsks(far);
   // A tab with text that would be lost asks before it closes, with the question of Files.
   const closeAsk = useCloseAsk();
   const questioning = closeAsk.open;
@@ -154,7 +155,7 @@ function ProjectAnalysis({
         error={failure ?? doc.files.error ?? scripts.list.error}
         waiting={waiting}
         page={page}
-        place={<PlaceButton far={far} />}
+        place={<PlaceButton far={far} asks={placeAsks} />}
         onCreate={{ script: () => void make("script"), notebook: () => void make("notebook") }}
         onSelect={open}
       />

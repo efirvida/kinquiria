@@ -27,13 +27,14 @@ import { NotebookShell } from "../../notebook/NotebookShell";
 import { notebookUnsaved } from "../../notebook/unsaved";
 import { isNotebook } from "../kinds";
 import { RunSplit } from "../toolbar";
+import { CopyFromProject } from "./CopyFromProject";
 import { CopyToProject } from "./CopyToProject";
 import { useFarNotebooks } from "./FarNotebooks";
 import { RunWith, useFarRuns } from "./FarRuns";
 import { isTerminalKey } from "./FarTerminal";
 import { farPath, ownPath } from "./far-bridge";
 import { ModulesButton } from "./Modules";
-import { PlaceButton } from "./PlaceButton";
+import { PlaceButton, usePlaceAsks } from "./PlaceButton";
 import { TerminalButton, UnderFile } from "./UnderFile";
 import { type ModulesThere, useBatchHelp } from "./useBatchHelp";
 import type { FarFolders, FarSession } from "./useFarFolders";
@@ -46,10 +47,11 @@ type NewThere = "file" | "folder" | "batch";
 export function FarFolder({ far, session }: { far: FarFolders; session: FarSession }) {
   // The modules of there are known once: the list that is asked again is also what helps to write a script.
   const [modules, setModules] = useState<ModulesThere>();
+  const asks = usePlaceAsks(far);
   // What chooses the place asks the application, and what is under it asks the folder.
   const place = (
     <>
-      <PlaceButton far={far} />
+      <PlaceButton far={far} asks={asks} />
       <ModulesButton folder={session.folder} onChanged={far.reload} onKnown={setModules} />
     </>
   );
@@ -61,6 +63,7 @@ export function FarFolder({ far, session }: { far: FarFolders; session: FarSessi
         asking={far.asking}
         modules={modules}
         onModules={setModules}
+        onAnother={() => asks.ask("another")}
         place={<BridgeProvider value={own}>{place}</BridgeProvider>}
       />
     </BridgeProvider>
@@ -72,12 +75,15 @@ function Page({
   asking,
   modules,
   onModules,
+  onAnother,
   place,
 }: {
   session: FarSession;
   asking: { current: boolean };
   modules: ModulesThere | undefined;
   onModules(found: ModulesThere): void;
+  /** The machine of the folder ended: another one is asked for. */
+  onAnother(): void;
   place: React.ReactNode;
 }) {
   const { t } = useLingui();
@@ -106,6 +112,7 @@ function Page({
   >();
   const [deleting, setDeleting] = useState<Entry>();
   const [copying, setCopying] = useState<Pick<Entry, "path" | "name" | "kind">>();
+  const [sends, setSends] = useState(false);
   const [copied, setCopied] = useState<{ readonly path: string; readonly isFile: boolean }>();
   const [compared, setCompared] = useState<{ readonly path: string; readonly with: Against }>();
   const [menu, setMenu] = useState<{ entry: Entry; at: MenuPoint; opener: HTMLElement }>();
@@ -401,6 +408,8 @@ function Page({
                   ]
                 : []),
               { label: t`New folder…`, icon: "folder", run: () => make("folder", dirOf(chosen)) },
+              "-",
+              { label: t`Copy from the project…`, icon: "arrow-up", run: () => setSends(true) },
             ]}
           >
             <Icon name="plus" />
@@ -425,9 +434,15 @@ function Page({
               <div>
                 <p>{tree.error}</p>
                 <div className="card-actions">
-                  <button className="btn btn-sm" type="button" onClick={tree.reload}>
-                    <Trans>Try again</Trans>
-                  </button>
+                  {tree.code === "machine_ended" ? (
+                    <button className="btn btn-sm" type="button" onClick={onAnother}>
+                      <Trans>Get another machine…</Trans>
+                    </button>
+                  ) : (
+                    <button className="btn btn-sm" type="button" onClick={tree.reload}>
+                      <Trans>Try again</Trans>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -577,6 +592,21 @@ function Page({
             setMenu(undefined);
             if (refocus) menu.opener.focus();
           }}
+        />
+      )}
+      {sends && (
+        <CopyFromProject
+          folder={folder}
+          into={dirOf(chosen)}
+          onCopied={(path) => {
+            setSends(false);
+            tree.reveal(path);
+            // The folders on the way may be new too.
+            const parts = path.split("/");
+            tree.refresh(parts.map((_, at) => parts.slice(0, at + 1).join("/")));
+            setFocusTo({ path });
+          }}
+          onClose={() => setSends(false)}
         />
       )}
       {copying !== undefined && (

@@ -8,22 +8,86 @@ import { useCloseAsk } from "../../files/useCloseAsk";
 import { ChooseFolder } from "./ChooseFolder";
 import type { FarFolders } from "./useFarFolders";
 
-/** Where the analysis is, over its files, and the way to another place (analysis-folder.html#menu-place). */
-export function PlaceButton({ far }: { far: FarFolders }) {
+/** `another`: a machine in the place of the one that ended. */
+type Asks = "choose" | "take-out" | "another";
+const OF_THIS: readonly Asks[] = ["take-out", "another"];
+
+/** What is asked about where the analysis is. What takes a folder away settles first what is not saved in it. */
+export function usePlaceAsks(far: FarFolders) {
   const { t } = useLingui();
-  const [asks, setAsks] = useState<"choose" | "take-out">();
+  const [asks, setAsks] = useState<Asks>();
   const closeAsk = useCloseAsk();
-  const { session, folders } = far;
+  const { session, machines } = far;
   const folder = session?.folder;
-  const takeOut = () => {
-    if (session === undefined) return;
-    const losing = session.documents.dirtyPaths(session.tabs);
-    if (losing.length === 0) return setAsks("take-out");
+  const isMachine = machines.some(({ computer }) => computer === folder?.computer);
+  const ask = (next: Asks) => {
+    const losing =
+      session !== undefined && OF_THIS.includes(next)
+        ? session.documents.dirtyPaths(session.tabs)
+        : [];
+    if (session === undefined || losing.length === 0) return setAsks(next);
     closeAsk.begin({
       documents: filesUnsaved(session.documents, losing),
-      proceed: () => setAsks("take-out"),
+      proceed: () => setAsks(next),
     });
   };
+  const dialogs = (
+    <>
+      {(asks === "choose" || asks === "another") && (
+        <ChooseFolder
+          computers={far.computers}
+          machines={machines}
+          from={folder?.computer}
+          onClose={(added) => {
+            setAsks(undefined);
+            if (added === undefined) return;
+            far.reload();
+            far.choose(added);
+          }}
+        />
+      )}
+      {asks === "take-out" && folder !== undefined && (
+        <Asking
+          title={
+            isMachine
+              ? t`Give the machine back to Google?`
+              : t`Take ${folder.name} out of the list?`
+          }
+          alert
+          look="an-dialog"
+          note={
+            isMachine
+              ? t`Its files are deleted, and what runs there ends. What you copied to the project stays.`
+              : t`Nothing changes on ${folder.computer}: its files stay there.`
+          }
+          go={isMachine ? t`Give it back` : t`Take it out`}
+          onCancel={() => setAsks(undefined)}
+          onGo={async () => {
+            await far.remove(folder.id);
+            far.choose(undefined);
+            setAsks(undefined);
+          }}
+        >
+          {null}
+        </Asking>
+      )}
+      {closeAsk.dialog}
+    </>
+  );
+  return { ask, dialogs, isMachine };
+}
+
+/** Where the analysis is, over its files, and the way to another place (analysis-folder.html#menu-place). */
+export function PlaceButton({
+  far,
+  asks,
+}: {
+  far: FarFolders;
+  asks: ReturnType<typeof usePlaceAsks>;
+}) {
+  const { t } = useLingui();
+  const { session, folders } = far;
+  const folder = session?.folder;
   const rows = (): readonly MenuRow[] => [
     {
       label: t`This project`,
@@ -39,14 +103,16 @@ export function PlaceButton({ far }: { far: FarFolders }) {
       run: () => far.choose(one.id),
     })),
     "-",
-    { label: t`A folder of another computer…`, icon: "monitor", run: () => setAsks("choose") },
+    { label: t`A folder of another computer…`, icon: "monitor", run: () => asks.ask("choose") },
     ...(folder === undefined
       ? []
       : [
           {
-            label: t`Take ${folder.name} out of the list…`,
+            label: asks.isMachine
+              ? t`Give the machine back…`
+              : t`Take ${folder.name} out of the list…`,
             icon: "trash" as const,
-            run: takeOut,
+            run: () => asks.ask("take-out"),
           },
         ]),
   ];
@@ -65,36 +131,7 @@ export function PlaceButton({ far }: { far: FarFolders }) {
         {folder !== undefined && <span className="meta">{folder.computer}</span>}
         <Icon name="chevron-down" size="sm" />
       </MenuButton>
-      {asks === "choose" && (
-        <ChooseFolder
-          computers={far.computers}
-          from={folder?.computer}
-          onClose={(added) => {
-            setAsks(undefined);
-            if (added === undefined) return;
-            far.reload();
-            far.choose(added);
-          }}
-        />
-      )}
-      {asks === "take-out" && folder !== undefined && (
-        <Asking
-          title={t`Take ${folder.name} out of the list?`}
-          alert
-          look="an-dialog"
-          note={t`Nothing changes on ${folder.computer}: its files stay there.`}
-          go={t`Take it out`}
-          onCancel={() => setAsks(undefined)}
-          onGo={async () => {
-            await far.remove(folder.id);
-            far.choose(undefined);
-            setAsks(undefined);
-          }}
-        >
-          {null}
-        </Asking>
-      )}
-      {closeAsk.dialog}
+      {asks.dialogs}
     </>
   );
 }

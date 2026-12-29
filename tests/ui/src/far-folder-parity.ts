@@ -13,6 +13,12 @@ const MODULES: Readonly<Record<string, readonly string[]>> = {
   "modules-bad": ["hdf5/1.14.0"],
 };
 const HOME = "/home/blades";
+const COLAB = "Google Colab";
+const OF_COLAB = { ...FOLDER, id: "f-2", computer: COLAB, path: "/content", name: "content", modules: [] };
+const card = (name: string) => ({ name, cores: 0, memoryGb: 0, gpus: 1 });
+const MACHINES = [{ computer: COLAB, kinds: [{ name: "CPU", cores: 2, memoryGb: 12, gpus: 0 }, card("T4"), card("L4"), card("A100")] }];
+const inColab = (state: State) => /^(colab-|give-back)/.test(state);
+const withColab = (state: State) => inColab(state) || state.startsWith("choose-colab");
 const SCRIPT = "scripts/mesh_levels.slurm";
 
 const STATES = [
@@ -23,6 +29,7 @@ const STATES = [
   "modules", "modules-empty", "modules-find", "modules-asking", "modules-good", "modules-bad", "modules-none",
   "copy", "copy-folder", "copy-asking", "copy-going", "copy-other", "copied",
   "delete-file", "take-out", "choose", "choose-asking", "choose-silent", "choose-missing", "choose-none",
+  "choose-colab", "choose-colab-asking", "colab-place", "colab-ended", "give-back", "copy-there", "copy-there-going", "copy-there-other",
 ] as const;
 type State = (typeof STATES)[number];
 
@@ -112,8 +119,18 @@ export async function answerFolders(page: Page, state: State): Promise<void> {
     };
     switch (method) {
       case "folders.list":
-        return { folders: [{ ...FOLDER, modules: MODULES[state] ?? FOLDER.modules }], computers: state === "choose-none" ? [] : [NAME, "lab-tower"] };
+        return {
+          folders: [...(inColab(state) ? [OF_COLAB] : []), { ...FOLDER, modules: MODULES[state] ?? FOLDER.modules }],
+          computers: state === "choose-none" ? [] : [...(withColab(state) ? [COLAB] : []), NAME, "lab-tower"],
+          machines: withColab(state) ? MACHINES : [],
+        };
+      case "folders.machine":
+        return never();
+      case "folders.send":
+        if (state === "copy-there-going") return never();
+        throw Object.assign(new Refused("data/coupons/c01.csv is another file there. Choose another folder."), { code: "conflict" });
       case "folders.tree":
+        if (state === "colab-ended") throw Object.assign(new Refused("The machine of Google Colab ended, and its files with it."), { code: "machine_ended" });
         return state === "silent" ? silent() : { entries: TREE[String(params.dir ?? "")] ?? [] };
       case "folders.read": {
         const base = { path: params.path, candidates: ["text"], bytes: 400, revision: `r${writes}`, modified: "2026-12-29T10:00:00.000Z" };
@@ -174,10 +191,10 @@ export async function place(page: Page, row: string | RegExp): Promise<void> {
 }
 
 async function drive(page: Page, state: State): Promise<void> {
-  if (state === "silent") return expect(side(page).getByRole("alert")).toBeVisible();
+  if (state === "silent" || state === "colab-ended") return expect(side(page).getByRole("alert")).toBeVisible();
   await expect(farTree(page, "scripts")).toBeVisible();
   await farTree(page, "scripts").click();
-  if (state !== "nothing-open") {
+  if (state !== "nothing-open" && state !== "colab-place") {
     await farTree(page, "mesh_levels.slurm").click();
     await expect(state === "no-text" ? page.getByText("This file is not a text") : page.locator(".monaco-editor").first()).toBeVisible();
   } else await expect(farTree(page, "mesh_levels.slurm")).toBeVisible();
@@ -187,6 +204,7 @@ async function drive(page: Page, state: State): Promise<void> {
   };
   switch (state) {
     case "menu-place":
+    case "colab-place":
       return side(page).locator(".an-place:not(.an-mods)").click();
     case "modules":
     case "modules-empty":
@@ -274,6 +292,30 @@ async function drive(page: Page, state: State): Promise<void> {
       if (state === "copied") return expect(page.getByRole("status").getByText("Copied to")).toBeVisible();
       return expect(asked.getByRole(state === "copy-going" ? "status" : "alert")).toBeVisible();
     }
+    case "copy-there":
+    case "copy-there-going":
+    case "copy-there-other": {
+      await side(page).getByRole("button", { name: "New", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Copy from the project…" }).click();
+      const asked = page.getByRole("dialog", { name: "Copy from the project" });
+      await asked.getByRole("textbox", { name: "File or folder of the project" }).fill("data/coupons");
+      await asked.getByRole("textbox", { name: "Folder of scarf-joint" }).fill("data");
+      if (state === "copy-there") return;
+      await asked.getByRole("button", { name: "Copy" }).click();
+      return expect(asked.getByRole(state === "copy-there-going" ? "status" : "alert")).toBeVisible();
+    }
+    case "give-back":
+      return place(page, "Give the machine back…");
+    case "choose-colab":
+    case "choose-colab-asking": {
+      await place(page, "A folder of another computer…");
+      const asked = page.getByRole("dialog", { name: "Work in a folder of another computer" });
+      await asked.getByRole("combobox", { name: "Computer" }).selectOption(COLAB);
+      await expect(asked.getByRole("combobox", { name: "Machine" })).toBeVisible();
+      if (state === "choose-colab") return;
+      await asked.getByRole("button", { name: "Get the machine" }).click();
+      return expect(asked.getByRole("status")).toBeVisible();
+    }
     case "delete-file":
       return fileMenu("Delete…");
     case "take-out":
@@ -313,7 +355,7 @@ export const FAR_FOLDER_SCREENS: readonly PlaceScreen[] = STATES.map((state) => 
   seed: () => Promise.resolve(),
   async open(page: Page) {
     await answerFolders(page, state);
-    await page.evaluate((id) => localStorage.setItem("kinquiria.analysis.place", id), FOLDER.id);
+    await page.evaluate((id) => localStorage.setItem("kinquiria.analysis.place", id), inColab(state) ? OF_COLAB.id : FOLDER.id);
     // It was read before the answers above were in their place.
     await page.reload();
     await drive(page, state);
