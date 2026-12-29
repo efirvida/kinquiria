@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type CheckRecord, validateCheck } from "@kinquiria/core";
+import { personActorId } from "@kinquiria/core/person";
 import {
   CANONICALIZATION_VERSION,
   DraftClaims,
@@ -320,8 +321,7 @@ export interface BindConceptRequest {
 
 /**
  * Bind keyword labels into one concept after a person confirms. The only way an acronym and its
- * expansion become one concept. The approval is recorded as `human:confirmed-in-session`: Pi does
- * not say who answered the dialog, so that is all this can claim.
+ * expansion become one concept. The approval is of the person at the keyboard: Pi does not say who answered the dialog.
  */
 export async function bindKeywordConcept(
   request: BindConceptRequest,
@@ -352,7 +352,7 @@ export async function bindKeywordConcept(
     root,
     preferredLabel: request.preferredLabel,
     labelIds: request.labelIds,
-    approvedBy: "human:confirmed-in-session",
+    approvedBy: personActorId(),
     actor: { id: WRITE_ACTOR, ...(context.session ? { session: context.session } : {}) },
     ts: (context.now ?? (() => new Date()))().toISOString(),
   });

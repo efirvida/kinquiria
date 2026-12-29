@@ -4,7 +4,7 @@
  * `extracted` is what a source's own metadata declares and is never rewritten. `inferred` and
  * `manual` come from the library's append-only assertion file (ADR-0038). A document counts once per origin.
  */
-import { userInfo } from "node:os";
+import { personActorId } from "@kinquiria/core/person";
 import {
   type KeywordAssertion,
   listConcepts,
@@ -48,10 +48,7 @@ export function createKeywordProvenanceService(options: {
   /** What the project selected and cites (ADR-0038 decision 5); absent, rows carry no `inProject`. */
   membership?: () => ServerMembership;
   /** Who is writing; a recorded claim, not an authentication. */
-  person?: string;
 }) {
-  const person = options.person ?? `human:${userInfo().username}`;
-
   function scan(scope: LibraryScope): {
     entries: Map<string, Entry>;
     refs: Set<string>;
@@ -288,7 +285,7 @@ export function createKeywordProvenanceService(options: {
         const written = await recordManualKeyword(scope.root, {
           label: params.label,
           refs: wanted,
-          by: person,
+          by: personActorId(),
           ts: options.now().toISOString(),
         });
         options.changed();

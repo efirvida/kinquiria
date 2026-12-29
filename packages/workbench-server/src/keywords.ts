@@ -16,7 +16,7 @@ export function createKeywordsService(options: {
   changed: () => void;
 }) {
   const visible = () =>
-    listProjectKeywords(options.workspace).map(({ from: _from, ...entry }) => entry);
+    listProjectKeywords(options.workspace).map(({ from: _from, actor: _actor, ...entry }) => entry);
   return {
     list: () => domain(() => ({ keywords: visible() })),
     add: (params: Methods["keywords.project.add"]["params"]) =>
@@ -38,7 +38,7 @@ export function createKeywordsService(options: {
         return {
           added: result.added,
           existing: result.existing,
-          keywords: result.keywords.map(({ from: _from, ...entry }) => entry),
+          keywords: result.keywords.map(({ from: _from, actor: _actor, ...entry }) => entry),
         };
       }),
     recognise: ({

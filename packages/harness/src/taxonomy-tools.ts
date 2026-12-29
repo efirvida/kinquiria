@@ -4,6 +4,7 @@
  * same confirmation dialog as the other record-changing tools.
  */
 
+import { personActorId } from "@kinquiria/core/person";
 import {
   approveTaxonomy,
   currentTaxonomy,
@@ -86,7 +87,7 @@ export async function approveTaxonomyVersion(
   const out = await approveTaxonomy({
     root,
     taxonomyVersionId: request.taxonomyVersionId,
-    approvedBy: "human:confirmed-in-session",
+    approvedBy: personActorId(),
     actor: { id: WRITE_ACTOR, ...(context.session ? { session: context.session } : {}) },
     ts: (context.now ?? (() => new Date()))().toISOString(),
   });

@@ -16,13 +16,13 @@ import { mkdir, open, writeFile } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
 import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
+import { personActorId } from "@kinquiria/core/person";
 import { listNotes, projectIdOf } from "@kinquiria/harness";
 import type { NoteOrigin } from "@kinquiria/library";
 import type { DataRead } from "./data-read.js";
 import { refusal } from "./errors.js";
 import type { NbCell, NbOutput } from "./ipynb.js";
 import { sourceText } from "./ipynb.js";
-import { personActorId } from "./person.js";
 
 export const joined = (value: unknown): string | undefined =>
   typeof value === "string"

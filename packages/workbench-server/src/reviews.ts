@@ -48,6 +48,7 @@ import {
   validateRefereeReport,
   validateSecondReport,
 } from "@kinquiria/core";
+import { personActorId } from "@kinquiria/core/person";
 import {
   answerDraftTask,
   type Briefing,
@@ -70,7 +71,6 @@ import { ClaimBook, lineDiff } from "@kinquiria/ledger";
 import { type AgentOptions, chosenOf, type OpenModels } from "./agent.js";
 import { domainAsync, InvalidParams, MethodError, modelNotChosen, refusal } from "./errors.js";
 import type { Methods, WorkKind } from "./methods.js";
-import { personActorId } from "./person.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import { type FreezeOptions, type Frozen, freezeSubject } from "./review-freeze.js";
 import type { PartView, ReviewView, RoundView } from "./review-methods.js";

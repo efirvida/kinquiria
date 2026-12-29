@@ -8,6 +8,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { personActorId } from "@kinquiria/core/person";
 import {
   budgeted,
   fetchHttp,
@@ -40,7 +41,6 @@ interface Http {
   readonly now?: () => Date;
 }
 
-const APPROVER = "human:confirmed-in-session";
 const actor = (session?: string) => ({ id: WRITE_ACTOR, ...(session ? { session } : {}) });
 const now = (c: { now?: () => Date }) => (c.now ?? (() => new Date()))().toISOString();
 
@@ -126,7 +126,7 @@ export async function decideKeywordEquivalence(
     root,
     proposalId: request.proposalId,
     decision: request.decision,
-    approvedBy: APPROVER,
+    approvedBy: personActorId(),
     actor: actor(context.session),
     ts: now(context),
   });
@@ -161,7 +161,7 @@ export async function unbindKeywordConcept(
     root,
     conceptId: request.conceptId,
     ...(request.labelIds ? { labelIds: request.labelIds } : {}),
-    approvedBy: APPROVER,
+    approvedBy: personActorId(),
     actor: actor(context.session),
     ts: now(context),
   });
@@ -201,7 +201,7 @@ export async function decideAuthorPair(
     root,
     authorIds: request.authorIds,
     decision: request.decision,
-    approvedBy: APPROVER,
+    approvedBy: personActorId(),
     actor: actor(context.session),
     ts: now(context),
   });
@@ -305,7 +305,7 @@ export async function decideAffiliationTool(
     root,
     proposalId: request.proposalId,
     ror: request.ror,
-    approvedBy: APPROVER,
+    approvedBy: personActorId(),
     actor: actor(context.session),
     ts: now(context),
   });

@@ -2,7 +2,7 @@
  * Which authors of a library are one person (ADR-0011 decision 5). The library proposes from a shared ORCID, or from
  * names that agree and coauthors in common; only the person joins them. The records of the works are not changed.
  */
-import { userInfo } from "node:os";
+import { personActorId } from "@kinquiria/core/person";
 import {
   authorDecisionsInForce,
   decideAuthors,
@@ -23,7 +23,6 @@ export function createPeopleService(options: {
   writable(): { id: string; root: string }[];
   changed(libraryId: string): void;
 }) {
-  const person = `human:${userInfo().username}`;
   return {
     list(): Methods["library.people.list"]["result"] {
       return domain(() => ({
@@ -73,7 +72,7 @@ export function createPeopleService(options: {
           root,
           authorIds: params.authorIds,
           decision: params.decision,
-          approvedBy: person,
+          approvedBy: personActorId(),
           actor: ACTOR,
           ts: options.now().toISOString(),
         }),

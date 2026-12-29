@@ -1,7 +1,7 @@
 /** A library's vocabulary proposals over the protocol (ADR-0011, ADR-0038): a person decides, nothing is bound by proposing. */
 import { lstatSync, readFileSync } from "node:fs";
-import { userInfo } from "node:os";
 import { basename, extname } from "node:path";
+import { personActorId } from "@kinquiria/core/person";
 import { parseVocabularyFile, VocabularyFileError } from "@kinquiria/formats";
 import {
   acceptProposal,
@@ -59,9 +59,7 @@ export function createVocabularyProposalsService(options: {
   proposalsChanged: () => void;
   vocabularyChanged: () => void;
   /** Who is deciding; a recorded claim, not an authentication. */
-  person?: string;
 }) {
-  const approvedBy = options.person ?? `human:${userInfo().username}`;
   const ts = () => options.now().toISOString();
 
   function view(scope: LibraryScope, state?: Proposal["state"]): Listed {
@@ -316,13 +314,13 @@ export function createVocabularyProposalsService(options: {
             refs: [],
             proposedBy: proposal.proposedBy,
             procedure: subjectOf(vocabulary),
-            acceptedBy: approvedBy,
+            acceptedBy: personActorId(),
             ts: ts(),
           });
         const outcome = await acceptProposal(scope.root, {
           proposalId: params.proposalId,
           ...(params.preferredLabel === undefined ? {} : { preferredLabel: params.preferredLabel }),
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         options.vocabularyChanged();
@@ -336,7 +334,7 @@ export function createVocabularyProposalsService(options: {
         await rejectProposal(scope.root, {
           proposalId: params.proposalId,
           ...(params.reason === undefined ? {} : { reason: params.reason }),
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         options.proposalsChanged();
@@ -349,7 +347,7 @@ export function createVocabularyProposalsService(options: {
         await splitProposal(scope.root, {
           proposalId: params.proposalId,
           ...(params.reason === undefined ? {} : { reason: params.reason }),
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         options.proposalsChanged();
@@ -359,7 +357,11 @@ export function createVocabularyProposalsService(options: {
     reopen: (params: { libraryId?: string; proposalId: string }) =>
       domainAsync(async () => {
         const scope = options.scopes.write(params.libraryId);
-        await reopenProposal(scope.root, { proposalId: params.proposalId, approvedBy, ts: ts() });
+        await reopenProposal(scope.root, {
+          proposalId: params.proposalId,
+          approvedBy: personActorId(),
+          ts: ts(),
+        });
         // The name that accepting wrote goes with the decision, unless a term holds it by now.
         const { vocabulary } =
           listVocabularyProposals(scope.root).find((p) => p.id === params.proposalId) ?? {};
@@ -372,7 +374,7 @@ export function createVocabularyProposalsService(options: {
           written[0]?.procedure === subjectOf(vocabulary) &&
           !listConcepts(scope.root).some((concept) => concept.forms.includes(form))
         )
-          await withdrawKeyword(scope.root, { form, by: approvedBy, ts: ts() });
+          await withdrawKeyword(scope.root, { form, by: personActorId(), ts: ts() });
         options.vocabularyChanged();
         options.proposalsChanged();
         return { pending: view(scope).counts.pending };

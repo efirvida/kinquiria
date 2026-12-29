@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
+import { personActorId } from "@kinquiria/core/person";
 import {
   addProjectKeywords,
   isRecognised,
@@ -58,6 +59,7 @@ test("first spelling and attribution win; repeats merge unique provenance", asyn
       label: "Fatigue",
       key: "fatigue",
       addedBy: "person",
+      actor: personActorId(),
       ts,
       from: [{ library: "thesis", sourceId: "S-0001" }, { workKey: "doi:example" }],
     },

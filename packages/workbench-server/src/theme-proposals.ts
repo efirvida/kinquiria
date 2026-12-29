@@ -2,7 +2,7 @@
  * Agent task over a library's taxonomy (spec L79, ADR-0040): proposing new themes. It only proposes;
  * a person's `taxonomy.theme.save` is the only thing that creates a theme, and rejecting is logged.
  */
-import { userInfo } from "node:os";
+import { personActorId } from "@kinquiria/core/person";
 import {
   currentThemes,
   decideThemeProposal,
@@ -76,10 +76,7 @@ export function createThemeProposalsService(options: {
   }): Promise<string>;
   /** The proposals of a library changed. */
   changed: () => void;
-  person?: string;
 }) {
-  const person = options.person ?? `human:${userInfo().username}`;
-
   return {
     async ask(params: Methods["taxonomy.themes.ask"]["params"]) {
       options.ready();
@@ -171,7 +168,7 @@ export function createThemeProposalsService(options: {
         decideThemeProposal(scope.root, {
           id: params.id,
           decision: "rejected",
-          by: person,
+          by: personActorId(),
           ts: options.now().toISOString(),
         });
         options.changed();
@@ -187,7 +184,7 @@ export function createThemeProposalsService(options: {
           throw refusal("not_found", "No decided theme proposal {id}.", { id: params.id });
         reopenThemeProposal(scope.root, {
           id: params.id,
-          by: person,
+          by: personActorId(),
           ts: options.now().toISOString(),
         });
         options.changed();

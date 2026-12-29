@@ -8,8 +8,10 @@
  *
  * Not the reviews of the panel of reviewers (`review-store.ts`, ADR-0079), which read a text of the project.
  */
+
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { personActorId } from "@kinquiria/core/person";
 import {
   allJudgments,
   type Judgment,
@@ -376,6 +378,8 @@ export interface CellValue {
   /** Whether the words were found on that page of the stored PDF. */
   readonly found?: boolean;
   readonly by: "person" | "agent";
+  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-29 do not say it. */
+  readonly actor?: string;
   readonly model?: string;
   readonly version: number;
   readonly ts: string;
@@ -443,7 +447,11 @@ export function setCell(
     throw new Error("Values are read from the works that were included.");
   const earlier = readCells(workspace, id, key);
   const slot = earlier.cells[field] ?? {};
-  const stamp = { version: protocol.version, ts: now.toISOString() };
+  const stamp = {
+    version: protocol.version,
+    ts: now.toISOString(),
+    ...(by.by === "person" ? { actor: personActorId() } : {}),
+  };
   let next: CellValue;
   if (cell.state === "confirmed") {
     // Confirming is saying that the agent's value is right: the value and its words are the agent's.

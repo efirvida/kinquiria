@@ -4,6 +4,7 @@ import { closeSync, mkdirSync, openSync, readFileSync, unlinkSync } from "node:f
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { layoutRelative } from "@kinquiria/core";
+import { personActorId } from "@kinquiria/core/person";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { workspacePath } from "./pdf.js";
 
@@ -17,6 +18,8 @@ export interface ProjectKeyword {
   readonly label: string;
   readonly key: string;
   readonly addedBy: "person" | "agent";
+  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-29 do not say it. */
+  readonly actor?: string;
   readonly ts: string;
   readonly from: readonly KeywordOrigin[];
 }
@@ -103,6 +106,7 @@ export async function addProjectKeywords(
           label: input.label.trim(),
           key,
           addedBy: by,
+          ...(by === "person" ? { actor: personActorId() } : {}),
           ts,
           from,
         });

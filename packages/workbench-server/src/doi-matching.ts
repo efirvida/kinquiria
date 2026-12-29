@@ -71,7 +71,7 @@ export function createDoiMatchService(options: {
   http: HttpClient;
   now: () => Date;
   /** The person, as the library records them. */
-  person: string;
+  person: () => string;
   target: Libraries["target"];
   writable: Libraries["writable"];
   /** The person's edit of a reference: it refuses a DOI another reference holds. */
@@ -259,7 +259,7 @@ export function createDoiMatchService(options: {
           state: params.decision,
           doi: match.doi,
           provider: match.provider,
-          actor: { id: options.person },
+          actor: { id: options.person() },
           ts: ts(),
         };
         const kept = await recordDoiMatch(library.root, answered);

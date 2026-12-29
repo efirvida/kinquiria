@@ -1,5 +1,5 @@
 /** A library's vocabulary over the protocol: preferred terms (concepts) that bind keyword normal forms of that library (ADR-0038). */
-import { userInfo } from "node:os";
+import { personActorId } from "@kinquiria/core/person";
 import {
   bindForms,
   listConcepts,
@@ -36,9 +36,7 @@ export function createVocabularyService(options: {
   /** What the project selected and cites (ADR-0038 decision 5); absent, concepts carry no `inProject`. */
   membership?: () => ServerMembership;
   /** Who is approving; a recorded claim, not an authentication. */
-  person?: string;
 }) {
-  const approvedBy = options.person ?? `human:${userInfo().username}`;
   const view = (scope: { id: string; root: string }, withMembership = false) => {
     const membership = withMembership ? options.membership?.() : undefined;
     try {
@@ -87,7 +85,7 @@ export function createVocabularyService(options: {
           forms: params.forms,
           ...(params.preferredLabel === undefined ? {} : { preferredLabel: params.preferredLabel }),
           ...(params.conceptId === undefined ? {} : { conceptId: params.conceptId }),
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         options.changed();
@@ -99,7 +97,7 @@ export function createVocabularyService(options: {
         await unbindForm(scope.root, {
           conceptId: params.conceptId,
           form: params.form,
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         options.changed();
@@ -111,7 +109,7 @@ export function createVocabularyService(options: {
         await renameConcept(scope.root, {
           conceptId: params.conceptId,
           preferredLabel: params.preferredLabel,
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         options.changed();

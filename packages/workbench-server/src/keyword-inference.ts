@@ -3,7 +3,7 @@
  * metadata of sources, and grouping keywords into preferred terms. Both only propose; a person's
  * decision is the only thing that writes a keyword or binds a term.
  */
-import { userInfo } from "node:os";
+import { personActorId } from "@kinquiria/core/person";
 import {
   decideInferredKeyword,
   INFERENCE_FIELDS,
@@ -89,10 +89,7 @@ export function createKeywordInferenceService(options: {
     tools: readonly string[];
   }): Promise<string>;
   changed: () => void;
-  person?: string;
 }) {
-  const person = options.person ?? `human:${userInfo().username}`;
-
   return {
     async inferAsk(params: Methods["keywords.infer.ask"]["params"]) {
       options.ready();
@@ -173,7 +170,7 @@ export function createKeywordInferenceService(options: {
         const out = await decideInferredKeyword(scope.root, {
           normalForm,
           decision: params.decision,
-          by: person,
+          by: personActorId(),
           ts: options.now().toISOString(),
         });
         options.changed();
@@ -194,7 +191,7 @@ export function createKeywordInferenceService(options: {
           });
         const out = await reopenInferredKeyword(scope.root, {
           normalForm,
-          by: person,
+          by: personActorId(),
           ts: options.now().toISOString(),
         });
         options.changed();

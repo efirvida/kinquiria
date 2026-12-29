@@ -1,6 +1,7 @@
 import type { watch } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { keptPlace, layoutPath, projectState } from "@kinquiria/core";
+import { personActorId } from "@kinquiria/core/person";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import {
@@ -113,7 +114,7 @@ import { keptAt, newerResult, notebookOf, oldData, ownResult } from "./own-resul
 import { ownValue, saidOf } from "./own-values.js";
 import { createPackageSuggestions } from "./package-suggestions.js";
 import { createPeopleService } from "./people.js";
-import { createSigner, personActorId } from "./person.js";
+import { createSigner } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
 import { createPrinted } from "./printed.js";
 import { createProblemSearch } from "./problems.js";
@@ -1184,14 +1185,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     libraries: { target: library.importTarget, writable: library.writableTargets },
     claimsNaming: ledger.claimsNaming,
     before: () => void library.citable(),
-    person: personActorId(),
+    person: personActorId,
     now,
     changed,
   });
   const retractions = createRetractionService({
     http: options.http ?? refusingHttp(),
     now,
-    person: personActorId(),
+    person: personActorId,
     target: library.importTarget,
     writable: library.writableTargets,
     claims: ledger.claimsByReference,
@@ -1203,7 +1204,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const dois = createDoiMatchService({
     http: options.http ?? refusingHttp(),
     now,
-    person: personActorId(),
+    person: personActorId,
     target: library.importTarget,
     writable: library.writableTargets,
     setDoi: (qualifiedRef, doi) => library.sourceEdit({ qualifiedRef, fields: { doi } }),

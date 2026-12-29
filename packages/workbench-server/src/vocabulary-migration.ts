@@ -1,5 +1,5 @@
 /** Moving the project's own vocabulary into its libraries, on request (ADR-0038 decision 6). */
-import { userInfo } from "node:os";
+import { personActorId } from "@kinquiria/core/person";
 import {
   cleanupProjectVocabulary,
   planVocabularyMigration,
@@ -17,9 +17,7 @@ export function createVocabularyMigrationService(options: {
   sources: Sources;
   now: () => Date;
   changed: () => void;
-  person?: string;
 }) {
-  const approvedBy = options.person ?? `human:${userInfo().username}`;
   const libraries = (): VocabularyMigrationLibrary[] =>
     options.scopes.all().map((scope) => ({
       id: scope.id,
@@ -32,7 +30,7 @@ export function createVocabularyMigrationService(options: {
     run: () =>
       domainAsync(async () => {
         const report = await runVocabularyMigration(options.workspace, libraries(), {
-          approvedBy,
+          approvedBy: personActorId(),
           ts: options.now().toISOString(),
         });
         if (report.libraries.length > 0) options.changed();

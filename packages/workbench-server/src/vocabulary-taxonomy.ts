@@ -1,5 +1,5 @@
 /** A library's taxonomy over the protocol (ADR-0011, ADR-0013 decision 9, ADR-0038): a person approves, a rule only proposes. */
-import { userInfo } from "node:os";
+import { personActorId } from "@kinquiria/core/person";
 import {
   type AssignerSource,
   addAssignment,
@@ -73,9 +73,7 @@ export function createVocabularyTaxonomyService(options: {
   /** What the project selected and cites (ADR-0038 decision 5); absent, themes carry no `inProject`. */
   membership?: () => ServerMembership;
   /** Who is deciding; a recorded claim, not an authentication. */
-  person?: string;
 }) {
-  const approvedBy = options.person ?? `human:${userInfo().username}`;
   const ts = () => options.now().toISOString();
 
   function collect(scope: LibraryScope) {
@@ -267,7 +265,7 @@ export function createVocabularyTaxonomyService(options: {
             excludes: params.theme.excludes ?? [],
           },
           ...(params.note === undefined ? {} : { note: params.note }),
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         // The theme is saved first: a save that fails leaves the proposal pending and writes nothing.
@@ -276,7 +274,7 @@ export function createVocabularyTaxonomyService(options: {
             id: proposalId,
             decision: "accepted",
             themeId: id,
-            by: approvedBy,
+            by: personActorId(),
             ts: ts(),
           });
           options.proposalsChanged?.();
@@ -289,7 +287,7 @@ export function createVocabularyTaxonomyService(options: {
       typed(async () => {
         const scope = options.scopes.write(params.libraryId);
         const { libraryId: _library, ...rest } = params;
-        await moveTheme(scope.root, { ...rest, approvedBy, ts: ts() });
+        await moveTheme(scope.root, { ...rest, approvedBy: personActorId(), ts: ts() });
         options.changed();
         return {};
       }),
@@ -305,7 +303,11 @@ export function createVocabularyTaxonomyService(options: {
       typed(async () => {
         const scope = options.scopes.write(params.libraryId);
         const { libraryId: _library, ...rest } = params;
-        const counts = await deleteTheme(scope.root, { ...rest, approvedBy, ts: ts() });
+        const counts = await deleteTheme(scope.root, {
+          ...rest,
+          approvedBy: personActorId(),
+          ts: ts(),
+        });
         options.changed();
         return { themeId: params.themeId, ...counts };
       }),
@@ -313,7 +315,11 @@ export function createVocabularyTaxonomyService(options: {
     undo: (params: Methods["taxonomy.undo"]["params"]) =>
       typed(async () => {
         const scope = options.scopes.write(params.libraryId);
-        await undoTaxonomyChanges(scope.root, { count: params.changes, by: approvedBy, ts: ts() });
+        await undoTaxonomyChanges(scope.root, {
+          count: params.changes,
+          by: personActorId(),
+          ts: ts(),
+        });
         options.changed();
         return {};
       }),
@@ -349,7 +355,7 @@ export function createVocabularyTaxonomyService(options: {
         await confirmAssignment(scope.root, {
           ref: params.sourceRef,
           themeId: params.themeId,
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         options.changed();
@@ -369,7 +375,7 @@ export function createVocabularyTaxonomyService(options: {
         const outcome = await addAssignment(scope.root, {
           ref: params.ref,
           themeId: params.themeId,
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         if (outcome.added) options.changed();
@@ -388,7 +394,7 @@ export function createVocabularyTaxonomyService(options: {
           ref: params.sourceRef,
           themeId: params.themeId,
           ...(params.fromThemeId === undefined ? {} : { fromThemeId: params.fromThemeId }),
-          approvedBy,
+          approvedBy: personActorId(),
           ts: ts(),
         });
         options.changed();

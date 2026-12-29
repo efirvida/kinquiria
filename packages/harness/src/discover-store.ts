@@ -17,6 +17,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
+import { personActorId } from "@kinquiria/core/person";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { LiveCheck } from "@kinquiria/discovery";
 import type { ImportFormat, IngestedEntry, IngestedFields } from "@kinquiria/library";
@@ -32,6 +33,8 @@ export type Packet = "titles_only" | "with_abstract" | "with_beginning";
 export interface Judgment {
   readonly verdict: Verdict;
   readonly by: "person" | "agent";
+  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-29 do not say it. */
+  readonly actor?: string;
   readonly reason?: string;
   /** What the judge saw: the title alone, or the title and the abstract. */
   readonly packet?: Packet;
@@ -754,7 +757,7 @@ export function judge(
     key,
     ...(earlier?.person === undefined ? {} : { person: earlier.person }),
     ...(earlier?.agent === undefined ? {} : { agent: earlier.agent }),
-    [judgment.by]: judgment,
+    [judgment.by]: judgment.by === "person" ? { ...judgment, actor: personActorId() } : judgment,
   };
   writeJson(join(judgmentsOf(workspace, scope), fileOf(key)), next);
   return next;

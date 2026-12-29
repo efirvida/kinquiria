@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
+import { personActorId } from "@kinquiria/core/person";
 import {
   confinedLibraryRoot,
   createLibraryTool,
@@ -40,7 +41,6 @@ import {
 } from "./library-common.js";
 import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./methods.js";
-import { personActorId } from "./person.js";
 
 export const DEFAULT_LIBRARY_ID = "default";
 

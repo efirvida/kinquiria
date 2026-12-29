@@ -16,6 +16,7 @@ import {
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { layoutRelative } from "@kinquiria/core";
+import { personActorId } from "@kinquiria/core/person";
 import { workspacePath } from "./pdf.js";
 
 export type SelectionKind = "keyword" | "term" | "theme";
@@ -33,6 +34,8 @@ interface SelectionEvent {
   readonly op: "add" | "remove";
   readonly ref: SelectionRef;
   readonly by: "person" | "agent";
+  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-29 do not say it. */
+  readonly actor?: string;
   readonly ts: string;
 }
 
@@ -110,6 +113,7 @@ export async function changeSelection(
           op,
           ref: { libraryId: ref.libraryId, kind: ref.kind, id: ref.id },
           by,
+          ...(by === "person" ? { actor: personActorId() } : {}),
           ts,
         } satisfies SelectionEvent),
       );

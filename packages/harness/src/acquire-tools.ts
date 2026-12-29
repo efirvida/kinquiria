@@ -9,6 +9,7 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
+import { personActorId } from "@kinquiria/core/person";
 import {
   acquireFullText,
   budgeted,
@@ -366,7 +367,7 @@ export async function attachLocalFile(
           retrievedFrom: basename(request.path),
           retrievedAt: now,
         },
-        actor: { id: "person" },
+        actor: { id: personActorId() },
         ts: now,
       });
       return {

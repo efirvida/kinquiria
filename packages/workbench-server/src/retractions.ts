@@ -34,7 +34,7 @@ export function createRetractionService(options: {
   http: HttpClient;
   now: () => Date;
   /** The person, as the library records them. */
-  person: string;
+  person: () => string;
   target: Libraries["target"];
   writable: Libraries["writable"];
   /** The claims that rest on each reference, by qualified ref. */
@@ -180,7 +180,7 @@ export function createRetractionService(options: {
         decision: "accepted",
         reason,
         reportedBy: retractionStandings(state).get(sourceId)?.by ?? [],
-        actor: { id: options.person },
+        actor: { id: options.person() },
         ts: options.now().toISOString(),
       });
       options.changed(libraryId);
@@ -209,7 +209,7 @@ export function createRetractionService(options: {
           decision: params.decision,
           reason,
           reportedBy: standing.by,
-          actor: { id: options.person },
+          actor: { id: options.person() },
           ts: options.now().toISOString(),
         });
         if (!kept.accepted) throw new MethodError("rejected", kept.problems.join("; "));

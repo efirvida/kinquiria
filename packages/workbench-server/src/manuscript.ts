@@ -13,6 +13,7 @@ import { copyFile, lstat, mkdir, readFile, rename, rm, stat } from "node:fs/prom
 import { basename, dirname, extname, isAbsolute, join, normalize, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { isReferenceId, layoutRelative, type ProposalRepeat } from "@kinquiria/core";
+import { personActorId } from "@kinquiria/core/person";
 import { slashed } from "@kinquiria/core/slashes";
 import {
   DEFINITIONS_INPUT,
@@ -89,7 +90,7 @@ import {
 import { createManuscriptComments } from "./manuscript-comments.js";
 import { createManuscriptNotes } from "./manuscript-notes.js";
 import type { Methods } from "./methods.js";
-import { createSigner, personActorId, type Signer } from "./person.js";
+import { createSigner, type Signer } from "./person.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
 import { createProjectScanner, type ProjectScanner } from "./project-scan.js";
 import { readReferences } from "./reference-index.js";

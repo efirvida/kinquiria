@@ -29,7 +29,7 @@ export function createMergeService(options: {
   claimsNaming(root: string, sourceId: string): Promise<readonly string[]>;
   /** Called before the ids of two references become one: what is kept by id is written down first. */
   before(): void;
-  readonly person: string;
+  readonly person: () => string;
   readonly now: () => Date;
   changed(libraryId: string): void;
 }) {
@@ -105,7 +105,7 @@ export function createMergeService(options: {
         kept,
         // Joined, split and joined again are three acts, not a retry of the first.
         note: `after ${catalog.state.identityEvents.at(-1)?.id ?? "no other decision"}`,
-        actor: { id: options.person },
+        actor: { id: options.person() },
         ts: options.now().toISOString(),
       });
       if (!done.accepted) throw new MethodError("rejected", done.problems.join("; "));
@@ -153,7 +153,7 @@ export function createMergeService(options: {
         otherSourceIds: [last.from],
         reason: "a person said that they are two works",
         note: `reverses ${last.event.id}`,
-        actor: { id: options.person },
+        actor: { id: options.person() },
         ts: options.now().toISOString(),
       });
       if (!done.accepted) throw new MethodError("rejected", done.problems.join("; "));
