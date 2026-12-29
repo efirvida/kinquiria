@@ -939,7 +939,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     env,
     now,
     emit,
-    project: { documents, cameFrom },
+    project: {
+      documents,
+      cameFrom,
+      notes: { taken: () => notes.takenNames(), tags: (tags) => noteTags.bind(tags) },
+    },
     limits: notebookLimits,
     analysis: {
       code: (path, cells) =>

@@ -23,7 +23,8 @@ export interface RemoteWorkOptions {
   readonly now: () => Date;
   readonly emit: (event: WorkbenchEvent) => void;
   /** Where what is copied from there goes, and where it is said that it came from there. */
-  readonly project: Pick<FarCopiesOptions, "documents" | "cameFrom">;
+  readonly project: Pick<FarCopiesOptions, "documents" | "cameFrom"> &
+    Pick<FarNotebooksOptions, "notes">;
   /** The limits of a cell and of a kernel, as the settings say now. */
   readonly limits: FarNotebooksOptions["limits"];
   /** What the jobs need of the analysis of the project. */
@@ -127,6 +128,7 @@ export function createRemoteWork({
     ownDir: join(layoutPath(projectDir, "jobs"), "sessions"),
     limits,
     now,
+    notes: project.notes,
     told: (id, event, data) => emit({ event: "folders.python", data: { id, event, data } }),
   });
 

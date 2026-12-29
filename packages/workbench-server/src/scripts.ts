@@ -10,6 +10,7 @@ import { dirname, extname, join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { slashed } from "@kinquiria/core/slashes";
 import { placeOutput } from "@kinquiria/formats";
+import { createConsolePlots } from "./console-plots.js";
 import {
   type ConsoleEntry,
   type ConsolesOptions,
@@ -412,66 +413,31 @@ export function createScriptsService(options: ScriptsServiceOptions) {
   const run = (params: RunParams): Promise<Started> =>
     domainAsync(async () => (await begin(params, "person")).started);
 
-  // --- a plot kept, and a note about it
-
-  function plotOf(params: { console: string; id: string; output: number }) {
-    const entry = consoles.entry(params.console, params.id);
-    const output = entry?.outputs[params.output];
-    if (entry === undefined || output === undefined)
-      throw refusal("not_found", "the plot is no longer in the console");
-    const run = numbers.get(entry.id);
+  /** The script that made what is in an entry, and its run. */
+  const madeBy = ({ id, path }: ConsoleEntry) => {
+    const run = numbers.get(id);
     return {
-      output,
-      made: {
-        ...(entry.path === undefined ? {} : { script: entry.path }),
-        ...(run === undefined ? {} : { run }),
-      },
+      ...(path === undefined ? {} : { script: path }),
+      ...(run === undefined ? {} : { run }),
     };
-  }
-  async function keep(params: Methods["console.keepOutput"]["params"]) {
-    const { output, made } = plotOf(params);
-    const info = consoles.info(params.console);
-    const source: ScriptProvenance = {
-      ...made,
-      output: params.output,
-      ...(info.environment === undefined ? {} : { environment: info.environment }),
-      ...(info.lockfile === undefined ? {} : { lockDigest: info.lockfile }),
-    };
-    const data = await dataRead(projectDir, openedBy(made), made.script);
-    return keepArtifact(projectDir, { output, now: clock(), source, data });
-  }
-  const keepOutput = (
-    params: Methods["console.keepOutput"]["params"],
-  ): Promise<Methods["console.keepOutput"]["result"]> =>
-    domainAsync(async () => {
-      const { name, file } = await keep(params);
-      return { artifact: { name, file } };
-    });
-
-  /** A note about a plot: the plot is kept with it. */
-  function makeNote(
-    params: Extract<Methods["references.create"]["params"], { from: "console" }>,
-  ): Promise<{ path: string }> {
-    return domainAsync(async () => {
-      if (params.title.trim() === "") throw refusal("rejected", "a note needs a title");
-      const { output, made } = plotOf(params);
-      const artifact = await keep(params);
-      const path = await writeNote(
-        projectDir,
-        {
-          title: params.title.trim(),
-          text: params.text,
-          tags: params.tags.map((tag) => tag.trim()).filter((tag) => tag !== ""),
-          script: { ...made, output, artifact },
-          now: clock(),
-          origin: noteOrigin(projectDir),
-          from: "analysis",
-        },
-        options.takenNotes?.(),
-      );
-      return { path };
-    });
-  }
+  };
+  const { keepOutput, makeNote } = createConsolePlots({
+    projectDir,
+    consoles,
+    now: clock,
+    takenNotes: options.takenNotes,
+    made: madeBy,
+    source: (entry, output) => {
+      const { environment, lockfile } = consoles.info(entry.console);
+      return {
+        ...madeBy(entry),
+        output,
+        ...(environment === undefined ? {} : { environment }),
+        ...(lockfile === undefined ? {} : { lockDigest: lockfile }),
+      };
+    },
+    data: (entry) => dataRead(projectDir, openedBy(madeBy(entry)), entry.path),
+  });
 
   return {
     list,

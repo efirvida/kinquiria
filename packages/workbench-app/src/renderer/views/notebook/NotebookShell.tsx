@@ -765,9 +765,9 @@ export function NotebookShell({
       openLab: project(() => void openLab()),
       keys: () => setShowKeys(true),
       details: () => key !== undefined && onDetails(key),
-      keep: project(() => at !== undefined && void artifacts.keep(index, at)),
-      note: project(() => make("note")),
-      reference: project(() => make("reference")),
+      keep: () => at !== undefined && void artifacts.keep(index, at),
+      note: () => make("note"),
+      reference: () => make("reference"),
       copyImage: () =>
         one !== undefined &&
         void copyImage(one, bridge as unknown as ImageClipboard).catch(() => undefined),
@@ -1053,7 +1053,7 @@ export function NotebookShell({
                         asked={askedCell === index + 1}
                         details={open.has(row.key)}
                         onDetails={onDetails}
-                        onNote={elsewhere === undefined ? onNote : undefined}
+                        onNote={onNote}
                         onAsk={elsewhere === undefined ? askAbout : undefined}
                         onDiscard={onDiscard}
                         collapsed={headingCollapsed(row.cell)}

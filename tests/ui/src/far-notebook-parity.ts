@@ -29,6 +29,16 @@ function notebookIn(state: State) {
   return { ...rest, cells: mine };
 }
 
+/** What could be kept of it: its figures and its tables. */
+const candidatesIn = (state: State) =>
+  notebookIn(state).cells.flatMap(({ outputs = [] }, cellIndex) =>
+    outputs.flatMap((one, output) => {
+      const { data = {} } = one as { data?: Record<string, unknown> };
+      const kind = "image/png" in data || "image/svg+xml" in data ? "figure" : "text/html" in data ? "table" : undefined;
+      return kind === undefined ? [] : [{ cellIndex, output, kind, file: `fatigue-sn-fit-cell-${cellIndex + 1}-output-${output + 1}`, mime: "image/png", bytes: 100, hash: "sha256:1" }];
+    }),
+  );
+
 function kernelIn(state: State) {
   const at = (hour: number, minute: number) => {
     const day = new Date();
@@ -58,6 +68,8 @@ async function answerNotebooks(page: Page, state: State): Promise<void> {
     switch (params.method) {
       case "notebook.read":
         return { path: NAME, revision: "sha256:1", notebook: notebookIn(state), kernel: kernelIn(state) };
+      case "notebook.artifacts":
+        return { artifacts: [], candidates: candidatesIn(state) };
       case "notebook.save":
         return { revision: "sha256:1" };
       case "notebook.variables":

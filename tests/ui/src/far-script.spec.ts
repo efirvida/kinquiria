@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { consoleOf, dock, menu } from "./analysis-parity.ts";
 import { farTree } from "./far-folder-parity.ts";
@@ -108,4 +109,28 @@ test("a script that another program changed there does not run until the person 
   await notice.getByRole("button", { name: "Keep mine (overwrite)" }).click();
   await expect.poll(() => readFileSync(join(there, "fit.py"), "utf8")).toContain("mine = 1");
   await expect(main(page).getByRole("button", { name: "Run", exact: true })).toBeEnabled();
+});
+
+const DRAW = `from IPython.display import SVG, display
+display(SVG('<svg xmlns="http://www.w3.org/2000/svg" width="90" height="60"><path d="M5 5L80 50" stroke="#333"/></svg>'))
+`;
+
+test("a plot of there is kept in the project with where it came from, and is in a note", async ({ page, app }) => {
+  const there = await study(page, app, `export PATH=${dirname(python)}:$PATH`);
+  writeFileSync(join(there, "draw.py"), DRAW);
+  await choose(page);
+  await farTree(page, "draw.py").click();
+  await text(page, "draw.py").press("Control+Enter");
+  await start(page);
+  await dock(page).getByRole("button", { name: "Keep", exact: true }).click({ timeout: 30_000 });
+  await expect(dock(page).getByText("Kept")).toBeVisible();
+  const records = layoutPath(app.fixture.projectDir, "keptOutputRecords");
+  const [record] = readdirSync(records).filter((name) => name.endsWith("draw-plot.svg.artifact.json"));
+  expect(JSON.parse(readFileSync(join(records, record ?? ""), "utf8")).source.there).toEqual({ computer: NAME, folder: there, path: "draw.py" });
+  await dock(page).getByRole("button", { name: "Make a note" }).click();
+  const asked = page.getByRole("dialog");
+  await asked.locator(".btn-primary").click();
+  await expect(asked).toHaveCount(0);
+  const notes = layoutPath(app.fixture.projectDir, "notes");
+  await expect.poll(() => readdirSync(notes).filter((name) => name.startsWith("draw-py-plot-1"))).toHaveLength(1);
 });

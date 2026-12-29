@@ -91,7 +91,9 @@ export async function runOf(projectDir: string, hash: string): Promise<PanelRun 
     kept === undefined ||
     "chart" in kept.source ||
     "composed" in kept.source ||
-    "file" in kept.source
+    "file" in kept.source ||
+    // Its code is on the other computer.
+    "there" in kept.source
   )
     return undefined;
   const { source } = kept;

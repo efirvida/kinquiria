@@ -4,6 +4,7 @@
  * given back also when the application was closed before.
  */
 import { setTimeout as sleep } from "node:timers/promises";
+import { createConsolePlots } from "./console-plots.js";
 import { consoleOf, createConsoles, partOf } from "./consoles.js";
 import { revisionOf } from "./documents.js";
 import { InvalidParams, refusal } from "./errors.js";
@@ -14,8 +15,10 @@ import { createPythonKernelHost } from "./kernel.js";
 import { createKernelSessions } from "./kernel-sessions.js";
 import { type Events, METHODS, type Methods } from "./methods.js";
 import { createNotebookService, runDone } from "./notebook.js";
+import type { There } from "./notebook-notes.js";
 import { PlaceError } from "./places/place-files.js";
 import { partsBefore } from "./places/place-modules.js";
+import { writtenNote } from "./references.js";
 import { isRunning } from "./running.js";
 import { validate } from "./schema.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
@@ -53,6 +56,11 @@ export interface FarNotebooksOptions {
   readonly ownDir: string;
   readonly limits: () => { readonly wallSeconds?: number; readonly idleSeconds?: number };
   readonly now: () => Date;
+  /** What the notes of the project take: names that are in use, and its own tags. */
+  readonly notes: {
+    readonly taken: () => ReadonlySet<string>;
+    readonly tags: (tags: readonly string[]) => string[];
+  };
   readonly told: (id: string, event: Told, data: unknown) => void;
   /** For the tests. */
   readonly pausesMs?: readonly number[];
@@ -137,11 +145,18 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       },
       idleSeconds: () => options.limits().idleSeconds,
     });
+    /** Where what is kept in the project came from. */
+    const origin = (): There => {
+      const { computer, path, modules } = folders.find(id);
+      return { computer, folder: path, ...(modules.length === 0 ? {} : { modules }) };
+    };
     const service = createNotebookService({
+      takenNotes: options.notes.taken,
       projectDir: options.projectDir,
       sessions,
       now: options.now,
       elsewhere: {
+        origin,
         read: (path) =>
           folders.at(id, path, async (files, there) => {
             const { kind } = await files.stat(there);
@@ -182,6 +197,28 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
         options.told(id, "console.output.clear", { console, id: entry, wait }),
       cleared: (console) => options.told(id, "console.cleared", { console }),
     });
+    const plots = createConsolePlots({
+      projectDir: options.projectDir,
+      consoles,
+      now: options.now,
+      takenNotes: options.notes.taken,
+      source: ({ path }, output) => ({
+        there: { ...origin(), ...(path === undefined ? {} : { path }) },
+        output,
+      }),
+    });
+    function makeNote(params: Methods["references.create"]["params"]) {
+      if (params.from !== "notebook" && params.from !== "console")
+        throw new InvalidParams("only a note about an analysis is made from a folder");
+      const tags = options.notes.tags(params.tags);
+      return writtenNote(
+        options.projectDir,
+        params.title,
+        params.from === "notebook"
+          ? service.makeNote({ ...params, tags })
+          : plots.makeNote({ ...params, tags }),
+      );
+    }
     /** Some lines of a script, in its console. The whole file is run as a program, by the lines of the person (`folders.run`). */
     async function runLines({ path, lines }: Methods["scripts.run"]["params"]) {
       if (lines === undefined) throw new InvalidParams("only lines of a script run in its console");
@@ -210,6 +247,9 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       "notebook.complete": service.complete,
       "notebook.variables": service.variables,
       "notebook.variable": service.variable,
+      "notebook.keepOutput": service.keepOutput,
+      "notebook.artifacts": service.artifacts,
+      "references.create": makeNote,
       "scripts.run": runLines,
       "console.read": ({ console }) => consoles.read(console),
       "console.run": ({ console, source }) => consoles.run(console, source),
@@ -223,6 +263,7 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
         consoles.complete(console, source, cursor),
       "console.variables": ({ console }) => consoles.variables(console),
       "console.variable": ({ console, name }) => consoles.variable(console, name),
+      "console.keepOutput": plots.keepOutput,
     };
     return {
       answer: <M extends Asked>(method: M, params: Methods[M]["params"]) => answers[method](params),

@@ -52,14 +52,10 @@ test("a notebook of there is asked of its folder, by the path it has there", asy
   ]);
 });
 
-test("what is of the project is asked of the project, and nothing of there is said to be kept in it", async () => {
+test("what is of the project is asked of the project", async () => {
   const { asked, request } = rig();
   await request("settings.get", { scope: "project" });
   assert.deepEqual(asked, [["settings.get", { scope: "project" }]]);
-  assert.deepEqual(await request("notebook.artifacts", { path: "f-1/a.ipynb" }), {
-    artifacts: [],
-    candidates: [],
-  });
   assert.equal(asked.length, 1);
 });
 
@@ -114,4 +110,32 @@ test("the console of a folder is asked and heard as the one of the project, and 
   // The console of the project has the same name.
   tell("console.kernel", { console: "1" });
   assert.deepEqual(heard, [kernel]);
+});
+
+test("what is kept and noted of a notebook of there names it by its path of there", async () => {
+  const { asked, request } = rig();
+  await request("notebook.keepOutput", { path: "f-1/runs/a.ipynb", cellIndex: 0, output: 0 });
+  const note = { from: "notebook", title: "T", text: "", tags: [] };
+  await request("references.create", {
+    ...note,
+    anchor: { notebook: "f-1/runs/a.ipynb", cellIndex: 0 },
+  });
+  assert.deepEqual(asked, [
+    [
+      "folders.python",
+      {
+        id: "f-1",
+        method: "notebook.keepOutput",
+        params: { path: "runs/a.ipynb", cellIndex: 0, output: 0 },
+      },
+    ],
+    [
+      "folders.python",
+      {
+        id: "f-1",
+        method: "references.create",
+        params: { ...note, anchor: { notebook: "runs/a.ipynb", cellIndex: 0 } },
+      },
+    ],
+  ]);
 });

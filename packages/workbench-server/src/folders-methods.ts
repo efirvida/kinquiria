@@ -102,6 +102,9 @@ const OF_PYTHON = [
   "notebook.complete",
   "notebook.variables",
   "notebook.variable",
+  "notebook.keepOutput",
+  "notebook.artifacts",
+  "references.create",
   "scripts.run",
   "console.read",
   "console.run",
@@ -114,6 +117,7 @@ const OF_PYTHON = [
   "console.complete",
   "console.variables",
   "console.variable",
+  "console.keepOutput",
 ] as const;
 const TOLD_OF_PYTHON = [
   "notebook.changed",

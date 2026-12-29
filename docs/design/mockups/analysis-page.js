@@ -6,14 +6,14 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const use = (n, c = 'i') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const state = location.hash.slice(1), isNew = /^far-(new|waiting)$/.test(state);
-  ['#tab-agent', '#panel-agent', '[data-part="jobs"]', '.ref-actions', '#omore'].forEach((s) => $$(s).forEach((one) => one.remove()));
+  ['#tab-agent', '#panel-agent', '[data-part="jobs"]', '#omore'].forEach((s) => $$(s).forEach((one) => one.remove()));
   $('.toolbar .btn-split .btn-primary').title = 'Run it on campus-cluster (F5)';
   $('.an-run').childNodes[1].textContent = 'fit_sn.py, lines 10 to 15 ';
   const where = (text, look) => { $('#where').innerHTML = `<span class="kdot${look}"></span>${text} ${use('chevron-down', 'i i-sm')}`; };
   where(`campus-cluster · ${{ 'far-new': 'not started', 'far-waiting': 'waits' }[state] || 'idle'}`, { 'far-new': ' is-off', 'far-waiting': ' is-busy' }[state] || '');
   const plots = $('.dock-scroll > .an-h');
   $('.meta', plots).textContent = '1 of 1'; $$('.btn', plots).forEach((b) => { b.disabled = true; });
-  if (isNew) { plots.remove(); $('[data-part="variables"]').dataset.first = 'yes'; $('figure.plot').remove(); $('.an-out').innerHTML = ''; }
+  if (isNew) { plots.remove(); $('[data-part="variables"]').dataset.first = 'yes'; $('figure.plot').remove(); $('.ref-actions').remove(); $('.an-out').innerHTML = ''; }
   if (state === 'far-waiting') {
     const stop = $('.toolbar [aria-label="Stop"]'); stop.disabled = false; stop.title = 'Stop';
     $('.an-out').innerHTML = `<p class="an-run">${use('play', 'i i-sm')}fit_sn.py, lines 10 to 15 <span class="meta">11:42 · running</span></p>`;

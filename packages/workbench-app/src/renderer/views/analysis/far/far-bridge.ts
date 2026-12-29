@@ -29,9 +29,14 @@ export function farNotebookBridge(bridge: WorkbenchBridge): WorkbenchBridge {
   };
   return {
     request: ((method: string, params: Record<string, unknown>) => {
-      // They are not of the project: nothing of them is kept in it yet.
-      if (method === "notebook.artifacts")
-        return Promise.resolve({ artifacts: [], candidates: [] });
+      if (method === "references.create" && params.from === "notebook") {
+        const anchor = params.anchor as { readonly notebook: string };
+        return bridge.request("folders.python", {
+          id: folderOf(anchor.notebook),
+          method,
+          params: { ...params, anchor: { ...anchor, notebook: ownPath(anchor.notebook) } },
+        });
+      }
       if (/^notebook\.(?!permissions\.)/.test(method)) return theirs(method as FarMethod, params);
       return bridge.request(method as never, params as never);
     }) as WorkbenchBridge["request"],
@@ -81,7 +86,8 @@ export function farBridge(bridge: WorkbenchBridge, id: string): WorkbenchBridge 
     request: ((method: string, params: never) => {
       const ask = there[method];
       if (ask !== undefined) return ask(params);
-      if (method === "scripts.run" || method.startsWith("console."))
+      // The notes that are made here are of what its console drew.
+      if (/^(scripts\.run$|console\.|references\.create$)/.test(method))
         return bridge.request("folders.python", { id, method: method as FarMethod, params });
       if (/^(files|history|notes)\./.test(method))
         return Promise.reject(new Error(`${method} is not for a folder of another computer`));

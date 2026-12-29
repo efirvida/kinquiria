@@ -1,5 +1,5 @@
 /* A notebook or a script in a folder of another computer (ADR-0108, decision 14): notebook.html#far… and analysis.html#far…. The
-   panel and the tabs are the ones of analysis-folder.html; what needs the project (the agent, keep, notes, jobs) is not there.
+   panel and the tabs are the ones of analysis-folder.html; what needs the project (the agent, jobs) is not there.
    Loaded before the script of the page and before analysis-place.js. */
 (() => {
   if (!location.hash.startsWith('#far')) return;
@@ -27,7 +27,7 @@
     'far-start': asks('Start Python on campus-cluster', 'It waits in the queue and runs in /home/blades/scarf-joint, until you stop it or after 30 minutes without use. This is kept for this folder.', 'Start and run'),
     'far-asks': asks('What Python asks for on campus-cluster', 'It is for this folder, from the next start.', 'Save'),
   };
-  const PROJECT = /^(Keep|Make a note…|Use in a claim…|Run as a job…|Run this cell as a job…|Runs of this notebook…|Show in Files|Open in JupyterLab|Ask the agent)$/;
+  const PROJECT = /^(Use in a claim…|Run as a job…|Run this cell as a job…|Runs of this notebook…|Show in Files|Open in JupyterLab|Ask the agent)$/;
   window.AnalysisFar = {
     place: 'campus-cluster',
     // The rows of a menu that a folder of another computer has too, with no two lines together.

@@ -12,7 +12,13 @@ import type { Citable } from "./bibliography.js";
 import { changedSince } from "./data-read.js";
 import { recordOf as sidecarOf } from "./kq-artifacts.js";
 import { sourceName } from "./kq-cite.js";
-import { type ArtifactRecord, listArtifacts, type Provenance } from "./notebook-notes.js";
+import {
+  type ArtifactRecord,
+  type FarProvenance,
+  farWords,
+  listArtifacts,
+  type Provenance,
+} from "./notebook-notes.js";
 import { listReferences } from "./reference-index.js";
 import type { ResultsCheck } from "./results-check-methods.js";
 
@@ -57,6 +63,7 @@ export function madeIn(source: Provenance | undefined): string | undefined {
       [source.figure, source.work].filter(Boolean).join(", ") ||
       [basename(source.file), source.came?.computer, source.came?.number].filter(Boolean).join(", ")
     );
+  if ("there" in source) return farWords(source);
   if ("notebook" in source) return `${basename(source.notebook)}, cell ${source.cellIndex + 1}`;
   return source.script === undefined ? undefined : basename(source.script);
 }
@@ -92,14 +99,26 @@ export function ownResult(projectDir: string, id: string): OwnResult | undefined
 export const keptAt = (projectDir: string, file: string): string | undefined =>
   recordOf(listArtifacts(projectDir), file)?.createdAt;
 
+type InCell = Pick<FarProvenance, "output" | "cellIndex" | "cellId">;
+const sameCell = (a: InCell, b: InCell): boolean =>
+  a.output === b.output &&
+  (a.cellId === undefined ? a.cellIndex === b.cellIndex : a.cellId === b.cellId);
 /** The same output of the same cell, or the same chart. What a script draws has no place that says it is the same. */
 function sameOrigin(a: Provenance, b: Provenance): boolean {
   if ("chart" in a) return "chart" in b && a.chart === b.chart;
   if ("composed" in a) return "composed" in b && a.composed === b.composed;
   if ("file" in a) return "file" in b && a.file === b.file;
+  if ("there" in a)
+    return (
+      "there" in b &&
+      a.cellIndex !== undefined &&
+      a.there.computer === b.there.computer &&
+      a.there.folder === b.there.folder &&
+      a.there.path === b.there.path &&
+      sameCell(a, b)
+    );
   if (!("notebook" in a) || !("notebook" in b) || a.notebook !== b.notebook) return false;
-  if (a.output !== b.output) return false;
-  return a.cellId === undefined ? a.cellIndex === b.cellIndex : a.cellId === b.cellId;
+  return sameCell(a, b);
 }
 
 export interface NewerResult {

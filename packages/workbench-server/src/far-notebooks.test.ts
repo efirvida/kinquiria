@@ -18,6 +18,8 @@ import { createFarFolders } from "./far-folders.js";
 import { createFarNotebooks } from "./far-notebooks.js";
 import { emptyNotebook, type Notebook, serializeNotebook } from "./ipynb.js";
 import type { Methods } from "./methods.js";
+import { listArtifacts } from "./notebook-notes.js";
+import { madeIn } from "./own-results.js";
 import type { PlaceFiles } from "./places/place-files.js";
 import { validateEvent, validateResult } from "./protocol.js";
 import { sshService } from "./services/ssh.js";
@@ -75,6 +77,7 @@ async function rig(t: TestContext, queued: boolean) {
       ownDir: join(home, "here", "own"),
       limits: () => ({}),
       now: () => new Date(),
+      notes: { taken: () => new Set(["taken.md"]), tags: (tags) => [...tags] },
       told: (id, event, data) => {
         assert.deepEqual(validateEvent({ event: "folders.python", data: { id, event, data } }), []);
         assert.deepEqual(validateEvent({ event, data }), []);
@@ -217,6 +220,96 @@ describe("a notebook in a folder of another computer", { skip: !able }, () => {
     await assert.rejects(ask("scripts.run", { path: "../a.py", lines: { from: 1, to: 1 } }), /./);
     assert.deepEqual(await ask("console.shutdown", inConsole), { stopped: true });
     assert.equal(notebooks.session({ id }).queued, false);
+  });
+
+  it("keeps what came out there in the project with where it came from, and makes notes of it", async (t) => {
+    const { home, study, write, ask, until, events } = await rig(t, false);
+    const project = join(home, "here");
+    const path = "forces.ipynb";
+    const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+    const draw = `from IPython.display import SVG, display\ndisplay(SVG('${SVG}'))`;
+    // One of the project is called the same, and it is another.
+    writeFileSync(join(project, path), serializeNotebook(notebookOf("z = 0")));
+    // The editor writes what a cell printed when it ends.
+    const ran = notebookOf("x = 1", draw);
+    const output = { output_type: "display_data", metadata: {}, data: { "image/svg+xml": SVG } };
+    write(path, {
+      ...ran,
+      cells: ran.cells.map((one, at) =>
+        at === 1 ? { ...one, execution_count: 1, outputs: [output] } : one,
+      ),
+    } as Notebook);
+    const cell = { path, cellIndex: 1, output: 0 };
+    const before = await ask("notebook.artifacts", { path });
+    assert.deepEqual(
+      [before.artifacts.length, before.candidates.map(({ file }) => file)],
+      [0, ["forces-cell-2-output-1.svg"]],
+    );
+    const { artifact } = await ask("notebook.keepOutput", cell);
+    const kept = await ask("notebook.artifacts", { path });
+    assert.deepEqual(
+      [kept.artifacts.map(({ name }) => name), kept.candidates],
+      [[artifact.name], []],
+    );
+    const [record] = listArtifacts(project);
+    assert.ok(record !== undefined);
+    assert.deepEqual(record.source, {
+      there: { computer: "campus", folder: study, path },
+      cellIndex: 1,
+      cellId: "c1",
+      output: 0,
+      executionCount: 1,
+    });
+    assert.equal(record.data, undefined);
+    assert.equal(madeIn(record.source), "forces.ipynb, cell 2, campus");
+
+    const words = { title: "Taken", text: "It is flat.", tags: ["load"] };
+    const read = (note: { path?: string }) => readFileSync(join(project, note.path ?? ""), "utf8");
+    const figure = read(
+      await ask("references.create", {
+        from: "notebook",
+        ...words,
+        anchor: { notebook: path, cellIndex: 1, output: 0, artifact: artifact.name },
+      }),
+    );
+    assert.match(figure, /From forces\.ipynb, cell 2, campus\./);
+    assert.match(figure, /type: figure/);
+    // It names no file as one of the project.
+    assert.doesNotMatch(figure, /notebook: /);
+    const code = read(
+      await ask("references.create", {
+        from: "notebook",
+        ...words,
+        anchor: { notebook: path, cellIndex: 0 },
+      }),
+    );
+    assert.match(code, /type: note/);
+    assert.match(code, /```python\nx = 1\n```/);
+    await assert.rejects(
+      ask("references.create", { from: "link", ...words, url: "https://example.org" } as never),
+      /./,
+    );
+
+    writeFileSync(join(study, "draw.py"), draw);
+    const started = await ask("scripts.run", { path: "draw.py", lines: { from: 1, to: 2 } });
+    assert.ok("runId" in started);
+    await until(
+      () =>
+        events.some(
+          ({ event, data }) =>
+            event === "console.entry" && (data.entry as { status: string }).status === "ok",
+        ),
+      "it did not end",
+    );
+    const plot = { console: "1", id: started.id, output: 0 };
+    assert.equal((await ask("console.keepOutput", plot)).artifact.file, "draw-plot.svg");
+    const note = read(await ask("references.create", { from: "console", ...plot, ...words }));
+    assert.match(note, /!\[Taken\]\(.*draw-plot/);
+    assert.doesNotMatch(note, /script: /);
+    assert.deepEqual(listArtifacts(project).find(({ name }) => name === "draw-plot")?.source, {
+      there: { computer: "campus", folder: study, path: "draw.py" },
+      output: 0,
+    });
   });
 
   it("asks first what it needs of the queue, and says that it waits", async (t) => {

@@ -7,7 +7,9 @@
   if (!window.AnalysisFar) return;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const use = (n, c = 'i') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  ['#cell-4', '#tab-agent', '#panel-agent', '[data-part="jobs"]', '.out-actions', '.kept', '.saved-line'].forEach((s) => $$(s).forEach((one) => one.remove()));
+  ['#cell-4', '#tab-agent', '#panel-agent', '[data-part="jobs"]', '.kept', '.saved-line'].forEach((s) => $$(s).forEach((one) => one.remove()));
+  // Nothing of it was kept in the project yet.
+  $$('.out-actions').forEach((one) => { if (!$('[data-act="keep"]', one)) one.insertAdjacentHTML('afterbegin', '<button class="btn btn-sm" type="button" data-act="keep"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Keep</button>'); });
   // A heading can be folded, as in notebook-keys.html, and a table is named by its cell.
   $('#cell-0').setAttribute('aria-label', 'Text cell, heading'); $('#cell-0').classList.add('is-heading');
   $('#cell-0 .cell-gutter').innerHTML = `<button class="btn btn-ghost btn-icon btn-sm heading-toggle" type="button" aria-expanded="true" aria-label="Fold this section" title="Fold this section">${use('chevron-right', 'i twisty')}</button>`;

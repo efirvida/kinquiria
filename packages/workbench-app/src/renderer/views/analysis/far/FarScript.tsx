@@ -178,7 +178,7 @@ export function FarScript({
         draft={undefined}
       >
         <Results label={t`Results of the console`}>
-          <ScriptPlots plots={plots} script={path} keeps={false} />
+          <ScriptPlots plots={plots} script={path} />
           <Variables
             source={runs.source}
             state={runs.kernelState}

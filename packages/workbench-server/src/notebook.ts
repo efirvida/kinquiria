@@ -41,11 +41,13 @@ import {
   type ArtifactRecord,
   type CellProvenance,
   describeCandidate,
+  type FarProvenance,
   fromCell,
   intact,
   keepArtifact,
   listArtifacts,
   noteOrigin,
+  type There,
   writeNote,
 } from "./notebook-notes.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
@@ -272,6 +274,8 @@ export interface NotebookServiceOptions extends KernelSessionsOptions {
   readonly elsewhere?: {
     read(path: string): Promise<Buffer>;
     write(path: string, bytes: Buffer, baseRevision: string): Promise<{ revision: string }>;
+    /** Where it is, for what is kept from it. */
+    origin(): There;
   };
   /** The shared walk that finds the project's files by type; one of its own, without a cache, when absent. */
   readonly scanner?: ProjectScanner;
@@ -458,7 +462,13 @@ export function createNotebookService(options: NotebookServiceOptions) {
     return { rel, notebook, cell, out };
   }
 
-  const artifactView = (record: ArtifactRecord & { readonly source: CellProvenance }) => ({
+  type FromFarCell = FarProvenance & { readonly cellIndex: number };
+  type InCell = CellProvenance | FromFarCell;
+  const fromFarCell = (
+    record: ArtifactRecord,
+  ): record is ArtifactRecord & { readonly source: FromFarCell } =>
+    "there" in record.source && record.source.cellIndex !== undefined;
+  const artifactView = (record: ArtifactRecord & { readonly source: InCell }) => ({
     name: record.name,
     file: record.file,
     kind: record.kind,
@@ -473,8 +483,12 @@ export function createNotebookService(options: NotebookServiceOptions) {
     ...(record.source.executionCount === undefined
       ? {}
       : { executionCount: record.source.executionCount }),
-    ...(record.source.environment === undefined ? {} : { environment: record.source.environment }),
-    ...(record.source.lockDigest === undefined ? {} : { lockDigest: record.source.lockDigest }),
+    ...(!("environment" in record.source) || record.source.environment === undefined
+      ? {}
+      : { environment: record.source.environment }),
+    ...(!("lockDigest" in record.source) || record.source.lockDigest === undefined
+      ? {}
+      : { lockDigest: record.source.lockDigest }),
   });
 
   /**
@@ -503,25 +517,36 @@ export function createNotebookService(options: NotebookServiceOptions) {
       const { rel, notebook, cell, out } = await look(params.path, params.cellIndex, params.output);
       if (out === undefined) throw refusal("not_found", "no such output");
       const info = sessions.info(rel);
-      const source: CellProvenance = {
-        notebook: rel,
+      const place = {
         cellIndex: params.cellIndex,
         ...(cell.id === undefined ? {} : { cellId: cell.id }),
         output: params.output,
         ...(cell.cell_type === "code" && cell.execution_count !== null
           ? { executionCount: cell.execution_count }
           : {}),
-        ...(info.available && info.environment !== undefined
-          ? { environment: info.environment }
-          : {}),
-        ...(info.available && info.lockfile !== undefined ? { lockDigest: info.lockfile } : {}),
       };
+      const source: InCell =
+        elsewhere !== undefined
+          ? { there: { ...elsewhere.origin(), path: rel }, ...place }
+          : {
+              notebook: rel,
+              ...place,
+              ...(info.available && info.environment !== undefined
+                ? { environment: info.environment }
+                : {}),
+              ...(info.available && info.lockfile !== undefined
+                ? { lockDigest: info.lockfile }
+                : {}),
+            };
       const record = await keepArtifact(options.projectDir, {
         output: out,
         ...(params.name === undefined ? {} : { name: params.name }),
         now: clock(),
         source,
-        data: await dataRead(options.projectDir, openedBy(notebook, cell), rel),
+        // What was read there is not a file of the project.
+        ...(elsewhere !== undefined
+          ? {}
+          : { data: await dataRead(options.projectDir, openedBy(notebook, cell), rel) }),
       });
       return { artifact: artifactView({ ...record, source }) };
     });
@@ -533,9 +558,20 @@ export function createNotebookService(options: NotebookServiceOptions) {
   ): Promise<Methods["notebook.artifacts"]["result"]> {
     return domainAsync(async () => {
       const { target, rel } = confine(params.path);
-      const kept = listArtifacts(options.projectDir)
-        .filter(fromCell)
-        .filter((record) => record.source.notebook === rel);
+      const origin = elsewhere?.origin();
+      const kept =
+        origin === undefined
+          ? listArtifacts(options.projectDir)
+              .filter(fromCell)
+              .filter((record) => record.source.notebook === rel)
+          : listArtifacts(options.projectDir)
+              .filter(fromFarCell)
+              .filter(
+                ({ source: { there } }) =>
+                  there.path === rel &&
+                  there.computer === origin.computer &&
+                  there.folder === origin.folder,
+              );
       // Figures and tables of the notebook that are not kept yet, as they would be kept.
       const notebook = parseNotebook(decode(await readBytes(target)));
       const candidates = notebook.cells.flatMap((cell, cellIndex) =>
@@ -589,6 +625,7 @@ export function createNotebookService(options: NotebookServiceOptions) {
             : {
                 anchor: {
                   notebook: anchored.rel,
+                  ...(elsewhere === undefined ? {} : { there: elsewhere.origin() }),
                   cell: anchored.cell,
                   cellIndex: params.anchor.cellIndex,
                   ...(anchored.out === undefined || params.anchor.output === undefined

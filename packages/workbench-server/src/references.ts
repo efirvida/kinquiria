@@ -35,6 +35,19 @@ const plain = (text: string): string => text.replace(/\s+/g, " ").trim();
 /** Text as the person reads it: the answer is Markdown, and a selection of it has no `code` or *emphasis* marks. */
 const shown = (text: string): string => plain(text.replace(/[`*_~\\]/g, ""));
 
+/** The note a workplace wrote, read back: what it is and where. */
+export async function writtenNote(
+  projectDir: string,
+  title: string,
+  note: Promise<{ path: string }>,
+): Promise<Result> {
+  const { path } = await note;
+  const parsed = parseNote(readFileSync(join(projectDir, path), "utf8"));
+  if (!("note" in parsed)) throw refusal("rejected", "The note was written unreadable.");
+  const { reference } = parsed.note;
+  return { id: reference.id, path, title: reference.title ?? title.trim(), existing: false };
+}
+
 export function createReferencesService(options: {
   projectDir: string;
   now: () => Date;
@@ -154,20 +167,6 @@ export function createReferencesService(options: {
     return undefined;
   }
 
-  /** The note a workplace wrote, read back: what it is and where. */
-  async function written(title: string, note: Promise<{ path: string }>): Promise<Result> {
-    const { path } = await note;
-    const parsed = parseNote(readFileSync(join(options.projectDir, path), "utf8"));
-    if (!("note" in parsed)) throw refusal("rejected", "The note was written unreadable.");
-    const { reference } = parsed.note;
-    return {
-      id: reference.id,
-      path,
-      title: reference.title ?? title.trim(),
-      existing: false,
-    };
-  }
-
   async function fromPdf(params: Extract<AllParams, { from: "pdf" }>): Promise<Result> {
     const annotation = await options.pdf(params);
     return {
@@ -188,8 +187,10 @@ export function createReferencesService(options: {
 
   return {
     create(all: AllParams): Promise<Result> {
-      if (all.from === "notebook") return written(all.title, options.notebook(all));
-      if (all.from === "console") return written(all.title, options.console(all));
+      if (all.from === "notebook")
+        return writtenNote(options.projectDir, all.title, options.notebook(all));
+      if (all.from === "console")
+        return writtenNote(options.projectDir, all.title, options.console(all));
       if (all.from === "pdf") return fromPdf(all);
       if (all.from === "manuscript") return fromManuscript(all);
       const params = all;

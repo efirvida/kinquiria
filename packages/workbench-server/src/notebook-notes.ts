@@ -164,8 +164,40 @@ export interface FileProvenance {
   /** Of one that was copied from another computer, as it was known when it was kept. */
   readonly came?: CameFrom;
 }
+/** Where an analysis of another computer is: its files have paths of there, and none of them is of the project. */
+export interface There {
+  readonly computer: string;
+  readonly folder: string;
+  readonly modules?: readonly string[];
+}
+/** What was drawn or printed in a folder of another computer (ADR-0108, decision 20). */
+export interface FarProvenance {
+  readonly there: There & {
+    /** The notebook or the script, in that folder; absent for code typed in the console. */
+    readonly path?: string;
+  };
+  readonly output: number;
+  readonly cellIndex?: number;
+  readonly cellId?: string;
+  readonly executionCount?: number;
+}
 export type Provenance =
-  CellProvenance | ScriptProvenance | ChartProvenance | ComposedProvenance | FileProvenance;
+  | CellProvenance
+  | ScriptProvenance
+  | ChartProvenance
+  | ComposedProvenance
+  | FileProvenance
+  | FarProvenance;
+
+/** "forces.ipynb, cell 2, campus-cluster". */
+export const farWords = ({ there, cellIndex }: Omit<FarProvenance, "output">): string =>
+  [
+    there.path === undefined ? undefined : posix.basename(there.path),
+    cellIndex === undefined ? undefined : `cell ${cellIndex + 1}`,
+    there.computer,
+  ]
+    .filter((part) => part !== undefined)
+    .join(", ");
 
 /** The kept outputs that came from a notebook's cells. */
 export const fromCell = (
@@ -230,16 +262,22 @@ export function intact(projectDir: string, record: ArtifactRecord): boolean {
 /** The stem a kept output gets: the person's name, or the notebook, cell and output it came from. */
 export function stemFor(name: string | undefined, source: Provenance): string {
   const of = (path: string) => path.replace(/^.*\//, "").replace(/\.\w+$/, "");
+  const inCell = (path: string, cellIndex: number, output: number) =>
+    `${of(path)}-cell-${cellIndex + 1}-output-${output + 1}`;
   const made =
-    "notebook" in source
-      ? `${of(source.notebook)}-cell-${source.cellIndex + 1}-output-${source.output + 1}`
-      : "chart" in source
-        ? of(source.chart.replace(/\.chart\.json$/i, ".json"))
-        : "composed" in source
-          ? of(source.composed)
-          : "file" in source
-            ? of(source.file)
-            : `${of(source.script ?? "console")}-plot`;
+    "there" in source
+      ? source.cellIndex === undefined
+        ? `${of(source.there.path ?? "console")}-plot`
+        : inCell(source.there.path ?? "", source.cellIndex, source.output)
+      : "notebook" in source
+        ? inCell(source.notebook, source.cellIndex, source.output)
+        : "chart" in source
+          ? of(source.chart.replace(/\.chart\.json$/i, ".json"))
+          : "composed" in source
+            ? of(source.composed)
+            : "file" in source
+              ? of(source.file)
+              : `${of(source.script ?? "console")}-plot`;
   return slug(name ?? "", slug(made, "output"));
 }
 
@@ -350,23 +388,25 @@ export function keptReference(projectDir: string, record: ArtifactRecord): Refer
     anchor: {
       artifact: layoutRelative("keptOutputs", record.file),
       hash: record.hash,
-      ...("chart" in source
-        ? { chart: source.chart }
-        : "composed" in source
-          ? { composed: source.composed }
-          : "file" in source
-            ? { file: source.file }
-            : "notebook" in source
-              ? {
-                  notebook: source.notebook,
-                  cell: source.cellId ?? `index:${source.cellIndex + 1}`,
-                  ...(source.executionCount === undefined ? {} : { run: source.executionCount }),
-                  output: source.output,
-                }
-              : {
-                  ...(source.script === undefined ? {} : { script: source.script }),
-                  ...(source.run === undefined ? {} : { run: source.run }),
-                }),
+      ...("there" in source
+        ? {}
+        : "chart" in source
+          ? { chart: source.chart }
+          : "composed" in source
+            ? { composed: source.composed }
+            : "file" in source
+              ? { file: source.file }
+              : "notebook" in source
+                ? {
+                    notebook: source.notebook,
+                    cell: source.cellId ?? `index:${source.cellIndex + 1}`,
+                    ...(source.executionCount === undefined ? {} : { run: source.executionCount }),
+                    output: source.output,
+                  }
+                : {
+                    ...(source.script === undefined ? {} : { script: source.script }),
+                    ...(source.run === undefined ? {} : { run: source.run }),
+                  }),
     },
   };
 }
@@ -391,6 +431,8 @@ export interface NoteInput {
     readonly output?: NbOutput;
     readonly outputIndex?: number;
     readonly artifact?: ArtifactRecord;
+    /** The notebook is not of the project: the note says it in its words, and names no file of here. */
+    readonly there?: There;
   };
   readonly script?: ScriptNoteAnchor;
   /** The table read from a figure. */
@@ -513,12 +555,17 @@ function referenceOf(input: NoteInput, id: string): Reference {
       anchor: {
         artifact: layoutRelative("keptOutputs", kept.file),
         hash: kept.hash,
-        notebook: anchor.notebook,
-        cell,
-        ...(run === undefined ? {} : { run }),
-        ...(anchor.outputIndex === undefined ? {} : { output: anchor.outputIndex }),
+        ...(anchor.there !== undefined
+          ? {}
+          : {
+              notebook: anchor.notebook,
+              cell,
+              ...(run === undefined ? {} : { run }),
+              ...(anchor.outputIndex === undefined ? {} : { output: anchor.outputIndex }),
+            }),
       },
     };
+  if (anchor.there !== undefined) return { ...base, type: "note", anchor: {} };
   return {
     ...base,
     type: "cell",
@@ -547,6 +594,11 @@ function bodyOf(input: NoteInput): string {
         : csvBlock(input.file.csv)),
     );
   if (anchor !== undefined) {
+    if (anchor.there !== undefined)
+      lines.push(
+        `From ${farWords({ there: { ...anchor.there, path: anchor.notebook }, cellIndex: anchor.cellIndex })}.`,
+        "",
+      );
     if (anchor.output === undefined) {
       lines.push("```python", sourceText(anchor.cell).replace(/\n+$/, ""), "```", "");
     } else {
