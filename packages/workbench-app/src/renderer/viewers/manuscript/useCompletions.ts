@@ -119,6 +119,8 @@ export function useCompletions(
 ) {
   const [open, setOpen] = useState<Open>();
   const asked = useRef(0);
+  /** The version of the text and what was before the caret when it was last looked at. */
+  const seen = useRef({ version: 1, before: "" });
   /** The text before the caret that was just written from the list, or that the person closed it on: it does not open again there. */
   const settled = useRef<string>(undefined);
   /** What the project keeps of the macro being typed: read once per list, and filtered here at each key. */
@@ -146,7 +148,12 @@ export function useCompletions(
       const command =
         caret && !cite && !macro ? typedCommand(caret.before, caret.after) : undefined;
       const argument = caret && !cite && !macro ? openArgument(caret.before) : undefined;
+      const version = editor.current?.version() ?? 1;
+      const { current: last } = seen;
+      seen.current = { version, before: caret?.before ?? "" };
       if (caret && (command !== undefined || argument !== undefined)) {
+        // They are offered to who writes. Who only goes through what is written gets no list over it.
+        if (version === last.version) return caret.before === last.before ? undefined : close();
         if (caret.before === settled.current) return close();
         const ask = ++asked.current;
         const query = command ?? argument?.query ?? "";

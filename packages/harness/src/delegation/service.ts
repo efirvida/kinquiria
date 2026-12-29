@@ -101,6 +101,8 @@ export class DelegationService {
     string,
     {
       posture: Posture;
+      /** Who does it, `provider/id`. */
+      model?: string;
       reportPath: string;
       currentId: string;
       repaired: boolean;
@@ -171,6 +173,7 @@ export class DelegationService {
     });
     this.runs.set(run.runId, {
       posture: request.posture,
+      ...(request.model === undefined ? {} : { model: request.model }),
       reportPath,
       currentId: run.runId,
       repaired: false,
@@ -200,8 +203,12 @@ export class DelegationService {
     if (!run) throw new Error("unknown owned run id");
     if (run.failed) return run.failed;
     const result = await this.runtime.wait(run.currentId);
-    if (result.status !== "completed") return { ...result, runId };
+    // Who asked for the work can say which model did it. A panel stays unnamed: its judge must not know.
+    const by = run.posture === "reviewer" || run.model === undefined ? {} : { model: run.model };
+    if (result.status !== "completed")
+      return { ...result, runId, ...(result.status === "failed" ? by : {}) };
     const kept = {
+      ...by,
       ...(result.usage ? { usage: result.usage } : {}),
       ...(result.used ? { used: result.used } : {}),
     };

@@ -34,6 +34,11 @@ files:
   # The Python kernel worker is read from `src/` when it is not beside the compiled module (kernel.ts).
   - "**/node_modules/@kinquiria/workbench-server/src/kernel_worker.py"
   - "**/node_modules/@kinquiria/workbench-server/src/kernel_host.py"
+# npm brings its own pieces inside, and electron-builder leaves out what a package has bundled: without them the plugins of a
+# provider could not be installed (ADR-0110).
+extraResources:
+  - from: ../driver/node_modules/npm/node_modules
+    to: app/node_modules/npm/node_modules
 # No ASAR. Four readers of this package need real files, and three of them are in packages this unit does not own: the
 # Python kernel worker is handed to `python` by the path kernel.ts computes from import.meta.url, sqlite-vec's `vec0.so`
 # is loaded by a path built the same way, and sharp's libvips is found beside its `.node`. Inside an archive those paths

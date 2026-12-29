@@ -64,6 +64,8 @@ export type RunResult = (
       reviewers?: { id: string; model: string }[];
     }
 ) & {
+  /** The model that did a task handed over, `provider/id`. */
+  model?: string;
   panelId?: string;
   usage?: TaskUsage;
   /** Kept by the runtime as it happens, never what the helper says of itself. */

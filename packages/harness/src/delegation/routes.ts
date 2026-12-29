@@ -49,6 +49,26 @@ export function routeFor(posture: Posture): WorkRoute | undefined {
 export type PriceOf = (model: string) => number | undefined;
 
 /**
+ * The list price of a model. A subscription gives its models at zero, which says nothing of how able they are: the price is
+ * then that of the same model where it is paid for.
+ */
+export function listPrice(
+  models: readonly {
+    readonly provider: string;
+    readonly id: string;
+    readonly cost?: { readonly input: number; readonly output: number } | undefined;
+  }[],
+  provider: string,
+  id: string,
+): number | undefined {
+  const paid = models.flatMap((one) => {
+    const price = one.id === id && one.cost ? one.cost.input + one.cost.output : 0;
+    return price > 0 ? [{ provider: one.provider, price }] : [];
+  });
+  return (paid.find((one) => one.provider === provider) ?? paid[0])?.price;
+}
+
+/**
  * The model of a list for a task of this difficulty (ADR-0110). The price stands for how able a model is, as nothing else is
  * known of all of them; one with no price counts as the least able.
  */

@@ -53,7 +53,11 @@ export function pluginName(source: string, installedPath: string | undefined): s
 
 /** Why npm did not install a package, in words. */
 function notInstalled(error: unknown): Error {
-  const said = error instanceof Error ? error.message : String(error);
+  // What npm said comes after the command, which has paths of this computer.
+  const said = (error instanceof Error ? error.message : String(error)).replace(
+    /^.*? failed with (code \S+)(?::\n|$)/s,
+    "npm ended with $1. ",
+  );
   if (/\bE404\b/.test(said))
     return refusal("rejected", "It was not installed: the registry has no package with this name.");
   if (/\b(ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNREFUSED|ECONNRESET|ENETUNREACH)\b/.test(said))
@@ -61,7 +65,10 @@ function notInstalled(error: unknown): Error {
   if (/\bENOSPC\b/.test(said))
     return refusal("rejected", "It was not installed: there is no space left on the disk.");
   const reason = /npm error (?!code )(.+)/.exec(said)?.[1] ?? said.split("\n")[0] ?? "";
-  return refusal("rejected", "It was not installed: {reason}", { reason: reason.slice(0, 200) });
+  return refusal("rejected", "It was not installed: {reason}", {
+    // No path of this computer, which npm writes in some of them.
+    reason: reason.replace(/(?<![\w:/])(?:\/|[A-Z]:\\)[^\s'"]+/g, "…").slice(0, 200),
+  });
 }
 
 /** Plugins of the app, global to the user. Only these are ever loaded. */

@@ -233,7 +233,8 @@ test("each role takes its own row; with none chosen it uses the agent's model, a
 test("of several allowed models the agent names one, or the difficulty takes it by its price", async () => {
   const { allowedModels, byDifficulty } = await import("../dist/delegation/routes.js");
   const prices = { big: 30, small: 6, middle: 18 };
-  const modelRegistry = { find: (provider, id) => id in prices ? { provider, id, cost: { input: prices[id] / 6, output: prices[id] * 5 / 6 } } : undefined };
+  // The person has them by subscription, at zero; the price is that of who sells them.
+  const modelRegistry = { getAll: () => Object.entries(prices).flatMap(([id, price]) => [{ provider: "r", id, cost: { input: 0, output: 0 } }, { provider: "shop", id, cost: { input: price / 6, output: price * 5 / 6 } }]) };
   const analysis = { models: ["q/big", "r/own", "q/small"] };
   const run = async extra => shown((await delegated({ analysis }, tools => tools.get("delegate").execute("t", { posture: "analyst", brief: "x", background: true, ...extra }, undefined, undefined, { ...ctx, modelRegistry }))).spawned[0]);
   assert.equal(await run({ difficulty: "light" }), "r/own:low", "one with no price counts as the smallest");

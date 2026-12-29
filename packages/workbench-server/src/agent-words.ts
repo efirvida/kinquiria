@@ -26,8 +26,12 @@ export const OFFERS: ReadonlySet<string> = new Set([
   "manuscript_suggest",
 ]);
 
-// Whole words only: "judged" or "writers" in the agent's own prose must stay readable.
-const FORBIDDEN = /\b(?:gentle-pi|posture|scout|worker|verifier|critic|judge|writer)\b/gi;
+// Only where they name who does the work: "judge the methods", "body posture" and "the writer" are words of the person's subject.
+const ROLES = "scout|reader|analyst|worker|verifier|critic|reviewer|judge|writer|planner";
+const FORBIDDEN = new RegExp(
+  `\\bgentle-pi(?: (?:${ROLES}))?\\b|\\b(?:${ROLES})(?= (?:posture|agent|subagent|helper|assistant)s?\\b) \\w+`,
+  "gi",
+);
 export const clean = (text: string): string => text.replace(FORBIDDEN, "assistant");
 export const shorten = (text: string, max: number): string =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;

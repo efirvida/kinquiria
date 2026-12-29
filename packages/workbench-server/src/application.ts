@@ -6,7 +6,7 @@
  */
 import { dirname, join } from "node:path";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
-import { appConfigHome, appDataHome, credentialsFile } from "@kinquiria/harness";
+import { appConfigHome, appDataHome, credentialsFile, listPrice } from "@kinquiria/harness";
 import { createCredentialsStore } from "./credentials.js";
 import { createDisk } from "./disk.js";
 import { createDispatcher, createListeners, type WorkbenchServer } from "./dispatch.js";
@@ -119,12 +119,15 @@ export function createApplicationServices(
     dataDir: configDir,
     ...(project === undefined ? {} : { projectDir: project.projectDir }),
   });
-  const routing = createRoutingService(settings, ({ provider, id }) => {
-    const price = catalog()
-      .find((one) => one.id === provider)
-      ?.models.find((one) => one.id === id)?.price;
-    return price && price.input + price.output;
-  });
+  const routing = createRoutingService(settings, ({ provider, id }) =>
+    listPrice(
+      catalog().flatMap((entry) =>
+        entry.models.map((one) => ({ provider: entry.id, id: one.id, cost: one.price })),
+      ),
+      provider,
+      id,
+    ),
+  );
   const providers = createProvidersService({
     path: join(configDir, "providers.json"),
     credentials,

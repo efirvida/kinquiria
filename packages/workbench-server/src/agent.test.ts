@@ -289,7 +289,7 @@ test("words that merely contain a hidden name stay readable", () =>
           action: "event",
           event: { type: "text", text: "7 were judged on titles only, by two writers." },
         },
-        { action: "event", event: { type: "text", text: " The judge agreed." } },
+        { action: "event", event: { type: "text", text: " The judge agent agreed: judge the methods, not the body posture." } },
         { action: "event", event: { type: "turn_end" } },
       ],
     }),
@@ -302,7 +302,7 @@ test("words that merely contain a hidden name stay readable", () =>
         .map((item) => (item as { text?: string }).text ?? "")
         .join("");
       assert.match(text, /judged on titles only, by two writers\./);
-      assert.match(text, /The assistant agreed\./);
+      assert.match(text, /The assistant agreed: judge the methods, not the body posture\./);
     },
   ));
 
@@ -370,13 +370,13 @@ test("no payload names a worker, a posture or the harness", () => {
           type: "tool_end",
           id: "t1",
           name: "library_retrieve",
-          result: { content: [{ type: "text", text: "the judge and the Writer posture agree" }] },
+          result: { content: [{ type: "text", text: "the judge agent and the Writer posture agree" }] },
           isError: true,
         },
       },
       {
         action: "event",
-        event: { type: "error", message: "gentle-pi critic crashed in posture review" },
+        event: { type: "error", message: "gentle-pi critic crashed" },
       },
       { action: "event", event: { type: "turn_end" } },
     ],

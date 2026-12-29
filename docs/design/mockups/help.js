@@ -1,7 +1,7 @@
 /*
  * Kinquiria mockups: help (ADR-0109). F1 opens it in every screen, and so does the button of the title bar: the guide of the
  * place, on the web site, and every command of the place with its keys; after them, the ones that work everywhere. The
- * address of any page with #help shows it open (and notebook.html#keys, from the notebook's own menu and Ctrl+Shift+H).
+ * address of any page with #f1 shows it open (and notebook.html#keys, from the notebook's own menu and Ctrl+Shift+H).
  * ?network=none shows it with no network. Loaded by notify.js.
  */
 (function () {
@@ -59,7 +59,9 @@
   var notebook = document.body.getAttribute('data-kind') === 'notebook';
   var online = !/network=none/.test(location.search);
   var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
-  var out = '<svg class="i i-sm" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  // The page may not have this drawing among its own.
+  if (!document.getElementById('i-external')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol></svg>');
+  var out = '<svg class="i i-sm" aria-hidden="true"><use href="#i-external"/></svg>';
   var guide = function (page, name) { return '<button class="btn btn-sm" type="button"' + (online ? ' title="Opens in your browser" data-page="https://kinquiria.vercel.app/help' + page + '"' : ' title="There is no network" aria-disabled="true"') + '>' + name + out + '</button>'; };
   var groups = (KEYS[place[0]] || []).concat(KEYS.everywhere);
   var scrim = document.createElement('div'), from = null;
@@ -98,5 +100,5 @@
   window.Help = { open: open };
   var button = document.getElementById('help-button');
   if (button) button.addEventListener('click', open);
-  if (location.hash === '#help' || (notebook && location.hash === '#keys')) open();
+  if (location.hash === '#f1' || (notebook && location.hash === '#keys')) open();
 })();

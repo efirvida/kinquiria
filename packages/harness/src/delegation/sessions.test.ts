@@ -42,7 +42,8 @@ function rig(
           prompt: async (text) => {
             one.said.push(text);
             const cut = new Promise<object>((resolve) => {
-              halt = () => resolve({});
+              // An answer that was already whole when the abort came is still there, as in the real session.
+              halt = () => void setTimeout(() => resolve({}));
             });
             return Promise.race([act(one, text).then((answer) => ({ text: answer })), cut]);
           },
@@ -145,11 +146,33 @@ describe("a task in a session of its own", () => {
       runId,
     });
     const second = await runtime.wait(runId);
-    assert.ok(second.status === "failed" && /limit of 90 tokens/.test(second.reason));
+    assert.deepEqual([second.status, second.usage?.tokens], ["completed", 120]);
     assert.equal(opened.length, 1);
     assert.match(opened[0]?.said[1] ?? "", /\$\.ok: is required/);
-    assert.equal(opened[0]?.disposed, 1);
-    await assert.rejects(runtime.repair(runId, []), /has ended/);
+  });
+
+  it("past its limit it is asked once for its report, and a finished one is kept", async () => {
+    const past = (words: string | undefined) =>
+      rig(async (one, text) => {
+        one.request.on({ type: "usage", tokens: 200, cached: 0 });
+        // The limit ended the first answer; what it says when it is asked is its report.
+        if (/calls are over/.test(text) && words !== undefined) return words;
+        return new Promise(() => {});
+      });
+    const told = past('{"found":"half"}');
+    const run = await told.runtime.launch(request({ tokenCap: 100 }));
+    const kept = await told.runtime.ended(run.runId);
+    assert.ok(kept.status === "completed");
+    assert.deepEqual(kept.report, { found: "half" });
+    assert.equal(told.opened[0]?.said.length, 2);
+
+    const silent = past(undefined);
+    const { runId } = await silent.runtime.launch(request({ tokenCap: 100 }));
+    const none = await silent.runtime.ended(runId);
+    assert.ok(none.status === "failed" && /limit of 150 tokens/.test(none.reason));
+    assert.equal(silent.opened[0]?.said.length, 2);
+    assert.equal(silent.opened[0]?.disposed, 1);
+    await assert.rejects(silent.runtime.repair(runId, []), /has ended/);
   });
 
   it("near its limit it reads no more and is told to answer with what it has", async () => {

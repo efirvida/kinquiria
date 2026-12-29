@@ -4,7 +4,7 @@ import { helperHost } from "../dist/delegation/helpers.js";
 import { modelCaller } from "../dist/delegation/nested.js";
 import { CONVERSATION_PROMPT, ORCHESTRATOR_PROMPT } from "../dist/delegation/prompt.js";
 import { parentModel, personOverride } from "../dist/delegation/override.js";
-import { DIFFICULTIES, KIND_OF, THINKING_OF, allowedModels, childThinking, modelFor, panelModels, routeFor, routedCeiling } from "../dist/delegation/routes.js";
+import { DIFFICULTIES, KIND_OF, THINKING_OF, allowedModels, childThinking, listPrice, modelFor, panelModels, routeFor, routedCeiling } from "../dist/delegation/routes.js";
 import { loadLenses } from "../dist/lenses.js";
 import { recordChecks } from "../dist/write-tools.js";
 import { instruct, result } from "./_shared.js";
@@ -16,8 +16,7 @@ const subject = { type: "object", properties: { kind: string, id: string, revisi
 /** What a model costs, by the list this session has. */
 const pricesOf = registry => model => {
   const at = model.indexOf("/");
-  const cost = registry?.find?.(model.slice(0, at), model.slice(at + 1))?.cost;
-  return cost ? cost.input + cost.output : undefined;
+  return listPrice(registry?.getAll?.() ?? [], model.slice(0, at), model.slice(at + 1));
 };
 const LENSES = loadLenses().lenses.map(lens => lens.id);
 

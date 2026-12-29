@@ -355,6 +355,8 @@ export interface TextEditorHandle {
   ): void;
   /** The whole text as it is now, with the last key. */
   text(): string;
+  /** Another number after each change of the text. */
+  version(): number;
   /** The caret as an offset in the text. */
   offset(): number | undefined;
   /** The selection as offsets in the text; the two are the caret when nothing is selected. */
@@ -1162,6 +1164,7 @@ export function TextEditor(props: TextEditorProps) {
             made.focus();
           },
           text: () => made.getValue(),
+          version: () => made.getModel()?.getVersionId() ?? 1,
           insertSnippet(snippet, { over, after, also = [] }) {
             made.focus();
             made.pushUndoStop();

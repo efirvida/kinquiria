@@ -49,7 +49,7 @@ export {
   NestedRuntime,
 } from "./delegation/nested.js";
 export type { WorkRoute } from "./delegation/routes.js";
-export { byDifficulty, childThinking, PANEL_MAX } from "./delegation/routes.js";
+export { byDifficulty, childThinking, listPrice, PANEL_MAX } from "./delegation/routes.js";
 export type { RunResult, SubagentRuntime, TaskUsage, Thinking } from "./delegation/runtime.js";
 export { DelegationService } from "./delegation/service.js";
 export { type DepositRead, depositTools } from "./deposit-tools.js";

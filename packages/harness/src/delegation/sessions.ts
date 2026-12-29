@@ -67,6 +67,10 @@ const STOP = 1.5;
 const ENOUGH_WORDS =
   "You have read as much as this task allows, and no other call will be answered. Give your report now with what you have, and say in it what is missing.";
 
+/** Asked once to a task that passed its limit with nothing said: what it read is still in its session. */
+const LAST_WORDS =
+  "You have passed the limit of this task and your calls are over. Without any call, give your report now with what you have, and say in it what is missing.";
+
 const stopAt = ({ tokenCap = Number.POSITIVE_INFINITY }: LaunchRequest): number => tokenCap * STOP;
 
 /** A token of English or Spanish is some four characters; of data, fewer. */
@@ -172,9 +176,13 @@ export class SessionRuntime implements SubagentRuntime {
       task.session ??= await this.open(task);
       if (signal.aborted) return failed(STOPPED);
       if (late) return failed(TOO_LONG);
-      const last = await task.session.prompt(text);
+      let last = await task.session.prompt(text);
+      const over = () => last.text === undefined && task.spent >= cap;
+      // Its next answer passes the limit too, so there is one and no more.
+      if (over() && !signal.aborted && !late) last = await task.session.prompt(LAST_WORDS);
       if (signal.aborted) return failed(STOPPED);
-      if (task.spent >= cap)
+      // A report that was finished is kept, though it went over the limit: it is paid for.
+      if (over())
         return failed(`It reached its limit of ${Math.round(cap)} tokens and was stopped.`);
       if (late) return failed(TOO_LONG);
       if (last.failure !== undefined) return failed(failureWords(last.failure));
