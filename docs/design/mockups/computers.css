@@ -20,3 +20,5 @@
 .cp-steps li > div { flex: 1; min-width: 0; }
 .cp-step { font-weight: 500; }
 .cp-steps .command { margin-top: var(--s-1); }
+.cp-sign { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); margin-top: var(--s-2); }
+.cp-sign > .dialog-field, .cp-sign > .notice { align-self: stretch; margin: 0; }

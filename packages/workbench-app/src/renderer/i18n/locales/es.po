@@ -4662,6 +4662,10 @@ msgstr "Un número de una tabla se guarda en una biblioteca con el resultado del
 msgid "A package without a title"
 msgstr "Un paquete sin título"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "A page of Google opens in your browser. Sign in there, and it shows a code: paste it here. The password is only for Google: it is not asked or kept here."
+msgstr "Se abre una página de Google en tu navegador. Inicia sesión allí y te mostrará un código: pégalo aquí. La contraseña es solo para Google: aquí ni se pide ni se guarda."
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "A panel has five reviewers at most."
 msgstr "Un panel tiene cinco revisores como máximo."
@@ -8607,6 +8611,7 @@ msgstr "Índice de {label}"
 msgid "Continue"
 msgstr "Continuar"
 
+#: src/renderer/views/computers/SignIn.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Continue in the browser"
 msgstr "Seguir en el navegador"
@@ -11652,6 +11657,18 @@ msgstr "Va a Notas, en este proyecto"
 #: src/renderer/views/settings/sections.ts
 msgid "Google Colab"
 msgstr "Google Colab"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Google did not give a page to sign in. Try it again."
+msgstr "Google no dio una página para iniciar sesión. Inténtalo otra vez."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Google did not take that code. Each code is good once: open the page again and copy the new one."
+msgstr "Google no aceptó ese código. Cada código vale una sola vez: abre la página otra vez y copia el nuevo."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Google knows you, but the keyring of this computer did not keep it. Unlock the keyring, and sign in again."
+msgstr "Google te reconoció, pero el llavero de este equipo no lo guardó. Desbloquea el llavero e inicia sesión otra vez."
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "GPL 3.0: what is made with it stays open"
@@ -18747,6 +18764,10 @@ msgstr "Abrir el cuaderno que la hizo"
 msgid "Open the page"
 msgstr "Abrir la página"
 
+#: src/renderer/views/computers/SignIn.tsx
+msgid "Open the page again"
+msgstr "Abrir la página otra vez"
+
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Open the page of the source"
 msgstr "Abrir la página de la fuente"
@@ -21232,10 +21253,6 @@ msgstr "Ejecuta esto en una terminal y vuelve:"
 msgid "Run this in a terminal:"
 msgstr "Ejecuta esto en una terminal:"
 
-#: src/renderer/i18n/server-sentences.ts
-msgid "Run this in a terminal. It gives you a page of Google: sign in there, and paste the code that it shows in the terminal."
-msgstr "Ejecuta esto en un terminal. Te da una página de Google: entra en ella y pega en el terminal el código que muestra."
-
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/computers/FarJob.tsx
@@ -22706,6 +22723,10 @@ msgstr "Mostrar variantes"
 #: src/renderer/views/settings/sections.ts
 msgid "Side bar"
 msgstr "Barra lateral"
+
+#: src/renderer/views/computers/SignIn.tsx
+msgid "Sign in"
+msgstr "Iniciar sesión"
 
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Sign in with your account"
@@ -24450,6 +24471,10 @@ msgstr "La afirmación ya no está en ningún registro del proyecto."
 #: src/renderer/i18n/server-sentences.ts
 msgid "The claim's library is read-only."
 msgstr "La biblioteca de la afirmación es de solo lectura."
+
+#: src/renderer/views/computers/SignIn.tsx
+msgid "The code of the page"
+msgstr "El código de la página"
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "The code that would run"
@@ -27246,6 +27271,10 @@ msgstr "No se pudo dibujar esta página"
 #: src/renderer/pdf/PdfPage.tsx
 msgid "This page has no text, so nothing on it can be selected or searched. You can still mark an area and note it."
 msgstr "Esta página no tiene texto, así que no se puede seleccionar ni buscar nada en ella. Aún puedes marcar un área y anotarla."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This page of Google is not waiting any more. Open it again."
+msgstr "Esta página de Google ya no está esperando. Ábrela otra vez."
 
 #: src/renderer/views/reader/EvidenceCard.tsx
 msgid "This passage"

@@ -4662,6 +4662,10 @@ msgstr ""
 msgid "A package without a title"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "A page of Google opens in your browser. Sign in there, and it shows a code: paste it here. The password is only for Google: it is not asked or kept here."
+msgstr ""
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "A panel has five reviewers at most."
 msgstr ""
@@ -8607,6 +8611,7 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
+#: src/renderer/views/computers/SignIn.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Continue in the browser"
 msgstr ""
@@ -11651,6 +11656,18 @@ msgstr ""
 
 #: src/renderer/views/settings/sections.ts
 msgid "Google Colab"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Google did not give a page to sign in. Try it again."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Google did not take that code. Each code is good once: open the page again and copy the new one."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Google knows you, but the keyring of this computer did not keep it. Unlock the keyring, and sign in again."
 msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
@@ -18747,6 +18764,10 @@ msgstr ""
 msgid "Open the page"
 msgstr ""
 
+#: src/renderer/views/computers/SignIn.tsx
+msgid "Open the page again"
+msgstr ""
+
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Open the page of the source"
 msgstr ""
@@ -21232,10 +21253,6 @@ msgstr ""
 msgid "Run this in a terminal:"
 msgstr ""
 
-#: src/renderer/i18n/server-sentences.ts
-msgid "Run this in a terminal. It gives you a page of Google: sign in there, and paste the code that it shows in the terminal."
-msgstr ""
-
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/computers/FarJob.tsx
@@ -22705,6 +22722,10 @@ msgstr ""
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Side bar"
+msgstr ""
+
+#: src/renderer/views/computers/SignIn.tsx
+msgid "Sign in"
 msgstr ""
 
 #: src/renderer/views/settings/ProviderDialog.tsx
@@ -24449,6 +24470,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The claim's library is read-only."
+msgstr ""
+
+#: src/renderer/views/computers/SignIn.tsx
+msgid "The code of the page"
 msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
@@ -27245,6 +27270,10 @@ msgstr ""
 
 #: src/renderer/pdf/PdfPage.tsx
 msgid "This page has no text, so nothing on it can be selected or searched. You can still mark an area and note it."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This page of Google is not waiting any more. Open it again."
 msgstr ""
 
 #: src/renderer/views/reader/EvidenceCard.tsx

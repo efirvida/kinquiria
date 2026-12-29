@@ -214,15 +214,26 @@ test("a job is sent to a machine of Google Colab, which is given back when it en
   await page.goto(`${app.origin}/index.html#/computers`);
   await page.getByRole("button", { name: "Add a computer" }).click();
   const adding = window(page, "Add a computer");
-  // Nobody is signed in: the line to run is said, and the application does not run it.
+  // Nobody is signed in: it is done here, with the code of the page of Google.
   writeFileSync(join(colab, "out"), "");
   await adding.getByRole("combobox", { name: "What it is" }).selectOption("Google Colab");
   // It is looked at as soon as it is chosen, and says the step that is left.
   await expect(adding.getByRole("listitem").filter({ hasText: "The program of Google, colab" })).toContainText("It is here");
-  await expect(adding.getByText("colab sessions")).toBeVisible();
-  unlinkSync(join(colab, "out"));
-  // Back from the terminal, it looks by itself.
-  await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
+  // Google is never asked by a test.
+  await page.context().route("https://accounts.google.com/**", (route) => route.fulfill({ body: "Your code" }));
+  const [google] = await Promise.all([page.waitForEvent("popup"), adding.getByRole("button", { name: "Continue in the browser" }).click()]);
+  await expect(google.getByText("Your code")).toBeVisible();
+  await google.close();
+  const code = adding.getByRole("textbox", { name: "The code of the page" });
+  await expect(code).toBeFocused();
+  await code.fill("4/old");
+  await code.press("Enter");
+  await expect(adding.getByRole("alert")).toContainText("Google did not take that code.");
+  const again = adding.getByRole("button", { name: "Open the page again" });
+  await expect(again).toBeFocused();
+  await Promise.all([page.waitForEvent("popup").then((tab) => tab.close()), again.click()]);
+  await code.fill("4/right");
+  await adding.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(adding.getByText("You are signed in.")).toBeVisible();
   await expect(adding.getByText("It is here, 0.8.1.")).toBeVisible();
   await expect(adding.getByRole("textbox", { name: "Lines before each job" })).toBeFocused();

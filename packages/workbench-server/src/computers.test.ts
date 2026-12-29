@@ -911,10 +911,10 @@ describe("Google Colab", { skip: linux }, () => {
       const { needs, found } = await h.call("computers.look", { service: "colab", name: COLAB });
       assert.equal(found, undefined);
       assert.deepEqual(
-        needs.map(({ done, lines }) => [done, lines]),
+        needs.map(({ done, lines, signIn }) => [done, lines, signIn]),
         [
-          [true, []],
-          [false, ["colab sessions"]],
+          [true, [], undefined],
+          [false, [], true],
         ],
       );
       await script(h, "print(1)\n");
@@ -923,6 +923,38 @@ describe("Google Colab", { skip: linux }, () => {
       assert.match(job.said ?? "", /nobody is signed in/);
       const { computer } = await h.call("computers.read", { name: COLAB });
       assert.match(computer.silent?.said ?? "", /nobody is signed in/);
+      assert.equal(computer.silent?.signIn, true);
+    }));
+
+  it("signs in to Google with the code that its page shows", () =>
+    withCluster(async (h, cluster) => {
+      const google = { service: "colab" };
+      const code = (it: string) => h.call("computers.signInCode", { ...google, code: it });
+      // Who is signed in already has no page to open.
+      assert.deepEqual(await h.call("computers.signIn", google), {});
+      const out = join(cluster, "../colab/out");
+      writeFileSync(out, "");
+      await assert.rejects(code("4/right"), /not waiting any more/);
+      const { url } = await h.call("computers.signIn", google);
+      assert.match(url ?? "", /^https:\/\/accounts\.google\.com\/\S+token_usage=remote$/);
+      await assert.rejects(code("4/wrong"), /Each code is good once/);
+      // A code is only of the page that was opened last.
+      await h.call("computers.signIn", google);
+      await h.call("computers.signIn", google);
+      assert.deepEqual(await code(" 4/right "), {});
+      assert.equal(existsSync(out), false);
+      const { found } = await h.call("computers.look", { ...google, name: COLAB });
+      assert.equal(found?.version, "0.8.1");
+
+      writeFileSync(out, "");
+      writeFileSync(join(cluster, "../colab/locked"), "");
+      await h.call("computers.signIn", google);
+      await assert.rejects(code("4/right"), /keyring of this computer did not keep it/);
+      writeFileSync(out, "");
+      await h.call("computers.signIn", google);
+      await h.call("computers.signInCancel", google);
+      await assert.rejects(code("4/right"), /not waiting any more/);
+      await assert.rejects(h.call("computers.signIn", { service: "ssh" }), /nobody signs in/);
     }));
 
   it("says what Colab refuses, how a script failed, and that a machine was ended", () =>

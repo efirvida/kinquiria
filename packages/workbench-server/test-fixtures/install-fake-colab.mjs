@@ -1,6 +1,6 @@
 // A stand-in for `colab`, Google's program: its machines are folders of `home`, and what is sent to them really runs, also
-// after the program that began it is ended. `<home>/out` makes that nobody is signed in; `<home>/gone` ends a machine by
-// itself, as Google does. One machine of the account is not ours. Only `CPU` and `T4` are given.
+// after the program that began it is ended. `<home>/out` makes that nobody is signed in, until the code `4/right` is given;
+// with `<home>/locked` the keyring keeps nothing; `<home>/gone` ends a machine by itself, as Google does. One machine of the account is not ours. Only `CPU` and `T4` are given.
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -8,7 +8,12 @@ const PROGRAM = `
 [ "$1" = --config ] && { LIST=$2; shift 2; }
 what=$1; shift
 [ "$what" = version ] && { echo "Version: 0.8.1"; exit; }
-[ -e "$CL/out" ] && { printf 'To authorize colab-cli, visit this URL in any browser:\n\n  https://example.org\n\nEnter the authorization code: \nAborted.\n'; exit 1; }
+[ -e "$CL/out" ] && {
+  printf '\nTo authorize colab-cli, visit this URL in any browser:\n\n  https://accounts.google.com/o/oauth2/auth?client_id=x&token_usage=remote\n\nAfter approving, Google will display an authorization code.\n' >&2
+  printf 'Enter the authorization code: '; read -r code || { echo Aborted. >&2; exit 1; }
+  [ "$code" = 4/right ] || { echo "InvalidGrantError: (invalid_grant) Malformed auth code." >&2; exit 1; }
+  rm "$CL/out"; [ -e "$CL/locked" ] && echo "Warning: Could not save the OAuth token to the OS keyring (locked)." >&2
+}
 say() { echo "[colab] $*"; }
 name= gpu= file= rest=
 while [ $# -gt 0 ]; do case "$1" in

@@ -76,7 +76,7 @@ interface Known {
   bytes?: number;
   environmentBytes?: number;
   answered?: Date;
-  silent?: { since: string; said: string };
+  silent?: { since: string; said: string; signIn?: boolean };
 }
 
 export interface ComputersOptions {
@@ -438,6 +438,13 @@ export function createComputers(options: ComputersOptions) {
       void record(after).catch(() => undefined);
   }
 
+  /** Nobody is signed in to the service of this computer. */
+  const needsSignIn = (name: string, error: unknown): boolean =>
+    services
+      .of(find(name).kind)
+      ?.service.missing?.(error)
+      ?.some(({ signIn }) => signIn === true) ?? false;
+
   const asking = new Set<string>();
   /** When each was last asked, whether it answered or not. */
   const asked = new Map<string, number>();
@@ -471,6 +478,7 @@ export function createComputers(options: ComputersOptions) {
         state.silent = {
           since: state.silent?.since ?? (state.answered ?? now()).toISOString(),
           said: error instanceof MethodError ? String(error.said?.values?.said ?? "") : "",
+          ...(needsSignIn(name, error) ? { signIn: true } : {}),
         };
       } finally {
         asking.delete(name);
@@ -1009,6 +1017,12 @@ export function createComputers(options: ComputersOptions) {
     },
   };
 
+  const signInOf = (id: string) => {
+    const { signIn } = serviceOf(id);
+    if (signIn === undefined) throw new InvalidParams("nobody signs in to this service from here");
+    return signIn;
+  };
+
   /** The first backend that recognises it. */
   async function recognised(name: string, { backends }: RemoteService) {
     for (const backend of backends) {
@@ -1069,6 +1083,23 @@ export function createComputers(options: ComputersOptions) {
       } finally {
         put(name, before);
       }
+    },
+    async signIn({
+      service,
+    }: Methods["computers.signIn"]["params"]): Promise<Methods["computers.signIn"]["result"]> {
+      const url = await signInOf(service).begin();
+      return url === undefined ? {} : { url };
+    },
+    async signInCode({
+      service,
+      code,
+    }: Methods["computers.signInCode"]["params"]): Promise<Record<string, never>> {
+      await signInOf(service).finish(code);
+      return {};
+    },
+    signInCancel({ service }: Methods["computers.signInCancel"]["params"]): Record<string, never> {
+      signInOf(service).cancel();
+      return {};
     },
     written({
       service,
@@ -1242,6 +1273,7 @@ export function createComputers(options: ComputersOptions) {
     /** What was sent goes on there. */
     close(): void {
       clearTimeout(timer);
+      for (const { signIn } of services.all) signIn?.cancel();
       over.abort();
     },
   };

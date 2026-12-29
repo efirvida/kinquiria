@@ -50,57 +50,62 @@ function steps(code: string | undefined): readonly Need[] | undefined {
           done: false,
           note: {
             text: toSay(
-              "Run this in a terminal. It gives you a page of Google: sign in there, and paste the code that it shows in the terminal.",
+              "A page of Google opens in your browser. Sign in there, and it shows a code: paste it here. The password is only for Google: it is not asked or kept here.",
             ),
           },
-          lines: ["colab sessions"],
+          lines: [],
+          signIn: true,
         },
       ];
   }
   return undefined;
 }
 
-export const colabService = (options: Parameters<typeof colabPlace>[0]): RemoteService => ({
-  offer: {
-    id: "colab",
-    name: COLAB,
-    only: COLAB,
-    note: toSay(
-      "Each job has a machine of Google, with your Google account. The files that the job needs go to Google. The machine ends with the job.",
-    ),
-    fields: [],
-    needs: [
-      { title: program, done: false, note: { text: toSay("Looking…") }, lines: [] },
-      { title: account, done: false, note: { text: later }, lines: [] },
-    ],
-  },
-  backends: [
-    {
-      kind: "colab",
-      place: colabPlace(options),
-      traits: {
-        runsOn: "own-machines",
-        program: "colab",
-        voice: "Colab",
-        holder: "Google",
-        takesEnvironment: false,
-        about: toSay(
-          "Each job has a machine of its own, which ends with it. Google gives CPU and T4 to any account when there are some free. The others need a plan that you pay.",
-        ),
+export function colabService(options: Parameters<typeof colabPlace>[0]): RemoteService {
+  const place = colabPlace(options);
+  return {
+    signIn: place.signIn,
+    offer: {
+      id: "colab",
+      name: COLAB,
+      only: COLAB,
+      note: toSay(
+        "Each job has a machine of Google, with your Google account. The files that the job needs go to Google. The machine ends with the job.",
+      ),
+      fields: [],
+      needs: [
+        { title: program, done: false, note: { text: toSay("Looking…") }, lines: [] },
+        { title: account, done: false, note: { text: later }, lines: [] },
+      ],
+    },
+    backends: [
+      {
+        kind: "colab",
+        place,
+        traits: {
+          runsOn: "own-machines",
+          program: "colab",
+          voice: "Colab",
+          holder: "Google",
+          takesEnvironment: false,
+          about: toSay(
+            "Each job has a machine of its own, which ends with it. Google gives CPU and T4 to any account when there are some free. The others need a plan that you pay.",
+          ),
+        },
+        guide:
+          "Google Colab: each job has a machine of its own, and what it calls queues are the machines. CPU and T4 are given to any account when there are some free, the others only with a paid plan; cores or memory of 0 are not known before the machine is given, and asking for them changes nothing. It has its own Python, with internet, numpy, scipy, pandas, matplotlib and the usual packages of machine learning; `before` can be `pip install -q` of another, and `environment` is not for it. The files that are sent go to Google: say it to the person when the data may be private.",
       },
-      guide:
-        "Google Colab: each job has a machine of its own, and what it calls queues are the machines. CPU and T4 are given to any account when there are some free, the others only with a paid plan; cores or memory of 0 are not known before the machine is given, and asking for them changes nothing. It has its own Python, with internet, numpy, scipy, pandas, matplotlib and the usual packages of machine learning; `before` can be `pip install -q` of another, and `environment` is not for it. The files that are sent go to Google: say it to the person when the data may be private.",
-    },
-  ],
-  check: () => ({}),
-  missing: (error) => (error instanceof MethodError ? steps(error.code) : undefined),
-  met: (version) => [
-    {
-      title: program,
-      done: true,
-      note: { text: toSay("It is here, {version}."), values: { version } },
-      lines: [],
-    },
-    { title: account, done: true, note: { text: toSay("You are signed in.") }, lines: [] },
-  ],
-});
+    ],
+    check: () => ({}),
+    missing: (error) => (error instanceof MethodError ? steps(error.code) : undefined),
+    met: (version) => [
+      {
+        title: program,
+        done: true,
+        note: { text: toSay("It is here, {version}."), values: { version } },
+        lines: [],
+      },
+      { title: account, done: true, note: { text: toSay("You are signed in.") }, lines: [] },
+    ],
+  };
+}

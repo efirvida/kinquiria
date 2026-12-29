@@ -22,6 +22,7 @@ import {
 import { appendFile, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
+import { colabSignIn, type SignIn } from "./colab-sign-in.js";
 import { MethodError, refusal } from "./errors.js";
 import type { Delivered, FarPlace, PlaceAnswer } from "./far-place.js";
 import {
@@ -174,7 +175,7 @@ export function colabPlace(options: {
   readonly configDir: string;
   /** Where what a job made waits until it is brought. */
   readonly keepDir: string;
-}): FarPlace {
+}): FarPlace & { readonly signIn: SignIn } {
   const { keepDir } = options;
   const list = join(options.configDir, "colab", "sessions.json");
   const madeOf = (id: string) => join(keepDir, `${id}.made`);
@@ -188,12 +189,17 @@ export function colabPlace(options: {
         .filter(Boolean)
         .join(delimiter),
     );
-  const start = (args: readonly string[], seconds: number, signal: AbortSignal) => {
+  const start = (
+    args: readonly string[],
+    seconds: number,
+    signal: AbortSignal,
+    heard?: (text: string) => void,
+  ) => {
     mkdirSync(dirname(list), { recursive: true, mode: 0o700 });
     return startProgram(options.program ?? find("colab") ?? "colab", ["--config", list, ...args], {
-      // It would open a page to sign in: that is for a terminal of the person.
       env: { ...options.env, BROWSER: "true", NO_COLOR: "1", COLUMNS: "400" },
       keep: true,
+      ...(heard === undefined ? {} : { heard }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(seconds * 1000)]),
     });
   };
@@ -209,7 +215,7 @@ export function colabPlace(options: {
       // With nobody to write the code that Google shows, it ends.
       if (/authorization code|to authorize colab/i.test(`${answer.out}${answer.err}`))
         throw refusal("colab_signed_out", "Colab does not know who you are yet.", {
-          said: "nobody is signed in: run colab sessions in a terminal",
+          said: "nobody is signed in",
         });
       return answer;
     } catch (error) {
@@ -305,6 +311,7 @@ export function colabPlace(options: {
   };
 
   return {
+    signIn: colabSignIn((signal, heard) => start(["sessions"], 600, signal, heard)),
     mostSentBytes: MOST_SENT_BYTES,
     async look(_name, signal) {
       const { out } = await good(["version"], 30, signal);

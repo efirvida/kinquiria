@@ -51,6 +51,9 @@
   const step = (done, title, body) => `<li${done ? ' class="is-done"' : ''}>${use(done ? 'check-circle' : 'circle-dashed')}<div><p class="cp-step">${title}</p>${body}</div></li>`;
   const p = (text) => `<p class="meta">${text}</p>`;
   const steps = (program, account) => `<ol class="cp-steps" aria-label="What it needs">${step(!program, 'The program of Google, colab', program || p(account ? 'It is here.' : 'It is here, 0.8.1.'))}${step(!account, 'Your Google account', account || p('You are signed in.'))}</ol>`;
+  // The page of Google opens in the person's browser, and the code that it shows is pasted here.
+  const signing = p('A page of Google opens in your browser. Sign in there, and it shows a code: paste it here. The password is only for Google: it is not asked or kept here.');
+  const sign = (state) => `<form class="cp-sign">${state === 'open' ? '<div class="dialog-field"><label class="field-label" for="cp-code">The code of the page</label><span class="cp-key"><input class="input mono" id="cp-code" autocomplete="off"><button class="btn" type="submit" disabled>Sign in</button></span></div>' : ''}${state === 'wrong' ? `<p class="notice is-error" role="alert">${use('alert')}<span>Google did not take that code. Each code is good once: open the page again and copy the new one.</span></p>` : ''}<button class="btn" type="button" id="cp-open">${use('external')}${state === '' ? 'Continue in the browser' : 'Open the page again'}</button></form>`;
   const after = p('After the program. The password is only for Google: it is not asked or kept here.');
   const how = kind('A computer by SSH') + reach('campus-cluster', 'Name here');
   const rest = field('cp-folder', 'Folder for the work there', '/scratch/blades/kinquiria', true, 'It is made if it is not there. The nodes have to see it, which many do not do with your home folder.') + '<div class="dialog-field"><label class="field-label" for="cp-before">Lines before each job</label><textarea class="textarea mono" id="cp-before" rows="2">module load python/3.12</textarea></div>';
@@ -69,7 +72,9 @@
     'new-colab-found': { title: 'Add a computer', first: '#cp-before', inner: google + steps('', '') + lines, actions: [cancel, ['Add it', true, 'colab']] },
     'new-colab-missing': { title: 'Add a computer', first: '.select', inner: google + steps(p('It is not on this computer. Run this in a terminal:') + command('uv tool install google-colab-cli'), after), actions: [cancel, ['Look again', true, 'new-colab-found']] },
     'new-colab-uv': { title: 'Add a computer', first: '.select', inner: google + steps(p('It is installed with uv, and neither is on this computer. Run these in a terminal, one after the other:') + command('curl -LsSf https://astral.sh/uv/install.sh | sh') + command('~/.local/bin/uv tool install google-colab-cli'), after), actions: [cancel, ['Look again', true, 'new-colab-found']] },
-    'new-colab-out': { title: 'Add a computer', first: '.select', inner: google + steps('', p('Run this in a terminal. It gives you a page of Google: sign in there, and paste the code that it shows in the terminal.') + command('colab sessions')), actions: [cancel, ['Look again', true, 'new-colab-found']] },
+    'new-colab-out': { title: 'Add a computer', first: '.select', inner: google + steps('', signing + sign('')), actions: [cancel, ['Look again', true, 'new-colab-found']] },
+    'new-colab-code': { title: 'Add a computer', first: '#cp-code', inner: google + steps('', signing + sign('open')), actions: [cancel, ['Look again', true, 'new-colab-found']] },
+    'new-colab-wrong': { title: 'Add a computer', first: '#cp-open', inner: google + steps('', signing + sign('wrong')), actions: [cancel, ['Look again', true, 'new-colab-found']] },
     'stop-colab': { title: 'Stop this job?', role: 'alertdialog', note: '“Training of the surrogate” ends now, and its machine is given back. What it had written is lost. Your other machines are not touched.', actions: [cancel, ['Stop the job', true]] },
     'bring-colab': { title: 'Bring its files', note: 'They are copied into the project. The application keeps its own copy until you take the job out of the list.', inner: `<ul class="dialog-list" aria-label="Files">${[['results/loss.csv', '9 KB'], ['results/model.npz', '1.7 MB']].map(([n, s]) => `<li><label class="ask-remember"><input type="checkbox" checked><span class="mono">${n}</span></label><span class="year">${s}</span></li>`).join('')}</ul>`, actions: [cancel, ['Bring 2 files', true]] },
     edit: { title: 'Change campus-cluster', first: '#cp-host', inner: reach('campus-cluster') + rest, actions: [cancel, ['Save', true]] },
@@ -120,6 +125,17 @@
     ssh() { ssh(); }, 'ssh-finished'() { ssh('fitted'); }, 'ssh-failed'() { ssh('restarted'); },
     'ssh-computer'() { ssh(); tab($('#t-queues')); }, 'ssh-details'() { ssh(); tab($('#t-det')); },
     colab, 'colab-finished'() { colab(); choose('trained'); }, 'colab-refused'() { colab(); choose('refused'); },
+    // The person is not signed in any more: it is done from here.
+    'colab-signed-out'() {
+      colab(); $('#cp-silent').hidden = false;
+      $('#cp-silent .conflict-title').textContent = 'Google Colab has not answered since 13:02';
+      $('#cp-silent p').textContent = 'What its jobs do now is not known. They go on there without this computer. Colab says: nobody is signed in';
+      $('#cp-silent .conflict-body').insertAdjacentHTML('beforeend', sign(''));
+      $('.cp-job .job-state').innerHTML = $('[data-job="train"] .job-state').innerHTML = use('alert') + 'not known';
+      $('.cp-job .meta').textContent = 'Not known since 13:02. Then it was running, since 12:08.';
+      $('[data-job="train"] .tnum').textContent = 'since 13:02';
+      $('.cp-job .card-actions').remove(); $('#cp-meta').textContent = 'colab 0.8.1, last answer at 13:02';
+    },
     'colab-machines'() { colab(); tab($('#t-queues')); }, 'colab-details'() { colab(); tab($('#t-det')); },
     running() { choose('running'); }, waiting() { choose('waiting'); },
     packing() { choose('packing'); bootRow('', 'clock', 'being sent'); }, going() { choose('going'); bootRow('', 'clock', 'being sent'); }, unpacked() { choose('unpacked'); bootRow(' is-fail', 'alert', 'not sent'); }, finished() { choose('finished'); }, failed() { choose('failed'); },

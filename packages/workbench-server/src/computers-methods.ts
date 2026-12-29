@@ -114,13 +114,17 @@ export type RemoteSettings = Infer<typeof settings>;
 
 /** The sentences of a service are of the server, and the interface says them in the person's language (ADR-0076). */
 const sentence = object({ text: nonEmpty() }, { values: record(str()) });
-const need = object({
-  title: nonEmpty(),
-  done: bool(),
-  note: sentence,
-  /** For a terminal: the person runs them, and never the application. */
-  lines: array(nonEmpty()),
-});
+const need = object(
+  {
+    title: nonEmpty(),
+    done: bool(),
+    note: sentence,
+    /** For a terminal: the person runs them, and never the application. */
+    lines: array(nonEmpty()),
+  },
+  /** It is done here, with `computers.signIn`. */
+  { signIn: bool() },
+);
 export type Need = Infer<typeof need>;
 const field = object(
   {
@@ -175,7 +179,8 @@ const computer = object(
     /** When it last answered. */
     answered: nonEmpty(),
     /** What is said when it does not, and since when. */
-    silent: object({ since: nonEmpty(), said: str() }),
+    /** `signIn`: nobody is signed in to its service, which can be done here. */
+    silent: object({ since: nonEmpty(), said: str() }, { signIn: bool() }),
   },
 );
 export type Computer = Infer<typeof computer>;
@@ -242,6 +247,18 @@ export const COMPUTERS_METHODS = {
       },
     ),
   },
+  // Begins to sign in to the account that a service is used with: `url` is the page to open, and with none the person was
+  // signed in already. A second one ends the first.
+  "computers.signIn": {
+    params: object({ service: nonEmpty() }),
+    result: object({}, { url: nonEmpty() }),
+  },
+  // The code that the page shows. It is given to the program of the service, and is not kept.
+  "computers.signInCode": {
+    params: object({ service: nonEmpty(), code: nonEmpty() }),
+    result: empty,
+  },
+  "computers.signInCancel": { params: object({ service: nonEmpty() }), result: empty },
   // What was pasted in one field, put in each of its own.
   "computers.written": {
     params: object({ service: nonEmpty(), settings }),

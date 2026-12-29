@@ -144,6 +144,8 @@ export function startProgram(
     readonly env: Readonly<Record<string, string>>;
     readonly keep: boolean;
     readonly signal: AbortSignal | undefined;
+    /** Is told what the program says beside its answer, while it says it. */
+    readonly heard?: (text: string) => void;
   },
 ): Running {
   options.signal?.throwIfAborted();
@@ -163,7 +165,9 @@ export function startProgram(
       if (size <= MOST_ANSWER) out.push(chunk);
     });
   child.stderr.on("data", (chunk: Buffer) => {
-    err = (err + chunk.toString("utf8")).slice(-8000);
+    const text = chunk.toString("utf8");
+    err = (err + text).slice(-8000);
+    options.heard?.(text);
   });
   // Who reads it may end first: that is seen in how it ended.
   child.stdin.on("error", () => undefined);

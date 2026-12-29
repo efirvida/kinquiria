@@ -10,6 +10,7 @@ import { Tabs } from "../../ui/Tabs";
 import { hourOf } from "../analysis/hour";
 import { ChangeComputer, DropEnvironments, RemoveComputer } from "./ComputerDialogs";
 import { StateOf } from "./FarJob";
+import { SignIn } from "./SignIn";
 import type { About, FarJob, Offer, Queue } from "./types";
 import { has, isActive, limit, longest, sofar, span } from "./words";
 
@@ -269,6 +270,9 @@ export function ComputerPage({
                   </Trans>{" "}
                   {said !== "" && t`${voice} says: ${said}`}
                 </p>
+                {silent.signIn === true && (
+                  <SignIn service={computer.service} onDone={() => void ask()} />
+                )}
               </div>
             </div>
           )}

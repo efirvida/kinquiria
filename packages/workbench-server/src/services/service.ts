@@ -7,6 +7,8 @@
  * To add one: a file here with the service and its backends, a line in `registry.ts`, and its case in the tests of the
  * contract (`services.test.ts`).
  */
+
+import type { SignIn } from "../colab-sign-in.js";
 import type { Need, RemoteSettings, RemoteTraits, ServiceOffer } from "../computers-methods.js";
 import type { FarPlace } from "../far-place.js";
 
@@ -38,6 +40,8 @@ export interface RemoteService {
   readonly missing?: (error: unknown) => readonly Need[] | undefined;
   /** The same steps, once it answers. */
   readonly met?: (version: string) => readonly Need[];
+  /** The person signs in from the interface, on a page of whose account it is. */
+  readonly signIn?: SignIn;
   /** Says more of why it could not connect. */
   readonly explain?: (error: unknown, settings: RemoteSettings) => unknown;
 }

@@ -79,7 +79,7 @@ const STATES = [
   "new", "new-asking", "new-found", "new-refused", "edit", "stop", "bring", "forget", "remove", "packing", "going", "unpacked", "drop",
   "ssh", "ssh-finished", "ssh-failed", "ssh-computer", "ssh-details", "new-ssh-found", "ssh-edit",
   "colab", "colab-finished", "colab-refused", "colab-machines", "colab-details",
-  "new-colab", "new-colab-found", "new-colab-missing", "new-colab-uv", "new-colab-out", "stop-colab", "bring-colab", "forget-colab",
+  "new-colab", "new-colab-found", "new-colab-missing", "new-colab-uv", "new-colab-out", "new-colab-code", "new-colab-wrong", "colab-signed-out", "stop-colab", "bring-colab", "forget-colab",
 ] as const;
 type State = (typeof STATES)[number];
 
@@ -88,11 +88,12 @@ const ON_ITS_WAY = { packing: { state: "sending", step: "packing" }, going: { st
 
 /** What is behind these answers is tested in the server, against a stand-in cluster (computers.test.ts). */
 export async function answerComputers(page: Page, state: State | "script"): Promise<void> {
-  const silent = state === "no-answer";
+  const signedOut = state === "colab-signed-out";
+  const silent = state === "no-answer" || signedOut;
   const google = /^colab|^(stop|bring|forget)-colab$/.test(state);
   const tower = state.startsWith("ssh");
   const jobs = google ? COLAB_JOBS : tower ? TOWER_JOBS : state === "no-jobs" ? [] : Object.values(JOBS).map((one) => (one === JOBS.boot && /^(packing|going|unpacked)$/.test(state) ? { ...one, ...ON_ITS_WAY[state as "packing"], number: undefined, seconds: undefined, environment: SENT_WITH } : /^(brought|forget)$/.test(state) && one === JOBS.mesh ? { ...one, brought: MADE.slice(0, 2).map(({ path }) => path) } : one));
-  const computer = { ...(google ? COLAB_COMPUTER : tower ? TOWER_COMPUTER : COMPUTER), answered: silent ? today(13, 2) : new Date().toISOString(), ...(silent ? { silent: { since: today(13, 2), said: "Connection timed out" } } : {}) };
+  const computer = { ...(google ? COLAB_COMPUTER : tower ? TOWER_COMPUTER : COMPUTER), answered: silent ? today(13, 2) : new Date().toISOString(), ...(silent ? { silent: { since: today(13, 2), said: signedOut ? "nobody is signed in" : "Connection timed out", ...(signedOut ? { signIn: true } : {}) } } : {}) };
   const of = (id: unknown) => jobs.find((one) => one.id === id) ?? JOBS.sweep;
   const made = google ? MODEL : MADE;
   await answerWith(page, (method, params) => {
@@ -106,6 +107,8 @@ export async function answerComputers(page: Page, state: State | "script"): Prom
       case "computers.look": if (params.name === COLAB) return { needs: COLAB_SERVICE?.met?.("0.8.1") ?? [], found: { traits: GOOGLE.traits, version: "0.8.1", folder: "/content/kq", queues: 4 } };
         if (params.name === TOWER) return { needs: [], found: { traits: PLAIN.traits, version: TOWER_COMPUTER.version, folder: TOWER_COMPUTER.folder, queues: 1, cores: 64, memoryGb: 251 } };
         return { needs: [], found: { traits: SLURM.traits, version: "23.11", folder: FOLDER, queues: 4 } };
+      case "computers.signIn": return { url: "about:blank#google" };
+      case "computers.signInCancel": return {};
       case "computers.written": return { settings: params.settings };
       default: return undefined;
     }
@@ -131,14 +134,16 @@ async function driveColab(page: Page, state: State): Promise<void> {
   }
 }
 
-/** Every answer of `computers.look` is this. */
-async function looked(page: Page, answer: object): Promise<void> {
+const WRONG_CODE = "Google did not take that code. Each code is good once: open the page again and copy the new one.";
+/** Every answer of this method is this. */
+async function answered(page: Page, method: string, answer: object): Promise<void> {
   await page.route("**/rpc", (route) => {
     const call = route.request().postDataJSON() as { id: string; method: string };
-    if (call.method !== "computers.look") return route.fallback();
+    if (call.method !== method) return route.fallback();
     return route.fulfill({ json: { id: call.id, ...answer } });
   });
 }
+const looked = (page: Page, answer: object) => answered(page, "computers.look", answer);
 /** What Colab still needs here, as its service says it of a refusal. */
 const needs = (page: Page, code: string) => looked(page, { ok: true, result: { needs: COLAB_SERVICE?.missing?.(refusal(code, "x")) ?? [] } });
 
@@ -187,10 +192,18 @@ async function drive(page: Page, state: State): Promise<void> {
     if (state === "new-colab-missing") await needs(page, "colab_missing");
     if (state === "new-colab-uv") await needs(page, "uv_missing");
     if (state === "new-colab") await page.route("**/rpc", (route) => ((route.request().postDataJSON() as { method: string }).method === "computers.look" ? undefined : route.fallback()));
-    if (state === "new-colab-out") await needs(page, "colab_signed_out");
+    const out = /^new-colab-(out|code|wrong)$/.test(state);
+    if (out) await needs(page, "colab_signed_out");
+    if (state === "new-colab-wrong") await answered(page, "computers.signInCode", { ok: false, error: { code: "rejected", message: WRONG_CODE } });
     // It looks as soon as it is chosen.
     await page.getByRole("combobox", { name: "What it is" }).selectOption(COLAB);
-    await expect(state === "new-colab-found" ? page.getByRole("button", { name: "Add it" }) : page.getByText({ "new-colab": "Looking…", "new-colab-out": "It gives you a page of Google", "new-colab-uv": "neither is on this computer" }[state as string] ?? "It is not on this computer.")).toBeVisible();
+    await expect(state === "new-colab-found" ? page.getByRole("button", { name: "Add it" }) : page.getByText({ "new-colab": "Looking…", "new-colab-uv": "neither is on this computer" }[state as string] ?? (out ? "A page of Google opens in your browser" : "It is not on this computer."))).toBeVisible();
+    if (!out || state === "new-colab-out") return;
+    await page.getByRole("button", { name: "Continue in the browser" }).click();
+    if (state === "new-colab-code") return expect(page.getByRole("textbox", { name: "The code of the page" })).toBeFocused();
+    await page.getByRole("textbox", { name: "The code of the page" }).fill("4/old");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByRole("alert")).toBeVisible();
     return;
   }
   await page.getByRole("textbox", { name: "Server" }).fill(state === "new-ssh-found" ? TOWER : NAME);

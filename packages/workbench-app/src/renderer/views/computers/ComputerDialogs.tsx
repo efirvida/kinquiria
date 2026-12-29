@@ -205,7 +205,9 @@ export function AddComputer({
       {offer !== undefined && offer.note !== "" && (
         <p className="meta">{saySentence(offer.note)}</p>
       )}
-      {needs.length > 0 && <ServiceNeeds needs={needs} />}
+      {offer !== undefined && needs.length > 0 && (
+        <ServiceNeeds service={offer.id} needs={needs} onSigned={() => void connect(offer.id)} />
+      )}
       {offer !== undefined && asks && (
         <ServiceFields
           offer={offer}
