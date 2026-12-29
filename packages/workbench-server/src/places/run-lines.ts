@@ -23,7 +23,7 @@ const PROGRAMS: readonly (readonly [RegExp, string])[] = [
 
 const MOST_PRINTED = 64 * 1024;
 /** What is said of each thing is one line: what a program printed is anything, so it comes in letters that end none. */
-const TELL = `file() { [ -r "$3" ] || { echo "file $1 $2 - $3"; return; }; echo "file $1 $2 $(tail -c ${MOST_PRINTED} "$3" | base64 | tr -d '\\n') $3"; }
+export const TELL = `file() { [ -r "$3" ] || { echo "file $1 $2 - $3"; return; }; echo "file $1 $2 $(tail -c ${MOST_PRINTED} "$3" | base64 | tr -d '\\n') $3"; }
 born() { sed 's/.*) //; /^Z/d' "/proc/$1/stat" 2>/dev/null | cut -d' ' -f20; }
 boot=$(cat /proc/sys/kernel/random/boot_id) here=$(uname -n)
 how() {
@@ -32,6 +32,8 @@ how() {
   elif [ "$where" != "$here" ]; then how=away
   elif [ "$on" != "$boot" ]; then how=restarted
   elif [ -n "$began" ] && [ "$(born "$pid")" = "$began" ]; then how=alive
+  # It writes how it ended before it goes: it may have done both since the first look.
+  elif [ -s "$1/ended" ]; then how=ended
   else how=gone; fi
 }
 line() {
