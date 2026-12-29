@@ -28,6 +28,7 @@ is already in the code.
 | [Project layout](reference/project-layout.md) | The files of a project on disk and of the application's own folders. |
 | [Protocol](reference/protocol.md) | How methods and events are declared and checked, and the families of methods. |
 | [Environment variables](reference/environment-variables.md) | Every variable the code reads. |
+| [Measurements](reference/measurements.md) | How well the search finds what it is asked for, and how to repeat it. |
 | [Glossary](reference/glossary.md) | The words of the product and what they mean in the code. |
 
 ## Decisions

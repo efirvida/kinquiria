@@ -14,7 +14,7 @@ import { writeWhole } from "@kinquiria/core/write-file";
 import { ASSET_MEDIA_TYPE, type AssetMediaType } from "./records.js";
 
 /** Largest asset stored or read. A bound, not a promise that anything below it is processed. */
-export const MAX_ASSET_BYTES = 50 * 1024 * 1024;
+export const MAX_ASSET_BYTES = 200 * 1024 * 1024;
 
 const BLOB_DIRECTORY = "library/blobs";
 const HASH_PATTERN = /^sha256:([0-9a-f]{64})$/;

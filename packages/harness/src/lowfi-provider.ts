@@ -32,7 +32,7 @@ import {
   serializePdfLayout,
 } from "./lowfi-layout.js";
 import { LOWFI_RULES, type LowFiRules } from "./lowfi-rules.js";
-import { PDF_LIMITS } from "./pdf.js";
+import { documentClock } from "./pdf.js";
 import { loadPdfjs, multiply } from "./pdfjs.js";
 import { pdfjsTextExtractor } from "./pdfjs-text.js";
 
@@ -112,7 +112,7 @@ interface PdfjsImages {
 }
 
 /** Boxes of the images each page paints, in the displayed page (CropBox origin at the top-left). */
-async function readImages(pdf: Buffer): Promise<PdfjsImages> {
+async function readImages(pdf: Buffer, clock: Clock): Promise<PdfjsImages> {
   const lib = await loadPdfjs();
   const { OPS } = lib;
   const imageOps = new Set<number>([
@@ -128,9 +128,10 @@ async function readImages(pdf: Buffer): Promise<PdfjsImages> {
     disableFontFace: true,
     stopAtErrors: false,
   });
-  const timer = setTimeout(() => void task.destroy().catch(() => {}), PDF_LIMITS.timeoutMs * 6);
+  clock.signal.addEventListener("abort", () => void task.destroy().catch(() => {}));
   try {
     const doc = await task.promise;
+    clock.allow(doc.numPages);
     const pages: PdfjsImages["pages"][number][] = [];
     for (let number = 1; number <= doc.numPages; number++) {
       const page = await doc.getPage(number);
@@ -190,7 +191,6 @@ async function readImages(pdf: Buffer): Promise<PdfjsImages> {
     }
     return { version: lib.version, pages };
   } finally {
-    clearTimeout(timer);
     await task.destroy().catch(() => {});
   }
 }
@@ -572,14 +572,14 @@ export function routeLayout(input: RouterInput, rules: LowFiRules = LOWFI_RULES)
 
 // ---- the provider -----------------------------------------------------------------------------
 
-const TIMEOUT_MS = PDF_LIMITS.timeoutMs * 6;
+type Clock = ReturnType<typeof documentClock>;
 
-function withTimeout<T>(work: Promise<T>): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
+function withTimeout<T>(work: (clock: Clock) => Promise<T>): Promise<T> {
+  const clock = documentClock();
   const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("time limit exceeded")), TIMEOUT_MS);
+    clock.signal.addEventListener("abort", () => reject(new Error("time limit exceeded")));
   });
-  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
+  return Promise.race([work(clock), limit]).finally(clock.stop);
 }
 
 export class LowFidelityProvider implements PdfStructureProvider {
@@ -614,10 +614,13 @@ export class LowFidelityProvider implements PdfStructureProvider {
     const text = await pdfjsTextExtractor.extract(pdf);
     if ("reason" in text) return { status: "failed", detail: text.reason };
     const lib = await loadPdfjs();
-    const images = await withTimeout(readImages(pdf)).catch(() => undefined);
+    const images = await withTimeout((clock) => readImages(pdf, clock)).catch(() => undefined);
     const member = await this.member();
     const liteparse = member
-      ? await withTimeout(member.parse(pdf)).then(
+      ? await withTimeout((clock) => {
+          clock.allow(images?.pages.length ?? 0);
+          return member.parse(pdf);
+        }).then(
           (result) => ({ version: member.version, result }),
           () => undefined,
         )

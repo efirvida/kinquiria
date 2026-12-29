@@ -35,14 +35,37 @@ export interface PdfLimits {
   readonly maxSelectedTextBytes: number;
   readonly timeoutMs: number;
 }
+/** They stop a broken or hostile file, and let through what a person reads: a thesis, a book, an article full of pictures. */
 export const PDF_LIMITS: PdfLimits = Object.freeze({
-  maxPdfBytes: 20 * 1024 * 1024,
-  maxPages: 100,
+  maxPdfBytes: 200 * 1024 * 1024,
+  maxPages: 3000,
   maxSelectedPages: 10,
-  maxTextBytes: 2 * 1024 * 1024,
+  maxTextBytes: 16 * 1024 * 1024,
   maxSelectedTextBytes: 64 * 1024,
   timeoutMs: 10_000,
 });
+
+const PAGE_MS = 500;
+/** The time a whole document has: a fixed one to open it, and more for each of its pages once they are counted. */
+export function documentClock(timeoutMs: number = PDF_LIMITS.timeoutMs): {
+  readonly signal: AbortSignal;
+  allow(pages: number): void;
+  stop(): void;
+} {
+  const over = new AbortController();
+  const wait = (ms: number) =>
+    setTimeout(() => over.abort(new DOMException("PDF time limit exceeded", "TimeoutError")), ms);
+  let timer = wait(timeoutMs * 6);
+  return {
+    signal: over.signal,
+    allow(pages) {
+      if (over.signal.aborted) return;
+      clearTimeout(timer);
+      timer = wait(timeoutMs * 6 + pages * PAGE_MS);
+    },
+    stop: () => clearTimeout(timer),
+  };
+}
 export interface PdfPage {
   readonly page: number;
   readonly text: string;
@@ -311,14 +334,15 @@ export function pdfBytes(
     const stat = fstatSync(fd);
     if (!stat.isFile() || stat.size > maxBytes)
       throw new Error("PDF byte limit exceeded or not a regular file");
-    const buffer = Buffer.alloc(maxBytes + 1);
+    // One more than it has: a file that grows while it is read is seen.
+    const buffer = Buffer.alloc(stat.size + 1);
     let size = 0;
     while (size < buffer.length) {
       const n = readSync(fd, buffer, size, buffer.length - size, null);
       if (!n) break;
       size += n;
     }
-    if (size > maxBytes) throw new Error("PDF byte limit exceeded");
+    if (size > stat.size) throw new Error("the PDF changed while it was read");
     return buffer.subarray(0, size);
   } finally {
     closeSync(fd);

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { TextBlock } from "@kinquiria/library";
+import { PDF_LIMITS } from "./pdf.js";
 import { readPdfPages } from "./pdfjs-page-text.js";
 import {
   PDFJS_EXTRACTOR_ID,
@@ -342,15 +343,19 @@ describe("pdfjsTextExtractor", () => {
   });
 
   it("refuses a PDF over the page limit with a reason", async () => {
-    const result = await pdfjsTextExtractor.extract(
-      pdf(Array.from({ length: 101 }, () => [{ x: 72, y: 700, text: "page" }])),
-    );
+    const pages = (length: number) =>
+      pdfjsTextExtractor.extract(
+        pdf(Array.from({ length }, () => [{ x: 72, y: 700, text: "page" }])),
+      );
+    // A thesis or a book is read.
+    assert.equal("text" in (await pages(400)), true);
+    const result = await pages(PDF_LIMITS.maxPages + 1);
     assert.deepEqual(result, { reason: "PDF page count limit exceeded" });
   });
 
   it("refuses a PDF over the byte limit with a reason", async () => {
     const result = await pdfjsTextExtractor.extract(
-      Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(20 * 1024 * 1024 + 1)]),
+      Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(PDF_LIMITS.maxPdfBytes)]),
     );
     assert.deepEqual(result, { reason: "PDF byte limit exceeded" });
   });

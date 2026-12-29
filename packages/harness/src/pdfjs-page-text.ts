@@ -17,6 +17,7 @@
 
 import { lineBreak } from "@kinquiria/formats";
 import {
+  documentClock,
   type PdfLimits,
   type PdfPage,
   type PdfRequest,
@@ -146,8 +147,8 @@ export async function readPdfPages(
   const limits = pdfLimits(options.limits);
   if (bytes.byteLength > limits.maxPdfBytes) throw new Error("PDF byte limit exceeded");
   if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") throw new Error("not a PDF");
-  const overall = AbortSignal.timeout(limits.timeoutMs * 6);
-  const signal = options.signal ? AbortSignal.any([options.signal, overall]) : overall;
+  const clock = documentClock(limits.timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, clock.signal]) : clock.signal;
   signal.throwIfAborted();
   const lib = await loadPdfjs();
   // A copy: pdf.js takes ownership of the array it is given.
@@ -171,6 +172,7 @@ export async function readPdfPages(
     const pageCount = doc.numPages;
     if (!Number.isSafeInteger(pageCount) || pageCount < 1 || pageCount > limits.maxPages)
       throw new Error("PDF page count limit exceeded");
+    clock.allow(pageCount);
     const pages: PdfPage[] = [];
     const read = await itemReader();
     let total = 0;
@@ -203,6 +205,7 @@ export async function readPdfPages(
     signal.throwIfAborted();
     return { assetId: pdfHash(bytes), pageCount, pages };
   } finally {
+    clock.stop();
     signal.removeEventListener("abort", abort);
     await task.destroy().catch(() => {});
   }
@@ -211,10 +214,8 @@ export async function readPdfPages(
 /** `readPdf` with the pdfjs reader: the same request, the same checks of the selection, the same result. */
 export async function readPdfWithPdfjs(request: PdfRequest): Promise<PdfText> {
   const limits = pdfLimits(request.limits);
-  const signal = request.signal
-    ? AbortSignal.any([request.signal, AbortSignal.timeout(limits.timeoutMs * 6)])
-    : AbortSignal.timeout(limits.timeoutMs * 6);
-  signal.throwIfAborted();
+  const { signal } = request;
+  signal?.throwIfAborted();
   if (
     !Array.isArray(request.pages) ||
     !request.pages.length ||
@@ -225,7 +226,10 @@ export async function readPdfWithPdfjs(request: PdfRequest): Promise<PdfText> {
     throw new Error("invalid page selection");
   }
   const bytes = pdfBytes(request.workspace, request.pdfPath, limits.maxPdfBytes);
-  const { assetId, pageCount, pages } = await readPdfPages(bytes, { signal, limits });
+  const { assetId, pageCount, pages } = await readPdfPages(bytes, {
+    ...(signal === undefined ? {} : { signal }),
+    limits,
+  });
   if (request.pages.some((n) => n > pageCount))
     throw new Error("invalid page selection: page does not exist");
   const selected = request.pages.map((page) => {

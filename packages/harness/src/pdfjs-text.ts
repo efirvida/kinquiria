@@ -11,7 +11,7 @@
 
 import { joinLines, wordsPrinted } from "@kinquiria/formats";
 import type { BlockRegion, TextBlock, TextExtractor } from "@kinquiria/library";
-import { PDF_LIMITS } from "./pdf.js";
+import { documentClock, PDF_LIMITS } from "./pdf.js";
 import { columnsOf } from "./pdf-columns.js";
 import { inLines, withScripts, written } from "./pdf-lines.js";
 import { itemReader, loadPdfjs, multiply, type PdfjsItem, turnedViews } from "./pdfjs.js";
@@ -443,7 +443,7 @@ async function extractPdfjsText(
   if (data.subarray(0, 5).toString("latin1") !== "%PDF-") return { reason: "not a PDF" };
   const isCurrent = id === PDFJS_EXTRACTOR_ID;
   const byColumns = isCurrent || id === FOURTH_ID || id === THIRD_ID;
-  const deadline = Date.now() + PDF_LIMITS.timeoutMs * 6;
+  const clock = documentClock();
   const lib = await loadPdfjs();
   // A copy: pdf.js takes ownership of the array it is given. `isEvalSupported` no longer exists in
   // v6 (it never evaluates generated code), so there is nothing to switch off.
@@ -454,16 +454,17 @@ async function extractPdfjsText(
     disableFontFace: true,
     stopAtErrors: false,
   });
-  const timer = setTimeout(() => void task.destroy().catch(() => {}), PDF_LIMITS.timeoutMs * 6);
+  clock.signal.addEventListener("abort", () => void task.destroy().catch(() => {}));
   try {
     const doc = await task.promise;
     if (doc.numPages < 1 || doc.numPages > PDF_LIMITS.maxPages)
       return { reason: "PDF page count limit exceeded" };
+    clock.allow(doc.numPages);
     const pages: TextPage[] = [];
     const read = await itemReader(id !== FIRST_ID, isCurrent);
     let total = 0;
     for (let number = 1; number <= doc.numPages; number++) {
-      if (Date.now() > deadline) return { reason: "PDF time limit exceeded" };
+      if (clock.signal.aborted) return { reason: "PDF time limit exceeded" };
       const page = await doc.getPage(number);
       const viewport = page.getViewport({ scale: 1 });
       const { items } = await read(page);
@@ -487,7 +488,7 @@ async function extractPdfjsText(
   } catch (error) {
     return { reason: `could not read the PDF: ${(error as Error).message}` };
   } finally {
-    clearTimeout(timer);
+    clock.stop();
     await task.destroy().catch(() => {});
   }
 }
