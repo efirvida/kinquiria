@@ -75,10 +75,9 @@ test("Start: files chosen or dropped are copied into the project, and New file a
   await start(info.project.name, async (page, app, dir, folder) => {
     const zone = page.getByRole("group", { name: "Drop zone" });
     // What cannot be copied is named, and the page stays.
-    await mkdir(join(dir, "a folder"));
-    await chooseNativeFolder(app, join(dir, "a folder"));
+    await chooseNativeFolder(app, join(dir, "gone.pdf"));
     await zone.getByRole("button", { name: "Choose files…" }).click();
-    await expect(zone.getByRole("alert")).toContainText("Not copied: a folder.");
+    await expect(zone.getByRole("alert")).toContainText("Not copied: gone.pdf.");
     // New file opens Files with the field for the name; Escape leaves it, and the project is still empty.
     await page.getByRole("button", { name: "New file", exact: true }).click();
     const name = page.getByRole("complementary", { name: "Files side panel" }).getByRole("textbox");

@@ -111,10 +111,10 @@ const bridge: WorkbenchBridge = {
     }
     // Files dropped on the window: only the preload can tell where a dropped file is.
     if ((method as string) === "files.add") {
-      const { files } = params as { files?: File[] };
+      const { files, to } = params as { files?: File[]; to?: string };
       return ipcRenderer.invoke(
         method,
-        files === undefined ? {} : { files: files.map((file) => webUtils.getPathForFile(file)) },
+        files === undefined ? {} : { files: files.map((file) => webUtils.getPathForFile(file)), to },
       ) as Promise<Methods[M]["result"]>;
     }
     const id = `p${++counter}`;

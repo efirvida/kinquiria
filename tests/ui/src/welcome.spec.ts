@@ -119,7 +119,7 @@ test("on an empty computer the needed things are in view, the optional ones are 
     await expect(page.getByRole("region", { name: "Recent projects" })).toHaveCount(0);
     await shot("first");
     await page.locator("#later > summary").click();
-    await expect(page.locator("#later .row-title")).toHaveText(["Grammar and spelling", "Search by meaning"]);
+    await expect(page.locator("#later .row-title")).toHaveText(["Grammar and spelling", "Search by meaning", "Memory of the agent"]);
     // The question names the thing, where it comes from and how big it is; "Not now" fetches nothing.
     const ask = line(page, "PDF of your manuscripts").getByRole("button", { name: "Download Tectonic…" });
     await ask.click();

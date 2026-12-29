@@ -17,6 +17,7 @@ import { noteText, seedSuggestion } from "./suggestion-seed.ts";
 import { checkCss } from "./checks.ts";
 import { root } from "./fixtures.ts";
 import { APP_ROUTE, type LibraryApp, openApp, test, type Watch, watch } from "./library-app.ts";
+import { opened } from "./startup-electron.ts";
 
 const MAP = "maps/fatigue.canvas";
 
@@ -790,6 +791,7 @@ test("in the real app the map view loads over file:// with its own stylesheet an
     await electronApp.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900),
     );
+    await opened(page);
     await page.evaluate(() => {
       location.hash = "#/map";
     });

@@ -1836,6 +1836,10 @@ msgstr ""
 msgid "{copied} copied to {0}."
 msgstr ""
 
+#: src/renderer/views/files/useSeveral.ts
+msgid "{copied} copied to {place}."
+msgstr ""
+
 #: src/renderer/views/agent/permission-words.ts
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
 #: src/renderer/views/computers/words.ts
@@ -9530,6 +9534,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Copy: {title}"
+msgstr ""
+
+#: src/renderer/views/files/useSeveral.ts
+msgid "Copying to {place}…"
 msgstr ""
 
 #: src/renderer/views/computers/ComputerPage.tsx
@@ -19047,8 +19055,9 @@ msgstr ""
 msgid "Not checked: {0}."
 msgstr ""
 
+#: src/renderer/views/files/useSeveral.ts
 #: src/renderer/views/startup/Start.tsx
-msgid "Not copied: {names}. Folders and files that cannot be read stay out."
+msgid "Not copied: {names}. What cannot be read stays out."
 msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
@@ -20329,6 +20338,7 @@ msgstr ""
 msgid "only the desktop application can"
 msgstr ""
 
+#: src/renderer/views/files/useSeveral.ts
 #: src/renderer/views/startup/Start.tsx
 msgid "Only the desktop application can copy files into the project."
 msgstr ""

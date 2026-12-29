@@ -2,6 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { type DragEvent, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { desktop, isDesktop } from "../../bridge/native";
 import { baseName } from "../../ui/paths";
 import { EMPTY_SELECTION, type Modifiers, pick, type Selection } from "../../ui/selection";
 import type { TreeSeveral } from "./FileTree";
@@ -10,6 +11,8 @@ import type { Entry } from "./types";
 import type { Row } from "./useFileTree";
 
 const DRAGGED = "application/x-kinquiria-files";
+/** What the system calls the files that come from another program: its file manager. */
+const OUTSIDE = "Files";
 const NONE: ReadonlySet<string> = new Set();
 /** How long something is held over a closed folder before it opens, as in VS Code. */
 const OPENS_AFTER = 600;
@@ -103,6 +106,27 @@ export function useSeveral({
     const copied = nameOf(made);
     say(t`${copied} copied to ${placeOf(dir)}.`);
   };
+  /** Files and folders of the computer, dropped from another program: they stay where they are, and the project has a copy. */
+  const bring = async (files: readonly File[], dir: string) => {
+    onFailure(undefined);
+    if (!isDesktop())
+      return onFailure(t`Only the desktop application can copy files into the project.`);
+    const place = placeOf(dir);
+    say(t`Copying to ${place}…`);
+    try {
+      const answer = await desktop(bridge).request("files.add", { files, to: dir });
+      const { added = [], refused = [] } = answer ?? {};
+      const names = refused.join(", ");
+      if (refused.length > 0) onFailure(t`Not copied: ${names}. What cannot be read stays out.`);
+      if (added.length === 0) return say("");
+      onMade(added);
+      const copied = nameOf(added);
+      say(t`${copied} copied to ${place}.`);
+    } catch (failure) {
+      say("");
+      onFailure(messageOf(failure));
+    }
+  };
   const paste = (dir: string) => {
     if (taken === undefined) return;
     if (!taken.cut) return void copyTo(taken.paths, dir);
@@ -176,10 +200,11 @@ export function useSeveral({
       event.dataTransfer.setData("text/plain", dragged.current.join("\n"));
     },
     onDragOver: (event: DragEvent) => {
-      if (!event.dataTransfer.types.includes(DRAGGED)) return;
+      const outside = event.dataTransfer.types.includes(OUTSIDE);
+      if (!outside && !event.dataTransfer.types.includes(DRAGGED)) return;
       const entry = entryAt(event);
       const dir = folderOf(entry);
-      const copying = isCopy(event);
+      const copying = outside || isCopy(event);
       if (!copying && movesInto(dragged.current, dir).length === 0) return endDrag();
       event.preventDefault();
       event.dataTransfer.dropEffect = copying ? "copy" : "move";
@@ -194,10 +219,12 @@ export function useSeveral({
     },
     onDragEnd: endDrag,
     onDrop: (event: DragEvent) => {
-      if (!event.dataTransfer.types.includes(DRAGGED)) return;
+      const outside = event.dataTransfer.types.includes(OUTSIDE);
+      if (!outside && !event.dataTransfer.types.includes(DRAGGED)) return;
       event.preventDefault();
       endDrag();
       const dir = folderOf(entryAt(event));
+      if (outside) return void bring([...event.dataTransfer.files], dir);
       void (isCopy(event) ? copyTo : moveTo)(dragged.current, dir);
     },
   };

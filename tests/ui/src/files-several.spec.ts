@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { answerWith } from "./answer.ts";
 import { choose, fileTab, treeOf, treeRow as row } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 
@@ -85,6 +86,43 @@ test("dragging to a folder moves, a name that is taken there is refused in words
   await page.keyboard.up("Control");
   await expect.poll(() => there("old/c.txt")).toBe(true);
   expect(there("data/c.txt")).toBe(true);
+});
+
+/** Drops files of the computer on a row, as the file manager of the system does. */
+async function dropFiles(page: Page, on: string, names: readonly string[]): Promise<void> {
+  const data = await page.evaluateHandle((all) => {
+    const transfer = new DataTransfer();
+    for (const name of all) transfer.items.add(new File(["1\n"], name));
+    return transfer;
+  }, names);
+  await row(page, on).dispatchEvent("dragover", { dataTransfer: data });
+  await expect(row(page, on)).toHaveClass(/is-drop/);
+  await row(page, on).dispatchEvent("drop", { dataTransfer: data });
+}
+
+test("files of the computer dropped on a folder are copied into it, and what could not be read is said", async ({ page, app }) => {
+  const there = await start(page, app);
+  // The desktop application copies them; here its answer is given, and the copy is made by hand.
+  const asked: unknown[] = [];
+  await answerWith(page, (method, params) => {
+    if (method !== "files.add") return undefined;
+    asked.push([(params.files as unknown[]).length, params.to]);
+    return { added: ["old/new.csv"], refused: ["locked.csv"] };
+  });
+  await page.evaluate(() => Object.assign(window, { workbench: {} }));
+  writeFileSync(join(app.fixture.projectDir, "old/new.csv"), "1\n");
+  await dropFiles(page, "old", ["new.csv", "locked.csv"]);
+  expect(there("old/new.csv")).toBe(true);
+  await expect(row(page, "new.csv")).toBeFocused();
+  await expect(page.getByRole("contentinfo")).toContainText("new.csv copied to old/.");
+  await expect(page.getByRole("alert").filter({ hasText: "Not copied: locked.csv. What cannot be read stays out." })).toBeVisible();
+  expect(asked).toEqual([[2, "old"]]);
+});
+
+test("in a browser, files dropped on the tree do not take the page away, and it is said who can copy them", async ({ page, app }) => {
+  await start(page, app);
+  await dropFiles(page, "old", ["new.csv"]);
+  await expect(page.getByRole("alert").filter({ hasText: "Only the desktop application can copy files" })).toBeVisible();
 });
 
 test("Del asks once about all of them", async ({ page, app }) => {

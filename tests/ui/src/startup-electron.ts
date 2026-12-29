@@ -23,6 +23,9 @@ async function guideSeen(global: string) {
   await writeFile(join(global, "settings.json"), JSON.stringify({ values: { "startup.guideSeen": true }, routing: {} }), { flag: "wx" }).catch(() => undefined);
 }
 
+/** A project opens in its files; until then, the place that a test goes to would be left for them. */
+export const opened = (page: Page) => page.getByRole("tree", { name: "Project files" }).waitFor({ timeout: 30_000 });
+
 /** Isolated HOME/config/registry; credentials are removed by key name, never read or printed. */
 export async function launchStartup(dir: string, registry: string, script?: string, extra: Record<string, string> = {}, guide = false): Promise<ElectronApplication> {
   if (!guide) await guideSeen(join(dir, "global"));

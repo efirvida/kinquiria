@@ -251,7 +251,7 @@ function FilesPanel({ project, onRefresh }: { project: Project; onRefresh(): voi
       if (answer.refused.length === 0 && answer.added.length > 0) go("files");
       else if (answer.refused.length > 0) {
         const names = answer.refused.join(", ");
-        setProblem(t`Not copied: ${names}. Folders and files that cannot be read stay out.`);
+        setProblem(t`Not copied: ${names}. What cannot be read stays out.`);
       }
     } catch (failure) {
       setProblem(messageOf(failure));

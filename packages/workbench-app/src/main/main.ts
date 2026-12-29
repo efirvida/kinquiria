@@ -232,13 +232,14 @@ async function start(): Promise<void> {
     return basename(chosen.filePath);
   });
 
-  // Files for the project (Start's drop zone): the ones dropped on the window, or those chosen in the system's dialog.
-  // They are copied into the project folder; null when the person cancelled the dialog.
+  // Files for the project (the drop zone of Start, the tree of Files): the ones dropped on the window, or those chosen in the
+  // system's dialog. They are copied into the project folder, or the folder of it named in `to`; null when the person cancelled the dialog.
   ipcMain.handle("files.add", async (event, params: unknown) => {
     if (event.sender !== window.webContents || dialogProjectDir === undefined) return null;
     const { addFiles } = await import("./add-files.js");
-    const dropped = (params as { files?: unknown } | undefined)?.files;
-    if (Array.isArray(dropped)) return addFiles(dialogProjectDir, dropped);
+    const { files: dropped, to } = (params ?? {}) as { files?: unknown; to?: unknown };
+    if (Array.isArray(dropped))
+      return addFiles(dialogProjectDir, dropped, typeof to === "string" ? to : "");
     const chosen = await dialog.showOpenDialog(window, {
       properties: ["openFile", "multiSelections"],
     });

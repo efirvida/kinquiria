@@ -16,6 +16,7 @@ import { checkCss } from "./checks.ts";
 import { fakeLatexmk } from "./manuscript-build-fake.ts";
 import { root } from "./fixtures.ts";
 import { APP_ROUTE, type LibraryApp, openApp, test, type Watch, watch } from "./library-app.ts";
+import { opened } from "./startup-electron.ts";
 
 const FILE = "manuscript/main.tex";
 
@@ -511,6 +512,7 @@ test("in the real app a conflict reaches the renderer with its code and revision
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900),
     );
+    await opened(page);
     await page.evaluate(() => {
       location.hash = "#/manuscript";
     });

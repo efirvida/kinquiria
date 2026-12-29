@@ -70,3 +70,34 @@ jobs:
           name: failed-${{ matrix.part }}
           path: tests/ui/test-results/**/trace.zip
           retention-days: 7
+
+  # What only the desktop application does: its two processes, its dialogs, and files that the system drops on it.
+  desktop:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install pinned Chromium
+        run: pnpm --filter @kinquiria/ui-tests exec playwright install --with-deps chromium
+      - name: Build the application
+        run: |
+          pnpm exec tsc --build
+          pnpm --filter @kinquiria/workbench-app build
+      - name: Check the desktop application
+        run: pnpm --filter @kinquiria/ui-tests exec playwright test --grep "@real" --project=light
+        env:
+          KEEP_TRACES: "1"
+      - name: Keep what happened in the tests that failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-desktop
+          path: tests/ui/test-results/**/trace.zip
+          retention-days: 7

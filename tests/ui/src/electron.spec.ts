@@ -1,10 +1,11 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFixtureProject } from "@kinquiria/workbench-server";
 import { _electron as electron, expect, test } from "@playwright/test";
 import { makeProjectFolder, root } from "./fixtures.ts";
+import { opened } from "./startup-electron.ts";
 
 const appDir = `${root}packages/workbench-app`;
 const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
@@ -120,6 +121,8 @@ test("the real app shows the fixture's references in the Library table, read thr
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     // A hidden headless window is 1 x 1 px; give it a real size so that clicks land.
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
+    await opened(page);
+    await page.evaluate(() => { location.hash = "#/library"; });
     const grid = page.getByRole("grid", { name: /^References in/ });
     await expect(grid.getByRole("row")).toHaveCount(19, { timeout: 30_000 }); // header + 12 + 6
     await expect(grid).toContainText("Reduced order models for parametric flows");
@@ -164,6 +167,7 @@ test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the ut
     const errors: string[] = [];
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
+    await opened(page);
     await page.evaluate(() => { location.hash = "#/agent"; });
     await page.getByRole("button", { name: "Choose the kind of session" }).click({ timeout: 30_000 });
     await page.getByRole("menuitem", { name: "Research session", exact: true }).click();
@@ -176,6 +180,47 @@ test("with WORKBENCH_AGENT_SCRIPT set, one prompt round trip runs through the ut
     await expect(log).toContainText("improves accuracy.");
     await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
     expect(errors, "console errors").toEqual([]);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("files and folders dropped by the system on the tree are copied into the folder under them", { tag: "@real" }, async ({}, info) => {
+  test.skip(info.project.name === "dark", "one launch is enough; what is copied is not theme-specific");
+  const dir = await mkdtemp(join(tmpdir(), "wb-electron-drop-"));
+  const projectDir = join(dir, projectName);
+  makeProjectFolder(projectDir);
+  await mkdir(join(projectDir, "data"));
+  await writeFile(join(projectDir, "data", "a.csv"), "mine\n");
+  await mkdir(join(dir, "run", "deep"), { recursive: true });
+  await writeFile(join(dir, "run", "deep", "b.csv"), "2\n");
+  await writeFile(join(dir, "a.csv"), "1\n");
+  const headless = process.platform === "linux" ? ["--ozone-platform=headless"] : [];
+  const app = await electron.launch({
+    executablePath,
+    args: [appDir, "--project", projectDir, ...headless],
+    env: { ...isolatedEnvironment(dir), WORKBENCH_TEST: "1", WORKBENCH_REGISTRY: join(dir, "global", "libraries.json"), ELECTRON_DISABLE_SECURITY_WARNINGS: "1" },
+    timeout: 60_000,
+  });
+  try {
+    const page = await app.firstWindow();
+    await expect(page.getByTitle("Switch project", { exact: true })).toHaveText(projectName, { timeout: 30_000 });
+    // A hidden headless window is 1 x 1 px.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 900));
+    await opened(page);
+    const folder = page.getByRole("tree", { name: "Project files" }).locator('[data-path="data"]');
+    const box = await folder.boundingBox();
+    if (box === null) throw new Error("the folder is not drawn");
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // The drag that the system begins: it brings paths, which the page never sees.
+    const system = await page.context().newCDPSession(page);
+    const data = { items: [], files: [join(dir, "a.csv"), join(dir, "run")], dragOperationsMask: 1 };
+    for (const type of ["dragEnter", "dragOver", "drop"] as const) await system.send("Input.dispatchDragEvent", { type, ...at, data });
+    await expect(page.getByRole("contentinfo")).toContainText("2 items copied to data/.");
+    expect(await readFile(join(projectDir, "data", "a-2.csv"), "utf8")).toBe("1\n");
+    expect(await readFile(join(projectDir, "data", "a.csv"), "utf8")).toBe("mine\n");
+    expect(await readFile(join(projectDir, "data", "run", "deep", "b.csv"), "utf8")).toBe("2\n");
   } finally {
     await app.close();
     await rm(dir, { recursive: true, force: true });

@@ -28,10 +28,13 @@ interface Desktop {
     method: "shell.notify",
     params: { title?: string; body?: string; sound: boolean },
   ): Promise<boolean>;
-  /** Copies files into the project folder: those dropped, or those chosen in the system's dialog (null: cancelled). */
+  /**
+   * Copies files and folders into the project: those dropped, in the folder `to` of the project (its own without it), or
+   * those chosen in the system's dialog (null: cancelled).
+   */
   request(
     method: "files.add",
-    params: { files?: readonly File[] },
+    params: { files?: readonly File[]; to?: string },
   ): Promise<{ readonly added: string[]; readonly refused: string[] } | null>;
   /** Shows a file or a folder of the project in the file manager of the system. */
   request(method: "shell.showPath", params: { path: string }): Promise<boolean>;
