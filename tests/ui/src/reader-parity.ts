@@ -65,7 +65,7 @@ const TABLE = {
     ["Toughened T2", "198 900", "1.19"],
   ],
 };
-/** The table or the equation of the mockup, which the small PDF does not have, chosen with the hand. */
+/** The table or the equation of the mockup, which the small PDF does not have, chosen by a press beside its words. */
 async function onPrinted(page: Page, kind: keyof typeof PRINTED = "table", read: object = { table: TABLE }): Promise<void> {
   const { box, name, caption } = PRINTED[kind];
   await page.route("**/rpc", async (route) => {
@@ -81,7 +81,7 @@ async function onPrinted(page: Page, kind: keyof typeof PRINTED = "table", read:
     await route.fulfill({ json: { id, ok: true, result } });
   });
   await page.reload();
-  await page.locator(".rd-page > .rd-region").click();
+  await page.locator(".rd-page > .rd-region").click({ force: true, position: { x: 3, y: 3 } });
   await expect(page.getByRole("toolbar", { name })).toBeVisible();
 }
 const onTable = (page: Page) => onPrinted(page);

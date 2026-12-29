@@ -20,7 +20,6 @@ import {
   readdir,
   readFile,
   rename,
-  rmdir,
   unlink,
   writeFile,
 } from "node:fs/promises";
@@ -967,7 +966,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
     return found;
   }
 
-  /** `files.delete`: a file at the revision the person saw, or an empty folder. */
+  /** `files.delete`: a file at the revision the person saw, or a folder with what it has. */
   function remove(
     params: Methods["files.delete"]["params"],
   ): Promise<Methods["files.delete"]["result"]> {
@@ -980,10 +979,19 @@ export function createDocumentService(options: DocumentServiceOptions) {
           throw error;
         });
         if (stat.isDirectory()) {
-          if ((await readdir(target)).length > 0)
-            throw refusal("rejected", "the folder is not empty");
-          await rmdir(target);
-          announce({ [rel]: ABSENT });
+          const inside = (await filesUnder(target, rel)).map((file) => file.rel);
+          for (const path of inside) {
+            if (options.locked?.(path)) throw reviewCopy();
+            if (options.originals?.of(path) !== undefined)
+              throw refusal(
+                "rejected",
+                "It has {path}, which is kept as it came, so nothing was deleted.",
+                { path },
+              );
+          }
+          await discard(target, params.forGood);
+          options.cameFrom?.gone(rel);
+          announce(Object.fromEntries([rel, ...inside].map((path) => [path, ABSENT])));
           return {};
         }
         if (!stat.isFile()) throw refusal("rejected", "only files and folders are deleted");

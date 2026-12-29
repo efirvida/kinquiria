@@ -429,14 +429,15 @@ test("delete removes a file at its revision, and answers conflict for another", 
     assert.deepEqual(changes.at(-1), { paths: ["a.txt"], revisions: { "a.txt": "absent" } });
   }));
 
-test("delete refuses a directory that is not empty, removes an empty one, and never the project", async () =>
-  withProject(async ({ dir, docs }) => {
+test("delete takes a folder with what it has, and never the project", async () =>
+  withProject(async ({ dir, docs, changes }) => {
     await mkdir(join(dir, "full"));
     await writeFile(join(dir, "full/a.txt"), "x");
     await mkdir(join(dir, "empty"));
-    const full = await code(docs.delete({ path: "full" }));
-    assert.ok(full instanceof MethodError && full.code === "rejected");
-    assert.match(full.message, /not empty/);
+    await docs.delete({ path: "full" });
+    await assert.rejects(stat(join(dir, "full")));
+    // Who has a file of the folder open is told that the file is gone.
+    assert.deepEqual(changes.at(-1)?.revisions, { full: "absent", "full/a.txt": "absent" });
     await docs.delete({ path: "empty" });
     await assert.rejects(stat(join(dir, "empty")));
     const root = await code(docs.delete({ path: "." }));

@@ -263,23 +263,26 @@ test("the question says when the open file has text that is not saved, and the d
   expect(existsSync(join(dir, "data/notes.txt"))).toBe(false);
 });
 
-test("a folder is deleted only when it is empty; one with files in it is refused in the dialog", async ({ page, app }) => {
+test("a folder is deleted with what it has, and its open files with it; not when one of them is kept as it came", async ({ page, app }) => {
   const dir = await start(page, app);
+  await app.call("files.original", { path: "papers/one.txt", keep: true });
+  await row(page, "papers").click();
+  await row(page, "one.txt").click();
+  await expect(fileTab(page, "one.txt")).toBeVisible();
   await row(page, "papers").focus();
   await page.keyboard.press("Delete");
   const dialog = page.getByRole("alertdialog", { name: "Delete papers/?" });
-  await expect(dialog).toContainText("Only an empty folder can be deleted");
+  await expect(dialog).toContainText("with all that is in it");
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toContainText("The folder is not empty.");
+  await expect(dialog.getByRole("alert")).toContainText("It has papers/one.txt, which is kept as it came, so nothing was deleted.");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
-  await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(existsSync(join(dir, "papers/one.txt"))).toBe(true);
 
-  await row(page, "empty").click({ button: "right" });
-  await choose(page, "Delete…");
-  await page.getByRole("alertdialog", { name: "Delete empty/?" }).getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(row(page, "empty")).toHaveCount(0);
-  expect(existsSync(join(dir, "empty"))).toBe(false);
+  await app.call("files.original", { path: "papers/one.txt", keep: false });
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(row(page, "papers")).toHaveCount(0);
+  await expect(fileTab(page, "one.txt")).toHaveCount(0);
+  expect(existsSync(join(dir, "papers"))).toBe(false);
 });
 
 test("a file that changed on disk after the question opened is refused, and stays", async ({ page, app }) => {

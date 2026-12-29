@@ -59,7 +59,7 @@ import {
   viewerNow,
   viewersOf,
 } from "./menus";
-import { outermost } from "./moving";
+import { isIn, outermost } from "./moving";
 import { NameField } from "./NameField";
 import { checkName, checkRename, type NewKind, reasonOf } from "./newEntry";
 import { useRememberedPlaces } from "./places";
@@ -493,7 +493,8 @@ export function FilesShell({
       ]),
     );
     const [first = entry, ...others] = all;
-    setDeleting({ entry: first, others, unsaved: documents.dirtyPaths(paths).length > 0 });
+    const open = documents.openPaths().filter((path) => paths.some((one) => isIn(one, path)));
+    setDeleting({ entry: first, others, unsaved: documents.dirtyPaths(open).length > 0 });
   };
 
   const confirmDelete = async (how: { readonly forGood?: true }) => {
@@ -513,7 +514,8 @@ export function FilesShell({
           setDeleting({ ...deleting, entry: left[0] ?? deleting.entry, others: left.slice(1) });
           throw failure;
         });
-      for (const { id, tabs } of now().groups) if (tabs.includes(path)) dropTab(path, id);
+      for (const { id, tabs } of now().groups)
+        for (const tab of tabs) if (isIn(path, tab)) dropTab(tab, id);
       session.history.gone(path);
       left = left.slice(1);
     }

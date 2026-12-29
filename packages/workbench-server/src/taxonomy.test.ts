@@ -135,12 +135,13 @@ test("running assigns by keyword and concept, proposes only, and is safe to repe
     await seed(h);
     await loading(h);
     const total = (await h.call("taxonomy.get", {})).summary.sources;
-    const first = await h.call("taxonomy.assign.run", {});
-    assert.deepEqual({ ...first }, { examined: total, proposed: 2 });
-    assert.deepEqual(
-      { ...(await h.call("taxonomy.assign.run", {})) },
-      { examined: total, proposed: 0 },
-    );
+    // Saving a theme looks for its references, so its page has them from the start.
+    assert.equal((await h.call("taxonomy.get", {})).summary.proposedOnly, 2);
+    for (let again = 0; again < 2; again++)
+      assert.deepEqual(
+        { ...(await h.call("taxonomy.assign.run", {})) },
+        { examined: total, proposed: 0 },
+      );
     const got = await h.call("taxonomy.get", {});
     assert.deepEqual(
       { ...got.themes.find((t) => t.id === "loading.variable-amplitude")?.counts },
@@ -167,7 +168,6 @@ test("running assigns by keyword and concept, proposes only, and is safe to repe
       ["Created"],
     );
     noVersions(list);
-    noVersions(first);
   }));
 
 test("a person confirms; editing the taxonomy afterwards leaves assignments as they are", () =>
@@ -476,10 +476,10 @@ test("taxonomy.assign.add puts a source under a theme, confirmed by a person; ag
     assert.deepEqual([mine?.state, mine?.origin], ["confirmed", "person"]);
     assert.match(mine?.by ?? "", /^human:/);
     assert.ok((mine?.ts ?? "") !== "");
-    assert.deepEqual({ ...list.counts }, { confirmed: 1, proposed: 0 });
+    assert.deepEqual({ ...list.counts }, { confirmed: 1, proposed: 2 });
     assert.deepEqual(
       { ...(await h.call("taxonomy.get", {})).themes.find((t) => t.id === theme1)?.counts },
-      { confirmed: 1, proposed: 0 },
+      { confirmed: 1, proposed: 2 },
     );
     h.events.length = 0;
     assert.deepEqual(

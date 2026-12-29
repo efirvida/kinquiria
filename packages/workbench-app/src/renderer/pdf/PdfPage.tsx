@@ -288,14 +288,14 @@ export const PdfPage = memo(function PdfPage({
     annotations.find((item) =>
       item.anchor.rects.some((rect) => contains(rect as unknown as Rect, at.x, at.y)),
     );
-  const onClick = (event: { clientX: number; clientY: number }) => {
+  const onClick = (event: { target: EventTarget; clientX: number; clientY: number }) => {
     const selection = window.getSelection();
     if (boxed.current || (selection !== null && !selection.isCollapsed)) return;
     const at = pointOf(event.clientX, event.clientY);
     if (at === undefined) return;
     const hit = annotationAt(at);
     if (hit !== undefined) return onOpenAnnotation(hit.id);
-    const object = takesFigures ? objectAt(objects, at) : undefined;
+    const object = figureAt(event);
     // A press inside the box a person drew leaves it as it is.
     if (object === undefined && chosen?.rects.some((rect) => contains(rect, at.x, at.y))) return;
     onFigure(object === undefined ? undefined : regionOf(object));
@@ -306,8 +306,20 @@ export const PdfPage = memo(function PdfPage({
   // The Figure tool draws a box on any page, round a figure, a table or an equation that was not found.
   const reading = tool === "hand" || tool === "select";
   const region = tool === "figure" || (noText && !reading);
-  /** The hand and the Figure tool take a figure whole; the tools for text go over it. */
-  const takesFigures = tool === "hand" || tool === "figure";
+  /**
+   * The hand and the Figure tool take a figure whole, and so does Select where there is no word: what is written in a table is
+   * selected as text. The signs of an equation are not words. Highlight and Note go over it.
+   */
+  const takesFigures = reading || tool === "figure";
+  const [near, setNear] = useState<DetectedObject>();
+  const figureAt = (event: { target: EventTarget; clientX: number; clientY: number }) => {
+    if (!takesFigures) return undefined;
+    const at = pointOf(event.clientX, event.clientY);
+    const found = at === undefined ? undefined : objectAt(objects, at);
+    const onWord =
+      event.target instanceof Element && event.target.closest(".rd-text span") !== null;
+    return tool === "select" && onWord && found?.kind !== "formula" ? undefined : found;
+  };
   const onPointerDown = (event: ReactPointerEvent) => {
     boxed.current = false;
     if (!region || event.button !== 0) return;
@@ -365,6 +377,13 @@ export const PdfPage = memo(function PdfPage({
         style={{ width, height }}
         onMouseUp={tool === "hand" ? undefined : readSelection}
         onKeyUp={tool === "hand" ? undefined : onKeyUp}
+        // Under Select the figures let the pointer through, so that a word over them can be selected.
+        onMouseMove={
+          tool === "select" && objects.length > 0
+            ? (event) => setNear(event.buttons === 0 ? figureAt(event) : undefined)
+            : undefined
+        }
+        onMouseLeave={() => setNear(undefined)}
         onClick={onClick}
         onCopy={(event) => {
           // What is copied is what a note quotes. A selection that goes on in another page is the browser's.
@@ -513,7 +532,7 @@ export const PdfPage = memo(function PdfPage({
           objects.map((item) => (
             <div
               key={`${item.kind} ${item.x} ${item.y}`}
-              className="rd-region"
+              className={item === near ? "rd-region is-near" : "rd-region"}
               aria-hidden="true"
               style={{
                 left: px(item.x),

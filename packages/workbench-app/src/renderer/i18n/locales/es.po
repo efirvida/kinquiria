@@ -2170,6 +2170,11 @@ msgstr "{depth, plural, one {a # paso} other {a # pasos}}"
 msgid "{disputed, plural, one {# work disputes it} other {# works dispute it}}"
 msgstr "{disputed, plural, one {# trabajo lo discute} other {# trabajos lo discuten}}"
 
+#. placeholder {0}: theme.label
+#: src/renderer/views/library/theme-parts.tsx
+msgid "{done, plural, one {# reference confirmed} other {# references confirmed}} in {0}"
+msgstr "{done, plural, one {# referencia confirmada} other {# referencias confirmadas}} en {0}"
+
 #. placeholder {0}: DIMENSIONS.length
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "{done} of {0} done"
@@ -4388,17 +4393,21 @@ msgid "<0>{name}</0> was made on another computer. The same versions are install
 msgstr "<0>{name}</0> se creó en otro ordenador. En este se instalan las mismas versiones: {0, plural, one {# paquete con todo lo que necesita.} other {# paquetes con todo lo que necesitan.}}"
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{names}</0> are deleted from the project. This cannot be undone. Of the folders, only an empty one can be deleted."
-msgstr "<0>{names}</0> se borran del proyecto. No se puede deshacer. De las carpetas, solo se puede borrar una vacía."
+msgid "<0>{names}</0> are deleted from the project. This cannot be undone."
+msgstr "<0>{names}</0> se eliminan del proyecto. No se puede deshacer."
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{names}</0> go to the trash of this computer. Of the folders, only an empty one can be deleted."
-msgstr "<0>{names}</0> van a la papelera de este ordenador. De las carpetas, solo se puede borrar una vacía."
+msgid "<0>{names}</0> go to the trash of this computer."
+msgstr "<0>{names}</0> van a la papelera de este ordenador."
 
 #. placeholder {0}: number(all)
 #: src/renderer/views/discover/Progress.tsx
 msgid "<0>{returned}</0> of {0}"
 msgstr "<0>{returned}</0> de {0}"
+
+#: src/renderer/views/files/questions.tsx
+msgid "<0>{shown}</0> goes to the trash of this computer with all that is in it."
+msgstr "<0>{shown}</0> va a la papelera de este ordenador con todo lo que tiene dentro."
 
 #: src/renderer/views/files/questions.tsx
 msgid "<0>{shown}</0> goes to the trash of this computer."
@@ -4409,12 +4418,12 @@ msgid "<0>{shown}</0> goes to the trash of this computer. Its changes that are n
 msgstr "<0>{shown}</0> va a la papelera de este ordenador. Sus cambios sin guardar se pierden."
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
-msgstr "<0>{shown}</0> se elimina del proyecto, y también sus cambios sin guardar. No se puede deshacer."
+msgid "<0>{shown}</0> is deleted from the project with all that is in it. This cannot be undone."
+msgstr "<0>{shown}</0> se elimina del proyecto con todo lo que tiene dentro. No se puede deshacer."
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{shown}</0> is deleted from the project. Only an empty folder can be deleted."
-msgstr "<0>{shown}</0> se borra del proyecto. Solo se puede borrar una carpeta vacía."
+msgid "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
+msgstr "<0>{shown}</0> se elimina del proyecto, y también sus cambios sin guardar. No se puede deshacer."
 
 #: src/renderer/views/files/questions.tsx
 msgid "<0>{shown}</0> is deleted from the project. This cannot be undone."
@@ -9192,6 +9201,11 @@ msgstr "Confirmar"
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Confirm {0}"
 msgstr "Confirmar {0}"
+
+#. placeholder {0}: items.length
+#: src/renderer/views/library/theme-parts.tsx
+msgid "Confirm all {0}"
+msgstr "Confirmar las {0}"
 
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/ThemePage.tsx
@@ -14217,6 +14231,10 @@ msgstr "Va a la papelera de este ordenador."
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It has {0} {version}, and your account can use {1, plural, one {# queue} other {# queues}}."
 msgstr "Tiene {0} {version}, y tu cuenta puede usar {1, plural, one {# cola} other {# colas}}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It has {path}, which is kept as it came, so nothing was deleted."
+msgstr "Contiene {path}, que se conserva tal como llegó, así que no se ha eliminado nada."
 
 #: src/renderer/ui/proof-words.ts
 msgid "It has a gap: a line says “sorry”"
@@ -27631,10 +27649,6 @@ msgid "The folder is <0>{folder}</0>, with {files, plural, one {# file} other {#
 msgstr "La carpeta es <0>{folder}</0>, con {files, plural, one {# archivo} other {# archivos}}."
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "the folder is not empty"
-msgstr "La carpeta no está vacía"
-
-#: src/renderer/i18n/server-sentences.ts
 msgid "The folder is not empty: delete first what is in it."
 msgstr "La carpeta no está vacía: borra primero lo que contiene."
 
@@ -27657,6 +27671,10 @@ msgstr "no se encontró la carpeta"
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "The folder was not made"
 msgstr "No se creó la carpeta"
+
+#: src/renderer/views/files/questions.tsx
+msgid "The folders go with all that is in them."
+msgstr "Las carpetas van con todo lo que tienen dentro."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The front matter of this note is its reference: it has to stay valid and keep its id."

@@ -191,8 +191,8 @@ export function Reader({
 
   const [page, setPage] = useState(1);
   const objects = useEquations(pdf?.doc, page, inWhole);
-  // Hand, the reading cursor, is the tool until the person turns another one on (ADR-0056 decision 13).
-  const [tool, setTool] = useState<Tool>("hand");
+  // As in every reader of PDF, a drag selects words until the person takes another tool (ADR-0109).
+  const [taken, setTool] = useState<Tool>("select");
   const [color, setColor] = useHighlightColour();
   const [card, setCard] = useState<Card>();
   /** The note marked as open in the list; a note with no place on this file has no card. */
@@ -318,6 +318,8 @@ export function Reader({
     scanned >= pdf.pages &&
     withText === 0 &&
     scanText.status?.read === undefined;
+  // A scan has no words: there the page is moved.
+  const tool = scan && taken === "select" ? "hand" : taken;
   const placements = usePlacements(items, pdf, texts, scanned);
   const find = useFind(texts, scanned, goTo);
   const finding = find.asked !== undefined;
@@ -598,7 +600,7 @@ export function Reader({
   const moveTo = async (item: Annotation, made: Pending) => {
     unselect();
     setMoving(undefined);
-    setTool("hand");
+    setTool("select");
     if (
       await attempt(() =>
         bridge.request("annotations.update", { id: item.id, anchor: anchorOf(made) }),
@@ -945,7 +947,7 @@ export function Reader({
       else if (contents.over) contents.leave();
       else {
         setMoving(undefined);
-        setTool("hand");
+        setTool("select");
       }
       return;
     }
@@ -1188,7 +1190,7 @@ export function Reader({
                 label: t`Cancel`,
                 act: () => {
                   setMoving(undefined);
-                  setTool("hand");
+                  setTool("select");
                 },
               },
             ]}

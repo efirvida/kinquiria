@@ -2,18 +2,18 @@
  * What a person deletes goes to the trash of the system. The server has no trash of its own: Electron's main process
  * does, and is asked over a port. Without one (the server in a browser) deleting is for good, and the interface says so.
  */
-import { unlink } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import type { PortSide } from "./browser.js";
 import { refusal } from "./errors.js";
 
 /** Moves an absolute path to the trash; it rejects when the system did not take it. */
 export type Trash = (path: string) => Promise<void>;
 
-/** Deletes a file: to the trash when there is one, unless the person said for good. */
+/** Deletes a file, or a folder with what it has: to the trash when there is one, unless the person said for good. */
 export const discardTo =
   (trash: Trash | undefined) =>
   async (path: string, forGood = false): Promise<void> => {
-    if (trash === undefined || forGood) return unlink(path);
+    if (trash === undefined || forGood) return rm(path, { recursive: true });
     try {
       await trash(path);
     } catch {

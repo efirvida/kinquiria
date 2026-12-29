@@ -135,7 +135,7 @@ export function ReaderToolbar({
               aria-pressed={tool === id}
               aria-disabled={off || undefined}
               // Pressing the marking tool in use puts it down (ADR-0056 decision 13).
-              onClick={() => !off && onTool(tool === id && id !== "select" ? "hand" : id)}
+              onClick={() => !off && onTool(tool === id && id !== "hand" ? "select" : id)}
             >
               <Icon name={icon} />
               {label}

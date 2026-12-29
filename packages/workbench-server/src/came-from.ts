@@ -37,10 +37,11 @@ export function createCameFrom({ projectDir }: { readonly projectDir: string }) 
     record(found: Readonly<Record<string, CameFrom>>): void {
       if (Object.keys(found).length > 0) write({ ...all(), ...found });
     },
-    /** The file was deleted: another with its name did not come from there. */
+    /** The file, or the folder, was deleted: another with its name did not come from there. */
     gone(path: string): void {
-      const { [path]: held, ...rest } = all();
-      if (held !== undefined) write(rest);
+      const held = Object.entries(all());
+      const left = held.filter(([one]) => one !== path && !one.startsWith(`${path}/`));
+      if (left.length < held.length) write(Object.fromEntries(left));
     },
   };
 }

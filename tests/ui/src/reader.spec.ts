@@ -152,16 +152,16 @@ test("reader: highlight, note, reload, delete", async ({ page, app }) => {
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
   await expect(notes(page).getByRole("listitem")).toHaveCount(0);
 
-  // Hand (the default) reads: a selection creates nothing and opens no panel.
+  // Select (the default) reads: a selection creates nothing and opens no panel.
   const tools = page.getByRole("group", { name: "Tool", exact: true });
   await expect(tools.getByRole("button")).toHaveText(["Hand", "Select", "Highlight", "Note", "Figure"]);
-  await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
+  await expect(tools.getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "true");
   await select(page, "Single-lap joints", "adherends");
   await expect(editorOf(page)).toBeHidden();
   await expect(notes(page).getByRole("listitem")).toHaveCount(0);
   expect(notesOnDisk(app)).toHaveLength(0);
 
-  // Highlight tool: a selection becomes a highlight at once; the active tool again returns to Hand.
+  // Highlight tool: a selection becomes a highlight at once; the active tool again returns to Select.
   await tools.getByRole("button", { name: "Highlight" }).click();
   await select(page, "Single-lap joints", "adherends");
   await noteCount(page, 1);
@@ -177,12 +177,12 @@ test("reader: highlight, note, reload, delete", async ({ page, app }) => {
   await panel.getByRole("button", { name: "Cancel" }).click();
   await expect(panel).toBeHidden();
   expect(notesOnDisk(app)).toHaveLength(1);
-  // Escape returns to Hand; H does too.
+  // Escape returns to Select, and so does the tool in use; H takes the hand.
   await page.keyboard.press("Escape");
-  await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
+  await expect(tools.getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "true");
   await tools.getByRole("button", { name: "Note" }).click();
   await tools.getByRole("button", { name: "Note" }).click();
-  await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
+  await expect(tools.getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "true");
   await tools.getByRole("button", { name: "Note" }).click();
   await page.keyboard.press("h");
   await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
@@ -248,16 +248,16 @@ test("reader: clicking a note opens a read-only card; Edit opens the editor, Can
   const card = cardOf(page);
   const row = (n: number) => notes(page).getByRole("listitem").nth(n);
 
-  // A note is written with the Note tool; Escape goes back to Hand.
+  // A note is written with the Note tool; Escape goes back to Select.
   await tools.getByRole("button", { name: "Note" }).click();
   await select(page, "conditioned for 28 days", "before testing");
   await editor.getByRole("textbox", { name: "Note", exact: true }).fill("Check the humidity against [[C-004]] first.");
   await editor.getByRole("button", { name: "Save note" }).click();
   await expect(editor).toBeHidden();
   await page.keyboard.press("Escape");
-  await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
+  await expect(tools.getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "true");
 
-  // In Hand, clicking the note's row opens the read-only card: its place, rendered note, author and date; no field.
+  // With no tool to mark, clicking the note's row opens the read-only card: its place, rendered note, author and date; no field.
   await row(0).click();
   await expect(card).toBeVisible();
   await expect(card.getByText("p. 1")).toBeVisible();
@@ -531,7 +531,7 @@ test("reader: a PDF of more than 50 MB is read by ranges, not whole", async ({ p
   }
 });
 
-test("reader: keyboard order, Escape returns to Hand, the note card takes focus, and axe holds with the card and the editor open", async ({ page, app }, info) => {
+test("reader: keyboard order, Escape returns to Select, the note card takes focus, and axe holds with the card and the editor open", async ({ page, app }, info) => {
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
   const tools = page.getByRole("group", { name: "Tool", exact: true });
@@ -551,12 +551,12 @@ test("reader: keyboard order, Escape returns to Hand, the note card takes focus,
   }
   expect(order).toEqual([expect.stringMatching(/^Zoom, /), "Hand", "Select", "Highlight", "Note", "Figure", "Find in this document", "More"]);
 
-  // Escape returns to Hand from Highlight and from Note.
+  // Escape returns to Select from Highlight and from Note.
   await tools.getByRole("button", { name: "Highlight" }).focus();
   await page.keyboard.press("Enter");
   await expect(tools.getByRole("button", { name: "Highlight" })).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
-  await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
+  await expect(tools.getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "true");
 
   // A note, then its card: focus is inside it, Escape closes it and gives focus back.
   await tools.getByRole("button", { name: "Note" }).click();
@@ -606,9 +606,6 @@ test("reader: right-click on the page offers what can be done there; with a pass
   await start(page, app);
   const words = pageText(page, 1).locator("span").filter({ hasText: /\w{5,}/ }).first();
   await expect(words).toBeVisible();
-  // Hand moves the page; text is selected with the Select tool.
-  await tool(page, "Select").click();
-
   // Nothing selected: the rows of the page.
   await words.click({ button: "right" });
   const menu = page.getByRole("menu", { name: "Page", exact: true });
@@ -770,7 +767,7 @@ test("reader: the Figure tool frames what is on the page, draws a box where noth
   await expect(page.locator("#rd-figure")).toHaveCount(0);
   await expect(tool(page, "Figure")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
-  await expect(tool(page, "Hand")).toHaveAttribute("aria-pressed", "true");
+  await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
 });
 
 /** A page with a table between rules and an equation with its number, as a journal prints them. */
@@ -788,7 +785,7 @@ const PRINTED = pdfDrawn([
 test("reader: a note on an equation has its LaTeX, read from the page and drawn beside it", async ({ page, app }) => {
   place(app, "papers/printed.pdf", PRINTED);
   await start(page, app, "printed.pdf");
-  await page.locator(".rd-page > .rd-region").first().click();
+  await page.locator(".rd-page > .rd-region").first().click({ force: true });
   await figureBar(page, "Equation 1").getByRole("button", { name: "Note" }).click();
   const panel = editorOf(page);
   const words = panel.getByRole("textbox", { name: "Note", exact: true });
@@ -950,7 +947,16 @@ test("reader: Hand moves the page by dragging it, with a hand cursor and no text
   await start(page, app);
   await expect(pageText(page, 1)).toContainText("Fatigue tests");
   const tools = page.getByRole("group", { name: "Tool", exact: true });
-  await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
+  // The first drag of the person selects words, as in every reader of PDF.
+  await expect(tools.getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "true");
+  const words = (await pageText(page, 1).locator("span").filter({ hasText: "conditioned for 28 days" }).first().boundingBox())!;
+  await page.mouse.move(words.x + 2, words.y + words.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(words.x + words.width - 2, words.y + words.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.getByRole("toolbar", { name: "Selected text" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await tools.getByRole("button", { name: "Hand" }).click();
   const gutter = page.locator(".pdf-gutter");
   // Zoomed in, the page is larger than the column in both directions.
   for (let i = 0; i < 4; i++) await page.keyboard.press("Control+=");
@@ -978,11 +984,11 @@ test("reader: Hand moves the page by dragging it, with a hand cursor and no text
   expect(cursor).toBe("text");
   await select(page, "conditioned for 28 days", "before testing");
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toContain("conditioned for 28 days");
-  // Hand again: no selection is made by dragging, and Escape or H come back to it (the first Escape lets the passage go).
+  // The first Escape lets the passage go, and Select stays.
   await page.keyboard.press("Escape");
   await expect(page.getByRole("toolbar", { name: "Selected text" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(tools.getByRole("button", { name: "Hand" })).toHaveAttribute("aria-pressed", "true");
+  await expect(tools.getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("reader: the tags field suggests every theme of the library taxonomy, and a chosen theme is a vocabulary tag", async ({ page, app }, info) => {

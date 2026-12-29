@@ -32,6 +32,8 @@ It had happened in small things. F1 opened the list of commands of the editor, w
 5. **It is looked at periodically,** with each round of quality of the code: the functions are walked as by somebody who does not know the application. Three things are asked of each one: how far it is from where it is needed, whether its name says what it is for, and whether it behaves as in its program of reference. The worst is corrected first.
 6. **The files and their tabs, as in VS Code.** Ctrl and Shift select several files, and what is asked of one of them (cut, copy, delete) is asked of all. Ctrl+X, Ctrl+C and Ctrl+V move and copy, also folders; dragging to a folder moves, and with Ctrl it copies. Files and folders dropped from the file manager of the system are copied to the folder where they are dropped, with another name when theirs is taken. What is moved is not asked first, as VS Code does: Ctrl+Z puts it back, and the status bar says so. A name that is taken there is refused; nothing is replaced. Ctrl+Tab goes to the file read before, Ctrl+PgUp and Ctrl+PgDn to the one beside, Ctrl+Shift+T opens again the one closed last, Ctrl+N begins a file, and Ctrl+, goes to Settings.
 
+7. **A PDF opens with Select:** a drag selects words, as in Zotero, the browsers and every reader of PDF. It opened with Hand, by decision 13 of [ADR-0056](0056-pdf-reader-and-annotations.md): the first drag of the person selected nothing and nothing said why. Escape, and pressing again the tool in use, go back to Select; H takes the hand. A click where there is no word still takes a figure, a table or an equation whole, and a scan, which has no words, opens with Hand.
+
 ## What it costs
 
 - Some ideas of our own that may be better are not tried, or have to be argued for.

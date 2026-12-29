@@ -214,7 +214,7 @@
   function ask(text) { showDock('panel-agent'); drawAgent(text); $('prompt').focus(); }
 
   /* ---------- Tools ---------- */
-  let tool = 'hand';
+  let tool = 'select';
   function setTool(next) {
     tool = next;
     $('rd-tools').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.tool === next)); });
@@ -326,7 +326,7 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
     const mark = event.target.closest('mark[data-note]'), region = event.target.closest('.rd-region');
     if (event.target.closest('.sel-bar')) return;
     if (mark && getSelection().isCollapsed) openNote(byId(mark.dataset.note));
-    else if (region && (tool === 'hand' || tool === 'figure')) { if (figNote(region)) { unchoose(); openNote(figNote(region)); } else choose(region); }
+    else if (region && (tool === 'hand' || tool === 'select' || tool === 'figure') && getSelection().isCollapsed) { if (figNote(region)) { unchoose(); openNote(figNote(region)); } else choose(region); }
     else if (!event.composedPath().some(el => el === pop || el === sel)) { closePop(); if (tool !== 'figure') unchoose(); } /* the path, because a click that redraws the card removes its target */
   });
   stage.addEventListener('keydown', event => { const mark = event.target.closest('mark[data-note]'); if (mark && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openNote(byId(mark.dataset.note)); } });
@@ -338,7 +338,7 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
       : mark ? noteRows(byId(mark.dataset.note)) : region ? regionRows(region) : pageRows();
     RowMenu.open(rows, { x: event.clientX, y: event.clientY, from: mark || gutter, label: 'Page' });
   });
-  SharedUI.escape(() => { if (!pop.hidden) closePop(true); else if (!sel.hidden) { getSelection().removeAllRanges(); sel.hidden = true; } else if (!$('find-bar').hidden) find(false); else if (chosen) unchoose(); else setTool('hand'); }, '.row-menu, .np-scrim');
+  SharedUI.escape(() => { if (!pop.hidden) closePop(true); else if (!sel.hidden) { getSelection().removeAllRanges(); sel.hidden = true; } else if (!$('find-bar').hidden) find(false); else if (chosen) unchoose(); else setTool('select'); }, '.row-menu, .np-scrim');
   gutter.addEventListener('keydown', event => { if (event.target === gutter && event.key === 'PageDown') { event.preventDefault(); goPage(+pageNo.value + 1); } if (event.target === gutter && event.key === 'PageUp') { event.preventDefault(); goPage(+pageNo.value - 1); } });
 
   /* ---------- Find ---------- */
@@ -382,6 +382,7 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
   function scan(on) {
     $('rd-tools').querySelectorAll('[data-tool="select"], [data-tool="highlight"]').forEach(b => { b.setAttribute('aria-disabled', String(on)); if (on) b.title = 'This PDF is a scan: it has no text to select'; });
     $('rd-find').setAttribute('aria-disabled', String(on));
+    if (on && tool === 'select') setTool('hand');
     $('rd-find').disabled = on;
     if (on) notice('This PDF is a scan, so its text cannot be selected or searched. You can still mark an area and note it.', [['Read its text…', askScan], ['Mark an area', () => setTool('figure')]]);
   }
@@ -522,7 +523,7 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
       '#equation-note': () => { regionOf('Equation 1').scrollIntoView({ block: 'center' }); newNote(regionOf('Equation 1')); }, '#equation-note-unread': () => { regionOf('Equation 1').scrollIntoView({ block: 'center' }); newNote(regionOf('Equation 1'), true); } }[h];
     if (go) go();
   }
-  setTool('hand');
+  setTool('select');
   contents(wide());
   addEventListener('hashchange', route);
   route();

@@ -149,6 +149,26 @@ export function ThemeReferences({
       fail(error);
     }
   };
+  const confirmAll = async () => {
+    let done = 0;
+    try {
+      for (const { sourceRef } of items) {
+        await bridge.request("taxonomy.assign.confirm", {
+          sourceRef,
+          themeId: theme.id,
+          ...(view.libraryId === undefined ? {} : { libraryId: view.libraryId }),
+        });
+        done++;
+      }
+    } catch (error) {
+      fail(error);
+    }
+    if (done > 0)
+      say(
+        t`${plural(done, { one: "# reference confirmed", other: "# references confirmed" })} in ${theme.label}`,
+        undo(done),
+      );
+  };
   return (
     <div id={state === "proposed" ? "th-due" : "th-confirmed"}>
       {items.length === 0 ? (
@@ -208,6 +228,17 @@ export function ThemeReferences({
         hidden={items.length <= limit}
         onToggle={() => setAll(!all)}
       />
+      {state === "proposed" && items.length > 1 && readOnly === undefined && (
+        <button
+          className="btn btn-ghost btn-sm"
+          type="button"
+          data-do="confirm-all"
+          onClick={() => void confirmAll()}
+        >
+          <Icon name="check" />
+          <Trans>Confirm all {items.length}</Trans>
+        </button>
+      )}
       {reference !== undefined && (
         <ReferenceModal qualifiedRef={reference} onClose={() => setReference(undefined)} />
       )}

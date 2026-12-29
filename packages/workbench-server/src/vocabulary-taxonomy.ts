@@ -212,6 +212,28 @@ export function createVocabularyTaxonomyService(options: {
     };
   }
 
+  /** Suggests the references that have a keyword of each theme, and says how many are new. */
+  async function look(scope: LibraryScope): Promise<{
+    examined: number;
+    proposed: number;
+    fresh: number;
+  }> {
+    const state = readTaxonomy(scope.root);
+    if (state.themes.length === 0) return { examined: 0, proposed: 0, fresh: 0 };
+    const rows = collect(scope);
+    const sources: AssignerSource[] = rows.map((row) => ({ ref: row.ref, forms: row.forms }));
+    const { recorded } = await recordAssignments(scope.root, {
+      assignments: assignFromConcepts(sources, state, listConcepts(scope.root)),
+      by: PROCEDURE,
+      ts: ts(),
+    });
+    const examined = new Set(state.examined);
+    const fresh = rows.filter((row) => !examined.has(row.ref)).map((row) => row.ref);
+    if (fresh.length > 0)
+      await recordTaxonomyRun(scope.root, { examined: fresh, by: PROCEDURE, ts: ts() });
+    return { examined: rows.length, proposed: recorded, fresh: fresh.length };
+  }
+
   return {
     get: (params: { libraryId?: string; themeId?: string }) =>
       domain(() => get(options.scopes.read(params.libraryId), params)),
@@ -262,6 +284,8 @@ export function createVocabularyTaxonomyService(options: {
           });
           options.proposalsChanged?.();
         }
+        // Its page is what the person sees next: it has its references already.
+        await look(scope);
         options.changed();
         return { themeId: id, created: outcome.created };
       }),
@@ -309,27 +333,9 @@ export function createVocabularyTaxonomyService(options: {
 
     run: (params: { libraryId?: string }) =>
       domainAsync(async () => {
-        const scope = options.scopes.write(params.libraryId);
-        const state = readTaxonomy(scope.root);
-        if (state.themes.length === 0) return { examined: 0, proposed: 0 };
-        const rows = collect(scope);
-        const sources: AssignerSource[] = rows.map((row) => ({ ref: row.ref, forms: row.forms }));
-        const made = assignFromConcepts(sources, state, listConcepts(scope.root));
-        const { recorded } = await recordAssignments(scope.root, {
-          assignments: made,
-          by: PROCEDURE,
-          ts: ts(),
-        });
-        const examined = new Set(state.examined);
-        const fresh = rows.filter((row) => !examined.has(row.ref)).map((row) => row.ref);
-        if (fresh.length > 0)
-          await recordTaxonomyRun(scope.root, {
-            examined: fresh,
-            by: PROCEDURE,
-            ts: ts(),
-          });
-        if (recorded > 0 || fresh.length > 0) options.changed();
-        return { examined: rows.length, proposed: recorded };
+        const { proposed, fresh, ...looked } = await look(options.scopes.write(params.libraryId));
+        if (proposed > 0 || fresh > 0) options.changed();
+        return { proposed, ...looked };
       }),
 
     confirm: (params: { libraryId?: string; sourceRef: string; themeId: string }) =>

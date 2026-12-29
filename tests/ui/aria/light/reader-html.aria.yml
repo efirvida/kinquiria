@@ -60,8 +60,8 @@
     - text: /of \d+/
     - button /Zoom, \d+ percent/: /\d+ %/
     - group "Tool":
-      - button "Hand" [pressed]
-      - button "Select"
+      - button "Hand"
+      - button "Select" [pressed]
       - button "Highlight"
       - button "Note"
       - button "Figure"

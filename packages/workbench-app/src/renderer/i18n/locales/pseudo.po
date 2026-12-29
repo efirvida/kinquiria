@@ -2170,6 +2170,11 @@ msgstr ""
 msgid "{disputed, plural, one {# work disputes it} other {# works dispute it}}"
 msgstr ""
 
+#. placeholder {0}: theme.label
+#: src/renderer/views/library/theme-parts.tsx
+msgid "{done, plural, one {# reference confirmed} other {# references confirmed}} in {0}"
+msgstr ""
+
 #. placeholder {0}: DIMENSIONS.length
 #: src/renderer/views/notes/ClaimDetails.tsx
 msgid "{done} of {0} done"
@@ -4388,16 +4393,20 @@ msgid "<0>{name}</0> was made on another computer. The same versions are install
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{names}</0> are deleted from the project. This cannot be undone. Of the folders, only an empty one can be deleted."
+msgid "<0>{names}</0> are deleted from the project. This cannot be undone."
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{names}</0> go to the trash of this computer. Of the folders, only an empty one can be deleted."
+msgid "<0>{names}</0> go to the trash of this computer."
 msgstr ""
 
 #. placeholder {0}: number(all)
 #: src/renderer/views/discover/Progress.tsx
 msgid "<0>{returned}</0> of {0}"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "<0>{shown}</0> goes to the trash of this computer with all that is in it."
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
@@ -4409,11 +4418,11 @@ msgid "<0>{shown}</0> goes to the trash of this computer. Its changes that are n
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
+msgid "<0>{shown}</0> is deleted from the project with all that is in it. This cannot be undone."
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
-msgid "<0>{shown}</0> is deleted from the project. Only an empty folder can be deleted."
+msgid "<0>{shown}</0> is deleted from the project, and so are its changes that are not saved. This cannot be undone."
 msgstr ""
 
 #: src/renderer/views/files/questions.tsx
@@ -9191,6 +9200,11 @@ msgstr ""
 #. placeholder {0}: row.title
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Confirm {0}"
+msgstr ""
+
+#. placeholder {0}: items.length
+#: src/renderer/views/library/theme-parts.tsx
+msgid "Confirm all {0}"
 msgstr ""
 
 #: src/renderer/views/library/Taxonomy.tsx
@@ -14216,6 +14230,10 @@ msgstr ""
 #. placeholder {1}: found.queues
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It has {0} {version}, and your account can use {1, plural, one {# queue} other {# queues}}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It has {path}, which is kept as it came, so nothing was deleted."
 msgstr ""
 
 #: src/renderer/ui/proof-words.ts
@@ -27631,10 +27649,6 @@ msgid "The folder is <0>{folder}</0>, with {files, plural, one {# file} other {#
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "the folder is not empty"
-msgstr ""
-
-#: src/renderer/i18n/server-sentences.ts
 msgid "The folder is not empty: delete first what is in it."
 msgstr ""
 
@@ -27656,6 +27670,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "The folder was not made"
+msgstr ""
+
+#: src/renderer/views/files/questions.tsx
+msgid "The folders go with all that is in them."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

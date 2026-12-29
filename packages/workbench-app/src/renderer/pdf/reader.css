@@ -54,6 +54,10 @@
 }
 .rd-marks { --fr: var(--hl-yellow-rule); }
 .rd-page > .rd-region { z-index: 3; }
+.rd-page.is-select > .rd-region { pointer-events: none; }
+.rd-page.is-select > .rd-region.is-near { border-color: var(--primary); }
+.rd-page.is-select > .rd-region.is-near .rd-region-name { display: block; }
+.rd-page.is-select:has(> .rd-region.is-near) .rd-text { cursor: pointer; }
 .rd-page > .rd-region.is-chosen { border: 1.5px solid var(--primary); z-index: 4; }
 .rd-marks > .rd-region.is-framed { border: 2px solid var(--fr); }
 .rd-marks > .rd-region:is(.is-active, :focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }

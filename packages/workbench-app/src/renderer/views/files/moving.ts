@@ -6,9 +6,13 @@ export interface Move {
   readonly to: string;
 }
 
+/** It is that file, or something in that folder. */
+export const isIn = (path: string, one: string): boolean =>
+  one === path || one.startsWith(`${path}/`);
+
 /** Without what is inside a folder that is there too: it goes with it. */
 export const outermost = (paths: readonly string[]): string[] =>
-  paths.filter((path) => !paths.some((other) => path.startsWith(`${other}/`)));
+  paths.filter((path) => !paths.some((other) => other !== path && isIn(other, path)));
 
 /** What is dropped or pasted on a row goes in its folder: the folder itself, or the one of the file. */
 export const folderOf = (entry: Pick<Entry, "path" | "kind"> | undefined): string =>

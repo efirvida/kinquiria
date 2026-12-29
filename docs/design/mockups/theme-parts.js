@@ -53,7 +53,8 @@
       host.innerHTML = '<ul class="as-list">' + shown.map((r, i) => '<li class="as-row' + (i === 0 ? ' is-first' : '') + '" data-i="' + refs(theme).indexOf(r) + '"><div class="as-main"><button class="as-title" type="button" aria-haspopup="dialog">' + esc(r.title) + '</button><span class="meta">' + r.cite + ' · ' + esc(r.how) + '</span></div>'
         + (readOnly ? '</li>' : '<div class="as-actions">' + (r.state === 'proposed' ? '<button class="btn btn-sm" type="button" data-do="confirm" aria-label="Confirm ' + esc(r.title) + '">' + icon('check') + 'Confirm</button>' : '') + '<button class="btn btn-sm btn-ghost" type="button" data-do="move" aria-haspopup="dialog" aria-label="Move… ' + esc(r.title) + '">Move…</button></div></li>')).join('') + '</ul>'
         + (items.length ? '' : '<p class="ref-line">' + (state === 'proposed' ? 'None to confirm.' : 'None yet.') + '</p>')
-        + (items.length > limit ? '<button class="btn btn-ghost btn-sm abstract-more" type="button" data-do="all" aria-expanded="' + all + '">' + (all ? 'Show fewer' : 'Show all ' + items.length) + icon('chevron-down', 'i i-sm') + '</button>' : '');
+        + (items.length > limit ? '<button class="btn btn-ghost btn-sm abstract-more" type="button" data-do="all" aria-expanded="' + all + '">' + (all ? 'Show fewer' : 'Show all ' + items.length) + icon('chevron-down', 'i i-sm') + '</button>' : '')
+        + (state === 'proposed' && items.length > 1 && !readOnly ? '<button class="btn btn-ghost btn-sm" type="button" data-do="confirm-all">' + icon('check') + 'Confirm all ' + items.length + '</button>' : '');
     }
     const changed = () => { recount(theme); paint(); onChange(); };
     host.onclick = event => {
@@ -62,6 +63,7 @@
       if (button.dataset.do === 'all') { all = !all; paint(); host.querySelector('[data-do="all"]').focus(); return; }
       if (button.classList.contains('as-title')) return openRef(button);
       if (button.dataset.do === 'move') return move(r, theme, button, changed);
+      if (button.dataset.do === 'confirm-all') { const some = list(), was = some.map(x => x.how); some.forEach(x => { x.state = 'confirmed'; x.how = 'confirmed by you'; }); changed(); say(some.length + ' references confirmed in ' + esc(theme.name), () => { some.forEach((x, i) => { x.state = 'proposed'; x.how = was[i]; }); changed(); }); return; }
       const how = r.how; r.state = 'confirmed'; r.how = 'confirmed by you'; changed();
       say('Confirmed in ' + esc(theme.name) + ': ' + esc(r.title), () => { r.state = 'proposed'; r.how = how; changed(); });
       const next = host.querySelector('[data-do="confirm"]'); if (next) next.focus();

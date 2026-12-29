@@ -106,6 +106,8 @@ The dock opens at 480 px so that its five tabs (Agent, Reference, Annotations, R
 
 ### Hand moves the page, Select selects text (maintainer, 2026-11-03)
 
+*Changed on 2026-12-29 by decision 7 of ADR-0109: Select is the default, and Escape returns to it.*
+
 The reading tools are separate. **Hand** (the default) is the open hand: dragging the page scrolls it both ways, the cursor is a hand and a closed hand while dragging, and no text is selected; a drag never counts as a click on a highlight or a note. **Select** is the text cursor: dragging selects text to copy, to ask about, or to open the right-click menu on; it creates nothing. **Highlight**, **Note** and **Area** annotate as before. Escape and H return to Hand.
 
 ### A note's tags (maintainer, 2026-11-03)

@@ -752,12 +752,12 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await page.getByRole("alertdialog", { name: "Delete notebooks/?" }).waitFor();
   }),
   shell("delete-refused", async (page) => {
-    await treeRow(page, "notebooks").focus();
+    await treeRow(page, "data").focus();
     await page.keyboard.press("Delete");
-    const dialog = page.getByRole("alertdialog", { name: "Delete notebooks/?" });
+    const dialog = page.getByRole("alertdialog", { name: "Delete data/?" });
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
     await dialog.getByRole("alert").waitFor();
-  }),
+  }, { prepare: async (_, app) => void (await app.call("files.original", { path: "data/coupons.csv", keep: true })) }),
   shell("close", async (page) => {
     await page.keyboard.press("Control+w");
     await page.getByRole("alertdialog").waitFor();

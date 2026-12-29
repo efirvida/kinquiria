@@ -27,14 +27,14 @@
 .rd-table { border-color: transparent; background: none; }
 .rd-fig.rd-region { margin-top: 1.6em; padding: 6px; border: 1.5px dashed transparent; border-radius: 3px; }
 .eq.rd-region { border: 1.5px dashed transparent; border-radius: 3px; }
-/* A figure, a table or an equation is a thing of its own, not text: with the hand it answers to a click, and with the Figure
-   tool all of them are framed. Select, Highlight and Note are for the words, and go over it. */
-:is(.is-hand, .is-figure) .rd-region { cursor: pointer; }
+/* A figure, a table or an equation is a thing of its own, not text: with the hand or Select it answers to a click, and with
+   the Figure tool all of them are framed. Highlight and Note are for the words, and go over it. */
+:is(.is-hand, .is-select, .is-figure) .rd-region { cursor: pointer; }
 .is-figure .rd-region { border-color: color-mix(in srgb, var(--primary) 55%, transparent); }
-:is(.is-hand, .is-figure) .rd-region:is(:hover, .is-chosen) { border-color: var(--primary); }
+:is(.is-hand, .is-select, .is-figure) .rd-region:is(:hover, .is-chosen) { border-color: var(--primary); }
 .rd-region.is-chosen { border-style: solid; }
 .rd-region-name { position: absolute; top: -10px; left: 6px; z-index: 2; display: none; padding: 0 6px; border-radius: var(--radius-control); background: var(--primary); color: var(--on-primary); font: 600 11px/18px var(--font-sans); white-space: nowrap; }
-.is-figure .rd-region .rd-region-name, .is-hand .rd-region:hover .rd-region-name, .rd-region.is-chosen .rd-region-name { display: block; }
+.is-figure .rd-region .rd-region-name, :is(.is-hand, .is-select) .rd-region:hover .rd-region-name, .rd-region.is-chosen .rd-region-name { display: block; }
 .rd-handle { position: absolute; z-index: 3; width: 10px; height: 10px; border: 1.5px solid var(--primary); border-radius: 2px; background: var(--surface); }
 .rd-handle.is-nw { left: -6px; top: -6px; cursor: nwse-resize; }
 .rd-handle.is-ne { right: -6px; top: -6px; cursor: nesw-resize; }

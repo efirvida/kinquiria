@@ -338,9 +338,9 @@
     const rename = (path, bad) => { const p = path.replace(/\/$/, ''), at = p.lastIndexOf('/'); field({ label: `Rename ${p.slice(at + 1)}`, value: p.slice(at + 1), where: at > 0 ? p.slice(0, at) : '', at: { path, folder: path.endsWith('/') }, bad, help: 'Enter to rename, Esc to cancel', done: (v) => say(`Renamed to ${v}`) }); };
     const remove = (path, opt = {}) => {
       const folder = path.endsWith('/'), n = path.replace(/\/$/, '').split('/').pop();
-      ask({ title: `Delete ${n}${folder ? '/' : ''}?`, note: folder ? `<b>${n}/</b> is deleted from the project. Only an empty folder can be deleted.` : opt.noTrash ? `<b>${n}</b> is deleted from the project, and so are its changes that are not saved. This cannot be undone.` : opt.unsaved ? `<b>${n}</b> goes to the trash of this computer. Its changes that are not saved are lost.` : `<b>${n}</b> goes to the trash of this computer.`,
-        error: opt.refused ? ['The folder could not be deleted', 'The folder is not empty.'] : opt.noTrash ? ['The file could not be deleted', 'The trash of this computer did not take it, so nothing was deleted.'] : null,
-        actions: [{ label: 'Cancel', focus: true }, { label: opt.noTrash ? 'Delete for good' : 'Delete', kind: 'btn-danger', icon: 'trash', run: () => { if (folder && !opt.refused) remove(path, { refused: true }); else say(`${n} was deleted`); } }] });
+      ask({ title: `Delete ${n}${folder ? '/' : ''}?`, note: folder ? opt.noTrash ? `<b>${n}/</b> is deleted from the project with all that is in it. This cannot be undone.` : `<b>${n}/</b> goes to the trash of this computer with all that is in it.${opt.unsaved ? ' The changes that are not saved are lost.' : ''}` : opt.noTrash ? `<b>${n}</b> is deleted from the project, and so are its changes that are not saved. This cannot be undone.` : opt.unsaved ? `<b>${n}</b> goes to the trash of this computer. Its changes that are not saved are lost.` : `<b>${n}</b> goes to the trash of this computer.`,
+        error: opt.refused ? ['The folder could not be deleted', 'It has data/coupons.csv, which is kept as it came, so nothing was deleted.'] : opt.noTrash ? [`The ${folder ? 'folder' : 'file'} could not be deleted`, 'The trash of this computer did not take it, so nothing was deleted.'] : null,
+        actions: [{ label: 'Cancel', focus: true }, { label: opt.noTrash ? 'Delete for good' : 'Delete', kind: 'btn-danger', icon: 'trash', run: () => { say(`${n} was deleted`); } }] });
     };
     /* Several at once, as in VS Code (ADR-0109): Ctrl and Shift select, and what is asked of one of them is asked of all. */
     let picked = [];
@@ -350,7 +350,7 @@
       event.stopPropagation(); const all = $$('[role=treeitem]', tree).map((r) => r.dataset.path), was = picked.length ? picked : [open], path = row.dataset.path;
       if (event.shiftKey) { const a = all.indexOf(was[0]), b = all.indexOf(path); pickRows(all.slice(Math.min(a, b), Math.max(a, b) + 1)); } else pickRows(was.includes(path) ? was.filter((p) => p !== path) : [...was, path]);
     }, true);
-    const removeSeveral = (paths) => ask({ title: `Delete ${paths.length} items?`, note: `<b>${paths.map((p) => p.split('/').pop()).join(', ').replace(/, ([^,]*)$/, ', and $1')}</b> go to the trash of this computer. Of the folders, only an empty one can be deleted.${paths.includes('data/batch-notes.txt') ? ' The changes that are not saved are lost.' : ''}`,
+    const removeSeveral = (paths) => ask({ title: `Delete ${paths.length} items?`, note: `<b>${paths.map((p) => p.split('/').pop()).join(', ').replace(/, ([^,]*)$/, ', and $1')}</b> go to the trash of this computer.${paths.some((p) => p.endsWith('/')) ? ' The folders go with all that is in them.' : ''}${paths.includes('data/batch-notes.txt') ? ' The changes that are not saved are lost.' : ''}`,
       actions: [{ label: 'Cancel', focus: true }, { label: 'Delete', kind: 'btn-danger', icon: 'trash', run: () => say(`${paths.length} items were deleted`) }] });
     /* A kept result: deleted only when nothing names it. What names it is a list, and there is nothing to delete with. */
     const removeKept = (name, { used } = {}) => ask(used
@@ -405,7 +405,7 @@
     SHARED['several-delete'] = () => { SHARED.several(); removeSeveral(three); };
     SHARED['several-drag'] = () => { SHARED.several(); rowOf('figures/').classList.add('is-drop'); };
     SHARED['tree-menu'] = () => { const r = rowOf(open); contextAt(r, rowsFor(open), open); };
-    SHARED.delete = () => remove(open); SHARED['delete-unsaved'] = () => remove(open, { unsaved: true }); SHARED['delete-no-trash'] = () => remove(open, { noTrash: true }); SHARED['delete-folder'] = () => remove('notebooks/'); SHARED['delete-refused'] = () => remove('notebooks/', { refused: true });
+    SHARED.delete = () => remove(open); SHARED['delete-unsaved'] = () => remove(open, { unsaved: true }); SHARED['delete-no-trash'] = () => remove(open, { noTrash: true }); SHARED['delete-folder'] = () => remove('notebooks/'); SHARED['delete-refused'] = () => remove('data/', { refused: true, unsaved: true });
     SHARED['search-files'] = () => { Object.assign(asked, { replace: false, only: false }); search(); }; SHARED['replace-files'] = () => { Object.assign(asked, { replace: true, only: true }); search(); }; SHARED.leave = () => leave('Analysis', 'notebook.html');
   }
   const SHARED = {};
