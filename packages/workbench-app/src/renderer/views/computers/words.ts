@@ -71,5 +71,12 @@ export function whyWaits(reason: string | undefined): string {
     return t`Your account has all its places taken there: it starts when another of your jobs ends.`;
   if (/^(ReqNodeNotAvail|Reservation|NodeDown|PartitionDown)/.test(reason))
     return t`The nodes that it needs are reserved or out of service.`;
+  // These do not pass by waiting.
+  if (/^(PartitionTimeLimit|QOSMaxWall|AssocMaxWall)/.test(reason))
+    return t`It asks for more time than its queue gives: it will not start. Stop it, and send it with less time or to another queue.`;
+  if (reason === "PartitionNodeLimit")
+    return t`It asks for more nodes than its queue gives: it will not start. Stop it, and send it with fewer nodes or to another queue.`;
+  if (/^JobHeld/.test(reason)) return t`It is held: it does not start until it is let go.`;
+  if (/^Dependency/.test(reason)) return t`It waits for another job to end.`;
   return t`The queue says: ${reason}.`;
 }

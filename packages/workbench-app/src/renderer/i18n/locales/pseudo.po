@@ -12715,6 +12715,14 @@ msgstr ""
 msgid "It answers, but it does not have the packages of conda-forge. Check the address."
 msgstr ""
 
+#: src/renderer/views/computers/words.ts
+msgid "It asks for more nodes than its queue gives: it will not start. Stop it, and send it with fewer nodes or to another queue."
+msgstr ""
+
+#: src/renderer/views/computers/words.ts
+msgid "It asks for more time than its queue gives: it will not start. Stop it, and send it with less time or to another queue."
+msgstr ""
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It can also suggest to split a large theme."
 msgstr ""
@@ -13071,6 +13079,10 @@ msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It is forgotten here. Nothing changes there: the files stay in {folder}."
+msgstr ""
+
+#: src/renderer/views/computers/words.ts
+msgid "It is held: it does not start until it is let go."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -13458,6 +13470,10 @@ msgstr ""
 
 #: src/renderer/views/computers/words.ts
 msgid "It waits for a node that is free."
+msgstr ""
+
+#: src/renderer/views/computers/words.ts
+msgid "It waits for another job to end."
 msgstr ""
 
 #: src/renderer/views/analysis/far/FarRuns.tsx

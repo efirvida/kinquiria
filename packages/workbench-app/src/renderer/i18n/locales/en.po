@@ -12715,6 +12715,14 @@ msgstr "It answers, and it has the packages of conda-forge."
 msgid "It answers, but it does not have the packages of conda-forge. Check the address."
 msgstr "It answers, but it does not have the packages of conda-forge. Check the address."
 
+#: src/renderer/views/computers/words.ts
+msgid "It asks for more nodes than its queue gives: it will not start. Stop it, and send it with fewer nodes or to another queue."
+msgstr "It asks for more nodes than its queue gives: it will not start. Stop it, and send it with fewer nodes or to another queue."
+
+#: src/renderer/views/computers/words.ts
+msgid "It asks for more time than its queue gives: it will not start. Stop it, and send it with less time or to another queue."
+msgstr "It asks for more time than its queue gives: it will not start. Stop it, and send it with less time or to another queue."
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "It can also suggest to split a large theme."
 msgstr "It can also suggest to split a large theme."
@@ -13072,6 +13080,10 @@ msgstr "It is forgotten here. Nothing changes there: {going, plural, one {the jo
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It is forgotten here. Nothing changes there: the files stay in {folder}."
 msgstr "It is forgotten here. Nothing changes there: the files stay in {folder}."
+
+#: src/renderer/views/computers/words.ts
+msgid "It is held: it does not start until it is let go."
+msgstr "It is held: it does not start until it is let go."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "It is here, {version}."
@@ -13459,6 +13471,10 @@ msgstr "It took {took}."
 #: src/renderer/views/computers/words.ts
 msgid "It waits for a node that is free."
 msgstr "It waits for a node that is free."
+
+#: src/renderer/views/computers/words.ts
+msgid "It waits for another job to end."
+msgstr "It waits for another job to end."
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
 msgid "It waits for its turn."
