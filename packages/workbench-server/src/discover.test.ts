@@ -23,7 +23,7 @@ import {
   loadCatalogState,
   proposeEquivalence,
 } from "@kinquiria/library";
-import { scriptAgent } from "./agent.js";
+import { scriptAgent } from "./agent-setup.js";
 import { refusingHttp } from "./discover.js";
 import { MAX_CONCURRENT_DISCOVERY } from "./discover-state.js";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";

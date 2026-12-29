@@ -21,7 +21,8 @@ import {
   writeSessionConstraints,
 } from "@kinquiria/harness";
 import { readLibraryManifest } from "@kinquiria/library";
-import { type AgentOptions, configuredAgent, createAgentService } from "./agent.js";
+import { createAgentService } from "./agent.js";
+import { type AgentOptions, configuredAgent } from "./agent-setup.js";
 import { createAnnotationsService } from "./annotations.js";
 import {
   type ApplicationOptions,

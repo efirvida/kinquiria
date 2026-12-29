@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { PiDriver } from "@kinquiria/driver";
 import { listConcepts, proposeVariantsInLibrary } from "@kinquiria/harness";
-import { type AgentOptions, routeOf } from "./agent.js";
+import { type AgentOptions, routeOf } from "./agent-setup.js";
 import { buildVariantsPrompt, VARIANTS_WORK } from "./keyword-variants.js";
 
 /** Dev and tests run this feature on Haiku 5.5 only (the owner's rule); the product takes the model from routing. */

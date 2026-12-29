@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { PiDriver } from "@kinquiria/driver";
 import { listThemeProposals, proposeThemesInLibrary, readTaxonomy } from "@kinquiria/harness";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { INFERENCE_WORK } from "./keyword-inference.js";
 import { errorOf, type Harness, importBibliography, withHarness } from "./test-support.js";
 

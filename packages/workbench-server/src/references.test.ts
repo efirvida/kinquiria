@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath, layoutRelative, parseNote } from "@kinquiria/core";
 import type { AgentScript } from "@kinquiria/driver";
-import { scriptAgent } from "./agent.js";
+import { scriptAgent } from "./agent-setup.js";
 import { createFixtureProject } from "./fixture.js";
 import { type MethodName, type Methods, validateParams, validateResult } from "./protocol.js";
 import { createWorkbenchServer } from "./server.js";

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PiDriver } from "@kinquiria/driver";
 import { proposeProblemInLibrary } from "@kinquiria/harness";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { errorOf, type Harness, markPassage, withHarness } from "./test-support.js";
 
 const FIRST = "Fixture full text number 1 about wave propagation";

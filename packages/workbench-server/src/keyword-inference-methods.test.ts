@@ -10,7 +10,7 @@ import {
   listInferredProposals,
   listKeywordAssertions,
 } from "@kinquiria/harness";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { buildGroupingsPrompt, buildInferencePrompt, INFERENCE_WORK } from "./keyword-inference.js";
 import { errorOf, type Harness, importBibliography, withHarness } from "./test-support.js";
 

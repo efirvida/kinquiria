@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import { buildAnchor } from "@kinquiria/library";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import type { WorkbenchServer } from "./dispatch.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { fakeEngram } from "./fake-engram.js";

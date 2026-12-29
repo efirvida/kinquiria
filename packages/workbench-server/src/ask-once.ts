@@ -4,7 +4,7 @@
  */
 import { askForData, type DataQuestion, NotInFormat } from "@kinquiria/core";
 import { type AskModel, childThinking, type TaskUsage } from "@kinquiria/harness";
-import { type AgentOptions, chosenOf, routeOf } from "./agent.js";
+import { type AgentOptions, chosenOf, routeOf } from "./agent-setup.js";
 import { modelNotChosen, refusal } from "./errors.js";
 import type { WorkKind } from "./methods.js";
 import type { createRoutingService } from "./routing.js";

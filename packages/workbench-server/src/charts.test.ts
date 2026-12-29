@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { type ChartFile, parseChart } from "@kinquiria/formats";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { createCharts } from "./charts.js";
 import { createDocumentService } from "./documents.js";
 import { InvalidParams, MethodError } from "./errors.js";

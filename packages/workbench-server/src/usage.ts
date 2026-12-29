@@ -7,7 +7,7 @@
 import { appendFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TaskUsage } from "@kinquiria/harness";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { type Methods, WORK_KINDS, type WorkKind } from "./methods.js";
 
 type Row = Methods["usage.month"]["result"]["rows"][number];

@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseAgentScript, scriptAgent } from "./agent.js";
+import { parseAgentScript, scriptAgent } from "./agent-setup.js";
 import { liveDiscoveryHttp } from "./discover.js";
 import { fetchProviderNetwork } from "./providers.js";
 import { createWorkbenchServer } from "./server.js";

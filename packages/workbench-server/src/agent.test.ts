@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { type AgentScript, type DriverEvent, ScriptedDriver } from "@kinquiria/driver";
-import { scriptAgent } from "./agent.js";
+import { scriptAgent } from "./agent-setup.js";
 import { createFixtureProject } from "./fixture.js";
 import type { AgentItem } from "./methods.js";
 import {

@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import type { DriverEvent, PiDriver } from "@kinquiria/driver";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { createUsage } from "./usage.js";
 
 const root = mkdtempSync(join(tmpdir(), "wb-usage-"));

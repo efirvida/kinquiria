@@ -68,7 +68,7 @@ import {
   type Thinking,
 } from "@kinquiria/harness";
 import { ClaimBook, lineDiff } from "@kinquiria/ledger";
-import { type AgentOptions, chosenOf, type OpenModels } from "./agent.js";
+import { type AgentOptions, chosenOf, type OpenModels } from "./agent-setup.js";
 import { domainAsync, InvalidParams, MethodError, modelNotChosen, refusal } from "./errors.js";
 import type { Methods, WorkKind } from "./methods.js";
 import type { WorkbenchEvent } from "./protocol.js";

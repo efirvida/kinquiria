@@ -3,7 +3,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { recordRetractionCheck } from "@kinquiria/library";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import type { Methods } from "./methods.js";
 import { statementOf } from "./submission-statement.js";
 import { errorOf, type Harness, withHarness } from "./test-support.js";

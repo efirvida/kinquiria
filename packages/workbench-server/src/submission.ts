@@ -28,7 +28,7 @@ import {
   type NewerResult,
   type SubmissionFinding,
 } from "@kinquiria/writing";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { type AskOnceOptions, askOnce } from "./ask-once.js";
 import type { Citable } from "./bibliography.js";
 import { collectCitations } from "./citations-scan.js";

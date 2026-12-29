@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fetchHttp } from "@kinquiria/discovery";
-import { parseAgentScript, scriptAgent } from "./agent.js";
+import { parseAgentScript, scriptAgent } from "./agent-setup.js";
 import { createApplicationServer } from "./application.js";
 import { browserOverPort } from "./browser.js";
 import { liveDiscoveryHttp } from "./discover.js";

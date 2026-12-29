@@ -3,7 +3,7 @@
  * they are told and nothing else. Not a test file: the server tests and the contract tests use the same ones.
  */
 import type { AskModel } from "@kinquiria/harness";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 
 export type Part = "report" | "second" | "judge" | "proposal" | "draft";
 type Asked = Parameters<AskModel>[0] & { readonly part: Part };

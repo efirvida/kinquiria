@@ -29,7 +29,7 @@ import {
   recordRetractionCheck,
 } from "@kinquiria/library";
 import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
-import { scriptAgent } from "./agent.js";
+import { scriptAgent } from "./agent-setup.js";
 import { fakeEngram } from "./fake-engram.js";
 import { createFixtureProject } from "./fixture.js";
 import { seedLedger } from "./ledger-test-fixture.js";

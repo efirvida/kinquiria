@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
 import { slashed } from "@kinquiria/core/slashes";
 import type { AgentScript } from "@kinquiria/driver";
-import { scriptAgent } from "./agent.js";
+import { scriptAgent } from "./agent-setup.js";
 import { appendSessionLog, loadSessions, saveSession } from "./agent-store.js";
 import { createFixtureProject } from "./fixture.js";
 import type { Methods } from "./methods.js";

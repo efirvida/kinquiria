@@ -13,7 +13,7 @@ import {
   scopeCall,
   workspaceSearch,
 } from "@kinquiria/harness";
-import type { AgentOptions } from "./agent.js";
+import type { AgentOptions } from "./agent-setup.js";
 import { createFixtureProject } from "./fixture.js";
 import { createGroundedSources, type GroundedSources } from "./grounded-sources.js";
 import type { AgentItem, GroundedSummary } from "./methods.js";
