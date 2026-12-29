@@ -26,17 +26,11 @@ import {
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domain, domainAsync, MethodError, refusal } from "./errors.js";
 import type { ServerMembership } from "./keyword-selection.js";
+import type { KeywordRows } from "./library-keywords.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
-const PAGE = 500;
-/** Beyond this many sources the counts would describe a part of the project, not the project. */
-const MAX_SOURCES = 50_000;
 const PROCEDURE = "procedure:concept-rules";
-
-type Sources = (
-  params: Methods["library.sources"]["params"],
-) => Methods["library.sources"]["result"];
 
 const slug = (text: string) =>
   text
@@ -66,7 +60,7 @@ export function createVocabularyTaxonomyService(options: {
   scopes: LibraryScopes;
   now: () => Date;
   /** The rows of one library with their keywords; the same port the Keywords view reads. */
-  sources: Sources;
+  rows: KeywordRows;
   changed: () => void;
   /** A theme proposal was accepted by a save. */
   proposalsChanged?: () => void;
@@ -84,27 +78,14 @@ export function createVocabularyTaxonomyService(options: {
       firstAuthor?: string;
       forms: string[];
     }[] = [];
-    let offset = 0;
-    for (;;) {
-      const page = options.sources({
-        libraryId: scope.id,
-        includeKeywords: true,
-        offset,
-        limit: PAGE,
+    for (const row of options.rows(scope.id))
+      rows.push({
+        ref: row.qualifiedRef,
+        title: row.title,
+        ...(row.year === undefined ? {} : { year: row.year }),
+        ...(row.firstAuthor === undefined ? {} : { firstAuthor: row.firstAuthor }),
+        forms: [...new Set(row.keywords.map(normalizeKeyword).filter((f) => f !== ""))],
       });
-      for (const row of page.rows)
-        rows.push({
-          ref: row.qualifiedRef,
-          title: row.title,
-          ...(row.year === undefined ? {} : { year: row.year }),
-          ...(row.firstAuthor === undefined ? {} : { firstAuthor: row.firstAuthor }),
-          forms: [...new Set((row.keywords ?? []).map(normalizeKeyword).filter((f) => f !== ""))],
-        });
-      offset += page.rows.length;
-      if (page.rows.length === 0 || offset >= page.total) break;
-      if (offset >= MAX_SOURCES)
-        throw new Error("this library has more sources than the taxonomy can count");
-    }
     return rows;
   }
 
@@ -130,9 +111,11 @@ export function createVocabularyTaxonomyService(options: {
     scope: LibraryScope,
     params: { themeId?: string },
   ): Methods["taxonomy.get"]["result"] {
-    const membership = options.membership?.();
+    const state = readTaxonomy(scope.root);
+    // What the project cites is read from its manuscripts: with no theme there is nothing to ask of it.
+    const membership = state.themes.length === 0 ? undefined : options.membership?.();
     try {
-      return getWith(scope, params, membership);
+      return getWith(scope, params, state, membership);
     } finally {
       membership?.close();
     }
@@ -197,9 +180,9 @@ export function createVocabularyTaxonomyService(options: {
   function getWith(
     scope: LibraryScope,
     params: { themeId?: string },
+    state: ReturnType<typeof readTaxonomy>,
     membership: ServerMembership | undefined,
   ): Methods["taxonomy.get"]["result"] {
-    const state = readTaxonomy(scope.root);
     const history = entriesOf(scope, state, params.themeId);
     if (params.themeId !== undefined && history.length === 0)
       throw refusal("not_found", "theme {theme} does not exist", { theme: params.themeId });

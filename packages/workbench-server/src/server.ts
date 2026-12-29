@@ -439,7 +439,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const keywordProvenance = createKeywordProvenanceService({
     scopes,
     now,
-    sources: (params) => library.sources(params),
+    rows: library.keywordRows,
     changed: () => emit({ event: "keywords.changed", data: {} }),
     membership,
   });
@@ -455,7 +455,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const vocabulary = createVocabularyService({
     scopes,
-    sources: (params) => library.sources(params),
+    rows: library.keywordRows,
     now,
     changed: () => emit({ event: "vocabulary.changed", data: {} }),
     membership,
@@ -465,7 +465,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     scopes,
     now,
-    sources: (params) => library.sources(params),
+    rows: library.keywordRows,
     proposalsChanged: () => emit({ event: "vocabulary.proposals.changed", data: {} }),
     vocabularyChanged: () => emit({ event: "vocabulary.changed", data: {} }),
   });
@@ -473,14 +473,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const migration = createVocabularyMigrationService({
     workspace: options.projectDir,
     scopes,
-    sources: (params) => library.sources(params),
+    rows: library.keywordRows,
     now,
     changed: () => emit({ event: "vocabulary.changed", data: {} }),
   });
   const taxonomy = createVocabularyTaxonomyService({
     scopes,
     now,
-    sources: (params) => library.sources(params),
+    rows: library.keywordRows,
     changed: () => emit({ event: "taxonomy.changed", data: {} }),
     proposalsChanged: () => emit({ event: "vocabulary.proposals.changed", data: {} }),
     membership,
@@ -1414,7 +1414,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
 
   const keywordVariants = createKeywordVariantsService({
     ...proposing,
-    sources: (params) => library.sources(params),
+    rows: library.keywordRows,
   });
 
   const keywordInference = createKeywordInferenceService({

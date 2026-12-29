@@ -16,15 +16,10 @@ import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domain, domainAsync, refusal } from "./errors.js";
 import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 import type { ServerMembership } from "./keyword-selection.js";
+import type { KeywordRows } from "./library-keywords.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
-const PAGE = 500;
-const MAX_SOURCES = 50_000;
-
-type Sources = (
-  params: Methods["library.sources"]["params"],
-) => Methods["library.sources"]["result"];
 type Origin = "extracted" | "inferred" | "manual";
 type Provenance = Methods["keywords.provenance"]["result"]["keywords"][number];
 
@@ -43,7 +38,7 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export function createKeywordProvenanceService(options: {
   scopes: LibraryScopes;
   now: () => Date;
-  sources: Sources;
+  rows: KeywordRows;
   changed: () => void;
   /** What the project selected and cites (ADR-0038 decision 5); absent, rows carry no `inProject`. */
   membership?: () => ServerMembership;
@@ -71,26 +66,13 @@ export function createKeywordProvenanceService(options: {
       entry.forms.set(label, spelling);
       spelling[origin].add(ref);
     };
-    let offset = 0;
-    for (;;) {
-      const page = options.sources({
-        libraryId: scope.id,
-        includeKeywords: true,
-        offset,
-        limit: PAGE,
-      });
-      for (const row of page.rows) {
-        refs.add(row.qualifiedRef);
-        titles.set(row.qualifiedRef, row.title);
-        for (const label of row.keywords ?? []) {
-          const form = normalizeKeyword(label);
-          if (form !== "") count(form, label, "extracted", row.qualifiedRef);
-        }
+    for (const row of options.rows(scope.id)) {
+      refs.add(row.qualifiedRef);
+      titles.set(row.qualifiedRef, row.title);
+      for (const label of row.keywords) {
+        const form = normalizeKeyword(label);
+        if (form !== "") count(form, label, "extracted", row.qualifiedRef);
       }
-      offset += page.rows.length;
-      if (page.rows.length === 0 || offset >= page.total) break;
-      if (offset >= MAX_SOURCES)
-        throw new Error("this library has more sources than keywords can be counted from");
     }
     // A written keyword is always a row, even when none of its documents is in scope.
     for (const assertion of listKeywordAssertions(scope.root)) {

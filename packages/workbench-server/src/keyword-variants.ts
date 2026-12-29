@@ -6,18 +6,13 @@
 import { listConcepts } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { refusal } from "./errors.js";
+import type { KeywordRows } from "./library-keywords.js";
 import type { LibraryScope } from "./library-scope.js";
 import { PROPOSING_WORK, type Proposing } from "./proposing.js";
 import type { Methods } from "./protocol.js";
 
-const PAGE = 500;
-const MAX_SOURCES = 50_000;
 const SAMPLE_REFS = 8;
 const MAX_PROPOSALS = 10;
-
-type Sources = (
-  params: Methods["library.sources"]["params"],
-) => Methods["library.sources"]["result"];
 
 export interface VariantsTarget {
   readonly normalForm: string;
@@ -51,7 +46,7 @@ export function buildVariantsPrompt(workspace: string, target: VariantsTarget): 
 
 export function createKeywordVariantsService(
   options: Proposing & {
-    sources: Sources;
+    rows: KeywordRows;
   },
 ) {
   function target(
@@ -62,24 +57,11 @@ export function createKeywordVariantsService(
     if (form === "") throw refusal("invalid_params", "That is not a keyword.");
     const labels = new Map<string, number>();
     const refs = new Set<string>();
-    let offset = 0;
-    for (;;) {
-      const page = options.sources({
-        libraryId: scope.id,
-        includeKeywords: true,
-        offset,
-        limit: PAGE,
-      });
-      for (const row of page.rows) {
-        const printed = (row.keywords ?? []).filter((label) => normalizeKeyword(label) === form);
-        if (printed.length === 0) continue;
-        refs.add(row.qualifiedRef);
-        for (const label of new Set(printed)) labels.set(label, (labels.get(label) ?? 0) + 1);
-      }
-      offset += page.rows.length;
-      if (page.rows.length === 0 || offset >= page.total) break;
-      if (offset >= MAX_SOURCES)
-        throw refusal("rejected", "This library has more sources than can be read at once.");
+    for (const row of options.rows(scope.id)) {
+      const printed = row.keywords.filter((label) => normalizeKeyword(label) === form);
+      if (printed.length === 0) continue;
+      refs.add(row.qualifiedRef);
+      for (const label of new Set(printed)) labels.set(label, (labels.get(label) ?? 0) + 1);
     }
     if (refs.size === 0)
       throw refusal("not_found", "No source in this library prints that keyword.");

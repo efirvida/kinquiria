@@ -29676,10 +29676,6 @@ msgid "This library has fewer than two keywords to group."
 msgstr "This library has fewer than two keywords to group."
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "This library has more sources than can be read at once."
-msgstr "This library has more sources than can be read at once."
-
-#: src/renderer/i18n/server-sentences.ts
 msgid "This library has no keywords to build themes from."
 msgstr "This library has no keywords to build themes from."
 

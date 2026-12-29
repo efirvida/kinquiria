@@ -253,7 +253,6 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "This is not a data package that can be read.": msg({ message: "This is not a data package that can be read." }),
   "This is not a kept result.": msg({ message: "This is not a kept result." }),
   "This library has fewer than two keywords to group.": msg({ message: "This library has fewer than two keywords to group." }),
-  "This library has more sources than can be read at once.": msg({ message: "This library has more sources than can be read at once." }),
   "This library has no keywords to build themes from.": msg({ message: "This library has no keywords to build themes from." }),
   "This note is in use. Remove it there first.": msg({ message: "This note is in use. Remove it there first." }),
   "This note is no longer shared.": msg({ message: "This note is no longer shared." }),

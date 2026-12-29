@@ -64,7 +64,11 @@ import {
   validateInboxEdits,
 } from "./library-common.js";
 import { keywordsToAdd, planChanges, typedOfReference } from "./library-edit.js";
-import { attachExistingKeyword, withLibraryManualKeywords } from "./library-keywords.js";
+import {
+  attachExistingKeyword,
+  type KeywordRow,
+  withLibraryManualKeywords,
+} from "./library-keywords.js";
 import { narrow, ordered, retractionOf, rowFacts, themeRefs } from "./library-rows.js";
 import type { LibraryShelves } from "./library-shelves.js";
 import type { Methods } from "./methods.js";
@@ -376,6 +380,32 @@ export function createLibrarySources(options: LibraryServiceOptions, shelves: Li
     };
   };
 
+  /** The references of a library as they are shown: the titles that a person typed are laid over the ones read. */
+  const shownViews = ({
+    catalog,
+    location,
+  }: {
+    catalog: LibraryCatalog;
+    location: { id: string; root: string };
+  }) => {
+    const views = sourceViews(catalog, location.id);
+    // A person's edit of the accepted reference is later than a typed identification and wins.
+    return overlayTypedIdentifications(location.root, views).map((shown, index) => {
+      const edited = typedOfReference(
+        catalog.state.sourceEdits,
+        shown.sourceId,
+        undefined,
+        undefined,
+      );
+      const view = views[index] as SourceView;
+      return {
+        ...shown,
+        ...(edited?.fields.includes("title") ? { title: view.title } : {}),
+        ...(edited?.fields.includes("doi") && view.doi !== undefined ? { doi: view.doi } : {}),
+      };
+    });
+  };
+
   const toRow = (
     view: SourceView & { readonly typed?: TypedByPerson },
     catalog: LibraryCatalog,
@@ -495,6 +525,19 @@ export function createLibrarySources(options: LibraryServiceOptions, shelves: Li
           }),
         );
       },
+      /** Every reference of one library with the keywords it declares, for what is counted over all of them. */
+      keywordRows(libraryId: string): readonly KeywordRow[] {
+        const opened = open(find(libraryId));
+        return opened === undefined
+          ? []
+          : shownViews(opened).map(({ qualifiedRef, title, year, firstAuthor, keywords }) => ({
+              qualifiedRef,
+              title,
+              ...(year === undefined ? {} : { year }),
+              ...(firstAuthor === undefined ? {} : { firstAuthor }),
+              keywords,
+            }));
+      },
       /** `claims`: how many claims rest on each reference, by qualified ref, when the caller read the ledgers. */
       sources(
         params: Methods["library.sources"]["params"],
@@ -554,28 +597,7 @@ export function createLibrarySources(options: LibraryServiceOptions, shelves: Li
                   ];
                 }),
               );
-        // The typed titles are laid over the views first, one call per library, so the free-text
-        // filter finds a source by what the table shows.
-        const all = libraries.flatMap((l) => {
-          const views = sourceViews(l.catalog, l.location.id);
-          // A person's edit of the accepted reference is later than a typed identification and wins.
-          return overlayTypedIdentifications(l.location.root, views).map((shown, index) => {
-            const edited = typedOfReference(
-              l.catalog.state.sourceEdits,
-              shown.sourceId,
-              undefined,
-              undefined,
-            );
-            const view = views[index] as SourceView;
-            return {
-              ...shown,
-              ...(edited?.fields.includes("title") ? { title: view.title } : {}),
-              ...(edited?.fields.includes("doi") && view.doi !== undefined
-                ? { doi: view.doi }
-                : {}),
-            };
-          });
-        });
+        const all = libraries.flatMap(shownViews);
         const store = guardedSourceStore(
           new MemorySourceStore(
             ordered(

@@ -9,7 +9,7 @@ import {
 } from "@kinquiria/harness";
 import { domain, domainAsync } from "./errors.js";
 import type { ServerMembership } from "./keyword-selection.js";
-import { requireOwnKeywords, type Sources } from "./library-keywords.js";
+import { type KeywordRows, requireOwnKeywords } from "./library-keywords.js";
 import type { LibraryScopes } from "./library-scope.js";
 
 const describe = (event: VocabularyConcept["history"][number]): string => {
@@ -30,7 +30,7 @@ const describe = (event: VocabularyConcept["history"][number]): string => {
 export function createVocabularyService(options: {
   scopes: LibraryScopes;
   /** The rows of one library with their keywords; a preferred term may bind only these. */
-  sources: Sources;
+  rows: KeywordRows;
   now: () => Date;
   changed: () => void;
   /** What the project selected and cites (ADR-0038 decision 5); absent, concepts carry no `inProject`. */
@@ -77,7 +77,7 @@ export function createVocabularyService(options: {
       domainAsync(async () => {
         const scope = options.scopes.write(params.libraryId);
         requireOwnKeywords(
-          options.sources,
+          options.rows,
           scope,
           params.forms.map((form) => form.trim()),
         );

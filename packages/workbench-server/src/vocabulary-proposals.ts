@@ -27,13 +27,10 @@ import {
 } from "@kinquiria/harness";
 import { normalizeKeyword } from "@kinquiria/library/keywords";
 import { domain, domainAsync, MethodError, refusal } from "./errors.js";
-import { keywordFormsOf, requireOwnKeywords } from "./library-keywords.js";
+import { type KeywordRows, keywordFormsOf, requireOwnKeywords } from "./library-keywords.js";
 import type { LibraryScope, LibraryScopes } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
-const PAGE = 500;
-/** Beyond this many sources the groups would be a sample, not the library; stop rather than propose from a part. */
-const MAX_SOURCES = 50_000;
 const EXAMPLES = 3;
 const PROCEDURE = "procedure:keyword-groups";
 /** The origins of a suggestion made from how the words are written, with no model. */
@@ -45,9 +42,6 @@ const MAX_BYTES = 64 * 1024 * 1024;
 const subjectOf = ({ name, code }: ProposalVocabulary) =>
   `subject of ${name}${code === undefined ? "" : ` (${code})`}`;
 
-type Sources = (
-  params: Methods["library.sources"]["params"],
-) => Methods["library.sources"]["result"];
 type Listed = Methods["vocabulary.proposals.list"]["result"];
 
 export function createVocabularyProposalsService(options: {
@@ -55,7 +49,7 @@ export function createVocabularyProposalsService(options: {
   scopes: LibraryScopes;
   now: () => Date;
   /** The rows of one library with their keywords; the same port the Keywords view reads. */
-  sources: Sources;
+  rows: KeywordRows;
   proposalsChanged: () => void;
   vocabularyChanged: () => void;
   /** Who is deciding; a recorded claim, not an authentication. */
@@ -119,38 +113,25 @@ export function createVocabularyProposalsService(options: {
   function collect(scope: LibraryScope) {
     const groups = new Map<string, { sources: Set<string>; labels: Map<string, Set<string>> }>();
     const titles = new Map<string, ProposalExample>();
-    let offset = 0;
-    for (;;) {
-      const page = options.sources({
-        libraryId: scope.id,
-        includeKeywords: true,
-        offset,
-        limit: PAGE,
+    for (const row of options.rows(scope.id)) {
+      titles.set(row.qualifiedRef, {
+        ref: row.qualifiedRef,
+        title: row.title,
+        ...(row.year === undefined ? {} : { year: row.year }),
       });
-      for (const row of page.rows) {
-        titles.set(row.qualifiedRef, {
-          ref: row.qualifiedRef,
-          title: row.title,
-          ...(row.year === undefined ? {} : { year: row.year }),
-        });
-        for (const label of row.keywords ?? []) {
-          const form = normalizeKeyword(label);
-          if (form === "") continue;
-          const group = groups.get(form) ?? {
-            sources: new Set<string>(),
-            labels: new Map<string, Set<string>>(),
-          };
-          groups.set(form, group);
-          group.sources.add(row.qualifiedRef);
-          const printed = group.labels.get(label) ?? new Set<string>();
-          printed.add(row.qualifiedRef);
-          group.labels.set(label, printed);
-        }
+      for (const label of row.keywords) {
+        const form = normalizeKeyword(label);
+        if (form === "") continue;
+        const group = groups.get(form) ?? {
+          sources: new Set<string>(),
+          labels: new Map<string, Set<string>>(),
+        };
+        groups.set(form, group);
+        group.sources.add(row.qualifiedRef);
+        const printed = group.labels.get(label) ?? new Set<string>();
+        printed.add(row.qualifiedRef);
+        group.labels.set(label, printed);
       }
-      offset += page.rows.length;
-      if (page.rows.length === 0 || offset >= page.total) break;
-      if (offset >= MAX_SOURCES)
-        throw new Error("this library has more sources than proposals can be generated from");
     }
     const inputs: KeywordGroupInput[] = [...groups.entries()].map(([normalForm, group]) => ({
       normalForm,
@@ -298,7 +279,7 @@ export function createVocabularyProposalsService(options: {
         const { vocabulary } = proposal;
         const adds = vocabulary?.adds;
         requireOwnKeywords(
-          options.sources,
+          options.rows,
           scope,
           proposal.forms.filter((form) => form !== adds),
         );
@@ -307,7 +288,7 @@ export function createVocabularyProposalsService(options: {
           proposal.state === "pending" &&
           vocabulary !== undefined &&
           adds !== undefined &&
-          !keywordFormsOf(options.sources, scope).has(adds)
+          !keywordFormsOf(options.rows, scope).has(adds)
         )
           await recordInferredKeyword(scope.root, {
             label: proposal.labels?.[proposal.forms.indexOf(adds)] ?? adds,

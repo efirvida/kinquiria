@@ -14,40 +14,36 @@ import { refusal } from "./errors.js";
 import type { LibraryScope } from "./library-scope.js";
 import type { Methods } from "./protocol.js";
 
-const PAGE = 500;
-const MAX_SOURCES = 50_000;
-
-export type Sources = (
-  params: Methods["library.sources"]["params"],
-) => Methods["library.sources"]["result"];
+/** A reference with the keywords it declares. */
+export interface KeywordRow {
+  readonly qualifiedRef: string;
+  readonly title: string;
+  readonly year?: number;
+  readonly firstAuthor?: string;
+  readonly keywords: readonly string[];
+}
+/** Every reference of one library. */
+export type KeywordRows = (libraryId: string) => readonly KeywordRow[];
 
 /** Every normal form that is a keyword of this library. */
-export function keywordFormsOf(sources: Sources, scope: LibraryScope): Set<string> {
+export function keywordFormsOf(rows: KeywordRows, scope: LibraryScope): Set<string> {
   const forms = new Set<string>();
-  let offset = 0;
-  for (;;) {
-    const page = sources({ libraryId: scope.id, includeKeywords: true, offset, limit: PAGE });
-    for (const row of page.rows)
-      for (const label of row.keywords ?? []) {
-        const form = normalizeKeyword(label);
-        if (form !== "") forms.add(form);
-      }
-    offset += page.rows.length;
-    if (page.rows.length === 0 || offset >= page.total) break;
-    if (offset >= MAX_SOURCES)
-      throw new Error("this library has more sources than its keywords can be read from");
-  }
+  for (const row of rows(scope.id))
+    for (const label of row.keywords) {
+      const form = normalizeKeyword(label);
+      if (form !== "") forms.add(form);
+    }
   for (const assertion of listKeywordAssertions(scope.root)) forms.add(assertion.form);
   return forms;
 }
 
 /** A preferred term groups keywords of its own library only. */
 export function requireOwnKeywords(
-  sources: Sources,
+  rows: KeywordRows,
   scope: LibraryScope,
   forms: readonly string[],
 ): void {
-  const own = keywordFormsOf(sources, scope);
+  const own = keywordFormsOf(rows, scope);
   const foreign = [...new Set(forms)].filter((form) => !own.has(form));
   if (foreign.length > 0)
     throw foreign.length === 1

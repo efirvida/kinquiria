@@ -8,13 +8,13 @@ import {
   type VocabularyMigrationLibrary,
 } from "@kinquiria/harness";
 import { domain, domainAsync, MethodError } from "./errors.js";
-import { keywordFormsOf, type Sources } from "./library-keywords.js";
+import { type KeywordRows, keywordFormsOf } from "./library-keywords.js";
 import type { LibraryScopes } from "./library-scope.js";
 
 export function createVocabularyMigrationService(options: {
   workspace: string;
   scopes: LibraryScopes;
-  sources: Sources;
+  rows: KeywordRows;
   now: () => Date;
   changed: () => void;
 }) {
@@ -23,7 +23,7 @@ export function createVocabularyMigrationService(options: {
       id: scope.id,
       root: scope.root,
       readOnly: scope.readOnly,
-      forms: keywordFormsOf(options.sources, scope),
+      forms: keywordFormsOf(options.rows, scope),
     }));
   return {
     plan: () => domain(() => planVocabularyMigration(options.workspace, libraries())),
