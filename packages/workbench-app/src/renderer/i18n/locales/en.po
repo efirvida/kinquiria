@@ -181,6 +181,11 @@ msgstr "{0, plural, one {{what} of this project cites its references.} other {{w
 msgid "{0, plural, one {# already in a library} other {# already in a library}}"
 msgstr "{0, plural, one {# already in a library} other {# already in a library}}"
 
+#. placeholder {0}: going.length
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{0, plural, one {# article} other {# articles}}"
+msgstr "{0, plural, one {# article} other {# articles}}"
+
 #. placeholder {0}: data.representedAuthors
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{0, plural, one {# author} other {# authors}}, {times, plural, one {# time} other {# times}} in all. A work with two versions counts twice."
@@ -3326,6 +3331,10 @@ msgstr "{parts}, matched on the words and the meaning of your question. They wer
 msgid "{parts}, matched on the words of your question. They were found, not checked against any claim."
 msgstr "{parts}, matched on the words of your question. They were found, not checked against any claim."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{passages, plural, one {# passage} other {# passages}}"
+msgstr "{passages, plural, one {# passage} other {# passages}}"
+
 #: src/renderer/views/agent/work-words.ts
 msgid "{passages} from {sources} in {libraries}"
 msgstr "{passages} from {sources} in {libraries}"
@@ -3333,10 +3342,6 @@ msgstr "{passages} from {sources} in {libraries}"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{passed} passed"
 msgstr "{passed} passed"
-
-#: src/renderer/views/analysis/Deposit.tsx
-msgid "{path} {found}."
-msgstr "{path} {found}."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} cannot be read whole as a text."
@@ -3564,6 +3569,7 @@ msgstr "{ref} is not a source of library {library}."
 msgid "{ref} is not in a library of this project"
 msgstr "{ref} is not in a library of this project"
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/library/review-queue.ts
 #: src/renderer/views/startup/recent.ts
 msgid "{references, plural, one {# reference} other {# references}}"
@@ -4100,6 +4106,10 @@ msgstr "{what} is running"
 #: src/renderer/setup/setup-items.ts
 msgid "{what} with Mathlib"
 msgstr "{what} with Mathlib"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{which} {found}."
+msgstr "{which} {found}."
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "{who} filled: {fields}."
@@ -6404,6 +6414,10 @@ msgstr "An answer of the agent"
 msgid "An answer of the agent. The text says so, and that it is not evidence."
 msgstr "An answer of the agent. The text says so, and that it is not evidence."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "An article of your library belongs to who published it: it stays out until you put it in."
+msgstr "An article of your library belongs to who published it: it stays out until you put it in."
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "An axis of dates or of names has no function."
 msgstr "An axis of dates or of names has no function."
@@ -6625,6 +6639,10 @@ msgstr "Any work"
 #: src/renderer/views/discover/Start.tsx
 msgid "Any year"
 msgstr "Any year"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "anybody can read it: look at its licence"
+msgstr "anybody can read it: look at its licence"
 
 #: src/renderer/views/notes/NotesFilters.tsx
 msgid "Anyone"
@@ -7269,6 +7287,10 @@ msgstr "being sent"
 #: src/renderer/views/notes/NotesTable.tsx
 msgid "Belongs to"
 msgstr "Belongs to"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "belongs to who published it"
+msgstr "belongs to who published it"
 
 #: src/renderer/views/notebook/words.ts
 msgid "beside its source"
@@ -22213,6 +22235,7 @@ msgid "Reference with its word: “figure 3”"
 msgstr "Reference with its word: “figure 3”"
 
 #: src/renderer/views/agent/useMentions.ts
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/check/words.ts
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
@@ -26756,10 +26779,6 @@ msgstr "The application, by comparing the text"
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The article page"
 msgstr "The article page"
-
-#: src/renderer/views/analysis/Deposit.tsx
-msgid "The articles of your library never go in: they belong to who published them."
-msgstr "The articles of your library never go in: they belong to who published them."
 
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "The author is another."

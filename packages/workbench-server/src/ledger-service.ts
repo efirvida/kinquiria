@@ -87,6 +87,19 @@ export interface LedgerLibrary {
   readonly readOnly: boolean;
 }
 
+/** An accepted claim and what it rests on. `ref`: the reference, when it is one. */
+export interface AcceptedClaim {
+  readonly text: string;
+  readonly evidence: readonly {
+    readonly relation: string;
+    readonly ref?: string;
+    readonly title?: string;
+    readonly page?: string;
+    readonly quote?: string;
+    readonly retracted?: true;
+  }[];
+}
+
 /** A note or a highlight on a passage of a library reference: what a person can take as evidence. */
 export interface NotedPassage {
   readonly note: string;
@@ -627,6 +640,30 @@ export function createLedgerService(options: LedgerServiceOptions) {
         counts: countClaims(rows, kinds),
         damaged,
       };
+    },
+
+    /** The accepted claims whole, with what each rests on. A draft says nothing yet to anybody else. */
+    async accepted(): Promise<readonly AcceptedClaim[]> {
+      const found = new Map<string, AcceptedClaim>();
+      for (const { book, library } of await open())
+        for (const { id, status } of (await book.claims()).rows) {
+          if (status !== "promoted" || found.has(id)) continue;
+          const claim = await book.claim(id);
+          if (claim === undefined) continue;
+          found.set(id, {
+            text: claim.text,
+            evidence: claim.evidence.map(({ relation, page, quote, target }) => ({
+              relation,
+              ...(page === undefined ? {} : { page }),
+              ...(quote === undefined ? {} : { quote }),
+              ...(target.retracted === undefined ? {} : { retracted: target.retracted }),
+              ...(target.kind === "source"
+                ? referenceOf(library, target)
+                : { title: target.title ?? target.id }),
+            })),
+          });
+        }
+      return [...found.values()];
     },
 
     async waiting(): Promise<Methods["ledger.waiting"]["result"]> {

@@ -22,9 +22,17 @@ import { isKeptFile, layoutPath, layoutRelative } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { CODE_FILES, isCodeFile } from "@kinquiria/formats";
 import { readProjectEnvironment } from "@kinquiria/harness";
+import { exportReferences } from "@kinquiria/writing";
 import { type DescribedTable, tableMetadata } from "./columns.js";
 import { isRecord } from "./common-schemas.js";
 import { DEPOSIT_PARTS, isOrcid } from "./deposit-methods.js";
+import {
+  claimsText,
+  passagesOf,
+  readSupport,
+  type Support,
+  type SupportOptions,
+} from "./deposit-references.js";
 import {
   availabilityOf,
   contributionsOf,
@@ -112,6 +120,7 @@ const GOES: Readonly<Record<PartId, boolean>> = {
   results: true,
   environment: true,
   plan: true,
+  references: true,
   manuscript: false,
   other: false,
 };
@@ -136,6 +145,8 @@ export interface DepositOptions {
   readonly environment: () => EnvironmentSummary | undefined;
   readonly packages: (name: string) => Promise<readonly EnvironmentPackage[]>;
   readonly manuscript: Pick<ReturnType<typeof createManuscriptService>, "list" | "read">;
+  /** What the work cites and claims, and where its libraries keep it (ADR-0112). */
+  readonly support: Omit<SupportOptions, "projectDir">;
   readonly suggestions: Pick<SuggestionsService, "where" | "serial">;
   readonly reviewChanged: (path: string) => void;
   readonly changed: () => void;
@@ -162,9 +173,15 @@ interface Looked {
   readonly results: readonly Result[];
   readonly theorems: readonly Theorem[];
   readonly reads: ReadonlyMap<string, readonly string[]>;
+  readonly support: Support;
   /** What would go, by where it is in the project, with the date it was changed. */
   readonly stamp: string;
 }
+
+const REFERENCES = "references";
+/** Where the article of a reference goes in the package. */
+const articlePath = (key: string): string =>
+  `${REFERENCES}/articles/${key.replace(/[^\p{L}\p{N}._-]+/gu, "-")}.pdf`;
 
 /** A name right inside the folder of the packages, as `slug` writes it. */
 const isMade = (path: unknown): boolean =>
@@ -357,6 +374,28 @@ export function createDeposit(options: DepositOptions) {
         `${size}-${mtimeMs}`,
       );
     }
+    const support = await readSupport(
+      { projectDir, ...options.support },
+      (byPart.get("other") ?? []).flatMap(({ path, goes }) =>
+        goes && goesPart("other") && path.endsWith(".canvas") ? [path] : [],
+      ),
+    );
+    for (const { key, title, pdf } of support.references) {
+      if (pdf === undefined) continue;
+      const path = articlePath(key);
+      put(
+        "references",
+        {
+          path,
+          title,
+          bytes: pdf.bytes,
+          says: [pdf.open ? "open" : "theirs"],
+          // It is somebody else's: it never goes in silence.
+          goes: kept.files[path] ?? false,
+        },
+        pdf.stamp,
+      );
+    }
     const environment = readProjectEnvironment(projectDir);
     const usable =
       environment !== undefined && !("problem" in environment) ? environment : undefined;
@@ -371,6 +410,18 @@ export function createDeposit(options: DepositOptions) {
           ? []
           : [{ id, goes: goesPart(id), files: [], at: fixed[0].at }];
       const own = byPart.get(id);
+      if (id === "references")
+        return support.references.length === 0
+          ? []
+          : [
+              {
+                id,
+                goes: goesPart(id),
+                files: own ?? [],
+                references: support.references.length,
+                passages: passagesOf(support),
+              },
+            ];
       return own === undefined ? [] : [{ id, goes: goesPart(id), files: own }];
     });
     const people = peopleOf(kept);
@@ -423,6 +474,7 @@ export function createDeposit(options: DepositOptions) {
       stamps.sort(),
       has("environment") ? usable?.digest : "",
       has("plan") ? fixed[0]?.at : "",
+      goesPart("references") ? support : "",
     ]);
     const shared = (["data", "code", "results"] as const satisfies readonly Shared[]).filter(has);
     const outcomes =
@@ -448,7 +500,14 @@ export function createDeposit(options: DepositOptions) {
         part.goes
           ? part.files.flatMap((file) =>
               file.goes
-                ? file.says.map((says) => ({ what: "says" as const, path: file.path, says }))
+                ? file.says.map((says) => ({
+                    what: "says" as const,
+                    path: file.path,
+                    ...(part.id === "references" && file.title !== undefined
+                      ? { title: file.title }
+                      : {}),
+                    says,
+                  }))
                 : [],
             )
           : [],
@@ -470,6 +529,7 @@ export function createDeposit(options: DepositOptions) {
       results,
       theorems,
       reads,
+      support,
       stamp,
       read: {
         ...said,
@@ -510,16 +570,26 @@ export function createDeposit(options: DepositOptions) {
   };
 
   async function build(
-    { read, results, theorems, reads, stamp }: Looked,
+    { read, results, theorems, reads, support, stamp }: Looked,
     signal: AbortSignal,
   ): Promise<Kept["made"]> {
     const going = read.parts.filter(({ goes }) => goes);
     const chosen = going.flatMap(({ id, files }) =>
       files.filter(({ goes }) => goes).map((file) => ({ ...file, part: id })),
     );
-    const own = new Set(chosen.filter(({ part }) => part !== "results").map(({ path }) => path));
+    const own = new Set(
+      chosen
+        .filter(({ part }) => part !== "results" && part !== "references")
+        .map(({ path }) => path),
+    );
     const resultsFolder = free(own, "results");
     const environmentFolder = free(own, "environment");
+    const referencesFolder = free(own, REFERENCES);
+    const articles = new Map(
+      support.references.flatMap(({ key, pdf }) =>
+        pdf === undefined ? [] : [[articlePath(key), pdf.file] as const],
+      ),
+    );
     const words = depositWords(options.language());
     const day = (at: string | Date) =>
       new Intl.DateTimeFormat(options.language(), { dateStyle: "long" }).format(new Date(at));
@@ -537,7 +607,11 @@ export function createDeposit(options: DepositOptions) {
     await mkdir(making);
     const files: CrateFile[] = [];
     const licence = (part: PartId) =>
-      part === "code" ? read.codeLicence || undefined : read.dataLicence || undefined;
+      part === "references"
+        ? undefined
+        : part === "code"
+          ? read.codeLicence || undefined
+          : read.dataLicence || undefined;
     const add = async (
       from: string,
       to: string,
@@ -560,6 +634,7 @@ export function createDeposit(options: DepositOptions) {
       about: Omit<CrateFile, "path" | "bytes" | "sha256"> = {},
     ) => {
       const target = join(making, to);
+      await mkdir(dirname(target), { recursive: true });
       await writeFile(target, text, { flag: "wx" });
       files.push({
         path: to,
@@ -572,14 +647,23 @@ export function createDeposit(options: DepositOptions) {
     const tables: { from: PartId; to: string; table: DescribedTable }[] = [];
     let told = 0;
     for (const file of chosen) {
-      const to = file.part === "results" ? `${resultsFolder}/${basename(file.path)}` : file.path;
+      const article = file.part === "references" ? articles.get(file.path) : undefined;
+      const to =
+        article !== undefined
+          ? `${referencesFolder}${file.path.slice(REFERENCES.length)}`
+          : file.part === "results"
+            ? `${resultsFolder}/${basename(file.path)}`
+            : file.path;
       const given = licence(file.part);
-      await add(join(projectDir, file.path), to, {
+      await add(article ?? join(projectDir, file.path), to, {
+        ...(article === undefined
+          ? {}
+          : { description: "Its licence is the one of who published it." }),
         ...(file.part === "code" ? { code: true } : {}),
         ...(file.title === undefined ? {} : { name: file.title }),
         ...(given === undefined ? {} : { licence: given }),
       });
-      const table = await options.describedTable(file.path);
+      const table = article === undefined ? await options.describedTable(file.path) : undefined;
       if (table !== undefined) tables.push({ from: file.part, to, table });
       if (live !== undefined) live.done += 1;
       if (performance.now() - told > 500) {
@@ -614,6 +698,20 @@ export function createDeposit(options: DepositOptions) {
       await write(`${free(own, "study-plan")}.md`, planText(versions, words, day), {
         name: words.files.plan,
       });
+
+    const used = goes("references") ? support : undefined;
+    if (used !== undefined) {
+      const bib = exportReferences(
+        used.references.map((one) => ({ ...one, keywords: [] })),
+        "bibtex",
+        { abstracts: false },
+      );
+      await write(`${referencesFolder}/references.bib`, bib.text, { name: words.files.references });
+      if (used.claims.length > 0)
+        await write(`${referencesFolder}/claims.md`, claimsText(used, words), {
+          name: words.files.claims,
+        });
+    }
 
     const inPackage = new Set(files.map(({ path }) => path));
     for (const { from, to, table } of tables) {
@@ -669,6 +767,7 @@ export function createDeposit(options: DepositOptions) {
         count: (id) => chosen.filter(({ part }) => part === id).length,
         resultsFolder,
         ...(goes("environment") ? { environmentFolder } : {}),
+        ...(used === undefined ? {} : { used, referencesFolder }),
       }),
     );
     await writeFile(
@@ -683,6 +782,7 @@ export function createDeposit(options: DepositOptions) {
           people: read.people,
           files,
           runs,
+          ...(used === undefined ? {} : { references: used.references }),
           ...(programs === undefined ? {} : { environment: programs }),
         }),
       ),
@@ -847,6 +947,8 @@ function readmeText({
   count,
   resultsFolder,
   environmentFolder,
+  used,
+  referencesFolder,
 }: {
   readonly read: Read;
   readonly words: DepositWords;
@@ -858,6 +960,8 @@ function readmeText({
   readonly count: (part: PartId) => number;
   readonly resultsFolder: string;
   readonly environmentFolder?: string;
+  readonly used?: Support;
+  readonly referencesFolder?: string;
 }): string {
   const licence = (id: string) =>
     id === "" ? words.noLicence : `${LICENCES[id]?.name ?? id} (${LICENCES[id]?.url ?? id})`;
@@ -880,7 +984,7 @@ function readmeText({
     `## ${words.what}`,
     DEPOSIT_PARTS.flatMap((id) => {
       const n = count(id);
-      return n === 0
+      return n === 0 || id === "references"
         ? []
         : [`- ${words.files[id]}: ${n}${id === "results" ? ` (\`${resultsFolder}/\`)` : ""}`];
     }).join("\n"),
@@ -920,6 +1024,25 @@ function readmeText({
                   ...(axioms.length === 0 ? [] : [words.assumes(listed(axioms.map(file), words))]),
                 ].join(". ")}`,
             )
+            .join("\n"),
+        ]),
+    ...(used === undefined
+      ? []
+      : [
+          `## ${words.rests}`,
+          [
+            words.usesReferences(
+              file(`${referencesFolder}/references.bib`),
+              used.references.length,
+            ),
+            ...(used.claims.length === 0
+              ? []
+              : [words.usesClaims(file(`${referencesFolder}/claims.md`))]),
+            ...(count("references") === 0
+              ? []
+              : [words.usesArticles(file(`${referencesFolder}/articles/`))]),
+          ]
+            .map((one) => `- ${one}`)
             .join("\n"),
         ]),
     ...(tables.length === 0

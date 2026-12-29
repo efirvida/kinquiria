@@ -11,6 +11,7 @@
     ['Kept results', true, '5 files, 210 KB', []],
     ['Environment', true, 'fatigue-fe, with the exact versions', null],
     ['Study plan', true, 'fixed on 3 November 2026', null],
+    ['References', true, '14 references, 32 passages', [['Fatigue life of bonded composite joints under spectrum loading', '2 MB', false, 'belongs to who published it'], ['Load sequence effects in adhesive joints', '1 MB', false, 'anybody can read it: look at its licence']]],
     ['Manuscript', false, '6 files, 1 MB', []],
     ['Other files', false, '3 files, 5 MB', []],
   ];
@@ -32,7 +33,7 @@
     const open = state.open === name;
     return `<li><div class="dp-row"><label><input type="checkbox"${goes ? ' checked' : ''}><span>${name}</span><span class="meta trunc">${meta}</span></label>${files ? `<button class="btn btn-sm btn-ghost" type="button" aria-expanded="${open}" data-open="${name}" aria-label="Files: ${name}">Files</button>` : ''}</div>${open ? `<ul class="dp-files" aria-label="${name}">${files.map(file).join('')}</ul>` : ''}</li>`;
   };
-  const goesIn = () => `<section aria-label="What goes in"><h2>What goes in</h2><ul class="dp-rows">${PARTS.map(part).join('')}</ul><p class="field-help">The articles of your library never go in: they belong to who published them.</p></section>`;
+  const goesIn = () => `<section aria-label="What goes in"><h2>What goes in</h2><ul class="dp-rows">${PARTS.map(part).join('')}</ul><p class="field-help">An article of your library belongs to who published it: it stays out until you put it in.</p></section>`;
   const select = (id, label, options, chosen) => `<div><label class="field-label" for="${id}">${label}</label><select class="select" id="${id}">${options.map((one, at) => `<option${at === chosen ? ' selected' : ''}>${one}</option>`).join('')}</select></div>`;
   const about = () => `<section aria-label="What it is"><h2>What it is</h2><div class="dp-form">
       <div class="is-wide"><label class="field-label" for="dp-title">Title</label><input class="input" id="dp-title" value="Blade fatigue study"></div>
@@ -66,7 +67,7 @@
   }
   const READY = { lacks: [], description: 'Fatigue tests of 48 bonded coupons in three batches, and the fit of their lives.', licence: 1, place: 'https://doi.org/10.5281/zenodo.1234567' };
   const STATES = {
-    '': {}, files: { open: 'Data' }, person: { person: 0 }, put: { put: 'Author contributions' }, request: { way: 'request', reason: 'They have the names of the operators.' }, making: { making: true },
+    '': {}, files: { open: 'Data' }, articles: { open: 'References' }, person: { person: 0 }, put: { put: 'Author contributions' }, request: { way: 'request', reason: 'They have the names of the operators.' }, making: { making: true },
     made: { ...READY, made: 'Made today 11:52: 13 files, 352 KB.' }, changed: { ...READY, made: 'Made today 11:52: 13 files, 352 KB. Something of it has changed since.' },
     failed: { problem: 'It could not be made today 11:52. It does not fit on this disk: it needs 3.4 GB free.' },
   };

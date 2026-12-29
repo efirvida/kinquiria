@@ -87,6 +87,8 @@ const csl = (work: CitedWork, key: string, keywords: readonly string[]) => ({
 export function exportReferences(
   references: readonly KeyedReference[],
   format: ExportFormat,
+  /** The summary of a work is of who published it: a file that is made public goes without them. */
+  { abstracts = true }: { readonly abstracts?: boolean } = {},
 ): ExportResult {
   const states = new Map<string, ReturnType<typeof loadCatalogState>["state"]>();
   const works = references.flatMap(({ libraryRoot, sourceId, key, keywords }) => {
@@ -95,10 +97,12 @@ export function exportReferences(
     const work = citedWork(state, sourceId);
     if (work === undefined) return [];
     // Libraries of before keep the marks of the publisher in their abstracts.
-    const { abstract } = work;
+    const { abstract, ...rest } = work;
+    const shown: CitedWork =
+      abstract === undefined || !abstracts ? rest : { ...rest, abstract: plainText(abstract) };
     return [
       {
-        work: abstract === undefined ? work : { ...work, abstract: plainText(abstract) },
+        work: shown,
         key,
         keywords,
       },

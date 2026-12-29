@@ -111,6 +111,14 @@ export interface Crate {
   readonly people: readonly CratePerson[];
   readonly files: readonly CrateFile[];
   readonly runs: readonly CrateRun[];
+  /** The works it rests on. */
+  readonly references?: readonly {
+    readonly key: string;
+    readonly title: string;
+    readonly authors: readonly string[];
+    readonly year?: string;
+    readonly doi?: string;
+  }[];
   /** The programs of the environment, and the files that say how to make it again. */
   readonly environment?: {
     readonly name: string;
@@ -130,7 +138,9 @@ const typeOf = (path: string): string =>
 const moment = (when: Date | string) => new Date(when).toISOString().replace(/\.\d+Z$/, "+00:00");
 
 export function crateMetadata(crate: Crate): object {
-  const { files, runs, people, environment } = crate;
+  const { files, runs, people, environment, references = [] } = crate;
+  const workId = ({ key, doi }: (typeof references)[number]) =>
+    doi === undefined ? `#work-${encodeURIComponent(key)}` : `https://doi.org/${encodeURI(doi)}`;
   const inside = new Set(files.map(({ path }) => path));
   const personId = ({ orcid }: CratePerson, index: number) =>
     orcid === "" ? `#person-${index + 1}` : `https://orcid.org/${orcid}`;
@@ -180,6 +190,7 @@ export function crateMetadata(crate: Crate): object {
         }),
     hasPart: files.map(({ path }) => ref(at(path))),
     mentions: runs.map((_, index) => ref(`#run-${index + 1}`)),
+    ...(references.length === 0 ? {} : { citation: references.map((one) => ref(workId(one))) }),
   };
 
   const graph: Entity[] = [
@@ -235,6 +246,14 @@ export function crateMetadata(crate: Crate): object {
       ...(licenceOf(file.licence) === undefined
         ? {}
         : { license: ref(licenceOf(file.licence)?.url as string) }),
+    })),
+    ...references.map((one) => ({
+      "@id": workId(one),
+      "@type": "ScholarlyArticle",
+      name: one.title,
+      ...(one.authors.length === 0 ? {} : { creditText: one.authors.join(", ") }),
+      ...(one.year === undefined ? {} : { datePublished: one.year }),
+      ...(one.doi === undefined ? {} : { identifier: `https://doi.org/${encodeURI(one.doi)}` }),
     })),
     ...outside.map((path) => ({
       "@id": programId(path),

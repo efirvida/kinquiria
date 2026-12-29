@@ -181,6 +181,11 @@ msgstr ""
 msgid "{0, plural, one {# already in a library} other {# already in a library}}"
 msgstr ""
 
+#. placeholder {0}: going.length
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{0, plural, one {# article} other {# articles}}"
+msgstr ""
+
 #. placeholder {0}: data.representedAuthors
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{0, plural, one {# author} other {# authors}}, {times, plural, one {# time} other {# times}} in all. A work with two versions counts twice."
@@ -3326,16 +3331,16 @@ msgstr ""
 msgid "{parts}, matched on the words of your question. They were found, not checked against any claim."
 msgstr ""
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{passages, plural, one {# passage} other {# passages}}"
+msgstr ""
+
 #: src/renderer/views/agent/work-words.ts
 msgid "{passages} from {sources} in {libraries}"
 msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{passed} passed"
-msgstr ""
-
-#: src/renderer/views/analysis/Deposit.tsx
-msgid "{path} {found}."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -3564,6 +3569,7 @@ msgstr ""
 msgid "{ref} is not in a library of this project"
 msgstr ""
 
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/library/review-queue.ts
 #: src/renderer/views/startup/recent.ts
 msgid "{references, plural, one {# reference} other {# references}}"
@@ -4099,6 +4105,10 @@ msgstr ""
 
 #: src/renderer/setup/setup-items.ts
 msgid "{what} with Mathlib"
+msgstr ""
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "{which} {found}."
 msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -6404,6 +6414,10 @@ msgstr ""
 msgid "An answer of the agent. The text says so, and that it is not evidence."
 msgstr ""
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "An article of your library belongs to who published it: it stays out until you put it in."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "An axis of dates or of names has no function."
 msgstr ""
@@ -6624,6 +6638,10 @@ msgstr ""
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Any year"
+msgstr ""
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "anybody can read it: look at its licence"
 msgstr ""
 
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -7268,6 +7286,10 @@ msgstr ""
 #: src/renderer/views/notes/NotesGraph.tsx
 #: src/renderer/views/notes/NotesTable.tsx
 msgid "Belongs to"
+msgstr ""
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "belongs to who published it"
 msgstr ""
 
 #: src/renderer/views/notebook/words.ts
@@ -22213,6 +22235,7 @@ msgid "Reference with its word: “figure 3”"
 msgstr ""
 
 #: src/renderer/views/agent/useMentions.ts
+#: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/check/words.ts
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
@@ -26755,10 +26778,6 @@ msgstr ""
 
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The article page"
-msgstr ""
-
-#: src/renderer/views/analysis/Deposit.tsx
-msgid "The articles of your library never go in: they belong to who published them."
 msgstr ""
 
 #: src/renderer/views/library/TitleMatch.tsx

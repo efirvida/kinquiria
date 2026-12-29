@@ -1,5 +1,5 @@
 export type { BibCheck, BibDifference, BibProblem, BibResult, KeyedSource } from "./bib.js";
-export { checkBib, generateBib, generateKeyedBib } from "./bib.js";
+export { checkBib, citedWork, generateBib, generateKeyedBib } from "./bib.js";
 export type { BuildOptions, BuildResult, PandocJob, PandocResult } from "./build.js";
 export { buildManuscript, pandocArgs, renderWithPandoc } from "./build.js";
 export {

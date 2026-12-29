@@ -27,9 +27,23 @@ const EN = {
     results: "Results",
     environment: "Environment",
     plan: "Study plan",
+    references: "References",
+    claims: "What this work claims, and what it rests on",
     manuscript: "Manuscript",
     other: "Other files",
   },
+  claimsSaid:
+    "The passages are quoted from the works of `references.bib`, by the key that each has there. A page is the one of the PDF file.",
+  relation: { supports: "Supports it", refutes: "Goes against it", mentions: "Mentions it" },
+  page: (page: string) => `page ${page}`,
+  retracted: "retracted",
+  rests: "What it rests on",
+  usesReferences: (file: string, n: number) =>
+    `${file}: the ${n === 1 ? "reference" : `${n} references`} that this work uses.`,
+  usesClaims: (file: string) =>
+    `${file}: each thing that it claims, with the passages it rests on.`,
+  usesArticles: (folder: string) =>
+    `${folder}: articles of others. The licences below are not theirs: each has its own.`,
   results: "What made each result",
   by: (program: string, cell: number | undefined) =>
     cell === undefined ? program : `${program}, cell ${cell}`,
@@ -84,9 +98,22 @@ const ES: DepositWords = {
     results: "Resultados",
     environment: "Entorno",
     plan: "Plan del estudio",
+    references: "Referencias",
+    claims: "Qué afirma este trabajo y en qué se apoya",
     manuscript: "Manuscrito",
     other: "Otros archivos",
   },
+  claimsSaid:
+    "Los pasajes son citas de los trabajos de `references.bib`, con la clave que cada uno tiene ahí. La página es la del archivo PDF.",
+  relation: { supports: "La apoya", refutes: "Va en contra", mentions: "La menciona" },
+  page: (page) => `página ${page}`,
+  retracted: "retractado",
+  rests: "En qué se apoya",
+  usesReferences: (file, n) =>
+    `${file}: ${n === 1 ? "la referencia" : `las ${n} referencias`} que usa este trabajo.`,
+  usesClaims: (file) => `${file}: cada cosa que afirma, con los pasajes en que se apoya.`,
+  usesArticles: (folder) =>
+    `${folder}: artículos de otros. Las licencias de abajo no son las suyas: cada uno tiene la propia.`,
   results: "De dónde sale cada resultado",
   by: (program, cell) => (cell === undefined ? program : `${program}, celda ${cell}`),
   reads: (files) => `lee ${files}`,

@@ -106,6 +106,10 @@
         - checkbox /Study plan fixed on 3 November \d+/ [checked]
         - text: /Study plan fixed on 3 November \d+/
       - listitem:
+        - checkbox /References \d+ references, \d+ passages/ [checked]
+        - text: /References \d+ references, \d+ passages/
+        - 'button "Files: References"'
+      - listitem:
         - checkbox "Manuscript 6 files, 1 MB"
         - text: Manuscript 6 files, 1 MB
         - 'button "Files: Manuscript"'
@@ -113,7 +117,7 @@
         - checkbox "Other files 3 files, 5 MB"
         - text: Other files 3 files, 5 MB
         - 'button "Files: Other files"'
-    - paragraph: "The articles of your library never go in: they belong to who published them."
+    - paragraph: "An article of your library belongs to who published it: it stays out until you put it in."
   - region "What it is":
     - heading "What it is" [level=2]
     - text: Title

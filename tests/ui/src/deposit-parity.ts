@@ -8,7 +8,7 @@ const today = (): string => {
   day.setHours(11, 52, 0, 0);
   return day.toISOString();
 };
-type Says = "mail" | "folder" | "key";
+type Says = "mail" | "folder" | "key" | "open" | "theirs";
 const file = (path: string, bytes: number, goes = true, ...says: Says[]) => ({ path, bytes, goes, says });
 const some = (count: number, bytes: number, name: string) => Array.from({ length: count }, (_, n) => file(`${name}-${n + 1}`, Math.round(bytes / count)));
 
@@ -19,6 +19,16 @@ const PARTS = [
   { id: "results", goes: true, files: some(5, 210_000, "result") },
   { id: "environment", goes: true, files: [], name: "fatigue-fe" },
   { id: "plan", goes: true, files: [], at: "2026-11-03T12:00:00.000Z" },
+  {
+    id: "references",
+    goes: true,
+    references: 14,
+    passages: 32,
+    files: [
+      { ...file("references/articles/okonkwo2019.pdf", 2_100_000, false, "theirs"), title: "Fatigue life of bonded composite joints under spectrum loading" },
+      { ...file("references/articles/tanaka2021.pdf", 1_400_000, false, "open"), title: "Load sequence effects in adhesive joints" },
+    ],
+  },
   { id: "manuscript", goes: false, files: some(6, 1_200_000, "section") },
   { id: "other", goes: false, files: some(3, 4_800_000, "other") },
 ];
@@ -66,6 +76,7 @@ const REASON = "They have the names of the operators.";
 export const DEPOSITS = {
   draft: read(),
   files: read(),
+  articles: read(),
   person: read(),
   put: read(),
   request: read({ way: "request", reason: REASON, statements: { ...read().statements, availability: `${WHOLE} available from the authors on request. ${REASON}` } }),
@@ -94,6 +105,8 @@ async function openDeposit(page: Page, state: DepositState): Promise<void> {
   if (state === "files") {
     await main.getByRole("button", { name: "Files: Data" }).click();
     await expect(main.getByRole("checkbox", { name: "data/operators.csv" })).toBeVisible();
+  } else if (state === "articles") {
+    await main.getByRole("button", { name: "Files: References" }).click();
   } else if (state === "person") {
     await main.getByRole("button", { name: "Change Eduardo Firvida" }).click();
     await expect(main.getByRole("group", { name: "What they did" })).toBeVisible();

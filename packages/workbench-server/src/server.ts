@@ -129,6 +129,7 @@ import type { Proposing } from "./proposing.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { assetFile, createReaderService } from "./reader.js";
 import { createReading } from "./reading.js";
+import { readReferences } from "./reference-index.js";
 import { createMergeService } from "./reference-merge.js";
 import {
   apaText,
@@ -1492,6 +1493,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     plan: () => studyPlan.read([]),
     theorems: () => proofs.accepted(),
     equations: () => equationTies.held(),
+    support: {
+      scanner,
+      citable: () => library.citable(),
+      references: () => readReferences(options.projectDir, library.scopes()),
+      claims: () => ledger.accepted(),
+    },
     environment: () => environments.defaultEnvironment(),
     packages: (name) => environments.packages(name),
     manuscript,

@@ -80,6 +80,28 @@ async function startsWithPdf(target: string): Promise<boolean> {
   }
 }
 
+/** The PDFs of a reference, the newest one first; not what was made from them. */
+const pdfsOf = (catalog: LibraryCatalog, sourceId: string) => {
+  const versions = new Set(catalog.versionsOf(sourceId).map((v) => v.id));
+  return [...catalog.state.assets]
+    .reverse()
+    .filter(
+      (a) =>
+        versions.has(a.sourceVersionId) &&
+        a.derivedFrom === undefined &&
+        a.mediaType === ASSET_MEDIA_TYPE.pdf,
+    );
+};
+/** The file of the newest one. */
+export function newestPdf(
+  root: string,
+  catalog: LibraryCatalog,
+  sourceId: string,
+): string | undefined {
+  const [newest] = pdfsOf(catalog, sourceId);
+  return newest === undefined ? undefined : assetFile(root, newest.byteHash);
+}
+
 export function createReaderService(
   options: ReaderServiceOptions,
   readerObjectsOptions: Parameters<typeof createReaderObjects>[0] = {},
@@ -111,15 +133,7 @@ export function createReaderService(
     const catalog = LibraryCatalog.open(root);
     if (catalog.source(ref.sourceId) === undefined)
       throw refusal("not_found", "unknown source: {ref}", { ref: qualifiedRef });
-    const versions = new Set(catalog.versionsOf(ref.sourceId).map((v) => v.id));
-    const pdfs = [...catalog.state.assets]
-      .reverse()
-      .filter(
-        (a) =>
-          versions.has(a.sourceVersionId) &&
-          a.derivedFrom === undefined &&
-          a.mediaType === ASSET_MEDIA_TYPE.pdf,
-      );
+    const pdfs = pdfsOf(catalog, ref.sourceId);
     const chosen = byteHash === undefined ? pdfs[0] : pdfs.find((a) => a.byteHash === byteHash);
     if (chosen === undefined)
       throw byteHash === undefined

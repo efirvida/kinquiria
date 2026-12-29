@@ -40,6 +40,7 @@ const PARTS: Record<Part["id"], ReturnType<typeof msg>> = {
   results: msg`Kept results`,
   environment: msg`Environment`,
   plan: msg`Study plan`,
+  references: msg`References`,
   manuscript: msg`Manuscript`,
   other: msg`Other files`,
 };
@@ -80,6 +81,8 @@ const SAYS: Record<PartFile["says"][number], ReturnType<typeof msg>> = {
   mail: msg`has e-mail addresses`,
   folder: msg`has a folder of your computer`,
   key: msg`has something like a password`,
+  open: msg`anybody can read it: look at its licence`,
+  theirs: msg`belongs to who published it`,
 };
 
 /** What to look at before it is public. A result that did not come out the same has its page. */
@@ -96,7 +99,9 @@ function LackRow({ lack }: { lack: Lack }) {
     reads: () => t`${path} reads ${reads}, and it does not go in.`,
     says: () => {
       const found = says === undefined ? "" : t(SAYS[says]);
-      return t`${path} ${found}.`;
+      // An article is known by its title.
+      const which = title || path;
+      return says === "open" ? `${which}: ${found}.` : t`${which} ${found}.`;
     },
     oldData: () => t`${title} was made with an earlier version of ${listOf(data)}.`,
     notSame: () =>
@@ -163,14 +168,24 @@ function PartRow({ part, onSave }: { part: Part; onSave(change: Save): void }) {
   const count = plural(files.length, { one: "# file", other: "# files" });
   const day = part.at === undefined ? "" : dayOf(part.at);
   const environment = part.name ?? "";
+  const { references = 0, passages = 0 } = part;
+  const used = [
+    plural(references, { one: "# reference", other: "# references" }),
+    ...(passages === 0 ? [] : [plural(passages, { one: "# passage", other: "# passages" })]),
+    ...(going.length === 0
+      ? []
+      : [`${plural(going.length, { one: "# article", other: "# articles" })}, ${weight}`]),
+  ].join(", ");
   const meta =
-    part.id === "environment"
-      ? t`${environment}, with the exact versions`
-      : part.id === "plan"
-        ? t`fixed on ${day}`
-        : going.length === files.length
-          ? `${count}, ${weight}`
-          : `${plural(files.length, { one: `${going.length} of # file`, other: `${going.length} of # files` })}, ${weight}`;
+    part.id === "references"
+      ? used
+      : part.id === "environment"
+        ? t`${environment}, with the exact versions`
+        : part.id === "plan"
+          ? t`fixed on ${day}`
+          : going.length === files.length
+            ? `${count}, ${weight}`
+            : `${plural(files.length, { one: `${going.length} of # file`, other: `${going.length} of # files` })}, ${weight}`;
   return (
     <li>
       <div className="dp-row">
@@ -682,7 +697,8 @@ function Page({ read: kept, onAsked }: { read: Read; onAsked(): void }) {
           </ul>
           <p className="field-help">
             <Trans>
-              The articles of your library never go in: they belong to who published them.
+              An article of your library belongs to who published it: it stays out until you put it
+              in.
             </Trans>
             {read.truncated && (
               <>

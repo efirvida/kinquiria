@@ -12,7 +12,7 @@ import { checkCrate } from "./crate-check.js";
 import { isOrcid } from "./deposit-methods.js";
 import { availabilityOf, contributionsOf } from "./deposit-words.js";
 import { crateMetadata } from "./ro-crate.js";
-import { checkProofs, errorOf, withHarness } from "./test-support.js";
+import { checkProofs, errorOf, markPassage, withHarness } from "./test-support.js";
 import { fitsInZip } from "./zip-file.js";
 
 type Entity = { "@id": string; "@type": string | string[]; [key: string]: unknown };
@@ -48,6 +48,8 @@ const put = async ({ fixture }: Harness, files: Record<string, string>) => {
     await writeFile(join(projectDir, path), text);
   }
 };
+const PAPER = "thesis:S-0001";
+const FOUND = "Fixture full text number 1 about wave propagation";
 const TABLE = "term,estimate\nb,-0.088\n";
 /** A project with an analysis, a result it made, and files of every kind. */
 const seed = (harness: Harness) =>
@@ -86,8 +88,8 @@ test("what goes in is by what each file is, and what could do harm waits for the
   await withHarness(async (harness) => {
     const { call } = harness;
     // The project has a library in a folder of its own: nothing of it goes in.
-    const paths = (await call("deposit.read", {})).parts.flatMap(({ files }) =>
-      files.map(({ path }) => path),
+    const paths = (await call("deposit.read", {})).parts.flatMap(({ id, files }) =>
+      id === "references" ? [] : files.map(({ path }) => path),
     );
     assert.ok(paths.includes("data/coupons.csv"));
     assert.equal(
@@ -98,7 +100,9 @@ test("what goes in is by what each file is, and what could do harm waits for the
     await seed(harness);
     const { parts, lacks } = await call("deposit.read", {});
     assert.deepEqual(
-      parts.map(({ id, goes, files }) => [id, goes, files.map((one) => [one.path, one.goes])]),
+      parts
+        .filter(({ id }) => id !== "references")
+        .map(({ id, goes, files }) => [id, goes, files.map((one) => [one.path, one.goes])]),
       [
         [
           "data",
@@ -183,6 +187,7 @@ test("the package is read back whole, by its folder and by its .zip", async () =
       "data/coupons ñ.csv",
       "data/coupons.csv",
       "fit.py",
+      "references/references.bib",
       "results/table.csv",
       "ro-crate-metadata.json",
     ]);
@@ -268,6 +273,96 @@ test("the package is read back whole, by its folder and by its .zip", async () =
     assert.equal(existsSync(`${folder}.zip`), false);
   });
 });
+
+test("it has the references that the work uses with the passages its claims rest on, and an article only when the person puts it in", () =>
+  withHarness(async (harness) => {
+    const { call } = harness;
+    const { projectDir } = harness.fixture;
+    await seed(harness);
+    const referencesOf = async () =>
+      (await call("deposit.read", {})).parts.find(({ id }) => id === "references");
+    const before = await referencesOf();
+
+    const { rows } = await call("library.sources", {});
+    const other = rows.find(({ qualifiedRef }) => qualifiedRef !== PAPER);
+    assert.ok(other);
+    const { key } = await call("library.source.citation", { qualifiedRef: other.qualifiedRef });
+    // A map that stays out does not say what is on it.
+    const apart = rows.find(
+      ({ qualifiedRef }) => qualifiedRef !== PAPER && qualifiedRef !== other.qualifiedRef,
+    );
+    assert.ok(apart);
+    const { key: paper } = await call("library.source.citation", { qualifiedRef: PAPER });
+    const passage = await markPassage(harness, FOUND);
+    const { id } = await call("ledger.claim.save", {
+      text: "Waves propagate.",
+      evidence: [{ note: passage.id, relation: "supports" }],
+    });
+    const { id: draft } = await call("ledger.claim.save", { text: "Not said yet." });
+    assert.ok(draft);
+    assert.equal((await referencesOf())?.passages ?? 0, before?.passages ?? 0, "a draft stays");
+    await call("ledger.claim.accept", { id });
+    await put(harness, {
+      "paper/main.tex": `\\documentclass{article}\\begin{document}\nSo \\cite{${key}}.\n\\end{document}\n`,
+      "maps/private.canvas": JSON.stringify({
+        nodes: [],
+        text: `ref:${apart.qualifiedRef}`,
+      }),
+    });
+    const part = await referencesOf();
+    assert.equal(part?.goes, true);
+    assert.equal(part?.passages, (before?.passages ?? 0) + 1);
+    assert.ok((part?.references ?? 0) >= 2);
+    await call("deposit.save", { part: { id: "other", goes: true } });
+    assert.equal((await referencesOf())?.references, (part?.references ?? 0) + 1);
+    await call("deposit.save", { part: { id: "other", goes: false } });
+    const article = part?.files.find(({ path }) => path === `references/articles/${paper}.pdf`);
+    assert.deepEqual([article?.goes, article?.says], [false, ["theirs"]]);
+
+    const filesOf = async () => {
+      const { made: done, failed } = await made(harness);
+      assert.equal(failed, undefined);
+      const folder = join(projectDir, done?.folder ?? "");
+      const read = (path: string) => readFileSync(join(folder, path), "utf8");
+      return { folder, read };
+    };
+    const first = await filesOf();
+    const bib = first.read("references/references.bib");
+    assert.match(bib, new RegExp(`\\{${key},`));
+    assert.match(bib, new RegExp(`\\{${paper},`));
+    assert.doesNotMatch(bib, /abstract/);
+    const claims = first.read("references/claims.md");
+    assert.match(claims, /## Waves propagate\./);
+    assert.ok(claims.includes(`> ${FOUND}`));
+    assert.ok(claims.includes(`\`${paper}\`, page `));
+    assert.doesNotMatch(claims, /Not said yet/);
+    assert.match(first.read("README.md"), /`references\/references.bib`: the \d+ references/);
+    assert.equal(existsSync(join(first.folder, "references/articles")), false);
+    const { "@graph": graph } = JSON.parse(first.read("ro-crate-metadata.json")) as {
+      "@graph": Entity[];
+    };
+    const cited = graph.find((one) => one["@id"] === "./")?.citation;
+    assert.equal(Array.isArray(cited) && cited.length, part?.references);
+    assert.equal(
+      graph.filter((one) => one["@type"] === "ScholarlyArticle").length,
+      part?.references,
+    );
+    assert.equal((await call("deposit.read", {})).made?.changed, undefined);
+
+    // The person puts the article in, and is told whose it is.
+    await call("deposit.save", { file: { path: article?.path ?? "", goes: true } });
+    const { lacks, made: now } = await call("deposit.read", {});
+    assert.equal(now?.changed, true);
+    assert.ok(lacks.some((one) => one.path === article?.path && one.says === "theirs"));
+    const second = await filesOf();
+    assert.equal(second.read(article?.path ?? "").slice(0, 5), "%PDF-");
+    assert.match(second.read("README.md"), /articles of others/);
+
+    await call("deposit.save", { part: { id: "references", goes: false } });
+    const third = await filesOf();
+    assert.equal(existsSync(join(third.folder, "references")), false);
+    assert.doesNotMatch(third.read("ro-crate-metadata.json"), /ScholarlyArticle/);
+  }));
 
 test("a project that came from somebody else cannot name another folder as its package, to have it removed", async () => {
   await withHarness(async (harness) => {
