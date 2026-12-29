@@ -2775,6 +2775,10 @@ msgstr ""
 msgid "{name} has no queue."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} has no terminal."
+msgstr ""
+
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "{name} has not answered since {since}"
 msgstr ""
@@ -8678,6 +8682,11 @@ msgstr ""
 msgid "Connected to"
 msgstr ""
 
+#. placeholder {0}: folder.computer
+#: src/renderer/views/analysis/far/FarTerminal.tsx
+msgid "Connecting to {0}…"
+msgstr ""
+
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Connection"
@@ -10105,6 +10114,10 @@ msgstr ""
 
 #: src/renderer/viewers/shared/encodingRow.ts
 msgid "Encoding"
+msgstr ""
+
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "End the terminal"
 msgstr ""
 
 #: src/renderer/views/computers/ComputerPage.tsx
@@ -18957,6 +18970,10 @@ msgstr ""
 msgid "Open a review that came back…"
 msgstr ""
 
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "Open a terminal in this folder (Ctrl+`)"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -19075,6 +19092,10 @@ msgstr ""
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/systematic/useReviewExport.tsx
 msgid "Open it"
+msgstr ""
+
+#: src/renderer/views/analysis/far/FarTerminal.tsx
+msgid "Open it again"
 msgstr ""
 
 #: src/renderer/viewers/binary/BinaryViewer.tsx
@@ -21722,9 +21743,14 @@ msgid "Running, {done} of {all} done. You can go on with your work."
 msgstr ""
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/analysis/far/UnderFile.tsx
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Runs"
+msgstr ""
+
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "Runs and terminal"
 msgstr ""
 
 #: src/renderer/views/ledger/RecordsTable.tsx
@@ -24220,6 +24246,15 @@ msgstr ""
 msgid "Term"
 msgstr ""
 
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "Terminal"
+msgstr ""
+
+#. placeholder {0}: folder.name
+#: src/renderer/views/analysis/far/FarTerminal.tsx
+msgid "Terminal in {0}"
+msgstr ""
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Terms and limits"
 msgstr ""
@@ -24413,6 +24448,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "That sentence is not in the title or the abstract. Copy it as it is written there."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That terminal ended."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -26639,6 +26678,10 @@ msgstr ""
 msgid "The template of a journal, for example"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarTerminal.tsx
+msgid "The terminal ended."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "the text"
 msgstr ""
@@ -28437,6 +28480,7 @@ msgstr ""
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
+#: src/renderer/views/analysis/far/FarTerminal.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -28557,6 +28601,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "under a theme that no longer exists"
+msgstr ""
+
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "Under the file"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts

@@ -2,12 +2,14 @@
  * The other computer, by the `ssh` of this one (ADR-0087 decision 3): with the person's keys and settings, which are
  * neither read nor kept. Nobody is asked anything: a connection that needs a password ends and says so.
  */
+
 import { spawn } from "node:child_process";
 import { type Readable, Transform, type Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
 import { BEGIN, quoted } from "./far-script.js";
+import type { OpenTerminal, Size } from "./places/place-terminal.js";
 
 /**
  * How a computer is reached. What is left out is as the settings of `ssh` say; `host` can be a name of those settings. `key` is
@@ -67,6 +69,8 @@ export const lastWords = ({ err, out }: RemoteAnswer): string => {
   return said.slice(-3).join(" ").slice(0, 400);
 };
 export interface RemoteShell {
+  /** A terminal of there, where this line is run. */
+  terminal(host: string, line: string, size: Size, on: Hears): Promise<OpenTerminal>;
   /** Runs a text of `sh` there. */
   run(host: string, script: string, signal?: AbortSignal): Promise<RemoteAnswer>;
   /** Runs a line of `sh` there with its pipes joined to ours, for as long as it lasts. */
@@ -131,6 +135,9 @@ function counting(sent: (bytes: number) => void): Transform {
     },
   });
 }
+
+/** What a program of a terminal needs, and what it says. */
+type Hears = { said(text: string): void; ended(): void };
 
 export interface Running {
   readonly stdin: Writable;
@@ -197,6 +204,11 @@ export function sshShell(options: {
   const ssh = options.ssh ?? "ssh";
   const limited = (seconds: number, signal: AbortSignal | undefined): AbortSignal =>
     AbortSignal.any([AbortSignal.timeout(seconds * 1000), ...(signal ? [signal] : [])]);
+  const connectionTo = (host: string): Connection => {
+    const connection = options.connectionOf?.(host) ?? { host };
+    if (wrongIn(connection) !== undefined) throw new Error("not the address of a computer");
+    return connection;
+  };
   const connect = (
     host: string,
     line: string,
@@ -204,8 +216,7 @@ export function sshShell(options: {
     signal: AbortSignal | undefined,
     more: readonly string[] = [],
   ) => {
-    const connection = options.connectionOf?.(host) ?? { host };
-    if (wrongIn(connection) !== undefined) throw new Error("not the address of a computer");
+    const connection = connectionTo(host);
     return startProgram(ssh, [...QUIET, ...more, ...sshWords(connection), line], {
       env: options.env,
       keep,
@@ -227,6 +238,36 @@ export function sshShell(options: {
       return there.ended;
     },
     serve: (host, service, signal) => connect(host, service, false, signal, ["-s"]),
+    async terminal(host, line, size, on) {
+      const connection = connectionTo(host);
+      // It is loaded with the first terminal: a system without it lacks only this.
+      const { spawn } = await import("@lydell/node-pty");
+      const there = spawn(
+        ssh,
+        [...QUIET.filter((one) => one !== "-T"), "-tt", ...sshWords(connection), line],
+        {
+          ...size,
+          name: "xterm-256color",
+          env: { ...options.env },
+        },
+      );
+      there.onData((text) => on.said(text));
+      let over = false;
+      there.onExit(() => {
+        over = true;
+        on.ended();
+      });
+      const unlessOver = (act: () => void) => {
+        if (!over) act();
+      };
+      return {
+        write: (text) => unlessOver(() => there.write(text)),
+        resize: ({ cols, rows }) => unlessOver(() => there.resize(cols, rows)),
+        pause: () => unlessOver(() => there.pause()),
+        resume: () => unlessOver(() => there.resume()),
+        close: () => unlessOver(() => there.kill()),
+      };
+    },
     join: (host, line, signal) => connect(host, `sh -c ${quoted(line)}`, false, signal),
     async send(host, packs, line, signal, sent) {
       // What says how it goes is large: it is compressed, and has the time that a slow connection needs.

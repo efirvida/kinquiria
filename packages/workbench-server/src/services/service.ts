@@ -15,6 +15,7 @@ import type { PlaceFiles } from "../places/place-files.js";
 import type { PlaceModules } from "../places/place-modules.js";
 import type { PlaceQueue } from "../places/place-queue.js";
 import type { PlaceRuns } from "../places/place-runs.js";
+import type { PlaceTerminal } from "../places/place-terminal.js";
 
 export interface Backend {
   /** Kept with each computer and each job: it is never changed. */
@@ -29,6 +30,8 @@ export interface Backend {
   readonly queue?: PlaceQueue;
   /** Its modules, where it can have them. */
   readonly modules?: PlaceModules;
+  /** A terminal in a folder of there, for the person. */
+  readonly terminals?: PlaceTerminal;
   /** What the agent has to know to use it well, in English. */
   readonly guide: string;
 }

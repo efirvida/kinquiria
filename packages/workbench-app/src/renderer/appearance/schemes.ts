@@ -439,6 +439,70 @@ export function monacoTheme(scheme: Scheme): MonacoThemeData {
   };
 }
 
+/** The six colours that programs print with: where each is in the circle, and what it is when a scheme has none near. */
+const PRINTED = {
+  red: { hue: 0, light: "#b3261e", dark: "#f2776c" },
+  green: { hue: 130, light: "#1f7a3d", dark: "#5fb878" },
+  yellow: { hue: 45, light: "#8a5a00", dark: "#d9a441" },
+  blue: { hue: 215, light: "#1f5fbf", dark: "#6ea8fe" },
+  magenta: { hue: 295, light: "#8a3ea8", dark: "#c792ea" },
+  cyan: { hue: 178, light: "#0d6e69", dark: "#3db5ac" },
+} as const;
+
+/** The place of a colour in the circle, 0 to 360, and nothing for a grey. */
+function hueOf(hex: string): number | undefined {
+  const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  const most = Math.max(r, g, b);
+  const range = most - Math.min(r, g, b);
+  if (range < 40) return undefined;
+  const sixth =
+    most === r ? (g - b) / range : most === g ? 2 + (b - r) / range : 4 + (r - g) / range;
+  return (sixth * 60 + 360) % 360;
+}
+
+/** A terminal in the colours of the editor beside it: a program that prints in green finds a green of the scheme. */
+export function terminalTheme(scheme: Scheme) {
+  const s = resolve(scheme);
+  const own = [s.command, s.math, s.string, s.number, s.function, s.type, s.error, s.warning];
+  const named = Object.fromEntries(
+    Object.entries(PRINTED).map(([name, { hue, ...usual }]) => {
+      const near = own
+        .map((colour) => {
+          const its = hueOf(colour);
+          const apart = its === undefined ? 180 : Math.abs(its - hue);
+          return { colour, apart: Math.min(apart, Math.abs(360 - apart)) };
+        })
+        .sort((a, b) => a.apart - b.apart)[0];
+      return [name, near !== undefined && near.apart <= 22 ? near.colour : usual[s.mode]];
+    }),
+  );
+  if (scheme.terminal !== undefined) named.red = scheme.terminal.red;
+  const dark = s.mode === "dark";
+  const bright = Object.fromEntries(
+    Object.entries(named).map(([name, colour]) => [
+      `bright${name[0]?.toUpperCase()}${name.slice(1)}`,
+      mix(colour, s.text, 80),
+    ]),
+  );
+  return {
+    background: s.bg,
+    foreground: s.text,
+    cursor: s.cursor,
+    cursorAccent: s.bg,
+    selectionBackground: s.selection,
+    black: dark ? s.bg : s.text,
+    white: scheme.terminal?.white ?? (dark ? s.text : s.bg),
+    brightBlack: s.comment,
+    brightWhite: dark ? s.text : s.bg,
+    ...named,
+    ...bright,
+  };
+}
+
 /** The custom properties a scheme sets for code drawn outside Monaco (`.tk-*`, the notebook's `--syn-*`). */
 export function schemeProperties(scheme: Scheme): Record<string, string> {
   return {

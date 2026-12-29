@@ -75,6 +75,8 @@ const farRun = object(
   },
 );
 
+const screen = { cols: int(), rows: int() };
+
 /** `path` is inside of the folder, with `/` between its parts, whatever that computer uses. */
 export const FOLDERS_METHODS = {
   /** The folders of other computers that this project works in, and the computers that can have one. */
@@ -149,6 +151,15 @@ export const FOLDERS_METHODS = {
     result: object({ runs: array(nonEmpty()) }),
   },
   /** The newest first. `silent`: why nothing is known of them now. */
+  /** The terminal of the folder: a new one, or the one that is open with what it printed last. */
+  "folders.terminal": {
+    params: object({ id: nonEmpty(), ...screen }),
+    result: object({ terminal: nonEmpty(), printed: str() }),
+  },
+  /** What the person types in it. */
+  "folders.type": { params: object({ terminal: nonEmpty(), text: str() }), result: empty },
+  "folders.resize": { params: object({ terminal: nonEmpty(), ...screen }), result: empty },
+  "folders.hangup": { params: object({ id: nonEmpty() }), result: empty },
   "folders.runs": {
     params: object({ id: nonEmpty() }),
     result: object({ runs: array(farRun) }, { silent: nonEmpty() }),
@@ -169,4 +180,7 @@ export const FOLDERS_METHODS = {
 export const FOLDERS_EVENTS = {
   /** Something is known of what was run in a folder that was not. */
   "folders.changed": object({ id: nonEmpty() }),
+  /** A terminal printed this. */
+  "folders.said": object({ terminal: nonEmpty(), text: str() }),
+  "folders.hungup": object({ terminal: nonEmpty() }),
 } as const;

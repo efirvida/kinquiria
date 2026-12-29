@@ -18,6 +18,7 @@ const SCRIPT = "scripts/mesh_levels.slurm";
 const STATES = [
   "rest", "menu-place", "menu-newfile", "file-menu", "new-file", "rename", "changed", "conflict", "not-saved", "too-long", "no-text", "silent", "nothing-open",
   "run-going", "run-waiting", "run-finished", "run-failed", "run-refused", "runs-silent", "menu-run", "run-with", "stop-run",
+  "terminal", "terminal-asking", "terminal-ended", "terminal-runs",
   "new-batch", "script-options", "script-queues", "script-modules", "script-refused",
   "modules", "modules-empty", "modules-find", "modules-asking", "modules-good", "modules-bad", "modules-none",
   "delete-file", "take-out", "choose", "choose-asking", "choose-silent", "choose-missing", "choose-none",
@@ -70,7 +71,7 @@ const PRINTED: Record<string, string> = {
 };
 /** What was run, in each state of the page that shows it. */
 const ranIn = (state: State): readonly object[] => {
-  if (!/^(run-(going|waiting|finished|failed|refused)|runs-silent)$/.test(state)) return [];
+  if (!/^(terminal.*|run-(going|waiting|finished|failed|refused)|runs-silent)$/.test(state)) return [];
   const first = state === "run-waiting" ? RUNS.waiting : state === "run-refused" ? RUNS.refused : RUNS.going;
   return [first, RUNS.finished, RUNS.failed];
 };
@@ -96,6 +97,9 @@ const WORDS = {
 class Refused extends Error {
   readonly code = "rejected";
 }
+/** What the terminal printed (analysis-folder-page.js). */
+const PROMPT = "\u001b[36mblades@login1:~/scarf-joint$\u001b[39m ";
+const SAID = `${PROMPT}ls\r\ncase  logs  scripts  README.md\r\n${PROMPT}tail -n 2 logs/scarf-mesh-11482907.out\r\nlevel 1: 12 400 elements\r\nlevel 2: 48 900 elements\r\n${PROMPT}`;
 const never = () => new Promise<never>(() => undefined);
 
 /** What is behind these answers is tested in the server, against a stand-in cluster (far-folders.test.ts). */
@@ -124,6 +128,13 @@ async function answerFolders(page: Page, state: State): Promise<void> {
       case "folders.modules":
         if (state === "modules-asking") return new Promise(() => undefined);
         return { at: today(13, 20), ...(state === "modules-none" ? {} : { modules: ["gcc/9.4.0", "gcc/12.2.0", "hdf5/1.14.0", "openfoam/v2312", "openmpi/4.1.4", "openmpi/4.1.6", "python/3.11", "python/3.12"] }) };
+      case "folders.terminal":
+        if (state === "terminal-asking") return never();
+        return { terminal: "t-1", printed: state === "terminal-ended" ? `${SAID}exit` : SAID };
+      case "folders.type":
+        throw Object.assign(new Refused("That terminal ended."), { code: "not_found" });
+      case "folders.resize":
+        return {};
       case "folders.words":
         return { at: today(13, 20), words: WORDS };
       case "folders.attempt":
@@ -184,6 +195,20 @@ async function drive(page: Page, state: State): Promise<void> {
       if (state !== "modules-good" && state !== "modules-bad") return;
       await page.getByRole("button", { name: "Try them" }).click();
       return expect(page.getByText(/^That (works|does not work)/)).toBeVisible();
+    case "terminal":
+    case "terminal-asking":
+    case "terminal-ended":
+    case "terminal-runs": {
+      await side(page).getByRole("button", { name: "Terminal" }).click();
+      if (state === "terminal-asking") return expect(page.getByText("Connecting to campus-cluster…")).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Terminal in scarf-joint" })).toBeFocused();
+      if (state === "terminal-ended") {
+        await page.keyboard.press("Enter");
+        return expect(page.getByText("The terminal ended.")).toBeVisible();
+      }
+      if (state === "terminal-runs") return page.getByRole("tab", { name: "Runs" }).click();
+      return;
+    }
     case "run-finished":
       return page.getByRole("region", { name: "Runs" }).getByRole("button", { name: /^read_forces/ }).click();
     case "run-failed":

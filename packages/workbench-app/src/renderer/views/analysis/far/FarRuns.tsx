@@ -65,7 +65,7 @@ export function FarRuns({ folder, far }: { folder: Folder; far: ReturnType<typeo
   const { runs, chosen, silent } = far;
   if (chosen === undefined) return null;
   return (
-    <section className="fr-runs" aria-label={t`Runs`}>
+    <>
       <div className="fr-list">
         <div className="an-h">
           <h2 className="section-label">
@@ -112,7 +112,7 @@ export function FarRuns({ folder, far }: { folder: Folder; far: ReturnType<typeo
         </ul>
       </div>
       <Said key={chosen.id} run={chosen} />
-    </section>
+    </>
   );
 }
 

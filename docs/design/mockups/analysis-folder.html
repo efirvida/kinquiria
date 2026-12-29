@@ -23,7 +23,7 @@
 <script src="palette.js" defer></script>
 </head>
 <body data-kind="folder">
-<!-- Analysis in a folder of another computer (ADR-0108, decision 14). States by address: #menu-place, #menu-newfile, #file-menu, #new-file, #new-batch, #rename, writing a batch script: #script-options, #script-queues, #script-modules, #script-refused, the modules: #modules, #modules-empty, #modules-find, #modules-asking, #modules-good, #modules-bad, #modules-none, #changed (not saved yet), #conflict, #not-saved,
+<!-- Analysis in a folder of another computer (ADR-0108, decision 14). States by address: #menu-place, #menu-newfile, #file-menu, #new-file, #new-batch, #rename, a terminal in it: #terminal, #terminal-asking, #terminal-ended, #terminal-runs (what was run, with the terminal behind), writing a batch script: #script-options, #script-queues, #script-modules, #script-refused, the modules: #modules, #modules-empty, #modules-find, #modules-asking, #modules-good, #modules-bad, #modules-none, #changed (not saved yet), #conflict, #not-saved,
      #too-long, #no-text, #silent (it does not answer), #nothing-open, #delete-file, #take-out, what was run: #run-going, #run-waiting, #run-finished, #run-failed, #run-refused, #runs-silent, #menu-run, #run-with, #stop-run, and choosing the folder: #choose, #choose-asking, #choose-silent, #choose-missing, #choose-none. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
 <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
@@ -62,6 +62,7 @@
 <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9.5 10v9.5"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.500l3 2.500-3 2.500M12.500 15H17"/></symbol>
 <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 7.5V5h14v2.5M12 5v14M9 19h6"/></symbol>
 </defs></svg>
 <div class="app">
@@ -81,6 +82,7 @@
       <div class="panel-head"><h2 class="panel-title">Analysis</h2><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="newfile" aria-label="New" title="New"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
       <button class="an-place" type="button" data-menu="place" title="/home/blades/scarf-joint"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg><span class="label">scarf-joint</span><span class="meta">campus-cluster</span><svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
       <button class="an-place an-mods" type="button" data-act="modules" title="openmpi/4.1.4, python/3.12"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg><span class="label">Modules</span><span class="meta">2</span></button>
+      <button class="an-place an-mods" type="button" data-act="terminal" title="Open a terminal in this folder (Ctrl+`)"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg><span class="label">Terminal</span></button>
       <div class="panel-body">
         <div class="fx-name" id="fx-name" hidden></div>
         <div class="notice is-warn" id="af-silent" role="alert" hidden><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><div><p>campus-cluster does not answer.</p><div class="card-actions"><button class="btn btn-sm" type="button">Try again</button></div></div></div>

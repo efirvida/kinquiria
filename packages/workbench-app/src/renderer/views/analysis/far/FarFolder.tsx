@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BridgeProvider, messageOf, useBridge, useRequest } from "../../../bridge/bridge";
 import { openPage } from "../../../bridge/native";
 import { Asking } from "../../../ui/Asking";
@@ -22,9 +22,11 @@ import { filesUnsaved } from "../../files/unsaved";
 import { useCloseAsk } from "../../files/useCloseAsk";
 import { useFileTree } from "../../files/useFileTree";
 import { RunSplit } from "../toolbar";
-import { FarRuns, RunWith, useFarRuns } from "./FarRuns";
+import { RunWith, useFarRuns } from "./FarRuns";
+import { isTerminalKey } from "./FarTerminal";
 import { ModulesButton } from "./Modules";
 import { PlaceButton } from "./PlaceButton";
+import { TerminalButton, UnderFile } from "./UnderFile";
 import { useBatchHelp } from "./useBatchHelp";
 import type { FarFolders, FarSession } from "./useFarFolders";
 
@@ -99,6 +101,7 @@ function Page({
         line: written,
       });
       runs.choose(made[0]);
+      if (session.terminal !== undefined) session.setTerminal("behind");
       way.reload();
     } finally {
       setSending(false);
@@ -137,8 +140,26 @@ function Page({
     },
     [questioning, documents, session, closeAsk],
   );
+  const main = useRef<HTMLElement>(null);
+  const before = useRef<HTMLElement>(undefined);
+  const terminalNow = () => main.current?.querySelector<HTMLElement>(".tm textarea");
+  const openTerminal = () => {
+    const now = document.activeElement;
+    if (now instanceof HTMLElement) before.current = now;
+    session.setTerminal("shown");
+    terminalNow()?.focus();
+  };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const inTerminal = event.target instanceof Element && event.target.closest(".tm") !== null;
+      if (isTerminalKey(event)) {
+        event.preventDefault();
+        if (inTerminal) before.current?.focus();
+        else openTerminal();
+        return;
+      }
+      // Its keys are of the shell: there, Ctrl+W takes a word away.
+      if (inTerminal) return;
       if (event.key === "F5" && !event.ctrlKey && !event.shiftKey && !event.altKey) {
         event.preventDefault();
         if (!event.repeat) runNow();
@@ -292,6 +313,7 @@ function Page({
           </MenuButton>
         </div>
         {place}
+        <TerminalButton onOpen={openTerminal} />
         <div className="panel-body">
           {field !== undefined && (
             <NameField
@@ -337,7 +359,7 @@ function Page({
           )}
         </div>
       </aside>
-      <main className="main" aria-label={t`File viewer`}>
+      <main className="main" aria-label={t`File viewer`} ref={main}>
         <h1 className="sr-only">{active ?? folder.name}</h1>
         {active === undefined ? (
           <p className="fx-empty">
@@ -419,7 +441,7 @@ function Page({
             </TabPanel>
           </>
         )}
-        <FarRuns folder={folder} far={runs} />
+        <UnderFile session={session} runs={runs} onFailure={setRefused} />
       </main>
       {menu !== undefined && (
         <Menu

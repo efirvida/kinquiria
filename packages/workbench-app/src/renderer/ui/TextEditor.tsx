@@ -43,7 +43,7 @@ import "monaco-editor/editor/standalone/browser/quickAccess/standaloneCommandsQu
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoSymbolQuickAccess";
 import "monaco-editor/features/find/register";
-import { activeScheme, getAppearance } from "../appearance/appearance";
+import { activeScheme, getAppearance, onRestyled } from "../appearance/appearance";
 import { monacoTheme } from "../appearance/schemes";
 import { BesideNumber, BlockBetweenLines } from "./editor-places";
 import { EDITOR_LOOK, editorLook, toggleEditorLook } from "./editorLook";
@@ -552,19 +552,10 @@ export function TextEditor(props: TextEditorProps) {
     const disposables: monaco.IDisposable[] = [];
     let own: monaco.editor.ITextModel | undefined;
     applyTheme();
-    const rethemed = new MutationObserver(applyTheme);
-    rethemed.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme", "class"],
-    });
-    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-    scheme.addEventListener("change", applyTheme);
-    // The person changed the scheme, the size or the theme (appearance.ts fires this after each change).
-    const restyled = () => {
+    const unstyle = onRestyled(() => {
       applyTheme();
       editor.current?.updateOptions(fontOptions());
-    };
-    window.addEventListener("gs-appearance", restyled);
+    });
     const relook = () => editor.current?.updateOptions(lookOptions(latest.current.cell === true));
     window.addEventListener(EDITOR_LOOK, relook);
     const { path, language } = latest.current;
@@ -1173,9 +1164,7 @@ export function TextEditor(props: TextEditorProps) {
     });
     return () => {
       disposed = true;
-      rethemed.disconnect();
-      scheme.removeEventListener("change", applyTheme);
-      window.removeEventListener("gs-appearance", restyled);
+      unstyle();
       window.removeEventListener(EDITOR_LOOK, relook);
       const place = editor.current?.saveViewState() ?? null;
       for (const disposable of disposables) disposable.dispose();

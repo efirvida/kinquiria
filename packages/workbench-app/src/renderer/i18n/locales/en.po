@@ -2775,6 +2775,10 @@ msgstr "{name} has no queue {queue}."
 msgid "{name} has no queue."
 msgstr "{name} has no queue."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} has no terminal."
+msgstr "{name} has no terminal."
+
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "{name} has not answered since {since}"
 msgstr "{name} has not answered since {since}"
@@ -8678,6 +8682,11 @@ msgstr "Connected because it"
 msgid "Connected to"
 msgstr "Connected to"
 
+#. placeholder {0}: folder.computer
+#: src/renderer/views/analysis/far/FarTerminal.tsx
+msgid "Connecting to {0}…"
+msgstr "Connecting to {0}…"
+
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "Connection"
@@ -10106,6 +10115,10 @@ msgstr "Empty. Double-click to write."
 #: src/renderer/viewers/shared/encodingRow.ts
 msgid "Encoding"
 msgstr "Encoding"
+
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "End the terminal"
+msgstr "End the terminal"
 
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Ended"
@@ -18957,6 +18970,10 @@ msgstr "Open a review copy…"
 msgid "Open a review that came back…"
 msgstr "Open a review that came back…"
 
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "Open a terminal in this folder (Ctrl+`)"
+msgstr "Open a terminal in this folder (Ctrl+`)"
+
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -19076,6 +19093,10 @@ msgstr "Open in Vocabulary"
 #: src/renderer/views/systematic/useReviewExport.tsx
 msgid "Open it"
 msgstr "Open it"
+
+#: src/renderer/views/analysis/far/FarTerminal.tsx
+msgid "Open it again"
+msgstr "Open it again"
 
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "Open it there"
@@ -21722,10 +21743,15 @@ msgid "Running, {done} of {all} done. You can go on with your work."
 msgstr "Running, {done} of {all} done. You can go on with your work."
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/analysis/far/UnderFile.tsx
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Runs"
 msgstr "Runs"
+
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "Runs and terminal"
+msgstr "Runs and terminal"
 
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Runs claims rest on"
@@ -24220,6 +24246,15 @@ msgstr "Tell me when the agent takes long"
 msgid "Term"
 msgstr "Term"
 
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "Terminal"
+msgstr "Terminal"
+
+#. placeholder {0}: folder.name
+#: src/renderer/views/analysis/far/FarTerminal.tsx
+msgid "Terminal in {0}"
+msgstr "Terminal in {0}"
+
 #: src/renderer/views/settings/Library.tsx
 msgid "Terms and limits"
 msgstr "Terms and limits"
@@ -24414,6 +24449,10 @@ msgstr "That sentence is not in the text of the work. Copy it as it is printed."
 #: src/renderer/i18n/server-sentences.ts
 msgid "That sentence is not in the title or the abstract. Copy it as it is written there."
 msgstr "That sentence is not in the title or the abstract. Copy it as it is written there."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That terminal ended."
+msgstr "That terminal ended."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "That theme is not in the library any more."
@@ -26639,6 +26678,10 @@ msgstr "the target is the same library; a copy goes into another library"
 msgid "The template of a journal, for example"
 msgstr "The template of a journal, for example"
 
+#: src/renderer/views/analysis/far/FarTerminal.tsx
+msgid "The terminal ended."
+msgstr "The terminal ended."
+
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "the text"
 msgstr "the text"
@@ -28437,6 +28480,7 @@ msgstr "Tried now: it is still not available."
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
+#: src/renderer/views/analysis/far/FarTerminal.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -28558,6 +28602,10 @@ msgstr "under {0}"
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "under a theme that no longer exists"
 msgstr "under a theme that no longer exists"
+
+#: src/renderer/views/analysis/far/UnderFile.tsx
+msgid "Under the file"
+msgstr "Under the file"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx

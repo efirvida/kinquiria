@@ -1360,8 +1360,8 @@ export function createComputers(options: ComputersOptions) {
     /** Its modules and its queue, and the lines before any work there. */
     toolsOf(name: string) {
       const { kind, before } = find(name);
-      const { modules, queue } = backendOf(kind);
-      return { modules, queue, before };
+      const { modules, queue, terminals } = backendOf(kind);
+      return { modules, queue, terminals, before };
     },
     /** Who runs what is in a folder of one of them. */
     runsOf(name: string): { runs: PlaceRuns; folder: string; before: string } {

@@ -217,6 +217,20 @@ export function applySchemeProperties(current: AppearanceState = state): void {
   window.dispatchEvent(new Event("gs-appearance"));
 }
 
+/** What is drawn by itself, outside of the style sheets, hears here that the theme, the scheme or the size changed. */
+export function onRestyled(listener: () => void): () => void {
+  window.addEventListener("gs-appearance", listener);
+  const theme = new MutationObserver(listener);
+  theme.observe(document.documentElement, { attributeFilter: ["data-theme", "class"] });
+  const system = window.matchMedia("(prefers-color-scheme: dark)");
+  system.addEventListener("change", listener);
+  return () => {
+    window.removeEventListener("gs-appearance", listener);
+    theme.disconnect();
+    system.removeEventListener("change", listener);
+  };
+}
+
 /** Puts the state on the page: used at first paint, after the server answers and on every change. */
 export function paint(current: AppearanceState = state): void {
   setTheme(current.theme);

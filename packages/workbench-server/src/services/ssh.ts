@@ -5,6 +5,7 @@ import type { RemoteSettings } from "../computers-methods.js";
 import { MethodError, refusal, toSay } from "../errors.js";
 import { modulesBySsh } from "../places/place-modules.js";
 import { queueBySsh } from "../places/place-queue.js";
+import { terminalBySsh } from "../places/place-terminal.js";
 import { runsBySsh } from "../places/run-lines.js";
 import { sftpFiles } from "../places/sftp-files.js";
 import { slurmDesk } from "../places/slurm-desk.js";
@@ -168,6 +169,7 @@ export function sshService(options: {
         runs: runsBySsh(shell, slurmQueue),
         queue: queueBySsh(shell, slurmDesk),
         modules: modulesBySsh(shell),
+        terminals: terminalBySsh(shell),
         traits: {
           runsOn: "queues",
           program: "Slurm",
@@ -185,6 +187,7 @@ export function sshService(options: {
         files,
         runs: runsBySsh(shell),
         modules: modulesBySsh(shell),
+        terminals: terminalBySsh(shell),
         traits: {
           runsOn: "machine",
           program: "",

@@ -12,6 +12,8 @@ export type Folder = Methods["folders.list"]["result"]["folders"][number];
 interface Tabs {
   readonly tabs: readonly string[];
   readonly active: string | undefined;
+  /** The terminal of the folder, when there is one: on the screen, or behind what was run. */
+  readonly terminal?: "shown" | "behind" | undefined;
 }
 const NONE: Tabs = { tabs: [], active: undefined };
 const CHOSEN = "kinquiria.analysis.place";
@@ -25,6 +27,7 @@ export interface FarSession extends Tabs {
   open(path: string): void;
   close(path: string): void;
   moved(from: string, to: string): void;
+  setTerminal(next: Tabs["terminal"]): void;
 }
 
 /**
@@ -84,21 +87,27 @@ export function useFarFolders(enabled: boolean) {
       documents,
       ...(open[folder.id] ?? NONE),
       open: (path) =>
-        change(({ tabs }) => ({
+        change(({ tabs, ...rest }) => ({
+          ...rest,
           tabs: tabs.includes(path) ? tabs : [...tabs, path],
           active: path,
         })),
       close(path) {
         documents.close(path);
-        change(({ tabs, active }) => ({
+        change(({ tabs, active, ...rest }) => ({
+          ...rest,
           tabs: tabs.filter((one) => one !== path),
           active: active === path ? neighbour(tabs, path) : active,
         }));
       },
       moved(from, to) {
         documents.moved(from, to);
-        change(({ tabs, active }) => followRename(tabs, active, from, to));
+        change(({ tabs, active, ...rest }) => ({
+          ...rest,
+          ...followRename(tabs, active, from, to),
+        }));
       },
+      setTerminal: (terminal) => change((now) => ({ ...now, terminal })),
     };
   }, [folder, open, filesOf, change]);
   const documents = session?.documents;

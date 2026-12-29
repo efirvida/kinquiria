@@ -106,7 +106,18 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
   const rest = ['finished', 'failed'];
   // The question is asked over the run that it is about.
   if (location.hash === '#stop-run') runs(['going'], 'going');
+  // A terminal in the folder, in the place of what was run; with both, each has its tab.
+  const tabs = (on) => `<div class="fr-tabs"><div class="tablist-flat" role="tablist" aria-label="Under the file"><button class="tab" type="button" role="tab" aria-selected="${on === 'runs'}">Runs</button><button class="tab" type="button" role="tab" aria-selected="${on === 'terminal'}">Terminal</button></div>${on === 'terminal' ? `<button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="End the terminal" title="End the terminal">${use('x')}</button>` : ''}</div>`;
+  const SAID = `<span class="p">blades@login1:~/scarf-joint$</span> ls\ncase  logs  scripts  README.md\n<span class="p">blades@login1:~/scarf-joint$</span> tail -n 2 logs/scarf-mesh-11482907.out\nlevel 1: 12 400 elements\nlevel 2: 48 900 elements\n<span class="p">blades@login1:~/scarf-joint$</span> <span class="caret" aria-hidden="true"></span>`;
+  const terminal = (said, below = '') => {
+    $('#fr-runs').hidden = false; $('#fr-runs').className += ' has-tabs'; $('#fr-runs').setAttribute('aria-label', 'Runs and terminal');
+    $('#fr-runs').innerHTML = `${tabs('terminal')}<div class="fr-panel" role="tabpanel" aria-label="Terminal"><div class="tm"><div class="tm-screen"${said ? ' role="textbox" aria-multiline="true" aria-label="Terminal in scarf-joint" tabindex="0"' : ''}>${said}</div>${below}</div></div>`;
+  };
   window.AnalysisActs = {
+    terminal() { terminal(SAID); },
+    'terminal-asking'() { terminal('', `<p class="notice" role="status">${use('clock')}<span>Connecting to campus-cluster…</span></p>`); },
+    'terminal-ended'() { terminal(SAID.replace(/<span class="caret".*$/, 'exit'), `<p class="notice" role="status">${use('stop')}<span>The terminal ended.</span><button class="btn btn-sm" type="button">Open it again</button></p>`); },
+    'terminal-runs'() { runs(['going', ...rest], 'going'); const all = $('#fr-runs'); all.className += ' has-tabs'; all.setAttribute('aria-label', 'Runs and terminal'); all.innerHTML = `${tabs('runs')}<div class="fr-panel" role="tabpanel" aria-label="Runs">${all.innerHTML}</div>`; },
     'script-options': suggest, 'script-queues': suggest, 'script-modules': suggest,
     'script-refused'() {
       const at = $('.ln-err').getBoundingClientRect(), tip = document.createElement('div');

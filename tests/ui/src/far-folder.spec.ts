@@ -253,3 +253,42 @@ test("a batch script is begun, and written with what the queue and the modules o
   await expect.poll(text).toContain("#SBATCH --partition=short\n#SBATCH --time=00:20:00\n");
   expect(text()).toMatch(/module load openfoam\/v2312$/);
 });
+
+test("a terminal is opened in the folder, stays while the person is elsewhere, and is ended", async ({ page, app }) => {
+  const there = await study(page, app);
+  await choose(page);
+  await farTree(page, "fit_sn.py").click();
+  await type(page, "# more");
+  await page.keyboard.press("Control+Backquote");
+  const terminal = page.getByRole("textbox", { name: "Terminal in joint" });
+  await expect(terminal).toBeFocused();
+  const screen = page.locator(".tm .xterm-rows");
+  // Ctrl+W takes a word away there, and does not close the file.
+  await page.keyboard.type("echo in $(basename $PWD) wrong");
+  await page.keyboard.press("Control+w");
+  await page.keyboard.type("> made.txt; echo ma''de");
+  await page.keyboard.press("Enter");
+  await expect(screen).toContainText("made");
+  await expect.poll(() => existsSync(join(there, "made.txt")) && readFileSync(join(there, "made.txt"), "utf8")).toBe("in joint\n");
+  await expect(main(page).getByRole("tab", { name: /fit_sn/ })).toBeVisible();
+  // The same keys go back to what was in use, and again to the terminal.
+  await page.keyboard.press("Control+Backquote");
+  await expect(terminal).not.toBeFocused();
+  await page.keyboard.type("!");
+  await expect(main(page).getByText("# more!")).toBeVisible();
+  await page.keyboard.press("Control+s");
+  // It is the same one after the application is drawn again.
+  await page.reload();
+  await expect(farTree(page, "scripts")).toBeVisible();
+  await page.keyboard.press("Control+Backquote");
+  await expect(screen).toContainText("ma''de");
+  await expect(terminal).toBeFocused();
+  await page.keyboard.type("exit");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("The terminal ended.")).toBeVisible();
+  await page.getByRole("button", { name: "Open it again" }).click();
+  await expect(terminal).toBeFocused();
+  await expect(screen).not.toContainText("ma''de");
+  await page.getByRole("button", { name: "End the terminal" }).click();
+  await expect(terminal).toHaveCount(0);
+});
