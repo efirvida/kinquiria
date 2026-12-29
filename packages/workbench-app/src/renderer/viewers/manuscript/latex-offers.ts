@@ -54,7 +54,6 @@ export const packagesIn = (text: string): ReadonlySet<string> =>
 /** What each one brings with it, so that it is not loaded twice. */
 const BRINGS: Readonly<Record<string, readonly string[]>> = {
   mathtools: ["amsmath"],
-  subfig: ["subcaption"],
   pgfplots: ["tikz", "graphicx", "xcolor"],
   tikz: ["graphicx", "xcolor"],
   algpseudocodex: ["algpseudocode"],
@@ -63,6 +62,11 @@ const BRINGS: Readonly<Record<string, readonly string[]>> = {
 /** Whether a text has, by itself or by another, what a command needs. */
 export const hasPackage = (loaded: ReadonlySet<string>, name: string): boolean =>
   loaded.has(name) || [...loaded].some((one) => BRINGS[one]?.includes(name));
+
+/** Two packages that define the same: with the first loaded, what needs the second is not offered. */
+const AGAINST: Readonly<Record<string, string>> = { subcaption: "subfig" };
+const clashes = (loaded: ReadonlySet<string>, needs: string | undefined): boolean =>
+  needs !== undefined && loaded.has(AGAINST[needs] ?? "");
 
 /** The ones that change how every citation is written: their commands are offered only where they are. */
 const WHOLE = new Set(["natbib", "biblatex"]);
@@ -100,9 +104,19 @@ function ranked<T>(
 
 /** The commands that a text already uses, so that those of the person are offered too. */
 export const commandsIn = (text: string): string[] => [
-  ...new Set([...text.matchAll(/\\([A-Za-z]{2,})/g)].map((found) => found[1] as string)),
+  ...new Set([...text.matchAll(/\\([A-Za-z]+)/g)].map((found) => found[1] as string)),
 ];
 
+/** Commands of LaTeX that need no words here, and are whole when they are written: nothing longer takes their place. */
+const PLAIN = new Set(
+  (
+    "par small large Large LARGE huge Huge tiny scriptsize footnotesize normalsize normalfont it bf rm sf tt sc em " +
+    "itshape bfseries rmfamily sffamily ttfamily scshape upshape mdseries le ge ne S P L O o l i j dots ldots cdots vdots ddots " +
+    "fi else if ifdefined newline linebreak pagebreak smallskip medskip bigskip hfill vfill hline and or not in to gets mid " +
+    "sin cos tan log ln exp max min sup inf det dim arg deg quad qquad left right big Big bigg Bigg text mbox makebox fbox " +
+    "protect relax let def gdef expandafter noexpand hbox vbox rule strut phantom vphantom hphantom label ref cite input"
+  ).split(" "),
+);
 /** The name of a command: what is before its first brace, bracket or space. */
 const commandName = (body: string): string => /^\\([A-Za-z]+)/.exec(body)?.[1] ?? "";
 
@@ -120,12 +134,12 @@ export interface Known {
 export function commandOffers(typed: string, known: Known): Offer[] {
   const loaded = packagesIn(known.text);
   const usable = ({ needs }: LatexWord) =>
-    needs === undefined || !WHOLE.has(needs) || loaded.has(needs);
+    (needs === undefined || !WHOLE.has(needs) || loaded.has(needs)) && !clashes(loaded, needs);
   const hintOf = ({ says, sign }: LatexWord) =>
     sign === undefined ? known.say(says) : `${sign}  ${known.say(says)}`;
   const needs = (one: LatexWord) => (one.needs === undefined ? {} : { needs: one.needs });
   const pieces = ranked(
-    known.pieces,
+    known.pieces.filter(usable),
     typed,
     ({ name }) => name,
     ({ says }) => known.say(says),
@@ -139,9 +153,9 @@ export function commandOffers(typed: string, known: Known): Offer[] {
   // With nothing typed there would be too many.
   if (typed === "") return pieces;
   const names = new Set(known.commands.map(({ body }) => commandName(body)));
-  const own = commandsIn(known.text)
+  const own = [...new Set([...commandsIn(known.text), ...(PLAIN.has(typed) ? [typed] : [])])]
     .filter((name) => !names.has(name) && !name.startsWith("kq"))
-    .map((name) => ({ name, hint: known.own, body: `\\${name}` }));
+    .map((name) => ({ name, hint: PLAIN.has(name) ? "" : known.own, body: `\\${name}` }));
   const commands = ranked(
     [
       ...known.commands.filter(usable).map((one) => ({
@@ -161,8 +175,8 @@ export function commandOffers(typed: string, known: Known): Offer[] {
   return first?.key === `\\${typed}` ? [first, ...pieces, ...rest] : [...pieces, ...commands];
 }
 
-/** The environment that is open at the end of a text, the innermost. */
-export function openEnvironment(before: string): string | undefined {
+/** The environments that are open at the end of a text, the innermost last. */
+function openEnvironments(before: string): string[] {
   const open: string[] = [];
   const visible = before.replace(/(^|[^\\])%.*$/gm, "$1");
   for (const found of visible.matchAll(/\\(begin|end)\s*\{([^{}]+)\}/g)) {
@@ -170,8 +184,10 @@ export function openEnvironment(before: string): string | undefined {
     if (found[1] === "begin") open.push(name);
     else if (open.lastIndexOf(name) >= 0) open.length = open.lastIndexOf(name);
   }
-  return open.at(-1);
+  return open;
 }
+export const openEnvironment = (before: string): string | undefined =>
+  openEnvironments(before).at(-1);
 
 /** The names that go between braces: an environment is written whole, with its end. */
 export function nameOffers(
@@ -179,9 +195,11 @@ export function nameOffers(
   typed: string,
   names: readonly LatexName[],
   say: Known["say"],
+  text = "",
 ): Offer[] {
+  const loaded = packagesIn(text);
   return ranked(
-    names,
+    names.filter(({ needs }) => !clashes(loaded, needs)),
     typed,
     ({ name }) => name,
     ({ says }) => say(says),
@@ -191,6 +209,29 @@ export function nameOffers(
     body: of === "environment" ? `${name}}${args}\n\t${inside}\n\\end{${name}}‹0›` : name,
     ...(needs === undefined ? {} : { needs }),
   }));
+}
+
+/**
+ * The name between the braces of the end of the environment that begins at `begin`, when it was there already and its name is
+ * being changed; `after` is what comes after that name. A new one leaves no end without its beginning.
+ */
+export function endOfRenamed(
+  text: string,
+  begin: number,
+  after: number,
+): { readonly offset: number; readonly length: number } | undefined {
+  let depth = 0;
+  const ends: { offset: number; length: number }[] = [];
+  for (const found of text.slice(after).matchAll(/(?<!\\)%.*$|\\(begin|end)\s*\{([^{}]+)\}/gm)) {
+    if (found[1] === undefined) continue;
+    if (found[1] === "begin") depth++;
+    else if (depth > 0) depth--;
+    else {
+      const { length } = found[2] as string;
+      ends.push({ offset: after + found.index + found[0].length - 1 - length, length });
+    }
+  }
+  return ends.length > openEnvironments(text.slice(0, begin)).length ? ends[0] : undefined;
 }
 
 /** A body as the editor takes it: its places are fields, and the rest is written as it is. */
@@ -213,9 +254,24 @@ export function preambleFor(needs: string, body: string, text: string): string {
   const lines = hasPackage(packagesIn(text), needs) ? [] : [`\\usepackage{${needs}}`];
   if (
     body.includes("\\end{theorem}") &&
-    !/\\newtheorem\*?\s*\{theorem\}/.test(text) &&
+    !/\\(?:newtheorem\*?|declaretheorem\s*(?:\[[^\]]*\])?)\s*\{theorem\}/.test(text) &&
     !WITH_THEOREMS.test(text)
-  )
-    lines.push("\\newtheorem{theorem}{Theorem}");
+  ) {
+    const line = "\\newtheorem{theorem}{Theorem}";
+    // Another file of the preamble may have it, and LaTeX does not take it twice.
+    const others = /\\(?:input|include|subfile|import)\b/.test(
+      text.split("\\begin{document}")[0] ?? "",
+    );
+    lines.push(others ? `\\ifdefined\\theorem\\else${line}\\fi` : line);
+  }
   return lines.map((line) => `\n${line}`).join("");
+}
+
+/** Where the line of a package goes: at `usual`, but hyperref before cleveref, which refuses the other order. */
+export function packagePlace(needs: string, text: string, usual: number): number {
+  if (needs !== "hyperref") return usual;
+  const line =
+    /^[^%\n]*\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\]\s*)?\{[^}]*\bcleveref\b/m.exec(text);
+  // The line that is added begins with a line break: it goes at the end of the one before.
+  return line === null || line.index === 0 ? usual : Math.min(usual, line.index - 1);
 }

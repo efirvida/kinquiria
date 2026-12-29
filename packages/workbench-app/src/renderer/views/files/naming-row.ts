@@ -12,7 +12,10 @@ export interface NamingRow {
   readonly instead: boolean;
 }
 
-/** A new folder is the first of its folder, and a new file goes after the folders. Nothing while the row is not there yet. */
+/**
+ * A new folder is the first of its folder, and a new file goes after the folders. Nothing while the row is not there yet. A
+ * folder that is made with its first file is not there at all: the name is typed in the nearest one that is.
+ */
 export function namingRow(rows: readonly Row[], place: NamingPlace): NamingRow | undefined {
   if ("path" in place) {
     const index = rows.findIndex(({ entry }) => entry.path === place.path);
@@ -20,9 +23,16 @@ export function namingRow(rows: readonly Row[], place: NamingPlace): NamingRow |
     if (row === undefined) return undefined;
     return { index, level: row.level, folder: row.entry.kind === "dir", instead: true };
   }
-  const { dir, folder } = place;
-  const parent = dir === "" ? -1 : rows.findIndex(({ entry }) => entry.path === dir);
-  if (dir !== "" && parent < 0) return undefined;
+  const { folder } = place;
+  let { dir } = place;
+  const rowOf = (path: string) => rows.findIndex(({ entry }) => entry.path === path);
+  while (dir !== "" && rowOf(dir) < 0) {
+    dir = dir.slice(0, Math.max(0, dir.lastIndexOf("/")));
+    const near = rowOf(dir);
+    // What a folder holds may still be being read: with nothing under it, nobody knows yet what it lacks.
+    if (near >= 0 && (rows[near + 1]?.level ?? 0) <= (rows[near]?.level ?? 0)) return undefined;
+  }
+  const parent = dir === "" ? -1 : rowOf(dir);
   const level = (rows[parent]?.level ?? 0) + 1;
   let index = parent + 1;
   if (!folder)

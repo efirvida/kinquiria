@@ -16,8 +16,11 @@ import { layoutPath } from "@kinquiria/core";
 import { CREDENTIAL_NAMES } from "@kinquiria/discovery";
 import { ScriptedDriver, SdkDriver, type SdkDriverOptions } from "@kinquiria/driver";
 import { METHODS } from "./methods.js";
+import { createPluginsService } from "./plugins.js";
 import { type MethodName, type Methods, validateResult } from "./protocol.js";
+import { createRoutingService } from "./routing.js";
 import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
+import { createSettingsStore } from "./settings.js";
 import { errorOf, fakePackages, withHarness } from "./test-support.js";
 
 const SECRET = "test-secret-never-expose-0123456789";
@@ -218,7 +221,76 @@ test("routing: the models that light and hard tasks had may now do any work, the
     assert.deepEqual(await any(), ["small", "talk"]);
     store({ conversation: { model: model("talk") }, light: { model: null } });
     assert.deepEqual(await any(), []);
+    // A project that had only the model for hard tasks goes on using the person's for the rest.
+    store({ conversation: { model: model("mid") }, light: { model: model("small") } });
+    const own = join(root, "project", ".kinquiria");
+    mkdirSync(own, { recursive: true });
+    writeFileSync(
+      join(own, "settings.json"),
+      JSON.stringify({ routing: { hard: { model: model("dear") } } }),
+    );
+    const { rows } = await call("routing.get", { scope: "project" });
+    assert.deepEqual(
+      rows
+        .find((r: { kind: string }) => r.kind === "any")
+        ?.models.value.map((m: { id: string }) => m.id)
+        .sort(),
+      ["dear", "mid", "small"],
+    );
   }));
+
+test("routing: one question takes a model that can be used now, while there is one", () =>
+  fixture(async ({ root }) => {
+    const model = (provider: string) => ({ provider, id: "m", family: "f" });
+    const store = createSettingsStore({ dataDir: join(root, "user") });
+    store.setRoute({ scope: "user", kind: "reading", models: [model("near"), model("far")] });
+    const price = ({ provider }: { provider: string }) => (provider === "far" ? 9 : 1);
+    const chosen = (reached: (one: { provider: string }) => boolean) =>
+      createRoutingService(store, price, reached).usual("reading").model?.provider;
+    assert.equal(
+      chosen(() => true),
+      "far",
+    );
+    assert.equal(
+      chosen(({ provider }) => provider === "near"),
+      "near",
+    );
+    assert.equal(
+      chosen(() => false),
+      "far",
+      "with none, it is the one that is said to be missing",
+    );
+  }));
+
+test("plugins: two that are installed at once wait for each other, and a refusal of the disk is said in words", async () => {
+  const kept = new Set<string>();
+  let refuses = false;
+  const port = {
+    ...fakePackages(),
+    any: () => true,
+    list: async () => [...kept].map((source) => ({ source, installedPath: `/p/${source}` })),
+    // As npm does: what there is is read at the start, and all of it is written at the end.
+    install: async (source: string) => {
+      if (refuses)
+        throw new Error(
+          "node npm-cli.js install failed with code 1:\nnpm error code EACCES\nnpm error syscall mkdir\nnpm error path /p",
+        );
+      const before = [...kept];
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      kept.clear();
+      for (const one of [...before, source]) kept.add(one);
+    },
+    load: async (paths: readonly string[]) => ({
+      entries: paths.map((id) => ({ id, name: id, authMethods: [], models: [] })) as never,
+      errors: [],
+    }),
+  };
+  const service = createPluginsService({ port, env: {}, online: () => true });
+  await Promise.all([service.install({ name: "pi-a" }), service.install({ name: "pi-b" })]);
+  assert.deepEqual([...kept], ["npm:pi-a", "npm:pi-b"]);
+  refuses = true;
+  await assert.rejects(service.install({ name: "pi-c" }), /does not let the application write/);
+});
 
 test("source credentials: every declared name, owner-only storage, named environment only, discovery consumes it", () =>
   fixture(async ({ root, call, raw }) => {

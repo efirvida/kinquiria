@@ -203,12 +203,15 @@ export function createFarViews({ dir, at, reading }: FarViewsOptions) {
       if (problem !== undefined) throw new InvalidParams(problem);
       const asked = params as { readonly path: string };
       const { path } = asked;
-      const { name } = await at(id, path, async (files, there) => {
-        const is = await files.stat(there);
-        if (is.bytes > MOST_UNASKED && !isHere(id, path, is))
-          throw refusal("rejected", "The file changed there. Open it again.");
-        return copyOf(id, path, files, there, is);
-      });
+      // It shows what was opened: a file that a job is writing would come whole again with each page of its rows.
+      const { name } =
+        copies.get(keyOf(id, path)) ??
+        (await at(id, path, async (files, there) => {
+          const is = await files.stat(there);
+          if (is.bytes > MOST_UNASKED && !coming.has(keyOf(id, path)))
+            throw refusal("rejected", "The file changed there. Open it again.");
+          return copyOf(id, path, files, there, is);
+        }));
       const { documents, files, hdf5 } = await ready();
       const here = { ...asked, path: name } as never;
       const answers: { [M in Method]: () => unknown } = {

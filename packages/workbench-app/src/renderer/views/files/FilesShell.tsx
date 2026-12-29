@@ -359,8 +359,10 @@ export function FilesShell({
     chosen === undefined ? "" : chosen.dir ? chosen.path : dirName(chosen.path);
 
   const startCreate = (kind: NewKind, dir = targetDir()) => {
-    if (tree.rows.some((row) => row.entry.path === dir && !row.expanded)) tree.expand(dir);
+    // The folder and those it is in are opened: the name is typed among what they hold.
+    if (dir !== "") tree.reveal(`${dir}/.`);
     setNaming(undefined);
+    setRenaming(undefined);
     setCreating({ kind, dir });
   };
 

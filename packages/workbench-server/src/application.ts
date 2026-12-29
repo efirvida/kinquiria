@@ -119,14 +119,17 @@ export function createApplicationServices(
     dataDir: configDir,
     ...(project === undefined ? {} : { projectDir: project.projectDir }),
   });
-  const routing = createRoutingService(settings, ({ provider, id }) =>
-    listPrice(
-      catalog().flatMap((entry) =>
-        entry.models.map((one) => ({ provider: entry.id, id: one.id, cost: one.price })),
+  const routing = createRoutingService(
+    settings,
+    ({ provider, id }) =>
+      listPrice(
+        catalog().flatMap((entry) =>
+          entry.models.map((one) => ({ provider: entry.id, id: one.id, cost: one.price })),
+        ),
+        provider,
+        id,
       ),
-      provider,
-      id,
-    ),
+    ({ provider }) => providers.configured(provider) !== undefined,
   );
   const providers = createProvidersService({
     path: join(configDir, "providers.json"),

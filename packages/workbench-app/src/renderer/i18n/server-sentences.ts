@@ -71,6 +71,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "It was not installed: the registry did not answer. Try again.": msg({ message: "It was not installed: the registry did not answer. Try again." }),
   "It was not installed: the registry has no package with this name.": msg({ message: "It was not installed: the registry has no package with this name." }),
   "It was not installed: there is no space left on the disk.": msg({ message: "It was not installed: there is no space left on the disk." }),
+  "It was not installed: this computer does not let the application write in its own folder.": msg({ message: "It was not installed: this computer does not let the application write in its own folder." }),
   "It was not installed: {reason}": msg({ message: "It was not installed: {reason}" }),
   "It was not opened: it was stopped.": msg({ message: "It was not opened: it was stopped." }),
   "It was taken out again, because it could not be loaded: {reason}": msg({ message: "It was taken out again, because it could not be loaded: {reason}" }),

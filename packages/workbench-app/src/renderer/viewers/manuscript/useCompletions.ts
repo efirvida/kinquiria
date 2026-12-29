@@ -13,10 +13,12 @@ import type { InsertKind } from "./InsertDialog";
 import { windowsFor } from "./insertKinds";
 import {
   commandOffers,
+  endOfRenamed,
   nameOffers,
   type Offer,
   openArgument,
   openEnvironment,
+  packagePlace,
   preambleFor,
   toSnippet,
 } from "./latex-offers";
@@ -41,6 +43,7 @@ export interface Around {
   readonly labels: readonly { readonly name: string; readonly hint: string }[];
 }
 
+const PICTURE_FILES = "*.{pdf,PDF,png,PNG,jpg,JPG,jpeg,JPEG,eps,EPS}";
 const PICTURES = /\.(pdf|png|jpe?g|eps)$/i;
 
 /** An offer of LaTeX as a row: what it needs is said, because its line of the preamble is written too. */
@@ -181,21 +184,28 @@ export function useCompletions(
         const text = editor.current?.text() ?? "";
         const at = editor.current?.offset() ?? 0;
         const say = (words: MessageDescriptor) => i18n._(words);
-        if (command !== undefined)
-          return draw([
-            ...windowsFor(command).map((window) => ({ window })),
-            ...commandOffers(command, {
-              pieces: pieces ? PIECES : [],
-              commands: COMMANDS,
-              // Without what is being typed, which would offer itself.
-              text: text.slice(0, at - command.length - 1) + text.slice(at),
-              say,
-              own: i18n._(msg`In this manuscript`),
-            }).map(offerRow),
-          ]);
+        if (command !== undefined) {
+          // Without what is being typed, which would offer itself.
+          const rest = text.slice(0, at - command.length - 1) + text.slice(at);
+          const windows = windowsFor(command).map((window) => ({ window }));
+          const offers = commandOffers(command, {
+            pieces: pieces ? PIECES : [],
+            commands: COMMANDS,
+            text: rest,
+            say,
+            own: i18n._(msg`In this manuscript`),
+          });
+          const rows = offers.map(offerRow);
+          // A command that is whole is what the person wrote: Enter must not put another thing there.
+          return draw(
+            offers[0]?.key === `\\${command}`
+              ? [...rows.slice(0, 1), ...windows, ...rows.slice(1)]
+              : [...windows, ...rows],
+          );
+        }
         switch (argument?.of) {
           case "environment":
-            return draw(nameOffers("environment", query, ENVIRONMENTS, say).map(offerRow));
+            return draw(nameOffers("environment", query, ENVIRONMENTS, say, text).map(offerRow));
           case "package":
             return draw(nameOffers("package", query, PACKAGES, say).map(offerRow));
           case "class":
@@ -221,7 +231,8 @@ export function useCompletions(
           default: {
             const wanted = argument?.of === "picture" ? PICTURES : /\.tex$/i;
             const typed = query.slice(query.lastIndexOf("/") + 1);
-            host.request("files.find", { query: typed, limit: 50 }).then(
+            const only = argument?.of === "picture" ? PICTURE_FILES : "*.tex";
+            host.request("files.find", { query: typed, limit: 50, only }).then(
               ({ files }) =>
                 draw(
                   files
@@ -335,18 +346,50 @@ export function useCompletions(
       const offer = row !== undefined && "offer" in row ? row.offer : undefined;
       if (offer !== undefined) {
         const text = editor.current?.text() ?? "";
-        // The editor closes a brace by itself: what is written has its own.
-        const closing = open.list === "names" && offer.body.includes("}") && caret.after[0] === "}";
         const place = offer.needs === undefined ? undefined : definitionsPlace(text);
         const line = place === undefined ? "" : preambleFor(offer.needs ?? "", offer.body, text);
+        const at = editor.current?.offset() ?? 0;
+        const begin = at - (caret.column - open.column) - "\\begin{".length;
+        // What is left of the name and its brace, when the environment was there already.
+        const left = /^[^{}\s]*/.exec(caret.after)?.[0].length ?? 0;
+        const end =
+          open.list === "names" && offer.body.includes("\\end{")
+            ? endOfRenamed(text, begin, at + left)
+            : undefined;
+        const rest = caret.after.slice(left);
+        const renames =
+          open.list === "names" &&
+          offer.body.includes("\\end{") &&
+          (end !== undefined || rest.replace(/^\}/, "").trim() !== "");
+        if (renames) {
+          settled.current = caret.before.slice(0, open.column - 1) + offer.key;
+          close();
+          editor.current?.insertSnippet(toSnippet(offer.key), {
+            over: caret.column - open.column,
+            after: left,
+            also: [
+              ...(end === undefined ? [] : [{ ...end, text: offer.key }]),
+              ...(place === undefined || line === ""
+                ? []
+                : [{ offset: packagePlace(offer.needs ?? "", text, place.offset), text: line }]),
+            ],
+          });
+          return;
+        }
         settled.current = undefined;
         close();
         editor.current?.insertSnippet(toSnippet(offer.body), {
           over: caret.column - open.column,
-          after: closing ? 1 : 0,
+          // The editor closes a brace by itself: what is written has its own.
+          after:
+            open.list === "names" && offer.body.includes("}")
+              ? left + (rest[0] === "}" ? 1 : 0)
+              : 0,
           ...(place === undefined || line === ""
             ? {}
-            : { also: [{ offset: place.offset, text: line }] }),
+            : {
+                also: [{ offset: packagePlace(offer.needs ?? "", text, place.offset), text: line }],
+              }),
         });
         return;
       }
@@ -374,6 +417,13 @@ export function useCompletions(
         return true;
       }
       if (event.key === "Enter" || event.key === "Tab") {
+        const row = open.rows[open.selected];
+        const written = editor.current?.caret()?.before.slice(open.column - 1);
+        if (event.key === "Enter" && row && "offer" in row && row.offer?.body === written) {
+          // It is written whole already: Enter is a new line.
+          close();
+          return false;
+        }
         pick(open.selected);
         return true;
       }

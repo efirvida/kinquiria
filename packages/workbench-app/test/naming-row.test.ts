@@ -30,8 +30,11 @@ test("a new name is typed in its folder: a folder first, a file after the folder
   assert.deepEqual(at("docs", false), [5, 2]);
   assert.deepEqual(at("", true), [0, 1]);
   assert.deepEqual(at("", false), [5, 1]);
-  // Its folder is not on the screen yet.
-  assert.equal(at("data/later", false), undefined);
+  // A folder that is made with its first file is not there: the nearest one is where the name is typed.
+  assert.deepEqual(at("data/later", false), at("data", false));
+  assert.deepEqual(at("figures", false), at("", false));
+  // What it holds is still being read.
+  assert.equal(at("docs/later", false), undefined);
   assert.deepEqual(namingRow([], { dir: "", folder: false }), {
     index: 0,
     level: 1,

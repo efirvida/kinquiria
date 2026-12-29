@@ -301,7 +301,7 @@ function Page({
   const dirOf = (entry: Pick<Entry, "path" | "kind"> | undefined): string =>
     entry === undefined ? "" : entry.kind === "dir" ? entry.path : dirName(entry.path);
   const make = (kind: NewThere, dir: string) => {
-    if (tree.rows.some((row) => row.entry.path === dir && !row.expanded)) tree.expand(dir);
+    if (dir !== "") tree.reveal(`${dir}/.`);
     setNaming({ make: kind, dir });
   };
   const duplicate = async (path: string) => {

@@ -201,7 +201,10 @@ const DROPPED = ["code_exploration", "code_verification", "code_review", "indepe
 type StoredRoute = Route & { secondModel?: Route["model"] };
 
 /** Routes as they are named now. A choice made under a new name stands over one made under an old name. */
-function currentRoutes(stored: Record<string, StoredRoute>): Record<string, Route> {
+function currentRoutes(
+  stored: Record<string, StoredRoute>,
+  below: Record<string, Route> = {},
+): Record<string, Route> {
   const now: Record<string, Route> = {};
   for (const [kind, route] of Object.entries(stored))
     if (!Object.hasOwn(MOVED, kind) && !DROPPED.includes(kind)) now[kind] = route;
@@ -233,11 +236,17 @@ function currentRoutes(stored: Record<string, StoredRoute>): Record<string, Rout
       ...(level === undefined ? {} : { thinking: level }),
     };
   }
-  return severalModels(now);
+  return severalModels(now, below);
 }
 
-/** Before ADR-0110 a kind of work had one model, and light and hard tasks one each: they are now among the allowed ones. */
-function severalModels(routes: Record<string, Route>): Record<string, Route> {
+/**
+ * Before ADR-0110 a kind of work had one model, and light and hard tasks one each: they are now among the allowed ones.
+ * `below`: the person's own routes, which a project that had only one of them goes on using for the rest.
+ */
+function severalModels(
+  routes: Record<string, Route>,
+  below: Record<string, Route>,
+): Record<string, Route> {
   const { light, hard, ...rest } = routes;
   const now: Record<string, Route> = {};
   for (const [kind, { model, ...route }] of Object.entries(rest))
@@ -245,7 +254,13 @@ function severalModels(routes: Record<string, Route>): Record<string, Route> {
       kind === "conversation" || model === undefined
         ? { ...route, ...(model === undefined ? {} : { model }) }
         : { models: model === null ? [] : [model], ...route };
-  const byDifficulty = [light, rest.conversation, hard].flatMap((route) => route?.model ?? []);
+  const own = below.any?.models ?? [];
+  const byDifficulty = [
+    ...[light, rest.conversation ?? below.conversation, hard].flatMap(
+      (route) => route?.model ?? [],
+    ),
+    ...(light?.model && hard?.model ? [] : own),
+  ];
   if (now.any === undefined && (light?.model || hard?.model))
     now.any = {
       models: byDifficulty.filter(
@@ -291,7 +306,7 @@ export function createSettingsStore(options: { dataDir: string; projectDir?: str
       if (scope === "project" && isPersonal(key))
         throw refusal("rejected", "This setting is personal: a project file cannot hold it.");
     }
-    const routing = currentRoutes(v.routing ?? {});
+    const routing = currentRoutes(v.routing ?? {}, scope === "project" ? read("user").routing : {});
     for (const [kind, route] of Object.entries(routing)) {
       if (
         validate(METHODS["routing.set"].params, { scope, kind, ...route }).length ||

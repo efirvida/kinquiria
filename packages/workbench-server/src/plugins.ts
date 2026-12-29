@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import { InvalidParams, refusal } from "./errors.js";
+import { inTurn } from "./in-turn.js";
 import type { Methods } from "./methods.js";
 import { detectPlugins } from "./plugins-detect.js";
 
@@ -64,7 +65,15 @@ function notInstalled(error: unknown): Error {
     return refusal("rejected", "It was not installed: the registry did not answer. Try again.");
   if (/\bENOSPC\b/.test(said))
     return refusal("rejected", "It was not installed: there is no space left on the disk.");
-  const reason = /npm error (?!code )(.+)/.exec(said)?.[1] ?? said.split("\n")[0] ?? "";
+  if (/\b(EACCES|EPERM|EROFS)\b/.test(said))
+    return refusal(
+      "rejected",
+      "It was not installed: this computer does not let the application write in its own folder.",
+    );
+  const reason =
+    /npm error (?!(?:code|syscall|path|dest|errno)\b)(?:notarget )?(.+)/.exec(said)?.[1] ??
+    said.split("\n")[0] ??
+    "";
   return refusal("rejected", "It was not installed: {reason}", {
     // No path of this computer, which npm writes in some of them.
     reason: reason.replace(/(?<![\w:/])(?:\/|[A-Z]:\\)[^\s'"]+/g, "…").slice(0, 200),
@@ -130,6 +139,8 @@ export function createPluginsService(options: {
       })
     : Promise.resolve();
   const list = (): Methods["plugins.list"]["result"] => ({ plugins: rows });
+  /** Each change reads what is installed and writes it whole: two at once would lose one. */
+  const change = inTurn();
   const installedNames = async () => (await options.port.list()).map((p) => npmName(p.source));
   const requireOnline = () => {
     if (!options.online?.())
@@ -189,15 +200,17 @@ export function createPluginsService(options: {
       if (!NPM_NAME.test(name)) throw new InvalidParams("That is not a package name.");
       requireOnline();
       const source = `npm:${name}`;
-      if (!(await installedNames()).includes(name)) {
-        try {
-          await options.port.install(source);
-        } catch (error) {
-          throw notInstalled(error);
+      return change(async () => {
+        if (!(await installedNames()).includes(name)) {
+          try {
+            await options.port.install(source);
+          } catch (error) {
+            throw notInstalled(error);
+          }
+          await keepIfUseful(source);
         }
-        await keepIfUseful(source);
-      }
-      return list();
+        return list();
+      });
     },
     async add({ path }: Methods["plugins.add"]["params"]) {
       if (!isAbsolute(path) || /^[a-z][a-z0-9+.-]+:/i.test(path))
@@ -207,21 +220,25 @@ export function createPluginsService(options: {
       const real = realpathSync(path);
       if (!(statSync(real).isDirectory() || statSync(real).isFile()))
         throw new InvalidParams("That path is not a file or a folder.");
-      if (!(await options.port.list()).some((p) => p.installedPath === real)) {
-        await options.port.addLocal(real);
-        const added = (await options.port.list()).find((p) => p.installedPath === real);
-        await keepIfUseful(added?.source ?? real);
-      }
-      return list();
+      return change(async () => {
+        if (!(await options.port.list()).some((p) => p.installedPath === real)) {
+          await options.port.addLocal(real);
+          const added = (await options.port.list()).find((p) => p.installedPath === real);
+          await keepIfUseful(added?.source ?? real);
+        }
+        return list();
+      });
     },
     async retry() {
       await refresh();
       return list();
     },
     async remove({ id }: Methods["plugins.remove"]["params"]) {
-      await options.port.remove(id);
-      await refresh();
-      return list();
+      return change(async () => {
+        await options.port.remove(id);
+        await refresh();
+        return list();
+      });
     },
   };
 }

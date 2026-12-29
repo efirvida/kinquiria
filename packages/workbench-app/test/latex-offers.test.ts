@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   commandOffers,
+  endOfRenamed,
   type Known,
   nameOffers,
   openArgument,
   openEnvironment,
+  packagePlace,
   preambleFor,
   toSnippet,
 } from "../src/renderer/viewers/manuscript/latex-offers.ts";
@@ -38,6 +40,15 @@ describe("what is offered after a backslash", () => {
     assert.deepEqual(keys("par", "One \\par two"), ["\\par", "\\partial"]);
     assert.deepEqual(keys("table", "\\table", { pieces: known().pieces })[0], "\\table");
   });
+  it("keeps a command that is whole before the longer ones, though the text has it nowhere else", () => {
+    assert.deepEqual(keys("par"), ["\\par", "\\partial"]);
+    assert.deepEqual(keys("R", "$x \\in \\R$"), ["\\R"]);
+  });
+  it("does not offer what a package that is loaded forbids", () => {
+    const pieces = [{ name: "subfigures", says: says("Two"), needs: "subcaption", body: "x" }];
+    assert.deepEqual(keys("subf", "", { pieces }), ["subfigures"]);
+    assert.deepEqual(keys("subf", "\\usepackage{subfig}", { pieces }), []);
+  });
   it("offers the commands of the text itself, and only the pieces before a letter is typed", () => {
     assert.deepEqual(keys("mean", "\\newcommand{\\meanlife}{3}"), ["\\meanlife"]);
     assert.deepEqual(keys("", "\\meanlife"), ["table"]);
@@ -68,6 +79,24 @@ describe("what is typed between braces", () => {
     assert.equal(openEnvironment("\\begin{a}\n\\begin{b}\n\\end{b}\n"), "a");
     assert.equal(openEnvironment("% \\begin{a}\n"), undefined);
   });
+  it("finds the end of an environment whose name is changed, and none for a new one", () => {
+    const renamed = (text: string) => {
+      const at = text.indexOf("|");
+      const whole = text.replace("|", "");
+      const end = endOfRenamed(whole, whole.lastIndexOf("\\begin", at), at);
+      return end && `${whole.slice(0, end.offset)}*${whole.slice(end.offset + end.length)}`;
+    };
+    assert.equal(
+      renamed("\\begin{a}\n\\begin{b|}\n\\begin{c}\\end{c}\n\\end{b}\n\\end{a}"),
+      "\\begin{a}\n\\begin{b}\n\\begin{c}\\end{c}\n\\end{*}\n\\end{a}",
+    );
+    // The two have the same name.
+    assert.equal(
+      renamed("\\begin{a}\n\\begin{|}\n\\end{a}\n\\end{a}"),
+      "\\begin{a}\n\\begin{}\n\\end{*}\n\\end{a}",
+    );
+    assert.equal(renamed("\\begin{a}\n\\begin{|}\n% \\end{b}\n\\end{a}"), undefined);
+  });
   it("writes an environment with its end", () => {
     const [one] = nameOffers(
       "environment",
@@ -86,6 +115,21 @@ describe("what is written", () => {
       "\\\\frac{${1:a}\\}{$2\\} \\\\\\\\ \\$x\\$$0",
     );
     assert.equal(toSnippet("‹1:\\today›"), "${1:\\\\today}");
+  });
+  it("puts hyperref before cleveref", () => {
+    const text = "\\documentclass{article}\n\\usepackage{a}\n\\usepackage[x]{cleveref}\n";
+    const usual = text.length - 1;
+    assert.equal(packagePlace("hyperref", text, usual), text.indexOf("\n\\usepackage[x]"));
+    assert.equal(packagePlace("amsmath", text, usual), usual);
+  });
+  it("does not define a theorem twice", () => {
+    const body = "\\end{theorem}";
+    const has = "\\usepackage{amsthm}\n";
+    assert.equal(preambleFor("amsthm", body, `${has}\\declaretheorem[name=T]{theorem}`), "");
+    assert.equal(
+      preambleFor("amsthm", body, `${has}\\input{macros}\n\\begin{document}`),
+      "\n\\ifdefined\\theorem\\else\\newtheorem{theorem}{Theorem}\\fi",
+    );
   });
   it("adds to the preamble only what is missing", () => {
     assert.equal(preambleFor("amsmath", "", "\\usepackage{mathtools}"), "");

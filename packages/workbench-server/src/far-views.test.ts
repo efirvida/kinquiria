@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -103,6 +104,15 @@ describe("a file of another computer in its viewer", { skip: !SERVER && "no sftp
     const page = await view("files.rows", { path: "long.csv", from: 299_999, count: 5 });
     assert.deepEqual([page.rows, page.revision], [[["299999", "599998"]], one.revision]);
     assert.equal(parts(), brought);
+    // A job goes on writing it: what is looked at is what was opened, until it is read again.
+    appendFileSync(join(root, "long.csv"), "300000,600000\n");
+    assert.equal(
+      (await view("files.rows", { path: "long.csv", from: 0, count: 1 })).revision,
+      one.revision,
+    );
+    assert.equal(parts(), brought);
+    const again = await read("long.csv");
+    assert.ok(again?.format === "csv" && again.facts.totalRows === 300_001);
     await assert.rejects(view("files.rows", { path: "long.csv" }), /params/);
   });
 

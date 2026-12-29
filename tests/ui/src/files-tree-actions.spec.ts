@@ -330,3 +330,22 @@ test("a name is typed in its folder, and leaving it as it was ends it", async ({
   await page.keyboard.press("Escape");
   await expect(row(page, "coupons.csv")).toBeFocused();
 });
+
+test("a name can be typed for a folder that is not there yet, and another key begins another name", async ({ page, app }) => {
+  const dir = await start(page, app);
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await choose(page, "New figure of several panels…");
+  const name = page.getByRole("textbox", { name: "New figure in figures/" });
+  await expect(name).toBeFocused();
+  // One name at a time: what was being named is left.
+  await name.press("Escape");
+  await row(page, "data").focus();
+  await page.keyboard.press("F2");
+  await expect(page.getByRole("textbox", { name: "Rename data" })).toBeFocused();
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await choose(page, "New figure of several panels…");
+  await expect(field(page)).toHaveCount(1);
+  await name.fill("life");
+  await name.press("Enter");
+  await expect.poll(() => existsSync(join(dir, "figures/life.kqfigure"))).toBe(true);
+});

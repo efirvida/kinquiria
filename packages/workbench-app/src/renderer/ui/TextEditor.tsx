@@ -224,6 +224,13 @@ export interface TextEditorProps {
   marksMargin?: boolean;
 }
 
+/** What is written in another place of the text with an edit, over `length` characters. */
+interface EditElsewhere {
+  readonly offset: number;
+  readonly length?: number;
+  readonly text: string;
+}
+
 /** A range of the text drawn in a way of its own; offsets into the text the editor shows. */
 export interface EditorMark {
   readonly from: number;
@@ -338,7 +345,7 @@ export interface TextEditorHandle {
     options?: {
       block?: boolean;
       over?: number;
-      also?: readonly { offset: number; text: string }[];
+      also?: readonly EditElsewhere[];
     },
   ): void;
   /**
@@ -350,7 +357,7 @@ export interface TextEditorHandle {
     options: {
       over: number;
       after: number;
-      also?: readonly { offset: number; text: string }[];
+      also?: readonly EditElsewhere[];
     },
   ): void;
   /** The whole text as it is now, with the last key. */
@@ -965,10 +972,12 @@ export function TextEditor(props: TextEditorProps) {
         );
       }
       /** An edit elsewhere, in the text as it is before the one at the caret. */
-      const beside = ({ offset, text }: { offset: number; text: string }) => {
-        const at = model.getPositionAt(offset);
+      const beside = ({ offset, length = 0, text }: EditElsewhere) => {
         return {
-          range: monaco.Range.fromPositions(at, at),
+          range: monaco.Range.fromPositions(
+            model.getPositionAt(offset),
+            model.getPositionAt(offset + length),
+          ),
           text,
           forceMoveMarkers: true,
         };

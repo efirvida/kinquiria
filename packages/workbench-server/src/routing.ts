@@ -39,10 +39,14 @@ export function routeOf(rows: Rows, work: WorkKind = "conversation"): Rows[numbe
   return found.find((row) => chosenOf(row).length > 0) ?? (found.at(-1) as Rows[number]);
 }
 
-/** `price`: what a model costs by the list prices, to tell the able ones from the small ones. */
+/**
+ * `price`: what a model costs by the list prices, to tell the able ones from the small ones. `reached`: whether it can be used
+ * now; one that cannot is passed over while another of its list can (ADR-0110 decision 6).
+ */
 export function createRoutingService(
   store: SettingsStore,
   price: (model: Chosen) => number | undefined = () => undefined,
+  reached: (model: Chosen) => boolean = () => true,
 ) {
   const get = ({ scope = "project" }: Methods["routing.get"]["params"] = {}): Result => {
     const { user, project } = store.effective(scope);
@@ -101,7 +105,9 @@ export function createRoutingService(
     /** What does one question of this work that nobody said how hard it is: the model of the middle, if several may. */
     usual(work: WorkKind): { readonly route: Rows[number]; readonly model: Chosen | undefined } {
       const route = routeOf(get({ scope: "project" }).rows, work);
-      return { route, model: byDifficulty(chosenOf(route), "usual", price) };
+      const chosen = chosenOf(route);
+      const near = chosen.filter(reached);
+      return { route, model: byDifficulty(near.length > 0 ? near : chosen, "usual", price) };
     },
     set(params: Methods["routing.set"]["params"]) {
       store.setRoute(params);

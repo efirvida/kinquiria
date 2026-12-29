@@ -14361,6 +14361,10 @@ msgid "It was not installed: there is no space left on the disk."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "It was not installed: this computer does not let the application write in its own folder."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "It was not opened: it was stopped."
 msgstr ""
 

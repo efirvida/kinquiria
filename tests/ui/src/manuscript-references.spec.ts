@@ -310,6 +310,28 @@ test("the pieces are switched off in Settings; the commands stay", async ({ page
   await expect(list.getByRole("option", { name: /Table with its caption/ })).toHaveCount(0);
 });
 
+test("a command that is whole stays as it is with Enter, and changing an environment changes its end", async ({ page, app }) => {
+  await open(page, app);
+  await newLine(page);
+  const last = async (count: number) => (await lines(page)).slice(-count).map((line) => line.trim());
+  await page.keyboard.type("One \\par", { delay: 30 });
+  await expect(page.getByRole("option", { name: /partial/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("two");
+  await expect.poll(() => last(2)).toEqual(["One \\par", "two"]);
+  await newLine(page);
+  await page.keyboard.type("\\begin{quot", { delay: 30 });
+  await page.getByRole("option", { name: /^quote/ }).click();
+  await page.keyboard.type("Said.");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  for (let at = 0; at < 5; at++) await page.keyboard.press("Backspace");
+  await page.keyboard.type("cent", { delay: 30 });
+  await page.getByRole("option", { name: /^center/ }).click();
+  await expect.poll(() => last(3)).toEqual(["\\begin{center}", "Said.", "\\end{center}"]);
+});
+
 test("the bar opens the same window, the arrows move in it, and it stays hidden when it was hidden", async ({ page, app }) => {
   await open(page, app);
   const bar = page.getByRole("toolbar", { name: "Insert from the project" });

@@ -240,7 +240,7 @@ function taskWords({ label, state, did }: WorkItem): { words: string; icon: Icon
       return {
         words: say(
           t`Working on the analysis`,
-          did.some(({ kind }) => kind === "run-cell" || kind === "run-script")
+          did?.some(({ kind }) => kind === "run-cell" || kind === "run-script")
             ? t`Ran a calculation`
             : t`Worked on the analysis`,
           t`Analysis`,

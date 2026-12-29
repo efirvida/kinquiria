@@ -289,7 +289,13 @@ test("words that merely contain a hidden name stay readable", () =>
           action: "event",
           event: { type: "text", text: "7 were judged on titles only, by two writers." },
         },
-        { action: "event", event: { type: "text", text: " The judge agent agreed: judge the methods, not the body posture." } },
+        {
+          action: "event",
+          event: {
+            type: "text",
+            text: " The judge agent agreed: judge the methods, not the body posture.",
+          },
+        },
         { action: "event", event: { type: "turn_end" } },
       ],
     }),
@@ -370,7 +376,9 @@ test("no payload names a worker, a posture or the harness", () => {
           type: "tool_end",
           id: "t1",
           name: "library_retrieve",
-          result: { content: [{ type: "text", text: "the judge agent and the Writer posture agree" }] },
+          result: {
+            content: [{ type: "text", text: "the judge agent and the Writer posture agree" }],
+          },
           isError: true,
         },
       },
