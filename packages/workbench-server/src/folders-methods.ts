@@ -142,6 +142,18 @@ export const FOLDERS_METHODS = {
   },
   /** A file, a link or an empty folder; for good. */
   "folders.delete": { params: object({ id: nonEmpty(), path: nonEmpty() }), result: empty },
+  /** How much a file or a folder of there is. */
+  "folders.measure": {
+    params: object({ id: nonEmpty(), path: nonEmpty() }),
+    result: object({ files: int(), bytes: int() }),
+  },
+  /** Copies it to the folder `to` of the project, with where it came from. Who asks names the copy: it is told by `folders.copied`. */
+  "folders.bring": {
+    params: object({ copy: nonEmpty(), id: nonEmpty(), path: nonEmpty(), to: str() }),
+    result: object({ path: nonEmpty() }),
+  },
+  /** Stops a copy: what it has copied stays. */
+  "folders.leave": { params: object({ copy: nonEmpty() }), result: empty },
   /** The line that runs a file in the folder: the last one of the person, or the usual one; nothing for what is not run. */
   "folders.line": {
     params: object({ id: nonEmpty(), path: nonEmpty() }),
@@ -183,6 +195,8 @@ export const FOLDERS_EVENTS = {
   /** Something is known of what was run in a folder that was not. */
   "folders.changed": object({ id: nonEmpty() }),
   /** A terminal printed this. */
+  /** How much of a copy is here. */
+  "folders.copied": object({ copy: nonEmpty(), bytes: int() }),
   "folders.said": object({ terminal: nonEmpty(), text: str() }),
   "folders.hungup": object({ terminal: nonEmpty() }),
 } as const;

@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { serializeTable } from "@kinquiria/formats";
+import { createCameFrom } from "./came-from.js";
 import { MANUSCRIPT } from "./fixture.js";
 import { createManuscriptService } from "./manuscript.js";
+import { ownResult } from "./own-results.js";
 import { errorOf, type Harness, withHarness } from "./test-support.js";
 
 const put = (h: Harness, path: string, text: string | Buffer) => {
@@ -46,6 +49,29 @@ test("the text names a copy of the file as it was; the same bytes are the same c
     { now: () => new Date(clock) },
   );
 });
+
+test("a result that was copied from another computer says so, while it is what was copied", () =>
+  withHarness(async (h) => {
+    const text = "time,thrust\n1,2184\n";
+    put(h, "data/joint/forces.csv", text);
+    const at = "2026-12-29T10:00:00.000Z";
+    createCameFrom({ projectDir: h.fixture.projectDir }).record({
+      "data/joint/forces.csv": {
+        computer: "campus",
+        folder: "/home/a/joint",
+        path: "/home/a/joint/forces.csv",
+        written: at,
+        at,
+        revision: contentHash(text),
+        number: "11",
+      },
+    });
+    const from = async () =>
+      ownResult(h.fixture.projectDir, (await keep(h, "data/joint/forces.csv")).reference)?.from;
+    assert.equal(await from(), "forces.csv, campus, 11");
+    put(h, "data/joint/forces.csv", "time,thrust\n1,1\n");
+    assert.equal(await from(), "forces.csv");
+  }));
 
 test("a table with other separators is kept with commas, and one a page does not take is refused in words", () =>
   withHarness(async (h) => {

@@ -203,8 +203,11 @@ describe("catalog projection", () => {
 
     writeFileSync(join(root, "library", "sources", "S-0002.json"), "{ not json");
     // An edit by another program is seen when the watcher's event arrives.
-    await new Promise((done) => setTimeout(done, 300));
-    const third = LibraryCatalog.open(root);
+    let third = LibraryCatalog.open(root);
+    for (let waited = 0; third.problems.length === 0 && waited < 10_000; waited += 100) {
+      await new Promise((done) => setTimeout(done, 100));
+      third = LibraryCatalog.open(root);
+    }
     assert.equal(third.problems.length, 1);
     assert.match(third.problems[0] ?? "", /S-0002\.json/);
     assert.equal(third.source("S-0001")?.title, "The Cited Work");

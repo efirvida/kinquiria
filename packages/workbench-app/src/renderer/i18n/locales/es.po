@@ -1589,6 +1589,10 @@ msgstr "{articles, plural, one {Hay # artículo con su texto completo; hacen fal
 msgid "{at} of {count}"
 msgstr "{at} de {count}"
 
+#: src/renderer/views/files/FileDetails.tsx
+msgid "{at}, and changed here since"
+msgstr "{at}, y ha cambiado aquí desde entonces"
+
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{at}, by the agent"
 msgstr "{at}, por el agente"
@@ -2141,6 +2145,7 @@ msgid "{file} changed outside the application. Choose a version first."
 msgstr "{file} cambió fuera de la aplicación. Elige primero una versión."
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/startup/Migrate.tsx
 msgid "{files, plural, one {# file} other {# files}}"
 msgstr "{files, plural, one {# archivo} other {# archivos}}"
@@ -2232,6 +2237,10 @@ msgstr "{groups}, encontrados con la semilla {seed}. Los mismos datos y la misma
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{held, plural, one {# word} other {# words}}"
 msgstr "{held, plural, one {# palabra} other {# palabras}}"
+
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "{here} of {all} copied."
+msgstr "{here} de {all} copiados."
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "{here} stays open until the next one is ready."
@@ -3185,6 +3194,14 @@ msgstr "{passed} superadas"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "{path} {found}."
 msgstr "{path} {found}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is another file, or it was changed here. Choose another folder."
+msgstr "{path} es otro archivo, o se ha cambiado aquí. Elige otra carpeta."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is being written on {name}. Copy it when it has ended."
+msgstr "{path} se está escribiendo en {name}. Cópialo cuando haya terminado."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} is not a file of this project"
@@ -7143,6 +7160,10 @@ msgstr "Llamadas a modelos: de {least} a {most}. De {from} a {to} tokens."
 msgid "Calls to models: {least}. About {from} tokens."
 msgstr "Llamadas a modelos: {least}. Unos {from} tokens."
 
+#: src/renderer/views/files/FileDetails.tsx
+msgid "Came from"
+msgstr "Viene de"
+
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "Came out now"
 msgstr "Ha salido ahora"
@@ -8764,11 +8785,14 @@ msgstr "Conversación con el agente"
 #: src/renderer/ui/Command.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
+#: src/renderer/views/files/FileDetails.tsx
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "Copied"
 msgstr "Copiada"
 
+#. placeholder {0}: copied.path
 #. placeholder {0}: library.name
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Copied to {0}."
 msgstr "Copiada a {0}."
@@ -8788,12 +8812,18 @@ msgstr "Copiado."
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "Copy"
 msgstr "Copiar"
+
+#. placeholder {0}: entry.name
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "Copy {0} to the project"
+msgstr "Copiar {0} al proyecto"
 
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "Copy a link for notes"
@@ -8880,6 +8910,10 @@ msgstr "Copiar los valores"
 msgid "Copy to another library"
 msgstr "Copiar a otra biblioteca"
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Copy to the project…"
+msgstr "Copiar al proyecto…"
+
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "Copy to this project"
 msgstr "Copiar a este proyecto"
@@ -8956,6 +8990,10 @@ msgstr "Recuento"
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Counting again…"
 msgstr "Contando otra vez…"
+
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "Counting its files…"
+msgstr "Contando sus archivos…"
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
@@ -11229,6 +11267,10 @@ msgstr "Carpeta en la que se ejecuta"
 msgid "Folder not found"
 msgstr "Carpeta no encontrada"
 
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "Folder of the project"
+msgstr "Carpeta del proyecto"
+
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Folder there"
 msgstr "Carpeta allí"
@@ -13137,6 +13179,10 @@ msgstr "Tiene {0} {version}, y tu cuenta puede usar {1, plural, one {# cola} oth
 msgid "It has a gap: a line says “sorry”"
 msgstr "Tiene un hueco: una línea dice «sorry»"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It has more than {most} files. Copy one of its folders."
+msgstr "Tiene más de {most} archivos. Copia una de sus carpetas."
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It has no .zip: it is too large for one."
 msgstr "No tiene .zip: es demasiado grande."
@@ -13269,6 +13315,7 @@ msgstr "Se guarda como está ahora, con la fecha y tu nombre. Después podrás c
 msgid "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
 msgstr "Se guarda en la carpeta de la aplicación, no necesita permisos de administrador y se comprueba antes de usarse. Puedes quitarlo en Ajustes."
 
+#: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It is made if it is not there."
 msgstr "Se crea si no existe."
@@ -13891,6 +13938,7 @@ msgstr "Sus trabajos aparecen aquí cuando empieza la revisión."
 
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
+#: src/renderer/views/files/FileDetails.tsx
 msgid "Job"
 msgstr "Trabajo"
 
@@ -15855,6 +15903,7 @@ msgid "models, versions, cost"
 msgstr "modelos, versiones, coste"
 
 #: src/renderer/views/analysis/far/Modules.tsx
+#: src/renderer/views/files/FileDetails.tsx
 msgid "Modules"
 msgstr "Módulos"
 
@@ -18785,6 +18834,10 @@ msgid "Only changed files"
 msgstr "Solo los archivos modificados"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Only files and folders are copied."
+msgstr "Solo se copian archivos y carpetas."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "only files and folders are deleted"
 msgstr "Solo se borran archivos y carpetas"
 
@@ -19095,6 +19148,10 @@ msgstr "Abrirlo"
 #: src/renderer/views/analysis/far/FarTerminal.tsx
 msgid "Open it again"
 msgstr "Abrirlo otra vez"
+
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Open it in the project"
+msgstr "Abrirlo en el proyecto"
 
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "Open it there"
@@ -21566,6 +21623,10 @@ msgstr "Ejecutar todas las anteriores"
 #: src/renderer/views/scripts/menus.ts
 msgid "Run as a job…"
 msgstr "Ejecutar como trabajo…"
+
+#: src/renderer/views/files/FileDetails.tsx
+msgid "Run before it"
+msgstr "Ejecutado antes"
 
 #: src/renderer/views/scripts/menus.ts
 msgid "Run block and go on"
@@ -25107,6 +25168,10 @@ msgstr "Se elimina la conversación. Lo que cambió en el proyecto se queda."
 msgid "the copy was refused"
 msgstr "Se rechazó la copia"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The copy was stopped."
+msgstr "La copia se ha detenido."
+
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "The cursor is not in a proof."
 msgstr "El cursor no está en una demostración."
@@ -25428,6 +25493,10 @@ msgstr "El archivo da por cierto {axioms}, sin demostrarlo."
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file that says what the columns are cannot be read."
 msgstr "No se puede leer el archivo que dice qué es cada columna."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file that says where the copied files came from cannot be read."
+msgstr "No se puede leer el archivo que dice de dónde vienen los archivos copiados."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file that says which theorem proves each equation cannot be read."
@@ -27219,6 +27288,10 @@ msgstr "No hay otra comprobación."
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "There is no PDF yet."
 msgstr "Aún no hay un PDF."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is no room for it on the disk of the project."
+msgstr "No cabe en el disco del proyecto."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "There is no search here yet."
@@ -29831,6 +29904,10 @@ msgstr "¿Dónde buscaste?"
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Where is this used?"
 msgstr "¿Dónde se usa?"
+
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "Where it comes from is written down with it: the computer, the folder and what was run."
+msgstr "Con ello se anota de dónde viene: el ordenador, la carpeta y lo que se ejecutó."
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Where it is from"

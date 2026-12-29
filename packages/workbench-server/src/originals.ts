@@ -3,11 +3,9 @@
  * the project. The application does not change, move away or replace them, and on disk they are read-only, so a script
  * that opens one to write is refused by the system. A program can still replace a file: the fingerprint tells.
  */
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { chmod, lstat } from "node:fs/promises";
-import { dirname } from "node:path";
 import { layoutPath } from "@kinquiria/core";
-import { isRecord } from "./common-schemas.js";
+import { createByPath } from "./by-path.js";
 import { type MethodError, refusal } from "./errors.js";
 import { sha256OfFile } from "./file-io.js";
 import type { Methods } from "./methods.js";
@@ -31,29 +29,12 @@ export function createOriginals(options: {
   readonly changed: (path: string) => void;
 }) {
   const { projectDir } = options;
-  const file = () => layoutPath(projectDir, "originals");
-
-  function all(): Record<string, Original> {
-    let text: string;
-    try {
-      text = readFileSync(file(), "utf8");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-      throw error;
-    }
-    // Damaged, it is not read as "nothing is protected": what is written over cannot be brought back.
-    const value: unknown = JSON.parse(text);
-    if (!isRecord(value) || !isRecord(value.files))
-      throw refusal("rejected", "The list of the files kept as they came cannot be read.");
-    return value.files as Record<string, Original>;
-  }
-  function write(files: Readonly<Record<string, Original>>): void {
-    const target = file();
-    mkdirSync(dirname(target), { recursive: true });
-    const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)));
-    writeFileSync(`${target}.tmp`, `${JSON.stringify({ version: 1, files: sorted }, null, 2)}\n`);
-    renameSync(`${target}.tmp`, target);
-  }
+  const { all, write, of, moved } = createByPath<Original>({
+    file: () => layoutPath(projectDir, "originals"),
+    under: "files",
+    written: { version: 1 },
+    damaged: () => refusal("rejected", "The list of the files kept as they came cannot be read."),
+  });
   /** Read-only for everyone, or writable by its owner again. */
   const writableOnDisk = async (target: string, yes: boolean) => {
     const { mode } = await lstat(target);
@@ -61,16 +42,8 @@ export function createOriginals(options: {
   };
 
   return {
-    of: (path: string): Original | undefined => all()[path],
-    /** The file took another name, or its folder did. */
-    moved(from: string, to: string): void {
-      const files = Object.entries(all());
-      const next = files.map(([path, one]): [string, Original] => [
-        path === from || path.startsWith(`${from}/`) ? to + path.slice(from.length) : path,
-        one,
-      ]);
-      if (next.some(([path], at) => path !== files[at]?.[0])) write(Object.fromEntries(next));
-    },
+    of,
+    moved,
     async keep({
       path,
       keep,

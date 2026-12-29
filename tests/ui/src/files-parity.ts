@@ -558,6 +558,17 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
       await page.getByRole("checkbox", { name: "Keep as it came" }).waitFor();
     },
   })),
+  ...(["came-from", "came-changed"] as const).map((state) => ({
+    ...table(state, async () => {}),
+    open: async (page: Page) => {
+      const at = new Date();
+      at.setHours(9, 40, 0, 0);
+      const came = { computer: "campus-cluster", path: "/home/blades/scarf-joint/coupons.csv", at: at.toISOString(), changed: state === "came-changed", line: "sbatch scripts/mesh_levels.slurm", number: "11482907", modules: ["openmpi/4.1.4", "python/3.12"] };
+      await openTold({ came })(page);
+      await page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: "Details" }).click();
+      await page.getByText("Came from").waitFor();
+    },
+  })),
   table("compare", async (page, app) => {
     appendFileSync(join(app.fixture.projectDir, "data/coupons.csv"), "BJ-B3-17,B3,40.0,0.1,1400000,interface,23.2\n");
     await changedOutside(page);

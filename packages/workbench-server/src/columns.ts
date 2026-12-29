@@ -2,9 +2,8 @@
  * What each column of a table is, and its unit, in words of the person (ADR-0097). One file of the project, so that the table
  * itself does not change and one that is kept as it came can be described too. A column is known by its name.
  */
-import { readFileSync } from "node:fs";
 import { layoutPath } from "@kinquiria/core";
-import { jsonText, writeWhole } from "@kinquiria/core/write-file";
+import { createByPath } from "./by-path.js";
 import { isRecord } from "./common-schemas.js";
 import { InvalidParams, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
@@ -16,20 +15,15 @@ export interface Said {
   readonly unit?: string;
 }
 type OfTable = Readonly<Record<string, Said>>;
-type Tables = Readonly<Record<string, OfTable>>;
 const MOST_WORDS = 400;
 const MOST_UNIT = 40;
 
-const isTables = (value: unknown): value is Tables =>
+const isTable = (value: unknown): boolean =>
   isRecord(value) &&
   Object.values(value).every(
-    (table) =>
-      isRecord(table) &&
-      Object.values(table).every(
-        (one) =>
-          isRecord(one) &&
-          [one.what, one.unit].every((said) => said === undefined || typeof said === "string"),
-      ),
+    (one) =>
+      isRecord(one) &&
+      [one.what, one.unit].every((said) => said === undefined || typeof said === "string"),
   );
 const sorted = <T>(entries: Iterable<readonly [string, T]>): Record<string, T> =>
   Object.fromEntries([...entries].sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -40,32 +34,16 @@ export function createColumns(options: {
   readonly changed: (path: string) => void;
 }) {
   const { projectDir } = options;
-  const file = () => layoutPath(projectDir, "columns");
-
-  function load(): Tables {
-    let text: string;
-    try {
-      text = readFileSync(file(), "utf8");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-      throw error;
-    }
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      value = undefined;
-    }
-    // Damaged, it is not read as "nothing was said": what is written over cannot be brought back.
-    if (!isRecord(value) || !isTables(value.tables))
-      throw refusal("rejected", "The file that says what the columns are cannot be read.");
-    return value.tables;
-  }
-  const store = (tables: Tables) =>
-    writeWhole(file(), jsonText({ format: 1, tables: sorted(Object.entries(tables)) }));
+  const tables = createByPath<OfTable>({
+    file: () => layoutPath(projectDir, "columns"),
+    under: "tables",
+    written: { format: 1 },
+    isOne: isTable,
+    damaged: () => refusal("rejected", "The file that says what the columns are cannot be read."),
+  });
 
   const of = (path: string): ReadonlyMap<string, Said> =>
-    new Map(Object.entries(new Map(Object.entries(load())).get(path) ?? {}));
+    new Map(Object.entries(tables.of(path) ?? {}));
 
   return {
     of,
@@ -91,19 +69,11 @@ export function createColumns(options: {
         if (what === "" && unit === "") next.delete(name);
         else next.set(name, { ...(what && { what }), ...(unit && { unit }) });
       }
-      const { [rel]: _, ...others } = load();
-      store(next.size === 0 ? others : { ...others, [rel]: sorted(next) });
+      const { [rel]: _, ...others } = tables.all();
+      tables.write(next.size === 0 ? others : { ...others, [rel]: sorted(next) });
       options.changed(rel);
     },
-    /** The file took another name, or its folder did. */
-    moved(from: string, to: string): void {
-      const tables = Object.entries(load());
-      const next = tables.map(([path, one]): [string, OfTable] => [
-        path === from || path.startsWith(`${from}/`) ? to + path.slice(from.length) : path,
-        one,
-      ]);
-      if (next.some(([path], at) => path !== tables[at]?.[0])) store(Object.fromEntries(next));
-    },
+    moved: tables.moved,
   };
 }
 

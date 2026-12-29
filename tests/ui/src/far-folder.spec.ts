@@ -292,3 +292,35 @@ test("a terminal is opened in the folder, stays while the person is elsewhere, a
   await page.getByRole("button", { name: "End the terminal" }).click();
   await expect(terminal).toHaveCount(0);
 });
+
+test("what is there is copied into the project with where it came from, and nothing of the project is written over", async ({ page, app }) => {
+  const there = await study(page, app);
+  mkdirSync(join(there, "logs"));
+  writeFileSync(join(there, "forces.csv"), "time,thrust\n1,2184\n");
+  writeFileSync(join(there, "logs", "mesh.out"), "level 1\n");
+  await choose(page);
+  const copy = async (name: string) => {
+    await farTree(page, name).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Copy to the project…" }).click();
+    return dialog(page, `Copy ${name} to the project`);
+  };
+  const folder = await copy("logs");
+  await expect(folder).toContainText("1 file, 8 B");
+  await folder.getByRole("button", { name: "Copy" }).click();
+  await expect(main(page).getByText("Copied to data/joint/logs.")).toBeVisible();
+  expect(readFileSync(join(app.fixture.projectDir, "data/joint/logs/mesh.out"), "utf8")).toBe("level 1\n");
+  // Another file of the project with its name stays as it is, and another folder is chosen.
+  mkdirSync(join(app.fixture.projectDir, "data/joint"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "data/joint/forces.csv"), "of the person\n");
+  const one = await copy("forces.csv");
+  await one.getByRole("button", { name: "Copy" }).click();
+  await expect(one.getByRole("alert")).toContainText("data/joint/forces.csv is another file");
+  await one.getByRole("textbox", { name: "Folder of the project" }).fill("results");
+  await page.keyboard.press("Enter");
+  await expect(main(page).getByText("Copied to results/forces.csv.")).toBeVisible();
+  expect(readFileSync(join(app.fixture.projectDir, "data/joint/forces.csv"), "utf8")).toBe("of the person\n");
+  await main(page).getByRole("link", { name: "Open it in the project" }).click();
+  await expect(page.getByRole("tab", { name: "forces.csv" })).toBeVisible();
+  await page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: "Details" }).click();
+  await expect(page.getByText(`${NAME}, ${join(there, "forces.csv")}`)).toBeVisible();
+});

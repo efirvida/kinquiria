@@ -37,7 +37,14 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
   const saved = { '#modules-empty': [], '#modules-asking': [], '#modules-none': [], '#modules-good': ['openfoam/v2312'], '#modules-bad': ['hdf5/1.14.0'] }[location.hash];
   if (saved) { const b = $('.an-mods'); if (saved.length) { b.title = saved.join(', '); $('.meta', b).textContent = saved.length; } else { b.removeAttribute('title'); $('.meta', b).remove(); } }
   const LINE = 'sbatch scripts/mesh_levels.slurm';
+  // A file or a folder of there, copied into the project with where it comes from.
+  const copy = (what, about, { to = 'data/scarf-joint', below = '', off = false, busy = false } = {}) => ({ title: `Copy ${what} to the project`, first: '#fc-to', note: 'Where it comes from is written down with it: the computer, the folder and what was run.', inner: `<p class="meta tnum" id="fc-about">${about}</p><div class="dialog-field"><label class="field-label" for="fc-to">Folder of the project</label><input class="input mono" id="fc-to" value="${to}" spellcheck="false"${busy ? ' disabled' : ''}><p class="meta">It is made if it is not there.</p></div>${below}`, actions: [cancel, ['Copy', true, '', off]] });
   window.AnalysisDialogs = {
+    copy: copy('joint.sh', '1.2 kB'),
+    'copy-folder': copy('logs', '14 files, 48 MB'),
+    'copy-asking': copy('logs', 'Counting its files…', { off: true }),
+    'copy-going': copy('logs', '14 files, 48 MB', { off: true, busy: true, below: `<p class="notice" role="status">${use('clock')}<span>19 MB of 48 MB copied.</span></p>` }),
+    'copy-other': copy('joint.sh', '1.2 kB', { below: `<p class="notice is-error" role="alert">${use('alert')}<span>data/scarf-joint/joint.sh is another file, or it was changed here. Choose another folder.</span></p>` }),
     modules: modules(),
     'modules-empty': modules({ on: [] }),
     'modules-find': modules({ find: 'open' }),
@@ -56,7 +63,7 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     'take-out': { title: 'Take scarf-joint out of the list?', role: 'alertdialog', note: 'Nothing changes on campus-cluster: its files stay there.', actions: [cancel, ['Take it out', true]] },
   };
   window.AnalysisMenus = {
-    file: ['scripts/joint.sh', () => [{ label: 'Open' }, null, { label: 'New file…' }, { label: 'New folder…' }, null, { label: 'Rename…', key: 'F2' }, { label: 'Delete…', key: 'Del', act: 'delete-file' }, null, { label: 'Copy path', key: 'Ctrl+Alt+C' }]],
+    file: ['scripts/joint.sh', () => [{ label: 'Open' }, { label: 'Copy to the project…', act: 'copy' }, null, { label: 'New file…' }, { label: 'New folder…' }, null, { label: 'Rename…', key: 'F2' }, { label: 'Delete…', key: 'Del', act: 'delete-file' }, null, { label: 'Copy path', key: 'Ctrl+Alt+C' }]],
     run: ['Ways to run', () => [{ label: 'Run', icon: 'play', key: 'F5' }, { label: 'Run with…', icon: 'sliders', act: 'run-with' }]],
     newfile: ['New', () => [{ label: 'New file…', icon: 'file' }, { label: 'New batch script…', icon: 'file-code' }, { label: 'New folder…', icon: 'folder' }]],
   };
@@ -139,7 +146,8 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     conflict() { dirty(true); notice(card('The file changed outside the application', 'Your text is still here and has not been saved.', '<button class="btn btn-sm" type="button">Use the other version</button><button class="btn btn-sm" type="button">Keep mine</button><button class="btn btn-sm btn-ghost" type="button">Compare</button>')); },
     'not-saved'() { dirty(true); notice(`<p class="notice is-error" role="alert">${use('alert')}<span>campus-cluster does not answer.</span></p>`); },
     'too-long'() { notice(`<div class="notice is-slim" role="status">${use('lock')}<p><b>Read only.</b> Files over 2 MB open for reading. This is the end of the file.</p></div>`); $('.ed').setAttribute('aria-label', 'mesh_levels.slurm, read only'); $('.ed').setAttribute('aria-readonly', 'true'); },
-    'no-text'() { $('#run-split').remove(); $('#doc').outerHTML = '<p class="fx-empty">This file is not a text, and it is not opened here.</p>'; },
+    'no-text'() { $('#run-split').remove(); $('#doc').outerHTML = '<div class="fx-empty"><p>This file is not a text, and it is not opened here.</p><div class="card-actions"><button class="btn btn-sm" type="button">Copy to the project…</button></div></div>'; },
+    copied() { notice(`<p class="notice is-ok" role="status">${use('check')}<span>Copied to data/scarf-joint/joint.sh.</span><a class="cite" href="files.html">Open it in the project</a></p>`); },
     silent() { this['nothing-open'](); $('#af-silent').hidden = false; $('#af-tree').hidden = true; },
     'nothing-open'() { $('h1').textContent = 'scarf-joint'; $('.tabbar.fx-head').hidden = true; $('#doc').outerHTML = '<p class="fx-empty">Choose a file in the list to open it here.</p>'; $('[aria-selected="true"]', $('#af-tree')).setAttribute('aria-selected', 'false'); },
   };

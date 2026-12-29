@@ -53,7 +53,10 @@ export function madeIn(source: Provenance | undefined): string | undefined {
   if ("chart" in source) return [source.figure, source.work].filter(Boolean).join(", ");
   if ("composed" in source) return basename(source.composed);
   if ("file" in source)
-    return [source.figure, source.work].filter(Boolean).join(", ") || basename(source.file);
+    return (
+      [source.figure, source.work].filter(Boolean).join(", ") ||
+      [basename(source.file), source.came?.computer, source.came?.number].filter(Boolean).join(", ")
+    );
   if ("notebook" in source) return `${basename(source.notebook)}, cell ${source.cellIndex + 1}`;
   return source.script === undefined ? undefined : basename(source.script);
 }

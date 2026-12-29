@@ -29,6 +29,7 @@ import {
   createApplicationServices,
 } from "./application.js";
 import { attach } from "./attachments.js";
+import { createCameFrom } from "./came-from.js";
 import { createCharts } from "./charts.js";
 import { createCitationCountService } from "./citation-counts.js";
 import { createCitationsService } from "./citations.js";
@@ -510,8 +511,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     changed: (path) => emit({ event: "files.changed", data: { paths: [path] } }),
   });
+  const cameFrom = createCameFrom({ projectDir: options.projectDir });
   const documents = createDocumentService({
     originals,
+    cameFrom,
     columns,
     discard,
     projectDir: options.projectDir,
@@ -952,6 +955,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     env,
     now,
     emit,
+    project: { documents, cameFrom },
     analysis: {
       code: (path, cells) =>
         cells === undefined && extname(path).toLowerCase() === ".py"

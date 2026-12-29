@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BridgeProvider, messageOf, useBridge, useRequest } from "../../../bridge/bridge";
 import { openPage } from "../../../bridge/native";
+import { goFile, HREF } from "../../../route";
 import { Asking } from "../../../ui/Asking";
 import { copyText } from "../../../ui/clipboard";
 import { Icon } from "../../../ui/Icon";
@@ -22,6 +23,7 @@ import { filesUnsaved } from "../../files/unsaved";
 import { useCloseAsk } from "../../files/useCloseAsk";
 import { useFileTree } from "../../files/useFileTree";
 import { RunSplit } from "../toolbar";
+import { CopyToProject } from "./CopyToProject";
 import { RunWith, useFarRuns } from "./FarRuns";
 import { isTerminalKey } from "./FarTerminal";
 import { ModulesButton } from "./Modules";
@@ -82,6 +84,8 @@ function Page({
     { readonly make: NewThere; readonly dir: string } | { readonly rename: Entry }
   >();
   const [deleting, setDeleting] = useState<Entry>();
+  const [copying, setCopying] = useState<Pick<Entry, "path" | "name" | "kind">>();
+  const [copied, setCopied] = useState<{ readonly path: string; readonly isFile: boolean }>();
   const [compared, setCompared] = useState<{ readonly path: string; readonly with: Against }>();
   const [menu, setMenu] = useState<{ entry: Entry; at: MenuPoint; opener: HTMLElement }>();
   const [focusTo, setFocusTo] = useState<{ path: string }>();
@@ -253,9 +257,9 @@ function Page({
   };
   const copyPath = (path: string) => void copyText(`${folder.path.replace(/\/$/, "")}/${path}`);
   const rowsOf = (entry: Entry): readonly MenuRow[] => [
-    ...(entry.kind === "dir"
-      ? []
-      : [{ label: t`Open`, run: () => open(entry.path) }, "-" as const]),
+    ...(entry.kind === "dir" ? [] : [{ label: t`Open`, run: () => open(entry.path) }]),
+    { label: t`Copy to the project…`, run: () => setCopying(entry) },
+    "-",
     { label: t`New file…`, run: () => make("file", dirOf(entry)) },
     { label: t`New folder…`, run: () => make("folder", dirOf(entry)) },
     "-",
@@ -268,6 +272,26 @@ function Page({
     tree.rows.find((row) => row.entry.path === entry.path)?.expanded
       ? tree.collapse(entry.path)
       : tree.expand(entry.path);
+  const brought = copied !== undefined && (
+    <p className="notice is-ok" role="status">
+      <Icon name="check" />
+      <span>
+        <Trans>Copied to {copied.path}.</Trans>
+      </span>
+      {copied.isFile && (
+        <a
+          className="cite"
+          href={HREF.files}
+          onClick={(event) => {
+            event.preventDefault();
+            goFile(copied.path);
+          }}
+        >
+          <Trans>Open it in the project</Trans>
+        </a>
+      )}
+    </p>
+  );
   const field =
     naming === undefined
       ? undefined
@@ -369,9 +393,12 @@ function Page({
       <main className="main" aria-label={t`File viewer`} ref={main}>
         <h1 className="sr-only">{active ?? folder.name}</h1>
         {active === undefined ? (
-          <p className="fx-empty">
-            <Trans>Choose a file in the list to open it here.</Trans>
-          </p>
+          <>
+            {brought}
+            <p className="fx-empty">
+              <Trans>Choose a file in the list to open it here.</Trans>
+            </p>
+          </>
         ) : (
           <>
             <div className="tabbar fx-head">
@@ -415,6 +442,7 @@ function Page({
                 <span>{refused}</span>
               </p>
             )}
+            {brought}
             <TabPanel
               prefix={TABS}
               id={active}
@@ -422,9 +450,22 @@ function Page({
               focusable={!viewer?.scrolls}
             >
               {doc?.format === "binary" ? (
-                <p className="fx-empty">
-                  <Trans>This file is not a text, and it is not opened here.</Trans>
-                </p>
+                <div className="fx-empty">
+                  <p>
+                    <Trans>This file is not a text, and it is not opened here.</Trans>
+                  </p>
+                  <div className="card-actions">
+                    <button
+                      className="btn btn-sm"
+                      type="button"
+                      onClick={() =>
+                        setCopying({ path: active, name: baseName(active), kind: "file" })
+                      }
+                    >
+                      <Trans>Copy to the project…</Trans>
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <FileViewer
                   key={active}
@@ -459,6 +500,17 @@ function Page({
             setMenu(undefined);
             if (refocus) menu.opener.focus();
           }}
+        />
+      )}
+      {copying !== undefined && (
+        <CopyToProject
+          folder={folder}
+          entry={copying}
+          onCopied={(path) => {
+            setCopied({ path, isFile: copying.kind === "file" });
+            setCopying(undefined);
+          }}
+          onClose={() => setCopying(undefined)}
         />
       )}
       {deleting !== undefined && (

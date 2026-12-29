@@ -21,6 +21,8 @@ interface Kept {
   readonly errors: string;
   /** Of a line, and not of what it gave to a queue. */
   readonly keep?: string;
+  /** What was loaded before it. */
+  readonly modules?: readonly string[];
   readonly mark?: string;
   readonly out?: string;
   readonly err?: string;
@@ -145,7 +147,7 @@ export function createFarRuns(options: FarRunsOptions) {
   }
   /** A line that ended may have given jobs to the queue: each is one, and the line is not shown beside them. */
   function settle(kept: Kept, runs: PlaceRuns): boolean {
-    const { run, printed } = kept;
+    const { run, printed, modules = [] } = kept;
     const numbers = kept.keep === undefined || isActive(kept) ? [] : runs.numbersIn(printed);
     if (numbers.length === 0) {
       store(kept);
@@ -155,7 +157,7 @@ export function createFarRuns(options: FarRunsOptions) {
     const { seconds: _s, exitCode: _e, why: _w, ...rest } = run;
     numbers.forEach((number, at) => {
       const id = `${run.id}-${at + 1}`;
-      store({ run: { ...rest, id, number, state: "waiting" }, printed: "", errors: "" });
+      store({ run: { ...rest, id, number, state: "waiting" }, modules, printed: "", errors: "" });
     });
     return true;
   }
@@ -235,6 +237,22 @@ export function createFarRuns(options: FarRunsOptions) {
   };
 
   return {
+    /** What was run in a folder before a time: the job that a path names, or the last one that had begun. */
+    before(folder: string, time: number, path: string) {
+      const began = all().filter(
+        ({ run }) => run.folder === folder && run.state !== "waiting" && Date.parse(run.at) <= time,
+      );
+      const words = new Set(path.split(/[^A-Za-z0-9]+/));
+      const kept =
+        began.find(({ run }) => run.number !== undefined && words.has(run.number)) ?? began[0];
+      if (kept === undefined) return {};
+      const { run, modules = [] } = kept;
+      return {
+        line: run.line,
+        ...(run.number === undefined ? {} : { number: run.number }),
+        ...(modules.length === 0 ? {} : { modules }),
+      };
+    },
     /** The line that runs a file: the last one of the person, or the one that there is for a file of its kind. */
     async line({
       id,
@@ -263,7 +281,7 @@ export function createFarRuns(options: FarRunsOptions) {
         at: options.now().toISOString(),
         state: "running",
       };
-      const kept: Kept = { run, keep, printed: "", errors: "" };
+      const kept: Kept = { run, keep, modules, printed: "", errors: "" };
       // Written down first: if the answer does not come, it is asked about.
       store(kept);
       options.changed(id);

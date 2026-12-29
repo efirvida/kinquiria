@@ -31,6 +31,8 @@ export interface LayoutTable {
   readonly history: string;
   /** The files the person keeps as they came, with their fingerprints. */
   readonly originals: string;
+  /** Where the files copied from another computer came from (ADR-0108). */
+  readonly cameFrom: string;
   /** The last time the analyses ran from the beginning, and what came out other than what was kept. */
   readonly resultsCheck: string;
   /** What Lean said of each file of proofs the last time it was checked (ADR-0085). */
@@ -100,6 +102,7 @@ export const LEGACY_LAYOUT: LayoutTable = Object.freeze({
   comments: ".workbench/comments",
   history: ".workbench/history",
   originals: ".workbench/originals.json",
+  cameFrom: ".workbench/came-from.json",
   resultsCheck: ".workbench/results-check",
   proofs: ".workbench/proofs",
   equationTies: ".workbench/equation-ties.json",
@@ -151,6 +154,7 @@ export const ADOPTED_LAYOUT: LayoutTable = Object.freeze({
   comments: ".kinquiria/comments",
   history: ".kinquiria/history",
   originals: ".kinquiria/originals.json",
+  cameFrom: ".kinquiria/came-from.json",
   resultsCheck: ".kinquiria/results-check",
   proofs: ".kinquiria/proofs",
   equationTies: ".kinquiria/equation-ties.json",

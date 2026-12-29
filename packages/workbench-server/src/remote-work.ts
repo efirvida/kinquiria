@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { type ComputersOptions, createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
+import { createFarCopies, type FarCopiesOptions } from "./far-copies.js";
 import { createFarFolders } from "./far-folders.js";
 import { createFarRuns } from "./far-runs.js";
 import { createFarTerminals } from "./far-terminals.js";
@@ -19,6 +20,8 @@ export interface RemoteWorkOptions {
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly now: () => Date;
   readonly emit: (event: WorkbenchEvent) => void;
+  /** Where what is copied from there goes, and where it is said that it came from there. */
+  readonly project: Pick<FarCopiesOptions, "documents" | "cameFrom">;
   /** What the jobs need of the analysis of the project. */
   readonly analysis: Pick<ComputersOptions, "code" | "files" | "packs" | "stays" | "waiting">;
 }
@@ -29,6 +32,7 @@ export function createRemoteWork({
   env,
   now,
   emit,
+  project,
   analysis,
 }: RemoteWorkOptions) {
   const farTask = ({ id, name, path, state }: FarJob) => ({
@@ -92,6 +96,16 @@ export function createRemoteWork({
     changed: (id) => emit({ event: "folders.changed", data: { id } }),
   });
 
+  const farCopies = createFarCopies({
+    projectDir,
+    folder: farFolders.find,
+    at: farFolders.at,
+    ranBefore: farRuns.before,
+    ...project,
+    now,
+    copied: (data) => emit({ event: "folders.copied", data }),
+  });
+
   const farTerminals = createFarTerminals({
     folder: farFolders.find,
     place: computers.toolsOf,
@@ -120,6 +134,9 @@ export function createRemoteWork({
     "folders.mkdir": (params) => farFolders.mkdir(params),
     "folders.rename": (params) => farFolders.rename(params),
     "folders.delete": (params) => farFolders.delete(params),
+    "folders.measure": (params) => farCopies.measure(params),
+    "folders.bring": (params) => farCopies.bring(params),
+    "folders.leave": (params) => farCopies.leave(params),
     "folders.line": (params) => farRuns.line(params),
     "folders.run": (params) => farRuns.run(params),
     "folders.terminal": (params) => farTerminals.open(params),
@@ -186,6 +203,7 @@ export function createRemoteWork({
     /** What was sent goes on there. */
     close(): void {
       computers.close();
+      farCopies.close();
       farFolders.close();
       farRuns.close();
       farTerminals.close();

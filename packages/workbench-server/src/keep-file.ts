@@ -9,6 +9,7 @@ import { basename, extname } from "node:path";
 import { isKeptFile, type Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { decodeText, parseCsv, parseTable, sniffDelimiter, TABLE_SUFFIX } from "@kinquiria/formats";
+import { createCameFrom } from "./came-from.js";
 import { refusal } from "./errors.js";
 import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from "./kq-tables.js";
 import type { Methods } from "./methods.js";
@@ -134,8 +135,10 @@ export function createFileKeeper(place: {
     const same = before && named(before.file, hash);
     if (same !== undefined) return { type, reference: same.id };
     const printed = isTable ? await printedAt(projectDir, path) : undefined;
+    const came = createCameFrom({ projectDir }).of(path);
     const source: FileProvenance = {
       file: path,
+      ...(came === undefined || came.revision !== contentHash(bytes) ? {} : { came }),
       ...(printed === undefined
         ? {}
         : {

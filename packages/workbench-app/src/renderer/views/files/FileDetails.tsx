@@ -21,6 +21,17 @@ export function FileDetails({
   const { t } = useLingui();
   if (document === undefined || viewer === undefined) return <div className="dock-scroll" />;
   const described = viewer.describe(document);
+  const { came } = document.read;
+  const cameFacts = (from: NonNullable<typeof came>): (readonly [string, string])[] => {
+    const at = changedAt(from.at);
+    return [
+      [t`Came from`, `${from.computer}, ${from.path}`],
+      [t`Copied`, from.changed ? t`${at}, and changed here since` : at],
+      ...(from.line === undefined ? [] : [[t`Run before it`, from.line] as const]),
+      ...(from.number === undefined ? [] : [[t`Job`, from.number] as const]),
+      ...(from.modules === undefined ? [] : [[t`Modules`, from.modules.join(", ")] as const]),
+    ];
+  };
   const text = live?.text ?? described.text;
   const facts: readonly (readonly [string, string])[] = [
     [t`Place`, document.path],
@@ -28,6 +39,7 @@ export function FileDetails({
     ...(text === undefined ? [] : ([[t`Text`, text]] as const)),
     [t`Changed`, changedAt(document.read.modified)],
     ...(live?.facts ?? []),
+    ...(came === undefined ? [] : cameFacts(came)),
   ];
   const list = (
     <dl className="fx-facts">

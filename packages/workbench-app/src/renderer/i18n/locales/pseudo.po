@@ -1589,6 +1589,10 @@ msgstr ""
 msgid "{at} of {count}"
 msgstr ""
 
+#: src/renderer/views/files/FileDetails.tsx
+msgid "{at}, and changed here since"
+msgstr ""
+
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{at}, by the agent"
 msgstr ""
@@ -2141,6 +2145,7 @@ msgid "{file} changed outside the application. Choose a version first."
 msgstr ""
 
 #: src/renderer/viewers/index.ts
+#: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/startup/Migrate.tsx
 msgid "{files, plural, one {# file} other {# files}}"
 msgstr ""
@@ -2231,6 +2236,10 @@ msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{held, plural, one {# word} other {# words}}"
+msgstr ""
+
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "{here} of {all} copied."
 msgstr ""
 
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -3184,6 +3193,14 @@ msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "{path} {found}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is another file, or it was changed here. Choose another folder."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} is being written on {name}. Copy it when it has ended."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -7143,6 +7160,10 @@ msgstr ""
 msgid "Calls to models: {least}. About {from} tokens."
 msgstr ""
 
+#: src/renderer/views/files/FileDetails.tsx
+msgid "Came from"
+msgstr ""
+
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "Came out now"
 msgstr ""
@@ -8764,11 +8785,14 @@ msgstr ""
 #: src/renderer/ui/Command.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
+#: src/renderer/views/files/FileDetails.tsx
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "Copied"
 msgstr ""
 
+#. placeholder {0}: copied.path
 #. placeholder {0}: library.name
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Copied to {0}."
 msgstr ""
@@ -8788,11 +8812,17 @@ msgstr ""
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/reader/Reader.tsx
 msgid "Copy"
+msgstr ""
+
+#. placeholder {0}: entry.name
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "Copy {0} to the project"
 msgstr ""
 
 #: src/renderer/views/library/KeywordDetails.tsx
@@ -8880,6 +8910,10 @@ msgstr ""
 msgid "Copy to another library"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Copy to the project…"
+msgstr ""
+
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "Copy to this project"
 msgstr ""
@@ -8955,6 +8989,10 @@ msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Counting again…"
+msgstr ""
+
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "Counting its files…"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
@@ -11229,6 +11267,10 @@ msgstr ""
 msgid "Folder not found"
 msgstr ""
 
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "Folder of the project"
+msgstr ""
+
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Folder there"
 msgstr ""
@@ -13137,6 +13179,10 @@ msgstr ""
 msgid "It has a gap: a line says “sorry”"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It has more than {most} files. Copy one of its folders."
+msgstr ""
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It has no .zip: it is too large for one."
 msgstr ""
@@ -13269,6 +13315,7 @@ msgstr ""
 msgid "It is kept in the application’s own folder, needs no administrator rights, and is checked before it is used. You can remove it in Settings."
 msgstr ""
 
+#: src/renderer/views/analysis/far/CopyToProject.tsx
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It is made if it is not there."
 msgstr ""
@@ -13891,6 +13938,7 @@ msgstr ""
 
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
+#: src/renderer/views/files/FileDetails.tsx
 msgid "Job"
 msgstr ""
 
@@ -15855,6 +15903,7 @@ msgid "models, versions, cost"
 msgstr ""
 
 #: src/renderer/views/analysis/far/Modules.tsx
+#: src/renderer/views/files/FileDetails.tsx
 msgid "Modules"
 msgstr ""
 
@@ -18785,6 +18834,10 @@ msgid "Only changed files"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Only files and folders are copied."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "only files and folders are deleted"
 msgstr ""
 
@@ -19094,6 +19147,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/far/FarTerminal.tsx
 msgid "Open it again"
+msgstr ""
+
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Open it in the project"
 msgstr ""
 
 #: src/renderer/viewers/binary/BinaryViewer.tsx
@@ -21565,6 +21622,10 @@ msgstr ""
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/scripts/menus.ts
 msgid "Run as a job…"
+msgstr ""
+
+#: src/renderer/views/files/FileDetails.tsx
+msgid "Run before it"
 msgstr ""
 
 #: src/renderer/views/scripts/menus.ts
@@ -25107,6 +25168,10 @@ msgstr ""
 msgid "the copy was refused"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The copy was stopped."
+msgstr ""
+
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "The cursor is not in a proof."
 msgstr ""
@@ -25427,6 +25492,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file that says what the columns are cannot be read."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file that says where the copied files came from cannot be read."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -27218,6 +27287,10 @@ msgstr ""
 #: src/renderer/viewers/manuscript/BuildButton.tsx
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "There is no PDF yet."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is no room for it on the disk of the project."
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -29830,6 +29903,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Where is this used?"
+msgstr ""
+
+#: src/renderer/views/analysis/far/CopyToProject.tsx
+msgid "Where it comes from is written down with it: the computer, the folder and what was run."
 msgstr ""
 
 #: src/renderer/views/files/check/CheckDialogs.tsx

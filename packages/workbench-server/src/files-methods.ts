@@ -80,6 +80,11 @@ const documentOptional = {
   kept: lit(true),
   /** The person keeps this file as it came: since when, and whether another program changed it after that. */
   original: object({ at: nonEmpty(), changed: bool() }),
+  /** It was copied from another computer: which one, its path there, when, and what was run there before it was written. */
+  came: object(
+    { computer: nonEmpty(), path: nonEmpty(), at: nonEmpty(), changed: bool() },
+    { line: nonEmpty(), number: nonEmpty(), modules: array(nonEmpty()) },
+  ),
   /** Present when the content is not offered or must not be edited, with the reason in words. */
   limit: object({ editable: lit(false), reason: nonEmpty() }),
 };

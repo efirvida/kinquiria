@@ -21,6 +21,7 @@ const STATES = [
   "terminal", "terminal-asking", "terminal-ended", "terminal-runs",
   "new-batch", "script-options", "script-queues", "script-modules", "script-refused",
   "modules", "modules-empty", "modules-find", "modules-asking", "modules-good", "modules-bad", "modules-none",
+  "copy", "copy-folder", "copy-asking", "copy-going", "copy-other", "copied",
   "delete-file", "take-out", "choose", "choose-asking", "choose-silent", "choose-missing", "choose-none",
 ] as const;
 type State = (typeof STATES)[number];
@@ -125,6 +126,13 @@ async function answerFolders(page: Page, state: State): Promise<void> {
         writes += 1;
         if (state === "conflict") throw Object.assign(new Refused("It changed."), { code: "conflict", data: { revision: "r1" } });
         return { revision: `r${writes}` };
+      case "folders.measure":
+        if (state === "copy-asking") return never();
+        return params.path === "logs" ? { files: 14, bytes: 48e6 } : { files: 1, bytes: 1200 };
+      case "folders.bring":
+        if (state === "copy-going") return never();
+        if (state === "copy-other") throw new Refused("data/scarf-joint/joint.sh is another file, or it was changed here. Choose another folder.");
+        return { path: "data/scarf-joint/joint.sh" };
       case "folders.modules":
         if (state === "modules-asking") return new Promise(() => undefined);
         return { at: today(13, 20), ...(state === "modules-none" ? {} : { modules: ["gcc/9.4.0", "gcc/12.2.0", "hdf5/1.14.0", "openfoam/v2312", "openmpi/4.1.4", "openmpi/4.1.6", "python/3.11", "python/3.12"] }) };
@@ -250,6 +258,22 @@ async function drive(page: Page, state: State): Promise<void> {
       }).toPass();
     case "rename":
       return fileMenu("Rename…");
+    case "copy":
+    case "copy-folder":
+    case "copy-asking":
+    case "copy-going":
+    case "copy-other":
+    case "copied": {
+      const name = state === "copy" || state === "copy-other" || state === "copied" ? "joint.sh" : "logs";
+      await farTree(page, name).click({ button: "right" });
+      await page.getByRole("menuitem", { name: "Copy to the project…" }).click();
+      const asked = page.getByRole("dialog", { name: `Copy ${name} to the project` });
+      await expect(asked.getByText(state === "copy-asking" ? "Counting its files…" : name === "logs" ? "14 files, 48" : "1.2 kB")).toBeVisible();
+      if (state === "copy" || state === "copy-folder" || state === "copy-asking") return;
+      await asked.getByRole("button", { name: "Copy" }).click();
+      if (state === "copied") return expect(page.getByRole("status").getByText("Copied to")).toBeVisible();
+      return expect(asked.getByRole(state === "copy-going" ? "status" : "alert")).toBeVisible();
+    }
     case "delete-file":
       return fileMenu("Delete…");
     case "take-out":

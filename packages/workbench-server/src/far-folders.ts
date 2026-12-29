@@ -423,6 +423,7 @@ export function createFarFolders(options: FarFoldersOptions) {
       return "said" in tried ? { said: tried.said } : { loaded: [...tried.loaded] };
     },
     find,
+    at,
     /** How a file begins, as text. */
     head: (id: string, path: string): Promise<string> =>
       at(id, path, async (files, there) =>

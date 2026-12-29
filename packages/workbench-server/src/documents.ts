@@ -50,6 +50,7 @@ import {
   titleOf,
   validateContent,
 } from "@kinquiria/formats";
+import type { AllCameFrom, CameFrom } from "./came-from.js";
 import { indexRows, type RowIndex, readRows } from "./csv-rows.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { errno, sha256OfFile } from "./file-io.js";
@@ -104,12 +105,28 @@ export interface DocumentServiceOptions {
   readonly locked?: (path: string) => boolean;
   /** The files the person keeps as they came: not changed and not deleted. */
   readonly originals?: Pick<Originals, "of" | "moved">;
+  /** Where the copies of files of other computers came from. */
+  readonly cameFrom?: Pick<AllCameFrom, "of" | "moved" | "gone">;
   readonly columns?: { moved(from: string, to: string): void };
   /** Where what is deleted goes. Default: it is deleted for good. */
   readonly discard?: Discard;
   /** For tests: the rename that makes a write visible. */
   readonly renameFn?: typeof rename;
 }
+
+/** What is said of where a file came from. */
+export const cameSaid = (from: CameFrom, revision: string) => {
+  const { computer, path, at, line, number, modules } = from;
+  return {
+    computer,
+    path,
+    at,
+    changed: from.revision !== revision,
+    ...(line === undefined ? {} : { line }),
+    ...(number === undefined ? {} : { number }),
+    ...(modules === undefined ? {} : { modules: [...modules] }),
+  };
+};
 
 export interface Commit {
   /** The path as the project names it, and the absolute path to write. */
@@ -390,10 +407,13 @@ export function createDocumentService(options: DocumentServiceOptions) {
       const mediaType = mediaTypeOf(rel);
       const original = options.originals?.of(rel);
       /** What came, and whether these bytes are still that. */
-      const came = (revision: string) =>
-        original === undefined
-          ? {}
-          : { original: { at: original.at, changed: original.revision !== revision } };
+      const from = options.cameFrom?.of(rel);
+      const came = (revision: string) => ({
+        ...(original !== undefined && {
+          original: { at: original.at, changed: original.revision !== revision },
+        }),
+        ...(from !== undefined && { came: cameSaid(from, revision) }),
+      });
       const problems = [...settings.problems, ...chosen.problems];
       const where = {
         path: rel,
@@ -750,6 +770,36 @@ export function createDocumentService(options: DocumentServiceOptions) {
   }
 
   /**
+   * Takes a file that was written beside its place. Of what is there, the same bytes are left, and only those of `over` are
+   * replaced: it answers whether the file is there now as it came.
+   */
+  function receive(
+    path: string,
+    from: string,
+    revision: string,
+    over: string | undefined,
+  ): Promise<boolean> {
+    return serial(() =>
+      domainAsync(async () => {
+        const { target, rel } = writableNew(path);
+        try {
+          await link(from, target);
+        } catch (error) {
+          if (errno(error) !== "EEXIST") throw error;
+          if (!(await lstat(target)).isFile()) return false;
+          const now = await sha256OfFile(target);
+          if (now === revision) return true;
+          if (now !== over) return false;
+          changeable(rel);
+          await renameFn(from, target);
+        }
+        announce({ [rel]: revision });
+        return true;
+      }),
+    );
+  }
+
+  /**
    * A new file under the first name that is free: `nameOf(1)`, `nameOf(2)`, … What exists, or appears meanwhile, is
    * never overwritten. `otherwise` is what is said when none can be made.
    */
@@ -850,6 +900,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         }
         void options.history?.moved(from.rel, to.rel);
         options.originals?.moved(from.rel, to.rel);
+        options.cameFrom?.moved(from.rel, to.rel);
         options.columns?.moved(from.rel, to.rel);
         announce({ [from.rel]: ABSENT, ...revisions });
         return {};
@@ -896,6 +947,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
             revision: current,
           });
         await discard(target, params.forGood);
+        options.cameFrom?.gone(rel);
         announce({ [rel]: ABSENT });
         return {};
       }),
@@ -910,6 +962,9 @@ export function createDocumentService(options: DocumentServiceOptions) {
     create,
     createFree,
     createBytes,
+    /** Where a new file of this path goes. */
+    placeOf: writableNew,
+    receive,
     codeReading,
     mkdir: makeFolder,
     rename: renamePath,

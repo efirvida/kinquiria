@@ -19,6 +19,7 @@ import { contentHash } from "@kinquiria/core/content-hash";
 import { personActorId } from "@kinquiria/core/person";
 import { listNotes, projectIdOf } from "@kinquiria/harness";
 import type { NoteOrigin } from "@kinquiria/library";
+import type { CameFrom } from "./came-from.js";
 import type { DataRead } from "./data-read.js";
 import { refusal } from "./errors.js";
 import type { NbCell, NbOutput } from "./ipynb.js";
@@ -160,6 +161,8 @@ export interface FileProvenance {
   readonly figure?: string;
   readonly work?: string;
   readonly ref?: string;
+  /** Of one that was copied from another computer, as it was known when it was kept. */
+  readonly came?: CameFrom;
 }
 export type Provenance =
   CellProvenance | ScriptProvenance | ChartProvenance | ComposedProvenance | FileProvenance;
