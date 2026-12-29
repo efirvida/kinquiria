@@ -5,7 +5,7 @@
  */
 import { setTimeout as sleep } from "node:timers/promises";
 import { createConsolePlots } from "./console-plots.js";
-import { consoleOf, createConsoles, partOf } from "./consoles.js";
+import { consoleOf, createConsoles, type Ended, partOf, type Started } from "./consoles.js";
 import { revisionOf } from "./documents.js";
 import { InvalidParams, refusal } from "./errors.js";
 import type { createFarFolders } from "./far-folders.js";
@@ -220,20 +220,31 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       );
     }
     /** Some lines of a script, in its console. The whole file is run as a program, by the lines of the person (`folders.run`). */
-    async function runLines({ path, lines }: Methods["scripts.run"]["params"]) {
-      if (lines === undefined) throw new InvalidParams("only lines of a script run in its console");
+    async function begin(
+      { path, lines }: Pick<Methods["scripts.run"]["params"], "path" | "lines">,
+      by: "person" | "agent",
+    ): Promise<{ readonly started: Started; readonly end?: Promise<Ended> }> {
       const none = consoles.unavailable();
-      if (none !== undefined) return none;
+      if (none !== undefined) return { started: none };
       const read = await folders.read({ id, path });
       if (read.limit !== undefined || !("content" in read) || !("text" in (read.content ?? {})))
         throw refusal("rejected", "the script cannot be read as text");
-      const { source, from, to } = partOf((read.content as { text: string }).text, lines);
+      const { text } = read.content as { text: string };
+      const { source, from, to } = partOf(
+        text,
+        lines ?? { from: 1, to: text.replace(/\n$/, "").split("\n").length },
+      );
       return consoles.start({
         console: CONSOLE,
         source,
         script: { path, whole: false, args: [], folder: "" },
-        entry: { kind: "lines", path, from, to },
-      }).started;
+        entry: { kind: "lines", path, from, to, ...(by === "agent" ? { by } : {}) },
+      });
+    }
+    async function runLines(params: Methods["scripts.run"]["params"]) {
+      if (params.lines === undefined)
+        throw new InvalidParams("only lines of a script run in its console");
+      return (await begin(params, "person")).started;
     }
     const answers: { [M in Asked]: (params: Methods[M]["params"]) => unknown } = {
       "notebook.read": service.read,
@@ -266,6 +277,9 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       "console.keepOutput": plots.keepOutput,
     };
     return {
+      service,
+      begin,
+      consoleKernel: () => consoles.info(CONSOLE),
       answer: <M extends Asked>(method: M, params: Methods[M]["params"]) => answers[method](params),
       close: () => service.close(),
       /** Its kernel ends: nobody has a way to it under a name that is not there. */
@@ -297,6 +311,12 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       const [problem] = validate(METHODS[method].params, params, "params");
       if (problem !== undefined) throw new InvalidParams(problem);
       return of(id).answer(method, params as Methods[typeof method]["params"]);
+    },
+    /** What the agent works with there, which is what the person has open. */
+    forAgent(id: string) {
+      const { service, begin, consoleKernel } = of(id);
+      const queued = () => options.place(folders.find(id).computer).queued;
+      return { service, begin, consoleKernel, queued };
     },
     session({ id }: Methods["folders.session"]["params"]): Methods["folders.session"]["result"] {
       const { computer } = folders.find(id);

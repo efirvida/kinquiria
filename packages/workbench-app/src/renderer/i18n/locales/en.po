@@ -1633,6 +1633,10 @@ msgstr "{capped} more that cite them are not listed: only the most cited ones of
 msgid "{cards, plural, one {# card} other {# cards}}"
 msgstr "{cards, plural, one {# card} other {# cards}}"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "{cell} of {name}"
+msgstr "{cell} of {name}"
+
 #: src/renderer/viewers/index.ts
 msgid "{cells, plural, one {# cell} other {# cells}}"
 msgstr "{cells, plural, one {# cell} other {# cells}}"
@@ -3221,6 +3225,10 @@ msgstr "{passed} passed"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "{path} {found}."
 msgstr "{path} {found}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} cannot be read whole as a text."
+msgstr "{path} cannot be read whole as a text."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} is a file there. Choose another folder."
@@ -6542,6 +6550,7 @@ msgstr "Ask about this package"
 msgid "Ask about this run"
 msgstr "Ask about this run"
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Ask about this script"
 msgstr "Ask about this script"
@@ -7484,6 +7493,10 @@ msgstr "Change {name}?"
 #: src/renderer/setup/SetupItem.tsx
 msgid "Change {name}…"
 msgstr "Change {name}…"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Change {part} on {computer}?"
+msgstr "Change {part} on {computer}?"
 
 #: src/renderer/views/agent/Suggested.tsx
 msgid "Change <0>{path}</0>?"
@@ -11235,7 +11248,7 @@ msgstr "Fit width"
 msgid "Fix the error"
 msgstr "Fix the error"
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useAskAgent.ts
 msgid "Fix the error of the last run of {other}."
 msgstr "Fix the error of the last run of {other}."
 
@@ -11243,7 +11256,7 @@ msgstr "Fix the error of the last run of {other}."
 msgid "Fix the error of this cell."
 msgstr "Fix the error of this cell."
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useAskAgent.ts
 msgid "Fix the error of what I ran in the console."
 msgstr "Fix the error of what I ran in the console."
 
@@ -11371,6 +11384,10 @@ msgstr "Folders in the description"
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Folders of the libraries"
 msgstr "Folders of the libraries"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "folders_read lists what is in a folder of another computer."
+msgstr "folders_read lists what is in a folder of another computer."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Following the references of your works"
@@ -13741,6 +13758,7 @@ msgstr "It runs on {node}, and {name} answered from another one: try it again."
 msgid "It runs when it starts; you can go on writing."
 msgstr "It runs when it starts; you can go on writing."
 
+#: src/renderer/views/agent/DialogRemember.tsx
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs with your account there, and nothing closes it off."
 msgstr "It runs with your account there, and nothing closes it off."
@@ -14960,6 +14978,10 @@ msgstr "Line {0}, put in {into}"
 msgid "Line {from}"
 msgstr "Line {from}"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "line {from} of {name}"
+msgstr "line {from} of {name}"
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/files/check/words.ts
 msgid "line {line}"
@@ -15004,6 +15026,10 @@ msgstr "Lines"
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Lines {from} to {to}"
 msgstr "Lines {from} to {to}"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "lines {from} to {to} of {name}"
+msgstr "lines {from} to {to} of {name}"
 
 #: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
@@ -19073,6 +19099,10 @@ msgstr "Only one of them has an ORCID."
 msgid "Only Python can be sent to another computer for now."
 msgstr "Only Python can be sent to another computer for now."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only Python runs in the session. folders_run runs {path} there."
+msgstr "Only Python runs in the session. folders_run runs {path} there."
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Only some files…"
 msgstr "Only some files…"
@@ -21792,6 +21822,10 @@ msgstr "Run {file} as a job"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Run {name}?"
 msgstr "Run {name}?"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Run {part} on {computer}?"
+msgstr "Run {part} on {computer}?"
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Run a published analysis and compare the numbers."

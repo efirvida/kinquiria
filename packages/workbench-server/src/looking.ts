@@ -10,7 +10,11 @@ import type { Methods } from "./methods.js";
 
 type Looking = Methods["agent.looking"]["params"];
 
-export function createLooking(projectDir: string) {
+export function createLooking(
+  projectDir: string,
+  /** The computer of a folder of another computer; nothing when there is no such folder. */
+  computerOf: (folder: string) => string | undefined = () => undefined,
+) {
   let now: Looking | undefined;
   return {
     set(params: Looking): Record<string, never> {
@@ -22,18 +26,20 @@ export function createLooking(projectDir: string) {
       if (now === undefined) return undefined;
       const { view, file, ids } = now;
       let openFile: UiState["openFile"];
-      if (file !== undefined)
+      const selection =
+        file?.cells !== undefined
+          ? { selection: `cells ${file.cells} (RFC 7111; row 1 is the header)` }
+          : file?.from === undefined
+            ? {}
+            : { selection: words(file.from, file.to) };
+      if (file?.folder !== undefined) {
+        const { folder, path } = file;
+        const computer = computerOf(folder);
+        if (computer !== undefined) openFile = { path, there: { folder, computer }, ...selection };
+      } else if (file !== undefined)
         try {
           const revision = revisionOf(readFileSync(workspacePath(projectDir, file.path)));
-          openFile = {
-            path: file.path,
-            revision,
-            ...(file.cells !== undefined
-              ? { selection: `cells ${file.cells} (RFC 7111; row 1 is the header)` }
-              : file.from === undefined
-                ? {}
-                : { selection: words(file.from, file.to) }),
-          };
+          openFile = { path: file.path, revision, ...selection };
         } catch {
           // Deleted or moved since the page said it.
         }

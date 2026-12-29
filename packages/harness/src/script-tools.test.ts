@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { NotebookChangeOffer } from "./notebook-gate.js";
-import { scriptTools } from "./script-tools.js";
+import { type ScriptPort, scriptTools } from "./script-tools.js";
 
 /** A script whose text is the next of `texts` after each question; its revision is its text. */
 function script(texts: readonly string[]) {
@@ -119,4 +119,61 @@ test("a suggested script that waits is added and run with one question, which no
     assert.deepEqual(done, approved ? ["added", "run"] : []);
     assert.deepEqual(asked, [["Add new.py and run it?", "print(1)\n", { lines: 1, fresh: true }]]);
   }
+});
+
+test("what is of a folder of another computer is asked about each time, and no answer is kept", async () => {
+  const asked: { title: string; offer: NotebookChangeOffer | undefined }[] = [];
+  const kept: string[] = [];
+  const done: string[] = [];
+  const port = (name: string): ScriptPort => ({
+    list: async () => [],
+    read: async (path) => ({ path, revision: "r", text: "#SBATCH -t 5\nsrun a" }),
+    save: async () => {
+      done.push(`save ${name}`);
+      return { revision: "s" };
+    },
+    unavailable: () => undefined,
+    run: async () => {
+      done.push(`run ${name}`);
+      return { runId: "R-1", status: "ok", outputs: "" };
+    },
+  });
+  const tools = scriptTools(port("here"), {
+    permissions: { allows: () => true, grant: (kind) => kept.push(kind) },
+    there: (folder) => ({
+      computer: `campus of ${folder}`,
+      notebooks: {} as never,
+      scripts: port("there"),
+    }),
+  });
+  const ui = {
+    hasUI: true,
+    confirm: async (title: string, _message: string, offer?: NotebookChangeOffer) => {
+      asked.push({ title, offer });
+      return { approved: true, remember: { scope: "everywhere" as const } };
+    },
+  };
+  const call = async (name: string, params: Record<string, unknown>) =>
+    (await tools.find((one) => one.name === name)?.execute({ path: "a.slurm", ...params }, { ui }))
+      ?.details;
+  await call("run_script", {});
+  assert.deepEqual([asked.length, done], [0, ["run here"]]);
+  await call("run_script", { folder: "F-1" });
+  await call("script_edit", { folder: "F-1", from: 1, source: "#SBATCH -t 9", baseRevision: "r" });
+  assert.deepEqual(done, ["run here", "run there", "save there"]);
+  assert.deepEqual(kept, []);
+  assert.deepEqual(
+    asked.map(({ title, offer }) => [title, offer?.there]),
+    [
+      ["Run a.slurm on campus of F-1?", { folder: "F-1", computer: "campus of F-1" }],
+      ["Change line 1 of a.slurm on campus of F-1?", { folder: "F-1", computer: "campus of F-1" }],
+    ],
+  );
+});
+
+test("without folders of other computers the tools do not speak of them", () => {
+  assert.doesNotMatch(
+    JSON.stringify(scriptTools(undefined).map((one) => one.parameters)),
+    /folder/,
+  );
 });

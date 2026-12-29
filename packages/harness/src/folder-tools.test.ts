@@ -14,6 +14,9 @@ function rig(options: { answers?: boolean[]; codes?: string[] } = {}) {
   const answers = [...(options.answers ?? [true])];
   const codes = [...(options.codes ?? [])];
   const port: FoldersPort = {
+    analyses: () => {
+      throw new Error("no analyses here");
+    },
     list: async () => ({ folders: [] }),
     look: async (request) => request,
     run: async (id) =>

@@ -8,13 +8,15 @@ import { Console } from "../../scripts/Console";
 import { farRunMenu } from "../../scripts/menus";
 import { ScriptEditor } from "../../scripts/ScriptEditor";
 import { ScriptPlots } from "../../scripts/ScriptPlots";
+import { useAskAgent } from "../../scripts/useAskAgent";
 import { useScriptRuns } from "../../scripts/useScriptRuns";
-import { Dock } from "../Dock";
+import { Dock, type DockTab } from "../Dock";
 import { Notice } from "../Notice";
 import { farWhereMenu } from "../placeMenus";
 import { RunSplit, WhereButton } from "../toolbar";
 import { Results, Variables } from "../Variables";
 import { type Elsewhere, FarNotice, useFarKernel } from "./FarKernel";
+import { inWords } from "./far-bridge";
 import type { FarSession } from "./useFarFolders";
 
 /** The one that every script of the folder runs in: each kernel takes a place of the queue. */
@@ -29,6 +31,8 @@ export function FarScript({
   session,
   elsewhere,
   tabs,
+  dockTab,
+  onDockTab,
   program,
   onBlock,
   under,
@@ -38,6 +42,8 @@ export function FarScript({
   elsewhere: Omit<Elsewhere, "under">;
   /** The tabs of what is open, and what was said of the folder. */
   tabs: ReactNode;
+  dockTab: DockTab;
+  onDockTab(tab: DockTab): void;
   /** The file as a program of there. */
   program: { readonly blocked: string | undefined; run(): void; runWith(): void };
   /** Something runs in the console: it comes to the front. */
@@ -54,6 +60,8 @@ export function FarScript({
   const runs = useScriptRuns({ path, documents, consoles, consoleId: CONSOLE, ready: far.ready });
   const { control, blocked, block } = runs;
   const { running, shown, plots } = runs.ran;
+
+  const agent = useAskAgent(path, onDockTab);
 
   const name = baseName(path);
   const inFront = <A extends unknown[]>(act: (...args: A) => void) => {
@@ -148,6 +156,7 @@ export function FarScript({
               goTo={undefined}
               onCaret={runs.setCaret}
               onRun={inFront(runs.runPart)}
+              onAsk={agent.ask}
             />
           </div>
         )}
@@ -164,18 +173,19 @@ export function FarScript({
               session.open(place.path);
               if (place.path === path) runs.editor.current?.goToLine(place.line);
             }}
+            onFix={agent.fix}
           />,
         )}
       </main>
       <Dock
-        agent={false}
+        bridge={elsewhere.project}
         path={path}
-        placeholder=""
+        placeholder={t`Ask about this script`}
         about={from === undefined || to === undefined ? name : t`Lines ${from} to ${to} of ${name}`}
-        subject={path}
-        tab="results"
-        onTab={() => undefined}
-        draft={undefined}
+        subject={`About the script ${path}${from === undefined || to === undefined ? "" : `, lines ${from} to ${to}`},${inWords(elsewhere.folder)}`}
+        tab={dockTab}
+        onTab={onDockTab}
+        draft={agent.draft}
       >
         <Results label={t`Results of the console`}>
           <ScriptPlots plots={plots} script={path} />

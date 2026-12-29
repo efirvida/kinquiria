@@ -2,19 +2,18 @@
    (notebook.html#restart, #running, #stopped, #conflict, #complete, #help, #details, #blank, #no-environment...).
    Loaded before analysis-place.js, which draws the menus and calls these. */
 /* In a folder of another computer (far-place.js): #far, #far-new, #far-start, #far-asks, #far-waiting, #far-silent, #far-ended,
-   #far-no-python, #far-where. */
+   #far-no-python, #far-where, #far-agent, #far-ask (the agent asks to run a cell there). */
 (() => {
   if (!window.AnalysisFar) return;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const use = (n, c = 'i') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  ['#cell-4', '#tab-agent', '#panel-agent', '[data-part="jobs"]', '.kept', '.saved-line'].forEach((s) => $$(s).forEach((one) => one.remove()));
+  ['#cell-4', '#tab-agent .tab-count', '[data-part="jobs"]', '.kept', '.saved-line'].forEach((s) => $$(s).forEach((one) => one.remove()));
   // Nothing of it was kept in the project yet.
   $$('.out-actions').forEach((one) => { if (!$('[data-act="keep"]', one)) one.insertAdjacentHTML('afterbegin', '<button class="btn btn-sm" type="button" data-act="keep"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>Keep</button>'); });
   // A heading can be folded, as in notebook-keys.html, and a table is named by its cell.
   $('#cell-0').setAttribute('aria-label', 'Text cell, heading'); $('#cell-0').classList.add('is-heading');
   $('#cell-0 .cell-gutter').innerHTML = `<button class="btn btn-ghost btn-icon btn-sm heading-toggle" type="button" aria-expanded="true" aria-label="Fold this section" title="Fold this section">${use('chevron-right', 'i twisty')}</button>`;
   $('#cell-1 .out-table').setAttribute('aria-label', 'Table of cell 1');
-  $$('.cell .btn, .cell a').forEach((one) => { if (/Ask the agent/.test(one.textContent)) one.remove(); });
 })();
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];

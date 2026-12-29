@@ -57,8 +57,22 @@ export const ASK_NEW_SCRIPT = {
 } as const;
 export const ASK_MOVED_SCRIPT = { ...ASK_EDIT_SCRIPT, moved: true } as const;
 
+/** What it asks of a folder of another computer: it is asked about each time. */
+export const askThere = (there: { readonly folder: string; readonly computer: string }) =>
+  ({
+    cell: {
+      kind: "run",
+      notebook: "fatigue-sn-fit.ipynb",
+      cell: "cell 3",
+      after: 'valid = coupons[coupons["cycles"] > 0]   # drops the 2 aborted tests\nlogN = np.log10(valid["cycles"])\nlogS = np.log10(valid["stress_max_mpa"])\nb, logA = np.polyfit(logN, logS, 1)',
+      there,
+    },
+    line: { ...ASK_EDIT_SCRIPT, notebook: "fit_sn.py", there },
+  }) as const;
+type AskedThere = ReturnType<typeof askThere>;
+
 /** One turn of the notebook's agent: a question, an answer and, with `offer`, the confirmation it asks for (ADR-0052). */
-export const notebookAgent = (offer?: typeof ASK_RUN | typeof ASK_EDIT | typeof ASK_RUN_SCRIPT | typeof ASK_EDIT_SCRIPT | typeof ASK_MOVED_SCRIPT | typeof ASK_NEW_SCRIPT, answer: unknown = { ok: true }): AgentScript =>
+export const notebookAgent = (offer?: typeof ASK_RUN | typeof ASK_EDIT | typeof ASK_RUN_SCRIPT | typeof ASK_EDIT_SCRIPT | typeof ASK_MOVED_SCRIPT | typeof ASK_NEW_SCRIPT | AskedThere[keyof AskedThere], answer: unknown = { ok: true }): AgentScript =>
   ({
     version: 1,
     steps: [

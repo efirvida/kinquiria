@@ -7,12 +7,13 @@ import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { type ComputersOptions, createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
+import { createFarAnalyses } from "./far-analyses-port.js";
 import { createFarCopies, type FarCopiesOptions } from "./far-copies.js";
 import { createFarFolders } from "./far-folders.js";
 import { createFarNotebooks, type FarNotebooksOptions } from "./far-notebooks.js";
 import { createFarRuns } from "./far-runs.js";
 import { createFarTerminals } from "./far-terminals.js";
-import { createFoldersPort } from "./folders-port.js";
+import { createFoldersPort, insideOf } from "./folders-port.js";
 import type { Methods, WorkbenchEvent } from "./protocol.js";
 import { remoteServices } from "./services/registry.js";
 
@@ -119,6 +120,8 @@ export function createRemoteWork({
     copied: (data) => emit({ event: "folders.copied", data }),
   });
 
+  const toldPython: FarNotebooksOptions["told"] = (id, event, data) =>
+    emit({ event: "folders.python", data: { id, event, data } });
   const farNotebooks = createFarNotebooks({
     projectDir,
     folders: farFolders,
@@ -129,7 +132,7 @@ export function createRemoteWork({
     limits,
     now,
     notes: project.notes,
-    told: (id, event, data) => emit({ event: "folders.python", data: { id, event, data } }),
+    told: toldPython,
   });
 
   const farTerminals = createFarTerminals({
@@ -235,7 +238,20 @@ export function createRemoteWork({
     handlers,
     /** For the agent. */
     port: computers.port,
-    foldersPort: createFoldersPort({ folders: farFolders, runs: farRuns, copies: farCopies }),
+    computerOf: (folder: string) =>
+      farFolders.list().folders.find(({ id }) => id === folder)?.computer,
+    foldersPort: createFoldersPort({
+      folders: farFolders,
+      runs: farRuns,
+      copies: farCopies,
+      analyses: createFarAnalyses({
+        folders: farFolders,
+        notebooks: farNotebooks,
+        inside: insideOf(farFolders),
+        wrote: (id, path, revision) =>
+          toldPython(id, "files.changed", { paths: [path], revisions: { [path]: revision } }),
+      }),
+    }),
     /** The jobs that are on their way, wait or run, among the tasks of the application. */
     tasks: () => computers.active().map(farTask),
     /** Goes on asking about what was sent or run another day. */

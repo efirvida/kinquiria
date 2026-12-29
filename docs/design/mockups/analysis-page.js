@@ -1,12 +1,13 @@
 /* A script in a folder of another computer (analysis.html#far…, far-place.js): the file is run as a program of there, and its blocks in a
    session of Python that stays, with its console under the text. Loaded before analysis-place.js.
-   #far, #far-run (the ways to run), #far-where, #far-new (nothing ran), #far-waiting, #far-tabs (what was run as a program, behind). */
+   #far, #far-run (the ways to run), #far-where, #far-new (nothing ran), #far-waiting, #far-tabs (what was run as a program, behind), #far-agent,
+   #far-ask (the agent asks to change a line of there). */
 (() => {
   if (!window.AnalysisFar) return;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const use = (n, c = 'i') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const state = location.hash.slice(1), isNew = /^far-(new|waiting)$/.test(state);
-  ['#tab-agent', '#panel-agent', '[data-part="jobs"]', '#omore'].forEach((s) => $$(s).forEach((one) => one.remove()));
+  ['[data-part="jobs"]', '#omore'].forEach((s) => $$(s).forEach((one) => one.remove()));
   $('.toolbar .btn-split .btn-primary').title = 'Run it on campus-cluster (F5)';
   $('.an-run').childNodes[1].textContent = 'fit_sn.py, lines 10 to 15 ';
   const where = (text, look) => { $('#where').innerHTML = `<span class="kdot${look}"></span>${text} ${use('chevron-down', 'i i-sm')}`; };

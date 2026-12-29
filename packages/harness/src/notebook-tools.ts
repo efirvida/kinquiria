@@ -27,6 +27,7 @@ import {
   capped,
   type NotebookConfirmUi,
   type NotebookPermissions,
+  type OnComputer,
 } from "./notebook-gate.js";
 import { RESULTS_CHECK_READ_ONLY, resultsCheckTools } from "./results-check-tools.js";
 import { SCRIPT_READ_ONLY, type ScriptPort, scriptTools } from "./script-tools.js";
@@ -150,6 +151,50 @@ export interface NotebookToolContext {
 /** The permissions the person remembered (ADR-0052); absent: every edit and run asks. */
 export interface NotebookToolOptions {
   readonly permissions?: NotebookPermissions;
+  /** The notebooks and the scripts of a folder of another computer (ADR-0108 decision 20); it throws when there is no such folder. */
+  readonly there?: (folder: string) => AnalysesThere;
+}
+
+export interface AnalysesThere {
+  readonly computer: string;
+  readonly notebooks: NotebookPort;
+  readonly scripts: ScriptPort;
+}
+
+/** The parameter that says that the file is of a folder of another computer; none where there are no such folders. */
+export const folderParameter = ({ there }: NotebookToolOptions) =>
+  there === undefined
+    ? {}
+    : {
+        folder: {
+          type: "string",
+          minLength: 1,
+          description:
+            "Only for a file of a folder of another computer: the id of that folder, as folders_read gives it. `path` is then inside of it, and what runs, runs there",
+        },
+      };
+
+/** Where a call works, in the project or in a folder of another computer, and which answers given before cover it. */
+export function workIn<P>(
+  params: Readonly<Record<string, unknown>>,
+  own: P | undefined,
+  options: NotebookToolOptions,
+  of: (there: AnalysesThere) => P,
+): {
+  readonly port: P | undefined;
+  readonly asking: {
+    readonly permissions: NotebookPermissions | undefined;
+    readonly there?: OnComputer;
+  };
+} {
+  if (params.folder === undefined || options.there === undefined)
+    return { port: own, asking: { permissions: options.permissions } };
+  const folder = String(params.folder);
+  const there = options.there(folder);
+  return {
+    port: of(there),
+    asking: { permissions: undefined, there: { folder, computer: there.computer } },
+  };
 }
 
 const cellAt = (notebook: NotebookRead, address: NotebookAddress): NotebookCellView | undefined =>
@@ -173,10 +218,14 @@ const path = {
 };
 
 export function notebookTools(
-  port: NotebookPort | undefined,
+  own: NotebookPort | undefined,
   options: NotebookToolOptions = {},
 ): readonly NotebookTool[] {
+  const folder = folderParameter(options);
+  const at = (params: Readonly<Record<string, unknown>>) =>
+    workIn(params, own, options, ({ notebooks }) => notebooks);
   const read = async (params: Record<string, unknown>): Promise<ToolAnswer> => {
+    const { port } = at(params);
     if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
     const notebook = await port.read(String(params.path));
     return toolResult(notebook);
@@ -190,7 +239,7 @@ export function notebookTools(
         "Read one notebook: its revision, its cells with their addresses and saved results, and whether a kernel is available with the reason when it is not. Call it before reading cells or running one.",
       parameters: {
         type: "object",
-        properties: { path },
+        properties: { path, ...folder },
         required: ["path"],
         additionalProperties: false,
       },
@@ -203,7 +252,7 @@ export function notebookTools(
         "The notebook's cells with their address (id when the file has one, else the zero-based index), type, source, execution count, and result: what its last run printed and returned, as saved in the file. To know a result, read it here; run a cell only when it has none or its source changed since. Addresses are what execute_cell and notebook_edit expect.",
       parameters: {
         type: "object",
-        properties: { path },
+        properties: { path, ...folder },
         required: ["path"],
         additionalProperties: false,
       },
@@ -218,6 +267,7 @@ export function notebookTools(
         type: "object",
         properties: {
           path,
+          ...folder,
           cellId: {
             type: "string",
             minLength: 1,
@@ -239,6 +289,7 @@ export function notebookTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
+        const { port, asking } = at(params);
         if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         const addressed = addressOf(params);
         if ("problem" in addressed)
@@ -271,7 +322,7 @@ export function notebookTools(
               cell: { name: placeOf(state.cell), before: cell.source, after: source },
               moved,
               ui: context?.ui,
-              permissions: options.permissions,
+              ...asking,
             }),
           async (asked) => {
             const now = await port.read(notebookPath);
@@ -304,6 +355,7 @@ export function notebookTools(
         type: "object",
         properties: {
           path,
+          ...folder,
           source: { type: "string", description: "The new cell's source, complete" },
           type: { type: "string", enum: ["code", "markdown"], description: "Defaults to code" },
           afterCellId: {
@@ -326,6 +378,7 @@ export function notebookTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
+        const { port, asking } = at(params);
         if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         if (typeof params.baseRevision !== "string" || params.baseRevision === "")
           return toolResult({
@@ -374,7 +427,7 @@ export function notebookTools(
               cell: { name: `cell ${state.place + 1}`, before: "", after: source },
               moved,
               ui: context?.ui,
-              permissions: options.permissions,
+              ...asking,
             }),
           async (asked) => {
             const now = await port.read(notebookPath);
@@ -408,6 +461,7 @@ export function notebookTools(
         type: "object",
         properties: {
           path,
+          ...folder,
           cellId: {
             type: "string",
             minLength: 1,
@@ -423,6 +477,7 @@ export function notebookTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
+        const { port, asking } = at(params);
         if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         const addressed = addressOf(params);
         if ("problem" in addressed)
@@ -448,7 +503,7 @@ export function notebookTools(
                 cell: { name: placeOf(asked), after: asked.source },
                 moved,
                 ui: context?.ui,
-                permissions: options.permissions,
+                ...asking,
               }),
             async (asked) => {
               const now = cellAt(await port.read(notebookPath), addressed.address);

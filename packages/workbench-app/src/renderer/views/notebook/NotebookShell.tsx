@@ -20,6 +20,7 @@ import type { Draft } from "../agent/AskBox";
 import { cellNumber, type Offer } from "../agent/remember-rows";
 import { Dock, type DockTab } from "../analysis/Dock";
 import { type Elsewhere, FarNotice, useFarKernel } from "../analysis/far/FarKernel";
+import { farPath, inWords, ownPath } from "../analysis/far/far-bridge";
 import { JobDialog } from "../analysis/JobDialog";
 import { Jobs } from "../analysis/Jobs";
 import { Notice, type NoticeKind } from "../analysis/Notice";
@@ -142,7 +143,13 @@ export function NotebookShell({
   /** What went wrong the last time JupyterLab was asked for, and for which notebook. */
   const [labFailure, setLabFailure] = useState<{ path: string; words: string }>();
   const artifacts = useArtifacts(doc.path, saved);
-  useLooking(doc.path === undefined || elsewhere !== undefined ? {} : { file: { path: doc.path } });
+  useLooking(
+    elsewhere !== undefined
+      ? undefined
+      : doc.path === undefined
+        ? {}
+        : { file: { path: doc.path } },
+  );
   // The selection (ADR-0064): the active cell, which has the keyboard, and the range Shift+arrows made. Cells are selected
   // by key; a selection whose cells are gone (a reload of the file) is no selection.
   const [selection, setSelection] = useState<Sel>();
@@ -607,7 +614,11 @@ export function NotebookShell({
   const [draft, setDraft] = useState<Draft>();
   const [offer, setOffer] = useState<Offer>();
   const askedCell =
-    offer !== undefined && offer.notebook === doc.path ? cellNumber(offer) : undefined;
+    offer !== undefined &&
+    (offer.there === undefined ? offer.notebook : farPath(offer.there.folder, offer.notebook)) ===
+      doc.path
+      ? cellNumber(offer)
+      : undefined;
   // The cell that the agent asks about is shown, unless the person is writing in another one.
   const askedKey = askedCell === undefined ? undefined : doc.rows[askedCell - 1]?.key;
   useEffect(() => {
@@ -772,7 +783,7 @@ export function NotebookShell({
         one !== undefined &&
         void copyImage(one, bridge as unknown as ImageClipboard).catch(() => undefined),
       copyData: () => one !== undefined && void copyText(outputData(one)),
-      ask: elsewhere === undefined ? (what) => key !== undefined && askAbout(key, what) : undefined,
+      ask: (what) => key !== undefined && askAbout(key, what),
     };
   };
 
@@ -1054,7 +1065,7 @@ export function NotebookShell({
                         details={open.has(row.key)}
                         onDetails={onDetails}
                         onNote={onNote}
-                        onAsk={elsewhere === undefined ? askAbout : undefined}
+                        onAsk={askAbout}
                         onDiscard={onDiscard}
                         collapsed={headingCollapsed(row.cell)}
                         hiding={hiddenCount.get(row.key) ?? 0}
@@ -1091,12 +1102,12 @@ export function NotebookShell({
         {elsewhere?.under}
       </main>
       <Dock
-        agent={elsewhere === undefined}
+        bridge={elsewhere?.project}
         path={doc.path}
         placeholder={t`Ask about this notebook`}
         about={place === undefined ? name : t`Cell ${place} of ${name}`}
         here={place === undefined ? undefined : t`cell ${place}`}
-        subject={`About the notebook ${doc.path}${place === undefined ? "" : `, cell ${place}`}`}
+        subject={`About the notebook ${elsewhere === undefined ? doc.path : ownPath(doc.path ?? "")}${place === undefined ? "" : `, cell ${place}`}${elsewhere === undefined ? "" : `,${inWords(elsewhere.folder)}`}`}
         notRun={agent.notRun}
         tab={dockTab}
         onTab={onDockTab}

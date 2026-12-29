@@ -14,7 +14,7 @@ import type { RunReport, RunStatus } from "./notebook.js";
 import { keepable } from "./notebook-notes.js";
 
 export type ConsoleEntry = Methods["console.read"]["result"]["entries"][number];
-type Started = Methods["scripts.run"]["result"];
+export type Started = Methods["scripts.run"]["result"];
 
 /** Entries a console keeps, and how much of their output: the oldest go first. */
 const MAX_ENTRIES = 200;

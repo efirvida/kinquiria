@@ -28,6 +28,7 @@ import { ArgumentsDialog, RunsDialog } from "./dialogs";
 import { consoleItems, moreMenu, runMenu, type ScriptActions } from "./menus";
 import { type RunKey, ScriptEditor } from "./ScriptEditor";
 import { ScriptPlots } from "./ScriptPlots";
+import { useAskAgent } from "./useAskAgent";
 import { useScriptRuns } from "./useScriptRuns";
 import type { ScriptSession } from "./useScripts";
 
@@ -97,19 +98,7 @@ export function ScriptShell({
   const [jobsStarted, setJobsStarted] = useState(0);
   const [dialog, setDialog] = useState<"arguments" | "runs" | "job">();
   const again = useSentAgain(path, () => setDialog("job"));
-  const [draft, setDraft] = useState<Draft>();
-  const ask = (task: string | undefined) => {
-    onDockTab("agent");
-    setDraft({ text: task ?? "" });
-  };
-  const fix = (entry: Entry) => {
-    const other = baseName(entry.path ?? path);
-    ask(
-      entry.kind === "typed"
-        ? t`Fix the error of what I ran in the console.`
-        : t`Fix the error of the last run of ${other}.`,
-    );
-  };
+  const { draft, ask, fix } = useAskAgent(path, onDockTab);
 
   const use = async (console?: string) => {
     failure.clear();

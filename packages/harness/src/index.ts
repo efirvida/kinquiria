@@ -194,6 +194,7 @@ export {
   type NotebookPermissions,
 } from "./notebook-gate.js";
 export type {
+  AnalysesThere,
   NotebookAddress,
   NotebookCellEdit,
   NotebookCellView,

@@ -1288,7 +1288,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: () => emit({ event: "agent.memory.changed", data: {} }),
   });
   // Read by the harness extension at each message, in this process.
-  const looking = createLooking(options.projectDir);
+  const looking = createLooking(options.projectDir, remote.computerOf);
   const readMention = mentionReader({
     document: (path) => documents.read({ path }),
     note: (path) => notes.read(path),

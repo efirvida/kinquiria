@@ -10,6 +10,9 @@ type FarMethod = Methods["folders.python"]["params"]["method"];
 export const farPath = (folder: string, path: string): string => `${folder}/${path}`;
 /** Its path as the person knows it, without the folder. */
 export const ownPath = (path: string): string => path.slice(path.indexOf("/") + 1);
+/** How the agent is told where a file is: its tools ask for the folder. */
+export const inWords = ({ id, computer }: { readonly id: string; readonly computer: string }) =>
+  ` of the folder ${id} of the computer ${computer}`;
 const folderOf = (path: string): string => path.slice(0, path.indexOf("/"));
 
 /** The bridge as the notebooks of those folders see it: what is asked of one goes to its folder, and what it tells comes with it. */
@@ -47,7 +50,7 @@ export function farNotebookBridge(bridge: WorkbenchBridge): WorkbenchBridge {
           return;
         }
         const { id, event: name, data } = event.data as Events["folders.python"];
-        if (name.startsWith("console.")) return;
+        if (!name.startsWith("notebook.")) return;
         const told = { ...(data as Record<string, unknown>) };
         for (const key of ["path", "runId"])
           if (typeof told[key] === "string") told[key] = farPath(id, told[key]);
@@ -98,7 +101,7 @@ export function farBridge(bridge: WorkbenchBridge, id: string): WorkbenchBridge 
       bridge.subscribe((event) => {
         if (event.event === "folders.python") {
           const told = event.data as Events["folders.python"];
-          if (told.id === id && told.event.startsWith("console."))
+          if (told.id === id && /^(console|files)\./.test(told.event))
             listener({ event: told.event, data: told.data } as never);
         } else if (!/^(files\.changed$|console\.)/.test(event.event)) listener(event);
       }),

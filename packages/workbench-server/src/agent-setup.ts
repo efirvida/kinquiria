@@ -183,7 +183,7 @@ export function configuredAgent(options: {
   /** Other computers (ADR-0087). Nothing while the person has added none. */
   computersPort?: () => ComputersPort | undefined;
   /** Their folders where the person works (ADR-0108). Nothing while there is none. */
-  foldersPort?: () => FoldersPort | undefined;
+  foldersPort?: (conversation?: ConversationFacts) => FoldersPort | undefined;
   /** What a command of the agent runs with. */
   commandEnvironment?: () => CommandEnvironment | undefined;
   /** What the person chose to stop being asked about (ADR-0052). Absent: every edit and run asks. */
@@ -257,7 +257,7 @@ export function configuredAgent(options: {
       const workplaces = {
         proofs,
         computers: options.computersPort?.(),
-        folders: options.foldersPort?.(),
+        folders: options.foldersPort?.(conversation),
         notebook: options.notebookPort?.(conversation),
         scripts: options.scriptPort,
         commands: options.commandEnvironment,
@@ -400,7 +400,14 @@ function piExtension(ports: {
   } = ports;
   const parts = [
     notebook &&
-      notebookExtension(notebook, permissions === undefined ? {} : { permissions }, scripts),
+      notebookExtension(
+        notebook,
+        {
+          ...(permissions === undefined ? {} : { permissions }),
+          ...(folders === undefined ? {} : { there: folders.analyses }),
+        },
+        scripts,
+      ),
     proofs && readingExtension(proofTools(proofs)),
     computers && readingExtension(computerTools(computers)),
     folders && readingExtension(folderTools(folders)),

@@ -196,9 +196,11 @@ test("accepting a fresh proposal changes the file, records it and sends manuscri
     assert.equal(result.status, "accepted");
     const text = read(h);
     assert.match(text, /Bonded joints fail by cumulative damage/);
+    // Who looks at the files may say it a second time, with the same revision.
+    const told = manuscriptEvents(h).map((e) => JSON.stringify(e.data));
     assert.deepEqual(
-      manuscriptEvents(h).map((e) => e.data),
-      [{ path: h.fixture.manuscript, revision: revisionOf(text) }],
+      [...new Set(told)],
+      [JSON.stringify({ path: h.fixture.manuscript, revision: revisionOf(text) })],
     );
     const { proposals } = await h.call("manuscript.proposals", {});
     const fresh = proposals.find((p) => p.id === h.fixture.freshProposalId);

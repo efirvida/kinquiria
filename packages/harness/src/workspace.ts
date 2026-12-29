@@ -538,8 +538,11 @@ export interface UiState {
   readonly activeView: string;
   readonly openFile?: {
     readonly path: string;
-    readonly revision: string;
+    /** Nothing of a file of another computer: asking for it takes time. */
+    readonly revision?: string;
     readonly selection?: string;
+    /** The folder of another computer that it is in, as folders_read names it. */
+    readonly there?: { readonly folder: string; readonly computer: string };
   };
   readonly selectedIds?: readonly string[];
 }
@@ -557,13 +560,13 @@ export function buildContextCard(
   const lines = [`Active view: ${state.activeView}.`];
   if (state.openFile)
     lines.push(
-      `Open file: ${state.openFile.path} at ${state.openFile.revision}${state.openFile.selection ? `, selection ${state.openFile.selection}` : ""}.`,
+      `Open file: ${state.openFile.path}${state.openFile.there ? ` in the folder ${state.openFile.there.folder} of the computer ${state.openFile.there.computer}, not in the project` : ` at ${state.openFile.revision}`}${state.openFile.selection ? `, selection ${state.openFile.selection}` : ""}.`,
     );
   const pending = index.items.filter(
     (i) =>
       i.kind === "proposal" &&
       i.meta?.status === "pending" &&
-      (i.meta?.target === state.openFile?.path ||
+      ((state.openFile?.there === undefined && i.meta?.target === state.openFile?.path) ||
         (state.selectedIds ?? []).some((id) => i.links.includes(id))),
   ).length;
   const counts =

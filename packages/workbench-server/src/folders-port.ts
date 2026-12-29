@@ -2,9 +2,11 @@
 import { randomUUID } from "node:crypto";
 import type { FoldersPort } from "@kinquiria/harness";
 import { MethodError, refusal } from "./errors.js";
+import type { createFarAnalyses } from "./far-analyses-port.js";
 import type { createFarCopies } from "./far-copies.js";
 import type { createFarFolders } from "./far-folders.js";
 import type { createFarRuns } from "./far-runs.js";
+import type { WrittenIn } from "./notebook-port.js";
 import { PlaceError, type PlaceFiles } from "./places/place-files.js";
 
 const MOST_TEXT = 24_000;
@@ -16,14 +18,12 @@ const MOST_SCRIPT = 512 * 1024;
 /** A name with a dot before it is of a program or a key, as in a home folder, and not of the analysis. */
 const isHidden = (path: string) => path.split("/").some((part) => part.startsWith("."));
 
-export function createFoldersPort(there: {
-  readonly folders: ReturnType<typeof createFarFolders>;
-  readonly runs: ReturnType<typeof createFarRuns>;
-  readonly copies: ReturnType<typeof createFarCopies>;
-}): () => FoldersPort | undefined {
-  const { folders, runs, copies } = there;
-  /** Does something at a path that is really inside of the folder, also when a link says another thing. */
-  const at = async <T>(
+type Folders = ReturnType<typeof createFarFolders>;
+
+/** Does something at a path that is really inside of the folder, also when a link says another thing. */
+export const insideOf =
+  (folders: Folders) =>
+  async <T>(
     id: string,
     path: string,
     work: (files: PlaceFiles, there: string) => Promise<T>,
@@ -44,6 +44,15 @@ export function createFoldersPort(there: {
       return work(files, one);
     });
   };
+
+export function createFoldersPort(there: {
+  readonly folders: Folders;
+  readonly runs: ReturnType<typeof createFarRuns>;
+  readonly copies: ReturnType<typeof createFarCopies>;
+  readonly analyses: ReturnType<typeof createFarAnalyses>;
+}): (conversation?: WrittenIn) => FoldersPort | undefined {
+  const { folders, runs, copies } = there;
+  const at = insideOf(folders);
   const textOf = (bytes: Buffer, path: string): string => {
     if (bytes.includes(0)) throw refusal("rejected", "{path} is not a text.", { path });
     return bytes.toString("utf8");
@@ -63,7 +72,7 @@ export function createFoldersPort(there: {
     }
   };
 
-  const port: FoldersPort = {
+  const port: Omit<FoldersPort, "analyses"> = {
     async list() {
       return {
         folders: folders.list().folders.map(({ id, computer, path, modules }) => {
@@ -163,5 +172,8 @@ export function createFoldersPort(there: {
     send: ({ folder, path, to }, signal) =>
       inOne(signal, (copy) => copies.send({ copy, id: folder, path, to })),
   };
-  return () => (folders.list().folders.length === 0 ? undefined : port);
+  return (conversation) =>
+    folders.list().folders.length === 0
+      ? undefined
+      : { ...port, analyses: (folder) => there.analyses(folder, conversation) };
 }

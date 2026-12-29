@@ -35,6 +35,7 @@ export interface NotebookChangeOffer {
   /** The notebook's path, or the script's when `script` is there. */
   readonly notebook: string;
   readonly script?: ScriptLines;
+  readonly there?: OnComputer;
   /** How the cell is named for a person, for example "cell 4". */
   readonly cell: string;
   readonly before?: string;
@@ -43,6 +44,12 @@ export interface NotebookChangeOffer {
   readonly leftOut?: number;
   /** The file changed while the person was answering: this is asked again, about the file as it is now. */
   readonly moved?: boolean;
+}
+
+/** The folder of another computer that the file is in. */
+export interface OnComputer {
+  readonly folder: string;
+  readonly computer: string;
 }
 
 /** What a script's card names: how many lines the file has, and which of them it is about; the whole file without. */
@@ -142,11 +149,16 @@ export async function askUntilSettled<S>(
 const normalise = (answer: boolean | ConfirmAnswer): ConfirmAnswer =>
   typeof answer === "boolean" ? { approved: answer } : answer;
 
+const titleOf = ({ title, there }: { readonly title: string; readonly there?: OnComputer }) =>
+  there === undefined ? title : title.replace(/\?$/, ` on ${there.computer}?`);
+
 /** `true` when the change may proceed. Throws when nobody can be asked and nothing was remembered. */
 export async function allowNotebookChange(input: {
   readonly kind: "run" | "edit";
   readonly notebook: string;
   readonly script?: ScriptLines;
+  /** What is done on another computer has the whole account there: no answer given before covers it, and none is kept. */
+  readonly there?: OnComputer;
   readonly title: string;
   readonly message: string;
   /** The cell, as the confirmation's remember controls need it. */
@@ -161,6 +173,7 @@ export async function allowNotebookChange(input: {
   const thing = input.script === undefined ? "a notebook cell" : "a script";
   // Nobody has seen a file that is not in the project: an answer given before does not cover it.
   if (
+    input.there === undefined &&
     input.script?.fresh !== true &&
     input.permissions?.allows(remembered, input.notebook) === true
   )
@@ -171,11 +184,12 @@ export async function allowNotebookChange(input: {
     );
   const { leftOut, ...texts } = cutToFit(input.cell.before, input.cell.after);
   const answer = normalise(
-    await input.ui.confirm(input.title, input.message, {
+    await input.ui.confirm(titleOf(input), input.message, {
       kind: input.kind,
       notebook: input.notebook,
       cell: input.cell.name,
       ...(input.script === undefined ? {} : { script: input.script }),
+      ...(input.there === undefined ? {} : { there: input.there }),
       ...texts,
       ...(leftOut === 0 ? {} : { leftOut }),
       ...(input.moved === true ? { moved: true } : {}),
@@ -183,7 +197,11 @@ export async function allowNotebookChange(input: {
   );
   if (answer.approved !== true) return false;
   const scope = answer.remember?.scope;
-  if (scope !== undefined && NOTEBOOK_PERMISSION_SCOPES.includes(scope))
+  if (
+    input.there === undefined &&
+    scope !== undefined &&
+    NOTEBOOK_PERMISSION_SCOPES.includes(scope)
+  )
     input.permissions?.grant(remembered, scope, input.notebook);
   return true;
 }

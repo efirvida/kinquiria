@@ -9,14 +9,18 @@ import {
   askUntilSettled,
   capped,
   type NotebookConfirmUi,
+  type NotebookPermissions,
+  type OnComputer,
   type ScriptLines,
 } from "./notebook-gate.js";
 import {
+  folderParameter,
   type NotebookRun,
   type NotebookTool,
   type NotebookToolContext,
   type NotebookToolOptions,
   UNAVAILABLE,
+  workIn,
 } from "./notebook-tools.js";
 import type { ResultsCheckPort } from "./results-check-tools.js";
 import { toolResult } from "./tool-result.js";
@@ -90,9 +94,12 @@ function placeOfBlock(
 }
 
 export function scriptTools(
-  port: ScriptPort | undefined,
+  own: ScriptPort | undefined,
   options: NotebookToolOptions = {},
 ): readonly NotebookTool[] {
+  const folder = folderParameter(options);
+  const at = (params: Readonly<Record<string, unknown>>) =>
+    workIn(params, own, options, ({ scripts }) => scripts);
   const ask = (
     context: NotebookToolContext | undefined,
     change: {
@@ -105,6 +112,10 @@ export function scriptTools(
       readonly after: string;
       readonly script: ScriptLines;
       readonly moved: boolean;
+      readonly asking: {
+        readonly permissions: NotebookPermissions | undefined;
+        readonly there?: OnComputer;
+      };
     },
   ) =>
     allowNotebookChange({
@@ -120,7 +131,7 @@ export function scriptTools(
       script: change.script,
       moved: change.moved,
       ui: context?.ui as NotebookConfirmUi | undefined,
-      permissions: options.permissions,
+      ...change.asking,
     });
 
   return [
@@ -128,9 +139,10 @@ export function scriptTools(
       name: "script_read",
       label: "Read a script",
       description:
-        "Read one Python script of the project: its revision and its text with the number of each line. Without a path, the scripts there are. The line numbers are what script_edit and run_script expect.",
-      parameters: { type: "object", properties: { path }, additionalProperties: false },
+        "Read one Python script of the project, or with `folder` any text of a folder of another computer, such as a batch script: its revision and its text with the number of each line. Without a path, the scripts of the project. The line numbers are what script_edit and run_script expect.",
+      parameters: { type: "object", properties: { path, ...folder }, additionalProperties: false },
       execute: async (params) => {
+        const { port } = at(params);
         if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         if (params.path === undefined) return toolResult({ scripts: await port.list() });
         const script = await port.read(String(params.path));
@@ -153,6 +165,7 @@ export function scriptTools(
         type: "object",
         properties: {
           path,
+          ...folder,
           from: line("The first line to replace"),
           to: line("The last line to replace; `from` when absent"),
           source: { type: "string", description: "The new lines, without a line number" },
@@ -166,6 +179,7 @@ export function scriptTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
+        const { port, asking } = at(params);
         if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         if (typeof params.baseRevision !== "string" || params.baseRevision === "")
           return toolResult({
@@ -206,6 +220,7 @@ export function scriptTools(
               after: source,
               script: { ...state.range, lines: state.lines.length },
               moved,
+              asking,
             }),
           async (asked) => {
             const now = await port.read(file);
@@ -244,6 +259,7 @@ export function scriptTools(
         type: "object",
         properties: {
           path,
+          ...folder,
           from: line("The first line to run; the whole file when absent"),
           to: line("The last line to run; `from` when absent"),
         },
@@ -251,10 +267,11 @@ export function scriptTools(
         additionalProperties: false,
       },
       execute: async (params, context) => {
+        const { port, asking } = at(params);
         if (port === undefined) return toolResult({ status: "unavailable", reason: UNAVAILABLE });
         const file = String(params.path);
         const suggested = port.waiting?.(file);
-        const at = async () => {
+        const asIs = async () => {
           // Accepted in the meantime, it is a file like any other.
           const { text } = port.waiting?.(file) ?? (await port.read(file));
           const lines = text.replace(/\n$/, "").split("\n");
@@ -265,7 +282,7 @@ export function scriptTools(
               : lines.slice(range.from - 1, range.to).join("\n");
           return { range, code, count: lines.length };
         };
-        const first = await at();
+        const first = await asIs();
         const { range } = first;
         if (range !== undefined && "problem" in range)
           return toolResult({ status: "invalid", problem: range.problem });
@@ -289,9 +306,10 @@ export function scriptTools(
                 ...(suggested === undefined ? {} : { fresh: true }),
               },
               moved,
+              asking,
             }),
           async (asked) => {
-            const now = await at();
+            const now = await asIs();
             if (now.range !== undefined && "problem" in now.range) return undefined;
             return { state: now, moved: now.code !== asked.code };
           },

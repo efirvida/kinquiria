@@ -1,6 +1,8 @@
+import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { ReactNode } from "react";
+import { BridgeProvider, useBridge } from "../../bridge/bridge";
 import { Tabs } from "../../ui/Tabs";
 import type { Draft } from "../agent/AskBox";
 import { PlaceAgent } from "../agent/PlaceAgent";
@@ -16,11 +18,11 @@ export function Dock({
   here,
   subject,
   notRun = 0,
-  tab: chosen,
+  tab,
   onTab,
   draft,
   onAsked,
-  agent = true,
+  bridge,
   children,
 }: {
   path: string | undefined;
@@ -36,33 +38,29 @@ export function Dock({
   onTab(tab: DockTab): void;
   draft: Draft | undefined;
   onAsked?(offer: Offer | undefined): void;
-  /** The agent works on what this dock is of. */
-  agent?: boolean;
+  /** The one of the project, where the page is of a folder of another computer: the conversations are of the project. */
+  bridge?: WorkbenchBridge | undefined;
   /** The Results. */
   children: ReactNode;
 }) {
   const { t } = useLingui();
-  const tab = agent ? chosen : "results";
+  const own = useBridge();
   return (
     <aside className="dock an-dock" aria-label={t`Dock`}>
       <Tabs<DockTab>
         prefix="dock"
         label={t`Dock panels`}
         tabs={[
-          ...(agent
-            ? [
-                {
-                  id: "agent" as const,
-                  label: t`Agent`,
-                  icon: "sparkle" as const,
-                  count: notRun,
-                  countTitle: plural(notRun, {
-                    one: "# cell of the agent has not run",
-                    other: "# cells of the agent have not run",
-                  }),
-                },
-              ]
-            : []),
+          {
+            id: "agent" as const,
+            label: t`Agent`,
+            icon: "sparkle" as const,
+            count: notRun,
+            countTitle: plural(notRun, {
+              one: "# cell of the agent has not run",
+              other: "# cells of the agent have not run",
+            }),
+          },
           { id: "results", label: t`Results`, icon: "table" },
         ]}
         selected={tab}
@@ -76,16 +74,18 @@ export function Dock({
         aria-labelledby="tab-dock-agent"
         hidden={tab !== "agent"}
       >
-        {agent && path !== undefined && (
-          <PlaceAgent
-            key={path}
-            placeholder={placeholder}
-            about={about}
-            here={here}
-            subject={subject}
-            draft={draft}
-            {...(onAsked === undefined ? {} : { onAsked })}
-          />
+        {path !== undefined && (
+          <BridgeProvider value={bridge ?? own}>
+            <PlaceAgent
+              key={path}
+              placeholder={placeholder}
+              about={about}
+              here={here}
+              subject={subject}
+              draft={draft}
+              {...(onAsked === undefined ? {} : { onAsked })}
+            />
+          </BridgeProvider>
         )}
       </div>
       {tab === "results" && children}

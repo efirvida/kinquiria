@@ -15,10 +15,27 @@ import {
 } from "./remember-rows";
 import type { Answer, OpenDialog } from "./types";
 
+/** What of a file of another computer it is about. */
+function partOf(offer: Offer): string {
+  const name = documentOf(offer);
+  const { from, to } = offer.script ?? {};
+  if (offer.script === undefined) {
+    const cell = cellOf(offer);
+    return say`${cell} of ${name}`;
+  }
+  if (from === undefined || to === undefined) return name;
+  return from === to ? say`line ${from} of ${name}` : say`lines ${from} to ${to} of ${name}`;
+}
+
 /** The question, by what it is about: a cell of a notebook, a script, or some lines of one. */
 function questionOf(offer: Offer): string {
   const run = offer.kind === "run";
   const name = documentOf(offer);
+  if (offer.there !== undefined) {
+    const { computer } = offer.there;
+    const part = partOf(offer);
+    return run ? say`Run ${part} on ${computer}?` : say`Change ${part} on ${computer}?`;
+  }
   if (offer.script === undefined) {
     const cell = cellOf(offer);
     return run ? say`Run ${cell} of ${name}?` : say`Change ${cell} of ${name}?`;
@@ -40,6 +57,8 @@ function noteOf(offer: Offer, environment: string | undefined, changed: number):
     const lines = plural(changed, { one: "One line changes.", other: "# lines change." });
     return `${lines} ${script ? say`Nothing runs.` : say`The cell does not run.`}`;
   }
+  if (offer.there !== undefined)
+    return say`It runs with your account there, and nothing closes it off.`;
   if (script)
     return environment === undefined
       ? say`It runs in the console, with your own permissions.`
@@ -141,38 +160,41 @@ export function DialogRemember({
       >
         {file !== undefined && `${name}, ${plural(count, { one: "# line", other: "# lines" })}`}
       </LineDiff>
-      <div className="ask-row">
-        <label className="ask-remember">
-          <input
-            type="checkbox"
-            checked={remember}
-            disabled={busy}
-            onChange={(event) => setRemember(event.target.checked)}
-          />
-          <span>
-            {script
-              ? run
-                ? t`Don’t ask again to run scripts`
-                : t`Don’t ask again to change scripts`
-              : run
-                ? t`Don’t ask again to run cells`
-                : t`Don’t ask again to change cells`}
-          </span>
-        </label>
-        {remember && (
-          <select
-            className="select"
-            aria-label={t`Where the answer is remembered`}
-            value={scope}
-            disabled={busy}
-            onChange={(event) => setScope(event.target.value as Scope)}
-          >
-            <option value="notebook">{script ? t`in this script` : t`in this notebook`}</option>
-            <option value="project">{t`in this project`}</option>
-            <option value="everywhere">{t`everywhere`}</option>
-          </select>
-        )}
-      </div>
+      {/* What is done on another computer is asked about each time. */}
+      {offer.there === undefined && (
+        <div className="ask-row">
+          <label className="ask-remember">
+            <input
+              type="checkbox"
+              checked={remember}
+              disabled={busy}
+              onChange={(event) => setRemember(event.target.checked)}
+            />
+            <span>
+              {script
+                ? run
+                  ? t`Don’t ask again to run scripts`
+                  : t`Don’t ask again to change scripts`
+                : run
+                  ? t`Don’t ask again to run cells`
+                  : t`Don’t ask again to change cells`}
+            </span>
+          </label>
+          {remember && (
+            <select
+              className="select"
+              aria-label={t`Where the answer is remembered`}
+              value={scope}
+              disabled={busy}
+              onChange={(event) => setScope(event.target.value as Scope)}
+            >
+              <option value="notebook">{script ? t`in this script` : t`in this notebook`}</option>
+              <option value="project">{t`in this project`}</option>
+              <option value="everywhere">{t`everywhere`}</option>
+            </select>
+          )}
+        </div>
+      )}
       <div className="dialog-actions">
         <button
           className="btn"

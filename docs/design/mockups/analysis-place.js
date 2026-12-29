@@ -145,6 +145,8 @@
       ? ['Why does the bootstrap wait?', '<p>The queue <b>cpu</b> gives turn by priority, and other jobs go first. Your account has 1 of 4 places taken there, so it is not your limit. The queue <b>short</b> is free, but a job there may take 20 minutes at most.</p>']
       : kind === 'deposit'
       ? ['What does my package lack?', '<p>A description, a licence for the data, and the file <code>data/seeds.csv</code>: <a class="cite" href="analysis.html">bootstrap.py</a> reads it and it does not go in.</p>']
+      : window.AnalysisFar
+      ? ['What does cell 2 do?', '<p>It leaves out the two tests that were aborted, fits a straight line to log S against log N, and draws it over the coupons.</p>']
       : ['How sure is the slope b?', '<p>The fit gives b = −0.088 but no interval. I wrote <a class="cite" href="#cell-4">cell 4</a>, which resamples the 46 coupons 1000 times and gives one. It has not run.</p>'];
   const remember = (id, what) => `<div class="ask-row"><label class="ask-remember"><input type="checkbox" id="${id}-r"><span>Don’t ask again to ${what} cells</span></label><select class="select" id="${id}-w" aria-label="Where the answer is remembered" hidden><option>in this notebook</option><option>in this project</option><option>everywhere</option></select></div>`;
   const ASK = {
@@ -160,13 +162,17 @@
     ASK['ask-moved'] = [...ASK['ask-edit']];
     ASK['ask-moved'][2] = `<p class="gap">${icon('alert')}<span>The file changed since you were asked. This is how it is now.</span></p>${ASK['ask-edit'][2]}`;
   }
+  // In a folder of another computer it is asked about each time: no answer is kept.
+  if (window.AnalysisFar) ASK['far-ask'] = isScript
+    ? ['Change line 13 of fit_sn.py on campus-cluster?', 'One line changes. Nothing runs.', ASK['ask-edit'][2], 'change', ASK['ask-edit'][4]]
+    : ['Run cell 2 of fatigue-sn-fit on campus-cluster?', 'It runs with your account there, and nothing closes it off.', '<div class="diff" role="group" aria-label="The code that would run">valid = coupons[coupons["cycles"] &gt; 0]   <span class="c"># drops the 2 aborted tests</span>\nlogN = np.log10(valid["cycles"])\nlogS = np.log10(valid["stress_max_mpa"])\nb, logA = np.polyfit(logN, logS, 1)</div>', 'run', 'Allowed. Cell 2 is running.'];
   const drawAgent = (ask) => {
     if (!agent) return;
     const card = ask && ASK[ask];
     agent.innerHTML = `<div class="dock-scroll" tabindex="0" role="region" aria-label="Conversation with the agent">
         <div class="msg msg-user"><div class="msg-head">You</div><div class="msg-body"><p>${talk[0]}</p></div></div>
         <div class="msg msg-agent"><div class="msg-head">${icon('sparkle')}Agent</div><div class="msg-body">${talk[1]}</div></div>
-        ${card ? `<section class="dialog is-inline ask-card" role="group" aria-labelledby="ask-title"><h3 class="dialog-title" id="ask-title">${card[0]}</h3><p class="dialog-note">${card[1]}</p>${card[2]}${remember('ask', card[3]).replace('cells', isScript ? 'scripts' : 'cells').replace('in this notebook', isScript ? 'in this script' : 'in this notebook')}<div class="dialog-actions"><button class="btn" type="button" data-answer="deny">Deny</button><button class="btn btn-primary" type="button" data-answer="allow">Allow</button></div></section>` : ''}
+        ${card ? `<section class="dialog is-inline ask-card" role="group" aria-labelledby="ask-title"><h3 class="dialog-title" id="ask-title">${card[0]}</h3><p class="dialog-note">${card[1]}</p>${card[2]}${window.AnalysisFar ? '' : remember('ask', card[3]).replace('cells', isScript ? 'scripts' : 'cells').replace('in this notebook', isScript ? 'in this script' : 'in this notebook')}<div class="dialog-actions"><button class="btn" type="button" data-answer="deny">Deny</button><button class="btn btn-primary" type="button" data-answer="allow">Allow</button></div></section>` : ''}
       </div>
       <form class="composer"><div class="composer-box"><label class="sr-only" for="ask-text">Ask the agent</label><textarea class="textarea" id="ask-text" rows="2" placeholder="Ask about this ${isScript ? 'script' : kind === 'environments' ? 'environment' : kind === 'results' ? 'run' : kind === 'deposit' ? 'package' : 'notebook'}"></textarea><div class="composer-bar"><span class="meta">${about}</span><button class="btn btn-sm btn-primary send" type="submit">Send</button></div></div></form>`;
     if (window.AnalysisAbout) $('.composer .meta', agent).textContent = window.AnalysisAbout;
@@ -389,6 +395,7 @@
     agent: tab('panel-agent'), results: tab('panel-results'),
     ask() { drawAgent('ask'); showTab('panel-agent'); if (acts.show) acts.show(); }, 'ask-edit'() { drawAgent('ask-edit'); showTab('panel-agent'); if (acts.show) acts.show(); },
     ...(isScript ? { 'ask-moved'() { drawAgent('ask-moved'); showTab('panel-agent'); if (acts.show) acts.show(); }, 'ask-new'() { drawAgent('ask-new'); showTab('panel-agent'); if (acts.show) acts.show(); } } : {}),
+    'far-agent': tab('panel-agent'), 'far-ask'() { drawAgent('far-ask'); showTab('panel-agent'); },
     variables() { showTab('panel-results'); vars.show('coupons'); },
     'jobs-cluster'() { drawJobs(true); showTab('panel-results'); jobs.scrollIntoView({ block: 'nearest' }); },
     jobs() { drawJobs(); showTab('panel-results'); jobs.scrollIntoView({ block: 'nearest' }); },

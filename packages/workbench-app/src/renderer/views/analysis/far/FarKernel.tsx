@@ -1,3 +1,4 @@
+import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useRef, useState } from "react";
 import { useBridge, useRequest } from "../../../bridge/bridge";
@@ -14,6 +15,8 @@ import type { Folder } from "./useFarFolders";
 /** Where a notebook is when it is not of the project: what its view needs of that place. */
 export interface Elsewhere {
   readonly folder: Folder;
+  /** The bridge of the project, whose agent works here too. */
+  readonly project: WorkbenchBridge;
   /** The id of the panel that its tab shows. */
   readonly panel: string;
   /** What is under the cells: what was run there, and the terminal. */

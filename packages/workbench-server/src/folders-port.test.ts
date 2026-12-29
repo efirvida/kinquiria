@@ -56,6 +56,7 @@ it("reads what is in the folder and nothing else", {
   const portOf = createFoldersPort({
     folders,
     runs: { runs: () => ({ runs: [] }) } as never,
+    analyses: (() => ({})) as never,
     copies: {
       weigh: async ({ path, to }: { path: string; to: string }) => ({
         to: [to, path].filter(Boolean).join("/"),

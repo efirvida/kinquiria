@@ -1,4 +1,4 @@
-import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
+import type { Events, Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useRequest } from "../../../bridge/bridge";
 import { type UnsavedDocument, unsavedGuard } from "../../../unsaved";
@@ -68,11 +68,22 @@ export function useFarFolders(enabled: boolean) {
       const consoles = new ConsoleStore({
         read: (console) => its.request("console.read", { console }),
       });
+      const documents = new DocumentStore(its);
+      const follows = [
+        followConsoles(its, consoles),
+        its.subscribe(({ event, data }) => {
+          if (event !== "files.changed") return;
+          const { paths, revisions } = data as Events["files.changed"];
+          void documents.changed(paths, revisions);
+        }),
+      ];
       const made = {
         bridge: its,
-        documents: new DocumentStore(its),
+        documents,
         consoles,
-        unfollow: followConsoles(its, consoles),
+        unfollow: () => {
+          for (const unfollow of follows) unfollow();
+        },
       };
       made.documents.place({ paths: () => latest.current[id]?.tabs ?? [] });
       kept.current.set(id, made);

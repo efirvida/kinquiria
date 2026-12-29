@@ -1633,6 +1633,10 @@ msgstr "Otras {capped} que las citan no están en la lista: solo se leyeron las 
 msgid "{cards, plural, one {# card} other {# cards}}"
 msgstr "{cards, plural, one {# tarjeta} other {# tarjetas}}"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "{cell} of {name}"
+msgstr "la {cell} de {name}"
+
 #: src/renderer/viewers/index.ts
 msgid "{cells, plural, one {# cell} other {# cells}}"
 msgstr "{cells, plural, one {# celda} other {# celdas}}"
@@ -3221,6 +3225,10 @@ msgstr "{passed} superadas"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "{path} {found}."
 msgstr "{path} {found}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} cannot be read whole as a text."
+msgstr "{path} no se puede leer entero como texto."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} is a file there. Choose another folder."
@@ -6542,6 +6550,7 @@ msgstr "Pregunta por este paquete"
 msgid "Ask about this run"
 msgstr "Pregunta por esta ejecución"
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Ask about this script"
 msgstr "Pregunta sobre este script"
@@ -7484,6 +7493,10 @@ msgstr "¿Cambiar {name}?"
 #: src/renderer/setup/SetupItem.tsx
 msgid "Change {name}…"
 msgstr "Cambiar {name}…"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Change {part} on {computer}?"
+msgstr "¿Cambiar {part} en {computer}?"
 
 #: src/renderer/views/agent/Suggested.tsx
 msgid "Change <0>{path}</0>?"
@@ -11235,7 +11248,7 @@ msgstr "Ajustar al ancho"
 msgid "Fix the error"
 msgstr "Arreglar el error"
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useAskAgent.ts
 msgid "Fix the error of the last run of {other}."
 msgstr "Corrige el error de la última ejecución de {other}."
 
@@ -11243,7 +11256,7 @@ msgstr "Corrige el error de la última ejecución de {other}."
 msgid "Fix the error of this cell."
 msgstr "Arregla el error de esta celda."
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useAskAgent.ts
 msgid "Fix the error of what I ran in the console."
 msgstr "Corrige el error de lo que ejecuté en la consola."
 
@@ -11371,6 +11384,10 @@ msgstr "Carpetas en la descripción"
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Folders of the libraries"
 msgstr "Carpetas de las bibliotecas"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "folders_read lists what is in a folder of another computer."
+msgstr "folders_read dice lo que hay en una carpeta de otra computadora."
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Following the references of your works"
@@ -13741,6 +13758,7 @@ msgstr "Se ejecuta en {node}, y {name} respondió desde otro: inténtalo otra ve
 msgid "It runs when it starts; you can go on writing."
 msgstr "Se ejecuta cuando arranque; puede seguir escribiendo."
 
+#: src/renderer/views/agent/DialogRemember.tsx
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs with your account there, and nothing closes it off."
 msgstr "Se ejecuta allí con tu cuenta, y nada lo aísla."
@@ -14960,6 +14978,10 @@ msgstr "Línea {0}, puesta en {into}"
 msgid "Line {from}"
 msgstr "Línea {from}"
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "line {from} of {name}"
+msgstr "la línea {from} de {name}"
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/files/check/words.ts
 msgid "line {line}"
@@ -15004,6 +15026,10 @@ msgstr "Líneas"
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Lines {from} to {to}"
 msgstr "Líneas {from} a {to}"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "lines {from} to {to} of {name}"
+msgstr "las líneas {from} a {to} de {name}"
 
 #: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
@@ -19073,6 +19099,10 @@ msgstr "Solo uno de los nombres tiene ORCID."
 msgid "Only Python can be sent to another computer for now."
 msgstr "Por ahora solo se puede enviar Python a otro ordenador."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only Python runs in the session. folders_run runs {path} there."
+msgstr "En la sesión solo se ejecuta Python. folders_run ejecuta {path} allí."
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Only some files…"
 msgstr "Solo algunos archivos…"
@@ -21792,6 +21822,10 @@ msgstr "Ejecutar {file} como trabajo"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Run {name}?"
 msgstr "¿Ejecutar {name}?"
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Run {part} on {computer}?"
+msgstr "¿Ejecutar {part} en {computer}?"
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Run a published analysis and compare the numbers."

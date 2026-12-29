@@ -120,6 +120,8 @@ const OF_PYTHON = [
   "console.keepOutput",
 ] as const;
 const TOLD_OF_PYTHON = [
+  // The agent changed the text of a file of there.
+  "files.changed",
   "notebook.changed",
   "notebook.kernel",
   "notebook.output",

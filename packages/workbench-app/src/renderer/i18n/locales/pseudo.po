@@ -1633,6 +1633,10 @@ msgstr ""
 msgid "{cards, plural, one {# card} other {# cards}}"
 msgstr ""
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "{cell} of {name}"
+msgstr ""
+
 #: src/renderer/viewers/index.ts
 msgid "{cells, plural, one {# cell} other {# cells}}"
 msgstr ""
@@ -3220,6 +3224,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "{path} {found}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} cannot be read whole as a text."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -6542,6 +6550,7 @@ msgstr ""
 msgid "Ask about this run"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "Ask about this script"
 msgstr ""
@@ -7483,6 +7492,10 @@ msgstr ""
 
 #: src/renderer/setup/SetupItem.tsx
 msgid "Change {name}…"
+msgstr ""
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Change {part} on {computer}?"
 msgstr ""
 
 #: src/renderer/views/agent/Suggested.tsx
@@ -11235,7 +11248,7 @@ msgstr ""
 msgid "Fix the error"
 msgstr ""
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useAskAgent.ts
 msgid "Fix the error of the last run of {other}."
 msgstr ""
 
@@ -11243,7 +11256,7 @@ msgstr ""
 msgid "Fix the error of this cell."
 msgstr ""
 
-#: src/renderer/views/scripts/ScriptShell.tsx
+#: src/renderer/views/scripts/useAskAgent.ts
 msgid "Fix the error of what I ran in the console."
 msgstr ""
 
@@ -11370,6 +11383,10 @@ msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Folders of the libraries"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "folders_read lists what is in a folder of another computer."
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -13741,6 +13758,7 @@ msgstr ""
 msgid "It runs when it starts; you can go on writing."
 msgstr ""
 
+#: src/renderer/views/agent/DialogRemember.tsx
 #: src/renderer/views/agent/permission-words.ts
 msgid "It runs with your account there, and nothing closes it off."
 msgstr ""
@@ -14960,6 +14978,10 @@ msgstr ""
 msgid "Line {from}"
 msgstr ""
 
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "line {from} of {name}"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 #: src/renderer/views/files/check/words.ts
 msgid "line {line}"
@@ -15003,6 +15025,10 @@ msgstr ""
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "Lines {from} to {to}"
+msgstr ""
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "lines {from} to {to} of {name}"
 msgstr ""
 
 #: src/renderer/views/analysis/far/FarScript.tsx
@@ -19073,6 +19099,10 @@ msgstr ""
 msgid "Only Python can be sent to another computer for now."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only Python runs in the session. folders_run runs {path} there."
+msgstr ""
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "Only some files…"
 msgstr ""
@@ -21791,6 +21821,10 @@ msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Run {name}?"
+msgstr ""
+
+#: src/renderer/views/agent/DialogRemember.tsx
+msgid "Run {part} on {computer}?"
 msgstr ""
 
 #: src/renderer/views/startup/Start.tsx

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { consoleOf, dock, menu } from "./analysis-parity.ts";
+import { askInDock, askThere, consoleOf, dock, menu, notebookAgent } from "./analysis-parity.ts";
 import { answerWith } from "./answer.ts";
 import { answerComputers } from "./computers-parity.ts";
 import { answerFolders, FOLDER, farTree } from "./far-folder-parity.ts";
@@ -10,7 +10,7 @@ import type { PlaceScreen } from "./place-parity.ts";
  * A script in a folder of another computer (ADR-0108, decision 14; analysis.html#far). What is behind these answers is tested in the
  * server, against a stand-in cluster (far-notebooks.test.ts).
  */
-const STATES = ["far", "far-run", "far-where", "far-new", "far-waiting", "far-tabs"] as const;
+const STATES = ["far", "far-run", "far-where", "far-new", "far-waiting", "far-tabs", "far-agent", "far-ask"] as const;
 type State = (typeof STATES)[number];
 
 const NAME = "fit_sn.py";
@@ -86,6 +86,11 @@ async function drive(page: Page, state: State): Promise<void> {
     await page.getByRole("tab", { name: "Console" }).click();
     await expect(consoleOf(page)).toBeVisible();
   }
+  if (state === "far-agent" || state === "far-ask") {
+    await askInDock(page, "What does it do?");
+    await expect(dock(page).getByText("The fit gives b")).toBeVisible();
+    if (state === "far-ask") await expect(dock(page).getByRole("button", { name: "Allow" })).toBeVisible();
+  }
 }
 
 export const FAR_SCRIPT_SCREENS: readonly PlaceScreen[] = STATES.map((state) => ({
@@ -94,6 +99,7 @@ export const FAR_SCRIPT_SCREENS: readonly PlaceScreen[] = STATES.map((state) => 
   mockup: "analysis.html",
   mockupHash: `#${state}`,
   route: "#/notebook",
+  ...(state === "far-agent" || state === "far-ask" ? { script: notebookAgent(state === "far-ask" ? askThere({ folder: FOLDER.id, computer: FOLDER.computer }).line : undefined) } : {}),
   seed: () => Promise.resolve(),
   async open(page: Page) {
     await answerScripts(page, state);

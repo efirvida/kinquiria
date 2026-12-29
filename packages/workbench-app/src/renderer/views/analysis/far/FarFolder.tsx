@@ -1,8 +1,10 @@
+import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { BridgeProvider, messageOf, useBridge, useRequest } from "../../../bridge/bridge";
 import { openPage } from "../../../bridge/native";
 import { goFile, HREF } from "../../../route";
+import { useLooking } from "../../../shell/looking";
 import { Asking } from "../../../ui/Asking";
 import { copyText } from "../../../ui/clipboard";
 import { Failure } from "../../../ui/Failure";
@@ -26,6 +28,7 @@ import { useCloseAsk } from "../../files/useCloseAsk";
 import { useFileTree } from "../../files/useFileTree";
 import { NotebookShell } from "../../notebook/NotebookShell";
 import { notebookUnsaved } from "../../notebook/unsaved";
+import type { DockTab } from "../Dock";
 import { isNotebook, isScript } from "../kinds";
 import { RunSplit } from "../toolbar";
 import { CopyFromProject } from "./CopyFromProject";
@@ -66,6 +69,7 @@ export function FarFolder({ far, session }: { far: FarFolders; session: FarSessi
     <BridgeProvider value={session.bridge}>
       <Page
         session={session}
+        project={own}
         asking={far.asking}
         modules={modules}
         onModules={setModules}
@@ -78,6 +82,7 @@ export function FarFolder({ far, session }: { far: FarFolders; session: FarSessi
 
 function Page({
   session,
+  project,
   asking,
   modules,
   onModules,
@@ -85,6 +90,7 @@ function Page({
   place,
 }: {
   session: FarSession;
+  project: WorkbenchBridge;
   asking: { current: boolean };
   modules: ModulesThere | undefined;
   onModules(found: ModulesThere): void;
@@ -106,6 +112,8 @@ function Page({
     if (notebook !== undefined) openCells(notebook);
   }, [notebook, openCells]);
   const fresh = useRef<string>(undefined);
+  const [dockTab, setDockTab] = useState<DockTab>("results");
+  useLooking(active === undefined ? {} : { file: { path: active, folder: folder.id } });
   const {
     document: doc,
     error,
@@ -517,10 +525,11 @@ function Page({
                 </>
               }
               fresh={fresh}
-              dockTab="results"
-              onDockTab={() => undefined}
+              dockTab={dockTab}
+              onDockTab={setDockTab}
               elsewhere={{
                 folder,
+                project,
                 panel: panelId(TABS, active),
                 under: <BridgeProvider value={bridge}>{under()}</BridgeProvider>,
                 onTerminal: openTerminal,
@@ -534,7 +543,14 @@ function Page({
             key={active}
             path={active}
             session={session}
-            elsewhere={{ folder, panel: panelId(TABS, active), onTerminal: openTerminal }}
+            elsewhere={{
+              folder,
+              project,
+              panel: panelId(TABS, active),
+              onTerminal: openTerminal,
+            }}
+            dockTab={dockTab}
+            onDockTab={setDockTab}
             tabs={openTabs}
             program={{
               blocked:

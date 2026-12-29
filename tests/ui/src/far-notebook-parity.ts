@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { dock } from "./analysis-parity.ts";
+import { askInDock, askThere, dock, notebookAgent } from "./analysis-parity.ts";
 import { answerWith } from "./answer.ts";
 import { answerComputers } from "./computers-parity.ts";
 import { answerFolders, FOLDER, farTree } from "./far-folder-parity.ts";
@@ -10,7 +10,7 @@ import type { PlaceScreen } from "./place-parity.ts";
  * A notebook in a folder of another computer (ADR-0108, decision 14; notebook.html#far). What is behind these answers is tested in the
  * server, against a stand-in cluster (far-notebooks.test.ts).
  */
-const STATES = ["far", "far-where", "far-new", "far-start", "far-asks", "far-waiting", "far-silent", "far-ended", "far-no-python"] as const;
+const STATES = ["far", "far-where", "far-new", "far-start", "far-asks", "far-waiting", "far-silent", "far-ended", "far-no-python", "far-agent", "far-ask"] as const;
 type State = (typeof STATES)[number];
 
 const NAME = "fatigue-sn-fit.ipynb";
@@ -99,6 +99,11 @@ async function drive(page: Page, state: State): Promise<void> {
     if (state === "far-asks") await page.getByRole("menuitem", { name: "What it asks for…" }).click();
   }
   if (state === "far-start" || state === "far-asks") await expect(page.getByRole("dialog").getByText("cpu: up to 4 days", { exact: false })).toBeVisible();
+  if (state === "far-agent" || state === "far-ask") {
+    await askInDock(page, "What does it do?");
+    await expect(dock(page).getByText("The fit gives b")).toBeVisible();
+    if (state === "far-ask") await expect(dock(page).getByRole("button", { name: "Allow" })).toBeVisible();
+  }
 }
 
 export const FAR_NOTEBOOK_SCREENS: readonly PlaceScreen[] = STATES.map((state) => ({
@@ -107,6 +112,7 @@ export const FAR_NOTEBOOK_SCREENS: readonly PlaceScreen[] = STATES.map((state) =
   mockup: "notebook.html",
   mockupHash: `#${state}`,
   route: "#/notebook",
+  ...(state === "far-agent" || state === "far-ask" ? { script: notebookAgent(state === "far-ask" ? askThere({ folder: FOLDER.id, computer: FOLDER.computer }).cell : undefined) } : {}),
   seed: () => Promise.resolve(),
   async open(page: Page) {
     await answerNotebooks(page, state);

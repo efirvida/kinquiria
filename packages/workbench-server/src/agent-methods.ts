@@ -289,6 +289,8 @@ const rememberOffer = object(
     script: object({ lines: int() }, { from: int(), to: int(), fresh: bool() }),
     leftOut: int(),
     moved: bool(),
+    // The folder of another computer that the file is in.
+    there: object({ folder: nonEmpty(), computer: nonEmpty() }),
   },
 );
 
@@ -427,7 +429,11 @@ export const AGENT_METHODS = {
       { view: nonEmpty() },
       {
         // `cells`: what is selected in a table, as an RFC 7111 fragment.
-        file: object({ path: nonEmpty() }, { from: textPlace, to: textPlace, cells: str() }),
+        // `folder`: the path is in that folder of another computer.
+        file: object(
+          { path: nonEmpty() },
+          { from: textPlace, to: textPlace, cells: str(), folder: nonEmpty() },
+        ),
         ids: array(nonEmpty()),
       },
     ),

@@ -1,10 +1,11 @@
 /**
  * The agent's door to the folders of other computers where the person works (ADR-0108 decision 20): it reads what is in them,
  * and proposes to run a line there, to copy a result into the project or a file of the project there. All are asked about each
- * time, with what runs in sight. It cannot change what is there, open a terminal, stop anything, or see what it did not run in the queue of the account.
+ * time, with what runs in sight. Its notebooks and its texts are read, changed and run by the tools of those of the project,
+ * with the id of the folder. It cannot move or delete what is there, open a terminal, stop anything, or see what it did not run in the queue of the account.
  */
 import { askUntilSettled, capped, cutToFit, type NotebookConfirmUi } from "./notebook-gate.js";
-import type { NotebookTool } from "./notebook-tools.js";
+import type { AnalysesThere, NotebookTool } from "./notebook-tools.js";
 import { toolResult } from "./tool-result.js";
 
 /** A line as it would run now. */
@@ -39,6 +40,8 @@ export interface CopyPermission extends CopyPlan {
 }
 
 export interface FoldersPort {
+  /** The notebooks and the scripts of one of them, for the tools of those of the project. */
+  readonly analyses: (folder: string) => AnalysesThere;
   /** The folders, their modules and what was run in them last. */
   list(): Promise<unknown>;
   /** What is in one of its folders, or a part of one of its files. */
@@ -85,7 +88,7 @@ export const folderTools = (port: FoldersPort): readonly NotebookTool[] => [
     name: "folders_read",
     label: "Look in a folder of another computer",
     description:
-      "The folders of other computers where the person works in this project: their analyses live there, not in the project. With no arguments, each folder with its id, computer, path, the modules that are loaded before what runs in it, and the last runs with their state. With `folder`, what is in it, or in the folder `path` of it. With `folder` and the `path` of a file, its text, at most 24,000 characters: `next` is where it goes on, to be given as `from`; `end` gives the last part, which is what you want of a long log. With `run`, how that run is and what it printed. `waiting` is in the queue of there, with the reason; `lost` means that nothing there says how it ended. The files are of that computer: the tools that read the project do not see them, and a path of there does not exist here.",
+      "The folders of other computers where the person works in this project: their analyses live there, not in the project. With no arguments, each folder with its id, computer, path, the modules that are loaded before what runs in it, and the last runs with their state. With `folder`, what is in it, or in the folder `path` of it. With `folder` and the `path` of a file, its text, at most 24,000 characters: `next` is where it goes on, to be given as `from`; `end` gives the last part, which is what you want of a long log. With `run`, how that run is and what it printed. `waiting` is in the queue of there, with the reason; `lost` means that nothing there says how it ended. The files are of that computer: a path of there does not exist here. A notebook or a script of there is read, changed and run, in the session of Python that the person has open there, with the notebook and script tools: give them this `folder`.",
     parameters: {
       type: "object",
       properties: {
@@ -132,7 +135,7 @@ export const folderTools = (port: FoldersPort): readonly NotebookTool[] => [
     name: "folders_run",
     label: "Propose to run something in a folder of another computer",
     description:
-      "Propose to run one line in a folder of another computer, as the person would write it in a terminal there: `sbatch scripts/mesh.slurm` for a batch script, `bash scripts/joint.sh`, `python3 scripts/read_forces.py logs`. `path` is the file of there that the line runs, and the line has to name it. The person sees the line and the file, and allows it or not; each one is asked about. Read the file first with folders_read. Use it when the person asks for it. To change what it does, give variables or options in the line (`LEVEL=1 sbatch --time=00:20:00 scripts/mesh.slurm`): you cannot change the files of there; when one needs a change, show the person the lines to change. The line starts a program and is not one: when the analysis is yours, suggest it as a script of the project, and when the person has added it, copy it there with folders_send and run that file, so that it can be read and run again. Begin with the smallest case. Something that computes for more than a moment goes to the queue with a batch script, never at once in the computer where people sign in. It answers with the id of each run as soon as it began: a job waits its turn and may take hours, so do not ask again and again; tell the person that it was sent. Never write a line that sends many jobs in a loop.",
+      "Propose to run one line in a folder of another computer, as the person would write it in a terminal there: `sbatch scripts/mesh.slurm` for a batch script, `bash scripts/joint.sh`, `python3 scripts/read_forces.py logs`. `path` is the file of there that the line runs, and the line has to name it. The person sees the line and the file, and allows it or not; each one is asked about. Read the file first with folders_read. Use it when the person asks for it. To change what it does, give variables or options in the line (`LEVEL=1 sbatch --time=00:20:00 scripts/mesh.slurm`); when the file itself is wrong, propose to change its lines with script_edit and this `folder`. The line starts a program and is not one: when the analysis is yours, suggest it as a script of the project, and when the person has added it, copy it there with folders_send and run that file, so that it can be read and run again. Begin with the smallest case. Something that computes for more than a moment goes to the queue with a batch script, never at once in the computer where people sign in. It answers with the id of each run as soon as it began: a job waits its turn and may take hours, so do not ask again and again; tell the person that it was sent. Never write a line that sends many jobs in a loop.",
     parameters: {
       type: "object",
       properties: {

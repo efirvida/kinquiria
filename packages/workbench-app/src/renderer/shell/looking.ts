@@ -14,10 +14,14 @@ const say = (next: Looking) => {
 };
 
 /** A page says what it has open and selected while it is on screen, so that "this" means something to the agent (ADR-0014). */
-export function useLooking(at: Looking): void {
-  const key = JSON.stringify(at);
-  useEffect(() => say(JSON.parse(key)), [key]);
-  useEffect(() => () => say({}), []);
+export function useLooking(at: Looking | undefined): void {
+  // Nothing: what this is in says it.
+  const key = at === undefined ? undefined : JSON.stringify(at);
+  useEffect(() => {
+    if (key !== undefined) say(JSON.parse(key));
+  }, [key]);
+  const isTold = key !== undefined;
+  useEffect(() => (isTold ? () => say({}) : undefined), [isTold]);
 }
 
 /** The open file, with what is selected in it or the line of the caret. */

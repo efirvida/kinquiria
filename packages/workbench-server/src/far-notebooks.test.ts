@@ -14,8 +14,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 import { installFakeCluster } from "../test-fixtures/install-fake-cluster.mjs";
+import { createFarAnalyses } from "./far-analyses-port.js";
 import { createFarFolders } from "./far-folders.js";
 import { createFarNotebooks } from "./far-notebooks.js";
+import { insideOf } from "./folders-port.js";
 import { emptyNotebook, type Notebook, serializeNotebook } from "./ipynb.js";
 import type { Methods } from "./methods.js";
 import { listArtifacts } from "./notebook-notes.js";
@@ -126,7 +128,16 @@ async function rig(t: TestContext, queued: boolean) {
     folders.close();
     rmSync(home, { recursive: true, force: true });
   });
-  return { home, study, write, notebooks, make, id, ask, run, until, there, events };
+  const wrote: string[] = [];
+  /** The tools of the agent for what is there. */
+  const agent = () =>
+    createFarAnalyses({
+      folders,
+      notebooks,
+      inside: insideOf(folders),
+      wrote: (_, path) => wrote.push(path),
+    })(id);
+  return { home, study, write, notebooks, make, id, ask, run, until, there, events, agent, wrote };
 }
 
 describe("a notebook in a folder of another computer", { skip: !able }, () => {
@@ -162,6 +173,64 @@ describe("a notebook in a folder of another computer", { skip: !able }, () => {
       /params/,
     );
     assert.deepEqual(await ask("notebook.shutdown", { path }), { stopped: true });
+  });
+
+  it("is worked with by the agent in the same session, and keeps what it ran", async (t) => {
+    const { study, run, ask, agent, wrote } = await rig(t, false);
+    const path = "forces.ipynb";
+    await run("c0");
+    const { computer, notebooks, scripts } = agent();
+    assert.equal(computer, "campus");
+    const first = await notebooks.read(path);
+    assert.equal(first.kernel.available, true);
+    const { cellId = "", revision } = await notebooks.insertCell({
+      path,
+      baseRevision: first.revision,
+      source: "x = 6\nprint(os.getcwd(), x * 7)",
+      type: "code",
+    });
+    assert.notEqual(revision, first.revision);
+    // The session has what the person ran in it before.
+    const ran = await notebooks.run({ path, cellId });
+    assert.deepEqual({ ...ran, runId: "" }, { runId: "", status: "ok", outputs: `${study} 42` });
+    const { notebook } = await ask("notebook.read", { path });
+    assert.match(JSON.stringify(notebook.cells[1]), /"origin":"agent".*42|42.*"origin":"agent"/);
+
+    writeFileSync(join(study, "fit.py"), "a = 2\nprint(a + 1)\n");
+    writeFileSync(join(study, "case.slurm"), "#SBATCH -t 5\n");
+    const script = await scripts.run({ path: "fit.py" });
+    assert.deepEqual({ ...script, runId: "" }, { runId: "", status: "ok", outputs: "3" });
+    const { entries } = await ask("console.read", { console: "1" });
+    assert.deepEqual([entries[0]?.by, entries[0]?.from, entries[0]?.to], ["agent", 1, 2]);
+    const batch = await scripts.read("case.slurm");
+    await scripts.save({
+      path: "case.slurm",
+      text: "#SBATCH -t 9\n",
+      baseRevision: batch.revision,
+    });
+    assert.equal(readFileSync(join(study, "case.slurm"), "utf8"), "#SBATCH -t 9\n");
+    assert.deepEqual(wrote, ["case.slurm"]);
+    await assert.rejects(
+      scripts.save({ path: "case.slurm", text: "", baseRevision: batch.revision }),
+      /changed since it was read/,
+    );
+    await assert.rejects(scripts.run({ path: "case.slurm" }), /folders_run/);
+    await assert.rejects(scripts.read(".ssh/id"), /begins with a dot/);
+    await assert.rejects(notebooks.read(".kept/a.ipynb"), /begins with a dot/);
+  });
+
+  it("takes no place of the queue for the agent: the person starts the session", async (t) => {
+    const { home, study, notebooks: all, id, agent } = await rig(t, true);
+    all.ask({ id, asks: ASKS });
+    writeFileSync(join(study, "fit.py"), "print(1)\n");
+    const { notebooks, scripts } = agent();
+    const { kernel } = await notebooks.read("forces.ipynb");
+    assert.equal(kernel.available, false);
+    assert.match(kernel.reason ?? "", /The person starts it/);
+    const answer = await notebooks.run({ path: "forces.ipynb", cellId: "c0" });
+    assert.ok("status" in answer && answer.status === "kernel_unavailable");
+    assert.match(scripts.unavailable() ?? "", /The person starts it/);
+    assert.equal(existsSync(join(home, "scratch", "kq")), false);
   });
 
   it("runs lines of a script of there in its console, which keeps what they made", async (t) => {
