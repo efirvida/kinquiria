@@ -20,6 +20,8 @@ interface Tabs {
   readonly terminal?: "shown" | "behind" | undefined;
   /** Of what is under the file besides it: the console of a script, or what was run as a program. */
   readonly front: "console" | "runs";
+  /** The file whose viewer has something beside it, as the columns of a chart. */
+  readonly beside?: string | undefined;
 }
 const NONE: Tabs = { tabs: [], active: undefined, front: "console" };
 const CHOSEN = "kinquiria.analysis.place";
@@ -32,8 +34,9 @@ export interface FarSession extends Tabs {
   readonly documents: DocumentStore;
   /** What ran in the console of the folder, which its scripts share. */
   readonly consoles: ConsoleStore;
-  /** What is on the screen runs in a session of Python: the dock has what it holds. */
-  readonly inCells: boolean;
+  /** What is on the screen runs in a session of Python, whose dock has what it holds, or its viewer has something beside it. */
+  readonly hasDock: boolean;
+  setBeside(path: string | undefined): void;
   open(path: string): void;
   close(path: string): void;
   moved(from: string, to: string): void;
@@ -131,14 +134,15 @@ export function useFarFolders(enabled: boolean) {
   const session = useMemo((): FarSession | undefined => {
     if (folder === undefined) return undefined;
     const { bridge: its, documents, consoles } = filesOf(folder.id);
-    const { active } = open[folder.id] ?? NONE;
+    const { active, beside } = open[folder.id] ?? NONE;
     return {
       folder,
       bridge: its,
       documents,
       consoles,
       ...(open[folder.id] ?? NONE),
-      inCells: active !== undefined && (isNotebook(active) || isScript(active)),
+      hasDock:
+        active !== undefined && (isNotebook(active) || isScript(active) || beside === active),
       open: (path) =>
         change(({ tabs, ...rest }) => ({
           ...rest,
@@ -161,6 +165,7 @@ export function useFarFolders(enabled: boolean) {
         }));
       },
       setTerminal: (terminal) => change((now) => ({ ...now, terminal })),
+      setBeside: (beside) => change((now) => (now.beside === beside ? now : { ...now, beside })),
       setFront: (front) => change((now) => ({ ...now, front })),
     };
   }, [folder, open, filesOf, change]);

@@ -32,6 +32,10 @@
 .ch-side .row { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); font-size: var(--text-sm); }
 .ch-side .select { width: 100%; }
 .main > .fx-empty { margin: auto; max-width: 420px; }
+/* A file while it is read, or while it comes from another computer: a page that waits says so. */
+.fx-opening { margin: auto; width: 320px; max-width: 100%; padding: var(--s-6) var(--s-4); display: flex; flex-direction: column; align-items: center; gap: var(--s-3); text-align: center; color: var(--ink-muted); }
+.fx-opening[hidden] { display: none; }
+.fx-opening .progress { flex: none; }
 .fx-empty h2 { font-size: var(--text-lg); color: var(--ink); margin-bottom: var(--s-1); }
 .fx-empty .card-actions { display: flex; justify-content: center; margin-top: var(--s-4); }
 

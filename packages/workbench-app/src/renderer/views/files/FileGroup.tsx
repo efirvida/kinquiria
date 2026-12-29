@@ -6,6 +6,7 @@ import { PickFile } from "../../ui/PickFile";
 import { TabPanel } from "../../ui/Tabs";
 import { viewerFor } from "../../viewers";
 import { askRow } from "../../viewers/shared/askRow";
+import { ModeSwitch } from "../../viewers/shared/ModeSwitch";
 import type { GoTo, HostApi, LiveContributions } from "../../viewers/types";
 import type { Against } from "./Compare";
 import { type Asking, CheckActions, CheckPage } from "./check/CheckPage";
@@ -155,21 +156,7 @@ export function FileGroup({
             <CheckActions state={check} onAsk={askCheck} />
           ) : (
             <>
-              {live?.modes && (
-                // biome-ignore lint/a11y/useSemanticElements: the mockup draws the mode switch as a div with role="group"
-                <div className="seg" role="group" aria-label={t`Show as`}>
-                  {live.modes.list.map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      aria-pressed={mode.id === live.modes?.on}
-                      onClick={() => live.modes?.select(mode.id)}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <ModeSwitch modes={live?.modes} />
               {workspace !== undefined && placeOf(active) === workspace && (
                 <button
                   className="btn btn-sm"
@@ -226,6 +213,7 @@ export function FileGroup({
         ) : (
           <FileViewer
             key={active}
+            path={active}
             document={doc}
             viewer={viewer}
             host={host}

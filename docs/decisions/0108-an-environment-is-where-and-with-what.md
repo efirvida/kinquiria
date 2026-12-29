@@ -157,6 +157,12 @@ The decision above is larger than that. These decisions prevail where they diffe
     - *A machine begins empty,* so *Copy from the project* takes files there. It never writes over a file that is different. It is for every computer, and not only for this one.
     - *Google Drive is not mounted by the application:* it asks for another permission of the account. The person can do it in the terminal.
 
+22. **A file there is seen as in Files (2026-12-29).** A table opens as a table, with its text and its chart; a picture, a Markdown page and an HDF5 file in their viewers. A cell or a line that is changed is saved there. To be seen, the file is brought to a copy in the folder of the project that the application keeps for itself. The copy is only to look at: it is not a file of the project, and it goes when the project closes. So there is one reader of each format, and nothing is installed there.
+    - *A file that takes long says so,* there and in Files: what is being opened and, when it comes from another computer, how much of it is here.
+    - *A file over 50 MB stays there until the person asks for it.* The page says its size, and the opening can be stopped. The copies take 1 GB at most: the first ones that were seen go.
+    - *A PDF, a video and a sound are not opened there yet:* they are copied to the project. The reader of PDF keeps its notes with the work in the library, and a file of there has none.
+    - *The agent still reads the text,* not what a viewer draws of it.
+
 **In the code:** what a computer gives is in four parts, each behind its own interface, and a plugin (decision 13) puts together the ones it has. The browser of files, the editor, the Run button and the page of the queue do not know which one they have.
 
 | Part | What it does | Now | Later, with no change in the others |

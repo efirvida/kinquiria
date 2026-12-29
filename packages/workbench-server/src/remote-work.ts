@@ -13,6 +13,7 @@ import { createFarFolders } from "./far-folders.js";
 import { createFarNotebooks, type FarNotebooksOptions } from "./far-notebooks.js";
 import { createFarRuns } from "./far-runs.js";
 import { createFarTerminals } from "./far-terminals.js";
+import { createFarViews } from "./far-views.js";
 import { createFoldersPort, insideOf } from "./folders-port.js";
 import type { Methods, WorkbenchEvent } from "./protocol.js";
 import { remoteServices } from "./services/registry.js";
@@ -95,9 +96,16 @@ export function createRemoteWork({
       farTerminals.leave({ folder: id });
       farRuns.leave(id);
       farNotebooks.leave(id);
+      farViews.leave(id);
     },
     knownFile: join(configDir, "far-computers.json"),
     now,
+  });
+
+  const farViews = createFarViews({
+    dir: join(layoutPath(projectDir, "jobs"), "seen"),
+    at: farFolders.at,
+    reading: (data) => emit({ event: "folders.reading", data }),
   });
 
   const farRuns = createFarRuns({
@@ -160,7 +168,11 @@ export function createRemoteWork({
     "folders.machine": (params) => farFolders.machine(params),
     "folders.send": (params) => farCopies.send(params),
     "folders.tree": (params) => farFolders.tree(params),
-    "folders.read": (params) => farFolders.read(params),
+    "folders.read": async (params) =>
+      (await farViews.read(params)) ?? (await farFolders.read(params)),
+    "folders.fetch": (params) => farViews.fetch(params),
+    "folders.unfetch": (params) => farViews.unfetch(params),
+    "folders.view": (params) => farViews.view(params),
     "folders.write": (params) => farFolders.write(params),
     "folders.create": (params) => farFolders.create(params),
     "folders.mkdir": (params) => farFolders.mkdir(params),
@@ -262,13 +274,15 @@ export function createRemoteWork({
       farNotebooks.resume();
     },
     /** What was sent goes on there. */
-    close(): void {
+    async close(): Promise<void> {
+      const seen = farViews.close();
       computers.close();
       farCopies.close();
       farFolders.close();
       farRuns.close();
       farTerminals.close();
       farNotebooks.close();
+      await seen;
     },
   };
 }

@@ -20,3 +20,23 @@ export async function answerWith(page: Page, answer: (method: string, params: Re
     await route.fulfill({ response, json: { ...(await response.json()), result } });
   });
 }
+
+/** What the server says without being asked: from the next load of the page, `tellPage` says it in its place. */
+export async function holdEvents(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const Native = window.EventSource;
+    const open: EventSource[] = [];
+    (window as unknown as { __events: EventSource[] }).__events = open;
+    window.EventSource = class extends Native {
+      constructor(url: string | URL, init?: EventSourceInit) {
+        super(url, init);
+        open.push(this);
+      }
+    };
+  });
+}
+export async function tellPage(page: Page, event: string, data: unknown): Promise<void> {
+  await page.evaluate((said) => {
+    for (const source of (window as unknown as { __events: EventSource[] }).__events) source.dispatchEvent(new MessageEvent("message", { data: said }));
+  }, JSON.stringify({ event, data }));
+}

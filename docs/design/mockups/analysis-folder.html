@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="files-viewers.css">
 <link rel="stylesheet" href="files-text.css">
 <link rel="stylesheet" href="files-lean.css">
+<link rel="stylesheet" href="files-csv-sheet.css">
+<link rel="stylesheet" href="files-media.css">
 <link rel="stylesheet" href="analysis.css">
 <link rel="stylesheet" href="computers.css">
 <link rel="stylesheet" href="notifications.css">
@@ -24,7 +26,7 @@
 </head>
 <body data-kind="folder">
 <!-- Analysis in a folder of another computer (ADR-0108, decision 14). States by address: #menu-place, #menu-newfile, #file-menu, #new-file, #new-batch, #rename, a file copied into the project: #copy, #copy-folder, #copy-asking, #copy-going, #copy-other, #copied, a terminal in it: #terminal, #terminal-asking, #terminal-ended, #terminal-runs (what was run, with the terminal behind), writing a batch script: #script-options, #script-queues, #script-modules, #script-refused, the modules: #modules, #modules-empty, #modules-find, #modules-asking, #modules-good, #modules-bad, #modules-none, #changed (not saved yet), #conflict, #not-saved,
-     #too-long, #no-text, #silent (it does not answer), #nothing-open, #delete-file, #take-out, what was run: #run-going, #run-waiting, #run-finished, #run-failed, #run-refused, #runs-silent, #menu-run, #run-with, #stop-run, and choosing the folder: #choose, #choose-asking, #choose-silent, #choose-missing, #choose-none, a machine of Google Colab: #choose-colab, #choose-colab-asking, #colab-place, #colab-ended, #give-back, and files of the project that go there: #copy-there, #copy-there-going, #copy-there-other. -->
+     #too-long, #no-text, a file in its viewer, as in Files: #table (its Chart is that of files.html#chart, with the panel of its columns as the only tab of the dock), #picture, a file while it comes: #opening, one that is very large: #large, #opening-large, #silent (it does not answer), #nothing-open, #delete-file, #take-out, what was run: #run-going, #run-waiting, #run-finished, #run-failed, #run-refused, #runs-silent, #menu-run, #run-with, #stop-run, and choosing the folder: #choose, #choose-asking, #choose-silent, #choose-missing, #choose-none, a machine of Google Colab: #choose-colab, #choose-colab-asking, #colab-place, #colab-ended, #give-back, and files of the project that go there: #copy-there, #copy-there-going, #copy-there-other. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
 <symbol id="mark" viewBox="0 0 24 24" data-brand="kinquiria-k">
       <image href="assets/kinquiria-icon-light.png" width="24" height="24" style="display:var(--mark-light)"/>
@@ -42,6 +44,7 @@
 <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
 <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 18V6a1.5 1.5 0 0 1 1.5-1.5H9l2 2.5h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6l2.1-7.4a1.6 1.6 0 0 1 1.5-1.2H21a.8.8 0 0 1 .8 1l-2 7.2a1.6 1.6 0 0 1-1.5 1.2H4.2"/></symbol>
 <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5M4 4.5v4h4M12 8v4.5l3 1.8"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-4.5-4.5L7 19.5"/></symbol>
 <symbol id="i-library" viewBox="0 0 24 24"><path d="M4.5 4v16M9.5 4v16M14 5.5l5 14.5"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.500" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></symbol>
 <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></symbol>

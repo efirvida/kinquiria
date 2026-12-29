@@ -4,6 +4,8 @@
   const use = (n, c = 'i') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const TREE = [['case', 0, 'closed'], ['logs', 0, 'closed'], ['scripts', 0, 'open'], ['joint.sh', 1], ['mesh_levels.slurm', 1], ['read_forces.py', 1], ['README.md', 0]];
+  const SEEN = { '#table': 'forces.csv', '#opening': 'forces.csv', '#large': 'forces.csv', '#opening-large': 'forces.csv', '#picture': 'wake.svg' }[location.hash];
+  if (SEEN) TREE.splice(6, 0, [SEEN, 0]);
   const TEXT = `#!/bin/bash
 #SBATCH --job-name=scarf-mesh
 #SBATCH --partition=cpu
@@ -81,7 +83,7 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     ...(ofColab ? { place: ['Where the analysis is', () => [{ label: 'This project', radio: true, on: false }, { label: 'content', radio: true, on: true, hint: 'Google Colab' }, { label: 'scarf-joint', radio: true, on: false, hint: 'campus-cluster' }, null, { label: 'A folder of another computer…', icon: 'monitor', act: 'choose' }, { label: 'Give the machine back…', icon: 'trash', act: 'give-back' }]] } : {}),
   };
   // The tree is the one of Files, without the marks of the snapshots.
-  $('#af-tree').innerHTML = TREE.map(([name, level, folder]) => `<li class="tree-row" role="treeitem" aria-level="${level + 1}"${folder ? ` aria-expanded="${folder === 'open'}"` : ''} aria-selected="${name === 'mesh_levels.slurm'}" tabindex="${name === 'mesh_levels.slurm' ? 0 : -1}" data-name="${name}" style="--lvl:${level}">${folder ? use(folder === 'open' ? 'chevron-down' : 'chevron-right', 'i twisty') : '<span class="twisty-gap"></span>'}${folder ? FileIcons.folder(name, folder === 'open') : FileIcons.file(name)}<span class="label">${name}</span></li>`).join('');
+  $('#af-tree').innerHTML = TREE.map(([name, level, folder]) => `<li class="tree-row" role="treeitem" aria-level="${level + 1}"${folder ? ` aria-expanded="${folder === 'open'}"` : ''} aria-selected="${name === (SEEN || 'mesh_levels.slurm')}" tabindex="${name === (SEEN || 'mesh_levels.slurm') ? 0 : -1}" data-name="${name}" style="--lvl:${level}">${folder ? use(folder === 'open' ? 'chevron-down' : 'chevron-right', 'i twisty') : '<span class="twisty-gap"></span>'}${folder ? FileIcons.folder(name, folder === 'open') : FileIcons.file(name)}<span class="label">${name}</span></li>`).join('');
   // A batch script while it is written: what its queue and this computer have, where the caret is.
   const QUEUES = [['short', 'up to 20 min · 48 cores in each node'], ['cpu', 'up to 4 d · 48 cores in each node'], ['gpu', 'up to 4 d · 48 cores in each node · with GPUs']];
   const OPTIONS = [['--account=', 'Whose hours it uses.'], ['--nodes=', 'How many nodes.'], ['--ntasks-per-node=', 'How many processes in each node.'], ['--cpus-per-task=', 'How many cores for each process.'], ['--mem=', 'The memory in each node, as 16G.'], ['--mem-per-cpu=', 'The memory for each core, as 4G.'], ['--gres=', 'Its graphics cards in each node.'], ['--error=', 'Where its errors go, if apart.'], ['--array=', 'Once for each number, as 1-10.'], ['--dependency=', 'The jobs that have to end before it.'], ['--exclusive', 'Nobody else has work in its nodes.'], ['--mail-type=', 'When it writes you an email.']];
@@ -133,6 +135,12 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     $('#fr-runs').hidden = false; $('#fr-runs').className += ' has-tabs'; $('#fr-runs').setAttribute('aria-label', 'Runs and terminal');
     $('#fr-runs').innerHTML = `${tabs('terminal')}<div class="fr-panel" role="tabpanel" aria-label="Terminal"><div class="tm"><div class="tm-screen"${said ? ' role="textbox" aria-multiline="true" aria-label="Terminal in scarf-joint" tabindex="0"' : ''}>${said}</div>${below}</div></div>`;
   };
+  const opening = (much, pct, below = '') => `<div class="fx-opening"><p role="status">Opening ${SEEN}…</p><span class="progress" role="progressbar" aria-label="Opening ${SEEN}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span>${much}${below}</div>`;
+  const seen = (modes, body) => {
+    $('h1').textContent = SEEN; $('#run-split').remove(); $('.tabbar-end').insertAdjacentHTML('afterbegin', modes);
+    const tab = $('.fx-tabs .tab'); tab.dataset.name = SEEN; tab.title = SEEN; $('.trunc', tab).textContent = SEEN; $('.tab-close', tab).setAttribute('aria-label', `Close ${SEEN}`); FileIcons.retab(tab, SEEN);
+    $('#doc').outerHTML = body;
+  };
   window.AnalysisActs = {
     terminal() { terminal(SAID); },
     'terminal-asking'() { terminal('', `<p class="notice" role="status">${use('clock')}<span>Connecting to campus-cluster…</span></p>`); },
@@ -159,7 +167,17 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     conflict() { dirty(true); notice(card('The file changed outside the application', 'Your text is still here and has not been saved.', '<button class="btn btn-sm" type="button">Use the other version</button><button class="btn btn-sm" type="button">Keep mine</button><button class="btn btn-sm btn-ghost" type="button">Compare</button>')); },
     'not-saved'() { dirty(true); notice(`<p class="notice is-error" role="alert">${use('alert')}<span>campus-cluster does not answer.</span></p>`); },
     'too-long'() { notice(`<div class="notice is-slim" role="status">${use('lock')}<p><b>Read only.</b> Files over 2 MB open for reading. This is the end of the file.</p></div>`); $('.ed').setAttribute('aria-label', 'mesh_levels.slurm, read only'); $('.ed').setAttribute('aria-readonly', 'true'); },
-    'no-text'() { $('#run-split').remove(); $('#doc').outerHTML = '<div class="fx-empty"><p>This file is not a text, and it is not opened here.</p><div class="card-actions"><button class="btn btn-sm" type="button">Copy to the project…</button></div></div>'; },
+    'no-text'() { $('#run-split').remove(); $('#doc').outerHTML = '<div class="fx-empty"><p>This kind of file is not opened here.</p><div class="card-actions"><button class="btn btn-sm" type="button">Copy to the project…</button></div></div>'; },
+    // A file in its viewer: the same one as in Files.
+    table() {
+      const COLS = ['time_s', 'thrust_kn', 'torque_knm'], ROWS = [['0.0', '2184', '18420'], ['0.5', '2191', '18466'], ['1.0', '2203', '18531'], ['1.5', '2198', '18507'], ['2.0', '2187', '18442'], ['2.5', '2179', '18395']];
+      seen(`<div class="seg" role="group" aria-label="Show as"><button type="button" aria-pressed="true">Table</button><button type="button" aria-pressed="false">Text</button><button type="button" aria-pressed="false">Chart</button></div>`,
+        `<div class="grid-wrap"><table class="table data-table" role="grid" aria-label="forces.csv" aria-rowcount="7" aria-colcount="4" aria-multiselectable="true"><colgroup><col style="width:48px"><col style="width:108px"><col style="width:108px"><col style="width:108px"></colgroup><thead><tr aria-rowindex="1"><th scope="col" aria-label="Row number">#</th>${COLS.map((c) => `<th scope="col" tabindex="-1" class="r">${c}</th>`).join('')}</tr></thead><tbody>${ROWS.map((r, i) => `<tr aria-rowindex="${i + 2}"><th scope="row">${i + 1}</th>${r.map((v, c) => `<td role="gridcell" class="r num${i + c ? '' : ' is-selected'}" tabindex="${i + c ? -1 : 0}"${i + c ? '' : ' aria-selected="true"'}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="viewer-foot"><span>6 rows</span><span class="grow"></span></div>`);
+    },
+    picture() { seen('', `<div class="media-stage"><svg class="pic" viewBox="0 0 640 420" width="640" role="img" aria-label="wake.svg"><path d="M70 30v330h540" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M70 300C180 290 240 90 330 90S480 290 610 300" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>`); },
+    opening() { seen('', opening('<p class="meta tnum">19 MB of 48 MB</p>', 40)); },
+    large() { seen('', '<div class="fx-empty"><p>forces.csv has 312 MB. It stays on campus-cluster until you ask for it.</p><div class="card-actions"><button class="btn btn-sm" type="button">Open it here</button><button class="btn btn-sm btn-ghost" type="button">Copy to the project…</button></div></div>'); },
+    'opening-large'() { seen('', opening('<p class="meta tnum">112 MB of 312 MB</p>', 36, '<div class="card-actions"><button class="btn btn-sm" type="button">Stop</button></div>')); },
     copied() { notice(`<p class="notice is-ok" role="status">${use('check')}<span>Copied to data/scarf-joint/joint.sh.</span><a class="cite" href="files.html">Open it in the project</a></p>`); },
     silent() { this['nothing-open'](); $('#af-silent').hidden = false; $('#af-tree').hidden = true; },
     'colab-place'() { this['nothing-open'](); AnalysisPlace.openMenu('place', 0, 0, $('[data-menu="place"]')); },

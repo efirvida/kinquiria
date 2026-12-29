@@ -1,3 +1,4 @@
+import { answerWith } from "./answer.ts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -494,6 +495,14 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await head(page, "r_ratio").click({ button: "right" });
     await choose(page, "Hide column");
   }),
+  {
+    ...table("opening", async () => {}),
+    open: async (page) => {
+      await answerWith(page, (method, { path }) => (method === "files.read2" && path === "data/coupons.csv" ? new Promise(() => undefined) : undefined));
+      await openFiles(page, "data/coupons.csv", "figures/setup.png", "data/coupons.csv");
+      await expect(page.getByRole("status").filter({ hasText: "Opening coupons.csv…" })).toBeVisible();
+    },
+  },
   table("columns", async (page, app) => {
     await describeCoupons(app);
     await page.locator("#fx-columns > summary").click();

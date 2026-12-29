@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BinaryFacts } from "../../../ui/Facts";
 import { Failure } from "../../../ui/Failure";
 import { Icon } from "../../../ui/Icon";
+import { Opening } from "../../../ui/Opening";
 import type { DocumentHandle, TextHost } from "../../types";
 import { useLegacyRead } from "../legacyRead";
 
@@ -11,7 +12,7 @@ const MOST = 16 * 1024 * 1024;
 
 /**
  * The text of a document: its buffer, or, above the edit limit, what the server reads of it. `instead` is what to show
- * while there is no text: nothing, why it could not be read, or what is known of a file that is not text.
+ * while there is no text: that it is being read, why it could not be read, or what is known of a file that is not text.
  */
 export function useWholeText(
   document: DocumentHandle,
@@ -38,8 +39,11 @@ export function useWholeText(
   return {
     text,
     cut,
-    instead: read !== undefined && (
-      <BinaryFacts bytes={document.read.bytes} mediaType={document.read.mediaType} />
-    ),
+    instead:
+      read === undefined ? (
+        <Opening path={document.path} />
+      ) : (
+        <BinaryFacts bytes={document.read.bytes} mediaType={document.read.mediaType} />
+      ),
   };
 }

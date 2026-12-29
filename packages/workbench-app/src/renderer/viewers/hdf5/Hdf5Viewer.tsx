@@ -4,6 +4,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { Icon, type IconName } from "../../ui/Icon";
+import { Opening } from "../../ui/Opening";
 import { formatBytes } from "../../ui/paths";
 import { lookMenu } from "../shared/fileMenu";
 import { useContribution } from "../shared/useContribution";
@@ -250,6 +251,8 @@ export default function Hdf5Viewer({ document, host }: ViewerProps) {
         <p>{tree.problem}</p>
       </div>
     );
+
+  if (tree?.of !== file) return <Opening path={path} />;
 
   const written = (amount: number) => amount.toLocaleString(i18n.locale);
   const said = (answer: Table): string => {

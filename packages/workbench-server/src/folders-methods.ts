@@ -90,6 +90,15 @@ const farRun = object(
 
 /** What is asked of a notebook of a folder: the methods of those of the project, with the same params and results. */
 /** What is asked of a notebook of the folder, or of the console that its scripts run in. */
+/** What a viewer asks of the file that it shows. */
+export const SEEN_THERE = [
+  "files.read",
+  "files.rows",
+  "hdf5.tree",
+  "hdf5.window",
+  "hdf5.attributes",
+] as const;
+
 const OF_PYTHON = [
   "notebook.read",
   "notebook.save",
@@ -200,8 +209,20 @@ export const FOLDERS_METHODS = {
     params: object({ id: nonEmpty() }, { dir: str() }),
     result: object({ entries: array(fileEntry) }),
   },
-  /** As `files.read2`: a text, or what it is with no content. Of a very long text, its last part, that is not changed here. */
+  /**
+   * As `files.read2`. What has a viewer (a table, a picture) is brought whole first, which is told by `folders.reading`, and a
+   * very large one only after `folders.fetch`: until then it is of no format, with a `limit`. Of a very long text, its last part.
+   */
   "folders.read": { params: object({ id: nonEmpty(), path: nonEmpty() }), result: documentRead },
+  /** Brings a large file that a viewer shows, because the person asked for it. */
+  "folders.fetch": { params: object({ id: nonEmpty(), path: nonEmpty() }), result: empty },
+  /** Stops bringing it. */
+  "folders.unfetch": { params: object({ id: nonEmpty(), path: nonEmpty() }), result: empty },
+  /** `params` and the answer are those of that method. */
+  "folders.view": {
+    params: object({ id: nonEmpty(), method: oneOf(SEEN_THERE), params: anything() }),
+    result: anything(),
+  },
   "folders.write": {
     params: object(
       { id: nonEmpty(), path: nonEmpty(), text: str(), baseRevision: nonEmpty() },
@@ -301,6 +322,8 @@ export const FOLDERS_EVENTS = {
   }),
   /** How much of a copy is here. */
   "folders.copied": object({ copy: nonEmpty(), bytes: int() }, { of: int() }),
+  /** How much of a file that is being opened is here. */
+  "folders.reading": object({ id: nonEmpty(), path: nonEmpty(), bytes: int(), of: int() }),
   /** A terminal printed this. */
   "folders.said": object({ terminal: nonEmpty(), text: str() }),
   "folders.hungup": object({ terminal: nonEmpty() }),

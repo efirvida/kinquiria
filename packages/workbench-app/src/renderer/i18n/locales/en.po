@@ -991,6 +991,13 @@ msgstr "{0} from what you drew"
 msgid "{0} has {1} words; the journal takes {2}"
 msgstr "{0} has {1} words; the journal takes {2}"
 
+#. placeholder {0}: baseName(active)
+#. placeholder {1}: formatBytes(doc.read.bytes)
+#. placeholder {2}: folder.computer
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "{0} has {1}. It stays on {2} until you ask for it."
+msgstr "{0} has {1}. It stays on {2} until you ask for it."
+
 #. placeholder {0}: v("title")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} has a newer one"
@@ -2252,6 +2259,10 @@ msgstr "{groups}, found with seed {seed}. The same data and seed give the same g
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{held, plural, one {# word} other {# words}}"
 msgstr "{held, plural, one {# word} other {# words}}"
+
+#: src/renderer/ui/Opening.tsx
+msgid "{here} of {all}"
+msgstr "{here} of {all}"
 
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 msgid "{here} of {all} copied."
@@ -9640,6 +9651,7 @@ msgstr "Do not wait"
 
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
@@ -9653,6 +9665,7 @@ msgstr "Dock"
 
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
@@ -13888,6 +13901,10 @@ msgstr "It was kept again since, as {0}, and it is not the same."
 #: src/renderer/views/files/Compare.tsx
 msgid "It was not changed here, so it is as it came."
 msgstr "It was not changed here, so it is as it came."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It was not opened: it was stopped."
+msgstr "It was not opened: it was stopped."
 
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 msgid "It was not saved"
@@ -19367,6 +19384,10 @@ msgid "Open it again"
 msgstr "Open it again"
 
 #: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Open it here"
+msgstr "Open it here"
+
+#: src/renderer/views/analysis/far/FarFolder.tsx
 msgid "Open it in the project"
 msgstr "Open it in the project"
 
@@ -19565,6 +19586,10 @@ msgstr "OpenAlex, Crossref and Unpaywall ask for it, and answer faster when they
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Opening {name}"
 msgstr "Opening {name}"
+
+#: src/renderer/ui/Opening.tsx
+msgid "Opening {name}…"
+msgstr "Opening {name}…"
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
 #: src/renderer/views/reader/Reader.tsx
@@ -23333,7 +23358,7 @@ msgstr "Show all {total}"
 msgid "Show and hide"
 msgstr "Show and hide"
 
-#: src/renderer/views/files/FileGroup.tsx
+#: src/renderer/viewers/shared/ModeSwitch.tsx
 msgid "Show as"
 msgstr "Show as"
 
@@ -23992,6 +24017,7 @@ msgstr "Still open"
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
@@ -25682,6 +25708,10 @@ msgstr "The file changed since you were asked. This is how it is now."
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file changed there, and it is too long now to be saved from here: copy what you wrote."
 msgstr "The file changed there, and it is too long now to be saved from here: copy what you wrote."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file changed there. Open it again."
+msgstr "The file changed there. Open it again."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the file changed; open it again"
@@ -28028,10 +28058,6 @@ msgstr "this file is not a PDF"
 msgid "this file is not a table"
 msgstr "this file is not a table"
 
-#: src/renderer/views/analysis/far/FarFolder.tsx
-msgid "This file is not a text, and it is not opened here."
-msgstr "This file is not a text, and it is not opened here."
-
 #: src/renderer/views/files/FileGroup.tsx
 msgid "This file is not open as a text that can be changed."
 msgstr "This file is not open as a text that can be changed."
@@ -28147,6 +28173,10 @@ msgstr "This is what was known on {day}."
 #: src/renderer/i18n/server-sentences.ts
 msgid "this item is not in the checklist"
 msgstr "this item is not in the checklist"
+
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "This kind of file is not opened here."
+msgstr "This kind of file is not opened here."
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "This library"

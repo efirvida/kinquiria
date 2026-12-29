@@ -1,6 +1,6 @@
 import { slurmWords } from "../../../packages/workbench-server/dist/places/slurm-words.js";
 import { expect, type Page } from "@playwright/test";
-import { answerWith } from "./answer.ts";
+import { answerWith, holdEvents, tellPage } from "./answer.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 const NAME = "campus-cluster";
@@ -22,7 +22,7 @@ const withColab = (state: State) => inColab(state) || state.startsWith("choose-c
 const SCRIPT = "scripts/mesh_levels.slurm";
 
 const STATES = [
-  "rest", "menu-place", "menu-newfile", "file-menu", "new-file", "rename", "changed", "conflict", "not-saved", "too-long", "no-text", "silent", "nothing-open",
+  "rest", "menu-place", "menu-newfile", "file-menu", "new-file", "rename", "changed", "conflict", "not-saved", "too-long", "no-text", "table", "picture", "opening", "large", "opening-large", "silent", "nothing-open",
   "run-going", "run-waiting", "run-finished", "run-failed", "run-refused", "runs-silent", "menu-run", "run-with", "stop-run",
   "terminal", "terminal-asking", "terminal-ended", "terminal-runs",
   "new-batch", "script-options", "script-queues", "script-modules", "script-refused",
@@ -55,6 +55,10 @@ const TREE: Record<string, readonly object[]> = {
   "": [dir("case"), dir("logs"), dir("scripts"), file("README.md")],
   scripts: [file("scripts/joint.sh"), file(SCRIPT), file("scripts/read_forces.py")],
 };
+/** The file that is open in its viewer (analysis-folder-page.js). */
+const SEEN: Readonly<Record<string, string>> = { table: "forces.csv", opening: "forces.csv", large: "forces.csv", "opening-large": "forces.csv", picture: "wake.svg" };
+const FORCES = "time_s,thrust_kn,torque_knm\n0.0,2184,18420\n0.5,2191,18466\n1.0,2203,18531\n1.5,2198,18507\n2.0,2187,18442\n2.5,2179,18395\n";
+const WAKE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420"><path d="M70 30v330h540" fill="none" stroke="black" stroke-width="1.5"/><path d="M70 300C180 290 240 90 330 90S480 290 610 300" fill="none" stroke="black" stroke-width="2"/></svg>';
 const today = (hour: number, minute: number, days = 0) => {
   const at = new Date();
   at.setDate(at.getDate() - days);
@@ -113,7 +117,8 @@ const never = () => new Promise<never>(() => undefined);
 /** What is behind these answers is tested in the server, against a stand-in cluster (far-folders.test.ts). */
 export async function answerFolders(page: Page, state: State): Promise<void> {
   let writes = 0;
-  await answerWith(page, (method, params) => {
+  await holdEvents(page);
+  await answerWith(page, async (method, params) => {
     const silent = () => {
       throw new Refused(`${NAME} does not answer.`);
     };
@@ -131,13 +136,27 @@ export async function answerFolders(page: Page, state: State): Promise<void> {
         throw Object.assign(new Refused("data/coupons/c01.csv is another file there. Choose another folder."), { code: "conflict" });
       case "folders.tree":
         if (state === "colab-ended") throw Object.assign(new Refused("The machine of Google Colab ended, and its files with it."), { code: "machine_ended" });
-        return state === "silent" ? silent() : { entries: TREE[String(params.dir ?? "")] ?? [] };
+        if (state === "silent") return silent();
+        if (SEEN[state] !== undefined && !params.dir) return { entries: [dir("case"), dir("logs"), dir("scripts"), file(SEEN[state]), file("README.md")] };
+        return { entries: TREE[String(params.dir ?? "")] ?? [] };
       case "folders.read": {
         const base = { path: params.path, candidates: ["text"], bytes: 400, revision: `r${writes}`, modified: "2026-12-29T10:00:00.000Z" };
+        if (state === "opening") {
+          await tellPage(page, "folders.reading", { id: FOLDER.id, path: "forces.csv", bytes: 19e6, of: 48e6 });
+          return never();
+        }
+        if (state === "large" || state === "opening-large") return { ...base, bytes: 312e6, format: "binary", facts: {}, viewer: "binary", limit: { editable: false, reason: "It is large." } };
+        if (state === "table") return { ...base, format: "csv", viewer: "csv", encoding: "utf-8", content: { text: FORCES }, facts: { delimiter: ",", columns: ["time_s", "thrust_kn", "torque_knm"], totalRows: 6 } };
+        if (state === "picture") return { ...base, format: "image", viewer: "image", mediaType: "image/svg+xml", facts: {} };
         if (state === "no-text") return { ...base, format: "binary", facts: {} };
         const long = state === "too-long" ? { limit: { mode: "read-only", reason: "This file is only to read here." } } : {};
         return { ...base, format: "text", facts: {}, encoding: "utf-8", content: { text: scriptIn(state) }, ...long };
       }
+      case "folders.view":
+        return { kind: "image", bytes: 400, mediaType: "image/svg+xml", dataUrl: `data:image/svg+xml,${encodeURIComponent(WAKE)}` };
+      case "folders.fetch":
+        await tellPage(page, "folders.reading", { id: FOLDER.id, path: "forces.csv", bytes: 112e6, of: 312e6 });
+        return never();
       case "folders.write":
         if (state === "not-saved") return silent();
         writes += 1;
@@ -194,9 +213,20 @@ async function drive(page: Page, state: State): Promise<void> {
   if (state === "silent" || state === "colab-ended") return expect(side(page).getByRole("alert")).toBeVisible();
   await expect(farTree(page, "scripts")).toBeVisible();
   await farTree(page, "scripts").click();
+  const seen = SEEN[state];
+  if (seen !== undefined) {
+    await farTree(page, seen).click();
+    if (state === "table") return expect(page.getByRole("grid", { name: seen })).toBeVisible();
+    if (state === "picture") return expect(page.getByRole("img", { name: seen, exact: true })).toBeVisible();
+    if (state === "opening") return expect(page.getByText("19 MB of 48 MB")).toBeVisible();
+    const open = page.getByRole("button", { name: "Open it here" });
+    if (state === "large") return expect(open).toBeVisible();
+    await open.click();
+    return expect(page.getByText("112 MB of 312 MB")).toBeVisible();
+  }
   if (state !== "nothing-open" && state !== "colab-place") {
     await farTree(page, "mesh_levels.slurm").click();
-    await expect(state === "no-text" ? page.getByText("This file is not a text") : page.locator(".monaco-editor").first()).toBeVisible();
+    await expect(state === "no-text" ? page.getByText("This kind of file is not opened here.") : page.locator(".monaco-editor").first()).toBeVisible();
   } else await expect(farTree(page, "mesh_levels.slurm")).toBeVisible();
   const fileMenu = async (row?: string) => {
     await farTree(page, "joint.sh").click({ button: "right" });

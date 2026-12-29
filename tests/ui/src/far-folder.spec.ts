@@ -300,3 +300,43 @@ test("what is there is copied into the project with where it came from, and noth
   await page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: "Details" }).click();
   await expect(page.getByText(`${NAME}, ${join(there, "forces.csv")}`)).toBeVisible();
 });
+
+test("a table, a picture and a chart of another computer are seen as in Files, and a cell is changed there", async ({ page, app }) => {
+  const there = await study(page, app);
+  const forces = join(there, "forces.csv");
+  writeFileSync(forces, "time_s,thrust_kn\n0.0,2184\n0.5,2191\n1.0,2203\n");
+  writeFileSync(join(there, "wake.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><path d="M0 0h40v30z"/></svg>');
+  await choose(page);
+  await farTree(page, "forces.csv").click();
+  const grid = page.getByRole("grid", { name: "forces.csv" });
+  await expect(grid.getByRole("gridcell", { name: "2191" })).toBeVisible();
+  // A table is not run.
+  await expect(main(page).getByRole("button", { name: /^Run/ })).toHaveCount(0);
+  await grid.getByRole("gridcell", { name: "2191" }).dblclick();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("2195");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => readFileSync(forces, "utf8")).toBe("time_s,thrust_kn\n0.0,2184\n0.5,2195\n1.0,2203\n");
+  const modes = page.getByRole("group", { name: "Show as" });
+  await modes.getByRole("button", { name: "Chart" }).click();
+  await expect(page.getByRole("complementary", { name: "Dock" })).toBeVisible();
+  await modes.getByRole("button", { name: "Text" }).click();
+  await expect(main(page).getByText("0.5,2195")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Dock" })).toHaveCount(0);
+  await farTree(page, "wake.svg").click();
+  await expect(page.getByRole("img", { name: "wake.svg", exact: true })).toBeVisible();
+  await expect(modes).toHaveCount(0);
+});
+
+test("a very large file stays there until it is asked for", async ({ page, app }) => {
+  const there = await study(page, app);
+  const row = `1,${"7".repeat(1020)}\n`;
+  writeFileSync(join(there, "sweep.csv"), `step,value\n${row.repeat(52_000)}`);
+  await choose(page);
+  await farTree(page, "sweep.csv").click();
+  await expect(main(page).getByText(`It stays on ${NAME} until you ask for it.`)).toBeVisible();
+  await main(page).getByRole("button", { name: "Open it here" }).click();
+  await expect(page.getByRole("grid", { name: "sweep.csv" })).toBeVisible({ timeout: 60_000 });
+  await expect(main(page).getByText("52,000 rows")).toBeVisible();
+});

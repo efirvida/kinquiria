@@ -1,8 +1,9 @@
 import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { BridgeProvider, messageOf, useBridge, useRequest } from "../../../bridge/bridge";
+import { BridgeProvider, messageOf, useBridge, useEvent, useRequest } from "../../../bridge/bridge";
 import { openPage } from "../../../bridge/native";
+import { refusalOf } from "../../../bridge/refusal";
 import { goFile, HREF } from "../../../route";
 import { useLooking } from "../../../shell/looking";
 import { Asking } from "../../../ui/Asking";
@@ -10,11 +11,13 @@ import { copyText } from "../../../ui/clipboard";
 import { Failure } from "../../../ui/Failure";
 import { Icon } from "../../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../../ui/Menu";
+import { type Come, Opening } from "../../../ui/Opening";
 import { useDockDefault } from "../../../ui/panels";
-import { baseName, dirName } from "../../../ui/paths";
-import { panelId, TabPanel } from "../../../ui/Tabs";
+import { baseName, dirName, formatBytes } from "../../../ui/paths";
+import { panelId, TabPanel, Tabs } from "../../../ui/Tabs";
 import { unsavedGuard } from "../../../unsaved";
-import type { HostApi } from "../../../viewers/types";
+import { ModeSwitch } from "../../../viewers/shared/ModeSwitch";
+import type { HostApi, LiveContributions } from "../../../viewers/types";
 import type { Against } from "../../files/Compare";
 import { useOpenFile } from "../../files/FileGroup";
 import { FileTree } from "../../files/FileTree";
@@ -137,8 +140,31 @@ function Page({
   const [runsWith, setRunsWith] = useState(false);
   const [refused, setRefused] = useState<string>();
   const [sending, setSending] = useState(false);
-  // What is not a text is not opened here, and is not run either.
-  const runnable = active !== undefined && doc !== undefined && doc.format !== "binary";
+  const runnable = active !== undefined && doc?.format === "text";
+  /** What the viewer on the screen adds to the page. */
+  const [live, setLive] = useState<LiveContributions>();
+  /** How much is here of each file that is coming. */
+  const [come, setCome] = useState<Readonly<Record<string, Come>>>({});
+  useEvent("folders.reading", ({ id, path, bytes, of }) => {
+    if (id === folder.id) setCome((all) => ({ ...all, [path]: { bytes, of } }));
+  });
+  /** The large files that the person asked for. */
+  const [fetching, setFetching] = useState<ReadonlySet<string>>(new Set());
+  const fetchWhole = async (path: string) => {
+    const during = (is: boolean) =>
+      setFetching((now) => new Set([...now].filter((one) => one !== path).concat(is ? path : [])));
+    setRefused(undefined);
+    setCome(({ [path]: _, ...rest }) => rest);
+    during(true);
+    try {
+      await bridge.request("folders.fetch", { id: folder.id, path });
+      await documents.state(path).document?.reload();
+    } catch (error) {
+      if (refusalOf(error).code !== "stopped") setRefused(messageOf(error));
+    } finally {
+      during(false);
+    }
+  };
   const way = useRequest("folders.line", runnable ? { id: folder.id, path: active } : null);
   const line = way.data?.line;
   /** What just ran is what is shown under the file. */
@@ -242,12 +268,15 @@ function Page({
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
+  // A viewer reads its file again when its host is another one: it stays the same while the page is drawn again.
+  const latestOpen = useRef(open);
+  latestOpen.current = open;
   const host = useMemo<HostApi>(
     () => ({
       files: documents,
       isCurrent: () => true,
       showDock: () => undefined,
-      openAt: (path) => open(path),
+      openAt: (path) => latestOpen.current(path),
       insertInto: () => undefined,
       openCheck: () => undefined,
       leaveTo: () => undefined,
@@ -259,12 +288,15 @@ function Page({
       openPage: (url) => openPage(bridge, url),
       openInSystem: undefined,
       request: (method, params) => bridge.request(method, params),
-      contribute: () => () => undefined,
+      contribute: (contributions) => {
+        setLive(contributions);
+        return () => setLive((now) => (now === contributions ? undefined : now));
+      },
       publishCells: () => undefined,
       publishSelection: () => undefined,
       help,
     }),
-    [bridge, documents, open, help],
+    [bridge, documents, help],
   );
 
   const dirOf = (entry: Pick<Entry, "path" | "kind"> | undefined): string =>
@@ -408,6 +440,12 @@ function Page({
       <Trans>Save</Trans>
     </button>
   );
+  /** The columns of a chart that is drawn, as in Files; nothing else is beside a file here. */
+  const beside = notebook === undefined ? live?.work : undefined;
+  const { setBeside } = session;
+  const besideOf = beside === undefined ? undefined : active;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the page changes the session, that is another object each time
+  useEffect(() => setBeside(besideOf), [besideOf]);
   const sendingTo = sending ? t`It is being sent to ${folder.computer}.` : undefined;
   const said = (
     <>
@@ -582,6 +620,7 @@ function Page({
               <div className="tabbar fx-head">
                 {openFiles}
                 <div className="tabbar-end">
+                  <ModeSwitch modes={live?.modes} />
                   {save}
                   {line !== undefined && (
                     <RunSplit
@@ -604,14 +643,41 @@ function Page({
                 className={compared?.path === active ? "tab-fill is-comparing" : "tab-fill"}
                 focusable={!viewer?.scrolls}
               >
-                {doc?.format === "binary" ? (
+                {doc?.format === "binary" && fetching.has(active) ? (
+                  <Opening path={active} come={come[active] ?? { bytes: 0, of: doc.read.bytes }}>
+                    <button
+                      className="btn btn-sm"
+                      type="button"
+                      onClick={() =>
+                        void bridge.request("folders.unfetch", { id: folder.id, path: active })
+                      }
+                    >
+                      <Trans>Stop</Trans>
+                    </button>
+                  </Opening>
+                ) : doc?.format === "binary" ? (
                   <div className="fx-empty">
                     <p>
-                      <Trans>This file is not a text, and it is not opened here.</Trans>
+                      {doc.read.limit === undefined ? (
+                        <Trans>This kind of file is not opened here.</Trans>
+                      ) : (
+                        t`${baseName(active)} has ${formatBytes(doc.read.bytes)}. It stays on ${folder.computer} until you ask for it.`
+                      )}
                     </p>
                     <div className="card-actions">
+                      {doc.read.limit !== undefined && (
+                        <button
+                          className="btn btn-sm"
+                          type="button"
+                          onClick={() => void fetchWhole(active)}
+                        >
+                          <Trans>Open it here</Trans>
+                        </button>
+                      )}
                       <button
-                        className="btn btn-sm"
+                        className={
+                          doc.read.limit === undefined ? "btn btn-sm" : "btn btn-sm btn-ghost"
+                        }
                         type="button"
                         onClick={() =>
                           setCopying({ path: active, name: baseName(active), kind: "file" })
@@ -624,16 +690,20 @@ function Page({
                 ) : (
                   <FileViewer
                     key={active}
+                    path={active}
+                    come={come[active]}
                     document={doc}
                     viewer={viewer}
                     host={host}
                     error={error}
                     goTo={undefined}
                     limited={
-                      <Trans>
-                        <b>Read only.</b> Files over 2 MB open for reading. This is the end of the
-                        file.
-                      </Trans>
+                      doc?.format === "text" && (
+                        <Trans>
+                          <b>Read only.</b> Files over 2 MB open for reading. This is the end of the
+                          file.
+                        </Trans>
+                      )
                     }
                     comparing={compared?.path === active ? compared.with : undefined}
                     onCompare={(against) =>
@@ -648,6 +718,20 @@ function Page({
           )}
           {under()}
         </main>
+      )}
+      {beside !== undefined && (
+        <aside className="dock" aria-label={t`Dock`}>
+          <Tabs
+            prefix="dock"
+            label={t`Dock panels`}
+            tabs={[{ id: "work", label: beside.label, icon: beside.icon }]}
+            selected="work"
+            onSelect={() => undefined}
+          />
+          <TabPanel prefix="dock" id="work" className="dock-body" focusable={false}>
+            {beside.panel}
+          </TabPanel>
+        </aside>
       )}
       {menu !== undefined && (
         <Menu

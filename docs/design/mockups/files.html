@@ -24,7 +24,7 @@
 <script src="palette.js" defer></script>
 </head>
 <!-- A table (CSV) in Files, on one page: Table, Text and Chart. The rows are sample data.
-     table     #table (default) #edit #select #rename #filter #filtered #find #conflict #compare #too-large #kept #kept-delete #kept-used #loading
+     table     #table (default) #edit #select #rename #filter #filtered #find #conflict #compare #too-large #kept #kept-delete #kept-used #loading #opening (a large file, while it is read)
      menus     #menu-cell #menu-row #menu-column #menu-corner #menu-more
      text      #text
      chart     #chart (points) #chart-line #chart-bars #chart-histogram #chart-heat #chart-3d #chart-surface #chart-empty
@@ -65,6 +65,7 @@
         <button class="btn btn-sm" type="button" id="find-one">Replace</button><button class="btn btn-sm" type="button" id="find-all">Replace all</button>
         <span class="grow"></span><button class="btn btn-ghost btn-icon btn-sm" type="button" id="find-x" aria-label="Close find" title="Close (Esc)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
+      <div class="fx-opening" id="opening" hidden><p role="status">Opening coupons.csv…</p><span class="progress is-indet" role="progressbar" aria-label="Opening coupons.csv"><span></span></span></div>
       <div class="grid-wrap" id="grid"></div>
       <div class="ed-scroll" id="text" hidden></div>
       <figure class="ch" id="chart" hidden></figure>

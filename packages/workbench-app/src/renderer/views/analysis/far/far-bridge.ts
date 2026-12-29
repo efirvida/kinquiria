@@ -1,6 +1,7 @@
 import type { Events, Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 
 type Ask = (params: never) => Promise<unknown>;
+type ViewMethod = Methods["folders.view"]["params"]["method"];
 type FarMethod = Methods["folders.python"]["params"]["method"];
 
 /**
@@ -89,10 +90,16 @@ export function farBridge(bridge: WorkbenchBridge, id: string): WorkbenchBridge 
     request: ((method: string, params: never) => {
       const ask = there[method];
       if (ask !== undefined) return ask(params);
+      // What a viewer asks of the file it shows.
+      if (/^(files\.(read|rows)$|hdf5\.)/.test(method))
+        return bridge.request("folders.view", { id, method: method as ViewMethod, params });
       // The notes that are made here are of what its console drew.
       if (/^(scripts\.run$|console\.|references\.create$)/.test(method))
         return bridge.request("folders.python", { id, method: method as FarMethod, params });
-      if (method !== "notes.tagSuggestions" && /^(files|history|notes)\./.test(method))
+      if (
+        method !== "notes.tagSuggestions" &&
+        /^(files|history|notes|columns|charts|figures)\./.test(method)
+      )
         return Promise.reject(new Error(`${method} is not for a folder of another computer`));
       return bridge.request(method as never, params);
     }) as WorkbenchBridge["request"],

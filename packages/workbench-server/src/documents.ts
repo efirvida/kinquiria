@@ -8,6 +8,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import type { Stats } from "node:fs";
 import {
   chmod,
   constants,
@@ -82,7 +83,7 @@ export function newText(path: string): string {
 export const MAX_READ_BYTES = 16 * 1024 * 1024;
 /** What `files.read2` hands back as content unless asked for more: the size the editor is built for. */
 export const DEFAULT_READ_BYTES = 2 * 1024 * 1024;
-/** Above this a table is not parsed for its facts: parsing it whole would stall the server. */
+/** Above this a table is not parsed for its facts, which would stall the server: its rows are counted as they pass. */
 const MAX_CSV_BYTES = 16 * 1024 * 1024;
 
 /** The most rows one `files.rows` gives. */
@@ -501,8 +502,13 @@ export function createDocumentService(options: DocumentServiceOptions) {
       const asText = offered ? { content: { text } } : {};
 
       if (format === "csv") {
-        if (text === undefined) return { format, ...base, facts: csvFacts(undefined, rel) };
-        return { format, ...base, ...asText, facts: csvFacts(text, rel) };
+        if (text !== undefined) return { format, ...base, ...asText, facts: csvFacts(text, rel) };
+        const { columns, totalRows } = await rowsIn(target, rel, await lstat(target));
+        return {
+          format,
+          ...base,
+          facts: { delimiter: delimiterOf(rel) as "," | "\t", columns: [...columns], totalRows },
+        };
       }
       if (format === "latex") {
         const title = text === undefined ? undefined : titleOf(text);
@@ -549,9 +555,8 @@ export function createDocumentService(options: DocumentServiceOptions) {
     });
   }
 
-  function csvFacts(text: string | undefined, rel: string) {
+  function csvFacts(text: string, rel: string) {
     const delimiter = delimiterOf(rel) as "," | "\t";
-    if (text === undefined) return { delimiter, columns: [], totalRows: 0 };
     const [columns = [], ...body] = parseCsv(text, delimiter);
     return { delimiter, columns, totalRows: body.length };
   }
@@ -624,6 +629,25 @@ export function createDocumentService(options: DocumentServiceOptions) {
   let rowIndex: Promise<RowIndex & { delimiter: string; revision: string }> | undefined;
   let rowKey = "";
 
+  function rowsIn(target: string, rel: string, { size, mtimeMs, ino }: Stats) {
+    const key = `${rel}\0${size}\0${mtimeMs}\0${ino}`;
+    if (rowIndex === undefined || rowKey !== key) {
+      rowKey = key;
+      rowIndex = (async () => {
+        const delimiter = await delimiterIn(target, rel, size);
+        const [index, revision] = await Promise.all([
+          indexRows(target, delimiter),
+          sha256OfFile(target),
+        ]);
+        return { ...index, delimiter, revision };
+      })();
+      rowIndex.catch(() => {
+        rowKey = "";
+      });
+    }
+    return rowIndex;
+  }
+
   /** `files.rows`: a stretch of a table's rows, whatever its size (ADR-0072 decision 9). */
   async function rows(
     params: Methods["files.rows"]["params"],
@@ -637,22 +661,7 @@ export function createDocumentService(options: DocumentServiceOptions) {
         throw error;
       });
       if (!stat.isFile()) throw refusal("rejected", "not a file");
-      const key = `${rel}\0${stat.size}\0${stat.mtimeMs}\0${stat.ino}`;
-      if (rowIndex === undefined || rowKey !== key) {
-        rowKey = key;
-        rowIndex = (async () => {
-          const delimiter = await delimiterIn(target, rel, stat.size);
-          const [index, revision] = await Promise.all([
-            indexRows(target, delimiter),
-            sha256OfFile(target),
-          ]);
-          return { ...index, delimiter, revision };
-        })();
-        rowIndex.catch(() => {
-          rowKey = "";
-        });
-      }
-      const index = await rowIndex;
+      const index = await rowsIn(target, rel, stat);
       return {
         columns: [...index.columns],
         rows: await readRows(target, index, index.delimiter, params.from, params.count),

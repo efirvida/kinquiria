@@ -991,6 +991,13 @@ msgstr ""
 msgid "{0} has {1} words; the journal takes {2}"
 msgstr ""
 
+#. placeholder {0}: baseName(active)
+#. placeholder {1}: formatBytes(doc.read.bytes)
+#. placeholder {2}: folder.computer
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "{0} has {1}. It stays on {2} until you ask for it."
+msgstr ""
+
 #. placeholder {0}: v("title")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} has a newer one"
@@ -2251,6 +2258,10 @@ msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "{held, plural, one {# word} other {# words}}"
+msgstr ""
+
+#: src/renderer/ui/Opening.tsx
+msgid "{here} of {all}"
 msgstr ""
 
 #: src/renderer/views/analysis/far/CopyToProject.tsx
@@ -9640,6 +9651,7 @@ msgstr ""
 
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
@@ -9653,6 +9665,7 @@ msgstr ""
 
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/environments/EnvironmentsShell.tsx
@@ -13887,6 +13900,10 @@ msgstr ""
 
 #: src/renderer/views/files/Compare.tsx
 msgid "It was not changed here, so it is as it came."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It was not opened: it was stopped."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SignDialog.tsx
@@ -19367,6 +19384,10 @@ msgid "Open it again"
 msgstr ""
 
 #: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Open it here"
+msgstr ""
+
+#: src/renderer/views/analysis/far/FarFolder.tsx
 msgid "Open it in the project"
 msgstr ""
 
@@ -19564,6 +19585,10 @@ msgstr ""
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Opening {name}"
+msgstr ""
+
+#: src/renderer/ui/Opening.tsx
+msgid "Opening {name}…"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/PdfPane.tsx
@@ -23333,7 +23358,7 @@ msgstr ""
 msgid "Show and hide"
 msgstr ""
 
-#: src/renderer/views/files/FileGroup.tsx
+#: src/renderer/viewers/shared/ModeSwitch.tsx
 msgid "Show as"
 msgstr ""
 
@@ -23992,6 +24017,7 @@ msgstr ""
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
@@ -25681,6 +25707,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file changed there, and it is too long now to be saved from here: copy what you wrote."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file changed there. Open it again."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -28028,10 +28058,6 @@ msgstr ""
 msgid "this file is not a table"
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarFolder.tsx
-msgid "This file is not a text, and it is not opened here."
-msgstr ""
-
 #: src/renderer/views/files/FileGroup.tsx
 msgid "This file is not open as a text that can be changed."
 msgstr ""
@@ -28146,6 +28172,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this item is not in the checklist"
+msgstr ""
+
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "This kind of file is not opened here."
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx

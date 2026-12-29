@@ -584,6 +584,14 @@ test("a project.yaml that does not parse does not stop a read: defaults and a pr
 
 // ---- rows by range, a copy, as text ----
 
+test("read2 says the columns and the rows of a table of any size", async () =>
+  withProject(async ({ dir, docs }) => {
+    await writeFile(join(dir, "large.csv"), `a,b\n${`1,${"7".repeat(1020)}\n`.repeat(17_000)}`);
+    const read = await docs.read({ path: "large.csv" });
+    assert.deepEqual(factsOf(read), { delimiter: ",", columns: ["a", "b"], totalRows: 17_000 });
+    assert.equal(read.content, undefined);
+  }));
+
 test("rows gives any stretch of a table, however the cells are quoted", async () =>
   withProject(async ({ dir, docs }) => {
     const lines = ["\ufeffid,note"];

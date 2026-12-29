@@ -3,6 +3,7 @@ import { type ComponentType, lazy, type ReactNode, Suspense } from "react";
 import { ConflictCard } from "../../ui/ConflictCard";
 import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
+import { type Come, Opening } from "../../ui/Opening";
 import { VIEWERS } from "../../viewers";
 import type {
   DocumentHandle,
@@ -45,6 +46,8 @@ export const missingViewer = (document: DocumentHandle | undefined): string | un
 
 /** The open file: what must be known before reading it, then its viewer. The host keeps the chrome around it. */
 export function FileViewer({
+  path,
+  come,
   document,
   viewer,
   host,
@@ -59,6 +62,9 @@ export function FileViewer({
   onSaveCopy,
   onDeleteKept,
 }: {
+  path: string;
+  /** How much of it is here, of one that comes from another computer. */
+  come?: Come | undefined;
   document: DocumentHandle | undefined;
   viewer: ViewerDefinition | undefined;
   host: HostApi;
@@ -162,7 +168,7 @@ export function FileViewer({
             <div className="notice is-slim" role="status">
               <Icon name="lock" />
               <p>
-                {limited ??
+                {limited ||
                   (viewer?.id === "csv" ? (
                     <Trans>
                       <b>Read only.</b> Files over 2 MB open for reading. All rows are here; you can
@@ -177,8 +183,9 @@ export function FileViewer({
             </div>
           )}
       </div>
+      {document === undefined && problem === undefined && <Opening path={path} come={come} />}
       {document && viewer && Body && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<Opening path={path} />}>
           <Body key={viewer.id} document={document} host={host} goTo={goTo} />
         </Suspense>
       )}

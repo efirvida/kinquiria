@@ -234,7 +234,7 @@ function Workbench({
     (view === "notebook" &&
       (far.session === undefined
         ? analysis.proposing
-        : route === "notebook" && !far.session.inCells));
+        : route === "notebook" && !far.session.hasDock));
   return (
     <div className="app">
       <TitleBar

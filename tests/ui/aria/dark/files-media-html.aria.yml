@@ -73,6 +73,8 @@
     - definition: /2 min \d+ s, \d+ × \d+, \d+\.\d+ MB/
     - term: Changed
     - definition: /today, \d+:\d+/
+    - checkbox "Keep as it came For original data. It cannot be changed here, and a script cannot write on it. You work on a copy."
+    - text: Keep as it came For original data. It cannot be changed here, and a script cannot write on it. You work on a copy.
 - contentinfo "Status bar":
   - button "2 running"
   - text: MP4

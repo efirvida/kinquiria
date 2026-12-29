@@ -2264,8 +2264,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     subscribe: listeners.subscribe,
     async close() {
       closed = true;
-      remote.close();
-      await Promise.all([jobs.close(), resultsCheck.close(), deposit.close()]);
+      await Promise.all([remote.close(), jobs.close(), resultsCheck.close(), deposit.close()]);
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();
       await lab.close();

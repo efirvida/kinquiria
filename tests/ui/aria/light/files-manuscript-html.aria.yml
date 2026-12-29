@@ -50,6 +50,21 @@
         - button "2 Methods"
       - listitem:
         - button "3 Results"
+  - region "Figures and tables":
+    - text: ""
+    - list "Figures and tables":
+      - listitem:
+        - button "Figure 1 Cycles to failure by batch."
+      - listitem:
+        - button "Table 1 Fit"
+    - text: Kept and not in the text 2
+    - list "Kept and not in the text":
+      - listitem:
+        - button "Basquin fit by batch"
+      - listitem:
+        - button "Residuals against fitted life It changed since it was kept. Keep it again in the notebook.":
+          - text: ""
+          - img "It changed since it was kept. Keep it again in the notebook."
 - main "File viewer":
   - heading "main.tex" [level=1]
   - tablist "Open files":
@@ -69,6 +84,7 @@
       - button "Value"
       - button "Figure"
       - button "Table"
+      - button "Note"
     - textbox "main.tex source":
       - img /2 comments on line \d+, by Priya Nair and Tomás Herrera/
       - img /1 comment on line \d+, by Ines Karlsson/

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { BinaryFacts } from "../../ui/Facts";
 import { Failure } from "../../ui/Failure";
+import { Opening } from "../../ui/Opening";
 import { baseName, formatBytes } from "../../ui/paths";
 import { lookMenu } from "../shared/fileMenu";
 import { useLegacyRead } from "../shared/legacyRead";
@@ -119,5 +120,5 @@ export default function ImageViewer({ document, host }: ViewerProps) {
   // An image above what is sent as a data URL is shown as the file it is.
   if (read !== undefined)
     return <BinaryFacts bytes={document.read.bytes} mediaType={document.read.mediaType} />;
-  return error === undefined ? null : <Failure>{error}</Failure>;
+  return error === undefined ? <Opening path={document.path} /> : <Failure>{error}</Failure>;
 }

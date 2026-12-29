@@ -74,6 +74,8 @@
     - definition: UTF-8, LF
     - term: Changed
     - definition: /today, \d+:\d+/
+    - checkbox "Keep as it came Save your changes first, or undo them." [disabled]
+    - text: Keep as it came Save your changes first, or undo them.
 - contentinfo "Status bar":
   - button "2 running"
   - button /Ln \d+, Col \d+ · Plain text/
