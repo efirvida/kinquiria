@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { baseName, type NotebookFile, notebookName } from "../../outputs/types";
 import { HREF } from "../../route";
 import { FileIcon } from "../../ui/FileIcon";
@@ -17,6 +17,7 @@ export function SidePanel({
   error,
   waiting,
   page,
+  place,
   onSelect,
   onCreate,
 }: {
@@ -28,6 +29,8 @@ export function SidePanel({
   waiting(notebook: NotebookFile): boolean;
   /** The page shown in the place of a document. */
   page: "kept-results" | "deposit" | undefined;
+  /** Where the analysis is, and the way to another place. */
+  place: ReactNode;
   onSelect(path: string): void;
   /** Makes a new script or a new notebook, and opens it. */
   onCreate: { script(): void; notebook(): void };
@@ -60,6 +63,7 @@ export function SidePanel({
           <Icon name="plus" />
         </MenuButton>
       </div>
+      {place}
       <div className="panel-body">
         {error !== undefined && (
           <p className="notice is-error" role="alert">

@@ -38,6 +38,7 @@ import { StatusBar } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
 import { unsavedGuard } from "./unsaved";
 import { AgentShell } from "./views/agent/AgentShell";
+import { useFarFolders } from "./views/analysis/far/useFarFolders";
 import { useAnalysis } from "./views/analysis/useAnalysis";
 import { useJobsAsk } from "./views/analysis/useJobsAsk";
 import { ComputersShell } from "./views/computers/ComputersShell";
@@ -172,6 +173,8 @@ function Workbench({
   const mapSession = useMapSession(seen.current.map, view === "map");
   const noteSession = useNotes(seen.current.map);
   const analysis = useAnalysis(seen.current.notebook, filesSession.documents);
+  // Where Analysis is, and what is open in the folders of other computers.
+  const far = useFarFolders(seen.current.notebook);
   // A note or a card of a map asks for the notebook it was made in.
   const { open: openNotebook } = analysis;
   useEffect(() => {
@@ -227,7 +230,8 @@ function Workbench({
     view === "settings" ||
     view === "agent" ||
     // The form that makes the first environment has the place to itself (notebook-first-use.html).
-    (view === "notebook" && analysis.proposing);
+    (view === "notebook" &&
+      (far.session === undefined ? analysis.proposing : route === "notebook"));
   return (
     <div className="app">
       <TitleBar
@@ -291,6 +295,7 @@ function Workbench({
           >
             <AnalysisShell
               session={analysis}
+              far={far}
               page={route === "kept-results" || route === "deposit" ? route : undefined}
             />
           </Suspense>

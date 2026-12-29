@@ -90,7 +90,7 @@ export const LANGUAGES: readonly LanguageDef[] = [
   {
     id: "shell",
     label: "Shell",
-    extensions: [".sh", ".bash", ".zsh"],
+    extensions: [".sh", ".bash", ".zsh", ".slurm", ".sbatch", ".pbs"],
     code: true,
     load: () => import("monaco-editor/languages/definitions/shell/shell"),
   },

@@ -2707,6 +2707,14 @@ msgid "{name} does not answer."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{name} does not answer. It says: {said}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} does not give its files."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{name} does not let you write in {folder}."
 msgstr ""
 
@@ -2765,6 +2773,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
 msgid "{name} refused the key."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} says: {said}"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
@@ -4201,6 +4213,10 @@ msgstr ""
 msgid "<0>Read only.</0> Files over 2 MB open for reading. All rows are here; you can order, filter, search and copy."
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "<0>Read only.</0> Files over 2 MB open for reading. This is the end of the file."
+msgstr ""
+
 #: src/renderer/views/files/FileViewer.tsx
 msgid "<0>Read only.</0> Files over 2 MB open for reading. You can search and copy."
 msgstr ""
@@ -4497,6 +4513,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "a folder cannot move into itself"
+msgstr ""
+
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "A folder of another computer…"
 msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
@@ -5259,6 +5279,7 @@ msgstr ""
 msgid "Add a computer"
 msgstr ""
 
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Add a computer…"
 msgstr ""
@@ -6115,12 +6136,14 @@ msgstr ""
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/views/agent/AboutSession.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/settings/models.tsx
 msgid "Analysis"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Analysis side panel"
 msgstr ""
@@ -6528,6 +6551,10 @@ msgstr ""
 
 #: src/renderer/views/discover/Progress.tsx
 msgid "Asking"
+msgstr ""
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Asking {computer}…"
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
@@ -7621,6 +7648,10 @@ msgstr ""
 msgid "Choose a column for {what}"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Choose a file in the list to open it here."
+msgstr ""
+
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "Choose a file…"
 msgstr ""
@@ -8424,6 +8455,7 @@ msgstr ""
 msgid "Completing the references"
 msgstr ""
 
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Computer"
 msgstr ""
@@ -8720,6 +8752,7 @@ msgstr ""
 msgid "Copy or show"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/menus.ts
 msgid "Copy path"
 msgstr ""
@@ -9037,6 +9070,7 @@ msgstr ""
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/agent/SessionView.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/library/library-remove.ts
 #: src/renderer/views/notebook/KeysDialog.tsx
 #: src/renderer/views/notebook/menus.ts
@@ -9044,7 +9078,9 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+#. placeholder {0}: deleting.name
 #. placeholder {0}: theme.label
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/library/theme-parts.tsx
 msgid "Delete {0}?"
 msgstr ""
@@ -9159,6 +9195,7 @@ msgid "Delete your last answer?"
 msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FileViewer.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/useReferenceActions.tsx
@@ -10008,11 +10045,13 @@ msgstr ""
 msgid "Enter the preferred term."
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Enter to create, Esc to cancel"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Enter to rename, Esc to cancel"
 msgstr ""
@@ -10579,6 +10618,7 @@ msgstr ""
 msgid "file too large"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "File viewer"
 msgstr ""
@@ -10609,6 +10649,11 @@ msgstr ""
 
 #: src/renderer/views/files/Groups.tsx
 msgid "Files below"
+msgstr ""
+
+#. placeholder {0}: folder.name
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Files of {0}"
 msgstr ""
 
 #: src/renderer/views/analysis/OpenFiles.tsx
@@ -11036,12 +11081,17 @@ msgstr ""
 msgid "Fold, unfold all headings"
 msgstr ""
 
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
 #: src/renderer/views/library/FolderField.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Folder"
+msgstr ""
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Folder above"
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
@@ -11064,6 +11114,11 @@ msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Folder to import"
+msgstr ""
+
+#. placeholder {0}: look.path
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Folders in {0}"
 msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
@@ -12976,6 +13031,16 @@ msgstr ""
 msgid "It is built when you change the text, or with Build now."
 msgstr ""
 
+#. placeholder {0}: folder.computer
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "It is deleted on {0}, for good."
+msgstr ""
+
+#. placeholder {0}: folder.computer
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "It is deleted on {0}, for good. Only an empty folder can be deleted."
+msgstr ""
+
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It is forgotten here. {going, plural, one {The job goes on} other {The # jobs go on}} until {holder} ends the machine, and what it makes will not come here."
 msgstr ""
@@ -13072,6 +13137,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "It is not stopped."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It is not there on {name}."
 msgstr ""
 
 #: src/renderer/views/computers/FarJob.tsx
@@ -13469,6 +13538,10 @@ msgstr ""
 
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "Its files cannot be read"
+msgstr ""
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Its files stay there. You open, change and save them there."
 msgstr ""
 
 #: src/renderer/views/settings/Project.tsx
@@ -14613,6 +14686,7 @@ msgstr ""
 #: src/renderer/App.tsx
 #: src/renderer/views/analysis/AnalysisShell.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
@@ -15962,6 +16036,7 @@ msgstr ""
 msgid "new"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/library/Keywords.tsx
@@ -16025,6 +16100,11 @@ msgstr ""
 msgid "New file"
 msgstr ""
 
+#. placeholder {0}: naming.dir === "" ? folder.name : naming.dir
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "New file in {0}/"
+msgstr ""
+
 #: src/renderer/views/files/FilesShell.tsx
 msgid "New file in {where}/"
 msgstr ""
@@ -16033,9 +16113,15 @@ msgstr ""
 msgid "New file in the project"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/menus.ts
 msgid "New file…"
+msgstr ""
+
+#. placeholder {0}: naming.dir === "" ? folder.name : naming.dir
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "New folder in {0}/"
 msgstr ""
 
 #: src/renderer/views/files/FilesShell.tsx
@@ -16046,6 +16132,7 @@ msgstr ""
 msgid "New folder in the project"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/menus.ts
 msgid "New folder…"
@@ -16333,6 +16420,10 @@ msgstr ""
 
 #: src/renderer/views/notebook/KeysDialog.tsx
 msgid "No command matches."
+msgstr ""
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "No computer is added yet. Add one first, by its server and your user."
 msgstr ""
 
 #: src/renderer/views/notes/useNoteGraph.ts
@@ -17784,6 +17875,11 @@ msgstr ""
 msgid "Nothing changed since the last snapshot."
 msgstr ""
 
+#. placeholder {0}: folder.computer
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "Nothing changes on {0}: its files stay there."
+msgstr ""
+
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "Nothing changes: it has this already."
 msgstr ""
@@ -18514,6 +18610,7 @@ msgstr ""
 
 #: src/renderer/shell/Toasts.tsx
 #: src/renderer/views/agent/RecordCard.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/notes/NotesTable.tsx
@@ -18828,6 +18925,10 @@ msgstr ""
 
 #: src/renderer/views/agent/SessionTranscript.tsx
 msgid "Open this conversation in Agent"
+msgstr ""
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Open this folder"
 msgstr ""
 
 #: src/renderer/views/files/menus.ts
@@ -20515,6 +20616,8 @@ msgid "Rename"
 msgstr ""
 
 #. placeholder {0}: baseName(renaming)
+#. placeholder {0}: naming.rename.name
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Rename {0}"
 msgstr ""
@@ -20556,6 +20659,7 @@ msgid "Rename the session"
 msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/menus.ts
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/notes/useNoteActions.tsx
@@ -21415,6 +21519,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/computers/ComputerDialogs.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/CloseAsk.tsx
@@ -21435,6 +21540,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/files/FileGroup.tsx
 msgid "Save (Ctrl+S)"
 msgstr ""
@@ -23638,6 +23744,16 @@ msgstr ""
 msgid "Tags"
 msgstr ""
 
+#. placeholder {0}: folder.name
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "Take {0} out of the list?"
+msgstr ""
+
+#. placeholder {0}: folder.name
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "Take {0} out of the list…"
+msgstr ""
+
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Take {name} off this list"
 msgstr ""
@@ -23651,6 +23767,7 @@ msgstr ""
 msgid "Take back"
 msgstr ""
 
+#: src/renderer/views/analysis/far/PlaceButton.tsx
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "Take it out"
 msgstr ""
@@ -23850,7 +23967,19 @@ msgid "that file is a part of a manuscript: choose the one that begins it"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "That folder is not in the list any more."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That is a file: choose the folder it is in."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "That is not a keyword."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That is not a path inside of the folder."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -24813,6 +24942,7 @@ msgstr ""
 msgid "the file is too large to go into a manuscript"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "The file is too large."
 msgstr ""
@@ -24961,6 +25091,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the folder is not empty"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The folder is not empty: delete first what is in it."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -26489,6 +26623,10 @@ msgstr ""
 msgid "There is already a theme named “{name}” at this level."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is already something with that name on {name}."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "there is no accepted claim {claim}"
 msgstr ""
@@ -27011,12 +27149,20 @@ msgstr ""
 msgid "this file is not a table"
 msgstr ""
 
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "This file is not a text, and it is not opened here."
+msgstr ""
+
 #: src/renderer/views/files/FileGroup.tsx
 msgid "This file is not open as a text that can be changed."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This file is not written as HDF5."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file is only to read here."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -27037,6 +27183,10 @@ msgstr ""
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "This folder has PDFs but no library. To bring them in, <0>import the folder</0>."
+msgstr ""
+
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "This folder is empty."
 msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
@@ -27336,6 +27486,7 @@ msgstr ""
 msgid "this problem"
 msgstr ""
 
+#: src/renderer/views/analysis/far/PlaceButton.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/library/VocabularyScope.tsx
 #: src/renderer/views/settings/SettingsShell.tsx
@@ -27810,6 +27961,7 @@ msgstr ""
 
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
+#: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -29142,6 +29294,10 @@ msgstr ""
 msgid "Where papers are searched, and how your library is read and searched."
 msgstr ""
 
+#: src/renderer/views/analysis/far/PlaceButton.tsx
+msgid "Where the analysis is"
+msgstr ""
+
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "Where the answer is remembered"
 msgstr ""
@@ -29441,6 +29597,10 @@ msgstr ""
 #: src/renderer/views/systematic/Extraction.tsx
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Work"
+msgstr ""
+
+#: src/renderer/views/analysis/far/ChooseFolder.tsx
+msgid "Work in a folder of another computer"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -30094,6 +30254,10 @@ msgstr ""
 
 #: src/renderer/views/computers/words.ts
 msgid "Your account has all its places taken there: it starts when another of your jobs ends."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Your account on {name} may not do that."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerPage.tsx

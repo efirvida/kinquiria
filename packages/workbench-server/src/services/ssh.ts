@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import type { RemoteSettings } from "../computers-methods.js";
 import { MethodError, refusal, toSay } from "../errors.js";
+import { sftpFiles } from "../places/sftp-files.js";
 import { type Connection, sshShell, wrongIn } from "../remote-shell.js";
 import { slurmPlace } from "../slurm-place.js";
 import { sshPlace } from "../ssh-place.js";
@@ -113,6 +114,18 @@ export function sshService(options: {
     connectionOf: (name) => connections.get(name),
     ...(options.program === undefined ? {} : { ssh: options.program }),
   });
+  /** Its connection ends with what asks for it. */
+  const files = (name: string) => {
+    const over = new AbortController();
+    const there = sftpFiles({ start: () => shell.serve(name, "sftp", over.signal) });
+    return {
+      ...there,
+      close() {
+        there.close();
+        over.abort();
+      },
+    };
+  };
   return {
     offer: {
       id: "ssh",
@@ -146,6 +159,7 @@ export function sshService(options: {
       {
         kind: "slurm",
         place: slurmPlace(shell),
+        files,
         traits: {
           runsOn: "queues",
           program: "Slurm",
@@ -160,6 +174,7 @@ export function sshService(options: {
       {
         kind: "ssh",
         place: sshPlace(shell),
+        files,
         traits: {
           runsOn: "machine",
           program: "",

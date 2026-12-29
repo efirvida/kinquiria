@@ -71,6 +71,8 @@ export interface RemoteShell {
   run(host: string, script: string, signal?: AbortSignal): Promise<RemoteAnswer>;
   /** Runs a line of `sh` there with its pipes joined to ours, for as long as it lasts. */
   join(host: string, line: string, signal: AbortSignal): Running;
+  /** Opens one of the services that `ssh` itself has there, as `sftp`. */
+  serve(host: string, service: string, signal: AbortSignal): Running;
   /** Packs files of here, and gives them to a line of `sh` there. */
   send(
     host: string,
@@ -195,10 +197,16 @@ export function sshShell(options: {
   const ssh = options.ssh ?? "ssh";
   const limited = (seconds: number, signal: AbortSignal | undefined): AbortSignal =>
     AbortSignal.any([AbortSignal.timeout(seconds * 1000), ...(signal ? [signal] : [])]);
-  const connect = (host: string, line: string, keep: boolean, signal: AbortSignal | undefined) => {
+  const connect = (
+    host: string,
+    line: string,
+    keep: boolean,
+    signal: AbortSignal | undefined,
+    more: readonly string[] = [],
+  ) => {
     const connection = options.connectionOf?.(host) ?? { host };
     if (wrongIn(connection) !== undefined) throw new Error("not the address of a computer");
-    return startProgram(ssh, [...QUIET, ...sshWords(connection), line], {
+    return startProgram(ssh, [...QUIET, ...more, ...sshWords(connection), line], {
       env: options.env,
       keep,
       signal,
@@ -218,6 +226,7 @@ export function sshShell(options: {
       there.stdin.end(script);
       return there.ended;
     },
+    serve: (host, service, signal) => connect(host, service, false, signal, ["-s"]),
     join: (host, line, signal) => connect(host, `sh -c ${quoted(line)}`, false, signal),
     async send(host, packs, line, signal, sent) {
       // What says how it goes is large: it is compressed, and has the time that a slow connection needs.

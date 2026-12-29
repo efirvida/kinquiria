@@ -14,6 +14,9 @@ import { notebookUnsaved } from "../notebook/unsaved";
 import { Deposit } from "./Deposit";
 import { Dock, type DockTab } from "./Dock";
 import { FirstEnvironment } from "./FirstEnvironment";
+import { FarFolder } from "./far/FarFolder";
+import { PlaceButton } from "./far/PlaceButton";
+import type { FarFolders } from "./far/useFarFolders";
 import { KeptResults } from "./KeptResults";
 import { kindOf } from "./kinds";
 import { OpenTabs } from "./OpenTabs";
@@ -30,10 +33,21 @@ const ScriptShell = lazy(() =>
  * The place called Analysis (ADR-0073; analysis.html, notebook.html): the side panel lists the scripts and the notebooks of the project,
  * the open one is in the middle, and the dock has the agent and the results.
  */
-export function AnalysisShell({
+export function AnalysisShell({ far, ...rest }: Parameters<typeof ProjectAnalysis>[0]) {
+  return far.session !== undefined && rest.page === undefined ? (
+    <FarFolder far={far} session={far.session} />
+  ) : (
+    <ProjectAnalysis far={far} {...rest} />
+  );
+}
+
+function ProjectAnalysis({
   session,
+  far,
   page,
 }: {
+  /** The folders of other computers, and which one is chosen. */
+  far: FarFolders;
   /** A page has the middle, and not a document: the kept results (`#/kept-results`) or the package (`#/deposit`). */
   page: "kept-results" | "deposit" | undefined;
   /** What is open, kept above this view (`useAnalysis`): leaving the view does not drop it. */
@@ -140,6 +154,7 @@ export function AnalysisShell({
         error={failure ?? doc.files.error ?? scripts.list.error}
         waiting={waiting}
         page={page}
+        place={<PlaceButton far={far} />}
         onCreate={{ script: () => void make("script"), notebook: () => void make("notebook") }}
         onSelect={open}
       />

@@ -12,6 +12,7 @@ while [ $# -gt 2 ]; do shift; done
 [ -e "$CL/down" ] && { echo "ssh: connect to host $1 port 22: Connection timed out" >&2; exit 255; }
 [ "$1" = plain ] || PATH="$CL/bin:$PATH"
 export PATH HOME="$CL/home" SCRATCH="$CL/scratch"
+if [ "$2" = sftp ]; then cd "$HOME"; for s in /usr/libexec/openssh /usr/lib/openssh /usr/lib/ssh /usr/libexec; do [ -x "$s/sftp-server" ] && exec "$s/sftp-server"; done; exit 127; fi
 echo "Welcome to the campus cluster"
 exec sh -c "$2"`,
   sinfo: `

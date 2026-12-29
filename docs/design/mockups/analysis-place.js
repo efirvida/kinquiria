@@ -21,6 +21,7 @@
     'book-open': '<path d="M12 6.5C10.5 5 8 4.5 3.5 4.5v14c4.500 0 7 .5 8.500 2 1.500-1.500 4-2 8.500-2v-14c-4.500 0-7 .5-8.500 2z"/><path d="M12 6.500v14"/>',
     'box': '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
     'check': '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    'chevron-down': '<path d="M6 9l6 6 6-6"/>',
     'chevron-right': '<path d="M9 6l6 6-6 6"/>',
     'clock': '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
     'comment': '<path d="M4 5h16v11H10l-4 4v-4H4z"/>',
@@ -37,6 +38,7 @@
     'history': '<path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4l3 2"/>',
     'info': '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.1"/>',
     'list-checks': '<path d="M10.5 6H21M10.5 12H21M10.5 18H21M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
+    'monitor': '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
     'more': '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',
     'notebook': '<rect x="5" y="3.500" width="14" height="17" rx="2"/><path d="M8.500 3.500v17M11.500 8h4.500M11.500 11.500h4.500"/>',
     'pencil': '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/>',
@@ -67,6 +69,7 @@
     const row = (name, ico, href, extra = '') => `<li><a class="tree-row" href="${href}"${name === files.dataset.open ? ' aria-current="page"' : ''}>${FileIcons.file(ico === 'notebook' ? `${name}.ipynb` : name)}<span class="label">${name}</span>${extra}</a></li>`;
     const waits = `<span class="trail"><span class="ico-box" title="The agent wrote a cell that has not run">${icon('sparkle', 'i-sm ico-agent')}</span></span>`;
     files.innerHTML = `<div class="panel-head"><h2 class="panel-title">Analysis</h2><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="new" aria-label="New" title="New">${icon('plus')}</button></div>
+      <button class="an-place" type="button" data-menu="place">${icon('folder')}<span class="label">This project</span>${icon('chevron-down', 'i-sm')}</button>
       <div class="panel-body">
         <div class="panel-section"><div class="section-label">Scripts</div><ul class="tree" aria-label="Scripts">${row('fit_sn.py', 'file-code', 'analysis.html')}${row('clean_coupons.py', 'file-code', '#')}${row('bootstrap.py', 'file-code', '#')}</ul></div>
         <div class="panel-section"><div class="section-label">Notebooks</div><ul class="tree" aria-label="Notebooks">${files.dataset.open === 'Untitled' ? row('Untitled', 'notebook', '#') : ''}${row('fatigue-sn-fit', 'notebook', 'notebook.html', files.dataset.waits ? waits : '')}${row('coupon-cleaning', 'notebook', '#')}${row('fractography', 'notebook', '#')}${row('mesh-convergence', 'notebook', '#')}</ul></div>
@@ -182,6 +185,8 @@
   const ASKING = item('Ask the agent', { icon: 'sparkle', agent: true, sub: [item('Explain this', { act: 'agent' }), item('Fix the error', { act: 'agent' }), item('Ask something else…', { act: 'agent' })] });
   const MENUS = {
     new: ['New', () => [item('New script', { icon: 'file-code', key: 'Ctrl+Alt+N', href: 'analysis.html' }), item('New notebook', { icon: 'notebook', href: 'notebook.html#blank' }), sep, item('Open from the project…', { icon: 'folder-open', href: 'files.html' })]],
+    // Where the analysis is (ADR-0108, decision 14): the project, or a folder of another computer.
+    place: ['Where the analysis is', () => [item('This project', { radio: true, on: kind !== 'folder', href: 'analysis.html' }), item('scarf-joint', { radio: true, on: kind === 'folder', hint: 'campus-cluster', href: 'analysis-folder.html' }), sep, item('A folder of another computer…', { icon: 'monitor', act: 'choose', href: kind === 'folder' ? '' : 'analysis-folder.html#choose' }), ...(kind === 'folder' ? [item('Take scarf-joint out of the list…', { icon: 'trash', act: 'take-out' })] : [])]],
     run: ['Ways to run', () => isScript
       ? [item('Run the file', { icon: 'play', key: 'F5' }), item('Run this block', { icon: 'square', key: 'Ctrl+Enter' }), item('Run block and go on', { icon: 'arrow-down', key: 'Shift+Enter' }), item('Run selection or line', { icon: 'type', key: 'F9' }), sep, item('Run the file from a clean start…', { icon: 'refresh', act: 'restart-run' }), item('Run as a job…', { icon: 'clock', act: 'job' }), sep, item('Arguments and folder…', { icon: 'sliders', act: 'arguments' })]
       : [item('Run this cell', { icon: 'play', key: 'Ctrl+Enter' }), item('Run cell and go on', { icon: 'arrow-down', key: 'Shift+Enter' }), item('Run cell and add one below', { icon: 'plus', key: 'Alt+Enter' }), sep, item('Run all above', {}), item('Run this cell and all below', {}), sep, item('Restart and run all…', { icon: 'refresh', act: 'restart-run' }), item('Run this cell as a job…', { icon: 'clock', act: 'job' })]],

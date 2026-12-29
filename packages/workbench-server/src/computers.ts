@@ -34,6 +34,7 @@ import {
 import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
+import type { PlaceFiles } from "./places/place-files.js";
 import { confineToProject } from "./project-path.js";
 import type { StoredRun } from "./run-record.js";
 import { kindOfOld, type Services } from "./services/registry.js";
@@ -1263,6 +1264,17 @@ export function createComputers(options: ComputersOptions) {
       };
     },
     bring: ({ id, paths }: Methods["computers.bring"]["params"]) => bring(id, paths),
+    /** Those whose files can be reached. */
+    withFiles: (): string[] =>
+      computers().flatMap(({ name, kind }) =>
+        services.of(kind)?.backend.files === undefined ? [] : [name],
+      ),
+    filesOf(name: string): PlaceFiles {
+      const open = backendOf(find(name).kind).files;
+      if (open === undefined)
+        throw refusal("rejected", "{name} does not give its files.", { name });
+      return open(name);
+    },
     /** What waits or runs there. */
     active: (): FarJob[] =>
       all().flatMap(({ job: one }) => (ACTIVE.includes(one.state) ? [one] : [])),

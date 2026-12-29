@@ -27,7 +27,7 @@ export function OpenFiles({
   dirty(path: string): boolean;
   onSelect(path: string): void;
   onClose(path: string): void;
-  onMenu(request: { path: string; x: number; y: number; opener: HTMLElement }): void;
+  onMenu?(request: { path: string; x: number; y: number; opener: HTMLElement }): void;
 }) {
   const { t } = useLingui();
   const list = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ export function OpenFiles({
       event.preventDefault();
       const opener = document.activeElement as HTMLElement;
       const box = opener.getBoundingClientRect();
-      onMenu({ path, x: box.left + 24, y: box.bottom - 4, opener });
+      onMenu?.({ path, x: box.left + 24, y: box.bottom - 4, opener });
       return;
     }
     const next =
@@ -98,7 +98,7 @@ export function OpenFiles({
             onAuxClick={(event) => event.button === 1 && onClose(path)}
             onContextMenu={(event: MouseEvent<HTMLButtonElement>) => {
               event.preventDefault();
-              onMenu({
+              onMenu?.({
                 path,
                 x: event.clientX,
                 y: event.clientY,

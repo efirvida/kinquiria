@@ -36,7 +36,7 @@ const KINDS: Table = [
   [/\.jsonl?$/i, "json"],
   [/\.ya?ml$/i, "yaml"],
   [/\.(toml|ini|cfg|conf)$/i, "settings"],
-  [/\.(sh|bash|zsh)$/i, "console"],
+  [/\.(sh|bash|zsh|slurm|sbatch|pbs)$/i, "console"],
   [/\.md$/i, "markdown"],
   [/\.(txt|rst)$/i, "document"],
   [/\.log$/i, "log"],

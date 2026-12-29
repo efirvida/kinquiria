@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ComponentType, lazy, Suspense } from "react";
+import { type ComponentType, lazy, type ReactNode, Suspense } from "react";
 import { ConflictCard } from "../../ui/ConflictCard";
 import { Icon } from "../../ui/Icon";
 import { VIEWERS } from "../../viewers";
@@ -49,6 +49,7 @@ export function FileViewer({
   host,
   error,
   goTo,
+  limited,
   comparing,
   onCompare,
   ruleSeen,
@@ -62,17 +63,19 @@ export function FileViewer({
   host: HostApi;
   error: string | undefined;
   goTo: GoTo | undefined;
+  /** What is said of a text that is only to read, when it is not the one of the project. */
+  limited?: ReactNode;
   /** What the text is compared with, in place of its viewer. */
   comparing: Against | undefined;
   onCompare(against: Against | undefined): void;
   /** The notice of a rule that could not be followed was read. */
-  ruleSeen: boolean;
-  onRule(): void;
-  onRuleSeen(): void;
+  ruleSeen?: boolean;
+  onRule?(): void;
+  onRuleSeen?(): void;
   /** Saves a copy of a kept result where the person can change it, and opens it. */
-  onSaveCopy(): void;
+  onSaveCopy?(): void;
   /** Asks to delete a kept result, or says what uses it. */
-  onDeleteKept(): void;
+  onDeleteKept?(): void;
 }) {
   const { t } = useLingui();
   const Body = viewer === undefined ? undefined : componentOf(viewer);
@@ -154,7 +157,7 @@ export function FileViewer({
           </div>
         )}
         {document?.read.original !== undefined && (
-          <OriginalNotice {...document.read.original} onSaveCopy={onSaveCopy} />
+          <OriginalNotice {...document.read.original} onSaveCopy={() => onSaveCopy?.()} />
         )}
         {document?.read.limit !== undefined &&
           document.read.original === undefined &&
@@ -163,16 +166,17 @@ export function FileViewer({
             <div className="notice is-slim" role="status">
               <Icon name="lock" />
               <p>
-                {viewer?.id === "csv" ? (
-                  <Trans>
-                    <b>Read only.</b> Files over 2 MB open for reading. All rows are here; you can
-                    order, filter, search and copy.
-                  </Trans>
-                ) : (
-                  <Trans>
-                    <b>Read only.</b> Files over 2 MB open for reading. You can search and copy.
-                  </Trans>
-                )}
+                {limited ??
+                  (viewer?.id === "csv" ? (
+                    <Trans>
+                      <b>Read only.</b> Files over 2 MB open for reading. All rows are here; you can
+                      order, filter, search and copy.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      <b>Read only.</b> Files over 2 MB open for reading. You can search and copy.
+                    </Trans>
+                  ))}
               </p>
             </div>
           )}

@@ -57,6 +57,7 @@ import { createEnrichmentService } from "./enrichment.js";
 import { createEnvironmentPacks } from "./environment-pack.js";
 import { createEquationTies } from "./equation-ties.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
+import { createFarFolders } from "./far-folders.js";
 import { createFigures } from "./figures.js";
 import { createFilesService } from "./files.js";
 import { createFolderImportActions } from "./folder-import.js";
@@ -997,6 +998,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     changed: (path) =>
       emit({ event: "computers.changed", data: path === undefined ? {} : { path } }),
     emit: (job) => emit({ event: "task.updated", data: { task: farTask(job) } }),
+  });
+
+  const farFolders = createFarFolders({
+    listFile: join(layoutPath(options.projectDir, "jobs"), "folders.json"),
+    computers: computers.withFiles,
+    open: computers.filesOf,
   });
 
   /** A result was kept: there is one more to compare. */
@@ -2179,6 +2186,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "scripts.configure": (params) => scripts.configure(params),
     "scripts.run": (params) => scripts.run(params),
     "scripts.runs": ({ path }) => scripts.runs(path),
+    "folders.list": () => farFolders.list(),
+    "folders.look": (params) => farFolders.look(params),
+    "folders.add": (params) => farFolders.add(params),
+    "folders.remove": (params) => farFolders.remove(params),
+    "folders.tree": (params) => farFolders.tree(params),
+    "folders.read": (params) => farFolders.read(params),
+    "folders.write": (params) => farFolders.write(params),
+    "folders.create": (params) => farFolders.create(params),
+    "folders.mkdir": (params) => farFolders.mkdir(params),
+    "folders.rename": (params) => farFolders.rename(params),
+    "folders.delete": (params) => farFolders.delete(params),
     "computers.list": () => computers.list(),
     "computers.look": (params) => computers.look(params),
     "computers.signIn": (params) => computers.signIn(params),
@@ -2186,8 +2204,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "computers.signInCancel": (params) => computers.signInCancel(params),
     "computers.written": (params) => computers.written(params),
     "computers.add": (params) => computers.add(params),
-    "computers.change": (params) => computers.change(params),
-    "computers.remove": ({ name }) => computers.remove(name),
+    "computers.change": (params) => {
+      farFolders.drop(params.name);
+      return computers.change(params);
+    },
+    "computers.remove": ({ name }) => {
+      farFolders.drop(name);
+      return computers.remove(name);
+    },
     "computers.read": ({ name }) => computers.read(name),
     "computers.ask": ({ name }) => computers.ask(name),
     "computers.inputs": (params) => computers.inputs(params),
@@ -2333,6 +2357,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     async close() {
       closed = true;
       computers.close();
+      farFolders.close();
       await Promise.all([jobs.close(), resultsCheck.close(), deposit.close()]);
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();

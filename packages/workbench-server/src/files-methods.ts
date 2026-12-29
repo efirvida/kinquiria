@@ -28,7 +28,7 @@ const span: Schema<readonly [number, number]> = {
   },
 };
 
-const fileEntry = object(
+export const fileEntry = object(
   { path: nonEmpty(), name: nonEmpty(), kind: oneOf(["file", "dir"]) },
   { size: int(), status: oneOf(["modified", "new"]), generated: lit(true) },
 );
@@ -84,7 +84,7 @@ const documentOptional = {
   limit: object({ editable: lit(false), reason: nonEmpty() }),
 };
 
-const documentRead = variants("format", {
+export const documentRead = variants("format", {
   text: object({ ...documentBase, facts: object({}) }, documentOptional),
   markdown: object({ ...documentBase, facts: object({}) }, documentOptional),
   latex: object(

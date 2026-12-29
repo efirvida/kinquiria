@@ -1,0 +1,118 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, type Page } from "@playwright/test";
+import { seedAnalysis } from "./analysis-parity.ts";
+import { farTree, place } from "./far-folder-parity.ts";
+import { type LibraryApp, openApp, test } from "./library-app.ts";
+
+/**
+ * Analysis in a folder of another computer (ADR-0108, decision 14; analysis-folder.html), against the stand-in cluster, whose files
+ * are given by the real server of SFTP of this computer.
+ */
+test.use({ environments: true, clock: "real" });
+const SFTP = ["/usr/libexec/openssh", "/usr/lib/openssh", "/usr/lib/ssh", "/usr/libexec"].some((folder) => existsSync(join(folder, "sftp-server")));
+test.skip(process.platform !== "linux" || !SFTP, "the stand-in cluster is of Linux, with the server of SFTP");
+
+const NAME = "campus-cluster";
+const main = (page: Page) => page.getByRole("main");
+const dialog = (page: Page, name: string) => page.getByRole("dialog", { name }).or(page.getByRole("alertdialog", { name }));
+
+/** A study that lives there, and the application in Analysis. */
+async function study(page: Page, app: LibraryApp): Promise<string> {
+  await seedAnalysis(app, "script");
+  const there = join(app.cluster, "home", "joint");
+  mkdirSync(join(there, "scripts"), { recursive: true });
+  writeFileSync(join(there, "scripts", "mesh.slurm"), "#!/bin/bash\n#SBATCH -p cpu\n");
+  writeFileSync(join(there, "fit_sn.py"), "print('there')\n");
+  await app.call("computers.add", { service: "ssh", name: NAME, folder: join(app.cluster, "scratch", "kq"), before: "" });
+  await openApp(page, app, "#/notebook");
+  return there;
+}
+async function choose(page: Page): Promise<void> {
+  await place(page, "A folder of another computer…");
+  const asked = dialog(page, "Work in a folder of another computer");
+  await asked.getByRole("button", { name: "joint", exact: true }).click();
+  await expect(asked.getByRole("textbox", { name: "Folder" })).toHaveValue(/\/joint$/);
+  await asked.getByRole("button", { name: "Open this folder" }).click();
+  await expect(asked).toHaveCount(0);
+  await expect(farTree(page, "scripts")).toBeVisible();
+}
+async function type(page: Page, text: string): Promise<void> {
+  await main(page).locator(".monaco-editor .view-line").first().click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(text);
+}
+
+test("a folder of a cluster is chosen, and its files are opened, changed and saved there", async ({ page, app }) => {
+  const there = await study(page, app);
+  const own = join(app.fixture.projectDir, "fit_sn.py");
+  writeFileSync(own, "print('here')\n");
+  await choose(page);
+  await farTree(page, "scripts").click();
+  await farTree(page, "mesh.slurm").click();
+  await type(page, "srun true");
+  await expect(main(page).getByRole("button", { name: "Save" })).toBeVisible();
+  await page.keyboard.press("Control+s");
+  await expect(main(page).getByRole("button", { name: "Save" })).toHaveCount(0);
+  expect(readFileSync(join(there, "scripts", "mesh.slurm"), "utf8")).toBe("#!/bin/bash\n#SBATCH -p cpu\nsrun true");
+  // The file of the project that is called the same is another one.
+  await farTree(page, "fit_sn.py").click();
+  await expect(main(page).getByText("print('there')")).toBeVisible();
+  await type(page, "# more");
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => readFileSync(join(there, "fit_sn.py"), "utf8")).toContain("# more");
+  expect(readFileSync(own, "utf8")).toBe("print('here')\n");
+  // It is where the person left it when the application opens again, and the project is one step away.
+  await page.reload();
+  await expect(farTree(page, "scripts")).toBeVisible();
+  await place(page, "This project");
+  await expect(farTree(page, "scripts")).toHaveCount(0);
+  await expect(main(page).getByText("print('there')")).toHaveCount(0);
+});
+
+test("files are made, renamed and deleted there", async ({ page, app }) => {
+  const there = await study(page, app);
+  await choose(page);
+  await farTree(page, "scripts").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "New file…" }).click();
+  await page.getByRole("textbox", { name: "New file in scripts/" }).fill("run.slurm");
+  await page.keyboard.press("Enter");
+  await expect(main(page).getByRole("tab", { name: "run.slurm" })).toBeVisible();
+  expect(existsSync(join(there, "scripts", "run.slurm"))).toBe(true);
+  await farTree(page, "run.slurm").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Rename…" }).click();
+  await page.getByRole("textbox", { name: "Rename run.slurm" }).fill("sweep.slurm");
+  await page.keyboard.press("Enter");
+  await expect(main(page).getByRole("tab", { name: "sweep.slurm" })).toBeVisible();
+  expect(existsSync(join(there, "scripts", "run.slurm"))).toBe(false);
+  await farTree(page, "sweep.slurm").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete…" }).click();
+  await expect(dialog(page, "Delete sweep.slurm?")).toContainText(`It is deleted on ${NAME}, for good.`);
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(farTree(page, "sweep.slurm")).toHaveCount(0);
+  await expect(main(page).getByText("Choose a file in the list")).toBeVisible();
+  expect(existsSync(join(there, "scripts", "sweep.slurm"))).toBe(false);
+});
+
+test("what another program changed there is not overwritten, and nothing is lost on leaving", async ({ page, app }) => {
+  const there = await study(page, app);
+  await choose(page);
+  await farTree(page, "fit_sn.py").click();
+  await type(page, "mine");
+  writeFileSync(join(there, "fit_sn.py"), "print('another')\n");
+  await page.keyboard.press("Control+s");
+  const card = main(page).getByRole("alert");
+  await expect(card).toContainText("The file changed outside the application");
+  expect(readFileSync(join(there, "fit_sn.py"), "utf8")).toBe("print('another')\n");
+  await card.getByRole("button", { name: "Compare" }).click();
+  await expect(main(page).getByText("print('another')").first()).toBeVisible();
+  // The text that is not saved stays while the person is in the project.
+  await place(page, "This project");
+  await place(page, /^joint/);
+  await expect(main(page).getByText("mine").first()).toBeVisible();
+  await place(page, "Take joint out of the list…");
+  await expect(page.getByRole("dialog").or(page.getByRole("alertdialog"))).toContainText("fit_sn.py");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await card.getByRole("button", { name: "Keep mine" }).click();
+  await expect.poll(() => readFileSync(join(there, "fit_sn.py"), "utf8")).toContain("mine");
+});

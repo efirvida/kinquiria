@@ -57,6 +57,7 @@ function Trail({ entry, folded }: { entry: Entry; folded: boolean }) {
  * reads only props; the container owns what is expanded and open.
  */
 export function FileTree({
+  label,
   rows,
   selected,
   onToggle,
@@ -69,6 +70,8 @@ export function FileTree({
   onFocusRow,
   focusTo,
 }: {
+  /** What files they are; without it, those of the project. */
+  label?: string;
   rows: readonly Row[];
   selected: string | undefined;
   onToggle(entry: Entry): void;
@@ -120,7 +123,7 @@ export function FileTree({
   };
 
   return (
-    <Tree label={t`Project files`}>
+    <Tree label={label ?? t`Project files`}>
       {rows.map((row) => {
         const { entry } = row;
         const isDir = entry.kind === "dir";

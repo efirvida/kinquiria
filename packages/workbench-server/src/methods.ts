@@ -18,6 +18,7 @@ import { ENVIRONMENTS_EVENTS, ENVIRONMENTS_METHODS } from "./environments-method
 import { FIGURES_METHODS } from "./figures-methods.js";
 import { FILES_EVENTS, FILES_METHODS } from "./files-methods.js";
 import { FOLDER_IMPORT_METHODS } from "./folder-import-methods.js";
+import { FOLDERS_METHODS } from "./folders-methods.js";
 import { GRAMMAR_METHODS } from "./grammar-methods.js";
 import { IMPORTS_METHODS } from "./imports-methods.js";
 import { JOBS_EVENTS, JOBS_METHODS } from "./jobs-methods.js";
@@ -96,6 +97,7 @@ export const METHODS = {
   ...RESULTS_METHODS,
   ...RESULTS_CHECK_METHODS,
   ...FILES_METHODS,
+  ...FOLDERS_METHODS,
   ...IMPORTS_METHODS,
   ...LIBRARY_METHODS,
   ...MANUSCRIPT_METHODS,

@@ -240,6 +240,8 @@ const needsKernel = (name: string) =>
   name.startsWith("console.") ||
   name.startsWith("jobs.") ||
   name.startsWith("computers.") ||
+  // The files of another computer: far-folders.test.ts reads them from one that answers here.
+  name.startsWith("folders.") ||
   [
     "notebook.cancel",
     "notebook.input",
