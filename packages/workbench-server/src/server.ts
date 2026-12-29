@@ -1742,6 +1742,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.create": (params) => library.create(params),
     "library.register": (params) => library.register(params),
     "library.inspect": (params) => library.inspect(params),
+    "library.file.read": (params) => library.file.contents(params),
+    "library.file.make": (params) => library.file.make(params),
+    "library.file.look": (params) => library.file.look(params),
+    "library.file.open": (params) => library.file.open(params),
+    "library.file.stop": () => library.file.stop(),
     "library.uses": async ({ libraryId }) => {
       const claims = await ledger.claimsByReference(
         library.ledgers().filter(({ id }) => id === libraryId),

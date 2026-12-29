@@ -624,6 +624,37 @@ export const LIBRARY_METHODS = {
       { id: nonEmpty(), name: str(), sourceCount: int() },
     ),
   },
+  /**
+   * What the file of a whole library would hold (ADR-0112 decision 6): its references, the deleted ones that are in its
+   * history, and its articles: those that somebody says anybody can read, and all. `folder`: where to propose to keep it.
+   */
+  "library.file.read": {
+    params: object({ libraryId }),
+    result: object({
+      references: int(),
+      deleted: int(),
+      open: object({ count: int(), bytes: int() }),
+      all: object({ count: int(), bytes: int() }),
+      folder: nonEmpty(),
+    }),
+  },
+  /** Makes it in a folder of the person. Answers when it is there; what the folder has is never written over. */
+  "library.file.make": {
+    params: object({ libraryId, folder: nonEmpty(), articles: oneOf(["none", "open", "all"]) }),
+    result: object({ path: nonEmpty(), bytes: int(), references: int(), articles: int() }),
+  },
+  /** What a file that somebody sent says it is. `known`: this person has that library. Nothing is written. */
+  "library.file.look": {
+    params: object({ file: nonEmpty() }),
+    result: object({ name: nonEmpty(), references: int(), articles: int(), known: bool() }),
+  },
+  /** Makes a library of it, that is not on any list yet. */
+  "library.file.open": {
+    params: object({ file: nonEmpty() }),
+    result: object({ id: nonEmpty(), name: str(), root: nonEmpty() }),
+  },
+  /** Stops the one that is being made or opened: nothing of it stays. */
+  "library.file.stop": { params: object({}), result: object({}) },
   /** How much of the project rests on a library: the claims and the manuscripts that cite its references. */
   "library.uses": {
     params: object({ libraryId }),

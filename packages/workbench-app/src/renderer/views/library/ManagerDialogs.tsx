@@ -1,13 +1,13 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { goImport, HREF } from "../../route";
-import { Failure } from "../../ui/Failure";
-import { Icon, type IconName } from "../../ui/Icon";
+import { Icon } from "../../ui/Icon";
+import { ChangeDialog } from "./ChangeDialog";
+import { ExportLibrary, OpenExported } from "./ExportedLibrary";
 import { FolderField } from "./FolderField";
-import { LibraryDialog } from "./LibraryDialog";
 import { useShareLabels } from "./LibraryManager";
 import { type Location, nameOf, SHARES } from "./types";
 import type { LibraryManagerState } from "./useLibraryManager";
@@ -17,81 +17,13 @@ export function ManagerDialogs({ manager }: { manager: LibraryManagerState }) {
   const { dialog, selected } = manager;
   if (dialog === "new") return <NewLibrary manager={manager} />;
   if (dialog === "add") return <ExistingLibrary manager={manager} />;
+  if (dialog === "open") return <OpenExported manager={manager} />;
   if (dialog === undefined || selected === undefined) return null;
   if (dialog === "find") return <ExistingLibrary manager={manager} finding={selected} />;
   if (dialog === "rename") return <RenameLibrary manager={manager} location={selected} />;
+  if (dialog === "export") return <ExportLibrary manager={manager} location={selected} />;
   if (dialog === "share") return <ShareLibrary manager={manager} location={selected} />;
   return <RemoveLibrary manager={manager} location={selected} />;
-}
-
-/** A dialog that makes one change: it closes when the change is made, and says why when it is refused. */
-function ChangeDialog({
-  manager,
-  id,
-  title,
-  icon,
-  note,
-  confirm,
-  danger = false,
-  ready = true,
-  act,
-  children,
-}: {
-  manager: LibraryManagerState;
-  id: string;
-  title: string;
-  icon: IconName;
-  note?: string;
-  confirm: string;
-  danger?: boolean;
-  ready?: boolean;
-  act(): Promise<void> | void;
-  children?: ReactNode;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const close = () => manager.open(undefined);
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!ready || busy) return;
-    setBusy(true);
-    try {
-      await act();
-      close();
-    } catch (failure) {
-      setError(messageOf(failure));
-      setBusy(false);
-    }
-  };
-  return (
-    <LibraryDialog
-      id={id}
-      title={title}
-      icon={icon}
-      note={note}
-      onClose={close}
-      actions={
-        <>
-          <button className="btn" type="button" onClick={close}>
-            <Trans>Cancel</Trans>
-          </button>
-          <button
-            className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
-            type="submit"
-            form={`${id}-form`}
-            disabled={!ready || busy}
-          >
-            {confirm}
-          </button>
-        </>
-      }
-    >
-      <form id={`${id}-form`} className="lb-form" onSubmit={(event) => void submit(event)}>
-        {children}
-      </form>
-      {error !== undefined && <Failure>{error}</Failure>}
-    </LibraryDialog>
-  );
 }
 
 function RenameLibrary({

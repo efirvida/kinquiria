@@ -810,6 +810,11 @@ msgstr "{0, plural, one {The agent made # decision as second reader, and you cha
 msgid "{0, plural, one {the bibliography} other {# bibliographies}}"
 msgstr "{0, plural, one {the bibliography} other {# bibliographies}}"
 
+#. placeholder {0}: open.count
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "{0, plural, one {The one that anybody can read} other {The # that anybody can read}}"
+msgstr "{0, plural, one {The one that anybody can read} other {The # that anybody can read}}"
+
 #. placeholder {0}: total - returned
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{0, plural, one {The other # was not read.} other {The other # were not read.}}"
@@ -1359,6 +1364,11 @@ msgstr "{0} to decide"
 msgid "{0} to open yourself"
 msgstr "{0} to open yourself"
 
+#. placeholder {0}: made.name
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{0} was added last."
+msgstr "{0} was added last."
+
 #. placeholder {0}: v("key")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} was corrected"
@@ -1633,6 +1643,10 @@ msgstr "{all} tokens · cost unknown"
 #: src/renderer/views/settings/Disk.tsx
 msgid "{all} used by the application"
 msgstr "{all} used by the application"
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "{allSize}. {theirs, plural, one {# of them belongs to who published it: share it} other {# of them belong to who published them: share them}} only with who may have them."
+msgstr "{allSize}. {theirs, plural, one {# of them belongs to who published it: share it} other {# of them belong to who published them: share them}} only with who may have them."
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "{answered} answered for DOI {shownDoi}. Every field it knows is marked From the record found; the ones you typed and the ones it does not know were left as they were."
@@ -2922,6 +2936,11 @@ msgstr "{name} has no terminal."
 msgid "{name} has not answered since {since}"
 msgstr "{name} has not answered since {since}"
 
+#. placeholder {0}: made.path
+#: src/renderer/views/library/useLibraryManager.ts
+msgid "{name} is in {0}, {weight}."
+msgstr "{name} is in {0}, {weight}."
+
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} is in this project."
 msgstr "{name} is in this project."
@@ -3016,6 +3035,14 @@ msgstr "{name} was removed from this project."
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "{name}, {count, plural, one {# reference.} other {# references.}}"
 msgstr "{name}, {count, plural, one {# reference.} other {# references.}}"
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "{name}, {has} and {articles, plural, one {# article} other {# articles}}."
+msgstr "{name}, {has} and {articles, plural, one {# article} other {# articles}}."
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "{name}, {has}."
+msgstr "{name}, {has}."
 
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "{name}, {size}. The application of your system may open it."
@@ -3278,6 +3305,10 @@ msgstr "{open, plural, one {The open concern stays on the claim until it is sett
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{open} not checked"
 msgstr "{open} not checked"
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "{openSize}. Look at the licence of each before you share it."
+msgstr "{openSize}. Look at the licence of each before you share it."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{orcid} is not an ORCID."
@@ -3570,6 +3601,7 @@ msgid "{ref} is not in a library of this project"
 msgstr "{ref} is not in a library of this project"
 
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/review-queue.ts
 #: src/renderer/views/startup/recent.ts
 msgid "{references, plural, one {# reference} other {# references}}"
@@ -6143,6 +6175,11 @@ msgstr "Algorithms, step by step"
 msgid "All"
 msgstr "All"
 
+#. placeholder {0}: all.count
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "All {0}"
+msgstr "All {0}"
+
 #: src/renderer/views/discover/Results.tsx
 msgid "all {all} sources answered"
 msgstr "all {all} sources answered"
@@ -6362,6 +6399,14 @@ msgstr "Already moved"
 msgid "Also cited in {where}"
 msgstr "Also cited in {where}"
 
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Also goes: who made each change, and {deleted, plural, one {the reference that was deleted} other {the # references that were deleted}}. Stays here: your notes, your claims and the names of your folders."
+msgstr "Also goes: who made each change, and {deleted, plural, one {the reference that was deleted} other {the # references that were deleted}}. Stays here: your notes, your claims and the names of your folders."
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Also goes: who made each change. Stays here: your notes, your claims and the names of your folders."
+msgstr "Also goes: who made each change. Stays here: your notes, your claims and the names of your folders."
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Also held by {with_}."
 msgstr "Also held by {with_}."
@@ -6545,6 +6590,10 @@ msgstr "Another chart of this figure"
 #: src/renderer/views/files/FileGroup.tsx
 msgid "Another file…"
 msgstr "Another file…"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Another library is being exported or opened. Wait until it ends."
+msgstr "Another library is being exported or opened. Wait until it ends."
 
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "Another place"
@@ -6746,6 +6795,10 @@ msgstr "Article, in the European manner"
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Article…"
 msgstr "Article…"
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Articles"
+msgstr "Articles"
 
 #: src/renderer/views/settings/VoiceTexts.tsx
 msgid "Articles of your library with their full text"
@@ -7592,9 +7645,9 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/files/questions.tsx
 #: src/renderer/views/ledger/StudyPlan.tsx
 #: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/ChangeDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/LibraryChoice.tsx
-#: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/library/MergeReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/RemoveReference.tsx
@@ -7911,6 +7964,7 @@ msgstr "Change to"
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/systematic/Extraction.tsx
@@ -8259,6 +8313,10 @@ msgstr "Choose another…"
 msgid "Choose at least one source."
 msgstr "Choose at least one source."
 
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Choose file…"
+msgstr "Choose file…"
+
 #: src/renderer/views/startup/Start.tsx
 msgid "Choose files…"
 msgstr "Choose files…"
@@ -8286,6 +8344,10 @@ msgstr "Choose one"
 #: src/renderer/views/library/NothingToDraw.tsx
 msgid "Choose other ones, or take them all off."
 msgstr "Choose other ones, or take them all off."
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Choose the .kqlibrary file that somebody gave you. It becomes a library of yours: what you change is not changed in theirs."
+msgstr "Choose the .kqlibrary file that somebody gave you. It becomes a library of yours: what you change is not changed in theirs."
 
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Choose the folder that holds the library."
@@ -11229,9 +11291,14 @@ msgstr "Exponential"
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/ui/ChartExport.tsx
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/useManyReferences.tsx
 msgid "Export"
 msgstr "Export"
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Export {name}"
+msgstr "Export {name}"
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Export as SVG"
@@ -11240,6 +11307,10 @@ msgstr "Export as SVG"
 #: src/renderer/views/library/bibliometrics-data.ts
 msgid "Export cancelled."
 msgstr "Export cancelled."
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Export library…"
+msgstr "Export library…"
 
 #: src/renderer/shell/palette-commands.ts
 msgid "export share Zenodo data archive reproduce"
@@ -11277,6 +11348,10 @@ msgstr "Export to Word"
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Export…"
 msgstr "Export…"
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Exporting…"
+msgstr "Exporting…"
 
 #: src/renderer/ui/RetractionMark.tsx
 msgid "Expression of concern"
@@ -11470,6 +11545,7 @@ msgstr "Figures: {0} of at most {1}"
 #: src/renderer/shell/Palette.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/viewers/map-preview/MapPreview.tsx
+#: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/map/PickDialog.tsx
@@ -14731,6 +14807,10 @@ msgstr "It was stopped after {took}."
 msgid "It was stopped there after {took}, and not from here."
 msgstr "It was stopped there after {took}, and not from here."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It was stopped, and nothing was kept."
+msgstr "It was stopped, and nothing was kept."
+
 #: src/renderer/views/agent/work-words.ts
 msgid "It was stopped."
 msgstr "It was stopped."
@@ -15080,6 +15160,10 @@ msgstr "Keep it again in the notebook."
 #: src/renderer/views/reader/ReaderNotes.tsx
 msgid "Keep it here"
 msgstr "Keep it here"
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Keep it in"
+msgstr "Keep it in"
 
 #: src/renderer/outputs/Outputs.tsx
 #: src/renderer/views/scripts/ScriptPlots.tsx
@@ -18019,6 +18103,7 @@ msgstr "No figures or tables in the text yet."
 msgid "no file {path}"
 msgstr "no file {path}"
 
+#: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "No file chosen"
 msgstr "No file chosen"
@@ -18027,6 +18112,7 @@ msgstr "No file chosen"
 msgid "No file is open to its right."
 msgstr "No file is open to its right."
 
+#: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "No folder chosen"
@@ -18661,6 +18747,7 @@ msgstr "none"
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
+#: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 #: src/renderer/views/notes/NoteDetails.tsx
@@ -19467,6 +19554,10 @@ msgstr "Nothing answers it"
 msgid "Nothing can be run in a folder of {name}."
 msgstr "Nothing can be run in a folder of {name}."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Nothing can be written in this folder."
+msgstr "Nothing can be written in this folder."
+
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 msgid "Nothing changed"
 msgstr "Nothing changed"
@@ -20024,6 +20115,10 @@ msgstr "One column, mm"
 msgid "One concept each (and)"
 msgstr "One concept each (and)"
 
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "One file that another person opens in {PRODUCT_NAME} as a library: its references with their history, themes and keywords. For another program, export a list from References."
+msgstr "One file that another person opens in {PRODUCT_NAME} as a library: its references with their history, themes and keywords. For another program, export a list from References."
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
 msgstr "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
@@ -20238,6 +20333,10 @@ msgstr "Only the first {0} claims are listed."
 msgid "Only the first 16 MB are shown."
 msgstr "Only the first 16 MB are shown."
 
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Only the references. Each person finds their own copies."
+msgstr "Only the references. Each person finds their own copies."
+
 #. placeholder {0}: run.computer
 #. placeholder {1}: run.number
 #: src/renderer/views/analysis/far/FarRuns.tsx
@@ -20297,6 +20396,7 @@ msgstr "Only you change these. The agent cannot."
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/notes/NotesTable.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Open"
@@ -20349,6 +20449,14 @@ msgstr "Open again the file closed"
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Open an example…"
 msgstr "Open an example…"
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Open an exported library"
+msgstr "Open an exported library"
+
+#: src/renderer/views/library/LibraryManager.tsx
+msgid "Open an exported library…"
+msgstr "Open an exported library…"
 
 #: src/renderer/views/files/menus.ts
 msgid "Open as"
@@ -20706,6 +20814,10 @@ msgstr "Opening {name}…"
 #: src/renderer/views/reader/Reader.tsx
 msgid "Opening the PDF…"
 msgstr "Opening the PDF…"
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "Opening…"
+msgstr "Opening…"
 
 #: src/renderer/shell/HelpDialog.tsx
 msgid "Opens in your browser"
@@ -29221,6 +29333,10 @@ msgstr "there is no statement yet"
 msgid "There is no value yet. Accept a claim that has one, or keep a table in a notebook."
 msgstr "There is no value yet. Accept a claim that has one, or keep a table in a notebook."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is not enough space on the disk."
+msgstr "There is not enough space on the disk."
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "There is nothing here yet. You can still type it in the search."
 msgstr "There is nothing here yet. You can still type it in the search."
@@ -29686,6 +29802,10 @@ msgid "This file is not open as a text that can be changed."
 msgstr "This file is not open as a text that can be changed."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "This file is not there."
+msgstr "This file is not there."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "This file is not written as HDF5."
 msgstr "This file is not written as HDF5."
 
@@ -29716,6 +29836,10 @@ msgstr "This folder has PDFs but no library. To bring them in, <0>import the fol
 #: src/renderer/views/analysis/far/FarFolder.tsx
 msgid "This folder is empty."
 msgstr "This folder is empty."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This folder is not there."
+msgstr "This folder is not there."
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "This function needs values above zero, and the line has others. Choose another one."
@@ -29785,6 +29909,10 @@ msgstr "This is not a text cell"
 msgid "This is not an email address. It was not saved."
 msgstr "This is not an email address. It was not saved."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This is not an exported library, or it is damaged."
+msgstr "This is not an exported library, or it is damaged."
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "This is not an ORCID. Copy it from their page at orcid.org."
 msgstr "This is not an ORCID. Copy it from their page at orcid.org."
@@ -29821,6 +29949,10 @@ msgstr "This library is empty"
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "This library is read-only: the decision is made where it is kept."
 msgstr "This library is read-only: the decision is made where it is kept."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This library was exported by a later version of the application."
+msgstr "This library was exported by a later version of the application."
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "This makes version {next}. The checks have to be done again."
@@ -32239,6 +32371,10 @@ msgstr "With references to confirm"
 msgid "With the size of the interface, {effective} px on screen."
 msgstr "With the size of the interface, {effective} px on screen."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "With these articles it does not fit in one file. Export it without them."
+msgstr "With these articles it does not fit in one file. Export it without them."
+
 #: src/renderer/views/computers/ComputersShell.tsx
 msgid "With your Google account"
 msgstr "With your Google account"
@@ -32947,6 +33083,10 @@ msgstr "You have not noted a passage yet. Select one in the reader."
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "You have not suggested or commented anything yet."
 msgstr "You have not suggested or commented anything yet."
+
+#: src/renderer/views/library/ExportedLibrary.tsx
+msgid "You have this library already. Yours stays as it is, and this one is added beside it."
+msgstr "You have this library already. Yours stays as it is, and this one is added beside it."
 
 #: src/renderer/views/library/MergeReference.tsx
 msgid "You joined them on {day}. Each record goes back to what it was."

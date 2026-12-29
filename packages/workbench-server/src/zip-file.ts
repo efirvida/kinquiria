@@ -36,7 +36,13 @@ export async function writeZip(
   target: string,
   folder: string,
   paths: readonly string[],
-  options: { readonly inside: string; readonly at: Date; readonly signal?: AbortSignal },
+  options: {
+    readonly inside: string;
+    readonly at: Date;
+    readonly signal?: AbortSignal;
+    /** Where the bytes of a path are, when they are not in the folder. */
+    readonly from?: ReadonlyMap<string, string>;
+  },
 ): Promise<void> {
   const out = await open(target, "w");
   const stamp = dosDate(options.at);
@@ -63,7 +69,7 @@ export async function writeZip(
       const from = end;
       let crc = 0;
       let size = 0;
-      const source = await open(join(folder, path), "r");
+      const source = await open(options.from?.get(path) ?? join(folder, path), "r");
       try {
         const deflated = source
           .createReadStream({ autoClose: false })

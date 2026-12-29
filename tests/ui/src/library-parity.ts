@@ -502,7 +502,52 @@ const MANAGER: Record<string, State> = {
   },
   rename: { hash: "#rename", drive: (page) => libraryMenu(page, "Rename…") },
   sharing: { hash: "#sharing", drive: (page) => libraryMenu(page, "Share…") },
+  export: {
+    hash: "#export",
+    async drive(page) {
+      await page.route("**/rpc", async (route) => {
+        if (route.request().postDataJSON().method !== "library.file.read") return route.fallback();
+        const response = await route.fetch();
+        const body = await response.json();
+        await route.fulfill({ response, json: { ...body, result: { ...body.result, deleted: 3, open: { count: 38, bytes: 41e6 }, all: { count: 112, bytes: 310e6 } } } });
+      });
+      await libraryMenu(page, "Export library…");
+      await expect(page.getByRole("dialog").getByRole("radio")).toHaveCount(3);
+    },
+  },
+  exported: {
+    hash: "#exported",
+    async drive(page, app) {
+      await libraryMenu(page, "Export library…");
+      await page.getByRole("dialog").getByRole("textbox", { name: "Folder" }).fill(app.fixture.projectDir);
+      await page.getByRole("dialog").getByRole("button", { name: "Export" }).click();
+      await expect(page.getByRole("button", { name: "Show in file manager" })).toBeVisible();
+    },
+  },
+  "open file": {
+    hash: "#open-file-again",
+    async drive(page, app) {
+      const { path } = (await app.call("library.file.make", { libraryId: "thesis", folder: app.fixture.projectDir, articles: "all" })) as { path: string };
+      await openFile(page, path);
+      await expect(page.getByRole("dialog").getByRole("status")).toBeVisible();
+    },
+  },
+  "open bad file": {
+    hash: "#open-file-bad",
+    async drive(page, app) {
+      const path = join(app.fixture.projectDir, "composites.kqlibrary");
+      await writeFile(path, "not a library");
+      await openFile(page, path);
+      await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+    },
+  },
 };
+async function openFile(page: Page, path: string): Promise<void> {
+  await page.getByRole("button", { name: "Add library", exact: true }).click();
+  await row(page, "Open an exported library…").click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "File" }).fill(path);
+  await page.keyboard.press("Enter");
+}
 /** The sources have told the citation counts of two works and where their authors work, as the mockup draws them. */
 async function countedAndPlaced(page: Page): Promise<void> {
   await page.route("**/rpc", async (route) => {

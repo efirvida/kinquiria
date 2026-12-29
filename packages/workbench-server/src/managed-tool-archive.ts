@@ -313,6 +313,8 @@ export async function extractZip(
   root: string,
   limits: TreeLimits,
   signal: AbortSignal,
+  /** Only this file of the archive. */
+  only?: string,
 ): Promise<void> {
   const tree = new Tree(root, limits, signal);
   const file = await open(archivePath, "r");
@@ -357,6 +359,7 @@ export async function extractZip(
       at += 46 + nameLength + extraLength + commentLength;
       // Windows tools sometimes write the separator as a backslash; the checks below see the same name either way.
       const rel = tree.name(raw.replaceAll("\\", "/"));
+      if (only !== undefined && rel !== only) continue;
       const mode = madeBy >> 8 === 3 ? attributes >>> 16 : 0;
       if ((flags & 1) !== 0 || (mode & 0o170000) === 0o120000) throw unpackable(raw);
       if (raw.endsWith("/")) {

@@ -190,3 +190,62 @@ test("Open its references shows that library's references", async ({ page, app }
   await expect(page).toHaveURL(/#\/library$/);
   await expect(page.getByRole("grid", { name: "References in Lab shared" })).toBeVisible();
 });
+
+test("a library is exported as one file and opened by who gets it, and Undo takes it out of the project", async ({ page, app, outside }) => {
+  const seen = await watch(page, app.origin);
+  await openApp(page, app, "#/library/manage");
+  await library(page, "Thesis").click();
+  await more(page, "Export library…");
+  const exporting = page.getByRole("dialog", { name: "Export Thesis" });
+  await expect(exporting.getByRole("radio", { name: /^None/ })).toBeChecked();
+  await expect(exporting.getByRole("radio", { name: /^None/ })).toBeFocused();
+  await exporting.getByRole("textbox", { name: "Folder" }).fill(join(outside, "nowhere"));
+  await exporting.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(exporting.getByText("This folder is not there.")).toBeVisible();
+  await exporting.getByRole("textbox", { name: "Folder" }).fill(outside);
+  await exporting.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(exporting).toHaveCount(0);
+  const file = join(outside, "thesis.kqlibrary");
+  await expect(said(page)).toContainText(`Thesis is in ${file}`);
+
+  await add(page, "Open an exported library…");
+  const opening = page.getByRole("dialog", { name: "Open an exported library" });
+  const open = opening.getByRole("button", { name: "Open", exact: true });
+  await expect(open).toBeDisabled();
+  await opening.getByRole("textbox", { name: "File" }).fill(file);
+  await page.keyboard.press("Enter");
+  await expect(opening.getByRole("status")).toContainText(/^Thesis, \d+ references\.$/);
+  await expect(opening.getByText("You have this library already.")).toBeVisible();
+  await open.click();
+  await expect(opening).toHaveCount(0);
+  await expect(library(page, "Thesis \\(2\\)")).toHaveAttribute("aria-selected", "true");
+  expect(await order(app)).toEqual(["thesis", "lab-shared", "thesis-2"]);
+  await dock(page).getByRole("link", { name: "Open its references" }).click();
+  await expect(page.getByRole("grid").getByRole("row").nth(1)).toBeVisible();
+  await page.goBack();
+  expect(seen.errors).toEqual([]);
+});
+
+test("closing the dialog while a library is exported stops it", async ({ page, app, outside }) => {
+  await openApp(page, app, "#/library/manage");
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((done) => { letGo = done; });
+  const asked: string[] = [];
+  await page.route("**/rpc", async (route) => {
+    const { method } = route.request().postDataJSON();
+    if (method.startsWith("library.file.")) asked.push(method);
+    if (method !== "library.file.make") return route.fallback();
+    await held;
+    await route.fulfill({ status: 200, json: { error: { code: "cancelled", message: "It was stopped, and nothing was kept." } } });
+  });
+  await more(page, "Export library…");
+  const dialog = page.getByRole("dialog", { name: "Export Thesis" });
+  await dialog.getByRole("textbox", { name: "Folder" }).fill(outside);
+  await dialog.getByRole("button", { name: "Export", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Exporting…" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => asked).toContain("library.file.stop");
+  letGo();
+  await expect(said(page)).toBeEmpty();
+});

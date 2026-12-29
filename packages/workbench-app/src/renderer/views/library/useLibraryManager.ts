@@ -1,10 +1,13 @@
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { size } from "../../ui/file-size";
 import { type Libraries, type Location, nameOf, type Share } from "./types";
 
 /** The dialogs of the page; the ones about one library are about the selected one. */
-export type ManagerDialog = "new" | "add" | "find" | "rename" | "share" | "remove";
+export type ManagerDialog =
+  "new" | "add" | "open" | "find" | "rename" | "share" | "export" | "remove";
 
 export interface LibraryManagerState {
   /** The libraries the project reads, in order, and the ones this person has that it does not read. */
@@ -16,7 +19,13 @@ export interface LibraryManagerState {
   open(dialog: ManagerDialog | undefined): void;
   /** What the last change did, with the way back; or why it was not made. */
   readonly said:
-    | { readonly text: string; readonly error?: boolean; readonly undo?: () => void }
+    | {
+        readonly text: string;
+        readonly error?: boolean;
+        readonly undo?: () => void;
+        /** A file outside the project that was made. */
+        readonly file?: string;
+      }
     | undefined;
   move(id: string, to: number): void;
   setReadOnly(location: Location, readOnly: boolean): void;
@@ -26,9 +35,12 @@ export interface LibraryManagerState {
   include(location: Location): void;
   forget(location: Location): void;
   create(name: string, root: string | undefined): Promise<void>;
+  exportTo(location: Location, folder: string, articles: Articles): Promise<void>;
+  openFile(file: string): Promise<void>;
   add(root: string, finding: Location | undefined): Promise<void>;
 }
 
+type Articles = Methods["library.file.make"]["params"]["articles"];
 type Policy = NonNullable<Location["policy"]>;
 
 /**
@@ -175,6 +187,28 @@ export function useLibraryManager(
         },
         () => save(here),
       ),
+    exportTo: async (location, folder, articles) => {
+      const made = await bridge.request("library.file.make", {
+        libraryId: location.id,
+        folder,
+        articles,
+      });
+      const name = nameOf(location);
+      const weight = size(made.bytes);
+      setSaid({ text: t`${name} is in ${made.path}, ${weight}.`, file: made.path });
+    },
+    openFile: async (file) => {
+      const made = await bridge.request("library.file.open", { file });
+      await change(
+        t`${made.name} was added last.`,
+        async () => {
+          await bridge.request("library.register", { root: made.root });
+          await save([...here, { id: made.id, status: "ok" }]);
+          setSelectedId(made.id);
+        },
+        () => save(here),
+      );
+    },
     add: async (root, finding) => {
       if (finding !== undefined) {
         // The library is known at the folder that is gone: that place is forgotten before the new one is learned.

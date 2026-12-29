@@ -311,6 +311,7 @@ export function createLibraryShelves(options: LibraryServiceOptions) {
   return {
     editable,
     find,
+    freshId,
     identifierHolder,
     name,
     open,
@@ -318,6 +319,8 @@ export function createLibraryShelves(options: LibraryServiceOptions) {
     pathState,
     person,
     refuseReadOnly,
+    slugOf,
+    usable: (libraryId: string) => target(libraryId).location,
     workspace,
     writable,
     methods: {

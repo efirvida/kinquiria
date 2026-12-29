@@ -463,8 +463,8 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .lb-dialog.dialog.is-modal.is-wide { width: var(--dialog-wide); }
 .lb-dialog > * { flex: none; }
 .lb-dialog > .lb-dialog-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-top: var(--s-3); padding: 2px; }
-.lb-dialog-body > * + * { margin-top: var(--s-3); }
-.lb-dialog-body > .field-label + * { margin-top: 0; }
+.lb-dialog-body > * + *, .lb-dialog-body > .lb-form > * + * { margin-top: var(--s-3); }
+.lb-dialog-body > .field-label + *, .lb-dialog-body > .lb-form > .field-label + * { margin-top: 0; }
 .lb-dialog-body .notice { display: flex; align-items: flex-start; gap: var(--s-2); }
 .lb-dialog-body .notice .btn { margin-top: var(--s-2); }
 .lb-field { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: var(--s-2); }

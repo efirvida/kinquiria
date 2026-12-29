@@ -70,6 +70,7 @@ function useLibraryRows(manager: LibraryManagerState) {
             : { reason: t`It needs the desktop app` }),
         },
         { label: t`Share…`, icon: "share", run: () => manager.open("share") },
+        { label: t`Export library…`, icon: "file-down", run: () => manager.open("export") },
       );
     rows.push("-", {
       label: t`Remove from this project…`,
@@ -95,6 +96,8 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
   }>();
   const [dragged, setDragged] = useState<string>();
   const { here, out, selected, said } = manager;
+  const file = said?.file;
+  const bridge = useBridge();
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (selected === undefined) return;
@@ -143,6 +146,11 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
                 label: t`Add an existing folder…`,
                 icon: "folder-open",
                 run: () => manager.open("add"),
+              },
+              {
+                label: t`Open an exported library…`,
+                icon: "file-down",
+                run: () => manager.open("open"),
               },
             ]}
           >
@@ -229,6 +237,17 @@ export function LibraryManager({ manager }: { manager: LibraryManagerState }) {
                 {said.undo !== undefined && (
                   <button className="btn btn-sm" type="button" onClick={said.undo}>
                     <Trans>Undo</Trans>
+                  </button>
+                )}
+                {file !== undefined && (
+                  <button
+                    className="btn btn-sm"
+                    type="button"
+                    disabled={!isDesktop()}
+                    title={isDesktop() ? undefined : t`It needs the desktop app`}
+                    onClick={() => void desktop(bridge).request("shell.showFolder", { path: file })}
+                  >
+                    <Trans>Show in file manager</Trans>
                   </button>
                 )}
               </div>

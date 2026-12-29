@@ -164,7 +164,8 @@
 <script>
 /* The libraries of this project (library-manager.html). Mockup only: sample libraries. A change is kept at once and can be undone.
    States: #libraries (the list), #missing (a library whose folder is gone), #add-folder and #folder-bad (choose an existing folder),
-   #new-library, #rename, #sharing, #remove (what stays), #one (the only library of a new project). */
+   #new-library, #rename, #sharing, #remove (what stays), #export (a library as one file) and #exported (where it is),
+   #open-file, #open-file-again (one that is here already) and #open-file-bad (a file from somebody else), #one (the only library of a new project). */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id), { icon, esc, menu, contextMenu, dialog } = LibraryUI;
@@ -214,7 +215,8 @@
       ...(lib.missing ? [{ label: 'Find the folder…', icon: 'folder-open', act: () => addFolder('locate') }] : [
         { label: 'Rename…', icon: 'pencil', key: 'F2', act: rename },
         { label: 'Show in file manager', icon: 'folder-open' },
-        { label: 'Share…', icon: 'share', act: sharing }]),
+        { label: 'Share…', icon: 'share', act: sharing },
+        { label: 'Export library…', icon: 'file-down', act: exporting }]),
       { sep: true },
       { label: 'Remove from this project…', icon: 'x', key: 'Del', act: remove }
     ];
@@ -231,6 +233,10 @@
     menu($('lib-row-more'), 'This library', rowsOf);
     $('lib-ro').onclick = () => change(esc(lib.name) + (lib.ro ? ' can be changed from this project.' : ' is read-only in this project.'), () => { get(lib.id).ro = !lib.ro; });
     if ($('lib-locate')) $('lib-locate').onclick = () => addFolder('locate');
+  }
+  /* What was written, and where: nothing to undo, a way to it. */
+  function exported() {
+    $('mgr-undo').innerHTML = '<div class="rm-notice">' + icon('check-circle') + '<div class="rm-notice-text"><p>thesis is in ~/Documents/thesis.kqlibrary, 48 MB.</p></div><button class="btn btn-sm" type="button">Show in file manager</button></div>';
   }
   const pick = id => { selected = id; draw(); focusRow(); };
   $('lib-path').addEventListener('click', event => { const li = event.target.closest('[data-id]'); if (li) pick(li.dataset.id); });
@@ -283,14 +289,36 @@
         (bad ? '<p class="lb-warn" id="folder-bad" role="alert">' + icon('alert') + '<span>This folder has PDFs but no library. To bring them in, <a href="folder-import.html">import the folder</a>.</span></p>' : '<p class="st is-on" id="folder-ok" role="status">' + icon('check-circle') + (locate ? 'This is personal, with 61 references.' : 'Composites group, 342 references.') + '</p>'),
       actions: [{ label: 'Cancel' }, ...(bad ? [] : [{ label: locate ? 'Use this folder' : 'Add', primary: true, act: () => change(locate ? 'personal was found.' : 'Composites group was added last.', () => { if (locate) Object.assign(get('personal'), { missing: false, count: 61, folder: '/media/backup/personal-library' }); else { libs.push({ id: 'composites', name: 'Composites group', folder: '~/group/composites-library', count: 342, share: 'group', here: true }); selected = 'composites'; } }) }])] }).openFrom($('add-library'));
   }
-  menu($('add-library'), 'Add library', [{ label: 'New library…', icon: 'plus', act: newLibrary }, { label: 'Add an existing folder…', icon: 'folder-open', act: () => addFolder() }]);
+  /* One file with a whole library, for another person who uses the application (ADR-0112). */
+  function exporting() {
+    const lib = get(selected);
+    const way = (value, name, note) => '<label class="choice"><input type="radio" name="articles" value="' + value + '"' + (value === 'none' ? ' checked' : '') + '><span><b>' + name + '</b><span class="meta">' + note + '</span></span></label>';
+    dialog('export-lib', { title: 'Export ' + esc(lib.name), icon: 'file-down', note: 'One file that another person opens in Kinquiria as a library: its references with their history, themes and keywords. For another program, export a list from References.',
+      body: '<div class="lb-field"><span id="articles-l">Articles</span><div class="choices" role="radiogroup" aria-labelledby="articles-l">' +
+        way('none', 'None', 'Only the references. Each person finds their own copies.') +
+        way('open', 'The 38 that anybody can read', '41 MB. Look at the licence of each before you share it.') +
+        way('all', 'All 112', '310 MB. 74 of them belong to who published them: share them only with who may have them.') + '</div></div>' +
+        '<div class="lb-field"><span>Keep it in</span><span class="lb-folder"><span class="trunc" title="~/Documents">~/Documents</span><button class="btn btn-sm" type="button">Change…</button></span></div>' +
+        '<p class="meta">Also goes: who made each change, and the 3 references that were deleted. Stays here: your notes, your claims and the names of your folders.</p>',
+      actions: [{ label: 'Cancel' }, { label: 'Export', primary: true, act: exported }] }).openFrom(from());
+  }
+  function openFile(state = 'ok') {
+    const bad = state === 'bad', again = state === 'again';
+    dialog('open-lib', { title: 'Open an exported library', icon: 'file-down', note: 'Choose the .kqlibrary file that somebody gave you. It becomes a library of yours: what you change is not changed in theirs.',
+      body: '<div class="lb-folder"><span class="trunc" id="lib-file" title="~/Downloads/composites.kqlibrary">~/Downloads/composites.kqlibrary</span><button class="btn btn-sm" type="button">Choose file…</button></div>' +
+        (bad ? '<p class="lb-warn" id="file-bad" role="alert">' + icon('alert') + '<span>This is not an exported library, or it is damaged.</span></p>'
+          : '<p class="st is-on" id="file-ok" role="status">' + icon('check-circle') + 'Composites group, 342 references and 38 articles.</p>') +
+        (again ? '<p class="meta">You have this library already. Yours stays as it is, and this one is added beside it.</p>' : ''),
+      actions: [{ label: 'Cancel' }, { label: 'Open', primary: true, off: bad, act: () => change('Composites group was added last.', () => { libs.push({ id: 'composites', name: 'Composites group', folder: '~/.local/share/kinquiria/libraries/composites', count: 342, share: 'never', here: true }); selected = 'composites'; }) }] }).openFrom($('add-library'));
+  }
+  menu($('add-library'), 'Add library', [{ label: 'New library…', icon: 'plus', act: newLibrary }, { label: 'Add an existing folder…', icon: 'folder-open', act: () => addFolder() }, { label: 'Open an exported library…', icon: 'file-down', act: () => openFile() }]);
 
   function show() {
     const hash = location.hash.slice(1);
     selected = hash === 'missing' ? 'personal' : hash === 'remove' ? 'lab' : selected;
     if (hash === 'one') { libs = [libs[0]]; selected = 'thesis'; }
     draw();
-    ({ 'add-folder': () => addFolder(), 'folder-bad': () => addFolder('bad'), 'new-library': newLibrary, rename, sharing, remove }[hash] || (() => {}))();
+    ({ 'add-folder': () => addFolder(), 'folder-bad': () => addFolder('bad'), 'new-library': newLibrary, rename, sharing, remove, export: exporting, exported, 'open-file': () => openFile(), 'open-file-again': () => openFile('again'), 'open-file-bad': () => openFile('bad') }[hash] || (() => {}))();
   }
   show();
   window.addEventListener('hashchange', show);

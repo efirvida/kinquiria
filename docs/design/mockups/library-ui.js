@@ -7,7 +7,7 @@
                                           open) | { sep: true } | { note: 'why something is absent' }. At most 8 rows (rule 9).
      LibraryUI.contextMenu(event, label, rows, returnTo)   the same rows at the pointer (ADR-0072), or at returnTo from the keyboard.
      LibraryUI.dialog(id, { title, note, icon, body, actions, wide })
-                                          a dialog written once into <body>. actions: [{ label, act, primary, danger, id }]; act may
+                                          a dialog written once into <body>. actions: [{ label, act, primary, danger, id, off }]; act may
                                           return false to keep it open. Returns the element with .openFrom(button) and .close().
      LibraryUI.agentTab(text)             shows the dock's Agent tab with what is selected as context.
      LibraryUI.exportRows(name, extra)    the one Export menu of every chart and network. */
@@ -128,7 +128,7 @@
       '<button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close">' + icon('x') + '</button>' +
       '<div class="dialog-head">' + (name ? icon(name, 'i-lg') : '') + '<div><h2 class="dialog-title" id="' + id + '-title">' + title + '</h2>' + (note ? '<p class="dialog-note">' + note + '</p>' : '') + '</div></div>' +
       '<div class="lb-dialog-body">' + body + '</div>' +
-      (actions.length ? '<div class="dialog-actions">' + actions.map((action, i) => '<button class="btn' + (action.primary ? ' btn-primary' : action.danger ? ' btn-danger' : '') + '" type="button" data-i="' + i + '"' + (action.id ? ' id="' + action.id + '"' : '') + '>' + action.label + '</button>').join('') + '</div>' : '') + '</div>');
+      (actions.length ? '<div class="dialog-actions">' + actions.map((action, i) => '<button class="btn' + (action.primary ? ' btn-primary' : action.danger ? ' btn-danger' : '') + '" type="button" data-i="' + i + '"' + (action.id ? ' id="' + action.id + '"' : '') + (action.off ? ' disabled' : '') + '>' + action.label + '</button>').join('') + '</div>' : '') + '</div>');
     const root = document.getElementById(id);
     const modal = SharedUI.modal({ root, layers: [root, document.getElementById(id + '-scrim')], initial: ['.lb-dialog-body input', '.dialog-actions .btn-primary', '.dialog-actions .btn', '.dialog-close'].map(part => root.querySelector(part)).find(Boolean) });
     root.querySelector('.dialog-close').onclick = modal.close;

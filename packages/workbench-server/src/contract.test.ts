@@ -1615,6 +1615,16 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("library.register", { root: "libs/scratch" });
         await exercise("library.inspect", { root: "libs/scratch" });
         await exercise("library.uses", { libraryId: "thesis" });
+        await exercise("library.file.read", { libraryId: "thesis" });
+        await exercise("library.file.make", {
+          libraryId: "thesis",
+          folder: root,
+          articles: "none",
+        });
+        const libraryFile = join(root, "thesis.kqlibrary");
+        await exercise("library.file.look", { file: libraryFile });
+        await exercise("library.file.open", { file: libraryFile });
+        await exercise("library.file.stop", {});
         await exercise("library.copy", {
           qualifiedRef: "thesis:S-0001",
           targetLibraryId: "scratch",

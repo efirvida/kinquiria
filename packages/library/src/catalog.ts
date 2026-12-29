@@ -217,6 +217,8 @@ const DIRECTORIES = {
   citationCounts: CITATION_COUNT_DIRECTORY,
   doiMatches: DOI_MATCH_DIRECTORY,
 } as const;
+/** Every folder of records that the catalog reads. */
+export const RECORD_DIRECTORIES: readonly string[] = Object.values(DIRECTORIES);
 
 /** What one record file held: its record, or what is wrong with it. */
 type ReadFile = { readonly record: unknown } | { readonly problem: string };
@@ -507,6 +509,9 @@ function readCatalogState(
     problems,
   };
 }
+
+/** What is wrong with the records of a folder that is not in use yet: it is not kept, nor watched. */
+export const readProblems = (root: string): readonly string[] => readCatalogState(root).problems;
 
 /** Author display names per source, in authorship order. Used by resolution and queries. */
 function authorNamesBySource(state: CatalogState): Map<string, readonly string[]> {

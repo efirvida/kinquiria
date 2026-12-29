@@ -194,6 +194,16 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // A whole library that somebody exported (ADR-0112), which becomes one of the person's.
+  ipcMain.handle("dialog.chooseLibrary", async (event) => {
+    if (event.sender !== window.webContents) return null;
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile"],
+      filters: [{ name: "Libraries", extensions: ["kqlibrary"] }],
+    });
+    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
+  });
+
   // The key of a computer by SSH (ADR-0087): only its path is taken. The folder where they are is hidden.
   ipcMain.handle("dialog.chooseKey", async (event) => {
     if (event.sender !== window.webContents) return null;
@@ -299,14 +309,14 @@ async function start(): Promise<void> {
     return true;
   });
 
-  // The folder of a library, shown in the file manager: it is only revealed there, never opened or run.
+  // The folder of a library, or the file of one that was exported, shown in the file manager: it is only revealed there, never opened or run.
   ipcMain.handle("shell.showFolder", async (event, params: unknown) => {
     if (event.sender !== window.webContents) return false;
     const path = (params as { path?: unknown } | undefined)?.path;
     const { isAbsolute } = await import("node:path");
     if (typeof path !== "string" || !isAbsolute(path)) return false;
     const { stat } = await import("node:fs/promises");
-    if (!(await stat(path).catch(() => undefined))?.isDirectory()) return false;
+    if ((await stat(path).catch(() => undefined)) === undefined) return false;
     shell.showItemInFolder(path);
     return true;
   });

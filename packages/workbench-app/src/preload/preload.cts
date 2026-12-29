@@ -86,7 +86,8 @@ const bridge: WorkbenchBridge = {
       (method as string) === "dialog.chooseFile" ||
       (method as string) === "dialog.chooseDocument" ||
       (method as string) === "dialog.chooseVocabulary" ||
-      (method as string) === "dialog.chooseReview"
+      (method as string) === "dialog.chooseReview" ||
+      (method as string) === "dialog.chooseLibrary"
     ) {
       return ipcRenderer.invoke(method) as Promise<Methods[M]["result"]>;
     }
