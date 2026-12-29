@@ -256,11 +256,12 @@ export function useRuns(path: string | undefined, sinkOf: (path: string) => RunS
   );
   // A snapshot that stays the same object while the run does not change, so a cell can be memoised on it.
   const shown = useRef(new WeakMap<RunEntry, RunInfo>());
-  const of = (row: Row): RunInfo | undefined => {
+  /** `held`: its kernel did not begin yet, so the cell waits too. */
+  const of = (row: Row, held = false): RunInfo | undefined => {
     const entry = path === undefined ? undefined : entryOf(table.current, path, refOf(row));
     if (!entry) return undefined;
     const last = shown.current.get(entry);
-    const waiting = isWaiting(table.current, entry);
+    const waiting = entry.phase === "running" && (held || isWaiting(table.current, entry));
     if (entry.phase === "running" && !waiting) entry.since ??= Date.now();
     if (
       last?.waiting === (waiting || undefined) &&

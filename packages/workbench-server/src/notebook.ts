@@ -129,6 +129,9 @@ export interface KernelProcess {
   /** On another computer: what it waits for before it begins, and since when it does not answer. */
   readonly waitsFor?: string;
   readonly awaySince?: string;
+  /** The version of its Python, once it ran; or the package that this Python lacks to run cells at all. */
+  readonly python?: string;
+  readonly missing?: string;
   /** It stopped by itself because nobody used it, after this long (ADR-0053 decision 1). */
   readonly stopped?: { readonly why: "idle"; readonly afterSeconds: number };
 }

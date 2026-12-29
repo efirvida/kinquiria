@@ -16,10 +16,11 @@ export function Dock({
   here,
   subject,
   notRun = 0,
-  tab,
+  tab: chosen,
   onTab,
   draft,
   onAsked,
+  agent = true,
   children,
 }: {
   path: string | undefined;
@@ -35,26 +36,33 @@ export function Dock({
   onTab(tab: DockTab): void;
   draft: Draft | undefined;
   onAsked?(offer: Offer | undefined): void;
+  /** The agent works on what this dock is of. */
+  agent?: boolean;
   /** The Results. */
   children: ReactNode;
 }) {
   const { t } = useLingui();
+  const tab = agent ? chosen : "results";
   return (
     <aside className="dock an-dock" aria-label={t`Dock`}>
       <Tabs<DockTab>
         prefix="dock"
         label={t`Dock panels`}
         tabs={[
-          {
-            id: "agent",
-            label: t`Agent`,
-            icon: "sparkle",
-            count: notRun,
-            countTitle: plural(notRun, {
-              one: "# cell of the agent has not run",
-              other: "# cells of the agent have not run",
-            }),
-          },
+          ...(agent
+            ? [
+                {
+                  id: "agent" as const,
+                  label: t`Agent`,
+                  icon: "sparkle" as const,
+                  count: notRun,
+                  countTitle: plural(notRun, {
+                    one: "# cell of the agent has not run",
+                    other: "# cells of the agent have not run",
+                  }),
+                },
+              ]
+            : []),
           { id: "results", label: t`Results`, icon: "table" },
         ]}
         selected={tab}
@@ -68,7 +76,7 @@ export function Dock({
         aria-labelledby="tab-dock-agent"
         hidden={tab !== "agent"}
       >
-        {path !== undefined && (
+        {agent && path !== undefined && (
           <PlaceAgent
             key={path}
             placeholder={placeholder}

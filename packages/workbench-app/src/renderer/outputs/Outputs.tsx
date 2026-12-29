@@ -242,7 +242,8 @@ export function ErrorOutput({
   blocked: string | undefined;
   environment: string | undefined;
   onGoTo(line: number): void;
-  onFix(): void;
+  /** Without it, there is no agent to ask here. */
+  onFix: (() => void) | undefined;
 }) {
   const missing = missingModule(output.ename, output.evalue);
   return (
@@ -272,7 +273,7 @@ export function ErrorOutput({
             <Trans>Go to line {line}</Trans>
           </button>
         )}
-        {missing === undefined && (
+        {missing === undefined && onFix !== undefined && (
           <AgentButton className="btn btn-sm btn-ghost btn-ask" onClick={onFix}>
             <Icon name="sparkle" />
             <Trans>Ask the agent to fix it</Trans>
@@ -299,7 +300,7 @@ function One({
   scroll: boolean;
   environment: string | undefined;
   onGoTo(line: number): void;
-  onFix(): void;
+  onFix: (() => void) | undefined;
 }) {
   const { t } = useLingui();
   switch (output.output_type) {
@@ -461,10 +462,11 @@ export function Outputs({
   /** The lines the cell's source has now, so a line from an earlier run can be told from one that still exists. */
   lineCount: number;
   /** A note is to be made from the output at this place. */
-  onNote(output: number): void;
+  /** Without it, an output is neither kept nor written about: it is not of the project. */
+  onNote: ((output: number) => void) | undefined;
   onGoTo(line: number): void;
   /** The agent is asked to mend the error. */
-  onFix(): void;
+  onFix: (() => void) | undefined;
   /** What follows an output's actions: the line that says a note was made of it. */
   after?(output: number): ReactNode;
   /** The field for what a running cell asked with `input()`, after its outputs. */
@@ -490,14 +492,15 @@ export function Outputs({
               onGoTo={onGoTo}
               onFix={onFix}
             />
-            {(kind !== undefined || candidate || keptState(keeping, index) !== "no") && (
-              <OutActions
-                kind={kind}
-                keeping={keeping}
-                output={index}
-                onNote={() => onNote(index)}
-              />
-            )}
+            {onNote !== undefined &&
+              (kind !== undefined || candidate || keptState(keeping, index) !== "no") && (
+                <OutActions
+                  kind={kind}
+                  keeping={keeping}
+                  output={index}
+                  onNote={() => onNote(index)}
+                />
+              )}
             {after?.(index)}
           </div>
         );

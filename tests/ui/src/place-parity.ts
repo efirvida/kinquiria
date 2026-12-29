@@ -3,6 +3,7 @@ import { AGENT_SCREENS } from "./agent-parity.ts";
 import { COMPUTER_SCREENS } from "./computers-parity.ts";
 import { DEPOSIT_SCREENS } from "./deposit-parity.ts";
 import { FAR_FOLDER_SCREENS } from "./far-folder-parity.ts";
+import { FAR_NOTEBOOK_SCREENS } from "./far-notebook-parity.ts";
 import { KEPT_RESULTS_SCREENS } from "./kept-results-parity.ts";
 import { LEDGER_SCREENS } from "./ledger-parity.ts";
 import { PROBLEM_SCREENS } from "./problems-parity.ts";
@@ -28,4 +29,4 @@ export interface PlaceScreen {
 }
 
 /** The pages of Claims and of the Agent (U6), the systematic review of the Library (ADR-0019), and the kept results of Analysis. */
-export const PLACE_SCREENS: readonly PlaceScreen[] = [...LEDGER_SCREENS, ...PROBLEM_SCREENS, ...STUDY_PLAN_SCREENS, ...AGENT_SCREENS, ...REVIEW_SCREENS, ...SYSTEMATIC_SCREENS, ...KEPT_RESULTS_SCREENS, ...DEPOSIT_SCREENS, ...COMPUTER_SCREENS, ...FAR_FOLDER_SCREENS];
+export const PLACE_SCREENS: readonly PlaceScreen[] = [...LEDGER_SCREENS, ...PROBLEM_SCREENS, ...STUDY_PLAN_SCREENS, ...AGENT_SCREENS, ...REVIEW_SCREENS, ...SYSTEMATIC_SCREENS, ...KEPT_RESULTS_SCREENS, ...DEPOSIT_SCREENS, ...COMPUTER_SCREENS, ...FAR_FOLDER_SCREENS, ...FAR_NOTEBOOK_SCREENS];

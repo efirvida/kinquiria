@@ -38,6 +38,7 @@ import { StatusBar } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
 import { unsavedGuard } from "./unsaved";
 import { AgentShell } from "./views/agent/AgentShell";
+import { FarNotebooks } from "./views/analysis/far/FarNotebooks";
 import { useFarFolders } from "./views/analysis/far/useFarFolders";
 import { useAnalysis } from "./views/analysis/useAnalysis";
 import { useJobsAsk } from "./views/analysis/useJobsAsk";
@@ -231,7 +232,9 @@ function Workbench({
     view === "agent" ||
     // The form that makes the first environment has the place to itself (notebook-first-use.html).
     (view === "notebook" &&
-      (far.session === undefined ? analysis.proposing : route === "notebook"));
+      (far.session === undefined
+        ? analysis.proposing
+        : route === "notebook" && !far.session.inCells));
   return (
     <div className="app">
       <TitleBar
@@ -446,7 +449,9 @@ export function App({ bridge }: { bridge: WorkbenchBridge }) {
     <BridgeProvider value={bridge}>
       <AppearanceSync />
       <AgentModelProvider>
-        <Desktop bridge={bridge} />
+        <FarNotebooks>
+          <Desktop bridge={bridge} />
+        </FarNotebooks>
       </AgentModelProvider>
     </BridgeProvider>
   );

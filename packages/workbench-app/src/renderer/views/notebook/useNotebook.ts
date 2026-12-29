@@ -36,6 +36,8 @@ export interface NotebookDoc {
   conflict: { revision: string } | undefined;
   failure: string | undefined;
   reload(): Promise<void>;
+  /** What its kernel is now is read again; the text stays. */
+  refreshKernel(): Promise<void>;
   setText(key: string, text: string): void;
   clearOutput(key: string): void;
   /** Add a cell after `after` (at the end without one); returns the new cell's key. */
@@ -55,7 +57,12 @@ export interface NotebookDoc {
  * The open notebooks: one document each, so that showing another tab loses nothing of this one.
  * What opens by itself, and what was open the last time, is the place's (`useAnalysis`).
  */
-export function useNotebook(enabled = true, asking?: { current: boolean }): NotebookDoc {
+export function useNotebook(
+  enabled = true,
+  asking?: { current: boolean },
+  /** How a notebook is called for the person, where its path here is not the one they know. */
+  called?: (path: string) => string,
+): NotebookDoc {
   const bridge = useBridge();
   const request = useRequest("notebook.list", enabled ? {} : null);
   const files = useMemo(() => ({ ...request, data: request.data?.notebooks }), [request]);
@@ -74,7 +81,7 @@ export function useNotebook(enabled = true, asking?: { current: boolean }): Note
       documents: () =>
         store.snapshot().tabs.flatMap((path) => {
           const doc = store.get(path);
-          return doc?.state.dirty === true ? [notebookUnsaved(doc)] : [];
+          return doc?.state.dirty === true ? [notebookUnsaved(doc, called)] : [];
         }),
       asking: () => asking?.current === true,
     });
@@ -83,7 +90,7 @@ export function useNotebook(enabled = true, asking?: { current: boolean }): Note
       stop();
       unregister();
     };
-  }, [store, asking]);
+  }, [store, asking, called]);
   const snapshot = useSyncExternalStore(store.subscribe, store.snapshot);
   const shown = snapshot.active === undefined ? undefined : store.get(snapshot.active);
   const state = shown?.state;
@@ -91,7 +98,10 @@ export function useNotebook(enabled = true, asking?: { current: boolean }): Note
   // An environment was created or chosen: every open notebook learns what its kernel is now.
   useEvent("environments.changed", () => store.refreshKernels());
   // So does one whose process started or stopped.
-  useEvent("notebook.kernel", () => store.refreshKernels());
+  useEvent("notebook.kernel", ({ path, kernel }) => {
+    if (kernel === undefined) store.refreshKernels();
+    else store.get(path)?.setKernel(kernel);
+  });
 
   const { reload: reloadFiles } = files;
   useEvent("notebook.changed", ({ path, revision }) => {
@@ -127,6 +137,9 @@ export function useNotebook(enabled = true, asking?: { current: boolean }): Note
   const reload = useCallback(async () => {
     await store.active?.load();
   }, [store]);
+  const refreshKernel = useCallback(async () => {
+    await store.active?.refreshKernel();
+  }, [store]);
 
   return {
     files,
@@ -146,6 +159,7 @@ export function useNotebook(enabled = true, asking?: { current: boolean }): Note
     conflict: state?.conflict,
     failure: state?.failure,
     reload,
+    refreshKernel,
     setText,
     clearOutput,
     add,

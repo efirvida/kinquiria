@@ -18,11 +18,12 @@ import { usePublishStatus } from "../../ui/viewStatus";
 import type { Draft } from "../agent/AskBox";
 import { cellNumber, type Offer } from "../agent/remember-rows";
 import { Dock, type DockTab } from "../analysis/Dock";
+import { type Elsewhere, FarNotice, useFarKernel } from "../analysis/far/FarKernel";
 import { JobDialog } from "../analysis/JobDialog";
 import { Jobs } from "../analysis/Jobs";
 import { Notice, type NoticeKind } from "../analysis/Notice";
 import { documentPanelId } from "../analysis/OpenTabs";
-import { whereMenu, whereNote } from "../analysis/placeMenus";
+import { farWhereMenu, whereMenu, whereNote } from "../analysis/placeMenus";
 import { useKernel } from "../analysis/useKernel";
 import { useSentAgain } from "../analysis/useSentAgain";
 import { Results, Variables } from "../analysis/Variables";
@@ -116,6 +117,7 @@ export function NotebookShell({
   fresh,
   dockTab,
   onDockTab,
+  elsewhere,
 }: {
   /** The open notebooks and their runs, kept above this view: leaving the view does not drop them. */
   session: NotebookSession;
@@ -126,6 +128,8 @@ export function NotebookShell({
   /** The tab of the dock, which stays from one document to another. */
   dockTab: DockTab;
   onDockTab(tab: DockTab): void;
+  /** It is in a folder of another computer: what needs the project is not there. */
+  elsewhere?: Elsewhere;
 }) {
   const { t } = useLingui();
   const { doc, runs } = session;
@@ -137,7 +141,7 @@ export function NotebookShell({
   /** What went wrong the last time JupyterLab was asked for, and for which notebook. */
   const [labFailure, setLabFailure] = useState<{ path: string; words: string }>();
   const artifacts = useArtifacts(doc.path, saved);
-  useLooking(doc.path === undefined ? {} : { file: { path: doc.path } });
+  useLooking(doc.path === undefined || elsewhere !== undefined ? {} : { file: { path: doc.path } });
   // The selection (ADR-0064): the active cell, which has the keyboard, and the range Shift+arrows made. Cells are selected
   // by key; a selection whose cells are gone (a reload of the file) is no selection.
   const [selection, setSelection] = useState<Sel>();
@@ -225,7 +229,17 @@ export function NotebookShell({
   const addAtEnd = (kind: "code" | "markdown") => add(kind, doc.rows.at(-1)?.key);
 
   const { setText } = doc;
-  const { run, cancel, discard, runToEnd } = runs;
+  const { run: runNow, cancel, discard, runToEnd } = runs;
+  const far = useFarKernel(elsewhere, doc.kernel, doc.refreshKernel);
+  const ready = useRef(far.ready);
+  ready.current = far.ready;
+  /** Runs a cell; on another computer, what its kernel asks for is said before the first one. */
+  const run = useCallback(
+    async (row: Row) => {
+      if (await ready.current()) await runNow(row);
+    },
+    [runNow],
+  );
 
   // Run all (ADR-0051), and every run of several cells: one after another through each cell's own Run. Interrupt and
   // Restart raise `stopRunAll`, which ends the sequence after the cell that is running.
@@ -236,6 +250,7 @@ export function NotebookShell({
   const runKeys = useCallback(
     async (keys: readonly string[]) => {
       if (inSequence.current || keys.length === 0) return;
+      if (!(await ready.current())) return;
       inSequence.current = true;
       stopRunAll.current = false;
       setSequence(true);
@@ -708,6 +723,8 @@ export function NotebookShell({
       writing: caretAt.current?.key === row.key,
     };
   };
+  /** What only a notebook of the project can do. */
+  const project = (act: () => void) => (elsewhere === undefined ? act : undefined);
   /** The actions of the menus, on one cell and, when the pointer was on one, its output. */
   const actionsOn = (key: string | undefined, output?: number): NotebookActions => {
     const index = doc.rows.findIndex((row) => row.key === key);
@@ -723,7 +740,7 @@ export function NotebookShell({
       run: (how) => row !== undefined && runCell(row, how),
       runAbove: () => void runKeys(cellsToRun(doc.rows.slice(0, Math.max(0, index)))),
       runBelow: () => void runKeys(cellsToRun(doc.rows.slice(Math.max(0, index)))),
-      asJob: () => index >= 0 && setJobOf(index),
+      asJob: project(() => index >= 0 && setJobOf(index)),
       restartAnd: wantRestart,
       stopKernel: control.stop,
       cancelRun: () => row !== undefined && cancel(row),
@@ -740,21 +757,21 @@ export function NotebookShell({
       clearAll,
       clearOutput: () => key !== undefined && clearCell(key),
       scrollLong: () => setScrollLong((on) => !on),
-      showInFiles: () => {
+      showInFiles: project(() => {
         goFile(doc.path);
         go("files");
-      },
-      openLab: () => void openLab(),
+      }),
+      openLab: project(() => void openLab()),
       keys: () => setShowKeys(true),
       details: () => key !== undefined && onDetails(key),
-      keep: () => at !== undefined && void artifacts.keep(index, at),
-      note: () => make("note"),
-      reference: () => make("reference"),
+      keep: project(() => at !== undefined && void artifacts.keep(index, at)),
+      note: project(() => make("note")),
+      reference: project(() => make("reference")),
       copyImage: () =>
         one !== undefined &&
         void copyImage(one, bridge as unknown as ImageClipboard).catch(() => undefined),
       copyData: () => one !== undefined && void copyText(outputData(one)),
-      ask: (what) => key !== undefined && askAbout(key, what),
+      ask: elsewhere === undefined ? (what) => key !== undefined && askAbout(key, what) : undefined,
     };
   };
 
@@ -787,10 +804,8 @@ export function NotebookShell({
       setLabStarting(false);
     }
   };
-  const where = () =>
-    whereMenu({
-      note: whereNote(kernel, noKernel),
-      key: "0  0",
+  const where = () => {
+    const both = {
       own: [
         {
           label: t`Restart and clear outputs…`,
@@ -798,34 +813,45 @@ export function NotebookShell({
           reason: restartBlocked,
         },
       ],
-      places: control.places,
       blocked: restartBlocked,
-      stopped: kernel?.running !== true,
       onRestart: () => wantRestart("restart"),
       onStop: control.stop,
-      onUse: control.use,
-    });
+    };
+    return kernel?.computer !== undefined
+      ? farWhereMenu({ ...both, kernel, onAsks: far.change })
+      : whereMenu({
+          ...both,
+          note: whereNote(kernel, noKernel),
+          key: "0  0",
+          places: control.places,
+          stopped: kernel?.running !== true,
+          onUse: control.use,
+        });
+  };
 
   // The status bar says only that cells run (ADR-0075).
   const runInfo = (row: Row): RunInfo | undefined => {
-    const own = runs.of(row);
+    const own = runs.of(row, kernelState === "waiting");
     return own?.phase !== "running" && queued.includes(row.key) ? QUEUED : own;
   };
   const phases = doc.rows.map(runInfo);
   const busyAt = phases.findIndex((run) => run?.phase === "running" && run.waiting !== true);
   const waitingCells = phases.filter((run) => run?.waiting === true).length;
   const busyCell = busyAt + 1;
+  const { computer = "" } = kernel ?? {};
   const status =
-    busyAt < 0
-      ? labStarting
-        ? t`JupyterLab is starting`
-        : undefined
-      : waitingCells === 0
-        ? t`Cell ${busyCell} is running`
-        : plural(waitingCells, {
-            one: `Cell ${busyCell} is running, # is waiting`,
-            other: `Cell ${busyCell} is running, # are waiting`,
-          });
+    kernelState === "waiting"
+      ? t`Python waits in the queue of ${computer}`
+      : busyAt < 0
+        ? labStarting
+          ? t`JupyterLab is starting`
+          : undefined
+        : waitingCells === 0
+          ? t`Cell ${busyCell} is running`
+          : plural(waitingCells, {
+              one: `Cell ${busyCell} is running, # is waiting`,
+              other: `Cell ${busyCell} is running, # are waiting`,
+            });
   usePublishStatus(
     status === undefined
       ? { items: [], end: [] }
@@ -849,6 +875,10 @@ export function NotebookShell({
             ? "stopped"
             : undefined;
   const plots = useMemo(() => plotsOf(doc.rows), [doc.rows]);
+  const troubled =
+    kernel?.missingPackage !== undefined ||
+    kernelState === "away" ||
+    (kernel?.waitsFor ?? "") !== "";
   const makingIndex = doc.rows.findIndex((row) => row.key === making?.key);
   const makingRow = doc.rows[makingIndex];
   const makingOutput =
@@ -913,7 +943,7 @@ export function NotebookShell({
     <>
       <main
         className="main an-main"
-        id={doc.path === undefined ? undefined : documentPanelId(doc.path)}
+        id={elsewhere?.panel ?? (doc.path === undefined ? undefined : documentPanelId(doc.path))}
         aria-label={doc.path === undefined ? t`Notebook` : t`Notebook ${notebookName(doc.path)}`}
       >
         <h1 className="sr-only">{doc.path === undefined ? t`Notebook` : notebookName(doc.path)}</h1>
@@ -948,6 +978,16 @@ export function NotebookShell({
               onInterrupt={interruptKernel}
               onRestart={() => wantRestart("restart")}
             />
+            {elsewhere !== undefined &&
+              kernel !== undefined &&
+              notice === undefined &&
+              troubled && (
+                <FarNotice
+                  kernel={kernel}
+                  onStop={control.stopNow}
+                  onTerminal={elsewhere.onTerminal}
+                />
+              )}
             {notice !== undefined && (
               <Notice
                 of="notebook"
@@ -1016,8 +1056,8 @@ export function NotebookShell({
                         asked={askedCell === index + 1}
                         details={open.has(row.key)}
                         onDetails={onDetails}
-                        onNote={onNote}
-                        onAsk={askAbout}
+                        onNote={elsewhere === undefined ? onNote : undefined}
+                        onAsk={elsewhere === undefined ? askAbout : undefined}
                         onDiscard={onDiscard}
                         collapsed={headingCollapsed(row.cell)}
                         hiding={hiddenCount.get(row.key) ?? 0}
@@ -1051,8 +1091,10 @@ export function NotebookShell({
             </div>
           </>
         )}
+        {elsewhere?.under}
       </main>
       <Dock
+        agent={elsewhere === undefined}
         path={doc.path}
         placeholder={t`Ask about this notebook`}
         about={place === undefined ? name : t`Cell ${place} of ${name}`}
@@ -1073,7 +1115,7 @@ export function NotebookShell({
               toActive(single(plot.key));
             }}
           />
-          {doc.path !== undefined && (
+          {doc.path !== undefined && elsewhere === undefined && (
             <Jobs key={`j${doc.path}`} path={doc.path} of="notebook" started={jobsStarted} />
           )}
         </Results>
@@ -1098,6 +1140,7 @@ export function NotebookShell({
       {createPortal(
         <>
           {control.dialog}
+          {far.dialog}
           {jobOf !== undefined && doc.path !== undefined && (
             <JobDialog
               path={doc.path}

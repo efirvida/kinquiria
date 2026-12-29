@@ -240,8 +240,8 @@ msgstr "{0, plural, one {# confirmed reference goes to Not sorted yet} other {# 
 
 #. placeholder {0}: job.cores
 #. placeholder {0}: one.cores
-#: src/renderer/views/computers/FarFields.tsx
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "{0, plural, one {# core} other {# cores}}"
 msgstr "{0, plural, one {# core} other {# cores}}"
 
@@ -424,7 +424,7 @@ msgid "{0, plural, one {# more: keep typing to narrow them} other {# more: keep 
 msgstr "{0, plural, one {# more: keep typing to narrow them} other {# more: keep typing to narrow them}}"
 
 #. placeholder {0}: one.freeNodes
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "{0, plural, one {# node free} other {# nodes free}}"
 msgstr "{0, plural, one {# node free} other {# nodes free}}"
 
@@ -1704,6 +1704,10 @@ msgstr "{columns, plural, one {# column} other {# columns}}"
 msgid "{comments, plural, one {# comment} other {# comments}}"
 msgstr "{comments, plural, one {# comment} other {# comments}}"
 
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "{computer} does not answer since {since}"
+msgstr "{computer} does not answer since {since}"
+
 #: src/renderer/views/analysis/far/batch-help.ts
 msgid "{computer} has no module {word}."
 msgstr "{computer} has no module {word}."
@@ -2398,6 +2402,14 @@ msgid "{language} in the environment <0>{name}</0>. The code runs with your own 
 msgstr "{language} in the environment <0>{name}</0>. The code runs with your own permissions."
 
 #: src/renderer/views/analysis/placeMenus.tsx
+msgid "{language} on <0>{computer}</0>, since {since}. The code runs there with your own permissions, and stops by itself after {idle} without use."
+msgstr "{language} on <0>{computer}</0>, since {since}. The code runs there with your own permissions, and stops by itself after {idle} without use."
+
+#: src/renderer/views/analysis/placeMenus.tsx
+msgid "{language} on <0>{computer}</0>. The code runs there with your own permissions, and stops by itself after {idle} without use."
+msgstr "{language} on <0>{computer}</0>. The code runs there with your own permissions, and stops by itself after {idle} without use."
+
+#: src/renderer/views/analysis/placeMenus.tsx
 msgid "{language}. The code runs with your own permissions, and stops by itself after {idle} without use."
 msgstr "{language}. The code runs with your own permissions, and stops by itself after {idle} without use."
 
@@ -2957,12 +2969,12 @@ msgid "{name}: {0} times"
 msgstr "{name}: {0} times"
 
 #. placeholder {0}: has(one)
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "{name}: {0}, up to {most}."
 msgstr "{name}: {0}, up to {most}."
 
 #. placeholder {0}: has(one)
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "{name}: {0}, up to {most}. Only if your plan has it."
 msgstr "{name}: {0}, up to {most}. Only if your plan has it."
 
@@ -2970,7 +2982,7 @@ msgstr "{name}: {0}, up to {most}. Only if your plan has it."
 msgid "{name}: {claims, plural, one {# claim rests on it} other {# claims rest on it}}"
 msgstr "{name}: {claims, plural, one {# claim rests on it} other {# claims rest on it}}"
 
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "{name}: {free}."
 msgstr "{name}: {free}."
 
@@ -3006,7 +3018,7 @@ msgstr "{name}: one text."
 msgid "{name}: some sources did not answer. It is tried again the next day."
 msgstr "{name}: some sources did not answer. It is tried again the next day."
 
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "{name}: up to {time}, {free}."
 msgstr "{name}: up to {time}, {free}."
 
@@ -3831,7 +3843,7 @@ msgstr "{voice} did not take it. It says: {said}"
 msgid "{voice} says: {said}"
 msgstr "{voice} says: {said}"
 
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "{voice} says: {silent}"
 msgstr "{voice} says: {silent}"
 
@@ -6679,7 +6691,7 @@ msgstr "Asking Crossref, then OpenAlex, for DOI {shownDoi}. The fields stay as t
 msgid "asking for input"
 msgstr "asking for input"
 
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "Asking it what it has…"
 msgstr "Asking it what it has…"
 
@@ -8932,7 +8944,7 @@ msgid "Copy: {title}"
 msgstr "Copy: {title}"
 
 #: src/renderer/views/computers/ComputerPage.tsx
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "Cores"
 msgstr "Cores"
 
@@ -9557,6 +9569,10 @@ msgstr "Do not send {here}"
 msgid "Do not send jobs to other computers"
 msgstr "Do not send jobs to other computers"
 
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "Do not wait"
+msgstr "Do not wait"
+
 #: src/renderer/views/analysis/AgentDock.tsx
 #: src/renderer/views/analysis/Dock.tsx
 #: src/renderer/views/computers/ComputersShell.tsx
@@ -9604,6 +9620,10 @@ msgstr "Documents to review cannot be read right now. Nothing was changed."
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Documents waiting for a library"
 msgstr "Documents waiting for a library"
+
+#: src/renderer/views/notebook/words.ts
+msgid "does not answer"
+msgstr "does not answer"
 
 #: src/renderer/views/files/check/words.ts
 msgid "does not apply"
@@ -11903,6 +11923,7 @@ msgstr "GPL 3.0: what is made with it stays open"
 
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "GPUs"
 msgstr "GPUs"
 
@@ -13089,7 +13110,7 @@ msgstr "It does not answer at {0}."
 msgid "It does not answer it"
 msgstr "It does not answer it"
 
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "It does not answer now."
 msgstr "It does not answer now."
 
@@ -13108,6 +13129,10 @@ msgstr "It does not apply"
 #: src/renderer/i18n/server-sentences.ts
 msgid "It does not fit on this disk: it needs {gigabytes} GB free."
 msgstr "It does not fit on this disk: it needs {gigabytes} GB free."
+
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "It does not have {missingPackage}. Add it there in a terminal, with the same modules loaded:"
+msgstr "It does not have {missingPackage}. Add it there in a terminal, with the same modules loaded:"
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It does not say which programs the code needs."
@@ -13283,6 +13308,10 @@ msgstr "It is deleted on {0}, for good."
 #: src/renderer/views/analysis/far/FarFolder.tsx
 msgid "It is deleted on {0}, for good. Only an empty folder can be deleted."
 msgstr "It is deleted on {0}, for good. Only an empty folder can be deleted."
+
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "It is for the notebooks of this folder, from the next start."
+msgstr "It is for the notebooks of this folder, from the next start."
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "It is forgotten here. {going, plural, one {The job goes on} other {The # jobs go on}} until {holder} ends the machine, and what it makes will not come here."
@@ -13644,7 +13673,7 @@ msgstr "It starts as a draft and keeps the link to this note."
 msgid "It starts as a draft with this passage as its first evidence."
 msgstr "It starts as a draft with this passage as its first evidence."
 
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "It starts at once. It has {all}, {busyCores} in use now, and {freeMemoryGb} GB of memory free."
 msgstr "It starts at once. It has {all}, {busyCores} in use now, and {freeMemoryGb} GB of memory free."
 
@@ -13711,6 +13740,10 @@ msgstr "It waits for another job to end."
 #: src/renderer/views/analysis/far/FarRuns.tsx
 msgid "It waits for its turn."
 msgstr "It waits for its turn."
+
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "It waits in the queue and runs in {path}, until you stop it or after {idle} without use. This is kept for the notebooks of this folder."
+msgstr "It waits in the queue and runs in {path}, until you stop it or after {idle} without use. This is kept for the notebooks of this folder."
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "It warns about every claim that rests on it."
@@ -15247,8 +15280,8 @@ msgid "LTeX+ checks your manuscripts as you write. It works without the network.
 msgstr "LTeX+ checks your manuscripts as you write. It works without the network."
 
 #: src/renderer/views/computers/ComputerPage.tsx
-#: src/renderer/views/computers/FarFields.tsx
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "Machine"
 msgstr "Machine"
 
@@ -15710,7 +15743,7 @@ msgstr "Memory is not available: its program, Engram, is not running. The agent 
 msgid "Memory is not available: the file that describes this project cannot be read. The agent works, but does not remember earlier sessions."
 msgstr "Memory is not available: the file that describes this project cannot be read. The agent works, but does not remember earlier sessions."
 
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "Memory, in GB"
 msgstr "Memory, in GB"
 
@@ -17001,6 +17034,10 @@ msgstr "No note is shown"
 msgid "No note matches."
 msgstr "No note matches."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "No notebook can be run on {name}."
+msgstr "No notebook can be run on {name}."
+
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "No notes on a passage yet. Open a PDF of your library, select some text and choose Note."
 msgstr "No notes on a passage yet. Open a PDF of your library, select some text and choose Note."
@@ -17976,6 +18013,10 @@ msgstr "not settled"
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "Not sorted yet"
 msgstr "Not sorted yet"
+
+#: src/renderer/views/notebook/words.ts
+msgid "not started"
+msgstr "not started"
 
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Not started"
@@ -19053,6 +19094,10 @@ msgstr "Open a review copy…"
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Open a review that came back…"
 msgstr "Open a review that came back…"
+
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "Open a terminal"
+msgstr "Open a terminal"
 
 #: src/renderer/views/analysis/far/UnderFile.tsx
 msgid "Open a terminal in this folder (Ctrl+`)"
@@ -20363,6 +20408,22 @@ msgstr "Put the old files away…"
 msgid "Put the selected text in {0}"
 msgstr "Put the selected text in {0}"
 
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "Python goes on there. What it prints comes when the computer answers again."
+msgstr "Python goes on there. What it prints comes when the computer answers again."
+
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "Python of {computer} cannot run notebooks yet"
+msgstr "Python of {computer} cannot run notebooks yet"
+
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "Python waits for its turn on {computer}"
+msgstr "Python waits for its turn on {computer}"
+
+#: src/renderer/views/notebook/NotebookShell.tsx
+msgid "Python waits in the queue of {computer}"
+msgstr "Python waits in the queue of {computer}"
+
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Python, R or Julia, each project with its own packages. Without it, notebooks open but cannot run."
 msgstr "Python, R or Julia, each project with its own packages. Without it, notebooks open but cannot run."
@@ -20381,9 +20442,9 @@ msgid "Questions: {questions}"
 msgstr "Questions: {questions}"
 
 #: src/renderer/views/computers/ComputerPage.tsx
-#: src/renderer/views/computers/FarFields.tsx
 #: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "Queue"
 msgstr "Queue"
 
@@ -21983,6 +22044,7 @@ msgstr "Sat"
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
+#: src/renderer/views/analysis/far/FarKernel.tsx
 #: src/renderer/views/analysis/far/Modules.tsx
 #: src/renderer/views/computers/ComputerDialogs.tsx
 #: src/renderer/views/discover/Results.tsx
@@ -22042,6 +22104,10 @@ msgstr "Save as version {next}"
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "Save changes to {name}?"
 msgstr "Save changes to {name}?"
+
+#: src/renderer/views/analysis/far/FarFolder.tsx
+msgid "Save it first: what you wrote was not saved."
+msgstr "Save it first: what you wrote was not saved."
 
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Save map"
@@ -23645,6 +23711,10 @@ msgstr "Start"
 msgid "Start again"
 msgstr "Start again"
 
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "Start and run"
+msgstr "Start and run"
+
 #: src/renderer/views/discover/Start.tsx
 msgid "Start from"
 msgstr "Start from"
@@ -23652,6 +23722,10 @@ msgstr "Start from"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Start import"
 msgstr "Start import"
+
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "Start Python on {computer}"
+msgstr "Start Python on {computer}"
 
 #: src/renderer/views/analysis/JobDialog.tsx
 msgid "Start the job"
@@ -23789,6 +23863,10 @@ msgstr "Stop an idle kernel after"
 msgid "Stop and free the memory…"
 msgstr "Stop and free the memory…"
 
+#: src/renderer/views/analysis/placeMenus.tsx
+msgid "Stop and give its place back…"
+msgstr "Stop and give its place back…"
+
 #: src/renderer/views/analysis/far/FarRuns.tsx
 msgid "Stop it"
 msgstr "Stop it"
@@ -23798,7 +23876,7 @@ msgid "Stop it and close"
 msgstr "Stop it and close"
 
 #: src/renderer/views/analysis/JobDialog.tsx
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "Stop it at the latest after"
 msgstr "Stop it at the latest after"
 
@@ -25047,6 +25125,10 @@ msgstr "The cell changed since this run"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "The cell does not run."
 msgstr "The cell does not run."
+
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "The cell runs when it starts; you can go on writing."
+msgstr "The cell runs when it starts; you can go on writing."
 
 #: src/renderer/views/analysis/KernelDialog.tsx
 msgid "The cell that is running stops."
@@ -29316,6 +29398,10 @@ msgstr "Waiting for your answers"
 msgid "Waiting to start"
 msgstr "Waiting to start"
 
+#: src/renderer/views/notebook/words.ts
+msgid "waits"
+msgstr "waits"
+
 #: src/renderer/outputs/Outputs.tsx
 msgid "Warning"
 msgstr "Warning"
@@ -29618,6 +29704,10 @@ msgstr "What is to be reviewed is too long to be read whole ({size} characters, 
 msgid "What it always asks, one question on each line"
 msgstr "What it always asks, one question on each line"
 
+#: src/renderer/views/analysis/placeMenus.tsx
+msgid "What it asks for…"
+msgstr "What it asks for…"
+
 #: src/renderer/views/environments/AddPackage.tsx
 msgid "What it does"
 msgstr "What it does"
@@ -29719,6 +29809,10 @@ msgstr "What must be done."
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "What nobody could judge"
 msgstr "What nobody could judge"
+
+#: src/renderer/views/analysis/far/FarKernel.tsx
+msgid "What Python asks for on {computer}"
+msgstr "What Python asks for on {computer}"
 
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "What rests on it"
@@ -30822,11 +30916,11 @@ msgstr "You decide, and the agent is the second reader"
 msgid "You get a list of things to look at: rules of the journal, numbers, references and claims. It gives no score. What is ready is for you to decide."
 msgstr "You get a list of things to look at: rules of the journal, numbers, references and claims. It gives no score. What is ready is for you to decide."
 
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "You have {running} of {mostRunning} places running and {inAll} of {mostInAll} in all."
 msgstr "You have {running} of {mostRunning} places running and {inAll} of {mostInAll} in all."
 
-#: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/QueueFields.tsx
 msgid "You have {running} running there and {inAll} in all."
 msgstr "You have {running} running there and {inAll} in all."
 

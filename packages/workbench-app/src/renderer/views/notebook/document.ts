@@ -149,6 +149,14 @@ export class OpenDoc {
    * Reads what the kernel is now (an environment was created or chosen) without touching the cells: the
    * person's edits, the outputs of runs and the revision stay as they are.
    */
+  /** What its kernel is now, when who tells of a change says it too. */
+  setKernel(kernel: KernelInfo): void {
+    if (this.disk === undefined) return;
+    this.kernelReads++;
+    this.disk = { ...this.disk, kernel };
+    this.publish();
+  }
+
   async refreshKernel(): Promise<void> {
     const disk = this.disk;
     if (!disk) return;

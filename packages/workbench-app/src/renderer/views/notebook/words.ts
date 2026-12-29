@@ -51,17 +51,26 @@ export function endedIn(outcome: Outcome, seconds: number): string {
       : t`Finished in ${time}`;
 }
 
-export type Whereabouts = "idle" | "running" | "stopped" | "none";
+export type Whereabouts =
+  | "idle"
+  | "running"
+  | "stopped"
+  | "none"
+  // On another computer: it did not begin, it waits for its turn, and nothing is known of it.
+  | "unstarted"
+  | "waiting"
+  | "away";
 
 /** What the kernel does now: it runs, it waits, it is stopped, or there is none. A kernel that has not started yet waits. */
-export const whereabouts = (kernel: KernelInfo | undefined, running: boolean): Whereabouts =>
-  kernel?.available !== true
-    ? "none"
-    : running
-      ? "running"
-      : kernel.ended === true
-        ? "stopped"
-        : "idle";
+export function whereabouts(kernel: KernelInfo | undefined, running: boolean): Whereabouts {
+  if (kernel?.asksFirst === true) return "unstarted";
+  if (kernel?.available !== true) return "none";
+  if (kernel.awaySince !== undefined) return "away";
+  if (kernel.waitsFor !== undefined) return "waiting";
+  if (running) return "running";
+  if (kernel.ended === true) return "stopped";
+  return kernel.computer !== undefined && kernel.running !== true ? "unstarted" : "idle";
+}
 
 /** Where the code runs and what it does now, in one line: `fatigue-fe · idle`. */
 export function whereText(kernel: KernelInfo | undefined, running: boolean): string {
@@ -70,8 +79,16 @@ export function whereText(kernel: KernelInfo | undefined, running: boolean): str
     return kernel?.available === false && kernel.needsEnvironment !== true
       ? t`no kernel`
       : t`no environment`;
-  const name = kernel.environment ?? kernel.language ?? "Python";
-  return `${name} · ${state === "running" ? t`running` : state === "stopped" ? t`stopped` : t`idle`}`;
+  const name = kernel.computer ?? kernel.environment ?? kernel.language ?? "Python";
+  const does = {
+    idle: t`idle`,
+    running: t`running`,
+    stopped: t`stopped`,
+    unstarted: t`not started`,
+    waiting: t`waits`,
+    away: t`does not answer`,
+  }[state];
+  return `${name} · ${does}`;
 }
 
 /** What a restart takes away, of a notebook's kernel or of a console's; without a number while it is not known. */

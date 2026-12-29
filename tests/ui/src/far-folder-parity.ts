@@ -4,7 +4,7 @@ import { answerWith } from "./answer.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 const NAME = "campus-cluster";
-const FOLDER = { id: "f-1", computer: NAME, path: "/home/blades/scarf-joint", name: "scarf-joint", modules: ["openmpi/4.1.4", "python/3.12"], before: "" };
+export const FOLDER = { id: "f-1", computer: NAME, path: "/home/blades/scarf-joint", name: "scarf-joint", modules: ["openmpi/4.1.4", "python/3.12"], before: "" };
 const MODULES: Readonly<Record<string, readonly string[]>> = {
   "modules-empty": [],
   "modules-asking": [],
@@ -104,7 +104,7 @@ const SAID = `${PROMPT}ls\r\ncase  logs  scripts  README.md\r\n${PROMPT}tail -n 
 const never = () => new Promise<never>(() => undefined);
 
 /** What is behind these answers is tested in the server, against a stand-in cluster (far-folders.test.ts). */
-async function answerFolders(page: Page, state: State): Promise<void> {
+export async function answerFolders(page: Page, state: State): Promise<void> {
   let writes = 0;
   await answerWith(page, (method, params) => {
     const silent = () => {

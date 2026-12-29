@@ -208,8 +208,9 @@ export const CellView = memo(function CellView({
   /** The record of the last run is open. */
   details: boolean;
   onDetails(key: string): void;
-  onNote(key: string, output: number | undefined): void;
-  onAsk(key: string, what: "fix"): void;
+  /** Without these, what the cell makes is not of the project: it is not kept, written about or asked about. */
+  onNote: ((key: string, output: number | undefined) => void) | undefined;
+  onAsk: ((key: string, what: "fix") => void) | undefined;
   /** The agent's cell is not wanted. */
   onDiscard(key: string): void;
   /** A heading whose section is folded (JupyterLab's `heading_collapsed`), and how many cells it hides. */
@@ -617,9 +618,9 @@ export const CellView = memo(function CellView({
             scroll={scroll}
             environment={environment}
             lineCount={source.split("\n").length}
-            onNote={(output) => onNote(rowKey, output)}
+            onNote={onNote === undefined ? undefined : (output) => onNote(rowKey, output)}
             onGoTo={(line) => edit(line)}
-            onFix={() => onAsk(rowKey, "fix")}
+            onFix={onAsk === undefined ? undefined : () => onAsk(rowKey, "fix")}
             after={madeLine}
           />
         )}

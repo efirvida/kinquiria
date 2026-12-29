@@ -16,7 +16,8 @@ export interface NotebookActions {
   /** Every code cell above the selected one; or it and every one below. */
   runAbove(): void;
   runBelow(): void;
-  asJob(): void;
+  /** This one and the others that can be left out need the project: without one, their rows are not in the menus. */
+  asJob?: (() => void) | undefined;
   restartAnd(then: "restart" | "runAll" | "clearOutputs"): void;
   stopKernel(): void;
   cancelRun(): void;
@@ -27,18 +28,18 @@ export interface NotebookActions {
   clearAll(): void;
   clearOutput(): void;
   scrollLong(): void;
-  showInFiles(): void;
-  openLab(): void;
+  showInFiles?: (() => void) | undefined;
+  openLab?: (() => void) | undefined;
   keys(): void;
   details(): void;
   /** On an output of the selected cell, by its place; without one, the output a person would mean (`Target.output`). */
-  keep(): void;
-  note(): void;
-  reference(): void;
+  keep?: (() => void) | undefined;
+  note?: (() => void) | undefined;
+  reference?: (() => void) | undefined;
   copyImage(): void;
   copyData(): void;
   /** Takes the question to the agent's tab. */
-  ask(what: "explain" | "fix" | "other"): void;
+  ask?: ((what: "explain" | "fix" | "other") => void) | undefined;
 }
 
 /** What is known of the cell and the output a menu is about. */
@@ -67,6 +68,10 @@ export interface Shown {
   readonly numbers: boolean;
   readonly scrollLong: boolean;
 }
+
+/** A row, when there is something that does it. */
+const given = (run: (() => void) | undefined, row: Omit<MenuAction, "run">): MenuAction[] =>
+  run === undefined ? [] : [{ ...row, run }];
 
 const noOutput = (target: Target) => (target.hasOutput ? undefined : t`This cell has no output`);
 
@@ -112,14 +117,14 @@ const viewItems = (a: NotebookActions, target: Target, shown: Shown): MenuRow[] 
   { label: t`Unfold all headings`, keys: "Ctrl+Shift+→", run: () => a.command("expandAll") },
 ];
 
-const keepItems = (a: NotebookActions, target: Target): MenuRow[] => [
-  {
+const keepItems = (a: NotebookActions, target: Target): MenuRow[] =>
+  given(a.keep, {
     label: t`Keep`,
     icon: "pin",
-    run: a.keep,
     reason: target.canKeep ? undefined : t`There is nothing to keep, or it is kept already`,
-  },
-];
+  });
+const noteItems = (a: NotebookActions): MenuRow[] =>
+  given(a.note, { label: t`Make a note…`, icon: "pencil" });
 const copyItems = (a: NotebookActions, target: Target): MenuAction[] => [
   {
     label: t`Copy as image`,
@@ -130,20 +135,25 @@ const copyItems = (a: NotebookActions, target: Target): MenuAction[] => [
   { label: t`Copy as data`, run: a.copyData, reason: noOutput(target) },
 ];
 
-export const askItem = (a: NotebookActions, target: Target): MenuRow => ({
-  label: t`Ask the agent`,
-  icon: "sparkle",
-  agent: true,
-  sub: [
-    { label: t`Explain this`, run: () => a.ask("explain") },
-    {
-      label: t`Fix the error`,
-      run: () => a.ask("fix"),
-      reason: target.failed ? undefined : t`This cell did not fail`,
-    },
-    { label: t`Ask something else…`, run: () => a.ask("other") },
-  ],
-});
+const askItems = ({ ask }: NotebookActions, target: Target): MenuRow[] =>
+  ask === undefined
+    ? []
+    : [
+        {
+          label: t`Ask the agent`,
+          icon: "sparkle",
+          agent: true,
+          sub: [
+            { label: t`Explain this`, run: () => ask("explain") },
+            {
+              label: t`Fix the error`,
+              run: () => ask("fix"),
+              reason: target.failed ? undefined : t`This cell did not fail`,
+            },
+            { label: t`Ask something else…`, run: () => ask("other") },
+          ],
+        },
+      ];
 
 export function runMenu(a: NotebookActions, target: Target, none: string | undefined): MenuRow[] {
   return [
@@ -170,12 +180,11 @@ export function runMenu(a: NotebookActions, target: Target, none: string | undef
       run: () => a.restartAnd("runAll"),
       reason: none,
     },
-    {
+    ...given(a.asJob, {
       label: t`Run this cell as a job…`,
       icon: "clock",
-      run: a.asJob,
       reason: target.jobBlocked,
-    },
+    }),
   ];
 }
 
@@ -198,9 +207,9 @@ export const moreMenu = (
   { label: t`Show and hide`, icon: "eye-off", sub: viewItems(a, target, shown) },
   { label: t`Clear all outputs`, icon: "trash", run: a.clearAll },
   "-",
-  { label: t`Show in Files`, icon: "folder", run: a.showInFiles },
-  { label: t`Open in JupyterLab`, icon: "external", run: a.openLab, reason: noLab },
-  "-",
+  ...given(a.showInFiles, { label: t`Show in Files`, icon: "folder" }),
+  ...given(a.openLab, { label: t`Open in JupyterLab`, icon: "external", reason: noLab }),
+  ...(a.showInFiles === undefined && a.openLab === undefined ? [] : ["-" as const]),
   {
     label: t`All commands and keys…`,
     icon: "list-checks",
@@ -223,6 +232,7 @@ export function cellMenu(a: NotebookActions, target: Target): MenuRow[] {
     keys,
     run: () => a.command(command),
   });
+  const ofProject = [...noteItems(a), ...askItems(a, target)];
   return [
     target.running
       ? { label: t`Cancel run`, icon: "stop", run: a.cancelRun }
@@ -232,7 +242,7 @@ export function cellMenu(a: NotebookActions, target: Target): MenuRow[] {
       sub: [
         { label: t`Run all above`, run: a.runAbove, reason: target.runBlocked },
         { label: t`Run this cell and all below`, run: a.runBelow, reason: target.runBlocked },
-        { label: t`Run as a job…`, run: a.asJob, reason: target.jobBlocked },
+        ...given(a.asJob, { label: t`Run as a job…`, reason: target.jobBlocked }),
       ],
     },
     "-",
@@ -273,9 +283,9 @@ export function cellMenu(a: NotebookActions, target: Target): MenuRow[] {
         },
       ],
     },
+    ...(target.kind === "code" || ofProject.length > 0 ? ["-" as const] : []),
     ...(target.kind === "code"
       ? [
-          "-" as const,
           {
             label: t`Output`,
             icon: "table" as const,
@@ -298,27 +308,25 @@ export function cellMenu(a: NotebookActions, target: Target): MenuRow[] {
             ],
           },
         ]
-      : ["-" as const]),
-    { label: t`Make a note…`, icon: "pencil", run: a.note },
-    askItem(a, target),
+      : []),
+    ...ofProject,
   ];
 }
 
 /** The right button on an output. */
 export const outputMenu = (a: NotebookActions, target: Target): MenuRow[] => [
   ...keepItems(a, target),
-  { label: t`Make a note…`, icon: "pencil", run: a.note },
+  ...noteItems(a),
   // Not in the mockup, and kept: a reference to the kept file, which a manuscript cites (ADR-0063).
-  {
+  ...given(a.reference, {
     label: t`Make a reference…`,
     icon: "book-open",
-    run: a.reference,
     reason: target.canRefer ? undefined : t`Only a figure or a table can be cited`,
-  },
-  "-",
+  }),
+  ...(a.keep === undefined && a.note === undefined ? [] : ["-" as const]),
   ...copyItems(a, target),
   "-",
   { label: t`Hide`, keys: "O", run: () => a.command("toggleOutputs") },
   { label: t`Clear`, icon: "trash", run: a.clearOutput },
-  askItem(a, target),
+  ...askItems(a, target),
 ];

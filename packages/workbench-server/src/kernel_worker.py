@@ -877,7 +877,7 @@ def main():
             reply({"fatal": f"{absent} is not installed in this environment ({where}). The kernel {name} is spoken to through it; add it to the environment's packages."})
             return
         extra = "" if absent == "ipykernel" else " (it normally comes with ipykernel)"
-        reply({"fatal": f"{absent} is not installed in this environment ({where}). Cells run in a real ipykernel, so the environment needs the package ipykernel{extra}; add it to the environment's packages."})
+        reply({"fatal": f"{absent} is not installed in this environment ({where}). Cells run in a real ipykernel, so the environment needs the package ipykernel{extra}; add it to the environment's packages.", "missing": absent})
         return
     bridge = Bridge(name)
     try:
@@ -887,7 +887,7 @@ def main():
         bridge.close()
         return
     threading.Thread(target=read_requests, args=(requests,), daemon=True).start()
-    reply({"ready": True, "kernel_pid": bridge.pid()})
+    reply({"ready": True, "kernel_pid": bridge.pid(), "python": ".".join(map(str, sys.version_info[:3]))})
     try:
         while True:
             line = REQUESTS.get()

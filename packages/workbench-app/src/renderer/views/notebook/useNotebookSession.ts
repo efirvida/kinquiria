@@ -9,8 +9,12 @@ import { useRuns } from "./useRuns";
  * settlement 4). `enabled` is whether the view has been shown once: nothing is read before that. `asking` is whether a question about
  * one of the place's tabs is open: the guard asks nothing meanwhile.
  */
-export function useNotebooks(enabled: boolean, asking: RefObject<boolean>) {
-  const doc = useNotebook(enabled, asking);
+export function useNotebooks(
+  enabled: boolean,
+  asking?: RefObject<boolean>,
+  called?: (path: string) => string,
+) {
+  const doc = useNotebook(enabled, asking, called);
   const runs = useRuns(doc.path, doc.docOf);
   return { doc, runs };
 }

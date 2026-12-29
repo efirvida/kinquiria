@@ -25,6 +25,7 @@
 - complementary "Analysis side panel":
   - heading "Analysis" [level=2]
   - button "New"
+  - button "This project"
   - text: Scripts
   - list "Scripts":
     - listitem:
@@ -50,6 +51,14 @@
     - listitem:
       - link "mesh-convergence":
         - /url: "#"
+  - text: Kept results
+  - list "Kept results":
+    - listitem:
+      - link "Run again and compare":
+        - /url: analysis-results.html
+    - listitem:
+      - link "Package to deposit":
+        - /url: deposit.html
 - main "Create an environment":
   - heading "Create an environment" [level=1]
   - group "Create an environment to run code":

@@ -44,7 +44,8 @@ const notebook = (cells: object[]) => ({
   nbformat_minor: 5,
 });
 
-const FIT = notebook([
+/** Its last cell is the agent's. */
+export const FIT = notebook([
   md("intro", "## S–N fit, bonded single-lap coupons\n\nBatches B1–B3, load ratio *R* = 0.1, room temperature. Tests that were aborted before any damage was recorded (`cycles = 0`) are left out of the fit and kept in the file.\n"),
   code(
     "load",

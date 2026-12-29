@@ -196,6 +196,7 @@ export function Variables({
         <button
           className="btn btn-ghost btn-icon btn-sm"
           type="button"
+          hidden={language === "python" && all.length === 0}
           aria-label={t`Search variables`}
           title={language === "python" ? t`Search variables` : t`There is no list to search`}
           disabled={language !== "python"}
@@ -264,11 +265,11 @@ export function Variables({
         </table>
       )}
       {none !== undefined && <p className="meta an-none">{none}</p>}
-      <section className="var-detail" aria-label={t`The selected variable`}>
-        {source !== undefined && picked !== undefined && rows.length > 0 && (
+      {source !== undefined && picked !== undefined && rows.length > 0 && (
+        <section className="var-detail" aria-label={t`The selected variable`}>
           <VariableDetail source={source} name={picked} />
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

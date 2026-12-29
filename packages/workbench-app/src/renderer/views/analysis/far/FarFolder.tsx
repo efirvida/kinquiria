@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BridgeProvider, messageOf, useBridge, useRequest } from "../../../bridge/bridge";
 import { openPage } from "../../../bridge/native";
 import { goFile, HREF } from "../../../route";
@@ -7,8 +7,9 @@ import { Asking } from "../../../ui/Asking";
 import { copyText } from "../../../ui/clipboard";
 import { Icon } from "../../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../../ui/Menu";
+import { useDockDefault } from "../../../ui/panels";
 import { baseName, dirName } from "../../../ui/paths";
-import { TabPanel } from "../../../ui/Tabs";
+import { panelId, TabPanel } from "../../../ui/Tabs";
 import { unsavedGuard } from "../../../unsaved";
 import type { HostApi } from "../../../viewers/types";
 import type { Against } from "../../files/Compare";
@@ -22,10 +23,15 @@ import type { Entry } from "../../files/types";
 import { filesUnsaved } from "../../files/unsaved";
 import { useCloseAsk } from "../../files/useCloseAsk";
 import { useFileTree } from "../../files/useFileTree";
+import { NotebookShell } from "../../notebook/NotebookShell";
+import { notebookUnsaved } from "../../notebook/unsaved";
+import { isNotebook } from "../kinds";
 import { RunSplit } from "../toolbar";
 import { CopyToProject } from "./CopyToProject";
+import { useFarNotebooks } from "./FarNotebooks";
 import { RunWith, useFarRuns } from "./FarRuns";
 import { isTerminalKey } from "./FarTerminal";
+import { farPath, ownPath } from "./far-bridge";
 import { ModulesButton } from "./Modules";
 import { PlaceButton } from "./PlaceButton";
 import { TerminalButton, UnderFile } from "./UnderFile";
@@ -78,7 +84,22 @@ function Page({
   const bridge = useBridge();
   const tree = useFileTree();
   const { folder, documents, tabs, active, open } = session;
-  const { document: doc, error, viewer } = useOpenFile(documents, active);
+  // A notebook is not a text: it has its own cells, kept with those of the other folders.
+  const notebooks = useFarNotebooks();
+  const { doc: cells, runs: cellRuns } = notebooks.session;
+  const notebook =
+    active !== undefined && isNotebook(active) ? farPath(folder.id, active) : undefined;
+  const { open: openCells } = cells;
+  useEffect(() => {
+    if (notebook !== undefined) openCells(notebook);
+  }, [notebook, openCells]);
+  const fresh = useRef<string>(undefined);
+  const {
+    document: doc,
+    error,
+    viewer,
+  } = useOpenFile(documents, notebook === undefined ? active : undefined);
+  useDockDefault(380);
   const [chosen, setChosen] = useState<Pick<Entry, "path" | "kind">>();
   const [naming, setNaming] = useState<
     { readonly make: NewThere; readonly dir: string } | { readonly rename: Entry }
@@ -140,20 +161,28 @@ function Page({
     return () => window.removeEventListener("focus", look);
   });
 
-  const close = useCallback(
-    (path: string) => {
-      if (questioning || unsavedGuard.isLeaving()) return;
-      if (documents.dirtyPaths([path]).length === 0) return session.close(path);
-      closeAsk.begin({
-        documents: filesUnsaved(documents, [path]),
-        proceed: () => session.close(path),
-      });
-    },
-    [questioning, documents, session, closeAsk],
-  );
-  const main = useRef<HTMLElement>(null);
+  /** Its tab goes, with what was not saved in it. */
+  const drop = (path: string) => {
+    if (isNotebook(path)) {
+      cellRuns.closeNotebook(farPath(folder.id, path));
+      cells.close(farPath(folder.id, path));
+    }
+    session.close(path);
+  };
+  const close = (path: string) => {
+    if (questioning || unsavedGuard.isLeaving()) return;
+    const its = isNotebook(path) ? cells.docOf(farPath(folder.id, path)) : undefined;
+    const loses =
+      its === undefined
+        ? filesUnsaved(documents, documents.dirtyPaths([path]))
+        : its.state.dirty
+          ? [notebookUnsaved(its, ownPath)]
+          : [];
+    if (loses.length === 0) drop(path);
+    else closeAsk.begin({ documents: loses, proceed: () => drop(path) });
+  };
   const before = useRef<HTMLElement>(undefined);
-  const terminalNow = () => main.current?.querySelector<HTMLElement>(".tm textarea");
+  const terminalNow = () => document.querySelector<HTMLElement>("main .tm textarea");
   const openTerminal = () => {
     const now = document.activeElement;
     if (now instanceof HTMLElement) before.current = now;
@@ -181,7 +210,7 @@ function Page({
       if (active === undefined || (key !== "w" && key !== "s")) return;
       event.preventDefault();
       if (key === "w") close(active);
-      else void documents.state(active).document?.save();
+      else if (notebook === undefined) void documents.state(active).document?.save();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -243,10 +272,18 @@ function Page({
     const checked = checkRename(name, entry);
     if ("error" in checked) return checked.error;
     if (!("unchanged" in checked)) {
+      const before = cells.docOf(farPath(folder.id, entry.path));
+      if (before?.state.dirty === true && !(await before.save()))
+        return t`Save it first: what you wrote was not saved.`;
       try {
         await bridge.request("files.rename", { from: entry.path, to: checked.path });
       } catch (failure) {
         return reasonOf(messageOf(failure), name.trim(), dirName(entry.path));
+      }
+      // An open notebook is read again under its new name.
+      if (before !== undefined) {
+        cellRuns.closeNotebook(before.path);
+        cells.close(before.path);
       }
       session.moved(entry.path, checked.path);
       tree.rename(entry.path, checked.path);
@@ -313,6 +350,32 @@ function Page({
             help: t`Enter to create, Esc to cancel`,
             submit: made,
           };
+  const isDirty = (path: string) =>
+    isNotebook(path)
+      ? cells.isDirty(farPath(folder.id, path))
+      : documents.state(path).document?.dirty === true;
+  const openFiles = (
+    <OpenFiles
+      prefix={TABS}
+      paths={tabs}
+      active={active}
+      dirty={isDirty}
+      onSelect={open}
+      onClose={close}
+    />
+  );
+  const under = <UnderFile session={session} runs={runs} onFailure={setRefused} />;
+  const said = (
+    <>
+      {refused !== undefined && (
+        <p className="notice is-error" role="alert">
+          <Icon name="alert" />
+          <span>{refused}</span>
+        </p>
+      )}
+      {brought}
+    </>
+  );
   return (
     <>
       <aside className="sidepanel" aria-label={t`Analysis side panel`}>
@@ -390,107 +453,121 @@ function Page({
           )}
         </div>
       </aside>
-      <main className="main" aria-label={t`File viewer`} ref={main}>
-        <h1 className="sr-only">{active ?? folder.name}</h1>
-        {active === undefined ? (
-          <>
-            {brought}
-            <p className="fx-empty">
-              <Trans>Choose a file in the list to open it here.</Trans>
-            </p>
-          </>
-        ) : (
-          <>
-            <div className="tabbar fx-head">
-              <OpenFiles
-                prefix={TABS}
-                paths={tabs}
-                active={active}
-                dirty={(path) => documents.state(path).document?.dirty === true}
-                onSelect={open}
-                onClose={close}
-              />
-              <div className="tabbar-end">
-                {doc?.dirty === true && (
-                  <button
-                    className="btn btn-sm"
-                    type="button"
-                    title={t`Save (Ctrl+S)`}
-                    disabled={doc.saving}
-                    onClick={() => void doc.save()}
-                  >
-                    <Trans>Save</Trans>
-                  </button>
-                )}
-                {line !== undefined && (
-                  <RunSplit
-                    label={t`Run`}
-                    title={t`Run it on ${folder.computer} (F5)`}
-                    blocked={sending ? t`It is being sent to ${folder.computer}.` : undefined}
-                    items={() => [
-                      { label: t`Run`, icon: "play", keys: "F5", run: runNow },
-                      { label: t`Run with…`, icon: "sliders", run: () => setRunsWith(true) },
-                    ]}
-                    onRun={runNow}
-                  />
-                )}
-              </div>
-            </div>
-            {refused !== undefined && (
-              <p className="notice is-error" role="alert">
-                <Icon name="alert" />
-                <span>{refused}</span>
+      {active !== undefined && notebook !== undefined ? (
+        cells.path === notebook && (
+          <BridgeProvider value={notebooks.bridge}>
+            <NotebookShell
+              session={notebooks.session}
+              tabs={
+                <>
+                  <div className="tabbar fx-head">{openFiles}</div>
+                  {said}
+                </>
+              }
+              fresh={fresh}
+              dockTab="results"
+              onDockTab={() => undefined}
+              elsewhere={{
+                folder,
+                panel: panelId(TABS, active),
+                under: <BridgeProvider value={bridge}>{under}</BridgeProvider>,
+                onTerminal: openTerminal,
+              }}
+            />
+          </BridgeProvider>
+        )
+      ) : (
+        <main className="main" aria-label={t`File viewer`}>
+          <h1 className="sr-only">{active ?? folder.name}</h1>
+          {active === undefined ? (
+            <>
+              {brought}
+              <p className="fx-empty">
+                <Trans>Choose a file in the list to open it here.</Trans>
               </p>
-            )}
-            {brought}
-            <TabPanel
-              prefix={TABS}
-              id={active}
-              className={compared?.path === active ? "tab-fill is-comparing" : "tab-fill"}
-              focusable={!viewer?.scrolls}
-            >
-              {doc?.format === "binary" ? (
-                <div className="fx-empty">
-                  <p>
-                    <Trans>This file is not a text, and it is not opened here.</Trans>
-                  </p>
-                  <div className="card-actions">
+            </>
+          ) : (
+            <>
+              <div className="tabbar fx-head">
+                {openFiles}
+                <div className="tabbar-end">
+                  {doc?.dirty === true && (
                     <button
                       className="btn btn-sm"
                       type="button"
-                      onClick={() =>
-                        setCopying({ path: active, name: baseName(active), kind: "file" })
-                      }
+                      title={t`Save (Ctrl+S)`}
+                      disabled={doc.saving}
+                      onClick={() => void doc.save()}
                     >
-                      <Trans>Copy to the project…</Trans>
+                      <Trans>Save</Trans>
                     </button>
-                  </div>
+                  )}
+                  {line !== undefined && (
+                    <RunSplit
+                      label={t`Run`}
+                      title={t`Run it on ${folder.computer} (F5)`}
+                      blocked={sending ? t`It is being sent to ${folder.computer}.` : undefined}
+                      items={() => [
+                        { label: t`Run`, icon: "play", keys: "F5", run: runNow },
+                        { label: t`Run with…`, icon: "sliders", run: () => setRunsWith(true) },
+                      ]}
+                      onRun={runNow}
+                    />
+                  )}
                 </div>
-              ) : (
-                <FileViewer
-                  key={active}
-                  document={doc}
-                  viewer={viewer}
-                  host={host}
-                  error={error}
-                  goTo={undefined}
-                  limited={
-                    <Trans>
-                      <b>Read only.</b> Files over 2 MB open for reading. This is the end of the
-                      file.
-                    </Trans>
-                  }
-                  comparing={compared?.path === active ? compared.with : undefined}
-                  onCompare={(against) =>
-                    setCompared(against === undefined ? undefined : { path: active, with: against })
-                  }
-                />
-              )}
-            </TabPanel>
-          </>
-        )}
-        <UnderFile session={session} runs={runs} onFailure={setRefused} />
-      </main>
+              </div>
+              {said}
+              <TabPanel
+                prefix={TABS}
+                id={active}
+                className={compared?.path === active ? "tab-fill is-comparing" : "tab-fill"}
+                focusable={!viewer?.scrolls}
+              >
+                {doc?.format === "binary" ? (
+                  <div className="fx-empty">
+                    <p>
+                      <Trans>This file is not a text, and it is not opened here.</Trans>
+                    </p>
+                    <div className="card-actions">
+                      <button
+                        className="btn btn-sm"
+                        type="button"
+                        onClick={() =>
+                          setCopying({ path: active, name: baseName(active), kind: "file" })
+                        }
+                      >
+                        <Trans>Copy to the project…</Trans>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <FileViewer
+                    key={active}
+                    document={doc}
+                    viewer={viewer}
+                    host={host}
+                    error={error}
+                    goTo={undefined}
+                    limited={
+                      <Trans>
+                        <b>Read only.</b> Files over 2 MB open for reading. This is the end of the
+                        file.
+                      </Trans>
+                    }
+                    comparing={compared?.path === active ? compared.with : undefined}
+                    onCompare={(against) =>
+                      setCompared(
+                        against === undefined ? undefined : { path: active, with: against },
+                      )
+                    }
+                  />
+                )}
+              </TabPanel>
+            </>
+          )}
+          {under}
+        </main>
+      )}
       {menu !== undefined && (
         <Menu
           label={menu.entry.path}
@@ -529,7 +606,7 @@ function Page({
           onGo={async () => {
             const { path } = deleting;
             await bridge.request("files.delete", { path });
-            if (tabs.includes(path)) session.close(path);
+            if (tabs.includes(path)) drop(path);
             tree.refresh([path]);
             setDeleting(undefined);
           }}

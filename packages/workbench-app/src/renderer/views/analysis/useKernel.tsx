@@ -35,6 +35,8 @@ export function useKernel({
   failure: string | undefined;
   want(then: RestartThen): void;
   stop(): void;
+  /** The same with no question: nothing began yet, so nothing is lost. */
+  stopNow(): void;
   /** Runs in this environment from now on. */
   use(name: string): void;
   places: readonly Place[];
@@ -118,7 +120,7 @@ export function useKernel({
   const missing = languageName(kernel?.missingLanguage);
   const chosen = kernel?.environment ?? "";
   const none =
-    kernel?.available === true
+    kernel?.available === true || kernel?.asksFirst === true
       ? undefined
       : kernel?.missingLanguage !== undefined
         ? t`The environment ${chosen} has no kernel for ${missing}`
@@ -131,6 +133,7 @@ export function useKernel({
     failure,
     want,
     stop: () => setAsked("stop"),
+    stopNow: () => void send("shutdown"),
     use: (name) => {
       if (name === kernel?.environment) return;
       if (kernel?.running === true) {

@@ -5,8 +5,10 @@ import { unsavedGuard } from "../../../unsaved";
 import { DocumentStore } from "../../files/documents";
 import { followRename } from "../../files/newEntry";
 import { filesUnsaved } from "../../files/unsaved";
+import { isNotebook } from "../kinds";
 import { neighbour } from "../tabs";
-import { farBridge } from "./far-bridge";
+import { useFarNotebooks } from "./FarNotebooks";
+import { farBridge, farPath } from "./far-bridge";
 
 export type Folder = Methods["folders.list"]["result"]["folders"][number];
 interface Tabs {
@@ -24,6 +26,8 @@ export interface FarSession extends Tabs {
   /** Of its files. */
   readonly bridge: WorkbenchBridge;
   readonly documents: DocumentStore;
+  /** What is on the screen is a notebook: the dock has what its kernel holds. */
+  readonly inCells: boolean;
   open(path: string): void;
   close(path: string): void;
   moved(from: string, to: string): void;
@@ -37,6 +41,7 @@ export interface FarSession extends Tabs {
 export function useFarFolders(enabled: boolean) {
   const bridge = useBridge();
   const list = useRequest("folders.list", enabled ? {} : null);
+  const { doc: cells, runs: cellRuns } = useFarNotebooks().session;
   const [chosen, setChosen] = useState(() => localStorage.getItem(CHOSEN) ?? undefined);
   const [open, setOpen] = useState<Readonly<Record<string, Tabs>>>({});
   const latest = useRef(open);
@@ -81,11 +86,13 @@ export function useFarFolders(enabled: boolean) {
   const session = useMemo((): FarSession | undefined => {
     if (folder === undefined) return undefined;
     const { bridge: its, documents } = filesOf(folder.id);
+    const { active } = open[folder.id] ?? NONE;
     return {
       folder,
       bridge: its,
       documents,
       ...(open[folder.id] ?? NONE),
+      inCells: active !== undefined && isNotebook(active),
       open: (path) =>
         change(({ tabs, ...rest }) => ({
           ...rest,
@@ -129,6 +136,10 @@ export function useFarFolders(enabled: boolean) {
     async remove(one: string) {
       await bridge.request("folders.remove", { id: one });
       kept.current.delete(one);
+      for (const path of cells.tabs.filter((path) => path.startsWith(farPath(one, "")))) {
+        cellRuns.closeNotebook(path);
+        cells.close(path);
+      }
       setOpen(({ [one]: _, ...rest }) => rest);
       list.reload();
       unsavedGuard.changed();

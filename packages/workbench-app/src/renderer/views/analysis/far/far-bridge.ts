@@ -1,6 +1,54 @@
-import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
+import type { Events, Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 
 type Ask = (params: never) => Promise<unknown>;
+type FarMethod = Methods["folders.notebook"]["params"]["method"];
+
+/**
+ * A notebook of a folder of there has the folder in its path, and so has a run: the notebooks of every folder are kept
+ * together, as those of the project are.
+ */
+export const farPath = (folder: string, path: string): string => `${folder}/${path}`;
+/** Its path as the person knows it, without the folder. */
+export const ownPath = (path: string): string => path.slice(path.indexOf("/") + 1);
+const folderOf = (path: string): string => path.slice(0, path.indexOf("/"));
+
+/** The bridge as the notebooks of those folders see it: what is asked of one goes to its folder, and what it tells comes with it. */
+export function farNotebookBridge(bridge: WorkbenchBridge): WorkbenchBridge {
+  const theirs = async (method: FarMethod, params: Record<string, unknown>): Promise<unknown> => {
+    const key = params.path === undefined ? "runId" : "path";
+    const whole = String(params[key]);
+    const id = folderOf(whole);
+    const answer = (await bridge.request("folders.notebook", {
+      id,
+      method,
+      params: { ...params, [key]: ownPath(whole) },
+    })) as Record<string, unknown>;
+    return typeof answer.runId === "string"
+      ? { ...answer, runId: farPath(id, answer.runId) }
+      : answer;
+  };
+  return {
+    request: ((method: string, params: Record<string, unknown>) => {
+      // They are not of the project: nothing of them is kept in it yet.
+      if (method === "notebook.artifacts")
+        return Promise.resolve({ artifacts: [], candidates: [] });
+      if (/^notebook\.(?!permissions\.)/.test(method)) return theirs(method as FarMethod, params);
+      return bridge.request(method as never, params as never);
+    }) as WorkbenchBridge["request"],
+    subscribe: (listener) =>
+      bridge.subscribe((event) => {
+        if (event.event !== "folders.notebook") {
+          if (!/^(notebook|files)\./.test(event.event)) listener(event);
+          return;
+        }
+        const { id, event: name, data } = event.data as Events["folders.notebook"];
+        const told = { ...(data as Record<string, unknown>) };
+        for (const key of ["path", "runId"])
+          if (typeof told[key] === "string") told[key] = farPath(id, told[key]);
+        listener({ event: name, data: told } as never);
+      }),
+  };
+}
 
 /**
  * The bridge as the files of a folder of another computer see it (ADR-0108, decision 14): what is asked of a file is asked of

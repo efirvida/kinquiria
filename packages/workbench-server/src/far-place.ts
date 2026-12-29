@@ -101,6 +101,8 @@ export interface FarPlace {
       id: string,
       number: string,
       folder: string,
+      /** How long it may wait there for it to open. */
+      seconds: number,
       signal: AbortSignal,
     ): Promise<SessionThere>;
     join(name: string, number: string, folder: string, signal: AbortSignal): Joined;

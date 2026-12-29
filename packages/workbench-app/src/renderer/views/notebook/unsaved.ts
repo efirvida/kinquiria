@@ -2,10 +2,13 @@ import type { UnsavedDocument } from "../../unsaved.ts";
 import type { OpenDoc } from "./document.ts";
 
 /** An open notebook as the guard lists it: saved by its own `save` (the one the Save button and a run use), discarded by reading the file again. */
-export function notebookUnsaved(doc: OpenDoc): UnsavedDocument {
+export function notebookUnsaved(
+  doc: OpenDoc,
+  called: (path: string) => string = (path) => path,
+): UnsavedDocument {
   return {
     kind: "notebook",
-    path: doc.path,
+    path: called(doc.path),
     dirty: () => doc.state.dirty,
     async save() {
       const written = await doc.save();

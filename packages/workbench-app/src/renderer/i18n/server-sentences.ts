@@ -85,6 +85,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "No agent is connected.": msg({ message: "No agent is connected." }),
   "No decided proposal for “{keyword}”.": msg({ message: "No decided proposal for “{keyword}”." }),
   "No decided theme proposal {id}.": msg({ message: "No decided theme proposal {id}." }),
+  "No notebook can be run on {name}.": msg({ message: "No notebook can be run on {name}." }),
   "No pending proposal for “{keyword}”.": msg({ message: "No pending proposal for “{keyword}”." }),
   "No pending theme proposal {id}.": msg({ message: "No pending theme proposal {id}." }),
   "No pending theme proposal {proposalId}.": msg({ message: "No pending theme proposal {proposalId}." }),

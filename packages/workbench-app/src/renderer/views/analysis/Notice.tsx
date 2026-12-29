@@ -6,6 +6,42 @@ import type { DocumentKind } from "./kinds";
 /** What that line says: one thing at a time, the most pressing first. */
 export type NoticeKind = "failure" | "conflict" | "no-environment" | "stopped";
 
+/** The box of that line: an icon, what happens, and what can be done. */
+export function NoticeLine({
+  of,
+  icon,
+  look = "",
+  title,
+  alert = false,
+  children,
+  actions,
+}: {
+  of: DocumentKind;
+  icon: IconName;
+  look?: string;
+  title?: string | undefined;
+  alert?: boolean;
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
+  const { t } = useLingui();
+  return (
+    <section
+      id="nb-notice"
+      className={`notice${look}`}
+      aria-label={of === "script" ? t`About this script` : t`About this notebook`}
+      role={alert ? "alert" : undefined}
+    >
+      <Icon name={icon} />
+      <div className="conflict-body">
+        {title !== undefined && <h3 className="conflict-title">{title}</h3>}
+        {children}
+        {actions !== undefined && <div className="card-actions">{actions}</div>}
+      </div>
+    </section>
+  );
+}
+
 /** The line above the cells of a notebook (notebook.html, `#nb-notice`), or above the text of a script. */
 export function Notice({
   of,
@@ -38,19 +74,16 @@ export function Notice({
     text: ReactNode,
     actions?: ReactNode,
   ) => (
-    <section
-      id="nb-notice"
-      className={`notice${look}`}
-      aria-label={script ? t`About this script` : t`About this notebook`}
-      role={kind === "failure" || kind === "conflict" ? "alert" : undefined}
+    <NoticeLine
+      of={of}
+      icon={icon}
+      look={look}
+      title={title}
+      alert={kind === "failure" || kind === "conflict"}
+      actions={actions}
     >
-      <Icon name={icon} />
-      <div className="conflict-body">
-        {title !== undefined && <h3 className="conflict-title">{title}</h3>}
-        <p>{text}</p>
-        {actions !== undefined && <div className="card-actions">{actions}</div>}
-      </div>
-    </section>
+      <p>{text}</p>
+    </NoticeLine>
   );
   if (kind === "failure") return line("alert", " is-error", undefined, failure);
   if (kind === "conflict")

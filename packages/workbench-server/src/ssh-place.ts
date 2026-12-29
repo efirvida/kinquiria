@@ -268,13 +268,13 @@ export function sshPlace(shell: RemoteShell): FarPlace {
       return { refused: lastWords(answer) || "?" };
     },
     session: {
-      look: async (name, _id, _number, folder, signal) =>
+      look: async (name, _id, _number, folder, seconds, signal) =>
         sessionOf(
           (
             await answerOf(
               shell,
               name,
-              `${HOW}${sessionScript(folder, `how ${quoted(folder)}; [ "$how" = alive ] && echo starting`)}`,
+              `${HOW}${sessionScript(folder, `how ${quoted(folder)}; [ "$how" = alive ] && echo starting`, seconds)}`,
               signal,
             )
           ).get("session"),

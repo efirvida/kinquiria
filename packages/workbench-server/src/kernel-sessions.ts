@@ -120,6 +120,8 @@ export function createKernelSessions(options: KernelSessionsOptions) {
             ...(process.startedAt === undefined ? {} : { startedAt: process.startedAt }),
             ...(process.waitsFor === undefined ? {} : { waitsFor: process.waitsFor }),
             ...(process.awaySince === undefined ? {} : { awaySince: process.awaySince }),
+            ...(process.missing === undefined ? {} : { missingPackage: process.missing }),
+            ...(process.python === undefined ? {} : { python: process.python }),
             ...(process.stopped === undefined
               ? {}
               : { stoppedAfterSeconds: process.stopped.afterSeconds }),

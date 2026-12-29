@@ -354,6 +354,9 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
   let stopped: KernelProcess["stopped"];
   /** A process has been ready at least once. */
   let ran = false;
+  /** What the worker said of its Python: its version, or the package it lacks. */
+  let version: string | undefined;
+  let missing: string | undefined;
 
   const disarm = (): void => {
     if (idle !== undefined) clearTimeout(idle);
@@ -466,6 +469,7 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     });
     session = started;
     stopped = undefined;
+    missing = undefined;
     return started;
   };
 
@@ -498,16 +502,27 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     | { kind: "aborted" }
     | { kind: "exited"; how: string };
 
-  const readyOf = (line: string): { kernelPid?: number; fatal?: string } | undefined => {
+  const readyOf = (
+    line: string,
+  ): { kernelPid?: number; python?: string; fatal?: string; missing?: string } | undefined => {
     try {
       const body = JSON.parse(line) as {
         ready?: unknown;
         fatal?: unknown;
+        missing?: unknown;
+        python?: unknown;
         kernel_pid?: unknown;
       } | null;
-      if (typeof body?.fatal === "string") return { fatal: body.fatal };
+      if (typeof body?.fatal === "string")
+        return {
+          fatal: body.fatal,
+          ...(typeof body.missing === "string" ? { missing: body.missing } : {}),
+        };
       if (body?.ready !== true) return undefined;
-      return typeof body.kernel_pid === "number" ? { kernelPid: body.kernel_pid } : {};
+      return {
+        ...(typeof body.kernel_pid === "number" ? { kernelPid: body.kernel_pid } : {}),
+        ...(typeof body.python === "string" ? { python: body.python } : {}),
+      };
     } catch {
       return undefined;
     }
@@ -536,12 +551,15 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
     const ready = outcome.kind === "line" ? readyOf(outcome.line) : undefined;
     if (ready?.fatal !== undefined) {
       // The worker refuses to start (ipykernel missing, say) and says why; nothing falls back to another executor.
+      missing = ready.missing;
       stop();
+      options.onProcess?.();
       return [errorOutput("KernelError", ready.fatal, [])];
     }
     if (ready !== undefined) {
       current.isReady = true;
       ran = true;
+      version = ready.python;
       current.kernelPid = ready.kernelPid;
       startedAt = new Date().toISOString();
       options.onProcess?.();
@@ -1021,6 +1039,8 @@ export function createPythonKernel(options: PythonKernelOptions): DisposableKern
       ...(session?.child.far?.awaySince === undefined
         ? {}
         : { awaySince: session.child.far.awaySince }),
+      ...(version === undefined ? {} : { python: version }),
+      ...(missing === undefined ? {} : { missing }),
       ...(ran && session === undefined ? { ended: true } : {}),
     }),
     shutdown() {

@@ -86,11 +86,16 @@ export function slurmPlace(shell: RemoteShell): FarPlace {
       return { refused: lastWords(answer).replace(/sbatch: error: /g, "") || "?" };
     },
     session: {
-      look: async (name, id, number, folder, signal) =>
+      look: async (name, id, number, folder, seconds, signal) =>
         sessionOf(
-          (await answerOf(shell, name, sessionScript(folder, waitsThere(id, number)), signal)).get(
-            "session",
-          ),
+          (
+            await answerOf(
+              shell,
+              name,
+              sessionScript(folder, waitsThere(id, number), seconds),
+              signal,
+            )
+          ).get("session"),
         ),
       // Inside of its own job, on its node: `--overlap` uses what the job already has.
       join: (name, number, folder, signal) =>

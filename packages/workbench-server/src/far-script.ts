@@ -119,12 +119,16 @@ exit $code
 
 /** Where a session writes how to attach to it. */
 export const OPENED = "opened";
-/** Waits a little for a session to open. `alive` says, in `sh`, what it waits for, and nothing when it ended. */
-export const sessionScript = (folder: string, alive: string): string => `echo ${BEGIN}
+/** Waits for a session to open, `seconds` at the most. `alive` says, in `sh`, what it waits for, and nothing when it ended. */
+export const sessionScript = (
+  folder: string,
+  alive: string,
+  seconds: number,
+): string => `echo ${BEGIN}
 echo @@session
 at=${quoted(folder)}
 tries=0
-while [ ! -s "$at/${OPENED}" ] && [ $tries -lt 20 ]; do
+while [ ! -s "$at/${OPENED}" ] && [ $tries -lt ${seconds} ]; do
   [ $((tries % 10)) -eq 0 ] && { waits=$(${alive}); [ -z "$waits" ] && break; }
   sleep 1; tries=$((tries + 1))
 done

@@ -68,6 +68,61 @@ export function whereNote(
   );
 }
 
+/** The same menu for a kernel on another computer (notebook.html#far-where). `onAsks`: it has queues, and what is asked can change. */
+export function farWhereMenu({
+  kernel,
+  own,
+  blocked,
+  onRestart,
+  onStop,
+  onAsks,
+}: {
+  kernel: KernelInfo;
+  own: readonly MenuRow[];
+  blocked: string | undefined;
+  onRestart(): void;
+  onStop(): void;
+  onAsks: (() => void) | undefined;
+}): MenuRow[] {
+  const { computer, startedAt, python } = kernel;
+  const language = runtime(
+    kernel.language ?? "python",
+    python === undefined ? undefined : shortVersion(python),
+  );
+  const idle = idleTime(kernel.idleSeconds ?? kernel.stoppedAfterSeconds ?? 1800);
+  const since = startedAt === undefined ? undefined : clock(new Date(startedAt));
+  const idles = kernel.running !== true && kernel.waitsFor === undefined;
+  return [
+    {
+      note:
+        since === undefined ? (
+          <Trans>
+            {language} on <b>{computer}</b>. The code runs there with your own permissions, and
+            stops by itself after {idle} without use.
+          </Trans>
+        ) : (
+          <Trans>
+            {language} on <b>{computer}</b>, since {since}. The code runs there with your own
+            permissions, and stops by itself after {idle} without use.
+          </Trans>
+        ),
+    },
+    "-",
+    { label: t`Restart…`, icon: "refresh", keys: "0  0", run: onRestart, reason: blocked },
+    ...own,
+    {
+      label: t`Stop and give its place back…`,
+      run: onStop,
+      reason: blocked ?? (idles ? t`The kernel is not running` : undefined),
+    },
+    "-",
+    ...(onAsks === undefined
+      ? []
+      : [{ label: t`What it asks for…`, icon: "sliders" as const, run: onAsks }]),
+    { label: t`Other computers…`, icon: "monitor", href: HREF.computers },
+  ];
+}
+
 /** Where the code runs (the control at the right of the toolbar); `own` are the rows of a notebook or of a script alone. */
 export function whereMenu({
   note,

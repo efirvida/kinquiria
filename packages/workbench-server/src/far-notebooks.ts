@@ -4,7 +4,7 @@
  * given back also when the application was closed before.
  */
 import { revisionOf } from "./documents.js";
-import { refusal } from "./errors.js";
+import { InvalidParams, refusal } from "./errors.js";
 import type { createFarFolders } from "./far-folders.js";
 import type { FarPlace, PlaceJob } from "./far-place.js";
 import { type FarSession, startFarSession } from "./far-sessions.js";
@@ -102,7 +102,7 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
         }),
       onProcess: (path) => {
         sessions.noteProcess(path);
-        options.told(id, "notebook.kernel", { path });
+        options.told(id, "notebook.kernel", { path, kernel: sessions.info(path) });
       },
     });
     const sessions = createKernelSessions({
@@ -173,7 +173,7 @@ export function createFarNotebooks(options: FarNotebooksOptions) {
       params,
     }: Methods["folders.notebook"]["params"]): Promise<unknown> {
       const [problem] = validate(METHODS[method].params, params, "params");
-      if (problem !== undefined) throw refusal("invalid_params", problem);
+      if (problem !== undefined) throw new InvalidParams(problem);
       const work = of(id)[method.slice("notebook.".length) as "read"] as unknown as (
         params: unknown,
       ) => unknown;

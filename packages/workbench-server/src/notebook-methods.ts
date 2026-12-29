@@ -92,6 +92,8 @@ export const kernelInfo = object(
     asksFirst: bool(),
     waitsFor: str(),
     awaySince: nonEmpty(),
+    // Its Python lacks this package, so no cell can run there.
+    missingPackage: nonEmpty(),
   },
 );
 
@@ -355,8 +357,9 @@ export const NOTEBOOK_METHODS = {
 
 export const NOTEBOOK_EVENTS = {
   "notebook.changed": object({ path: nonEmpty(), revision }),
-  // A notebook's kernel started, restarted or stopped: `notebook.read` says how it is now.
-  "notebook.kernel": object({ path: nonEmpty() }),
+  // A notebook's kernel started, restarted or stopped: `notebook.read` says how it is now. One on another computer says it
+  // here, because its file cannot be read again while that computer does not answer.
+  "notebook.kernel": object({ path: nonEmpty() }, { kernel: kernelInfo }),
   // One output of a running cell, the moment the kernel produced it (ADR-0064): stream chunks (ANSI escapes kept),
   // display_data, execute_result, error. A display_data may carry `display_id`; one that also carries `update: true`
   // is an `update_display_data`: it replaces the earlier output of that cell with the same `display_id`. The outputs

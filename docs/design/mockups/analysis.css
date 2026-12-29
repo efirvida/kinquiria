@@ -114,7 +114,7 @@
 .an-main .src code { display: block; white-space: normal; }
 .an-main .src .line { min-height: 21px; padding-right: 0; }
 .an-main .src.show-lines .line::before { counter-increment: line; content: counter(line); display: inline-block; width: 3ch; margin-right: var(--s-3); text-align: right; color: var(--ink-muted); }
-.an-find[hidden] { display: none; }
+.an-find[hidden], .an-h .btn[hidden], .dock .var-detail[hidden] { display: none; }
 .an-main .cell.is-selected { box-shadow: none; }
 .an-main .cell.is-selected:focus-visible { box-shadow: var(--focus-ring); }
 .cell-no { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 28px; }
@@ -131,6 +131,7 @@
 
 /* A job on another computer (ADR-0087): what it asks for, two by two. */
 .cp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s-3); }
+.cp-pair + .meta { margin-top: var(--s-2); }
 .an-dialog .dialog-field > .meta { margin-top: var(--s-1); }
 /* A line under a field is clear of the ring of the field that has the focus. */
 .an-dialog .dialog-field + .meta { margin-top: var(--s-2); }

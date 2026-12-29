@@ -70,7 +70,7 @@ export function WhereButton({
       rows={items}
     >
       <span
-        className={`kdot${state === "running" ? " is-busy" : state === "idle" ? "" : " is-off"}`}
+        className={`kdot${state === "running" || state === "waiting" ? " is-busy" : state === "idle" ? "" : " is-off"}`}
       />
       <span className="where-text">{text}</span> <Icon name="chevron-down" size="sm" />
     </MenuButton>

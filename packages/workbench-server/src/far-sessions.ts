@@ -129,9 +129,10 @@ export function startFarSession(
       options.onTaken?.({ computer, job, number, folder });
       // It is there; the reason of a wait comes later.
       waits("");
-      for (;;) {
+      // The first question is short, so that the reason is known soon.
+      for (let seconds = 2; ; seconds = 20) {
         signal.throwIfAborted();
-        const found = await there.look(computer, id, number, folder, signal);
+        const found = await there.look(computer, id, number, folder, seconds, signal);
         if (found.state === "open") return;
         if (found.state === "ended") throw new Error(found.said || "it ended before it began");
         waits(found.why);

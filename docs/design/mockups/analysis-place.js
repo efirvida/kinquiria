@@ -186,12 +186,12 @@
   const MENUS = {
     new: ['New', () => [item('New script', { icon: 'file-code', key: 'Ctrl+Alt+N', href: 'analysis.html' }), item('New notebook', { icon: 'notebook', href: 'notebook.html#blank' }), sep, item('Open from the project…', { icon: 'folder-open', href: 'files.html' })]],
     // Where the analysis is (ADR-0108, decision 14): the project, or a folder of another computer.
-    place: ['Where the analysis is', () => [item('This project', { radio: true, on: kind !== 'folder', href: 'analysis.html' }), item('scarf-joint', { radio: true, on: kind === 'folder', hint: 'campus-cluster', href: 'analysis-folder.html' }), sep, item('A folder of another computer…', { icon: 'monitor', act: 'choose', href: kind === 'folder' ? '' : 'analysis-folder.html#choose' }), ...(kind === 'folder' ? [item('Take scarf-joint out of the list…', { icon: 'trash', act: 'take-out' })] : [])]],
+    place: ['Where the analysis is', () => [item('This project', { radio: true, on: kind !== 'folder' && !window.AnalysisFar, href: 'analysis.html' }), item('scarf-joint', { radio: true, on: kind === 'folder' || !!window.AnalysisFar, hint: 'campus-cluster', href: 'analysis-folder.html' }), sep, item('A folder of another computer…', { icon: 'monitor', act: 'choose', href: kind === 'folder' ? '' : 'analysis-folder.html#choose' }), ...(kind === 'folder' ? [item('Take scarf-joint out of the list…', { icon: 'trash', act: 'take-out' })] : [])]],
     run: ['Ways to run', () => isScript
       ? [item('Run the file', { icon: 'play', key: 'F5' }), item('Run this block', { icon: 'square', key: 'Ctrl+Enter' }), item('Run block and go on', { icon: 'arrow-down', key: 'Shift+Enter' }), item('Run selection or line', { icon: 'type', key: 'F9' }), sep, item('Run the file from a clean start…', { icon: 'refresh', act: 'restart-run' }), item('Run as a job…', { icon: 'clock', act: 'job' }), sep, item('Arguments and folder…', { icon: 'sliders', act: 'arguments' })]
       : [item('Run this cell', { icon: 'play', key: 'Ctrl+Enter' }), item('Run cell and go on', { icon: 'arrow-down', key: 'Shift+Enter' }), item('Run cell and add one below', { icon: 'plus', key: 'Alt+Enter' }), sep, item('Run all above', {}), item('Run this cell and all below', {}), sep, item('Restart and run all…', { icon: 'refresh', act: 'restart-run' }), item('Run this cell as a job…', { icon: 'clock', act: 'job' })]],
     add: ['Add a cell', () => [item('Code below', { key: 'B' }), item('Code above', { key: 'A' }), item('Text below', { key: 'B  M' }), item('Heading below', { key: 'Shift+B' }), item('Plain text, never run', { key: 'B  R' })]],
-    where: ['Where this runs', () => [
+    where: ['Where this runs', () => window.AnalysisFar ? window.AnalysisFar.where(item, sep) : [
       { note: isScript ? 'Python 3.12 in the environment <b>fatigue-fe</b>. The code runs with your own permissions.' : 'Python 3.12 in the environment <b>fatigue-fe</b>, since 11:02. The code runs with your own permissions, and stops by itself after 30 minutes without use.' }, sep,
       item('Restart…', { icon: 'refresh', act: 'restart', key: isScript ? '' : '0  0' }),
       ...(isScript ? [item('New console', { icon: 'plus' })] : [item('Restart and clear outputs…', { act: 'restart-clear' })]),
@@ -221,7 +221,7 @@
   function draw(rows, label) {
     const el = document.createElement('div');
     el.className = 'menu an-menu'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', label);
-    rows.forEach((r) => {
+    (window.AnalysisFar ? window.AnalysisFar.rows(rows) : rows).forEach((r) => {
       if (r === null) { el.insertAdjacentHTML('beforeend', '<div class="menu-sep" role="separator"></div>'); return; }
       if (r.note) { el.insertAdjacentHTML('beforeend', `<div class="menu-note" role="presentation">${r.note}</div>`); return; }
       const b = document.createElement(r.href ? 'a' : 'button');
