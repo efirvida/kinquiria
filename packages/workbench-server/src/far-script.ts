@@ -171,7 +171,32 @@ export const usedPart = (measured: string | undefined): string =>
     ? ""
     : `echo @@used\ndu -sk ${quoted(measured)} 2>/dev/null | cut -f1
 echo @@environments
-du -sk ${quoted(environmentsIn(measured))} 2>/dev/null | cut -f1`;
+du -sk ${quoted(environmentsIn(measured))} 2>/dev/null | cut -f1
+echo @@space
+df -Pk ${quoted(measured)} 2>/dev/null | tail -n 1 | awk '{ print "disk", $2, $4 }'
+command -v lfs >/dev/null && timeout 10 lfs quota -q -u "$(id -un)" ${quoted(measured)} 2>/dev/null | tr '\\n' ' ' | awk '{ sub(/\\*/, "", $2); print "account", ($4 > 0 ? $4 : $3), $2 }'`;
+
+/** What is free where a folder is: of the disk, or what the account may still use when that is less. */
+export interface Space {
+  readonly free: number;
+  readonly total: number;
+  /** It is the part of the account, and not the whole disk. */
+  readonly own: boolean;
+}
+export function spaceOf(lines: readonly string[] | undefined): Space | undefined {
+  const read = (kind: string) => {
+    const [, total, other] = lines?.find((line) => line.startsWith(`${kind} `))?.split(" ") ?? [];
+    return Number(total) > 0 && Number(other) >= 0
+      ? { total: Number(total) * 1024, other: Number(other) * 1024 }
+      : undefined;
+  };
+  const disk = read("disk");
+  const account = read("account");
+  const left = account === undefined ? undefined : Math.max(0, account.total - account.other);
+  if (account !== undefined && left !== undefined && (disk === undefined || left <= disk.other))
+    return { free: left, total: account.total, own: true };
+  return disk === undefined ? undefined : { free: disk.other, total: disk.total, own: false };
+}
 
 /** Deletes the folder of one job, and nothing that is not named as one. */
 export function discardScript(id: string, folder: string): string {
@@ -199,7 +224,7 @@ export function partsOf(text: string): Map<string, string[]> | undefined {
   let free = false;
   for (const line of lines.slice(from + 1)) {
     const mark =
-      /^@@(version|run|folder|environments?|machine|clock|used|queues|limits|jobs|ended|stop|session|(?:run|stage|printed|files) J-[0-9a-f]{8})$/.exec(
+      /^@@(version|run|folder|environments?|machine|clock|used|queues|limits|jobs|ended|stop|session|act|again|look|past|read|space|(?:run|stage|printed|files) J-[0-9a-f]{8})$/.exec(
         line,
       )?.[1];
     // What a script prints is anything: only the mark that follows it ends it.
@@ -228,6 +253,10 @@ export interface Queue {
 
 export interface QueuedJob {
   readonly number: string;
+  /** As the queue names it: of a list, with its tasks. */
+  readonly id?: string;
+  /** What tells it from another that had the same number. */
+  readonly mark?: string;
   readonly name: string;
   readonly state: "waiting" | "running";
   readonly queue: string;
@@ -237,6 +266,8 @@ export interface QueuedJob {
   /** Why it waits, as Slurm says it. */
   readonly reason?: string;
   readonly node?: string;
+  /** When it is expected to start, if the queue says it. */
+  readonly begins?: string;
 }
 
 export const WHY = [

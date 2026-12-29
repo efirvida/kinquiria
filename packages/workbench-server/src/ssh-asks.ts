@@ -12,6 +12,7 @@ import {
   PACK,
   partsOf,
   quoted,
+  spaceOf,
   stageOf,
   takePack,
 } from "./far-script.js";
@@ -48,11 +49,13 @@ export async function answerOf(
 /** What the folders of the jobs say, of an answer with `foldersPart` and `usedPart`. */
 export function foldersOf(parts: Parts) {
   const kilobytes = Number(parts.get("used")?.[0]);
+  const space = spaceOf(parts.get("space"));
   const ofEnvironments = Number(parts.get("environments")?.[0]);
   return {
     stage: (id: string) => stageOf(parts.get(`stage ${id}`)),
     printed: (id: string) => (parts.get(`printed ${id}`) ?? []).join("\n").replace(/\n$/, ""),
     files: (id: string) => filesOf(parts.get(`files ${id}`)),
+    ...(space === undefined ? {} : { space }),
     ...(kilobytes > 0 ? { bytes: kilobytes * 1024 } : {}),
     // Asked for with the size of the folder: with none there, it is nothing and not unknown.
     ...(parts.has("environments") ? { environmentBytes: (ofEnvironments || 0) * 1024 } : {}),

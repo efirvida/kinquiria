@@ -32,7 +32,7 @@
   - paragraph: Work that needs more than this computer can run on another. You send it; it goes on there with this one off.
 - main "Computer campus-cluster":
   - heading "campus-cluster" [level=1]
-  - paragraph: /Slurm \d+\.\d+, asked at \d+:\d+/
+  - paragraph: /Slurm \d+\.\d+, asked at \d+:\d+, \d+ GB free/
   - button "Ask now"
   - button "More actions"
   - tablist "About this computer":
@@ -76,7 +76,7 @@
             - cell /\d+ s/
     - region "Others of your account":
       - heading "Others of your account" [level=2]
-      - paragraph: "They were not sent from this project. Here they are only seen: nothing on this page stops or changes them."
+      - paragraph: Sent from a terminal, from a folder in Analysis or from another project. You manage them here; the agent does not.
       - table "Others of your account":
         - rowgroup:
           - row "Job State Queue Time":
@@ -86,15 +86,42 @@
             - columnheader "Time"
         - rowgroup:
           - row /wake_fine_03 running long 3 d 4 h of \d+ d/:
-            - cell "wake_fine_03"
+            - cell "wake_fine_03":
+              - button "wake_fine_03"
             - cell "running"
             - cell "long"
             - cell /3 d 4 h of \d+ d/
           - row "wake_fine_04 waiting long for 2 d":
-            - cell "wake_fine_04"
+            - cell "wake_fine_04":
+              - button "wake_fine_04"
             - cell "waiting"
             - cell "long"
             - cell "for 2 d"
+    - region "Ended in the last 7 days":
+      - heading "Ended in the last 7 days" [level=2]
+      - table "Ended in the last 7 days":
+        - rowgroup:
+          - row "Job State Queue Time Ended":
+            - columnheader "Job"
+            - columnheader "State"
+            - columnheader "Queue"
+            - columnheader "Time"
+            - columnheader "Ended"
+        - rowgroup:
+          - row /wake_coarse_02 finished long 1 d 2 h today \d+:\d+/:
+            - cell "wake_coarse_02":
+              - button "wake_coarse_02"
+            - cell "finished"
+            - cell "long"
+            - cell "1 d 2 h"
+            - cell /today \d+:\d+/
+          - row /wake_coarse_01 failed long \d+ s yesterday \d+:\d+/:
+            - cell "wake_coarse_01":
+              - button "wake_coarse_01"
+            - cell "failed"
+            - cell "long"
+            - cell /\d+ s/
+            - cell /yesterday \d+:\d+/
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"

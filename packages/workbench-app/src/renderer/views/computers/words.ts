@@ -1,4 +1,5 @@
 import { plural, t } from "@lingui/core/macro";
+import { size } from "../../ui/file-size";
 import { duration } from "../notebook/runrecord";
 import type { FarJob, Queue } from "./types";
 
@@ -9,6 +10,17 @@ const DAY = 24 * HOUR;
 export const isActive = ({ state }: { readonly state: FarJob["state"] | "lost" }): boolean =>
   state === "sending" || state === "waiting" || state === "running";
 
+/** The person holds it, or who runs the cluster does. */
+export const isHeld = (reason: string | undefined): boolean => /^JobHeld/.test(reason ?? "");
+
+/** What is free in a disk: `312 GB`, `1.4 TB`. */
+export const room = (bytes: number): string =>
+  bytes >= 1e12
+    ? `${Number((bytes / 1e12).toFixed(1))} TB`
+    : bytes >= 1e10
+      ? `${Math.round(bytes / 1e9)} GB`
+      : size(bytes);
+
 /** A time that can be of days, short: `41 s`, `1 h 12 min`, `3 d 4 h`, `10 d`. */
 export function span(seconds: number): string {
   if (seconds < DAY)
@@ -17,6 +29,12 @@ export function span(seconds: number): string {
   const rest = hours % 24;
   return `${Math.floor(hours / 24)} d${rest === 0 ? "" : ` ${rest} h`}`;
 }
+
+/** A time that is counted there in whole seconds. */
+export const whole = (seconds: number): string => {
+  const all = Math.max(1, Math.round(seconds));
+  return all < MINUTE ? `${all} s` : span(all);
+};
 
 /** A time that goes on: the seconds are said only in its first minute. */
 export const sofar = (seconds: number): string =>
@@ -76,7 +94,9 @@ export function whyWaits(reason: string | undefined): string {
     return t`It asks for more time than its queue gives: it will not start. Stop it, and send it with less time or to another queue.`;
   if (reason === "PartitionNodeLimit")
     return t`It asks for more nodes than its queue gives: it will not start. Stop it, and send it with fewer nodes or to another queue.`;
-  if (/^JobHeld/.test(reason)) return t`It is held: it does not start until it is let go.`;
+  if (/^JobHeldAdmin/.test(reason))
+    return t`Who runs the cluster holds it: only they can let it go.`;
+  if (isHeld(reason)) return t`It is held: it does not start until it is let go.`;
   if (/^Dependency/.test(reason)) return t`It waits for another job to end.`;
   return t`The queue says: ${reason}.`;
 }

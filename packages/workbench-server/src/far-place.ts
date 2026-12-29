@@ -6,7 +6,7 @@
 import type { FarJob } from "./computers-methods.js";
 import type { FarArch } from "./environment-pack.js";
 import type { Joined } from "./far-link.js";
-import type { Ended, FileThere, Queue, QueuedJob, StageRead } from "./far-script.js";
+import type { Ended, FileThere, Queue, QueuedJob, Space, StageRead } from "./far-script.js";
 
 /** What a place needs of a job: which service has it is not its business. */
 export type PlaceJob = Omit<FarJob, "kind" | "traits">;
@@ -28,6 +28,8 @@ export interface PlaceAnswer {
   readonly bytes?: number;
   /** Of that, the environments that were sent. */
   readonly environmentBytes?: number;
+  /** What is free where that folder is. */
+  readonly space?: Space;
 }
 
 export interface Parcel {

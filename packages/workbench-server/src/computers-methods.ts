@@ -181,6 +181,8 @@ const computer = object(
     /** What is said when it does not, and since when. */
     /** `signIn`: nobody is signed in to its service, which can be done here. */
     silent: object({ since: nonEmpty(), said: str() }, { signIn: bool() }),
+    /** What is free where its folder is; `own`: of what the account may use there. */
+    space: object({ free: num(), total: num(), own: bool() }),
   },
 );
 export type Computer = Infer<typeof computer>;
@@ -204,17 +206,33 @@ const other = object(
     name: str(),
     number: nonEmpty(),
     state: oneOf(["waiting", "running"]),
+    /** As its queue names it. */
+    id: nonEmpty(),
     queue: nonEmpty(),
     seconds: num(),
   },
-  { maxSeconds: int() },
+  { maxSeconds: int(), reason: nonEmpty(), node: nonEmpty(), begins: nonEmpty() },
+);
+const past = object(
+  {
+    id: nonEmpty(),
+    name: str(),
+    state: oneOf(["finished", "failed", "stopped"]),
+    queue: nonEmpty(),
+    seconds: num(),
+  },
+  { why: oneOf(["memory", "time", "node", "script"]), exitCode: int(), at: nonEmpty() },
 );
 const about = object({
   computer,
   asking: bool(),
   jobs: array(farJob),
-  /** Of the same account and not sent from this project: they are only seen. */
+  /** Of the same account and not sent from this project. */
   others: array(other),
+  /** The jobs of the account that ended lately and were not sent from this project, the newest first. */
+  past: array(past),
+  /** The person can hold, change, end and send again what is in its queue. */
+  manages: bool(),
   queues: array(queue),
 });
 const named = object({ name: nonEmpty() });
@@ -314,6 +332,40 @@ export const COMPUTERS_METHODS = {
   "computers.job": { params: byId, result: object({ job: farJob, printed: str() }) },
   // Ends one job that was sent from here, by its number.
   "computers.stop": { params: byId, result: empty },
+  // What the queue says of one job of the account, by its name there, and what it printed.
+  "computers.queued": {
+    params: object({ name: nonEmpty(), id: nonEmpty() }),
+    result: object(
+      { printed: str(), errors: str() },
+      {
+        folder: nonEmpty(),
+        script: nonEmpty(),
+        line: nonEmpty(),
+        cores: int(),
+        nodes: int(),
+        memory: nonEmpty(),
+        gpus: int(),
+        node: nonEmpty(),
+      },
+    ),
+  },
+  // Does one thing with one job of the account, while it is the one that was seen.
+  "computers.manage": {
+    params: object(
+      {
+        name: nonEmpty(),
+        id: nonEmpty(),
+        does: oneOf(["stop", "hold", "release", "change"]),
+      },
+      { queue: nonEmpty(), maxSeconds: int() },
+    ),
+    result: empty,
+  },
+  // Sends one again, with a line, from the folder it was sent from.
+  "computers.again": {
+    params: object({ name: nonEmpty(), folder: nonEmpty(), line: nonEmpty() }),
+    result: object({ numbers: array(nonEmpty()) }),
+  },
   // Takes it out of the list; with `there`, its folder on its computer is deleted first.
   "computers.forget": { params: object({ id: nonEmpty() }, { there: bool() }), result: empty },
   // What it made, beside what the project has: `changed`, the one here is another and was not the one sent.

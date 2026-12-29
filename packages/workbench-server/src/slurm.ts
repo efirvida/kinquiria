@@ -29,7 +29,7 @@ export interface JobAsk extends Work {
   readonly gpus: number;
 }
 
-const timeOf = (seconds: number): string => {
+export const timeOf = (seconds: number): string => {
   const minutes = Math.max(1, Math.ceil(seconds / 60));
   const days = Math.floor(minutes / 1440);
   const two = (value: number) => String(value).padStart(2, "0");
@@ -81,7 +81,7 @@ export function askScript(
 echo @@clock
 date +%z
 echo @@jobs
-squeue -h -u "$(id -un)" -o '%A|%T|%P|%M|%l|%r|%S|%N|%V|%j' || exit 9
+SLURM_BITSTR_LEN=0 squeue -h -u "$(id -un)" -o '%A|%T|%P|%M|%l|%r|%S|%N|%V|%i|%j' || exit 9
 echo @@ended
 ${numbers.length > 0 ? `sacct -nP -j ${numbers.join(",")} ${ACCOUNTED} 2>/dev/null` : ""}
 ${names.length > 0 ? `sacct -nP -u "$(id -un)" -S now-7days --name=${names.join(",")} ${ACCOUNTED} 2>/dev/null` : ""}
@@ -182,9 +182,10 @@ export function jobsOf(parts: ReadonlyMap<string, readonly string[]>, now: Date)
       used = "",
       most = "",
       reason,
-      ,
+      starts,
       node,
-      sent,
+      sent = "",
+      id = number,
       ...name
     ] = line.split("|");
     if (!isNumber(number)) return [];
@@ -192,9 +193,13 @@ export function jobsOf(parts: ReadonlyMap<string, readonly string[]>, now: Date)
     const since = stamp(sent);
     const waited = since === undefined ? 0 : (now.getTime() - Date.parse(since)) / 1000;
     const limit = secondsOf(most);
+    const begins = waiting ? stamp(starts) : undefined;
     return [
       {
         number,
+        // How many of a list go at once is not part of its name.
+        id: id.replace(/%\d+\]$/, "]"),
+        mark: `${sent}|${name.join("|")}`,
         name: name.join("|"),
         state: waiting ? "waiting" : "running",
         queue,
@@ -202,6 +207,7 @@ export function jobsOf(parts: ReadonlyMap<string, readonly string[]>, now: Date)
         ...(limit === undefined ? {} : { maxSeconds: limit }),
         ...(waiting && reason ? { reason } : {}),
         ...(node ? { node } : {}),
+        ...(begins === undefined ? {} : { begins }),
       },
     ];
   });

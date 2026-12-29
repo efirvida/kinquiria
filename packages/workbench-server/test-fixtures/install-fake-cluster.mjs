@@ -34,17 +34,26 @@ for d in "$CL"/jobs/*/; do
   [ -n "$only" ] && [ "$only" != "$n" ] && continue
   name=$(cat "$d/name"); [ "$format" = %j ] && { echo "$name"; continue; }
   at=$(date -d @$(cat "$d/sent") +%Y-%m-%dT%H:%M:%S)
+  [ "$format" = "%i|%V|%j" ] && { echo "$n|$at|$name"; continue; }
   [ "$format" = "%V|%j" ] && { echo "$at|$name"; continue; }
   case "$format" in "queue|"*) if [ -e "$d/started" ]; then echo "queue|$n|RUNNING|0:0$(($(date +%s) - $(cat "$d/started")))|None|$at|$name"; else echo "queue|$n|PENDING|0:00|Priority|$at|$name"; fi; continue;; esac
   [ "$format" = "%j %T %r" ] && { if [ -e "$d/started" ]; then echo "$name RUNNING None"; else echo "$name PENDING Priority"; fi; continue; }
   q=$(cat "$d/queue"); most=$(cat "$d/most"); sent=$(cat "$d/sent")
   if [ -e "$d/started" ]; then
     s=$((now - $(cat "$d/started"))); used=$((s / 86400))-$(printf '%02d:%02d:%02d' $((s % 86400 / 3600)) $((s % 3600 / 60)) $((s % 60)))
-    echo "$n|RUNNING|$q|$used|$most|None|N/A|n6085|$(date -d @$sent +%Y-%m-%dT%H:%M:%S)|$name"
-  else echo "$n|PENDING|$q|0:00|$most|Priority|N/A||$(date -d @$sent +%Y-%m-%dT%H:%M:%S)|$name"; fi
+    echo "$n|RUNNING|$q|$used|$most|None|N/A|n6085|$at|$n|$name"
+  else echo "$n|PENDING|$q|0:00|$most|$([ -e "$d/held" ] && echo JobHeldUser || echo Priority)|N/A||$at|$n|$name"; fi
 done`,
   sacct: `
-nums=; names=; short=
+nums=; names=; short=; past=; one=
+for a in "$@"; do case "$a" in --format=JobID,State,ExitCode,ElapsedRaw,Partition,End,JobName) past=1;; --format=WorkDir|--format=SubmitLine|--format=JobName|--format=NNodes,*) one=\${a#--format=};; esac; done
+if [ -n "$past" ]; then
+  for d in "$CL"/jobs/*/; do [ -e "$d/ended" ] || continue; read -r state code took < "$d/ended"; echo "$(basename "$d")@|@$state@|@$code:0@|@$took@|@$(cat "$d/queue")@|@$(date -r "$d/ended" +%Y-%m-%dT%H:%M:%S)@|@$(cat "$d/name")"; done; exit
+fi
+if [ -n "$one" ]; then
+  while [ "$1" != -j ]; do shift; done; d="$CL/jobs/$2"
+  case "$one" in WorkDir) cat "$d/folder";; SubmitLine) cat "$d/line";; JobName) cat "$d/name";; *) echo "1|2|billing=2,cpu=2,mem=4G,node=1|n6085";; esac 2>/dev/null; exit
+fi
 for one in "$@"; do case "$one" in --format=JobID%*) short=1;; esac; done
 while [ $# -gt 0 ]; do case "$1" in -j) nums=$2; shift;; --name=*) names=\${1#--name=};; esac; shift; done
 for d in "$CL"/jobs/*/; do
@@ -59,7 +68,7 @@ for d in "$CL"/jobs/*/; do
   else echo "$n|RUNNING|0:0|1|00:00|||Unknown|n6085|$name"; fi
 done`,
   sbatch: `
-only=; q=; most=; name=; out=
+only=; q=; most=; name=; out=; line="sbatch $*"
 while [ $# -gt 1 ]; do case "$1" in --parsable) only=1;; -p) q=$2; shift;; -J) name=$2; shift;; --time=*) most=\${1#--time=};; *) break;; esac; shift; done
 [ -r "$1" ] || { echo "sbatch: error: Unable to open file $1" >&2; exit 1; }
 said() { sed -n "s/^#SBATCH *\\($1\\)[ =]*//p" "$2" | head -n 1; }
@@ -67,19 +76,24 @@ said() { sed -n "s/^#SBATCH *\\($1\\)[ =]*//p" "$2" | head -n 1; }
 [ -n "$name" ] || name=$(basename "$1"); out=$(said '--output\\|-o' "$1")
 [ "$q" = closed ] && { echo "sbatch: error: Batch job submission failed: Invalid account or account/partition combination specified" >&2; exit 1; }
 n=$(($(cat "$CL/next") + 1)); echo $n > "$CL/next"; d="$CL/jobs/$n"; mkdir -p "$d"
-echo "$q" > "$d/queue"; date +%s > "$d/sent"; pwd > "$d/folder"
+echo "$q" > "$d/queue"; date +%s > "$d/sent"; pwd > "$d/folder"; echo "$line" > "$d/line"; (cd "$(dirname "$1")" && echo "$PWD/$(basename "$1")") > "$d/script"
 echo "$most" > "$d/most"; echo "$name" > "$d/name"
 out=$(echo "\${out:-slurm-%j.out}" | sed "s/%j/$n/g; s/%x/$name/g"); case "$out" in /*) ;; *) out="$PWD/$out";; esac; echo "$out" > "$d/out"
-setsid nohup sh "$CL/bin/kq-run" "$n" "$1" > /dev/null 2>&1 < /dev/null &
+setsid nohup sh "$CL/bin/kq-run" "$n" "$@" > /dev/null 2>&1 < /dev/null &
 if [ -n "$only" ]; then echo "$n"; else echo "Submitted batch job $n"; fi`,
   scontrol: `
-[ "$1 $2" = "show job" ] && [ -e "$CL/jobs/$3/out" ] && { echo "JobId=$3"; echo "   StdErr=$(cat "$CL/jobs/$3/out")"; echo "   StdOut=$(cat "$CL/jobs/$3/out")"; }`,
+case "$1" in
+  hold) echo "$*" >> "$CL/managed"; [ -d "$CL/jobs/$2" ] || { echo "Invalid job id specified" >&2; exit 1; }; [ -e "$CL/jobs/$2/started" ] && { echo "Job is not pending execution for job $2" >&2; exit 1; }; touch "$CL/jobs/$2/held"; exit;;
+  release) echo "$*" >> "$CL/managed"; rm -f "$CL/jobs/$2/held"; exit;;
+  update) echo "$*" >> "$CL/managed"; d="$CL/jobs/\${2#JobId=}"; for a in "$@"; do case "$a" in Partition=closed) echo "Invalid partition name specified for job \${2#JobId=}" >&2; exit 1;; Partition=*) echo "\${a#Partition=}" > "$d/queue";; TimeLimit=*) echo "\${a#TimeLimit=}" > "$d/most";; esac; done; exit;;
+esac
+[ "$1 $2" = "show job" ] && [ ! -e "$CL/forgotten" ] && [ -e "$CL/jobs/$3/out" ] && { echo "JobId=$3"; echo "   NumNodes=1 NumCPUs=2 NumTasks=1"; echo "   ReqTRES=cpu=2,mem=4G,node=1"; echo "   Command=$(cat "$CL/jobs/$3/script")"; echo "   WorkDir=$(cat "$CL/jobs/$3/folder")"; [ -e "$CL/jobs/$3/started" ] && echo "   NodeList=n6085"; echo "   StdErr=$(cat "$CL/jobs/$3/out")"; echo "   StdOut=$(cat "$CL/jobs/$3/out")"; }`,
   "kq-run": `
-d="$CL/jobs/$1"
-while [ -e "$CL/hold" ]; do sleep 0.05; [ -e "$d/ended" ] && exit; done
+n=$1; shift; d="$CL/jobs/$n"
+while [ -e "$CL/hold" ] || [ -e "$d/held" ]; do sleep 0.05; [ -e "$d/ended" ] && exit; done
 start=$(date +%s); echo $start > "$d/started"
 echo $$ > "$d/pid"
-SLURM_CPUS_PER_TASK=1 SLURM_JOB_ID="$1" bash "$2" > "$(cat "$d/out")" 2>&1; code=$?
+SLURM_CPUS_PER_TASK=1 SLURM_JOB_ID="$n" bash "$@" > "$(cat "$d/out")" 2>&1; code=$?
 [ -e "$d/ended" ] && exit
 case $code in 0) state=COMPLETED;; 137) state=OUT_OF_MEMORY;; 124) state=TIMEOUT;; *) state=FAILED;; esac
 echo "$state $code $(($(date +%s) - start))" > "$d/ended"`,

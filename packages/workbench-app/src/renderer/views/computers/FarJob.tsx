@@ -12,9 +12,10 @@ import { hourOf } from "../analysis/hour";
 import { OpenFiles } from "../analysis/OpenFiles";
 import { memory } from "../notebook/runrecord";
 import { BringFiles, ForgetJob, StopJob } from "./ComputerDialogs";
-import type { FarJob } from "./types";
+import { QueueActs } from "./QueuedJob";
+import type { FarJob, Queue } from "./types";
 import { goSendAgain } from "./wanted-job";
-import { has, isActive, limit, span, whyWaits } from "./words";
+import { has, isActive, isHeld, limit, span, whyWaits } from "./words";
 
 export { isActive } from "./words";
 
@@ -23,7 +24,7 @@ export function StateOf({
   job,
   silent,
 }: {
-  job: { readonly state: FarJob["state"] | "lost" };
+  job: { readonly state: FarJob["state"] | "lost"; readonly reason?: string };
   silent: boolean;
 }) {
   const { t } = useLingui();
@@ -38,13 +39,22 @@ export function StateOf({
     unsent: t`not sent`,
     lost: t`not known`,
   }[job.state];
+  const held = !unknown && job.state === "waiting" && isHeld(job.reason);
   const failed = ["failed", "stopped", "unsent"].includes(job.state);
   return (
     <span className={`job-state${job.state === "finished" ? " is-ok" : failed ? " is-fail" : ""}`}>
       <Icon
-        name={unknown || failed ? "alert" : job.state === "finished" ? "check" : ("clock" as const)}
+        name={
+          held
+            ? "lock"
+            : unknown || failed
+              ? "alert"
+              : job.state === "finished"
+                ? "check"
+                : ("clock" as const)
+        }
       />
-      {unknown ? t`not known` : words}
+      {unknown ? t`not known` : held ? t`held` : words}
     </span>
   );
 }
@@ -233,12 +243,15 @@ export function FarJobCard({
   answered,
   silent = false,
   beside = false,
+  queues,
   onFailure,
 }: {
   job: FarJob;
   answered?: string | undefined;
   silent?: boolean;
   beside?: boolean;
+  /** The queues to which one that waits can be moved, where that is done. */
+  queues?: readonly Queue[] | undefined;
   onFailure(problem: unknown): void;
 }) {
   const { t } = useLingui();
@@ -275,6 +288,15 @@ export function FarJobCard({
       </p>
       {(stoppable || !active) && (
         <div className="card-actions">
+          {stoppable && state === "waiting" && job.number !== undefined && queues !== undefined && (
+            <QueueActs
+              {...{ computer, name, queues, onFailure }}
+              id={job.number}
+              queue={job.queue}
+              maxSeconds={job.maxSeconds}
+              reason={job.reason}
+            />
+          )}
           {stoppable && (
             <button className="btn btn-sm" type="button" onClick={() => setAsking("stop")}>
               <Trans>Stop the job…</Trans>
@@ -338,7 +360,14 @@ export function FarJobCard({
           </Fold>
         </>
       )}
-      {asking === "stop" && <StopJob job={job} onClose={() => setAsking(undefined)} />}
+      {asking === "stop" && (
+        <StopJob
+          {...{ name, computer }}
+          ends={job.traits.runsOn === "own-machines"}
+          onStop={() => bridge.request("computers.stop", { id })}
+          onClose={() => setAsking(undefined)}
+        />
+      )}
       {asking === "forget" && <ForgetJob job={job} onClose={() => setAsking(undefined)} />}
       {asking === "bring" && <BringFiles job={job} onClose={() => setAsking(undefined)} />}
     </article>

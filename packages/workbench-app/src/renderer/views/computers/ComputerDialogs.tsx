@@ -13,7 +13,7 @@ import { ServiceFields } from "./ServiceFields";
 import { ServiceNeeds } from "./ServiceNeeds";
 import type { Computer, FarJob, Offer, Settings, Traits } from "./types";
 
-const LOOK = "an-dialog";
+export const LOOK = "an-dialog";
 
 /** The folder of the work there, and the lines before each job. A machine that ends with its job has no folder to choose. */
 function Place({
@@ -432,24 +432,35 @@ export function ForgetJob({ job, onClose }: { job: FarJob; onClose(): void }) {
   );
 }
 
-export function StopJob({ job, onClose }: { job: FarJob; onClose(): void }) {
+export function StopJob({
+  name,
+  computer,
+  ends = false,
+  onStop,
+  onClose,
+}: {
+  name: string;
+  computer: string;
+  /** Its machine is of the job, and ends with it. */
+  ends?: boolean;
+  onStop(): Promise<unknown>;
+  onClose(): void;
+}) {
   const { t } = useLingui();
-  const bridge = useBridge();
-  const { id, name, computer } = job;
   return (
     <Asking
       title={t`Stop this job?`}
       alert
       look={LOOK}
       note={
-        job.traits.runsOn === "own-machines"
+        ends
           ? t`“${name}” ends now, and its machine is given back. What it had written is lost. Your other machines are not touched.`
           : t`“${name}” ends on ${computer} now. What it had written stays there. Your other jobs are not touched.`
       }
       go={t`Stop the job`}
       onCancel={onClose}
       onGo={async () => {
-        await bridge.request("computers.stop", { id });
+        await onStop();
         onClose();
       }}
     >

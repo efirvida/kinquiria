@@ -11,6 +11,7 @@ import { PlaceAgent } from "../agent/PlaceAgent";
 import { AddComputer } from "./ComputerDialogs";
 import { ComputerPage } from "./ComputerPage";
 import { FarJobCard } from "./FarJob";
+import { QueuedJobCard } from "./QueuedJob";
 import { isActive } from "./words";
 
 /** The other computers where a job can run, inside Analysis (computers.html): the list, the chosen one, and the chosen job in the dock. */
@@ -41,7 +42,12 @@ export function ComputersShell() {
   }, [again]);
   const about = read.data?.computer.name === name ? read.data : undefined;
   const jobs = about?.jobs ?? [];
-  const shown = jobs.find(({ id }) => id === job) ?? jobs.find(isActive) ?? jobs[0];
+  // The others of the account are named by their number: no job of this project is.
+  const other = [...(about?.others ?? []), ...(about?.past ?? [])].find(({ id }) => id === job);
+  const shown =
+    other === undefined
+      ? (jobs.find(({ id }) => id === job) ?? jobs.find(isActive) ?? jobs[0])
+      : undefined;
   const choose = (to: string) => {
     setPicked(to);
     setJob(undefined);
@@ -133,7 +139,7 @@ export function ComputersShell() {
             about={about}
             services={list.data?.services ?? []}
             stays={list.data?.stays === true}
-            chosen={shown?.id}
+            chosen={other?.id ?? shown?.id}
             onChoose={(id) => {
               setJob(id);
               setPanel("job");
@@ -198,7 +204,9 @@ export function ComputersShell() {
                   {failure}
                 </p>
               )}
-              {shown === undefined ? (
+              {about !== undefined && other !== undefined ? (
+                <QueuedJobCard key={other.id} job={other} about={about} />
+              ) : shown === undefined ? (
                 <p className="meta">
                   <Trans>Choose a job to see what it printed and what it made.</Trans>
                 </p>
@@ -208,6 +216,7 @@ export function ComputersShell() {
                   job={shown}
                   answered={about?.computer.answered}
                   silent={about?.computer.silent !== undefined}
+                  queues={about?.manages === true ? about.queues : undefined}
                   onFailure={(error) => setFailure(messageOf(error))}
                 />
               )}

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { dock, menu, openScript, seedAnalysis } from "./analysis-parity.ts";
@@ -67,8 +67,6 @@ test("a computer is found from where the code runs, refused in the words of ssh,
   await expect(main(page).getByRole("heading", { name: NAME })).toBeVisible();
   const others = main(page).getByRole("table", { name: "Others of your account" });
   await expect(others.getByRole("row", { name: /wake_fine_03 running long/ })).toBeVisible();
-  // They are only seen.
-  await expect(others.getByRole("button")).toHaveCount(0);
   await page.getByRole("tab", { name: "Queues" }).click();
   await expect(page.getByRole("row", { name: /^long 31 days \d+ 1 of 3 2 of 18/ })).toBeVisible();
   expect(cancelled(app)).toBe("");
@@ -299,4 +297,58 @@ test("a computer with no queue runs a script at once, and all that the script st
   await dock(page).getByRole("button", { name: "Stop the job…" }).click();
   await window(page, "Stop this job?").getByRole("button", { name: "Stop the job" }).click();
   await expect(sent.getByRole("row", { name: /fit_sn stopped 1/ })).toBeVisible();
+});
+
+test("the jobs of the account are held, moved, let go, ended and sent again from the page", async ({ page, app }) => {
+  const study = join(app.cluster, "scratch", "wake");
+  mkdirSync(study);
+  writeFileSync(join(study, "fine.slurm"), "#!/bin/bash\n#SBATCH -J wake_fine_05\n#SBATCH -p cpu\n#SBATCH -t 02:00:00\n#SBATCH -o %x-%j.out\necho level ${LEVEL:-1} of $1\n");
+  await seedAnalysis(app, "script");
+  await add(app);
+  const hold = join(app.cluster, "hold");
+  writeFileSync(hold, "");
+  await app.call("computers.again", { name: NAME, folder: study, line: "sbatch fine.slurm 7" });
+  await openApp(page, app, "#/computers");
+  const others = main(page).getByRole("table", { name: "Others of your account" });
+  const row = (words: RegExp) => others.getByRole("row", { name: words });
+  await others.getByRole("button", { name: "wake_fine_05" }).click();
+  const job = dock(page).getByRole("article", { name: "wake_fine_05" });
+  await expect(job).toContainText("Others with more priority go first.");
+  await job.getByRole("button", { name: "Hold" }).click();
+  await expect(row(/wake_fine_05 held cpu/)).toBeVisible();
+  await job.getByRole("button", { name: "Change…" }).click();
+  const change = window(page, "Change wake_fine_05");
+  const time = change.getByRole("textbox", { name: "Longest time" });
+  await expect(time).toHaveValue("2");
+  await expect(change.getByRole("button", { name: "Change it" })).toBeDisabled();
+  await change.getByRole("combobox", { name: "Queue" }).selectOption("short");
+  await expect(change.getByText("short gives 20 minutes at most.")).toBeVisible();
+  await expect(change.getByRole("button", { name: "Change it" })).toBeDisabled();
+  await change.getByRole("combobox", { name: "Unit of the time" }).selectOption("minutes");
+  await time.fill("10");
+  await page.keyboard.press("Enter");
+  await expect(change).toHaveCount(0);
+  await expect(row(/wake_fine_05 held short/)).toBeVisible();
+  await job.getByRole("button", { name: "Let it go" }).click();
+  await expect(job.getByRole("button", { name: "Hold" })).toBeVisible();
+  unlinkSync(hold);
+  // It ends, and the page stays on it with what it printed.
+  await askUntil(page, () => expect(job.getByRole("button", { name: "Send it again…" })).toBeVisible({ timeout: 800 }));
+  await expect(job).toContainText("level 1 of 7");
+  await job.getByRole("button", { name: "Send it again…" }).click();
+  const again = window(page, "Send wake_fine_05 again");
+  await expect(again.getByRole("textbox")).toHaveValue("sbatch fine.slurm 7");
+  await again.getByRole("textbox").fill("LEVEL=3 sbatch fine.slurm 7");
+  await again.getByRole("button", { name: "Send it" }).click();
+  const ended = main(page).getByRole("table", { name: "Ended in the last 7 days" });
+  await askUntil(page, () => expect(ended.getByRole("row", { name: /wake_fine_05 finished/ })).toHaveCount(2, { timeout: 800 }));
+  await ended.getByRole("button", { name: "wake_fine_05" }).first().click();
+  await expect(job).toContainText("level 3 of 7");
+  // Of the others, only the one that is chosen is ended.
+  await others.getByRole("button", { name: "wake_fine_04" }).click();
+  await dock(page).getByRole("button", { name: "Stop the job…" }).click();
+  await window(page, "Stop this job?").getByRole("button", { name: "Stop the job" }).click();
+  await expect(ended.getByRole("row", { name: /wake_fine_04 stopped/ })).toBeVisible();
+  expect(cancelled(app)).toBe("11400002");
+  await expect(row(/wake_fine_03 running/)).toBeVisible();
 });

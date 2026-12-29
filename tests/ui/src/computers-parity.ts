@@ -44,10 +44,25 @@ const PRINTED: Record<string, string> = { "J-00000011": "B1: 46 coupons\nB2: 44 
 const queue = (name: string, maxSeconds: number, freeNodes: number, gpus: number, running: number, mostRunning: number, inAll: number, mostInAll: number) => ({ name, maxSeconds, freeNodes, gpus, running, mostRunning, inAll, mostInAll, cores: 48, memoryGb: 384 });
 const QUEUES = [queue("short", 1200, 9, 0, 0, 1, 0, 1), queue("cpu", 4 * DAY, 12, 0, 1, 4, 2, 24), queue("long", 31 * DAY, 12, 0, 1, 3, 2, 18), queue("gpu", 4 * DAY, 5, 4, 0, 4, 0, 24)];
 const OTHERS = [
-  { name: "wake_fine_03", number: "11400001", state: "running", queue: "long", seconds: 3 * DAY + 4 * HOUR, maxSeconds: 10 * DAY },
-  { name: "wake_fine_04", number: "11400002", state: "waiting", queue: "long", seconds: 2 * DAY },
+  { name: "wake_fine_03", id: "11400001", state: "running", queue: "long", seconds: 3 * DAY + 4 * HOUR, maxSeconds: 10 * DAY, node: "n6085" },
+  { name: "wake_fine_04", id: "11400002", state: "waiting", queue: "long", seconds: 2 * DAY, maxSeconds: 10 * DAY, reason: "Priority" },
 ];
-const COMPUTER = { ...SLURM, service: "ssh", settings: { host: NAME }, line: `ssh ${NAME}`, name: NAME, folder: FOLDER, before: "module load python/3.12", version: "23.11", bytes: 961_000_000, environmentBytes: 900_000_000 };
+const yesterday = (): string => {
+  const at = new Date(today(18, 20));
+  at.setDate(at.getDate() - 1);
+  return at.toISOString();
+};
+const PAST = [
+  { name: "wake_coarse_02", id: "11390002", state: "finished", queue: "long", seconds: 26 * HOUR, at: today(11, 40) },
+  { name: "wake_coarse_01", id: "11390001", state: "failed", why: "script", exitCode: 1, queue: "long", seconds: 41, at: yesterday() },
+];
+/** What the queue says of one of them when it is chosen. */
+const seenOf = (id: string) => ({
+  folder: "/scratch/blades/wake", script: "/scratch/blades/wake/fine.slurm", line: `sbatch fine.slurm ${id.slice(-1)}`, cores: 48, nodes: 1, memory: "384G",
+  ...({ "11400001": { node: "n6085" }, "11390002": { node: "n6102" }, "11390001": { node: "n6102" } } as Record<string, object>)[id],
+  printed: ({ "11400001": "Time = 118.2\nTime = 118.4\n", "11390002": "Time = 240\nEnd\n", "11390001": "cannot open file constant/mesh\n" } as Record<string, string>)[id] ?? "", errors: "",
+});
+const COMPUTER = { ...SLURM, service: "ssh", settings: { host: NAME }, line: `ssh ${NAME}`, name: NAME, folder: FOLDER, before: "module load python/3.12", version: "23.11", bytes: 961_000_000, environmentBytes: 900_000_000, space: { free: 312e9, total: 1e12, own: true } };
 
 /** Google Colab: a machine for each job, and what each one has. */
 const COLAB = "Google Colab";
@@ -70,13 +85,14 @@ const TOWER_JOBS = [
   onTower(JOBS.mesh, "Mesh of the scarf joint", { number: "40127" }),
   onTower(JOBS.cohesive, "Cohesive fit", { number: "39004", why: "node" }),
 ];
-const TOWER_COMPUTER = { ...PLAIN, service: "ssh", settings: { host: TOWER }, line: `ssh ${TOWER}`, name: TOWER, folder: "/home/blades/kinquiria", before: "", version: "Ubuntu 24.04.1 LTS", bytes: 61_000_000 };
+const TOWER_COMPUTER = { ...PLAIN, service: "ssh", settings: { host: TOWER }, line: `ssh ${TOWER}`, name: TOWER, folder: "/home/blades/kinquiria", before: "", version: "Ubuntu 24.04.1 LTS", bytes: 61_000_000, space: { free: 640e9, total: 2e12, own: false } };
 const TOWER_HAS = [{ name: "no-queue", cores: 64, busyCores: 19, memoryGb: 251, freeMemoryGb: 180, gpus: 2, freeNodes: 0 }];
 
 /** The states of computers.html, and the parts of a script that are of another computer (`script`). */
 const STATES = [
   "rest", "waiting", "finished", "failed", "no-answer", "brought", "queues", "details", "menu-computer", "no-jobs", "none", "stays",
   "new", "new-asking", "new-found", "new-refused", "edit", "stop", "bring", "forget", "remove", "packing", "going", "unpacked", "drop",
+  "other", "other-waiting", "other-held", "past", "past-failed", "stop-other", "change-job", "change-long", "again-job",
   "ssh", "ssh-finished", "ssh-failed", "ssh-computer", "ssh-details", "new-ssh-found", "ssh-edit",
   "colab", "colab-finished", "colab-refused", "colab-machines", "colab-details",
   "new-colab", "new-colab-found", "new-colab-missing", "new-colab-uv", "new-colab-out", "new-colab-code", "new-colab-wrong", "colab-signed-out", "stop-colab", "bring-colab", "forget-colab",
@@ -99,7 +115,8 @@ export async function answerComputers(page: Page, state: State | "script"): Prom
   await answerWith(page, (method, params) => {
     switch (method) {
       case "computers.list": return { services: SERVICES.all.map(({ offer }) => offer), stays: state === "stays", computers: state === "none" ? [] : [{ computer, running: jobs.length === 0 ? 0 : 1, waiting: google || tower || jobs.length === 0 ? 0 : 1 }] };
-      case "computers.read": return { computer, asking: false, jobs, others: google || tower ? [] : OTHERS, queues: google ? MACHINES : tower ? TOWER_HAS : QUEUES };
+      case "computers.read": return { computer, asking: false, jobs, others: google || tower ? [] : OTHERS.map((one) => (state === "other-held" && one.state === "waiting" ? { ...one, reason: "JobHeldUser" } : one)), past: google || tower ? [] : PAST, manages: !google && !tower, queues: google ? MACHINES : tower ? TOWER_HAS : QUEUES };
+      case "computers.queued": return seenOf(String(params.id));
       case "computers.job": return { job: of(params.id), printed: PRINTED[String(params.id)] ?? "" };
       case "computers.jobs": return { jobs: state === "script" ? [{ ...JOBS.sweep, name: "Fatigue sweep, all batches", path: params.path }] : [] };
       case "computers.inputs": return { files: [{ path: params.path, bytes: 4000 }, { path: "data/coupons.csv", bytes: 44_000 }], environment: { name: "fatigue-fe", lock: "5e02b7d1", bytes: 180_000_000 } };
@@ -162,7 +179,7 @@ async function driveTower(page: Page, state: State): Promise<void> {
 async function drive(page: Page, state: State): Promise<void> {
   if (state.startsWith("ssh")) return driveTower(page, state);
   if (/^colab|^(stop|bring|forget)-colab$/.test(state)) return driveColab(page, state);
-  const chosen = { packing: "Bootstrap of the interval", going: "Bootstrap of the interval", unpacked: "Bootstrap of the interval", waiting: "Bootstrap of the interval", finished: "Mesh of the scarf joint", bring: "Mesh of the scarf joint", forget: "Mesh of the scarf joint", brought: "Mesh of the scarf joint", failed: "Cohesive fit" }[state as string];
+  const chosen = { packing: "Bootstrap of the interval", going: "Bootstrap of the interval", unpacked: "Bootstrap of the interval", waiting: "Bootstrap of the interval", finished: "Mesh of the scarf joint", bring: "Mesh of the scarf joint", forget: "Mesh of the scarf joint", brought: "Mesh of the scarf joint", failed: "Cohesive fit", other: "wake_fine_03", "stop-other": "wake_fine_03", "other-waiting": "wake_fine_04", "other-held": "wake_fine_04", "change-job": "wake_fine_04", "change-long": "wake_fine_04", past: "wake_coarse_02", "again-job": "wake_coarse_02", "past-failed": "wake_coarse_01" }[state as string];
   if (state === "none") {
     await expect(main(page).getByRole("heading", { name: "Run on another computer" })).toBeVisible();
     return;
@@ -176,7 +193,12 @@ async function drive(page: Page, state: State): Promise<void> {
   if (state === "details" || state === "drop") await page.getByRole("tab", { name: "Details" }).click();
   if (state === "drop") await main(page).getByRole("button", { name: "Delete them…" }).click();
   if (state === "menu-computer") await main(page).getByRole("button", { name: "More actions" }).click();
-  if (state === "stop") await press(page, "Stop the job…");
+  if (state === "past" || state === "past-failed" || state === "other") await expect(dockOf(page).locator(".out-text")).toBeVisible();
+  if (state === "change-job" || state === "change-long") await press(page, "Change…");
+  if (state === "change-job" || state === "change-long") await page.getByRole("combobox", { name: "Queue" }).selectOption("cpu");
+  if (state === "change-job") await page.getByRole("textbox", { name: "Longest time" }).fill("2");
+  if (state === "again-job") await press(page, "Send it again…");
+  if (state === "stop" || state === "stop-other") await press(page, "Stop the job…");
   if (state === "forget") await press(page, "Take out of the list…");
   if (state === "bring") {
     await press(page, "Bring its files…");

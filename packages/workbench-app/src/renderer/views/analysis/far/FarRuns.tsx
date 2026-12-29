@@ -8,7 +8,7 @@ import { Icon } from "../../../ui/Icon";
 import { baseName } from "../../../ui/paths";
 import { when } from "../../../ui/when";
 import { StateOf } from "../../computers/FarJob";
-import { sofar, span, whyWaits } from "../../computers/words";
+import { sofar, whole, whyWaits } from "../../computers/words";
 import type { Folder } from "./useFarFolders";
 
 type Run = Methods["folders.runs"]["result"]["runs"][number];
@@ -29,12 +29,6 @@ export function useFarRuns(folder: string) {
     choose: setChosen,
   };
 }
-
-/** It is counted there in whole seconds. */
-const whole = (seconds: number): string => {
-  const all = Math.max(1, Math.round(seconds));
-  return all < 60 ? `${all} s` : span(all);
-};
 
 /** How it goes or how it ended, in a sentence. */
 function useStory(run: Run): string {

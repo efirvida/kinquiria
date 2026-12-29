@@ -30,11 +30,13 @@ import {
   nameThere,
   type Queue,
   type QueuedJob,
+  type Space,
 } from "./far-script.js";
 import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile } from "./notebook.js";
 import type { PlaceFiles } from "./places/place-files.js";
+import type { PastJob, PlaceQueue } from "./places/place-queue.js";
 import type { PlaceRuns } from "./places/place-runs.js";
 import { confineToProject } from "./project-path.js";
 import type { StoredRun } from "./run-record.js";
@@ -77,6 +79,9 @@ interface Known {
   jobs: readonly QueuedJob[];
   bytes?: number;
   environmentBytes?: number;
+  space?: Space;
+  /** Of the account, those that ended lately. */
+  past?: readonly PastJob[];
   answered?: Date;
   silent?: { since: string; said: string; signIn?: boolean };
 }
@@ -210,6 +215,11 @@ export function createComputers(options: ComputersOptions) {
     return found;
   };
   /** Of one that is in the list. */
+  const queueOf = (name: string): PlaceQueue => {
+    const { queue } = backendOf(find(name).kind);
+    if (queue === undefined) throw refusal("rejected", "{name} has no queue.", { name });
+    return queue;
+  };
   const placeOf = (name: string): FarPlace => backendOf(find(name).kind).place;
 
   const find = (name: string) => {
@@ -341,6 +351,9 @@ export function createComputers(options: ComputersOptions) {
         job: {
           ...base,
           state: live.state,
+          // The person may have changed them in the queue.
+          queue: live.queue.includes(",") ? was.queue : live.queue,
+          maxSeconds: live.maxSeconds ?? was.maxSeconds,
           seconds: live.seconds,
           ...(live.state === "waiting" ? { waited: live.seconds } : {}),
           ...(live.reason === undefined || live.reason === "None" ? {} : { reason: live.reason }),
@@ -457,6 +470,12 @@ export function createComputers(options: ComputersOptions) {
       asking.add(name);
       try {
         const ours = activeIn(name);
+        // The history is only for who looks at the page: with none, the last one stays.
+        const history = measured
+          ? backendOf(find(name).kind)
+              .queue?.past(name, over.signal)
+              .catch(() => undefined)
+          : undefined;
         const answer = await placeOf(name).ask(
           name,
           ours.map(({ job: one, folder: at }) => ({ job: one, folder: at })),
@@ -466,6 +485,9 @@ export function createComputers(options: ComputersOptions) {
         );
         state.jobs = answer.jobs;
         state.queues = answer.queues;
+        const past = await history;
+        if (past !== undefined) state.past = past;
+        if (answer.space !== undefined) state.space = answer.space;
         if (answer.bytes !== undefined) state.bytes = answer.bytes;
         if (answer.environmentBytes !== undefined) state.environmentBytes = answer.environmentBytes;
         state.answered = now();
@@ -524,6 +546,7 @@ export function createComputers(options: ComputersOptions) {
         ...(state.environmentBytes === undefined
           ? {}
           : { environmentBytes: state.environmentBytes }),
+        ...(state.space === undefined ? {} : { space: state.space }),
         ...(state.answered === undefined ? {} : { answered: state.answered.toISOString() }),
         ...(state.silent === undefined ? {} : { silent: state.silent }),
       },
@@ -531,14 +554,9 @@ export function createComputers(options: ComputersOptions) {
       jobs: mine.map((kept) => kept.job),
       others: state.jobs
         .filter((queued) => !(numbers.has(queued.number) && names.has(queued.name)))
-        .map(({ name: called, number, state: is, queue, seconds, maxSeconds }) => ({
-          name: called,
-          number,
-          state: is,
-          queue,
-          seconds,
-          ...(maxSeconds === undefined ? {} : { maxSeconds }),
-        })),
+        .map(({ mark: _, ...queued }) => ({ ...queued, id: queued.id ?? queued.number })),
+      past: (state.past ?? []).filter(({ name: called }) => !names.has(called)),
+      manages: backend.queue !== undefined,
       queues: state.queues.map((queue) => {
         const here = state.jobs.filter((queued) => queued.queue.split(",").includes(queue.name));
         return {
@@ -1235,6 +1253,69 @@ export function createComputers(options: ComputersOptions) {
       // The queue says how it ended.
       await ask(computer);
       return {};
+    },
+    /** What its queue says of one job of the account. */
+    async queued(name: string, id: string): Promise<Methods["computers.queued"]["result"]> {
+      const { out: _out, err: _err, ...seen } = await queueOf(name).look(name, id, over.signal);
+      return { ...seen, printed: seen.printed ?? "", errors: seen.errors ?? "" };
+    },
+    /** The person does something with a job of their account; the agent has no way to this (ADR-0108, decision 18). */
+    async manage({
+      name,
+      id,
+      does,
+      queue,
+      maxSeconds,
+    }: Methods["computers.manage"]["params"]): Promise<Record<string, never>> {
+      const at = queueOf(name);
+      const { jobs, queues } = knownOf(name);
+      const found = jobs.find((one) => one.id === id);
+      const { mark } = found ?? {};
+      if (found === undefined || mark === undefined)
+        throw refusal("rejected", "That job is not in the queue any more, or it is another one.");
+      if (does === "change") {
+        const asked = queues.find((one) => one.name === (queue ?? found.queue));
+        if (queue !== undefined && asked === undefined)
+          throw new InvalidParams("params.queue: not a queue");
+        if (queue === undefined && maxSeconds === undefined)
+          throw new InvalidParams("params: nothing to change");
+        if (maxSeconds !== undefined && maxSeconds < 60)
+          throw new InvalidParams("params.maxSeconds: too short");
+      }
+      await inTurn(name, () =>
+        at.act(
+          name,
+          { id, mark },
+          does === "change"
+            ? {
+                does,
+                ...(queue === undefined ? {} : { queue }),
+                ...(maxSeconds === undefined ? {} : { maxSeconds }),
+              }
+            : { does },
+          over.signal,
+        ),
+      );
+      if (does === "stop")
+        for (const kept of activeIn(name))
+          if (kept.job.number === found.number && nameThere(kept.job.id) === found.name)
+            store({ ...kept, job: { ...kept.job, why: "cancelled" } });
+      await ask(name, true);
+      return {};
+    },
+    async again({
+      name,
+      folder: from,
+      line,
+    }: Methods["computers.again"]["params"]): Promise<Methods["computers.again"]["result"]> {
+      const { before } = find(name);
+      if (!from.startsWith("/")) throw new InvalidParams("params.folder: not a folder of there");
+      const at = queueOf(name);
+      const numbers = await inTurn(name, () =>
+        at.again(name, { folder: from, line, before }, over.signal),
+      );
+      await ask(name, true);
+      return { numbers: [...numbers] };
     },
     async forget(id: string, there = false): Promise<Record<string, never>> {
       const { job: one, folder: at } = job(id);

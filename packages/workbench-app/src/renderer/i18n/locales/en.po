@@ -1713,6 +1713,10 @@ msgstr "{confirmed} confirmed"
 msgid "{cores, plural, one {# core} other {# cores}}"
 msgstr "{cores, plural, one {# core} other {# cores}}"
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "{cores, plural, one {# core} other {# cores}} in {nodes, plural, one {# node} other {# nodes}}"
+msgstr "{cores, plural, one {# core} other {# cores}} in {nodes, plural, one {# node} other {# nodes}}"
+
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "{cores}, {busyCores} in use"
 msgstr "{cores}, {busyCores} in use"
@@ -2151,6 +2155,14 @@ msgstr "{found} found"
 msgid "{found} of 100 answers found · {size} · {licence}"
 msgstr "{found} of 100 answers found · {size} · {licence}"
 
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{free} of {total}"
+msgstr "{free} of {total}"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{free} of the {total} of your account"
+msgstr "{free} of the {total} of your account"
+
 #: src/renderer/views/discover/Results.tsx
 msgid "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
 msgstr "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
@@ -2184,6 +2196,7 @@ msgid "{good} yours"
 msgstr "{good} yours"
 
 #: src/renderer/views/agent/permission-words.ts
+#: src/renderer/views/computers/QueuedJob.tsx
 #: src/renderer/views/computers/words.ts
 msgid "{gpus, plural, one {# GPU} other {# GPUs}}"
 msgstr "{gpus, plural, one {# GPU} other {# GPUs}}"
@@ -2730,6 +2743,10 @@ msgstr "{name} has its own Python, and no environment is sent there."
 msgid "{name} has no queue {queue}."
 msgstr "{name} has no queue {queue}."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} has no queue."
+msgstr "{name} has no queue."
+
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "{name} has not answered since {since}"
 msgstr "{name} has not answered since {since}"
@@ -3227,6 +3244,10 @@ msgid "{program}, asked at {at}"
 msgstr "{program}, asked at {at}"
 
 #: src/renderer/views/computers/ComputerPage.tsx
+msgid "{program}, asked at {at}, {free} free"
+msgstr "{program}, asked at {at}, {free} free"
+
+#: src/renderer/views/computers/ComputerPage.tsx
 msgid "{program}, asking it now"
 msgstr "{program}, asking it now"
 
@@ -3269,6 +3290,10 @@ msgstr "{PROVIDER} does not know this DOI."
 #: src/renderer/i18n/server-sentences.ts
 msgid "{qualifiedRef} cannot be deleted: {dependants} rest on it. Retract the source in the ledger and settle those first, or exclude it instead"
 msgstr "{qualifiedRef} cannot be deleted: {dependants} rest on it. Retract the source in the ledger and settle those first, or exclude it instead"
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "{queue} gives {longest} at most."
+msgstr "{queue} gives {longest} at most."
 
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{read, plural, one {# read in full} other {# read in full}}"
@@ -6539,6 +6564,7 @@ msgid "Asked about {read} of your works"
 msgstr "Asked about {read} of your works"
 
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "Asked for"
 msgstr "Asked for"
 
@@ -7313,6 +7339,7 @@ msgid "Change {cell} of {name}?"
 msgstr "Change {cell} of {name}?"
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "Change {name}"
 msgstr "Change {name}"
 
@@ -7335,6 +7362,10 @@ msgstr "Change between and / or"
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Change every one like this"
 msgstr "Change every one like this"
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Change it"
+msgstr "Change it"
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Change its name…"
@@ -7391,6 +7422,7 @@ msgstr "Change to"
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/computers/ComputerPage.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
 #: src/renderer/views/settings/Agent.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
@@ -9012,6 +9044,10 @@ msgstr "Date added"
 msgid "Dates"
 msgstr "Dates"
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "days"
+msgstr "days"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Days with quiet hours"
 msgstr "Days with quiet hours"
@@ -9255,6 +9291,7 @@ msgstr "Detail"
 #: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 #: src/renderer/views/discover/DiscoverPage.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/environments/EnvironmentForm.tsx
@@ -10012,6 +10049,14 @@ msgstr "Empty. Double-click to write."
 #: src/renderer/viewers/shared/encodingRow.ts
 msgid "Encoding"
 msgstr "Encoding"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Ended"
+msgstr "Ended"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Ended in the last 7 days"
+msgstr "Ended in the last 7 days"
 
 #: src/renderer/views/settings/sections.ts
 #: src/renderer/views/settings/Writing.tsx
@@ -11083,6 +11128,7 @@ msgid "Fold, unfold all headings"
 msgstr "Fold, unfold all headings"
 
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 #: src/renderer/views/library/FolderField.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/LibraryManager.tsx
@@ -11351,6 +11397,10 @@ msgstr "Free nodes"
 #: src/renderer/views/notes/NoteTags.tsx
 msgid "Free tag: {0}"
 msgstr "Free tag: {0}"
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "Free there"
+msgstr "Free there"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Fri"
@@ -11897,6 +11947,10 @@ msgstr "Headings, captions and text have their style, so you change them there"
 msgid "Heat map"
 msgstr "Heat map"
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "held"
+msgstr "held"
+
 #: src/renderer/views/notebook/FnHelp.tsx
 msgid "Help"
 msgstr "Help"
@@ -12021,6 +12075,10 @@ msgstr "History of this reference"
 msgid "History…"
 msgstr "History…"
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Hold"
+msgstr "Hold"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Hold messages and sounds"
 msgstr "Hold messages and sounds"
@@ -12036,6 +12094,10 @@ msgstr "Horizontal"
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Horizontal axis"
 msgstr "Horizontal axis"
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "hours"
+msgstr "hours"
 
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 msgid "How do you sign?"
@@ -12923,6 +12985,7 @@ msgid "It does not say. Ask its authors before you use it."
 msgstr "It does not say. Ask its authors before you use it."
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "It ended with code {exitCode} after {took}."
 msgstr "It ended with code {exitCode} after {took}."
 
@@ -12934,6 +12997,7 @@ msgstr "It ends on {0} now, with all that it started. What it has written stays 
 #: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "It failed after {took}."
 msgstr "It failed after {took}."
 
@@ -13027,6 +13091,10 @@ msgstr "It identifies the exact versions of every package"
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "It is a limitation"
 msgstr "It is a limitation"
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "It is a new job of {computer}, sent from {folder}."
+msgstr "It is a new job of {computer}, sent from {folder}."
 
 #. placeholder {0}: baseName(view.path)
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -13299,6 +13367,7 @@ msgid "It ran out of memory after {took}: the computer has {memoryGb} GB, for al
 msgstr "It ran out of memory after {took}: the computer has {memoryGb} GB, for all that runs there."
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "It ran out of memory after {took}."
 msgstr "It ran out of memory after {took}."
 
@@ -13315,6 +13384,7 @@ msgid "It reached its limit of {most}. Send it again with more time."
 msgstr "It reached its limit of {most}. Send it again with more time."
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "It reached its limit of time after {took}."
 msgstr "It reached its limit of time after {took}."
 
@@ -13465,6 +13535,7 @@ msgid "It takes the packages of this project ({name})."
 msgstr "It takes the packages of this project ({name})."
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "It took {took}."
 msgstr "It took {took}."
 
@@ -13522,6 +13593,7 @@ msgid "It was stopped after {limit} s and made no PDF. Look at the end of the lo
 msgstr "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "It was stopped after {took}."
 msgstr "It was stopped after {took}."
 
@@ -14371,6 +14443,10 @@ msgstr "Legend"
 msgid "Length"
 msgstr "Length"
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Let it go"
+msgstr "Let it go"
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "Let the agent translate your text"
 msgstr "Let the agent translate your text"
@@ -14802,6 +14878,7 @@ msgid "Longer than"
 msgstr "Longer than"
 
 #: src/renderer/views/computers/ComputerPage.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "Longest time"
 msgstr "Longest time"
 
@@ -15567,6 +15644,10 @@ msgstr "Minimal"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Minor concerns"
 msgstr "Minor concerns"
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "minutes"
+msgstr "minutes"
 
 #: src/renderer/views/settings/Notebooks.tsx
 #: src/renderer/views/settings/sections.ts
@@ -17159,6 +17240,7 @@ msgid "Nobody was suggested."
 msgstr "Nobody was suggested."
 
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "Node"
 msgstr "Node"
 
@@ -18147,6 +18229,10 @@ msgstr "Nothing runs."
 msgid "Nothing starts until you say so."
 msgstr "Nothing starts until you say so."
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Nothing that can be read."
+msgstr "Nothing that can be read."
+
 #: src/renderer/views/library/ThemePage.tsx
 msgid "Nothing that this library can tell."
 msgstr "Nothing that this library can tell."
@@ -18244,6 +18330,7 @@ msgstr "nothing yet"
 
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "Nothing yet."
 msgstr "Nothing yet."
 
@@ -18295,6 +18382,7 @@ msgid "Number"
 msgstr "Number"
 
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "Number there"
 msgstr "Number there"
 
@@ -18675,6 +18763,10 @@ msgstr "Only what the set of rules says is checked. Sections and statements are 
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Only when the groups are by connections"
 msgstr "Only when the groups are by connections"
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Only while it waits. Some queues do not let you ask for more time than it had."
+msgstr "Only while it waits. Some queues do not let you ask for more time than it had."
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 msgid "Only who wrote it can delete it."
@@ -20040,6 +20132,7 @@ msgstr "Questions: {questions}"
 #: src/renderer/views/computers/ComputerPage.tsx
 #: src/renderer/views/computers/FarFields.tsx
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "Queue"
 msgstr "Queue"
 
@@ -21474,6 +21567,14 @@ msgstr "Running a calculation"
 msgid "Running for {0}."
 msgstr "Running for {0}."
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Running for {time}."
+msgstr "Running for {time}."
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Running for {time}. It can take {most}."
+msgstr "Running for {time}. It can take {most}."
+
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "Running, {done} of {all} done. You can go on with your work."
 msgstr "Running, {done} of {all} done. You can go on with your work."
@@ -22401,6 +22502,10 @@ msgstr "Send"
 msgid "Send (Enter)"
 msgstr "Send (Enter)"
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Send {name} again"
+msgstr "Send {name} again"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Send a test"
 msgstr "Send a test"
@@ -22417,7 +22522,12 @@ msgstr "Send for review"
 msgid "Send for review…"
 msgstr "Send for review…"
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Send it"
+msgstr "Send it"
+
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "Send it again…"
 msgstr "Send it again…"
 
@@ -22455,8 +22565,16 @@ msgid "Sent for review"
 msgstr "Sent for review"
 
 #: src/renderer/views/computers/ComputerPage.tsx
+msgid "Sent from a terminal, from a folder in Analysis or from another project. You manage them here; the agent does not."
+msgstr "Sent from a terminal, from a folder in Analysis or from another project. You manage them here; the agent does not."
+
+#: src/renderer/views/computers/ComputerPage.tsx
 msgid "Sent from this project"
 msgstr "Sent from this project"
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Sent with"
+msgstr "Sent with"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Sent. If you did not see it, look at your system’s settings."
@@ -23429,6 +23547,7 @@ msgid "Stop the job"
 msgstr "Stop the job"
 
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "Stop the job…"
 msgstr "Stop the job…"
 
@@ -24118,6 +24237,10 @@ msgid "That is not the path of a file."
 msgstr "That is not the path of a file."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "That job is not in the queue any more, or it is another one."
+msgstr "That job is not in the queue any more, or it is another one."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "that path is outside the project"
 msgstr "that path is outside the project"
 
@@ -24761,6 +24884,7 @@ msgid "The computer was restarted after {took}. Send it again."
 msgstr "The computer was restarted after {took}. Send it again."
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "The computer where it ran went down or was restarted."
 msgstr "The computer where it ran went down or was restarted."
 
@@ -25421,6 +25545,10 @@ msgstr "The line goes back on itself, so it is not a function: it has two height
 msgid "The line that defines figures, tables and values is missing. Without it the build stops."
 msgstr "The line that defines figures, tables and values is missing. Without it the build stops."
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "The line that sends it"
+msgstr "The line that sends it"
+
 #: src/renderer/views/analysis/far/FarRuns.tsx
 msgid "The line to run"
 msgstr "The line to run"
@@ -25992,9 +26120,18 @@ msgstr "The question is about this"
 msgid "The question, what you study and what you want to deliver."
 msgstr "The question, what you study and what you want to deliver."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The queue did not do it. It says: {said}"
+msgstr "The queue did not do it. It says: {said}"
+
+#: src/renderer/i18n/server-sentences.ts
 #: src/renderer/views/computers/FarJob.tsx
 msgid "The queue did not take it. It says: {said}"
 msgstr "The queue did not take it. It says: {said}"
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "The queue does not keep the values that were written before it: write them again, as in LEVEL=2 sbatch …"
+msgstr "The queue does not keep the values that were written before it: write them again, as in LEVEL=2 sbatch …"
 
 #: src/renderer/views/computers/FarJob.tsx
 msgid "The queue does not know it any more, and does not say how it ended."
@@ -26003,6 +26140,10 @@ msgstr "The queue does not know it any more, and does not say how it ended."
 #: src/renderer/i18n/server-sentences.ts
 msgid "The queue does not say which job it is yet: try it again."
 msgstr "The queue does not say which job it is yet: try it again."
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "The queue expects to start it {begins}."
+msgstr "The queue expects to start it {begins}."
 
 #: src/renderer/views/computers/words.ts
 msgid "The queue says: {reason}."
@@ -27029,10 +27170,6 @@ msgstr "They wait in <0>For you</0>."
 msgid "They were never looked up. In the Library, “Complete this library” looks them up."
 msgstr "They were never looked up. In the Library, “Complete this library” looks them up."
 
-#: src/renderer/views/computers/ComputerPage.tsx
-msgid "They were not sent from this project. Here they are only seen: nothing on this page stops or changes them."
-msgstr "They were not sent from this project. Here they are only seen: nothing on this page stops or changes them."
-
 #: src/renderer/setup/SetupGuide.tsx
 msgid "They work on this computer, without the network. You can also add them later."
 msgstr "They work on this computer, without the network. You can also add them later."
@@ -28047,6 +28184,10 @@ msgstr "Tokens"
 msgid "Tokens and cost for each kind of work"
 msgstr "Tokens and cost for each kind of work"
 
+#: src/renderer/ui/when.ts
+msgid "tomorrow {time}"
+msgstr "tomorrow {time}"
+
 #: src/renderer/views/settings/Voice.tsx
 msgid "Too few texts to say how it is written"
 msgstr "Too few texts to say how it is written"
@@ -28274,6 +28415,10 @@ msgstr "Unit"
 #: src/renderer/views/files/Columns.tsx
 msgid "Unit of {name}"
 msgstr "Unit of {name}"
+
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Unit of the time"
+msgstr "Unit of the time"
 
 #: src/renderer/views/settings/Usage.tsx
 msgctxt "cost"
@@ -28777,6 +28922,10 @@ msgstr "waiting"
 msgid "Waiting"
 msgstr "Waiting"
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "Waiting for {time}."
+msgstr "Waiting for {time}."
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "Waiting for review"
 msgstr "Waiting for review"
@@ -29111,6 +29260,10 @@ msgstr "What it does not cover"
 msgid "What it does not cover (optional)"
 msgstr "What it does not cover (optional)"
 
+#: src/renderer/views/computers/QueuedJob.tsx
+msgid "What it does now is not known."
+msgstr "What it does now is not known."
+
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "What it had printed is kept. From 10 s to 24 h."
 msgstr "What it had printed is kept. From 10 s to 24 h."
@@ -29149,6 +29302,7 @@ msgstr "What it needs"
 #: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
+#: src/renderer/views/computers/QueuedJob.tsx
 msgid "What it printed"
 msgstr "What it printed"
 
@@ -29556,6 +29710,10 @@ msgstr "Who gets it"
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "Who reads it"
 msgstr "Who reads it"
+
+#: src/renderer/views/computers/words.ts
+msgid "Who runs the cluster holds it: only they can let it go."
+msgstr "Who runs the cluster holds it: only they can let it go."
 
 #: src/renderer/viewers/manuscript/Compose.tsx
 msgid "Who sees it"

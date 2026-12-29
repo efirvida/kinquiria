@@ -7,24 +7,30 @@ import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
 import { Tabs } from "../../ui/Tabs";
+import { when } from "../../ui/when";
 import { hourOf } from "../analysis/hour";
 import { ChangeComputer, DropEnvironments, RemoveComputer } from "./ComputerDialogs";
 import { StateOf } from "./FarJob";
+import type { AccountJob } from "./QueuedJob";
 import { SignIn } from "./SignIn";
 import type { About, FarJob, Offer, Queue } from "./types";
-import { has, isActive, limit, longest, sofar, span } from "./words";
+import { has, isActive, limit, longest, room, sofar, span, whole } from "./words";
 
 type Tab = "jobs" | "queues" | "details";
 const WIDTHS = [undefined, 120, 90, 170];
+const WIDTHS_ENDED = [undefined, 120, 90, 110, 140];
 
 function JobTable({
   labelledBy,
   where,
+  ended = false,
   children,
 }: {
   labelledBy: string;
   /** What the third column is called: a queue, or a machine. */
   where: string;
+  /** They have a column with when they did. */
+  ended?: boolean;
   children: ReactNode;
 }) {
   const { t } = useLingui();
@@ -32,13 +38,13 @@ function JobTable({
     <div className="tbl">
       <table className="table" aria-labelledby={labelledBy}>
         <colgroup>
-          {WIDTHS.map((width) => (
+          {(ended ? WIDTHS_ENDED : WIDTHS).map((width) => (
             <col key={width ?? 0} {...(width === undefined ? {} : { style: { width } })} />
           ))}
         </colgroup>
         <thead>
           <tr>
-            {[t`Job`, t`State`, where, t`Time`].map((name) => (
+            {[t`Job`, t`State`, where, t`Time`, ...(ended ? [t`Ended`] : [])].map((name) => (
               <th key={name} scope="col">
                 {name}
               </th>
@@ -48,6 +54,42 @@ function JobTable({
         <tbody>{children}</tbody>
       </table>
     </div>
+  );
+}
+
+/** One of the account that was not sent from this project. */
+function AccountRow({
+  job,
+  silent,
+  chosen,
+  onChoose,
+  children,
+}: {
+  job: AccountJob;
+  silent: boolean;
+  chosen: boolean;
+  onChoose(id: string): void;
+  children: ReactNode;
+}) {
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the name in the row is a button
+    <tr
+      className="is-link"
+      data-job={job.id}
+      aria-selected={chosen}
+      onClick={() => onChoose(job.id)}
+    >
+      <td className="cell-title">
+        <button className="cp-name" type="button">
+          {job.name}
+        </button>
+      </td>
+      <td>
+        <StateOf job={job} silent={silent} />
+      </td>
+      <td>{job.queue}</td>
+      {children}
+    </tr>
   );
 }
 
@@ -148,7 +190,7 @@ export function ComputerPage({
   const [asking, setAsking] = useState<"change" | "remove" | "drop">();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const { computer, jobs, others, queues } = about;
+  const { computer, jobs, others, past, queues } = about;
   const { name, folder, version, answered, silent } = computer;
   const before = computer.before.trim();
   const { line } = computer;
@@ -161,6 +203,9 @@ export function ComputerPage({
   const since = silent === undefined ? "" : hourOf(silent.since);
   const said = silent?.said ?? "";
   const environments = computer.environmentBytes ? size(computer.environmentBytes) : undefined;
+  const { space } = computer;
+  const free = space === undefined ? "" : room(space.free);
+  const total = space === undefined ? "" : room(space.total);
   const held = computer.bytes === undefined ? undefined : size(computer.bytes);
   // Between two answers the time goes on.
   const gone = answered === undefined ? 0 : Math.max(0, (Date.now() - Date.parse(answered)) / 1000);
@@ -218,7 +263,9 @@ export function ComputerPage({
               ? t`${program}, last answer at ${at}`
               : at === ""
                 ? t`${program}, asking it now`
-                : t`${program}, asked at ${at}`}
+                : free === ""
+                  ? t`${program}, asked at ${at}`
+                  : t`${program}, asked at ${at}, ${free} free`}
           </p>
         </div>
         <button className="btn btn-sm" type="button" disabled={busy} onClick={() => void ask()}>
@@ -333,20 +380,42 @@ export function ComputerPage({
               </h2>
               <p className="meta">
                 <Trans>
-                  They were not sent from this project. Here they are only seen: nothing on this
-                  page stops or changes them.
+                  Sent from a terminal, from a folder in Analysis or from another project. You
+                  manage them here; the agent does not.
                 </Trans>
               </p>
               <JobTable labelledBy="cp-other-t" where={where}>
                 {others.map((job) => (
-                  <tr key={job.number}>
-                    <td className="cell-title">{job.name}</td>
-                    <td>
-                      <StateOf job={job} silent={silent !== undefined} />
-                    </td>
-                    <td>{job.queue}</td>
+                  <AccountRow
+                    key={job.id}
+                    job={job}
+                    silent={silent !== undefined}
+                    chosen={job.id === chosen}
+                    onChoose={onChoose}
+                  >
                     <td className="tnum">{timeOf(job)}</td>
-                  </tr>
+                  </AccountRow>
+                ))}
+              </JobTable>
+            </section>
+          )}
+          {past.length > 0 && (
+            <section aria-labelledby="cp-past-t">
+              <h2 className="section-label" id="cp-past-t">
+                <Trans>Ended in the last 7 days</Trans>
+              </h2>
+              <JobTable labelledBy="cp-past-t" where={where} ended>
+                {past.map((job) => (
+                  <AccountRow
+                    key={job.id}
+                    job={job}
+                    silent={silent !== undefined}
+                    chosen={job.id === chosen}
+                    onChoose={onChoose}
+                  >
+                    <td className="tnum">{whole(job.seconds)}</td>
+                    <td className="tnum">{job.at === undefined ? "" : when(job.at)}</td>
+                  </AccountRow>
                 ))}
               </JobTable>
             </section>
@@ -476,6 +545,18 @@ export function ComputerPage({
                     <code>{folder}</code>
                     {held === undefined ? "" : `, ${held}`}
                   </dd>
+                  {space !== undefined && (
+                    <>
+                      <dt>
+                        <Trans>Free there</Trans>
+                      </dt>
+                      <dd>
+                        {space.own
+                          ? t`${free} of the ${total} of your account`
+                          : t`${free} of ${total}`}
+                      </dd>
+                    </>
+                  )}
                   {environments !== undefined && (
                     <>
                       <dt>

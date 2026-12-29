@@ -28,6 +28,19 @@
     restarted: ['cohesive', 'Cohesive fit', 'failed', ' is-fail', 'alert', 'The computer was restarted after 41 s. Send it again.', `<button class="btn btn-sm" type="button" data-act="again">Send it again…</button>${forget}`, printed('batch 1 of 6') + went + about([['Script', '<a class="cite" href="analysis.html">cohesive.py</a>'], ['Asked for', '1 core, 20 min'], ['Process there', '39004'], ['Environment', 'lab-tower; its versions are not pinned']])],
     failed: ['cohesive', 'Cohesive fit', 'failed', ' is-fail', 'alert', 'It ran out of memory after 41 s: it had 2 GB. Send it again with more.', `<button class="btn btn-sm" type="button" data-act="again">Send it again…</button>${forget}`, printed('Traceback (most recent call last):\nMemoryError') + went + about([['Script', '<a class="cite" href="analysis.html">cohesive.py</a>'], ['Queue', 'short'], ['Asked for', '1 core, 2 GB, 20 min'], ['Number there', '11481377']])],
   };
+  // The others of the account: what the queue says of them, and what the person does with them.
+  const act = (label, name) => `<button class="btn btn-sm" type="button"${name ? ` data-act="${name}"` : ''}>${label}</button>`;
+  const from = '<code>/scratch/blades/wake</code>', sent = (n) => `<code>sbatch fine.slurm ${n}</code>`;
+  const said = (text) => printed(text).replace('<details class="ref-fold"', '<details class="ref-fold" open');
+  const asks = (n, node) => about([['Queue', 'long'], ['Asked for', '48 cores in 1 node, 384G, 10 d'], ['Number there', n], ...(node ? [['Node', node]] : []), ['Folder', from], ['Sent with', sent(n.slice(-1))]]);
+  Object.assign(JOBS, {
+    other: ['fine3', 'wake_fine_03', 'running', '', 'clock', 'Running for 3 d 4 h. It can take 10 d.', act('Stop the job…', 'stop-other'), said('Time = 118.2\nTime = 118.4') + asks('11400001', 'n6085')],
+    'other-waiting': ['fine4', 'wake_fine_04', 'waiting', '', 'clock', 'Waiting for 2 d. Others with more priority go first.', act('Hold') + act('Change…', 'change-job') + act('Stop the job…', 'stop-other'), asks('11400002')],
+    'other-held': ['fine4', 'wake_fine_04', 'held', '', 'lock', 'Waiting for 2 d. It is held: it does not start until it is let go.', act('Let it go') + act('Change…', 'change-job') + act('Stop the job…', 'stop-other'), asks('11400002')],
+    past: ['coarse2', 'wake_coarse_02', 'finished', ' is-ok', 'check', 'It took 1 d 2 h.', act('Send it again…', 'again-job'), said('Time = 240\nEnd') + asks('11390002', 'n6102')],
+    'past-failed': ['coarse1', 'wake_coarse_01', 'failed', ' is-fail', 'alert', 'It ended with code 1 after 41 s.', act('Send it again…', 'again-job'), said('cannot open file constant/mesh') + asks('11390001', 'n6102')],
+  });
+  JOBS.waiting[6] = act('Hold') + act('Change…', 'change-job') + stop;
   const choose = (state) => {
     const [id, name, word, tone, icon, line, acts, more] = JOBS[state];
     $$('[data-job]').forEach((r) => r.setAttribute('aria-selected', String(r.dataset.job === id)));
@@ -61,6 +74,8 @@
   const plainRest = rest.replace(' The nodes have to see it, which many do not do with your home folder.', '').replace('/scratch/blades/kinquiria', '/home/blades/kinquiria').replace('>module load python/3.12<', '><');
   const say = (icon, tone, text) => `<p class="notice${tone}" role="status">${use(icon)}<span>${text}</span></p>`;
   const cancel = ['Cancel'];
+  const options = (list, on) => list.map((o) => `<option${o === on ? ' selected' : ''}>${o}</option>`).join('');
+  const change = (queue, most, time) => `<div class="dialog-field"><label class="field-label" for="cj-queue">Queue</label><select class="select" id="cj-queue">${options(['short', 'cpu', 'long', 'gpu'], queue)}</select></div><div class="dialog-field"><label class="field-label" for="cj-time">Longest time</label><span class="cp-key"><input class="input" id="cj-time" inputmode="decimal" value="${time}"><select class="select" aria-label="Unit of the time">${options(['minutes', 'hours', 'days'], 'days')}</select></span><p class="meta">${queue} gives ${most} at most.</p></div>`;
   window.AnalysisDialogs = {
     new: { title: 'Add a computer', first: '.input', inner: how, actions: [cancel, ['Connect', true, 'new-found']] },
     'new-asking': { title: 'Add a computer', first: '.input', inner: how + say('clock', '', 'Asking campus-cluster what it has…'), actions: [cancel, ['Connect', true, '', true]] },
@@ -82,6 +97,10 @@
     bring: { title: 'Bring its files', note: 'They are copied into the project. The copies there stay until you delete them.', inner: `<ul class="dialog-list" aria-label="Files">${[['results/mesh_l1.vtu', '0.6 MB', ''], ['results/mesh_l2.vtu', '1.7 MB', ''], ['results/summary.csv', '9 KB', 'you changed the one here']].map(([n, s, w], i) => `<li><label class="ask-remember"><input type="checkbox"${w ? '' : ' checked'}><span class="mono">${n}</span></label><span class="year">${w ? w + ', ' : ''}${s}</span></li>`).join('')}</ul>`, actions: [cancel, ['Bring 2 files', true, 'brought']] },
     forget: { title: 'Take it out of the list?', role: 'alertdialog', note: '“Mesh of the scarf joint” is forgotten here. It made 3 files, and 2 of them are in the project; those stay.', inner: '<label class="ask-remember"><input type="checkbox"><span>Delete its folder on campus-cluster too</span></label>', actions: [cancel, ['Take it out', true]] },
     'forget-colab': { title: 'Take it out of the list?', role: 'alertdialog', note: '“First training” is forgotten, and the copies that the application keeps of its files are deleted. It made 2 files, and 0 of them are in the project; those stay.', actions: [cancel, ['Take it out', true]] },
+    'change-job': { title: 'Change wake_fine_04', first: '.select', note: 'Only while it waits. Some queues do not let you ask for more time than it had.', inner: change('cpu', '4 days', 2), actions: [cancel, ['Change it', true]] },
+    'change-long': { title: 'Change wake_fine_04', first: '.select', note: 'Only while it waits. Some queues do not let you ask for more time than it had.', inner: change('cpu', '4 days', 10), actions: [cancel, ['Change it', true, '', true]] },
+    'again-job': { title: 'Send wake_coarse_02 again', first: '.input', note: 'It is a new job of campus-cluster, sent from /scratch/blades/wake.', inner: field('aj-line', 'The line that sends it', 'sbatch fine.slurm 2', true, 'The queue does not keep the values that were written before it: write them again, as in LEVEL=2 sbatch …'), actions: [cancel, ['Send it', true]] },
+    'stop-other': { title: 'Stop this job?', role: 'alertdialog', note: '“wake_fine_03” ends on campus-cluster now. What it had written stays there. Your other jobs are not touched.', actions: [cancel, ['Stop the job', true]] },
     drop: { title: 'Delete the environments there?', role: 'alertdialog', note: 'It frees 900 MB on campus-cluster. The next job that needs one sends it again. Your files and jobs stay.', actions: [cancel, ['Delete them', true]] },
     remove: { title: 'Take campus-cluster out?', role: 'alertdialog', note: 'It is forgotten here. Nothing changes there: the 2 jobs go on, and the files stay in /scratch/blades/kinquiria.', actions: [cancel, ['Take it out', true, 'none']] },
   };
@@ -95,13 +114,13 @@
     $('.env-name').textContent = $('.env-title-row h1').textContent = 'lab-tower';
     $('.env-desc').textContent = 'No queue, 1 running';
     $('.main').setAttribute('aria-label', 'Computer lab-tower');
-    $('#cp-meta').textContent = 'Ubuntu 24.04.1 LTS, asked at 13:20';
+    $('#cp-meta').textContent = 'Ubuntu 24.04.1 LTS, asked at 13:20, 640 GB free';
     $('#t-queues').textContent = 'Computer';
     $$('#cp-jobs th:nth-child(3)').forEach((c) => { c.textContent = 'Cores'; });
     rows([['fit', 'Fit of all batches', '', 'clock', 'running', '16', '1 h 12 min of 4 h'], ['mesh', 'Mesh of the scarf joint', ' is-ok', 'check', 'finished', '8', '2 h 14 min'], ['cohesive', 'Cohesive fit', ' is-fail', 'alert', 'failed', '1', '41 s']], (id) => choose({ fit: 'fitting', mesh: 'fitted', cohesive: 'restarted' }[id]));
-    $('[aria-labelledby="cp-other-t"]').remove();
+    $('[aria-labelledby="cp-other-t"]').remove(); $('[aria-labelledby="cp-past-t"]').remove();
     $('#cp-queues').innerHTML = `<p class="meta">It has no queue: a job starts at once, beside what others do there. Nothing shares out the cores, so ask for some of the free ones.</p><div class="run-details"><dl>${facts([['System', 'Ubuntu 24.04.1 LTS'], ['Cores', '64, 19 in use'], ['Memory', '251 GB, 180 GB free'], ['GPUs', '2']])}</dl></div>`;
-    $('#cp-details dl').innerHTML = facts([['Connection', '<code>ssh lab-tower</code>, with your keys and your settings'], ['Folder there', '<code>/home/blades/kinquiria</code>, 61 MB'], ['Before each job', 'nothing'], ['Asked', 'once a minute, while a job runs'], ['Runs with', 'your account there; it is not a sandbox']]);
+    $('#cp-details dl').innerHTML = facts([['Connection', '<code>ssh lab-tower</code>, with your keys and your settings'], ['Folder there', '<code>/home/blades/kinquiria</code>, 61 MB'], ['Free there', '640 GB of 2 TB'], ['Before each job', 'nothing'], ['Asked', 'once a minute, while a job runs'], ['Runs with', 'your account there; it is not a sandbox']]);
     $('#cp-details [data-act="edit"]').dataset.act = 'ssh-edit';
     choose(state);
   };
@@ -114,7 +133,7 @@
     $('#t-queues').textContent = 'Machines';
     $$('#cp-jobs th:nth-child(3)').forEach((c) => { c.textContent = 'Machine'; });
     rows([['train', 'Training of the surrogate', '', 'clock', 'running', 'T4', '1 h 12 min of 4 h'], ['first', 'First training', ' is-ok', 'check', 'finished', 'T4', '2 h 14 min'], ['large', 'Training, all batches', ' is-fail', 'alert', 'not sent', 'A100', '']], (id) => choose({ train: 'training', first: 'trained', large: 'refused' }[id]));
-    $('[aria-labelledby="cp-other-t"]').remove();
+    $('[aria-labelledby="cp-other-t"]').remove(); $('[aria-labelledby="cp-past-t"]').remove();
     $('#cp-queues').innerHTML = '<p class="meta">Each job has a machine of its own, which ends with it. Google gives CPU and T4 to any account when there are some free. The others need a plan that you pay.</p><div class="tbl"><table class="table" aria-label="Machines"><colgroup><col><col style="width:220px"><col style="width:190px"></colgroup><thead><tr><th scope="col">Machine</th><th scope="col">What it has</th><th scope="col">Longest time</th></tr></thead><tbody>' + [['CPU', '2 cores, 12 GB'], ['T4', '2 cores, 12 GB, 1 GPU'], ['L4', '1 GPU'], ['A100', '1 GPU']].map(([a, b]) => `<tr><td class="cell-title">${a}</td><td>${b}</td><td>12 hours</td></tr>`).join('') + '</tbody></table></div>';
     $('#cp-details dl').innerHTML = facts([['Connection', '<code>colab</code>, the program of Google, with your Google account'], ['Before each job', 'nothing'], ['Asked', 'once a minute, while a job runs'], ['When a job ends', 'what it made is copied to this computer, and its machine is given back'], ['If the application is closed then', 'Google ends a machine that does nothing after a while, and what the job made is lost']]);
     choose('training');
@@ -137,6 +156,8 @@
       $('.cp-job .card-actions').remove(); $('#cp-meta').textContent = 'colab 0.8.1, last answer at 13:02';
     },
     'colab-machines'() { colab(); tab($('#t-queues')); }, 'colab-details'() { colab(); tab($('#t-det')); },
+    other() { choose('other'); }, 'other-waiting'() { choose('other-waiting'); }, past() { choose('past'); }, 'past-failed'() { choose('past-failed'); },
+    'other-held'() { choose('other-held'); $('[data-job="fine4"] .job-state').innerHTML = use('lock') + 'held'; },
     running() { choose('running'); }, waiting() { choose('waiting'); },
     packing() { choose('packing'); bootRow('', 'clock', 'being sent'); }, going() { choose('going'); bootRow('', 'clock', 'being sent'); }, unpacked() { choose('unpacked'); bootRow(' is-fail', 'alert', 'not sent'); }, finished() { choose('finished'); }, failed() { choose('failed'); },
     unknown() { choose('running'); $('#cp-silent').hidden = false; $('.cp-job .job-state').innerHTML = use('alert') + 'not known'; $('.cp-job .meta').textContent = 'Not known since 13:02. Then it was running, since 12:08.'; $('[data-job="sweep"] .job-state').innerHTML = use('alert') + 'not known'; $('[data-job="boot"] .job-state').innerHTML = use('alert') + 'not known'; $$('[data-job="sweep"] .tnum, [data-job="boot"] .tnum').forEach((c) => { c.textContent = 'since 13:02'; }); $$('[aria-labelledby="cp-other-t"] tbody tr').forEach((r) => { $('.job-state', r).innerHTML = use('alert') + 'not known'; $('.tnum', r).textContent = 'since 13:02'; }); $('.cp-job .card-actions').hidden = true; $('#cp-meta').textContent = 'Slurm 23.11, last answer at 13:02'; },
@@ -148,5 +169,5 @@
     again() { location.href = 'analysis.html#job-cluster'; },
   };
   if (location.hash === '#drop') tab($('#t-det'));
-  if (location.hash === '#ssh-edit') ssh(); else if (location.hash === '#forget') window.AnalysisActs.brought(); else if (/^#(stop|bring|forget)-colab$/.test(location.hash)) { colab(); if (location.hash !== '#stop-colab') choose('trained'); } else choose(location.hash === '#bring' ? 'finished' : 'running');
+  if (location.hash === '#ssh-edit') ssh(); else if (location.hash === '#forget') window.AnalysisActs.brought(); else if (/^#(stop|bring|forget)-colab$/.test(location.hash)) { colab(); if (location.hash !== '#stop-colab') choose('trained'); } else if (/^#(change|again|stop)-(job|long|other)$/.test(location.hash)) choose({ '#stop-other': 'other', '#again-job': 'past' }[location.hash] ?? 'other-waiting'); else choose(location.hash === '#bring' ? 'finished' : 'running');
 })();

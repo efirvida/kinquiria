@@ -27,6 +27,7 @@ export function when(iso: string, now = new Date()): string {
   const time = clock(at);
   const days = Math.round((dayOf(now) - dayOf(at)) / 86_400_000);
   if (days === 0) return t`today ${time}`;
+  if (days === -1) return t`tomorrow ${time}`;
   if (days === 1) return t`yesterday ${time}`;
   return `${day(at)}, ${time}`;
 }
