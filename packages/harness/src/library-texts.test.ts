@@ -242,18 +242,18 @@ describe("retrieveFromLibraryIndexed and the PDF readers", () => {
         a.extractor !== "jats-text@2",
     )?.extractor;
 
-  it("reads a new PDF with pdfjs-text@5, and the hits point into that text with their regions", async () => {
+  it("reads a new PDF with pdfjs-text@6, and the hits point into that text with their regions", async () => {
     const restore = registerPdfExtractor();
     try {
       const done = await attachPdf();
-      assert.equal(done.text.status === "extracted" && done.text.extractor, "pdfjs-text@5");
+      assert.equal(done.text.status === "extracted" && done.text.extractor, "pdfjs-text@6");
     } finally {
       restore();
     }
-    assert.equal(textExtractorOf(), "pdfjs-text@5");
+    assert.equal(textExtractorOf(), "pdfjs-text@6");
     const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
     assert.equal(result.status, "ok", JSON.stringify(result));
-    assert.equal(result.hits[0]?.extractor, "pdfjs-text@5");
+    assert.equal(result.hits[0]?.extractor, "pdfjs-text@6");
     assert.ok((result.hits[0]?.regions?.length ?? 0) > 0);
   });
 
@@ -266,7 +266,7 @@ describe("retrieveFromLibraryIndexed and the PDF readers", () => {
     }
     const before = JSON.stringify(loadCatalogState(library).state);
     const result = await ask("wake recovery", { sourceIds: ["S-0003"] });
-    assert.equal(result.hits[0]?.extractor, "pdfjs-text@5");
+    assert.equal(result.hits[0]?.extractor, "pdfjs-text@6");
     assert.equal(textExtractorOf(), "pdfjs-text@1");
     assert.equal(JSON.stringify(loadCatalogState(library).state), before);
     assert.equal((await sourceTexts(library, ["S-0003"])).get("S-0003")?.older, false);

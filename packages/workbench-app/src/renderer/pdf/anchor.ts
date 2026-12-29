@@ -14,17 +14,20 @@ export interface TextItem {
 /** `text` has each item's string, and a space where a line ends, unless one is there or the line ends in a hyphen that goes on. */
 export interface PageText {
   readonly text: string;
-  /** The same text with its signs as the PDF names them, when the page shows others: a quote taken before has them so. */
+  /** The same text with the signs that earlier readings gave, when they were others: a quote taken before has them so. */
   readonly before?: readonly string[];
   /** Where each item starts in `text`. */
   readonly starts: readonly number[];
 }
 
 /**
- * The same text for a page whether it is on screen or only read (re-anchoring and search use this). `named` are the items
- * with their signs as the PDF names them, when the page shows others: each is as long as its own, so a place is the same in both.
+ * The same text for a page whether it is on screen or only read (re-anchoring and search use this). `earlier` are the items
+ * as each reading before gave their signs, when they were others: each is as long as its own, so a place is the same in all.
  */
-export function buildPageText(items: readonly TextItem[], named = items): PageText {
+export function buildPageText(
+  items: readonly TextItem[],
+  ...earlier: readonly (readonly TextItem[])[]
+): PageText {
   let text = "";
   const starts: number[] = [];
   let ended = false;
@@ -37,12 +40,11 @@ export function buildPageText(items: readonly TextItem[], named = items): PageTe
     text += str;
     ended ||= hasEOL === true;
   }
-  if (named === items) return { text, starts };
-  let before = "";
-  named.forEach(({ str }, i) => {
-    before += text.slice(before.length, starts[i]) + str;
-  });
-  return { text, starts, before: [before] };
+  if (earlier.length === 0) return { text, starts };
+  const before = earlier.map((reading) =>
+    reading.reduce((said, { str }, i) => said + text.slice(said.length, starts[i]) + str, ""),
+  );
+  return { text, starts, before };
 }
 
 export interface TextPoint {

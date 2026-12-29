@@ -5,8 +5,8 @@
  * is in the place of the "2", the plus-minus in that of the "6" and the less-than in that of the comma. Read as the PDF says,
  * "−0.37 ± 0.06" is "20.3760.06", which is a number and a wrong one. The page is right, so the outline is what is asked.
  *
- * Only signs made of straight lines that no digit, letter or point can be are told apart. Any other outline gives nothing,
- * and the text of the PDF is kept.
+ * Only signs that no digit, letter or point can be are told apart: those made of straight lines, and the waves of "about"
+ * ("N≈34" read "N<34" is another claim). Any other outline gives nothing, and the text of the PDF is kept.
  *
  * Other papers give a sign no name at all: a control character is in its place, and "−38.2%" would be read "38.2%". There the
  * PDF has nothing to be kept, so the outline may have round ends, and a sign that is not known is written as `�`: that
@@ -276,11 +276,73 @@ function isCrossOnBar(shape: readonly Point[]): boolean {
   );
 }
 
+/** A wave that lies flat, as that of "~": up, down and up again, and much wider than tall, which no letter or digit is. */
+function isWave(shape: readonly Point[]): boolean {
+  const { wide, tall } = boxOf(shape);
+  if (wide < 0.35 || wide < 2.5 * tall) return false;
+  const points = placed(shape);
+  const height = (from: number, to: number) => {
+    const y = points.filter(([x]) => x >= from && x <= to).map((point) => point[1]);
+    return y.reduce((sum, one) => sum + one, 0) / y.length;
+  };
+  const [start, crest, trough, end] = [
+    height(0, 0.1),
+    height(0.15, 0.4),
+    height(0.6, 0.85),
+    height(0.9, 1),
+  ];
+  // A part without points gives no number, and no comparison holds.
+  return crest > start + 0.08 && crest > trough + 0.2 && end > trough + 0.08;
+}
+/** The sign that one wave or two draw. */
+function waveOfOutline(path: ArrayLike<number>): "∼" | "≈" | undefined {
+  const shapes = borders(path);
+  const [first, second] = [...shapes].sort((a, b) => boxOf(b).high - boxOf(a).high);
+  if (first === undefined || shapes.length > 2 || !shapes.every(isWave)) return undefined;
+  if (second === undefined) return "∼";
+  const [above, below] = [boxOf(first), boxOf(second)];
+  const isPair =
+    Math.abs(above.wide - below.wide) < 0.05 && above.low + above.high > below.low + below.high;
+  return isPair ? "≈" : undefined;
+}
+
+/**
+ * What a colon, a semicolon or an equals sign of one piece is: each has two. And what an eth or a thorn is when it is tall,
+ * narrow and has no hole: a bracket. The fonts of formulas of TeX and those made after
+ * them have the point, the comma and the slash in their places, and "0.85" is read "0:85", "3/4" "3=4".
+ */
+function markOfOutline(named: string, path: ArrayLike<number>): string | undefined {
+  if (!/^[:;=\u00f0\u00de]$/.test(named)) return undefined;
+  const [only, more] = borders(path);
+  if (only === undefined || more !== undefined) return undefined;
+  const { low, wide, tall } = boxOf(only);
+  if (/[\u00f0\u00de]/.test(named))
+    return tall > 0.6 && tall > 2.2 * wide ? (named === "\u00f0" ? "(" : ")") : undefined;
+  if (named === "=") {
+    const points = placed(only);
+    const rises =
+      all(
+        points.filter(([, y]) => y < 0.1),
+        ([x]) => x < 0.4,
+      ) &&
+      all(
+        points.filter(([, y]) => y > 0.9),
+        ([x]) => x > 0.6,
+      );
+    return tall > 0.5 && tall > wide && rises ? "/" : undefined;
+  }
+  if (wide > 0.3 || tall > 0.4) return undefined;
+  if (named === ":") return Math.abs(wide - tall) < 0.3 * tall ? "." : undefined;
+  return low < -0.03 && tall > 1.2 * wide ? "," : undefined;
+}
+
 /** What is no text: a control character, which a PDF gives for a sign that has no name. */
 export const UNNAMED = /(?!\s)\p{Cc}/u;
 /** The text of a sign that has no name. */
-function textOfUnnamed(path: ArrayLike<number> | undefined): string {
+function textOfUnnamed(path: ArrayLike<number> | undefined, marks: boolean): string {
   if (path === undefined) return "�";
+  const wave = marks ? waveOfOutline(path) : undefined;
+  if (wave !== undefined) return wave;
   const shapes = borders(path);
   const [only] = shapes;
   return (
@@ -294,12 +356,22 @@ const NAMES: Readonly<Record<string, RegExp>> = {
   "−": /^[-_\u00ad\u00af\u02c9\u2010-\u2015\u2212\u2500\ufe58\ufe63\uff0d]$/,
   "<": /^[<\u2039\u2329\u27e8\u3008]$/,
   ">": /^[>\u203a\u232a\u27e9\u3009]$/,
+  "∼": /^(?:~|\u02dc|\u0303|\u223c|\u301c|\uff5e)$/,
 };
 
-/** The text of a glyph, corrected when what it draws is another sign than the one the PDF names. */
-export function textOfGlyph(named: string, path: ArrayLike<number> | undefined): string {
-  if (named.length === 1 && UNNAMED.test(named)) return textOfUnnamed(path);
+/**
+ * The text of a glyph, corrected when what it draws is another sign than the one the PDF names. `marks`: the waves of
+ * "about" and the marks of formulas are told too; no, to read a document as it was read before they were.
+ */
+export function textOfGlyph(
+  named: string,
+  path: ArrayLike<number> | undefined,
+  marks = true,
+): string {
+  if (named.length === 1 && UNNAMED.test(named)) return textOfUnnamed(path, marks);
   if (path === undefined || named.length > 1) return named;
-  const drawn = signOfOutline(path);
+  const drawn =
+    signOfOutline(path) ??
+    (marks ? (waveOfOutline(path) ?? markOfOutline(named, path)) : undefined);
   return drawn === undefined || NAMES[drawn]?.test(named) === true ? named : drawn;
 }

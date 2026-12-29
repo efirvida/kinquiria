@@ -139,6 +139,44 @@ describe("a sign without a name", () => {
   });
 });
 
+describe("a font of formulas", () => {
+  const POINT = [0, 0.1, 0, 1, 0.2, 0, 1, 0.2, 0.1, 1, 0.1, 0.1, 4];
+  const PLUS = [
+    [0.39, 0.23],
+    [0.43, 0.23],
+    [0.43, 0.4],
+    [0.71, 0.4],
+    [0.71, 0.44],
+    [0.43, 0.44],
+    [0.43, 0.61],
+    [0.39, 0.61],
+    [0.39, 0.44],
+    [0.12, 0.44],
+    [0.12, 0.4],
+    [0.39, 0.4],
+  ].flatMap((at, i) => [i === 0 ? 0 : 1, ...at]);
+  const SLASH = [0, 0.06, -0.2, 1, 0.1, -0.2, 1, 0.44, 0.75, 1, 0.4, 0.75, 4];
+
+  it("gives its point, slash and plus, and what was read before for a quote taken then", async () => {
+    const items = [text("0", "words"), text(":", "signs"), text("85 = 3", "words")];
+    const more = [text("=", "signs"), text("z", "signs"), text("of the mean z", "words")];
+    const page = [...items, ...more];
+    let drawn = 0;
+    const draw = async () => {
+      drawn++;
+      return drawing(
+        page.map(({ str, fontName }) => [str, fontName] as const),
+        { "signs_path_:": POINT, "signs_path_=": SLASH, signs_path_z: PLUS },
+      );
+    };
+    const said = (all: readonly { readonly str: string }[]) => all.map(({ str }) => str).join("");
+    const read = await new PdfSigns(OPS).readings(page, draw);
+    assert.equal(said(read.items), "0.85 = 3/+of the mean z");
+    assert.deepEqual(read.before.map(said), ["0:85 = 3=zof the mean z"]);
+    assert.equal(drawn, 1);
+  });
+});
+
 describe("the end of a line", () => {
   it("is a space, but after a hyphen or a slash that goes on", () => {
     assert.equal(lineBreak("the mean", "life"), " ");

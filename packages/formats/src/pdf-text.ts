@@ -35,8 +35,18 @@ interface Glyph {
 
 /** A dash, which a PDF may give as any of these. */
 const DASH = "\\-\\u00ad\\u2010-\\u2014";
-/** What may be a sign with a wrong name. A letter is not asked about: every formula would be, and no such font is known. */
+/** What may be a sign with a wrong name. A letter is not asked about, or every formula would be; but see {@link SIGN_LETTERS}. */
 const DOUBTFUL = new RegExp(`[^\\p{L}\\p{M}\\s${DASH}\\u2212]`, "u");
+
+/** The letters that fonts of formulas are known to have in the place of a plus and of the brackets: "k+1" read "kz1". */
+const SIGN_LETTERS = /^[z\u00f0\u00de\u00fe]$/;
+
+/** What a page says, and what it said to the readings before this one, for a quote taken then. */
+export interface PageReadings<T> {
+  readonly items: readonly T[];
+  /** Each reading of before that is another: as version 5 of the reader gave it, and as the PDF names its signs. */
+  readonly before: readonly (readonly T[])[];
+}
 
 /**
  * The signs of one open document. What a font draws for each name is asked once, and only of a font without a word on the page:
@@ -46,13 +56,23 @@ const DOUBTFUL = new RegExp(`[^\\p{L}\\p{M}\\s${DASH}\\u2212]`, "u");
 export class PdfSigns {
   readonly #ops: TextOperations;
   readonly #unnamed: boolean;
+  readonly #marks: boolean;
+  #earlier: PdfSigns | undefined;
   /** For each font, what it draws for each name it gives. */
   readonly #drawn = new Map<string, Map<string, string>>();
 
-  /** `unnamed`: the signs without a name are read too; no, to read a document as it was read before they were. */
-  constructor(ops: TextOperations, options: { readonly unnamed?: boolean } = {}) {
+  /**
+   * `unnamed`: the signs without a name are read too. `marks`: so are the waves of "about", and the points,
+   * commas and slashes that have the name of another sign. No,
+   * to read a document as it was read before they were.
+   */
+  constructor(
+    ops: TextOperations,
+    options: { readonly unnamed?: boolean; readonly marks?: boolean } = {},
+  ) {
     this.#ops = ops;
     this.#unnamed = options.unnamed ?? true;
+    this.#marks = options.marks ?? true;
   }
 
   /**
@@ -70,7 +90,8 @@ export class PdfSigns {
       if (/\p{L}{2}/u.test(str)) ofWords.add(fontName);
     const isUnnamed = (sign: string) => UNNAMED.test(sign);
     const isDoubtful = (sign: string, font: string) =>
-      (this.#unnamed && isUnnamed(sign)) || (!ofWords.has(font) && DOUBTFUL.test(sign));
+      (this.#unnamed && isUnnamed(sign)) ||
+      (!ofWords.has(font) && (DOUBTFUL.test(sign) || (this.#marks && SIGN_LETTERS.test(sign))));
     const unknown = said.filter(({ str = "", fontName = "" }) =>
       [...str].some((sign) => isDoubtful(sign, fontName) && !this.#drawn.get(fontName)?.has(sign)),
     );
@@ -95,8 +116,30 @@ export class PdfSigns {
     return changed ? right : items;
   }
 
+  /** The same as {@link right}, with the readings of before. The page is drawn once at most. */
+  async readings<T extends object>(
+    items: readonly T[],
+    draw: () => Promise<DrawnPage>,
+  ): Promise<PageReadings<T>> {
+    let drawn: Promise<DrawnPage> | undefined;
+    const once = () => {
+      drawn ??= draw();
+      return drawn;
+    };
+    this.#earlier ??= new PdfSigns(this.#ops, { marks: false });
+    const now = await this.right(items, once);
+    const said = (all: readonly T[]) =>
+      (all as readonly PdfTextItem[]).map(({ str = "" }) => str).join("\0");
+    const seen = new Set([said(now)]);
+    const before = [await this.#earlier.right(items, once), items].filter((reading) => {
+      const text = said(reading);
+      return seen.has(text) ? false : seen.add(text);
+    });
+    return { items: now, before };
+  }
+
   #textOf(named: string, path: ArrayLike<number> | undefined): string {
-    if (this.#unnamed || !UNNAMED.test(named)) return textOfGlyph(named, path);
+    if (this.#unnamed || !UNNAMED.test(named)) return textOfGlyph(named, path, this.#marks);
     return (path && signOfOutline(path)) ?? named;
   }
 

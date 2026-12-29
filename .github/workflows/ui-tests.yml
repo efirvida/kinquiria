@@ -74,7 +74,7 @@ jobs:
   # What only the desktop application does: its two processes, its dialogs, and files that the system drops on it.
   desktop:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

@@ -17,6 +17,8 @@ import { inLines, withScripts, written } from "./pdf-lines.js";
 import { itemReader, loadPdfjs, multiply, type PdfjsItem, turnedViews } from "./pdfjs.js";
 
 /**
+ * Version 6 reads "≈", "∼", and the point, comma and slash of a formula where the PDF gives them the name of another sign
+ * ("N≈34" was "N<34", "0.85" was "0:85" and "3/4" was "3=4").
  * Version 5 reads the signs that the PDF gives no name (a minus among them), which the versions before left out as control
  * characters, and the tables set sideways, which they left out whole.
  * Version 4 writes what is raised after its number or letter as an exponent ("10^−12", "m^0.648"), where the versions
@@ -24,7 +26,8 @@ import { itemReader, loadPdfjs, multiply, type PdfjsItem, turnedViews } from "./
  * columns, and joins a paragraph that a column, a page or a figure cuts. Version 2 gives the signs that the page shows (version 1, those that the PDF names) and does not join a word that a line
  * breaks unless the document has it whole (version 1 always did, and wrote "wellknown").
  */
-export const PDFJS_EXTRACTOR_ID = "pdfjs-text@5";
+export const PDFJS_EXTRACTOR_ID = "pdfjs-text@6";
+const FIFTH_ID = "pdfjs-text@5";
 const FOURTH_ID = "pdfjs-text@4";
 const THIRD_ID = "pdfjs-text@3";
 const SECOND_ID = "pdfjs-text@2";
@@ -441,8 +444,10 @@ async function extractPdfjsText(
 ): Promise<{ text: string; blocks: readonly TextBlock[] } | { reason: string }> {
   if (data.byteLength > PDF_LIMITS.maxPdfBytes) return { reason: "PDF byte limit exceeded" };
   if (data.subarray(0, 5).toString("latin1") !== "%PDF-") return { reason: "not a PDF" };
-  const isCurrent = id === PDFJS_EXTRACTOR_ID;
-  const byColumns = isCurrent || id === FOURTH_ID || id === THIRD_ID;
+  const marks = id === PDFJS_EXTRACTOR_ID;
+  /** As version 5 and those after it. */
+  const unnamed = marks || id === FIFTH_ID;
+  const byColumns = unnamed || id === FOURTH_ID || id === THIRD_ID;
   const clock = documentClock();
   const lib = await loadPdfjs();
   // A copy: pdf.js takes ownership of the array it is given. `isEvalSupported` no longer exists in
@@ -461,18 +466,18 @@ async function extractPdfjsText(
       return { reason: "PDF page count limit exceeded" };
     clock.allow(doc.numPages);
     const pages: TextPage[] = [];
-    const read = await itemReader(id !== FIRST_ID, isCurrent);
+    const read = await itemReader(id !== FIRST_ID, { unnamed, marks });
     let total = 0;
     for (let number = 1; number <= doc.numPages; number++) {
       if (clock.signal.aborted) return { reason: "PDF time limit exceeded" };
       const page = await doc.getPage(number);
       const viewport = page.getViewport({ scale: 1 });
       const { items } = await read(page);
-      const views = [{ viewport }, ...(isCurrent ? turnedViews(page, items) : [])];
+      const views = [{ viewport }, ...(unnamed ? turnedViews(page, items) : [])];
       for (const { viewport, ...how } of views) {
         const runs = runsOf(items, viewport);
         const lines = byColumns
-          ? linesOf(runs, isCurrent || id === FOURTH_ID)
+          ? linesOf(runs, unnamed || id === FOURTH_ID)
           : linesByGutter(runs, viewport.width);
         total += lines.reduce((n, line) => n + Buffer.byteLength(line.text), 0);
         if (total > PDF_LIMITS.maxTextBytes) return { reason: "PDF text byte limit exceeded" };
@@ -499,6 +504,10 @@ export const pdfjsTextExtractor: TextExtractor = {
   extract: (data) => extractPdfjsText(data, PDFJS_EXTRACTOR_ID),
 };
 /** The versions before, to reproduce the texts they made: what points into them counts their characters. */
+export const fifthPdfjsTextExtractor: TextExtractor = {
+  id: FIFTH_ID,
+  extract: (data) => extractPdfjsText(data, FIFTH_ID),
+};
 export const fourthPdfjsTextExtractor: TextExtractor = {
   id: FOURTH_ID,
   extract: (data) => extractPdfjsText(data, FOURTH_ID),

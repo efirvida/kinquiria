@@ -311,6 +311,7 @@ export {
   type DrawnPage,
   joinLines,
   lineBreak,
+  type PageReadings,
   PdfSigns,
   type PdfTextItem,
   type TextOperations,

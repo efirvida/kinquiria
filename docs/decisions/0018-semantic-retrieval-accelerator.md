@@ -118,6 +118,15 @@ Seen and not taken: Docling and GROBID as the reader (one or two points better t
 
 Complies with ADR-0007 (contract, trigger, derived index, degraded flag), the rule that the index is not the truth (ADR-0002) and ADR-0001 (retrieval is not support).
 
+## Evidence (2026-12-29): the same question in three languages, by three models
+
+Four questions over the library of the demonstration (52 sources), each in English, Spanish and Chinese and in a new conversation, with Haiku 5.5, Sonnet 5.6 and Opus 5.6: 36 answers. Three have a known passage and one asks for what no source has. Read by the author, not by an independent judge.
+
+- **All 36 looked in the library before they answered,** and answered in the language of the question.
+- **The 27 with a known passage cite its source and page in every language,** and no language found less than another. They say when a figure is a quotation of another work, and which sources have no text to look in.
+- **The nine about what is not there say so,** give the nearest value as what it is (reptiles, not crocodiles), and the larger two models offer articles found outside, kept apart from the library.
+- **One fault, and it was ours:** the sign "≈" was stored as "<", so Haiku said "fewer than 34" where the paper says "about 34". Corrected in the reader (ADR-0006, amendment of this date).
+
 ## Corrections (2026-12-10)
 
 Found by the audit of this date against the code and the later records. The text above is kept as history.

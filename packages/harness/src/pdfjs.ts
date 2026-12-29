@@ -29,22 +29,25 @@ export interface PdfjsItem {
 export type ItemReader = (page: PDFPageProxy) => Promise<{
   /** With the signs that the page shows. */
   readonly items: readonly PdfjsItem[];
-  /** With the signs as the PDF names them: the same list when there is no difference. */
-  readonly named: readonly PdfjsItem[];
+  /** As the readings before this one gave them, each that is another. */
+  readonly before: readonly (readonly PdfjsItem[])[];
 }>;
 
 /** Every text of a PDF that this package gives is read with this, so that a sign is the same in all of them. */
-export async function itemReader(corrected = true, unnamed = true): Promise<ItemReader> {
-  const signs = new PdfSigns((await loadPdfjs()).OPS, { unnamed });
+export async function itemReader(
+  corrected = true,
+  read: { readonly unnamed?: boolean; readonly marks?: boolean } = {},
+): Promise<ItemReader> {
+  const signs = new PdfSigns((await loadPdfjs()).OPS, read);
   return async (page) => {
     const named = (await page.getTextContent()).items as PdfjsItem[];
-    if (!corrected) return { items: named, named };
+    if (!corrected) return { items: named, before: [] };
     const draw = async (): Promise<DrawnPage> => ({
       items: named,
       list: await page.getOperatorList(),
       objects: page.commonObjs,
     });
-    return { items: await signs.right(named, draw), named };
+    return signs.readings(named, draw);
   };
 }
 

@@ -191,7 +191,7 @@ export async function readPdfPages(
             .filter((part) => part !== "")
             .join("\n");
         text = textOf(said.items, true);
-        before = [said.items, said.named].map((items) => textOf(items, false));
+        before = [said.items, ...said.before].map((items) => textOf(items, false));
         page.cleanup();
       } catch (error) {
         signal.throwIfAborted();

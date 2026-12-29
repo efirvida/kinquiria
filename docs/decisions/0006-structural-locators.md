@@ -125,3 +125,15 @@ The text of a page put what is raised on a line of its own, or ran it together w
 4. **Versions.** The comparison is `quote-match@3` and the procedures of the check are version 3. A result of an older version stays as it was recorded.
 
 Measured on 30 open articles: the lines with nothing but a loose sign went from 703 to 257 (many of those left are cells of a table), with the same letters on every page. Of 709 passages that two models had copied from the text of before, 705 are found, one more than then.
+
+## Amendment 2026-12-29: the marks of a formula
+
+**Found** by asking the agent the same questions in three languages (ADR-0018, evidence of this date): a paper says that a person has "N≈34" levels of vessels, its PDF names the sign "less", and the agent answered "fewer than 34". Two of three models saw that the sign could not be right; none could know it.
+
+1. **Waves are told by their outline too:** one is "∼" and two are "≈". They are much wider than tall, which no letter or digit is.
+2. **A mark is asked for only under a name that it cannot have.** A colon, a semicolon and an equals sign have two pieces; of one piece they are a point, a comma and a slash. An eth or a thorn has a hole; tall, narrow and without it, it is a bracket. "z" is asked too, because those fonts have the plus there. A letter is never asked for in a font that has words on the page.
+3. **A quote taken before is still found:** the page keeps also what version 5 of the reader gave.
+
+**Measured** over 75 PDFs of two libraries (biology papers): six change, and the changes of the two with most of them were read one by one and give the formula that the paper means: "V^1=6" is "V^(1/6)", "y=1:051xz0:88" is "y=1.051x+0.88". The others are the same to the last character.
+
+**Not covered.** Letters of formulas with the name of others, and the points and brackets of the fonts that have words.
