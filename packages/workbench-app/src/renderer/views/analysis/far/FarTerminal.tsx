@@ -1,4 +1,3 @@
-import "@xterm/xterm/css/xterm.css";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Terminal } from "@xterm/xterm";
 import { useEffect, useRef, useState } from "react";
@@ -48,10 +47,7 @@ export function FarTerminal({ folder }: { folder: Folder }) {
     setState("asking");
     id.current = undefined;
     const begin = async () => {
-      const [{ Terminal }, { FitAddon }] = await Promise.all([
-        import("@xterm/xterm"),
-        import("@xterm/addon-fit"),
-      ]);
+      const { FitAddon, Terminal } = await import("./xterm");
       if (gone) return;
       // Its margin is of the colour of the scheme too.
       const paint = ({ theme }: ReturnType<typeof looks>) => {
