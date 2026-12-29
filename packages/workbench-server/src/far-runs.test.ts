@@ -28,6 +28,7 @@ function rig(t: TestContext, { kind = 0, before = "" } = {}) {
   mkdirSync(join(study, "logs"));
   const service = sshService({ env: { PATH: process.env.PATH ?? "" }, home, program });
   const place = service.backends[kind]?.runs as PlaceRuns;
+  const list = { has: true };
   const make = () =>
     createFarRuns({
       dir: join(home, "runs-here"),
@@ -39,6 +40,7 @@ function rig(t: TestContext, { kind = 0, before = "" } = {}) {
         modules: [],
         before: "",
       }),
+      has: () => list.has,
       head: async (_, path) => readFileSync(join(study, path), "latin1"),
       place: () => ({ runs: place, folder: join(home, "scratch", "kq"), before }),
       now: () => new Date(),
@@ -61,7 +63,7 @@ function rig(t: TestContext, { kind = 0, before = "" } = {}) {
     }
     return assert.fail(`${id} is ${JSON.stringify(state(id))}`);
   };
-  return { runs, make, home, study, write, until, state };
+  return { runs, list, make, home, study, write, until, state };
 }
 const BATCH = `#!/bin/bash
 #SBATCH -J joint-mesh
@@ -214,7 +216,7 @@ describe("what is run in a folder of another computer", {
     });
     writeFileSync(join(home, "down"), "");
     await runs.ask({ id: F });
-    assert.match(runs.runs({ id: F }).silent ?? "", /timed out/);
+    assert.match(JSON.stringify(runs.runs({ id: F }).silent), /timed out/);
     assert.equal(runs.runs({ id: F }).runs[0]?.state, "running");
     runs.close();
     rmSync(join(home, "down"));
@@ -228,5 +230,26 @@ describe("what is run in a folder of another computer", {
     }
     assert.equal(later.runs({ id: F }).runs[0]?.state, "finished");
     assert.equal(later.printed({ run: ids[0] ?? "" }).printed, "done\n");
+  });
+
+  it("is forgotten, and not asked about for ever, when its computer or its folder is taken out of the list", async (t) => {
+    const { runs, list, write, until, state } = rig(t, { kind: 1 });
+    write("scripts/long.sh", "sleep 30\n");
+    const [first = ""] = (
+      await runs.run({ id: F, path: "scripts/long.sh", line: "bash scripts/long.sh" })
+    ).runs;
+    const [second = ""] = (
+      await runs.run({ id: F, path: "scripts/long.sh", line: "bash scripts/long.sh" })
+    ).runs;
+    await until(first, /running/);
+    assert.throws(() => runs.forget({ run: first }), /Stop it first/);
+    await runs.stop({ run: first });
+    list.has = false;
+    runs.forget({ run: first });
+    assert.equal(state(first), undefined);
+    list.has = true;
+    await runs.stop({ run: second });
+    runs.leave(F);
+    assert.deepEqual(runs.runs({ id: F }).runs, []);
   });
 });

@@ -12872,6 +12872,10 @@ msgid "It asks for more nodes than its queue gives: it will not start. Stop it, 
 msgstr ""
 
 #: src/renderer/views/computers/words.ts
+msgid "It asks for more than one job of your account can have: it will not start. Stop it, and send it asking for less."
+msgstr ""
+
+#: src/renderer/views/computers/words.ts
 msgid "It asks for more time than its queue gives: it will not start. Stop it, and send it with less time or to another queue."
 msgstr ""
 
@@ -13074,8 +13078,7 @@ msgstr ""
 msgid "It does not say. Ask its authors before you use it."
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It ended with code {exitCode} after {took}."
 msgstr ""
 
@@ -13084,10 +13087,9 @@ msgstr ""
 msgid "It ends on {0} now, with all that it started. What it has written stays there."
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It failed after {took}."
 msgstr ""
 
@@ -13456,8 +13458,7 @@ msgstr ""
 msgid "It ran out of memory after {took}: the computer has {memoryGb} GB, for all that runs there."
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It ran out of memory after {took}."
 msgstr ""
 
@@ -13473,8 +13474,7 @@ msgstr ""
 msgid "It reached its limit of {most}. Send it again with more time."
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It reached its limit of time after {took}."
 msgstr ""
 
@@ -13624,8 +13624,7 @@ msgstr ""
 msgid "It takes the packages of this project ({name})."
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It took {took}."
 msgstr ""
 
@@ -13682,8 +13681,7 @@ msgstr ""
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It was stopped after {took}."
 msgstr ""
 
@@ -25085,8 +25083,7 @@ msgstr ""
 msgid "The computer was restarted after {took}. Send it again."
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "The computer where it ran went down or was restarted."
 msgstr ""
 
@@ -25336,6 +25333,10 @@ msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "The file changed since you were asked. This is how it is now."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file changed there, and it is too long now to be saved from here: copy what you wrote."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -25771,7 +25772,7 @@ msgstr ""
 msgid "The lines before the job failed. What it printed says why."
 msgstr ""
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/computers/words.ts
 msgid "The lines to run before it failed."
 msgstr ""
 

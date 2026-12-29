@@ -1,4 +1,5 @@
 // biome-ignore-all lint/a11y: the mockup draws the list with ARIA roles on generic elements, and the parity gate pins that markup
+
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
@@ -6,6 +7,7 @@ import { messageOf, useEvent, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
+import { rowTo } from "../../ui/roving";
 import { Tabs } from "../../ui/Tabs";
 import { PlaceAgent } from "../agent/PlaceAgent";
 import { AddComputer } from "./ComputerDialogs";
@@ -53,12 +55,12 @@ export function ComputersShell() {
     setJob(undefined);
   };
   const onKeyDown = (event: KeyboardEvent, at: number) => {
-    const by = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    const to = by === 0 ? undefined : computers[at + by];
-    if (to === undefined) return;
+    const row = rowTo(event.key, at, computers.length);
+    const to = row === undefined ? undefined : computers[row];
+    if (row === undefined || to === undefined) return;
     event.preventDefault();
     choose(to.computer.name);
-    (rows.current?.children[at + by] as HTMLElement | undefined)?.focus();
+    (rows.current?.children[row] as HTMLElement | undefined)?.focus();
   };
   const add = (
     <button

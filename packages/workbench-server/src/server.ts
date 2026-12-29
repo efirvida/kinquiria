@@ -1016,6 +1016,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     folder: farFolders.find,
     head: farFolders.head,
     place: computers.runsOf,
+    has: (computer) => computers.withFiles().includes(computer),
     now,
     changed: (id) => emit({ event: "folders.changed", data: { id } }),
   });
@@ -2217,6 +2218,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "folders.remove": (params) => {
       const gone = farFolders.remove(params);
       farTerminals.leave({ folder: params.id });
+      farRuns.leave(params.id);
       return gone;
     },
     "folders.tree": (params) => farFolders.tree(params),
@@ -2243,7 +2245,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "computers.signInCode": (params) => computers.signInCode(params),
     "computers.signInCancel": (params) => computers.signInCancel(params),
     "computers.written": (params) => computers.written(params),
-    "computers.add": (params) => computers.add(params),
+    "computers.add": async (params) => {
+      const added = await computers.add(params);
+      farRuns.resume();
+      return added;
+    },
     "computers.change": (params) => {
       farFolders.changed(params.name);
       farTerminals.leave({ computer: params.name });

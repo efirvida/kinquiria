@@ -342,12 +342,22 @@ export function sftpFiles(options: {
         // The mask of the account there may have taken something of who can read it or run it.
         if (keep !== undefined) await done(ASK.setstat, text(aside), mode(keep));
         // The plain one never takes the place of another file, which is what a new one needs.
-        if (before === "new" || !can.has(POSIX_RENAME)) {
-          if (before !== "new") await done(ASK.remove, text(to));
+        if (before === "new") {
           await done(ASK.rename, text(aside), text(to)).catch(async (error: unknown) => {
-            throw before === "new" && (await isThere(to)) ? new PlaceError("exists") : error;
+            throw (await isThere(to)) ? new PlaceError("exists") : error;
           });
-        } else await done(ASK.extended, text(POSIX_RENAME), text(aside), text(to));
+        } else if (can.has(POSIX_RENAME)) {
+          await done(ASK.extended, text(POSIX_RENAME), text(aside), text(to));
+        } else {
+          // Here nothing takes the place of a file at once. The old one is kept beside it until the new one is there.
+          const old = `${aside}old`;
+          await done(ASK.rename, text(to), text(old));
+          await done(ASK.rename, text(aside), text(to)).catch(async (error: unknown) => {
+            await done(ASK.rename, text(old), text(to));
+            throw error;
+          });
+          await done(ASK.remove, text(old)).catch(() => undefined);
+        }
       } catch (error) {
         await done(ASK.remove, text(aside)).catch(() => undefined);
         throw error;

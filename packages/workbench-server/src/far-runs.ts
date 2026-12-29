@@ -5,8 +5,9 @@
 import { randomBytes } from "node:crypto";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
-import { MethodError, refusal } from "./errors.js";
+import { MethodError, refusal, toSay } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { partsBefore } from "./places/place-modules.js";
 import type { JobThere, LineThere, PlaceRuns, RunSaid } from "./places/place-runs.js";
@@ -36,6 +37,15 @@ const QUEUE_EVERY_MS = 30_000;
 const GONE_AFTER_MS = 10 * 60_000;
 const ACTIVE: readonly FarRun["state"][] = ["waiting", "running"];
 
+type Silence = NonNullable<Methods["folders.runs"]["result"]["silent"]>;
+/** Why nothing is known of a computer, as a sentence that the interface writes in the language of the person. */
+const silenceOf = (name: string, error: unknown): Silence => {
+  const said = error instanceof MethodError ? error.said : undefined;
+  if (said === undefined) return { text: toSay("{name} does not answer."), values: { name } };
+  const values = Object.entries(said.values ?? {}).map(([key, value]) => [key, String(value)]);
+  return { text: said.text, values: Object.fromEntries(values) };
+};
+
 export interface FarRunsOptions {
   /** Where they are kept, of this project. */
   readonly dir: string;
@@ -48,6 +58,8 @@ export interface FarRunsOptions {
     readonly folder: string;
     readonly before: string;
   };
+  /** The computer is in the list. */
+  readonly has: (computer: string) => boolean;
   readonly now: () => Date;
   readonly changed: (folder: string) => void;
   readonly lineEveryMs?: number;
@@ -83,6 +95,7 @@ export function createFarRuns(options: FarRunsOptions) {
   };
   const store = (kept: Kept) => {
     all();
+    if (isDeepStrictEqual(memory.get(kept.run.id), kept)) return;
     memory.set(kept.run.id, kept);
     writeWhole(fileOf(kept.run.id), jsonText(kept));
   };
@@ -147,7 +160,7 @@ export function createFarRuns(options: FarRunsOptions) {
     return true;
   }
 
-  const silent = new Map<string, string>();
+  const silent = new Map<string, Silence>();
   const asking = new Map<string, Promise<void>>();
   /** Asks how all that goes on there is. What it says of a silence is kept, and not thrown. */
   function ask(computer: string): Promise<void> {
@@ -156,6 +169,7 @@ export function createFarRuns(options: FarRunsOptions) {
     const work = (async () => {
       const active = activeIn(computer);
       if (active.length === 0) return;
+      const was = silent.get(computer);
       let given = false;
       try {
         const { runs } = options.place(computer);
@@ -185,9 +199,11 @@ export function createFarRuns(options: FarRunsOptions) {
         }
       } catch (error) {
         if (over.signal.aborted) return;
-        silent.set(computer, error instanceof MethodError ? error.message : String(error));
+        silent.set(computer, silenceOf(computer, error));
       }
-      for (const id of new Set(active.map(({ run }) => run.folder))) options.changed(id);
+      const same = isDeepStrictEqual(was, silent.get(computer));
+      const changed = active.filter((kept) => !same || memory.get(kept.run.id) !== kept);
+      for (const id of new Set(changed.map(({ run }) => run.folder))) options.changed(id);
       if (given) again.add(computer);
     })().finally(() => {
       asking.delete(computer);
@@ -202,7 +218,7 @@ export function createFarRuns(options: FarRunsOptions) {
   function plan(computer: string): void {
     clearTimeout(timers.get(computer));
     const active = activeIn(computer);
-    if (over.signal.aborted || active.length === 0) return;
+    if (over.signal.aborted || active.length === 0 || !options.has(computer)) return;
     const often = active.some(({ keep }) => keep !== undefined) && !silent.has(computer);
     const timer = setTimeout(
       () => void ask(computer),
@@ -318,10 +334,16 @@ export function createFarRuns(options: FarRunsOptions) {
     /** It is only forgotten here. */
     forget({ run: id }: Methods["folders.forget"]["params"]): Record<string, never> {
       const kept = find(id);
-      if (isActive(kept)) throw refusal("rejected", "It is running. Stop it first.");
+      // One of a computer that is not in the list any more cannot be asked about or stopped.
+      if (isActive(kept) && options.has(kept.run.computer))
+        throw refusal("rejected", "It is running. Stop it first.");
       erase(id);
       options.changed(kept.run.folder);
       return {};
+    },
+    /** The folder was taken out of the list, and what was run in it with it. */
+    leave(folder: string): void {
+      for (const { run } of all()) if (run.folder === folder) erase(run.id);
     },
     /** Goes on asking about what was run another day. */
     resume(): void {

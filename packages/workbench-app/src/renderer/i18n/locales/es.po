@@ -12872,6 +12872,10 @@ msgid "It asks for more nodes than its queue gives: it will not start. Stop it, 
 msgstr "Pide más nodos de los que da su cola: no va a empezar. Detenlo y envíalo con menos nodos o a otra cola."
 
 #: src/renderer/views/computers/words.ts
+msgid "It asks for more than one job of your account can have: it will not start. Stop it, and send it asking for less."
+msgstr "Pide más de lo que puede tener un trabajo de tu cuenta: no va a empezar. Detenlo y envíalo pidiendo menos."
+
+#: src/renderer/views/computers/words.ts
 msgid "It asks for more time than its queue gives: it will not start. Stop it, and send it with less time or to another queue."
 msgstr "Pide más tiempo del que da su cola: no va a empezar. Detenlo y envíalo con menos tiempo o a otra cola."
 
@@ -13074,8 +13078,7 @@ msgstr "No lo dice."
 msgid "It does not say. Ask its authors before you use it."
 msgstr "No lo dice. Pregunta a sus autores antes de usarlo."
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It ended with code {exitCode} after {took}."
 msgstr "Terminó con el código {exitCode} a los {took}."
 
@@ -13084,10 +13087,9 @@ msgstr "Terminó con el código {exitCode} a los {took}."
 msgid "It ends on {0} now, with all that it started. What it has written stays there."
 msgstr "Termina ahora en {0}, con todo lo que inició. Lo que ya escribió se queda allí."
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
 #: src/renderer/views/analysis/Jobs.tsx
 #: src/renderer/views/computers/FarJob.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It failed after {took}."
 msgstr "Falló después de {took}."
 
@@ -13456,8 +13458,7 @@ msgstr "Se quedó sin memoria a los {took}: tenía {memoryGb} GB. Envíalo de nu
 msgid "It ran out of memory after {took}: the computer has {memoryGb} GB, for all that runs there."
 msgstr "Se quedó sin memoria a los {took}: el ordenador tiene {memoryGb} GB, para todo lo que corre allí."
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It ran out of memory after {took}."
 msgstr "Se quedó sin memoria a los {took}."
 
@@ -13473,8 +13474,7 @@ msgstr "Llegó a su límite de {limit}. Lo que había escrito se conserva."
 msgid "It reached its limit of {most}. Send it again with more time."
 msgstr "Llegó a su límite de {most}. Envíalo de nuevo con más tiempo."
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It reached its limit of time after {took}."
 msgstr "Llegó a su límite de tiempo a los {took}."
 
@@ -13624,8 +13624,7 @@ msgstr "Lleva los paquetes de este proyecto ({name}), unos {large} la primera ve
 msgid "It takes the packages of this project ({name})."
 msgstr "Lleva los paquetes de este proyecto ({name})."
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It took {took}."
 msgstr "Tardó {took}."
 
@@ -13682,8 +13681,7 @@ msgstr "No se ha sugerido"
 msgid "It was stopped after {limit} s and made no PDF. Look at the end of the log for a step that repeats."
 msgstr "Se detuvo a los {limit} s y no hizo un PDF. Mira al final del registro si hay un paso que se repite."
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "It was stopped after {took}."
 msgstr "Se detuvo a los {took}."
 
@@ -25085,8 +25083,7 @@ msgstr "El ordenador {name} ya no está en la lista."
 msgid "The computer was restarted after {took}. Send it again."
 msgstr "El ordenador se reinició a los {took}. Envíalo otra vez."
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
-#: src/renderer/views/computers/QueuedJob.tsx
+#: src/renderer/views/computers/words.ts
 msgid "The computer where it ran went down or was restarted."
 msgstr "El equipo donde se ejecutaba se cayó o se reinició."
 
@@ -25337,6 +25334,10 @@ msgstr "El archivo ha cambiado desde esta ejecución"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "The file changed since you were asked. This is how it is now."
 msgstr "El archivo ha cambiado desde que se te preguntó. Así está ahora."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file changed there, and it is too long now to be saved from here: copy what you wrote."
+msgstr "El archivo cambió allí y ahora es demasiado largo para guardarlo desde aquí: copia lo que escribiste."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the file changed; open it again"
@@ -25771,7 +25772,7 @@ msgstr "La línea que dibujaste"
 msgid "The lines before the job failed. What it printed says why."
 msgstr "Fallaron las líneas antes del trabajo. Lo que imprimió dice por qué."
 
-#: src/renderer/views/analysis/far/FarRuns.tsx
+#: src/renderer/views/computers/words.ts
 msgid "The lines to run before it failed."
 msgstr "Fallaron las líneas que se ejecutan antes."
 

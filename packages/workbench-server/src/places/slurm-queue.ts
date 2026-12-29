@@ -2,7 +2,7 @@
 
 import { secondsOf } from "../batch-time.js";
 import { quoted } from "../far-script.js";
-import { whyOf } from "../slurm.js";
+import { doesNow, whyOf } from "../slurm.js";
 import type { BatchQueue, JobThere, RunSaid } from "./place-runs.js";
 import { word } from "./run-lines.js";
 
@@ -10,10 +10,6 @@ const numberOf = ({ number }: JobThere): string => {
   if (!/^\d+$/.test(number)) throw new Error("a job is named by its number");
   return number;
 };
-/** Of a list of jobs, one line has all its tasks: what goes on in any of them goes on. */
-const ALIVE = ["RUNNING", "COMPLETING", "CONFIGURING", "SUSPENDED", "STOPPED", "SIGNALING"];
-const WAITS = ["PENDING", "REQUEUED", "REQUEUE_HOLD", "SPECIAL_EXIT", "RESV_DEL_HOLD"];
-
 export const slurmQueue: BatchQueue = {
   lineOf: (path, text) =>
     /\.(slurm|sbatch)$/i.test(path) || /^#SBATCH\s/m.test(text)
@@ -52,10 +48,11 @@ out=$(printf '%s\\n' "$said" | sed -n 's/^ *StdOut=//p' | head -n 1) err=$(print
         .filter(([, , , , , sent, ...name]) =>
           [undefined, `${sent}|${name.join("|")}`].includes(job.mark),
         );
-      const first = queued.find(([, , state = ""]) => ALIVE.includes(state)) ?? queued[0];
+      // Of a list of jobs, one line has all its tasks: what goes on in any of them goes on.
+      const first = queued.find(([, , state = ""]) => doesNow(state) === "running") ?? queued[0];
       if (first !== undefined) {
         const [, , state = "", used = "", reason = "", sent, ...name] = first;
-        const waits = WAITS.includes(state);
+        const waits = doesNow(state) === "waiting";
         found.set(job.id, {
           state: waits ? "waiting" : "running",
           ...(waits ? {} : { seconds: secondsOf(used) ?? 0 }),
@@ -69,9 +66,7 @@ out=$(printf '%s\\n' "$said" | sed -n 's/^ *StdOut=//p' | head -n 1) err=$(print
         .map((line) => line.split("|"));
       if (ended.length === 0) continue;
       // The accounts can be behind the queue: what they say that goes on is not an end.
-      if (
-        ended.some(([, , state = ""]) => [...ALIVE, ...WAITS].includes(state.split(" ")[0] ?? ""))
-      )
+      if (ended.some(([, , state = ""]) => doesNow(state.split(" ")[0] ?? "") !== undefined))
         continue;
       const bad = ended.find(([, , state]) => state !== "COMPLETED");
       const why = whyOf(bad?.[2]?.split(" ")[0] ?? "COMPLETED");

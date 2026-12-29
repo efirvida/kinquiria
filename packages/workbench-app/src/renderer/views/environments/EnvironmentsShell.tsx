@@ -1,4 +1,5 @@
 // biome-ignore-all lint/a11y: the mockup draws the list with ARIA roles on generic elements, and the parity gate pins that markup
+
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
@@ -6,6 +7,7 @@ import { HREF } from "../../route";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
+import { rowTo } from "../../ui/roving";
 import { Tabs } from "../../ui/Tabs";
 import { takeWanted } from "../../ui/wanted-package";
 import { PlaceAgent } from "../agent/PlaceAgent";
@@ -49,12 +51,13 @@ export function EnvironmentsShell() {
     setPicked(name);
   };
   const onKeyDown = (event: KeyboardEvent, at: number) => {
-    const by = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    const to = by === 0 ? environments[at] : environments[at + by];
-    if (to === undefined || (by === 0 && event.key !== "Enter" && event.key !== " ")) return;
+    const pressed = event.key === "Enter" || event.key === " ";
+    const row = pressed ? at : rowTo(event.key, at, environments.length);
+    const to = row === undefined ? undefined : environments[row];
+    if (row === undefined || to === undefined) return;
     event.preventDefault();
     choose(to.name);
-    (list.current?.children[at + by] as HTMLElement | undefined)?.focus();
+    (list.current?.children[row] as HTMLElement | undefined)?.focus();
   };
   // The environment that is being made is in the list already: its place shows how far it is, as the form does.
   const unfinished = chosen?.ready === false && status.data?.creating?.name === chosen.name;

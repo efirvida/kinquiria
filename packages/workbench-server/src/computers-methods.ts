@@ -113,7 +113,7 @@ const settings = record(str());
 export type RemoteSettings = Infer<typeof settings>;
 
 /** The sentences of a service are of the server, and the interface says them in the person's language (ADR-0076). */
-const sentence = object({ text: nonEmpty() }, { values: record(str()) });
+export const sentence = object({ text: nonEmpty() }, { values: record(str()) });
 const need = object(
   {
     title: nonEmpty(),

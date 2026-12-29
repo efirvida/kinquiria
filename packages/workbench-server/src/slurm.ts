@@ -1,9 +1,9 @@
 /**
  * What is written to a cluster with Slurm and what it answers (ADR-0087): the text of a job, the questions, and how the
- * answers are read. Nothing here connects to anything. A person has other jobs on the same account, so the only thing
- * that ends one is `stopScript`, which names a single job by its number and first asks whose it is.
+ * answers are read. Nothing here connects to anything. A person has other jobs on the same account, so what ends or
+ * changes one, here (`stopScript`) and in `places/slurm-*.ts`, names a single job by its number and first asks whose it is.
  */
-import { secondsOf, timeOf } from "./batch-time.js";
+import { clockOf, secondsOf, timeOf } from "./batch-time.js";
 import {
   BEGIN,
   type Ended,
@@ -84,13 +84,13 @@ ${queues ? queuesPart() : ""}
 ${usedPart(measured)}`;
 }
 
-/** Ends one job, by its number, and only while that number has the name we gave it: the numbers are used again. */
 /** What a job of ours waits for, or is doing; nothing when the queue does not have it, or its number is of another. */
 export function waitsThere(id: string, number: string): string {
   if (!isNumber(number)) throw new Error("a job is asked about by its number");
   return `squeue -h -j ${number} -o '%j %T %r' 2>/dev/null | sed -n ${quoted(`s/^${nameThere(id)} //p`)}`;
 }
 
+/** Ends one job, by its number, and only while that number has the name we gave it: the numbers are used again. */
 export function stopScript(id: string, number: string): string {
   if (!isNumber(number)) throw new Error("a job is stopped by its number");
   return `echo ${BEGIN}
@@ -138,17 +138,31 @@ export function queuesOf(parts: ReadonlyMap<string, readonly string[]>): Queue[]
   return [...queues.values()];
 }
 
-/** Slurm writes the time of its own clock with no zone, so the zone is asked too. */
-const stampOf = (parts: ReadonlyMap<string, readonly string[]>) => {
-  const zone = /^([+-]\d\d)(\d\d)$/.exec(parts.get("clock")?.[0]?.trim() ?? "");
-  return (text: string | undefined): string | undefined =>
-    zone !== null && text !== undefined && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(text)
-      ? new Date(`${text}${zone[1]}:${zone[2]}`).toISOString()
-      : undefined;
-};
+/** The words of a job that waits, and of one that runs or is about to: with any other, it ended. */
+const WAITS = [
+  "PENDING",
+  "REQUEUED",
+  "REQUEUE_FED",
+  "REQUEUE_HOLD",
+  "SPECIAL_EXIT",
+  "RESV_DEL_HOLD",
+];
+const RUNS = [
+  "RUNNING",
+  "COMPLETING",
+  "CONFIGURING",
+  "SUSPENDED",
+  "STOPPED",
+  "SIGNALING",
+  "RESIZING",
+  "STAGE_OUT",
+];
+/** What a job does, by the word of its state; nothing when it ended. */
+export const doesNow = (word: string): "waiting" | "running" | undefined =>
+  WAITS.includes(word) ? "waiting" : RUNS.includes(word) ? "running" : undefined;
 
 export function jobsOf(parts: ReadonlyMap<string, readonly string[]>, now: Date): QueuedJob[] {
-  const stamp = stampOf(parts);
+  const stamp = clockOf(parts.get("clock")?.[0]);
   return (parts.get("jobs") ?? []).flatMap((line): QueuedJob[] => {
     const [
       number = "",
@@ -164,7 +178,7 @@ export function jobsOf(parts: ReadonlyMap<string, readonly string[]>, now: Date)
       ...name
     ] = line.split("|");
     if (!isNumber(number)) return [];
-    const waiting = state === "PENDING";
+    const waiting = doesNow(state) === "waiting";
     const since = stamp(sent);
     const waited = since === undefined ? 0 : (now.getTime() - Date.parse(since)) / 1000;
     const limit = secondsOf(most);
@@ -223,7 +237,7 @@ export function endedOf(parts: ReadonlyMap<string, readonly string[]>): {
   readonly byNumber: Map<string, Ended>;
   readonly numberOf: Map<string, string>;
 } {
-  const stamp = stampOf(parts);
+  const stamp = clockOf(parts.get("clock")?.[0]);
   const byNumber = new Map<string, Ended>();
   const numberOf = new Map<string, string>();
   const peaks = new Map<string, number>();
@@ -256,8 +270,7 @@ export function endedOf(parts: ReadonlyMap<string, readonly string[]>): {
     }
     numberOf.set(name.join("|"), number);
     const word = state.split(" ")[0] ?? "";
-    if (["PENDING", "RUNNING", "COMPLETING", "SUSPENDED", "CONFIGURING", "REQUEUED"].includes(word))
-      continue;
+    if (doesNow(word) !== undefined) continue;
     const why = whyOf(word);
     const code = Number(exit.split(":")[0]);
     byNumber.set(number, {

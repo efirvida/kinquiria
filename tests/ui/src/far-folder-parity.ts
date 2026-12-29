@@ -143,7 +143,7 @@ async function answerFolders(page: Page, state: State): Promise<void> {
         return { line: state === "run-with" ? `LEVEL=3 sbatch --time=08:00:00 ${SCRIPT}` : LINE };
       case "folders.runs":
         // The mockup draws the question over the page with nothing run; here there is one to stop.
-        return { runs: state === "stop-run" ? [RUNS.going] : ranIn(state), ...(state === "runs-silent" ? { silent: `${NAME} does not answer.` } : {}) };
+        return { runs: state === "stop-run" ? [RUNS.going] : ranIn(state), ...(state === "runs-silent" ? { silent: { text: "{name} does not answer.", values: { name: NAME } } } : {}) };
       case "folders.printed":
         return { printed: PRINTED[String(params.run)] ?? "", errors: "" };
       case "folders.look":

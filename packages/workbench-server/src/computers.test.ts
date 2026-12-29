@@ -706,6 +706,17 @@ print("sent:", sorted(os.listdir(".")))
       assert.equal((await h.call("computers.read", { name: NAME })).computer.silent, undefined);
     }));
 
+  it("can be taken out of the list while it is asked, and the rest goes on", () =>
+    withCluster(async (h, cluster) => {
+      writeFileSync(join(cluster, "down"), "");
+      const asked = h.call("computers.ask", { name: NAME });
+      await Promise.all([
+        assert.rejects(asked, /not in the list/),
+        h.call("computers.remove", { name: NAME }),
+      ]);
+      assert.deepEqual((await h.call("computers.list", {})).computers, []);
+    }));
+
   it("runs the cells of a notebook, and refuses its commands", () =>
     withCluster(async (h) => {
       const cell = (source: string) => ({

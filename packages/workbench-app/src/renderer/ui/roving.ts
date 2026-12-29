@@ -1,5 +1,11 @@
 import { type KeyboardEvent, useRef, useState } from "react";
 
+/** The row of a list to which a key goes from this one: the arrows, Home and End. Nothing for another key. */
+export function rowTo(key: string, at: number, count: number): number | undefined {
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: count - 1 }[key];
+  return to === undefined || count === 0 ? undefined : Math.max(0, Math.min(count - 1, to));
+}
+
 /** Arrow keys, Home and End move the focus along a list of buttons, and Enter or Space press one. */
 export function useRoving(count: number) {
   const items = useRef<(HTMLButtonElement | null)[]>([]);
@@ -7,17 +13,8 @@ export function useRoving(count: number) {
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     const at = items.current.indexOf(document.activeElement as HTMLButtonElement);
     if (at < 0) return;
-    const next =
-      event.key === "ArrowDown"
-        ? Math.min(at + 1, count - 1)
-        : event.key === "ArrowUp"
-          ? Math.max(at - 1, 0)
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? count - 1
-              : -1;
-    if (next < 0) return;
+    const next = rowTo(event.key, at, count);
+    if (next === undefined) return;
     event.preventDefault();
     setStop(next);
     items.current[next]?.focus();

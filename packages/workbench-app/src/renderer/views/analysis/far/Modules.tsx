@@ -7,15 +7,23 @@ import { Asking } from "../../../ui/Asking";
 import { Field } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
 import { when } from "../../../ui/when";
+import type { ModulesThere } from "./useBatchHelp";
 import type { Folder } from "./useFarFolders";
 
-type Known = Methods["folders.modules"]["result"];
 type Tried = Methods["folders.attempt"]["result"];
 /** A centre can have thousands: the first ones that fit what is written are drawn. */
 const MOST_DRAWN = 200;
 
 /** The modules of the folder, under where the analysis is, and the way to choose them (analysis-folder.html#modules). */
-export function ModulesButton({ folder, onChanged }: { folder: Folder; onChanged(): void }) {
+export function ModulesButton({
+  folder,
+  onChanged,
+  onKnown,
+}: {
+  folder: Folder;
+  onChanged(): void;
+  onKnown(found: ModulesThere): void;
+}) {
   const [open, setOpen] = useState(false);
   const { modules, before } = folder;
   const all = [...modules, before.trim()].filter(Boolean);
@@ -36,6 +44,7 @@ export function ModulesButton({ folder, onChanged }: { folder: Folder; onChanged
       {open && (
         <ChooseModules
           folder={folder}
+          onKnown={onKnown}
           onClose={(saved) => {
             setOpen(false);
             if (saved) onChanged();
@@ -46,14 +55,22 @@ export function ModulesButton({ folder, onChanged }: { folder: Folder; onChanged
   );
 }
 
-function ChooseModules({ folder, onClose }: { folder: Folder; onClose(saved: boolean): void }) {
+function ChooseModules({
+  folder,
+  onKnown,
+  onClose,
+}: {
+  folder: Folder;
+  onKnown(found: ModulesThere): void;
+  onClose(saved: boolean): void;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
   const { id, name, computer } = folder;
   const [chosen, setChosen] = useState(folder.modules);
   const [after, setAfter] = useState(folder.before);
   const [find, setFind] = useState("");
-  const [known, setKnown] = useState<Known>();
+  const [known, setKnown] = useState<ModulesThere>();
   const [refused, setRefused] = useState<string>();
   const [asking, setAsking] = useState(true);
   const [trying, setTrying] = useState(false);
@@ -63,14 +80,16 @@ function ChooseModules({ folder, onClose }: { folder: Folder; onClose(saved: boo
       setAsking(true);
       setRefused(undefined);
       try {
-        setKnown(await bridge.request("folders.modules", { id, ...(again ? { again } : {}) }));
+        const found = await bridge.request("folders.modules", { id, ...(again ? { again } : {}) });
+        setKnown(found);
+        onKnown(found);
       } catch (error) {
         setRefused(messageOf(error));
       } finally {
         setAsking(false);
       }
     },
-    [bridge, id],
+    [bridge, id, onKnown],
   );
   useEffect(() => {
     void ask(false);

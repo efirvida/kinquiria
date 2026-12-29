@@ -2,17 +2,17 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../../bridge/bridge";
+import { saySentence } from "../../../i18n/server-said";
 import { Asking } from "../../../ui/Asking";
 import { Field } from "../../../ui/Field";
 import { Icon } from "../../../ui/Icon";
 import { baseName } from "../../../ui/paths";
 import { when } from "../../../ui/when";
 import { StateOf } from "../../computers/FarJob";
-import { sofar, whole, whyWaits } from "../../computers/words";
+import { endedStory, isActive, sofar, whole, whyWaits } from "../../computers/words";
 import type { Folder } from "./useFarFolders";
 
 type Run = Methods["folders.runs"]["result"]["runs"][number];
-const goesOn = ({ state }: Run): boolean => state === "waiting" || state === "running";
 
 /** What was run in a folder of another computer, and which is looked at. */
 export function useFarRuns(folder: string) {
@@ -33,27 +33,16 @@ export function useFarRuns(folder: string) {
 /** How it goes or how it ended, in a sentence. */
 function useStory(run: Run): string {
   const { t } = useLingui();
-  const { seconds = 0, exitCode, why } = run;
-  const took = whole(seconds);
+  const { seconds = 0 } = run;
   switch (run.state) {
     case "waiting":
       return whyWaits(run.reason) || t`It waits for its turn.`;
     case "running":
       return t`Running for ${seconds < 60 ? whole(seconds) : sofar(Math.round(seconds))}.`;
-    case "finished":
-      return t`It took ${took}.`;
-    case "stopped":
-      return t`It was stopped after ${took}.`;
     case "lost":
       return t`Nothing there says how it ended.`;
-    case "failed":
-      if (why === "memory") return t`It ran out of memory after ${took}.`;
-      if (why === "time") return t`It reached its limit of time after ${took}.`;
-      if (why === "node") return t`The computer where it ran went down or was restarted.`;
-      if (why === "before") return t`The lines to run before it failed.`;
-      return exitCode === undefined
-        ? t`It failed after ${took}.`
-        : t`It ended with code ${exitCode} after ${took}.`;
+    default:
+      return endedStory({ ...run, state: run.state });
   }
 }
 
@@ -89,7 +78,7 @@ export function FarRuns({ folder, far }: { folder: Folder; far: ReturnType<typeo
         {silent !== undefined && (
           <p className="notice is-warn" role="status">
             <Icon name="alert" />
-            <span>{silent}</span>
+            <span>{saySentence(silent.text, silent.values)}</span>
           </p>
         )}
         <ul>
@@ -125,9 +114,10 @@ function Said({ run }: { run: Run }) {
   const story = useStory(run);
   const name = baseName(run.path);
   const { reload } = said;
-  // Its list was read again: there may be more to read of it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `run` is another each time that something is known of it
-  useEffect(reload, [run, reload]);
+  // It goes on there: there may be more to read of it. One that ended says nothing more.
+  const asOf = `${run.state} ${run.seconds}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `asOf` is another each time that something is known of it
+  useEffect(reload, [asOf, reload]);
   const text = [said.data?.printed, said.data?.errors].filter(Boolean).join("\n").trimEnd();
   return (
     <article className="fr-said" aria-label={name}>
@@ -135,7 +125,7 @@ function Said({ run }: { run: Run }) {
         <code className="job-name mono" title={run.line}>
           {run.line}
         </code>
-        {goesOn(run) ? (
+        {isActive(run) ? (
           <button className="btn btn-sm" type="button" onClick={() => setStops(true)}>
             <Trans>Stop…</Trans>
           </button>

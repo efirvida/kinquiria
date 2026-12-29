@@ -2,7 +2,7 @@
 
 import { timeOf } from "../batch-time.js";
 import { quoted } from "../far-script.js";
-import { whyOf } from "../slurm.js";
+import { doesNow, whyOf } from "../slurm.js";
 import type { JobAct, NamedJob, QueueDesk } from "./place-queue.js";
 import { slurmQueue } from "./slurm-queue.js";
 import { slurmWords } from "./slurm-words.js";
@@ -48,11 +48,7 @@ else echo other; fi`,
         const [id = "", state = "", exit = "", took = "", queue = "", end = "", name = ""] =
           line.split(SEEN);
         const word = state.split(" ")[0] ?? "";
-        if (
-          !/^\d+(_\d+)?$/.test(id) ||
-          /^(PENDING|RUNNING|SUSPENDED|REQUEUED|RESIZING|COMPLETING|CONFIGURING)$/.test(word)
-        )
-          return [];
+        if (!/^\d+(_\d+)?$/.test(id) || doesNow(word) !== undefined) return [];
         const why = whyOf(word);
         const code = Number(exit.split(":")[0]);
         const at = stamp(end);

@@ -6,6 +6,7 @@ import { readerHref } from "../../pdf/target";
 import { goReference, HREF } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
+import { rowTo } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { libraryNameIn } from "./AddToLibrary";
 import { FolderField } from "./FolderField";
@@ -237,7 +238,7 @@ const Files = memo(function Files({
   ] as const;
   const onKeyDown = (event: KeyboardEvent) => {
     const at = shown.findIndex((row) => row.file.path === selected?.file.path);
-    const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: shown.length - 1 }[event.key];
+    const next = rowTo(event.key, at, shown.length);
     const row = next === undefined ? undefined : shown[next];
     if (row === undefined || next === undefined) return;
     event.preventDefault();

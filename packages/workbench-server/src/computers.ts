@@ -2,7 +2,8 @@
  * Other computers where a job of the project can run (ADR-0087): a cluster with Slurm, a computer
  * by SSH with no queue, or Google Colab. A job is
  * written down here before it is sent, with a name that no other has, so that it is found again and never sent twice. The
- * person has other jobs on the same account: they are read, to be shown, and nothing here can end or change one.
+ * person has other jobs on the same account: they are read, to be shown, and one of them is ended or changed only when the person
+ * asks it of that one (`manage`), never by the application or the agent.
  */
 import { randomUUID } from "node:crypto";
 import {
@@ -466,6 +467,9 @@ export function createComputers(options: ComputersOptions) {
   /** Asks a computer everything at once. What it says of a silence is kept, and not thrown. */
   const ask = (name: string, measured = false): Promise<void> =>
     inTurn(name, async () => {
+      const isListed = () => computers().some((one) => one.name === name);
+      // It may be taken out of the list while its turn comes, or while it is asked.
+      if (!isListed()) return;
       const state = knownOf(name);
       asking.add(name);
       try {
@@ -498,7 +502,7 @@ export function createComputers(options: ComputersOptions) {
           if (kept !== undefined && ACTIVE.includes(kept.job.state)) say(kept, told(kept, answer));
         }
       } catch (error) {
-        if (over.signal.aborted) return;
+        if (over.signal.aborted || !isListed()) return;
         state.silent = {
           since: state.silent?.since ?? (state.answered ?? now()).toISOString(),
           said: error instanceof MethodError ? String(error.said?.values?.said ?? "") : "",
@@ -506,9 +510,9 @@ export function createComputers(options: ComputersOptions) {
         };
       } finally {
         asking.delete(name);
+        options.changed();
+        plan();
       }
-      options.changed();
-      plan();
     });
 
   let timer: NodeJS.Timeout | undefined;

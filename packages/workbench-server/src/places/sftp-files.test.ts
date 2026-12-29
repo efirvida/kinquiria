@@ -33,7 +33,7 @@ const sha = (data: string | Buffer) => createHash("sha256").update(data).digest(
 const said = (problem: PlaceProblem) => (error: unknown) =>
   (error as { problem?: string }).problem === problem;
 
-function rig(t: TestContext, start?: (stop: AbortSignal) => Running) {
+function rig(t: TestContext, start?: (stop: AbortSignal) => Running, more: readonly string[] = []) {
   const folder = realpathSync(mkdtempSync(join(tmpdir(), "kq-sftp-")));
   const stops: AbortController[] = [];
   const files = sftpFiles({
@@ -43,7 +43,11 @@ function rig(t: TestContext, start?: (stop: AbortSignal) => Running) {
       stops.push(stop);
       return (
         start?.(stop.signal) ??
-        startProgram(SERVER ?? "", ["-u", "022"], { env: {}, keep: false, signal: stop.signal })
+        startProgram(SERVER ?? "", ["-u", "022", ...more], {
+          env: {},
+          keep: false,
+          signal: stop.signal,
+        })
       );
     },
   });
@@ -117,6 +121,15 @@ describe("the files of another computer", {
     assert.equal(readFileSync(path, "utf8"), "by the link");
     // Nothing is left beside them.
     assert.deepEqual(readdirSync(folder).sort(), ["link", "new.py", "run.slurm"]);
+  });
+
+  it("takes the place of a file also where that is not done at once, and leaves nothing beside it", async (t) => {
+    const { files, folder } = rig(t, undefined, ["-P", "posix-rename"]);
+    const path = join(folder, "a.txt");
+    writeFileSync(path, "old");
+    await files.write(path, Buffer.from("new"), sha("old"));
+    assert.equal(readFileSync(path, "utf8"), "new");
+    assert.deepEqual(readdirSync(folder), ["a.txt"]);
   });
 
   it("moves, makes and removes, and takes the place of nothing", async (t) => {

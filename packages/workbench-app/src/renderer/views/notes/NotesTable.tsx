@@ -3,6 +3,7 @@ import { type KeyboardEvent, type MouseEvent, useRef, useState } from "react";
 import { noteHref } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { rowTo } from "../../ui/roving";
 import { useEndInSight } from "../../ui/useEndInSight";
 import { TagChips } from "./NoteParts";
 import { KIND } from "./note-kind";
@@ -108,10 +109,9 @@ export function NotesTable({
   };
   const key = (event: KeyboardEvent, note: NoteEntry) => {
     if (event.target !== event.currentTarget) return;
-    const at = paths.indexOf(note.path);
-    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: paths.length - 1 }[event.key];
+    const to = rowTo(event.key, paths.indexOf(note.path), paths.length);
     if (to !== undefined) {
-      const path = paths[Math.max(0, Math.min(paths.length - 1, to))] as string;
+      const path = paths[to] as string;
       onSelect(event.shiftKey ? [...new Set([...selected, path])] : [path], path);
       focus(path);
     } else if (event.ctrlKey || event.metaKey || event.altKey) return;

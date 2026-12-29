@@ -11,13 +11,17 @@ import { type BatchKnown, checkBatch, completeBatch } from "./batch-help";
 import type { Folder } from "./useFarFolders";
 
 type Words = Methods["folders.words"]["result"];
-type Modules = Methods["folders.modules"]["result"];
+export type ModulesThere = Methods["folders.modules"]["result"];
 /** What is older is asked again, in the background: the queues are asked in a moment, and the modules can take long. */
 const WORDS_MS = 60 * 60_000;
 const MODULES_MS = 24 * WORDS_MS;
 
 /** What the computer of a folder is known to have, for who writes a batch script. With no answer, the last one that there was. */
-export function useBatchHelp(folder: Folder): {
+export function useBatchHelp(
+  folder: Folder,
+  modules: ModulesThere | undefined,
+  onModules: (found: ModulesThere) => void,
+): {
   /** It has a queue, so a batch script can be begun. */
   readonly batches: boolean;
   readonly help: TextHelp;
@@ -25,7 +29,6 @@ export function useBatchHelp(folder: Folder): {
   const bridge = useBridge();
   const { id, computer, modules: loaded } = folder;
   const [words, setWords] = useState<Words>();
-  const [modules, setModules] = useState<Modules>();
   useEffect(() => {
     let over = false;
     const ask = async <T extends { readonly at: string }>(
@@ -43,14 +46,15 @@ export function useBatchHelp(folder: Folder): {
     // Without them it is an editor as any other: what does not answer is said by the files.
     const no = () => undefined;
     ask((again) => bridge.request("folders.words", { id, again }), WORDS_MS, setWords)
+      .catch(no)
       .then(() =>
-        ask((again) => bridge.request("folders.modules", { id, again }), MODULES_MS, setModules),
+        ask((again) => bridge.request("folders.modules", { id, again }), MODULES_MS, onModules),
       )
       .catch(no);
     return () => {
       over = true;
     };
-  }, [bridge, id]);
+  }, [bridge, id, onModules]);
   const at = words?.at ?? modules?.at;
   const known = useMemo(
     (): BatchKnown => ({

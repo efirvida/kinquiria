@@ -26,3 +26,12 @@ export function secondsOf(text: string): number | undefined {
           : ["0", first, second];
   return Number(days ?? 0) * 86400 + Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s);
 }
+
+/** A clock of there writes its time with no zone, so the zone (`-0300`) is asked too. */
+export const clockOf = (zone: string | undefined) => {
+  const found = /^([+-]\d\d)(\d\d)$/.exec(zone?.trim() ?? "");
+  return (text: string | undefined): string | undefined =>
+    found !== null && text !== undefined && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(text)
+      ? new Date(`${text}${found[1]}:${found[2]}`).toISOString()
+      : undefined;
+};

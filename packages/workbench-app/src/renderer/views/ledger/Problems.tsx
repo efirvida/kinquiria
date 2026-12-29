@@ -8,6 +8,7 @@ import { AgentButton, Reason } from "../../ui/AgentModel";
 import { copyText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
+import { rowTo } from "../../ui/roving";
 import { type DockTab, LedgerDock } from "./LedgerDock";
 import type { ProblemsShown } from "./LedgerSidePanel";
 import { LookForProblems, useReadable } from "./ProblemDialogs";
@@ -68,12 +69,13 @@ function ProblemsTable({
   const { t } = useLingui();
   const stop = rows.some(({ id }) => id === selected) ? selected : rows[0]?.id;
   const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, at: number) => {
-    const by = { ArrowDown: 1, ArrowUp: -1, Enter: 0, " ": 0 }[event.key];
-    const next = by === undefined ? undefined : rows[at + by];
-    if (by === undefined || next === undefined) return;
+    const pressed = event.key === "Enter" || event.key === " ";
+    const to = pressed ? at : rowTo(event.key, at, rows.length);
+    const next = to === undefined ? undefined : rows[to];
+    if (to === undefined || next === undefined) return;
     event.preventDefault();
     onSelect(next.id);
-    event.currentTarget.parentElement?.querySelectorAll("tr")[at + by]?.focus();
+    event.currentTarget.parentElement?.querySelectorAll("tr")[to]?.focus();
   };
   return (
     <table className="table is-wrap" aria-label={t`Open problems`}>

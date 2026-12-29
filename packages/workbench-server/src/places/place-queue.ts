@@ -3,6 +3,7 @@
  * is, holds it, lets it go, changes what it asks for, ends it or sends it again. Another system of queues is another
  * `QueueDesk`. A job is always named by its number, and only while it is still the one that was seen.
  */
+import { clockOf } from "../batch-time.js";
 import { refusal } from "../errors.js";
 import { quoted } from "../far-script.js";
 import type { QueueWords } from "../folders-methods.js";
@@ -95,15 +96,6 @@ export interface PlaceQueue {
 const MOST_PRINTED = 64 * 1024;
 const begin = (part: string) => `echo @@kinquiria\necho @@${part}\n`;
 
-/** A clock of there writes its time with no zone, so the zone is asked too. */
-const stamping = (zone: string | undefined) => {
-  const found = /^([+-]\d\d)(\d\d)$/.exec(zone?.trim() ?? "");
-  return (text: string): string | undefined =>
-    found !== null && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(text)
-      ? new Date(`${text}${found[1]}:${found[2]}`).toISOString()
-      : undefined;
-};
-
 export function queueBySsh(shell: RemoteShell, desk: QueueDesk): PlaceQueue {
   const known = (id: string): string => {
     if (!desk.isId(id)) throw new Error("a job is named by its number");
@@ -137,7 +129,7 @@ export function queueBySsh(shell: RemoteShell, desk: QueueDesk): PlaceQueue {
         `${begin("clock")}date +%z\necho @@past\n${desk.past}\n`,
         signal,
       );
-      return desk.readPast(parts.get("past") ?? [], stamping(parts.get("clock")?.[0]));
+      return desk.readPast(parts.get("past") ?? [], clockOf(parts.get("clock")?.[0]));
     },
     async look(name, id, signal) {
       const parts = await answerOf(

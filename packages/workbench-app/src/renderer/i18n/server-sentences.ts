@@ -147,6 +147,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "The drawing is too large.": msg({ message: "The drawing is too large." }),
   "The environment {name} is not ready on this computer.": msg({ message: "The environment {name} is not ready on this computer." }),
   "The figure has no panels yet.": msg({ message: "The figure has no panels yet." }),
+  "The file changed there, and it is too long now to be saved from here: copy what you wrote.": msg({ message: "The file changed there, and it is too long now to be saved from here: copy what you wrote." }),
   "The file is too large.": msg({ message: "The file is too large." }),
   "The file of the package to deposit cannot be read.": msg({ message: "The file of the package to deposit cannot be read." }),
   "The file of the study plan cannot be read.": msg({ message: "The file of the study plan cannot be read." }),

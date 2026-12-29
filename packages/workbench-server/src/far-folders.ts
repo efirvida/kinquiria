@@ -341,7 +341,13 @@ export function createFarFolders(options: FarFoldersOptions) {
           await files.write(there, data, baseRevision.slice("sha256:".length));
         } catch (error) {
           if (!(error instanceof PlaceError) || error.problem !== "changed") throw error;
-          const now = await files.read(there, Number.MAX_SAFE_INTEGER);
+          const now = await files.read(there, MOST_EDITED).catch((why: unknown) => {
+            if (!(why instanceof PlaceError) || why.problem !== "too_large") throw why;
+            throw refusal(
+              "rejected",
+              "The file changed there, and it is too long now to be saved from here: copy what you wrote.",
+            );
+          });
           throw refusal("conflict", "the file changed since it was read", undefined, {
             revision: revisionOf(now),
           });

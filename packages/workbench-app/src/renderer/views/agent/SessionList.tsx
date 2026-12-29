@@ -2,6 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { KeyboardEvent, ReactNode } from "react";
 import { reviewHref } from "../../route";
 import { Fold } from "../../ui/Fold";
+import { rowTo } from "../../ui/roving";
 import { sessionWhen } from "../../ui/when";
 import { isUnderWay, type ReviewRow } from "./review/review-model";
 import type { Session } from "./types";
@@ -116,12 +117,12 @@ export function SessionList({
       </p>
     );
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(".sess")];
-    const next = rows[rows.indexOf(document.activeElement as HTMLElement) + step];
-    if (step === 0 || next === undefined) return;
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    const to = at < 0 ? undefined : rowTo(event.key, at, rows.length);
+    if (to === undefined) return;
     event.preventDefault();
-    next.focus();
+    rows[to]?.focus();
   };
   return groups.map((group) => (
     <Fold

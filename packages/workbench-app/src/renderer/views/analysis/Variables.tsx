@@ -6,6 +6,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import { numericColumns } from "../../outputs/table";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
+import { rowTo } from "../../ui/roving";
 import { languageName } from "../notebook/language";
 import type { Whereabouts } from "../notebook/words";
 import { type KernelSource, useKernelChanges, useVariable, useVariables } from "./kernelSource";
@@ -179,11 +180,11 @@ export function Variables({
       setChosen(name);
       return;
     }
-    const by = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    if (by === 0) return;
-    event.preventDefault();
     const trs = [...(body.current?.rows ?? [])];
-    trs[trs.indexOf(event.currentTarget) + by]?.focus();
+    const to = rowTo(event.key, trs.indexOf(event.currentTarget), trs.length);
+    if (to === undefined) return;
+    event.preventDefault();
+    trs[to]?.focus();
   };
   return (
     <div className={className}>

@@ -130,7 +130,8 @@ bash -l run.sh
 code=$?
 echo "$code $(($(date +%s) - from))" > ended.new && mv ended.new ended
 `;
-      const waits = queue?.takes(run.line) === true ? 300 : 10;
+      // Half a minute for the numbers of a queue: the connection itself is given one minute in all.
+      const waits = queue?.takes(run.line) === true ? 150 : 10;
       const script = `${TELL}${begin}mkdir -p ${keep} && printf %s ${quoted(runs)} > ${keep}/run.sh && printf %s ${quoted(watch)} > ${keep}/watch.sh || exit 1
 setsid nohup bash ${keep}/watch.sh > ${keep}/out 2>&1 < /dev/null &
 tries=0

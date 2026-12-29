@@ -7,6 +7,7 @@ import { isWhole, type Passage, quoteIn } from "../../pdf/passages";
 import type { Annotation } from "../../pdf/types";
 import { Icon, type IconName } from "../../ui/Icon";
 import type { MenuPlace } from "../../ui/Menu";
+import { rowTo } from "../../ui/roving";
 import { ByAgent } from "../notes/NoteParts";
 
 /** Where a note is, in words: "p. 3", "Figure 5 · p. 3", or the whole source. */
@@ -97,11 +98,10 @@ export function ReaderNotes({
   const list = useRef<HTMLUListElement>(null);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, item: Annotation) => {
     if (event.target !== event.currentTarget) return;
-    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    if (step !== 0) {
-      const rows = [...(list.current?.children ?? [])] as HTMLElement[];
-      rows[rows.indexOf(event.currentTarget) + step]?.focus();
-    } else if (event.key === "Enter" || event.key === " ") onOpen(item);
+    const rows = [...(list.current?.children ?? [])] as HTMLElement[];
+    const to = rowTo(event.key, rows.indexOf(event.currentTarget), rows.length);
+    if (to !== undefined) rows[to]?.focus();
+    else if (event.key === "Enter" || event.key === " ") onOpen(item);
     else if (event.key === "Delete") onDelete(item);
     else return;
     event.preventDefault();

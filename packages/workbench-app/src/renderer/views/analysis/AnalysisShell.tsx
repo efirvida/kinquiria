@@ -35,7 +35,7 @@ const ScriptShell = lazy(() =>
  */
 export function AnalysisShell({ far, ...rest }: Parameters<typeof ProjectAnalysis>[0]) {
   return far.session !== undefined && rest.page === undefined ? (
-    <FarFolder far={far} session={far.session} />
+    <FarFolder key={far.session.folder.id} far={far} session={far.session} />
   ) : (
     <ProjectAnalysis far={far} {...rest} />
   );

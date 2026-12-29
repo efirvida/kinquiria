@@ -48,13 +48,18 @@ export function createEnvironmentPacks(
     "defaultEnvironment" | "directoryOf" | "locatePixi" | "runPixi" | "useMirror"
   >,
 ) {
+  /** What it takes was counted from this lock: reading one takes long, and it is asked often. */
+  let counted: { readonly lock: string; readonly bytes: number | undefined } | undefined;
   return {
     /** The environment that would be sent: the one that this project uses. */
     current(): EnvironmentToSend | undefined {
       const found = environments.defaultEnvironment();
       if (found?.lockDigest === undefined) return undefined;
-      const lock = readFileSync(join(environments.directoryOf(found.name), "pixi.lock"), "utf8");
-      const bytes = packedBytes(lock, PLATFORM_OF.x86_64);
+      if (counted?.lock !== found.lockDigest) {
+        const lock = readFileSync(join(environments.directoryOf(found.name), "pixi.lock"), "utf8");
+        counted = { lock: found.lockDigest, bytes: packedBytes(lock, PLATFORM_OF.x86_64) };
+      }
+      const { bytes } = counted;
       return {
         name: found.name,
         lock: found.lockDigest,

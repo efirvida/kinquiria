@@ -27,7 +27,7 @@ import { isTerminalKey } from "./FarTerminal";
 import { ModulesButton } from "./Modules";
 import { PlaceButton } from "./PlaceButton";
 import { TerminalButton, UnderFile } from "./UnderFile";
-import { useBatchHelp } from "./useBatchHelp";
+import { type ModulesThere, useBatchHelp } from "./useBatchHelp";
 import type { FarFolders, FarSession } from "./useFarFolders";
 
 const TABS = "far";
@@ -36,20 +36,23 @@ type NewThere = "file" | "folder" | "batch";
 
 /** Analysis in a folder of another computer (analysis-folder.html): the tree and the editor of Files, over the files of there. */
 export function FarFolder({ far, session }: { far: FarFolders; session: FarSession }) {
+  // The modules of there are known once: the list that is asked again is also what helps to write a script.
+  const [modules, setModules] = useState<ModulesThere>();
   // What chooses the place asks the application, and what is under it asks the folder.
   const place = (
     <>
       <PlaceButton far={far} />
-      <ModulesButton key={session.folder.id} folder={session.folder} onChanged={far.reload} />
+      <ModulesButton folder={session.folder} onChanged={far.reload} onKnown={setModules} />
     </>
   );
   const own = useBridge();
   return (
     <BridgeProvider value={session.bridge}>
       <Page
-        key={session.folder.id}
         session={session}
         asking={far.asking}
+        modules={modules}
+        onModules={setModules}
         place={<BridgeProvider value={own}>{place}</BridgeProvider>}
       />
     </BridgeProvider>
@@ -59,10 +62,14 @@ export function FarFolder({ far, session }: { far: FarFolders; session: FarSessi
 function Page({
   session,
   asking,
+  modules,
+  onModules,
   place,
 }: {
   session: FarSession;
   asking: { current: boolean };
+  modules: ModulesThere | undefined;
+  onModules(found: ModulesThere): void;
   place: React.ReactNode;
 }) {
   const { t } = useLingui();
@@ -80,7 +87,7 @@ function Page({
   const [focusTo, setFocusTo] = useState<{ path: string }>();
   const closeAsk = useCloseAsk();
   const runs = useFarRuns(folder.id);
-  const { batches, help } = useBatchHelp(folder);
+  const { batches, help } = useBatchHelp(folder, modules, onModules);
   const [runsWith, setRunsWith] = useState(false);
   const [refused, setRefused] = useState<string>();
   const [sending, setSending] = useState(false);

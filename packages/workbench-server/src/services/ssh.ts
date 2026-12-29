@@ -1,8 +1,10 @@
 /** The computers that are reached by the `ssh` of this one: a cluster with Slurm, and one with no queue. */
+
 import { existsSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import type { RemoteSettings } from "../computers-methods.js";
 import { MethodError, refusal, toSay } from "../errors.js";
+import { quoted } from "../far-script.js";
 import { modulesBySsh } from "../places/place-modules.js";
 import { queueBySsh } from "../places/place-queue.js";
 import { terminalBySsh } from "../places/place-terminal.js";
@@ -62,8 +64,7 @@ export function spread(written: RemoteSettings): RemoteSettings {
   return found.host === undefined ? written : { ...written, ...found };
 }
 
-const word = (text: string): string =>
-  /^[\w@%+=:,./~-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`;
+const word = (text: string): string => (/^[\w@%+=:,./~-]+$/.test(text) ? text : quoted(text));
 /** The line for a terminal that connects in the same way. */
 export const sshLine = ({ host, port, user, key, through }: Connection): string =>
   [

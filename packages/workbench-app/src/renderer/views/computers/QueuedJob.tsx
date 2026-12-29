@@ -10,28 +10,17 @@ import { when } from "../../ui/when";
 import { LOOK, StopJob } from "./ComputerDialogs";
 import { StateOf } from "./FarJob";
 import type { About, Queue } from "./types";
-import { isHeld, limit, sofar, span, whole, whyWaits } from "./words";
+import { endedStory, isActive, isHeld, limit, sofar, span, whyWaits } from "./words";
 
 type Waiting = About["others"][number];
 type Past = About["past"][number];
 /** A job of the account that was not sent from this project: in the queue, or ended lately. */
 export type AccountJob = Waiting | Past;
-const isPast = (job: AccountJob): job is Past => job.state !== "waiting" && job.state !== "running";
+const isPast = (job: AccountJob): job is Past => !isActive(job);
 
 function useStory(job: AccountJob, silent: boolean): string {
   const { t } = useLingui();
-  if (isPast(job)) {
-    const took = whole(job.seconds);
-    const { exitCode } = job;
-    if (job.state === "finished") return t`It took ${took}.`;
-    if (job.state === "stopped") return t`It was stopped after ${took}.`;
-    if (job.why === "memory") return t`It ran out of memory after ${took}.`;
-    if (job.why === "time") return t`It reached its limit of time after ${took}.`;
-    if (job.why === "node") return t`The computer where it ran went down or was restarted.`;
-    return exitCode === undefined
-      ? t`It failed after ${took}.`
-      : t`It ended with code ${exitCode} after ${took}.`;
-  }
+  if (isPast(job)) return endedStory(job);
   if (silent) return t`What it does now is not known.`;
   const time = sofar(job.seconds);
   if (job.state === "running") {

@@ -3,6 +3,7 @@ import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { readerHref } from "../../pdf/target";
 import { Menu, type MenuRow } from "../../ui/Menu";
 import { RetractionMark } from "../../ui/RetractionMark";
+import { rowTo } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
 import { useEndInSight } from "../../ui/useEndInSight";
 import { ReferenceModal } from "./ReferenceModal";
@@ -101,20 +102,10 @@ export function LibraryTable({
     body.current?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(ref)}"]`);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: SourceRow) => {
-    const index = rows.indexOf(row);
-    const target =
-      event.key === "ArrowDown"
-        ? rows[index + 1]
-        : event.key === "ArrowUp"
-          ? rows[index - 1]
-          : event.key === "Home"
-            ? rows[0]
-            : event.key === "End"
-              ? rows.at(-1)
-              : undefined;
-    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+    const to = rowTo(event.key, rows.indexOf(row), rows.length);
+    const target = to === undefined ? undefined : rows[to];
+    if (target !== undefined) {
       event.preventDefault();
-      if (target === undefined) return;
       onSelect(target.qualifiedRef);
       rowOf(target.qualifiedRef)?.focus();
     } else if (event.key === " ") {

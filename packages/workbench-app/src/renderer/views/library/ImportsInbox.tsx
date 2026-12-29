@@ -6,6 +6,7 @@ import { readerHref } from "../../pdf/target";
 import { goImport, goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
+import { rowTo } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
 import {
   AddToLibrary,
@@ -186,9 +187,7 @@ export function ImportsMain({
   const onKeyDown = (event: KeyboardEvent) => {
     if ((event.target as HTMLElement).closest("button, a") || selected === undefined) return;
     const index = shown.findIndex((row) => row.id === selected.id);
-    const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: shown.length - 1 }[
-      event.key
-    ];
+    const next = rowTo(event.key, index, shown.length);
     const row = next === undefined ? undefined : shown[next];
     if (row !== undefined && next !== undefined) {
       event.preventDefault();

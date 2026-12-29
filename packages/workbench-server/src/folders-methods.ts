@@ -1,6 +1,8 @@
 /** Analysis in a folder of another computer (ADR-0108, decision 14): the schemas of the protocol. Browser-safe: no Node import. */
+
 import { TEXT_ENCODINGS } from "@kinquiria/formats";
 import { empty } from "./common-schemas.js";
+import { sentence } from "./computers-methods.js";
 import { documentRead, fileEntry } from "./files-methods.js";
 import { array, bool, type Infer, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
 
@@ -162,7 +164,7 @@ export const FOLDERS_METHODS = {
   "folders.hangup": { params: object({ id: nonEmpty() }), result: empty },
   "folders.runs": {
     params: object({ id: nonEmpty() }),
-    result: object({ runs: array(farRun) }, { silent: nonEmpty() }),
+    result: object({ runs: array(farRun) }, { silent: sentence }),
   },
   /** The last part of what it printed. */
   "folders.printed": {
