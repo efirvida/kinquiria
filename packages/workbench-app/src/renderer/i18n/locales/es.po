@@ -8379,6 +8379,10 @@ msgstr "Elegir carpeta…"
 msgid "Choose for the project’s keywords"
 msgstr "Elegir para las palabras clave del proyecto"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Choose it"
+msgstr "Elegirla"
+
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Choose it in the Library"
 msgstr "Elegirlo en la Biblioteca"
@@ -11253,6 +11257,10 @@ msgstr "Excluir"
 msgid "Exclude from library"
 msgstr "Excluir de la biblioteca"
 
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Exclude sends it to Documents to review. Delete removes it and its PDF copy for good."
+msgstr "Excluir la lleva a Documentos por revisar. Eliminar la quita para siempre, con su copia del PDF."
+
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Exclude when"
 msgstr "Excluir cuando"
@@ -12928,13 +12936,13 @@ msgstr "Difícil de leer"
 msgid "has “{keyword}”"
 msgstr "tiene “{keyword}”"
 
-#: src/renderer/views/analysis/Deposit.tsx
-msgid "has a folder of your computer"
-msgstr "tiene una carpeta de tu ordenador"
-
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "Has a gap"
 msgstr "Tiene un hueco"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "has a path that exists only on your computer"
+msgstr "tiene una ruta que solo existe en tu ordenador"
 
 #: src/renderer/views/files/FileTree.tsx
 msgid "has changed files"
@@ -14899,6 +14907,10 @@ msgstr "Se detuvo."
 #: src/renderer/i18n/server-sentences.ts
 msgid "It was taken out again, because it could not be loaded: {reason}"
 msgstr "Se volvió a quitar, porque no se pudo cargar: {reason}"
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "It will be the folder {made}"
+msgstr "Será la carpeta {made}"
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "It will not find all of them: read the discussion of your main works too."
@@ -20706,6 +20718,7 @@ msgstr "Abrir o editar la tarjeta"
 
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryTable.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Open PDF"
@@ -21082,6 +21095,7 @@ msgid "p. {page}"
 msgstr "p. {page}"
 
 #: src/renderer/shell/palette-commands.ts
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Package to deposit"
@@ -23945,6 +23959,10 @@ msgstr "Di con palabras qué afirma el teorema"
 msgid "Say what to change. The agent answers with a new suggestion."
 msgstr "Di qué cambiar. El agente responde con una sugerencia nueva."
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Say who"
+msgstr "Decir quién"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "say why it is not marked"
 msgstr "Di por qué no se marca"
@@ -24344,6 +24362,10 @@ msgstr "Ver los dos: {title}"
 msgid "See if it is this work"
 msgstr "Ver si es esta obra"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "See it"
+msgstr "Verlo"
+
 #: src/renderer/views/agent/Remembers.tsx
 msgid "See it in Settings"
 msgstr "Verlo en Ajustes"
@@ -24364,6 +24386,10 @@ msgstr "Ver el plan actual"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "See the documents so far"
 msgstr "Ver los documentos hasta ahora"
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "See the environments"
+msgstr "Ver los entornos"
 
 #: src/renderer/views/settings/Writing.tsx
 msgid "See the words…"
@@ -32830,6 +32856,10 @@ msgstr "Escribir en la celda"
 #: src/renderer/views/notes/NoteForm.tsx
 msgid "Write in your own words. [[ links to another note."
 msgstr "Escribe con tus palabras. [[ enlaza con otra nota."
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Write it"
+msgstr "Escribirlo"
 
 #: src/renderer/views/discover/Builder.tsx
 msgid "Write it as text"

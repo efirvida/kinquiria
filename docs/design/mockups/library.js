@@ -281,7 +281,8 @@
       ref.merged ? { label: 'Split into 2 records…', icon: 'split', act: splitDialog } : { label: 'Merge with another…', icon: 'merge', act: mergeDialog },
       { sep: true },
       { label: 'Exclude from library', icon: 'inbox', act: () => exclude() },
-      { label: 'Delete…', icon: 'trash', key: 'Del', act: remove }];
+      { label: 'Delete…', icon: 'trash', key: 'Del', act: remove },
+      { note: 'Exclude sends it to Documents to review. Delete removes it and its PDF copy for good.' }];
   };
   const edit = () => { ReferenceEditor.mount().open($('ref-more')); };
   menu($('ref-more'), 'This reference', refRows);
@@ -323,7 +324,7 @@
     row.addEventListener('dblclick', () => { location.href = 'reader.html'; });
     row.addEventListener('contextmenu', event => {
       if (picked().length > 1 && picked().includes(row)) return contextMenu(event, 'These references', manyRows, row);
-      select(row); contextMenu(event, 'This reference', refRows, row);
+      select(row); contextMenu(event, 'This reference', () => [...(/Full text/.test(cell(row, 'text')) ? [{ label: 'Open PDF', icon: 'book-open', act: () => { location.href = 'reader.html'; } }] : []), ...refRows()], row);
     });
   });
   table.tBodies[0].addEventListener('keydown', event => {

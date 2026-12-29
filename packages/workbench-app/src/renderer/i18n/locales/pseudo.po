@@ -8379,6 +8379,10 @@ msgstr ""
 msgid "Choose for the project’s keywords"
 msgstr ""
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Choose it"
+msgstr ""
+
 #: src/renderer/views/reader/ReaderShell.tsx
 msgid "Choose it in the Library"
 msgstr ""
@@ -11253,6 +11257,10 @@ msgstr ""
 msgid "Exclude from library"
 msgstr ""
 
+#: src/renderer/views/library/useReferenceActions.tsx
+msgid "Exclude sends it to Documents to review. Delete removes it and its PDF copy for good."
+msgstr ""
+
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Exclude when"
 msgstr ""
@@ -12928,12 +12936,12 @@ msgstr ""
 msgid "has “{keyword}”"
 msgstr ""
 
-#: src/renderer/views/analysis/Deposit.tsx
-msgid "has a folder of your computer"
-msgstr ""
-
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "Has a gap"
+msgstr ""
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "has a path that exists only on your computer"
 msgstr ""
 
 #: src/renderer/views/files/FileTree.tsx
@@ -14898,6 +14906,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "It was taken out again, because it could not be loaded: {reason}"
+msgstr ""
+
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "It will be the folder {made}"
 msgstr ""
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx
@@ -20706,6 +20718,7 @@ msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryTable.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Open PDF"
@@ -21082,6 +21095,7 @@ msgid "p. {page}"
 msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
+#: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/analysis/SidePanel.tsx
 msgid "Package to deposit"
@@ -23945,6 +23959,10 @@ msgstr ""
 msgid "Say what to change. The agent answers with a new suggestion."
 msgstr ""
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Say who"
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "say why it is not marked"
 msgstr ""
@@ -24344,6 +24362,10 @@ msgstr ""
 msgid "See if it is this work"
 msgstr ""
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "See it"
+msgstr ""
+
 #: src/renderer/views/agent/Remembers.tsx
 msgid "See it in Settings"
 msgstr ""
@@ -24363,6 +24385,10 @@ msgstr ""
 
 #: src/renderer/views/library/FolderImport.tsx
 msgid "See the documents so far"
+msgstr ""
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "See the environments"
 msgstr ""
 
 #: src/renderer/views/settings/Writing.tsx
@@ -32829,6 +32855,10 @@ msgstr ""
 
 #: src/renderer/views/notes/NoteForm.tsx
 msgid "Write in your own words. [[ links to another note."
+msgstr ""
+
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "Write it"
 msgstr ""
 
 #: src/renderer/views/discover/Builder.tsx

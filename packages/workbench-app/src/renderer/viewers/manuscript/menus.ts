@@ -332,6 +332,8 @@ export const shareRows = (act: {
   exportTex(): void;
   exportWord(): void;
   makeTalk(): void;
+  /** The page of the package that a repository keeps. */
+  deposit: string;
   check(): void;
   writeLetter(): void;
   answerReviewers(): void;
@@ -357,6 +359,7 @@ export const shareRows = (act: {
     { label: i18n._(msg`Slides or a poster…`), run: act.makeTalk },
     pdfRow(act.exportPdf),
   ]),
+  { label: i18n._(msg`Package to deposit`), icon: "folder-open", href: act.deposit },
   "-",
   { label: i18n._(msg`Send for review…`), run: act.sendForReview },
   { label: i18n._(msg`Open a review that came back…`), run: act.openReview },

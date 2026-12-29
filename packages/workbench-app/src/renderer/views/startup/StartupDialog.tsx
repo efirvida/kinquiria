@@ -115,6 +115,7 @@ function NewProject({ state, controller }: { state: StartupState; controller: St
       setError({ at: "folder", text: messageOf(failure) });
     }
   };
+  const made = `${shortPath(folder, session?.home).replace(/[\\/]$/, "")}/${name.trim()}`;
   return (
     <form
       className="form-view"
@@ -167,6 +168,11 @@ function NewProject({ state, controller }: { state: StartupState; controller: St
           <Trans>Change…</Trans>
         </button>
       </div>
+      {name.trim() !== "" && (
+        <p className="field-help">
+          <Trans>It will be the folder {made}</Trans>
+        </p>
+      )}
       <p id="form-error" className="error" role="alert">
         {error?.text}
       </p>

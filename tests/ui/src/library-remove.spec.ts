@@ -53,6 +53,10 @@ test("Open PDF: from the dock, from the reference modal, and from a document wai
   const { withPdf } = await pick(app.call);
   await begin(page, app);
   await openInDock(page, withPdf.title);
+  // Reading it is what the menu of its row offers first.
+  await page.getByRole("grid").getByRole("row", { selected: true }).click({ button: "right" });
+  await expect(page.getByRole("menuitem").first()).toHaveText("Open PDF");
+  await page.keyboard.press("Escape");
   await dock(page).getByRole("link", { name: "Open PDF", exact: true }).click();
   await expect(page).toHaveURL(/#\/reader\?ref=/);
   await expect(page.locator(".rd-slot").first()).toBeVisible();

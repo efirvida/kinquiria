@@ -50,8 +50,10 @@
       open(false, 'New project', 'A project is a folder on this computer. Your files stay in it.', `<form class="form-view" id="new-project" novalidate>
         <label class="field-label" for="name">Name</label><input class="input" id="name" maxlength="80" autocomplete="off" aria-describedby="form-error" data-first>
         <label class="field-label" for="folder-path">Folder</label><div class="folder-line"><input class="input mono" id="folder-path" readonly value="~/research"><button class="btn" type="button">Change…</button></div>
+        <p class="field-help" id="folder-made" hidden></p>
         <p id="form-error" class="error" role="alert"></p>
         <div class="card-actions"><button class="btn" type="button" data-shut>Cancel</button><button class="btn btn-primary" type="submit">Create project</button></div></form>`);
+      $('#name').addEventListener('input', () => { const n = $('#name').value.trim(); $('#folder-made').hidden = !n; $('#folder-made').textContent = `It will be the folder ~/research/${n}`; });
       $('#new-project').addEventListener('submit', (e) => { e.preventDefault(); const n = $('#name').value.trim(); if (!n) { $('#form-error').textContent = 'Give the project a name.'; $('#name').setAttribute('aria-invalid', 'true'); $('#name').focus(); return; } location.href = 'start.html'; });
     },
     selector() {

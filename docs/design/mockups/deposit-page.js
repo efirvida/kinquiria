@@ -7,7 +7,7 @@
   // The part, whether it goes, what it has, and its files: path, size, whether it goes, what to look at in it.
   const PARTS = [
     ['Data', true, '2 of 3 files, 41 KB', [['data/coupons.csv', '23 KB', true, ''], ['data/loads.csv', '18 KB', true, ''], ['data/operators.csv', '2 KB', false, 'has e-mail addresses']]],
-    ['Code', true, '4 files, 96 KB', [['bootstrap.py', '2 KB', true, ''], ['clean_coupons.py', '3 KB', true, 'has a folder of your computer'], ['fatigue-sn-fit.ipynb', '88 KB', true, ''], ['fit_sn.py', '3 KB', true, '']]],
+    ['Code', true, '4 files, 96 KB', [['bootstrap.py', '2 KB', true, ''], ['clean_coupons.py', '3 KB', true, 'has a path that exists only on your computer'], ['fatigue-sn-fit.ipynb', '88 KB', true, ''], ['fit_sn.py', '3 KB', true, '']]],
     ['Kept results', true, '5 files, 210 KB', []],
     ['Environment', true, 'fatigue-fe, with the exact versions', null],
     ['Study plan', true, 'fixed on 3 November 2026', null],
@@ -15,12 +15,15 @@
     ['Manuscript', false, '6 files, 1 MB', []],
     ['Other files', false, '3 files, 5 MB', []],
   ];
+  /* What is missing leads to its field, or to its file in the list. */
+  const at = (id, words) => `<button class="cite" type="button" data-at="${id}">${words}</button>`;
+  const inList = (part, path) => `<button class="cite" type="button" data-part="${part}" data-at="${path}" aria-label="See it: ${path}">See it</button>`;
   const LACKS = [
-    ['It has no description.', ''],
-    ['It has no licence for the data, so nobody may use them again.', ''],
-    ['bootstrap.py reads data/seeds.csv, and it does not go in.', ''],
-    ['clean_coupons.py has a folder of your computer.', ''],
-    ['Interval of the slope was made with an earlier version of data/coupons.csv.', ''],
+    ['It has no description.', at('dp-description', 'Write it')],
+    ['It has no licence for the data, so nobody may use them again.', at('dp-data', 'Choose it')],
+    ['bootstrap.py reads data/seeds.csv, and it does not go in.', inList('Data', 'data/seeds.csv')],
+    ['clean_coupons.py has a path that exists only on your computer.', inList('Code', 'clean_coupons.py')],
+    ['Interval of the slope was made with an earlier version of data/coupons.csv.', '<a class="cite" href="analysis-results.html" aria-label="See it: Interval of the slope">See it</a>'],
     ['2 of your 5 results did not come out the same the last time they ran.', '<a class="cite" href="analysis-results.html">See them</a>'],
   ];
   const PEOPLE = [['Eduardo Firvida', '0000-0002-1825-0097', ['Conceptualization', 'Formal analysis', 'Software', 'Writing – original draft']], ['Ana Marín', '', ['Investigation', 'Resources']]];
@@ -28,7 +31,7 @@
   const base = { open: '', person: -1, way: 'open', put: '', making: false, made: '', lacks: LACKS, description: '', licence: 0, place: '', problem: '' };
   let state = base;
 
-  const file = ([path, size, goes, says]) => `<li class="dp-row"><label><input type="checkbox"${goes ? ' checked' : ''}><span class="trunc" title="${path}">${path}</span></label>${says ? `<span class="dp-says">${icon('alert', 'i-sm')}${says}</span>` : ''}<span class="meta">${size}</span></li>`;
+  const file = ([path, size, goes, says]) => `<li class="dp-row"><label><input type="checkbox" id="${path}"${goes ? ' checked' : ''}><span class="trunc" title="${path}">${path}</span></label>${says ? `<span class="dp-says">${icon('alert', 'i-sm')}${says}</span>` : ''}<span class="meta">${size}</span></li>`;
   const part = ([name, goes, meta, files]) => {
     const open = state.open === name;
     return `<li><div class="dp-row"><label><input type="checkbox"${goes ? ' checked' : ''}><span>${name}</span><span class="meta trunc">${meta}</span></label>${files ? `<button class="btn btn-sm btn-ghost" type="button" aria-expanded="${open}" data-open="${name}" aria-label="Files: ${name}">Files</button>` : ''}</div>${open ? `<ul class="dp-files" aria-label="${name}">${files.map(file).join('')}</ul>` : ''}</li>`;
@@ -82,8 +85,14 @@
     if (at) $(`[aria-label="${at}"]`, page).scrollIntoView();
   }
   page.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-go],[data-open],[data-person],[data-put]');
+    const button = event.target.closest('[data-go],[data-open],[data-person],[data-put],[data-at]');
     if (!button) return;
+    if ('at' in button.dataset) {
+      const { at: id, part: name } = button.dataset;
+      if (name) { state = { ...state, open: name }; draw(); }
+      const field = document.getElementById(id); if (field) field.focus();
+      return;
+    }
     if ('go' in button.dataset) return show(button.dataset.go);
     if ('put' in button.dataset) state = { ...state, put: button.dataset.put };
     else if ('open' in button.dataset) state = { ...state, open: state.open === button.dataset.open ? '' : button.dataset.open };

@@ -223,6 +223,9 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
       },
     },
     { label: t`Delete…`, icon: "trash", hint: t`Del`, run: () => remove(ref) },
+    {
+      note: t`Exclude sends it to Documents to review. Delete removes it and its PDF copy for good.`,
+    },
   ];
 
   const items = (ref: string): readonly MenuRow[] => {

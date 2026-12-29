@@ -225,6 +225,8 @@
 /* The reader's dock has five tabs (Agent, Reference, Annotations, Review, Claim): they take a tighter padding, and the strip scrolls sideways when the dock is narrower than all five (the dock can be widened). */
 .dock .tabbar { overflow-x: auto; scrollbar-width: none; }
 .dock .tabbar .tab { flex: none; padding: 0 var(--s-2); gap: 4px; }
+/* Four tabs fit in the narrow dock in any language. */
+.dock .tabbar:has(.tab:nth-of-type(4)) .tab { padding: 0 5px; gap: 3px; }
 .dock .tabbar .panel-toggle { flex: none; position: sticky; right: 0; background: var(--paper); }
 
 /* The reader's toolbar keeps its tools on one row; in a narrower reader (the dock is 480 px wide by default) the row scrolls sideways

@@ -585,12 +585,17 @@ export function Start({
               <Icon name="chevron-down" size="sm" />
             </button>
             <span className="grow" />
+            {!busy && cannotSearch !== undefined && cannotSearch !== "" && (
+              <span className="meta" id="go-why">
+                {cannotSearch}
+              </span>
+            )}
             <button
               className="btn btn-primary"
               type="button"
               id="go"
               disabled={cannotSearch !== undefined || busy}
-              title={cannotSearch || undefined}
+              aria-describedby={cannotSearch ? "go-why" : undefined}
               onClick={onSearch}
             >
               <Icon name="search" />

@@ -11438,6 +11438,34 @@
     "reason": "The same button. It opens the choice of a file or a folder; the mockup draws only the button."
   },
   {
+    "screen": "discover works no network",
+    "item": "button \"<library> · # works\" in main \"Discover\" > region \"New search\" {} icons=[\"i-library\",\"i-chevron-down\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the list of libraries, as its chevron says; the mockup does not say it to a screen reader."
+  },
+  {
+    "screen": "discover works no network",
+    "item": "button \"<library> · # works\" in main \"Discover\" > region \"New search\" {\"expanded\":false} icons=[\"i-library\",\"i-chevron-down\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the list of libraries, as its chevron says; the mockup does not say it to a screen reader."
+  },
+  {
+    "screen": "discover works no network",
+    "item": "button \"Use a .bib or PDFs…\" in main \"Discover\" > region \"New search\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the choice of a file or a folder; the mockup draws only the button."
+  },
+  {
+    "screen": "discover works no network",
+    "item": "button \"Use a .bib or PDFs…\" in main \"Discover\" > region \"New search\" {\"expanded\":false} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#consequences",
+    "reason": "The same button. It opens the choice of a file or a folder; the mockup draws only the button."
+  },
+  {
     "screen": "discover works options",
     "item": "button \"<library> · # works\" in main \"Discover\" > region \"New search\" {} icons=[\"i-library\",\"i-chevron-down\"]",
     "kind": "missing",

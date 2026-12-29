@@ -10,7 +10,7 @@
 .lit-words, .lit-works { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); }
 .lit-words { padding: var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius-card); margin-bottom: 0; }
 .lit-words .input { flex: 1 1 260px; border: 0; background: transparent; }
-.lit-go { display: flex; align-items: center; margin: var(--s-4) 0 48px; }
+.lit-go { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-4) 0 48px; }
 .lit-recent { border-top: 1px solid var(--border); margin-top: var(--s-2); }
 .recent { display: flex; align-items: center; gap: var(--s-3); width: 100%; padding: var(--s-3) var(--s-2); border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left; }
 .recent:hover { background: var(--sunken); }

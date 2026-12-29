@@ -149,14 +149,16 @@ const LitBuild = (() => {
     $$('[aria-label="Start from"] [data-k]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
     $$('.lit-mode').forEach((m) => { m.hidden = m.dataset.mode !== k; });
     $$('#opts [data-for]').forEach((o) => { o.hidden = !o.dataset.for.split(' ').includes(k); });
-    $("#new-search").classList.toggle('is-build', k === 'words'); $('#go').disabled = false;
+    $("#new-search").classList.toggle('is-build', k === 'words'); $('#go').disabled = false; $('#go-why').hidden = true;
     $('#opts-t').textContent = k === 'works' ? 'Any year · 1 step' : 'Any year · 5 sources'; open(k === 'words');
   }
   const open = (on) => { $('#opts').hidden = !on; $('#opts-b').setAttribute('aria-expanded', String(on)); };
   $('#opts-b').onclick = () => open($('#opts').hidden);
   const hash = () => { if (location.hash.startsWith('#build')) {
     /* #build=Name|Name comes from Vocabulary: a theme or the keywords selected there, as the first concept. */
-    const from = decodeURIComponent(location.hash.slice(7)).split('|').filter(Boolean); if (from.length) { rows = [{ terms: from.map((v) => (themeOf(v) && !entryOf(v) ? { v: themeOf(v).name, theme: true } : { v })) }]; draw(); } mode('words'); } else if (location.hash === '#start') mode('question'); };
+    const from = decodeURIComponent(location.hash.slice(7)).split('|').filter(Boolean); if (from.length) { rows = [{ terms: from.map((v) => (themeOf(v) && !entryOf(v) ? { v: themeOf(v).name, theme: true } : { v })) }]; draw(); } mode('words'); } else if (location.hash === '#start') mode('question');
+    /* The project has no access to the network: why it cannot search is said beside the button. */
+    else if (location.hash === '#works-no-network') { mode('works'); $('#go').disabled = true; $('#go-why').hidden = false; } };
   draw(); vocab(); mode('question'); hash(); addEventListener('hashchange', hash);
   return { mode };
 })();

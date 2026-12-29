@@ -31,6 +31,12 @@ test("the package is made from the project, with who did what, and its statement
   const main = page.getByRole("main", { name: "Package to deposit" });
   const lacks = main.getByRole("region", { name: "Before you deposit it" });
   await expect(lacks).toContainText("It has no description.");
+  // What is missing leads to where it is put.
+  await lacks.getByRole("listitem").filter({ hasText: "It has no description." }).getByRole("button", { name: "Write it" }).click();
+  await expect(main.getByRole("textbox", { name: "Description" })).toBeFocused();
+  await lacks.getByRole("button", { name: "Say who" }).click();
+  await expect(main.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
+  await main.getByRole("button", { name: "Remove", exact: true }).click();
 
   // What has e-mail addresses waits for the person, who is told when they put it in.
   await main.getByRole("button", { name: "Files: Data" }).click();
@@ -38,6 +44,10 @@ test("the package is made from the project, with who did what, and its statement
   await expect(people).not.toBeChecked();
   await people.check();
   await expect(lacks).toContainText("data/people.csv has e-mail addresses.");
+  await main.getByRole("button", { name: "Files: Data" }).click();
+  await expect(people).toHaveCount(0);
+  await lacks.getByRole("button", { name: "See it: data/people.csv" }).click();
+  await expect(people).toBeFocused();
   await people.uncheck();
   await expect(lacks).not.toContainText("data/people.csv");
 

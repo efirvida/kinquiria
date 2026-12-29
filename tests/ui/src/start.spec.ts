@@ -21,6 +21,8 @@ async function start(theme: string, run: (page: Page, app: ElectronApplication, 
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Refresh A");
     await chooseNativeFolder(app, join(dir, "projects"));
     await page.getByRole("button", { name: "Change…", exact: true }).click();
+    // The folder of the project is made inside the one that was chosen.
+    await expect(page.getByText("It will be the folder")).toContainText("projects/Refresh A");
     await page.getByRole("button", { name: "Create project", exact: true }).click();
     await expect(page.getByRole("main", { name: "Start", exact: true })).toBeVisible();
     await run(page, app, dir, join(dir, "projects", "Refresh A"));

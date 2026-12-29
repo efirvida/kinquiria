@@ -75,11 +75,23 @@
   - region "Before you deposit it":
     - heading "Before you deposit it" [level=2]
     - list:
-      - listitem: It has no description.
-      - listitem: It has no licence for the data, so nobody may use them again.
-      - listitem: bootstrap.py reads data/seeds.csv, and it does not go in.
-      - listitem: clean_coupons.py has a folder of your computer.
-      - listitem: Interval of the slope was made with an earlier version of data/coupons.csv.
+      - listitem:
+        - text: It has no description.
+        - button "Write it"
+      - listitem:
+        - text: It has no licence for the data, so nobody may use them again.
+        - button "Choose it"
+      - listitem:
+        - text: bootstrap.py reads data/seeds.csv, and it does not go in.
+        - 'button "See it: data/seeds.csv"'
+      - listitem:
+        - text: clean_coupons.py has a path that exists only on your computer.
+        - 'button "See it: clean_coupons.py"'
+      - listitem:
+        - text: Interval of the slope was made with an earlier version of data/coupons.csv.
+        - 'link "See it: Interval of the slope"':
+          - /url: analysis-results.html
+          - text: ""
       - listitem:
         - text: 2 of your 5 results did not come out the same the last time they ran.
         - link "See them":

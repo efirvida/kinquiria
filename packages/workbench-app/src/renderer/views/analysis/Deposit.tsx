@@ -79,14 +79,17 @@ const WAYS: Record<Read["way"], ReturnType<typeof msg>> = {
 };
 const SAYS: Record<PartFile["says"][number], ReturnType<typeof msg>> = {
   mail: msg`has e-mail addresses`,
-  folder: msg`has a folder of your computer`,
+  folder: msg`has a path that exists only on your computer`,
   key: msg`has something like a password`,
   open: msg`anybody can read it: look at its licence`,
   theirs: msg`belongs to who published it`,
 };
 
-/** What to look at before it is public. A result that did not come out the same has its page. */
-function LackRow({ lack }: { lack: Lack }) {
+/** Where what is missing is put: a field of the page, somebody new, or a file in the list. */
+type Goal = { readonly field: string } | { readonly file: string } | "people";
+
+/** What to look at before it is public, and the way to it. A result that did not come out the same has its page. */
+function LackRow({ lack, onGo }: { lack: Lack; onGo(to: Goal): void }) {
   const { t } = useLingui();
   const { what, path = "", reads = "", says, title = "", data = [], count = 0, of = 0 } = lack;
   const words: Record<Lack["what"], () => string> = {
@@ -111,23 +114,52 @@ function LackRow({ lack }: { lack: Lack }) {
       }),
     notRun: () => t`Your results have not run again from the beginning.`,
   };
-  const link = what === "notSame" ? t`See them` : what === "notRun" ? t`Run them again` : undefined;
+  const pages: Partial<Record<Lack["what"], readonly [href: string, words: string, of?: string]>> =
+    {
+      environment: [HREF.environments, t`See the environments`],
+      oldData: [HREF["kept-results"], t`See it`, title],
+      notSame: [HREF["kept-results"], t`See them`],
+      notRun: [HREF["kept-results"], t`Run them again`],
+    };
+  const goals: Partial<Record<Lack["what"], readonly [goal: Goal, words: string, of?: string]>> = {
+    title: [{ field: "dp-title" }, t`Write it`],
+    description: [{ field: "dp-description" }, t`Write it`],
+    dataLicence: [{ field: "dp-data" }, t`Choose it`],
+    codeLicence: [{ field: "dp-code" }, t`Choose it`],
+    people: ["people", t`Say who`],
+    reads: [{ file: reads }, t`See it`, reads],
+    says: [{ file: path }, t`See it`, title || path],
+  };
+  const page = pages[what];
+  const goal = goals[what];
+  const named = ([, words, of]: readonly [unknown, string, string?]) =>
+    of === undefined ? undefined : `${words}: ${of}`;
   return (
     <li>
       <Icon name="alert" />
       <span>
         {words[what]()}{" "}
-        {link !== undefined && (
-          <a className="cite" href={HREF["kept-results"]}>
-            {link}
+        {page !== undefined && (
+          <a className="cite" href={page[0]} aria-label={named(page)}>
+            {page[1]}
           </a>
+        )}
+        {goal !== undefined && (
+          <button
+            className="cite"
+            type="button"
+            aria-label={named(goal)}
+            onClick={() => onGo(goal[0])}
+          >
+            {goal[1]}
+          </button>
         )}
       </span>
     </li>
   );
 }
 
-function Lacks({ lacks }: { lacks: readonly Lack[] }) {
+function Lacks({ lacks, onGo }: { lacks: readonly Lack[]; onGo(to: Goal): void }) {
   const { t } = useLingui();
   const [all, setAll] = useState(false);
   const id = useId();
@@ -138,7 +170,7 @@ function Lacks({ lacks }: { lacks: readonly Lack[] }) {
       </h2>
       <ul className="dp-lacks" id={id}>
         {(all ? lacks : lacks.slice(0, MOST_LACKS)).map((lack) => (
-          <LackRow key={JSON.stringify(lack)} lack={lack} />
+          <LackRow key={JSON.stringify(lack)} lack={lack} onGo={onGo} />
         ))}
       </ul>
       {lacks.length > MOST_LACKS && (
@@ -154,12 +186,38 @@ function Lacks({ lacks }: { lacks: readonly Lack[] }) {
   );
 }
 
-function PartRow({ part, onSave }: { part: Part; onSave(change: Save): void }) {
+function PartRow({
+  part,
+  wanted,
+  onShown,
+  onSave,
+}: {
+  part: Part;
+  /** The file somebody asked to see: its part unfolds, and it takes the focus. */
+  wanted: string | undefined;
+  onShown(): void;
+  onSave(change: Save): void;
+}) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   const id = useId();
   const { files } = part;
+  const row = useRef<HTMLLIElement>(null);
+  const at = wanted === undefined ? -1 : files.findIndex(({ path }) => path === wanted);
+  const seen = open && (all || at < MOST_ROWS);
+  useEffect(() => {
+    if (at < 0) return;
+    if (!seen) {
+      setOpen(true);
+      if (at >= MOST_ROWS) setAll(true);
+      return;
+    }
+    // A file of a part that stays out cannot be put in alone: the part takes the focus.
+    const boxes = row.current?.querySelectorAll<HTMLInputElement>("input");
+    (part.goes ? boxes?.[at + 1] : boxes?.[0])?.focus();
+    onShown();
+  }, [at, seen, part.goes, onShown]);
   const name = t(PARTS[part.id]);
   const going = files.filter(({ goes }) => goes);
   const weight = size(
@@ -187,7 +245,7 @@ function PartRow({ part, onSave }: { part: Part; onSave(change: Save): void }) {
             ? `${count}, ${weight}`
             : `${plural(files.length, { one: `${going.length} of # file`, other: `${going.length} of # files` })}, ${weight}`;
   return (
-    <li>
+    <li ref={row}>
       <div className="dp-row">
         <label>
           <input
@@ -387,10 +445,19 @@ function PersonForm({
   );
 }
 
-function People({ people, onSave }: { people: readonly Person[]; onSave(change: Save): void }) {
-  const { t } = useLingui();
+function People({
+  people,
+  at,
+  onAt: setAt,
+  onSave,
+}: {
+  people: readonly Person[];
   /** The one that is being written; one after the last is new. */
-  const [at, setAt] = useState<number>();
+  at: number | undefined;
+  onAt(at: number | undefined): void;
+  onSave(change: Save): void;
+}) {
+  const { t } = useLingui();
   const shown = at === people.length ? [...people, NOBODY] : people;
   return (
     <section aria-label={t`Who did what`}>
@@ -531,6 +598,9 @@ function Page({ read: kept, onAsked }: { read: Read; onAsked(): void }) {
   const { t } = useLingui();
   const bridge = useBridge();
   const [problem, setProblem] = useState<string>();
+  const [writing, setWriting] = useState<number>();
+  const [wanted, setWanted] = useState<string>();
+  const shown = useCallback(() => setWanted(undefined), []);
   const [typed, setTyped] = useState<Typed>({});
   const waiting = useRef<Typed>({});
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -583,6 +653,12 @@ function Page({ read: kept, onAsked }: { read: Read; onAsked(): void }) {
     } catch (failure) {
       setProblem(messageOf(failure));
     }
+  };
+
+  const go = (to: Goal) => {
+    if (to === "people") setWriting(people.length);
+    else if ("file" in to) setWanted(to.file);
+    else document.getElementById(to.field)?.focus();
   };
 
   const nothing = !parts.some(({ files }) => files.length > 0);
@@ -685,14 +761,20 @@ function Page({ read: kept, onAsked }: { read: Read; onAsked(): void }) {
             </button>
           </div>
         )}
-        {lacks.length > 0 && <Lacks lacks={lacks} />}
+        {lacks.length > 0 && <Lacks lacks={lacks} onGo={go} />}
         <section aria-label={t`What goes in`}>
           <h2>
             <Trans>What goes in</Trans>
           </h2>
           <ul className="dp-rows">
             {parts.map((part) => (
-              <PartRow key={part.id} part={part} onSave={(change) => void save(change)} />
+              <PartRow
+                key={part.id}
+                part={part}
+                wanted={wanted}
+                onShown={shown}
+                onSave={(change) => void save(change)}
+              />
             ))}
           </ul>
           <p className="field-help">
@@ -760,7 +842,12 @@ function Page({ read: kept, onAsked }: { read: Read; onAsked(): void }) {
             />
           </div>
         </section>
-        <People people={people} onSave={(change) => void save(change)} />
+        <People
+          people={people}
+          at={writing}
+          onAt={setWriting}
+          onSave={(change) => void save(change)}
+        />
         <section aria-label={t`What the manuscript says`}>
           <h2>
             <Trans>What the manuscript says</Trans>

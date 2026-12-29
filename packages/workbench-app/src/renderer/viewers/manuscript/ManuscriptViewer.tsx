@@ -537,6 +537,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       exportTex: sharing.flatten,
       exportWord: sharing.word,
       makeTalk: () => setMakingTalk(true),
+      deposit: HREF.deposit,
       check: () => host.openCheck(root ?? path),
       writeLetter: () => setDrafting("letter"),
       answerReviewers: () => setDrafting("answer"),

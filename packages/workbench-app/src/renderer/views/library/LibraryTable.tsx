@@ -109,10 +109,20 @@ export function LibraryTable({
 
   const end = useEndInSight(scroller, rows.length, onMore);
 
+  const hasPdf = (row: SourceRow) => row.attachments.some((file) => file.kind === "pdf");
   const open = (row: SourceRow) => {
-    if (row.attachments.some((file) => file.kind === "pdf"))
-      window.location.hash = readerHref({ ref: row.qualifiedRef });
+    if (hasPdf(row)) window.location.hash = readerHref({ ref: row.qualifiedRef });
     else setDetails(row.qualifiedRef);
+  };
+  /** What is done most with a reference comes first: reading it. */
+  const rowsOf = (ref: string): readonly MenuRow[] => {
+    const row = rows.find(({ qualifiedRef }) => qualifiedRef === ref);
+    return [
+      ...(row !== undefined && hasPdf(row)
+        ? [{ label: t`Open PDF`, icon: "book-open", run: () => open(row) } as const]
+        : []),
+      ...actions.items(ref),
+    ];
   };
   const rowOf = (ref: string) =>
     body.current?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(ref)}"]`);
@@ -286,7 +296,7 @@ export function LibraryTable({
         <Menu
           label={several(menu.ref) ? t`These references` : t`This reference`}
           at={menu}
-          rows={several(menu.ref) ? many.rows() : actions.items(menu.ref)}
+          rows={several(menu.ref) ? many.rows() : rowsOf(menu.ref)}
           onClose={(restore) => {
             setMenu(undefined);
             if (restore) rowOf(menu.ref)?.focus();

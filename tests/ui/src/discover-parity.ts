@@ -52,6 +52,19 @@ const written = async (page: Page) => {
   await type(page, "Leave out", ["bolted joint"]);
   await unfold(page);
   await page.locator("main h1").click();
+  await expect(page.locator("#qb-say")).toContainText(/can run this search|Not asked/);
+};
+/** The project loses its access to the network; what the server answers then is tested there (citations.test.ts). */
+const withNoNetwork = async (page: Page) => {
+  await page.route("**/rpc", async (route) => {
+    if ((route.request().postDataJSON() as { method: string }).method !== "discover.citations") return route.fallback();
+    const response = await route.fetch();
+    const said = (await response.json()) as { result: object };
+    await route.fulfill({ response, json: { ...said, result: { ...said.result, blocked: "no-grant" } } });
+  });
+  await page.reload();
+  await page.getByText("There is no network access here.").waitFor();
+  await openSavedSearches(page);
 };
 const RESULTS = { route: "#/discover/results", hash: "" };
 const START = { route: "#/discover", hash: "#start" };
@@ -66,6 +79,7 @@ export const DISCOVER_STATES: Readonly<Record<string, State>> = {
   "discover start": START,
   "discover start options": { ...START, drive: options },
   "discover works": { ...START, drive: works },
+  "discover works no network": { route: "#/discover/works", hash: "#works-no-network", before: withNoNetwork },
   "discover works options": {
     ...START,
     async drive(page) {
@@ -301,6 +315,5 @@ export async function openDiscoverParity(page: Page, mockup: Page, state: State)
   if (state.route.includes("results")) await expect(page.getByRole("row", { name: /^Cohesive-zone calibration/ })).toBeVisible();
   if (state.route.endsWith("build")) await expect(page.locator("#vd-list")).toContainText("Fatigue models");
   await state.before?.(page);
-  if (state.before) await expect(page.locator("#qb-say")).toContainText(/can run this search|Not asked/);
   for (const each of [page, mockup]) await state.drive?.(each);
 }

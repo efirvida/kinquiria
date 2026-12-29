@@ -4,6 +4,7 @@
   - link "project" [disabled]
   - button "Search everything Ctrl K"
   - 'button "For you: 2 waiting"'
+  - button "Help"
   - 'button "Theme: System"'
 - navigation "Activities":
   - link "Agent":
@@ -30,12 +31,19 @@
     - treeitem /All libraries \d+/ [level=1] [selected]
     - treeitem /Thesis \d+/ [level=1]
     - treeitem "Lab shared 6" [level=1]
+  - navigation "To read, and themes":
+    - link "To read 0":
+      - /url: "#/library"
+    - link "Themes 0":
+      - /url: "#/library/taxonomy"
   - group: Vocabulary
   - group: Imports 4
   - text: Discover
   - navigation "Discover":
     - link "Search literature":
       - /url: "#/discover"
+    - link "Systematic review…":
+      - /url: "#/library/systematic/new"
   - group: Saved searches 0
 - main "Import":
   - tablist "Library views":
@@ -62,8 +70,8 @@
             - columnheader "File"
             - columnheader "Result"
         - rowgroup:
-          - row "broken.pdf not a PDF Not read" [selected]:
-            - gridcell "broken.pdf not a PDF"
+          - row "broken.pdf This file is not a PDF, though its name says so. Open it to check, or leave it out. Not read" [selected]:
+            - gridcell "broken.pdf This file is not a PDF, though its name says so. Open it to check, or leave it out."
             - gridcell "Not read"
           - row "known.pdf The same file is in Thesis Already in a library":
             - gridcell "known.pdf The same file is in Thesis"
@@ -90,8 +98,7 @@
       - text: PDF
       - heading "broken.pdf" [level=2]
       - paragraph: papers/broken.pdf
-      - paragraph: Not read. not a PDF
-      - button "Try again"
+      - paragraph: Not read. This file is not a PDF, though its name says so. Open it to check, or leave it out.
   - button "Hide dock"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · project

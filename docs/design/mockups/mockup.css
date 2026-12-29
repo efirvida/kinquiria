@@ -901,6 +901,7 @@ a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
 /* ---------- Shared components added with ADR-0029 and ADR-0030 (agent answers, notes) ---------- */
 .cite { color: var(--primary); text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .cite:hover { text-decoration-style: solid; }
+button.cite { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 /* A gap the agent will not fill from memory: warning tokens, an icon and words */
 .gap {
   display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3);
