@@ -52,7 +52,7 @@ describe("the menu of a row of the tree (files-shell.js)", () => {
       "-",
       "Rename…",
       "Duplicate",
-      "Copy or show",
+      "Copy or move",
       "Ask the agent",
       "-",
       "Delete…",
@@ -91,7 +91,7 @@ describe("the menu of a row of the tree (files-shell.js)", () => {
 
   it("what this computer cannot do is drawn without an action and says why", () => {
     const rows = treeRows(file("a.csv"), act);
-    const show = find(find(rows, "Copy or show").sub ?? [], "Show in the file manager");
+    const show = find(find(rows, "Copy or move").sub ?? [], "Show in the file manager");
     assert.equal(show.run, undefined);
     assert.equal(show.reason, "Only the desktop application can do this.");
   });

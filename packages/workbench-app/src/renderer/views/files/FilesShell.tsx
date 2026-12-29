@@ -52,12 +52,14 @@ import {
   type Making,
   placeName,
   placeNamed,
+  severalRows,
   type TabActions,
   type TreeActions,
   treeRows,
   viewerNow,
   viewersOf,
 } from "./menus";
+import { outermost } from "./moving";
 import { NameField } from "./NameField";
 import { checkName, checkRename, type NewKind, reasonOf } from "./newEntry";
 import { useRememberedPlaces } from "./places";
@@ -67,7 +69,9 @@ import { baseName, dirName, type Entry } from "./types";
 import { filesUnsaved } from "./unsaved";
 import { useCloseAsk } from "./useCloseAsk";
 import type { FilesSession } from "./useFilesSession";
-import { useFileTree } from "./useFileTree";
+import { type Row, useFileTree } from "./useFileTree";
+import { useSeveral } from "./useSeveral";
+import { useTabKeys } from "./useTabKeys";
 
 type DockTab = "agent" | "details" | "review" | "notes" | "versions" | "work";
 
@@ -132,6 +136,8 @@ export function FilesShell({
   const [deletingKept, setDeletingKept] = useState<string>();
   const [deleting, setDeleting] = useState<{
     entry: Entry;
+    /** The others selected with it. */
+    others: readonly Entry[];
     unsaved: boolean;
   }>();
   const [away, setAway] = useState<{ readonly name: string; go(): void }>();
@@ -143,7 +149,7 @@ export function FilesShell({
   const [treeFailure, setTreeFailure] = useState<string>();
   const agent = useFileAgent();
   /** The revision of the file the delete question is about, read when it opened: the server deletes a file only at the revision seen. */
-  const seen = useRef<Promise<string | undefined>>(undefined);
+  const seen = useRef(new Map<string, Promise<string | undefined>>());
   const bridge = useBridge();
   /** The tab on screen is the check of this manuscript, and not a file. */
   const checked = checkedBy(active);
@@ -153,12 +159,12 @@ export function FilesShell({
   const [checkAsks, setCheckAsks] = useState<{ readonly path: string; readonly asking: Asking }>();
   const askCheck = (path: string, asking: Asking | undefined) =>
     setCheckAsks(asking === undefined ? undefined : { path, asking });
-  const [checkSaid, setCheckSaid] = useState("");
+  const [said, setSaid] = useState("");
   useEffect(() => {
-    if (checkSaid === "") return;
-    const timer = setTimeout(() => setCheckSaid(""), 4000);
+    if (said === "") return;
+    const timer = setTimeout(() => setSaid(""), 4000);
     return () => clearTimeout(timer);
-  }, [checkSaid]);
+  }, [said]);
   const {
     document: doc,
     viewer,
@@ -308,13 +314,16 @@ export function FilesShell({
     (paths: readonly string[], group: GroupId) => {
       if (asking || unsavedGuard.isLeaving()) return;
       const drop = () => {
-        for (const path of paths) dropTab(path, group);
+        for (const path of paths) {
+          dropTab(path, group);
+          session.history.closed(path);
+        }
       };
       const losing = documents.dirtyPaths(paths).filter((path) => !keptOpen(path, group));
       if (losing.length === 0) drop();
       else beginAsk({ documents: filesUnsaved(documents, losing), proceed: drop });
     },
-    [asking, documents, keptOpen, dropTab, beginAsk],
+    [asking, documents, keptOpen, dropTab, beginAsk, session],
   );
 
   // The session reads whether a question about one of these tabs is open.
@@ -363,6 +372,16 @@ export function FilesShell({
     setRenaming(undefined);
     setCreating({ kind, dir });
   };
+
+  useTabKeys(session, {
+    prefixOf: tabsPrefix,
+    openPath,
+    newFile: () => {
+      togglePanel("side", false);
+      setSearching(false);
+      startCreate("file");
+    },
+  });
 
   const submitCreate = async (name: string): Promise<string | undefined> => {
     if (creating === undefined) return undefined;
@@ -415,6 +434,28 @@ export function FilesShell({
   const entryOf = (path: string): Entry | undefined =>
     tree.rows.find((row) => row.entry.path === path)?.entry;
 
+  /** The file or folder is there now: the buffers, the tabs and the tree take the new path, and the server's word about the old one finds nothing open. */
+  const movePath = async (from: string, to: string) => {
+    await bridge.request("files.rename", { from, to });
+    documents.moved(from, to);
+    change((all) => renamed(all, from, to));
+    session.history.moved(from, to);
+    tree.rename(from, to);
+  };
+  const { several, drag, withIt, copy, paste, ...did } = useSeveral({
+    rows: tree.rows,
+    moveOne: ({ from, to }) => movePath(from, to),
+    expand: tree.expand,
+    onMade: (paths) => {
+      for (const path of paths) tree.reveal(path);
+      tree.refresh(paths);
+      const last = paths.at(-1);
+      if (last !== undefined) setFocusTo({ path: last });
+    },
+    say: setSaid,
+    onFailure: setTreeFailure,
+  });
+
   const submitRename =
     (entry: Pick<Entry, "path" | "kind">) =>
     async (name: string): Promise<string | undefined> => {
@@ -425,14 +466,11 @@ export function FilesShell({
         return undefined;
       }
       try {
-        await bridge.request("files.rename", { from: entry.path, to: checked.path });
+        await movePath(entry.path, checked.path);
       } catch (failure) {
         return reasonOf(messageOf(failure), name.trim(), dirName(entry.path));
       }
-      // The buffers, the tabs and the tree take the new path; the server's announcement of the old one then finds nothing open.
-      documents.moved(entry.path, checked.path);
-      change((all) => renamed(all, entry.path, checked.path));
-      tree.rename(entry.path, checked.path);
+      did.renamed({ from: entry.path, to: checked.path });
       setChosen({ path: checked.path, dir: entry.kind === "dir" });
       finishRename(checked.path);
       return undefined;
@@ -441,28 +479,44 @@ export function FilesShell({
   const startDelete = (entry: Entry) => {
     setCreating(undefined);
     setRenaming(undefined);
-    seen.current =
-      entry.kind === "dir"
-        ? Promise.resolve(undefined)
-        : bridge.request("files.read2", { path: entry.path, maxBytes: 1 }).then(
-            (read) => read.revision,
-            () => undefined,
-          );
-    setDeleting({ entry, unsaved: documents.dirtyPaths([entry.path]).length > 0 });
+    const paths = outermost(withIt(entry.path));
+    const all = paths.flatMap((path) => entryOf(path) ?? []);
+    seen.current = new Map(
+      all.map(({ path, kind }) => [
+        path,
+        kind === "dir"
+          ? Promise.resolve(undefined)
+          : bridge.request("files.read2", { path, maxBytes: 1 }).then(
+              (read) => read.revision,
+              () => undefined,
+            ),
+      ]),
+    );
+    const [first = entry, ...others] = all;
+    setDeleting({ entry: first, others, unsaved: documents.dirtyPaths(paths).length > 0 });
   };
 
   const confirmDelete = async (how: { readonly forGood?: true }) => {
     if (deleting === undefined) return;
-    const { entry } = deleting;
-    const revision = await seen.current;
-    await bridge.request("files.delete", {
-      path: entry.path,
-      ...(revision === undefined ? {} : { revision }),
-      ...how,
-    });
-    const index = tree.rows.findIndex((row) => row.entry.path === entry.path);
-    const neighbour = tree.rows[index + 1] ?? tree.rows[index - 1];
-    for (const { id, tabs } of now().groups) if (tabs.includes(entry.path)) dropTab(entry.path, id);
+    let left = [deleting.entry, ...deleting.others];
+    const index = tree.rows.findIndex((row) => row.entry.path === left.at(-1)?.path);
+    const kept = (row: Row | undefined) =>
+      row !== undefined && !left.some(({ path }) => path === row.entry.path) ? row : undefined;
+    const neighbour = kept(tree.rows[index + 1]) ?? kept(tree.rows[index - left.length]);
+    for (let next = left[0]; next !== undefined; next = left[0]) {
+      const { path } = next;
+      const revision = await seen.current.get(path);
+      await bridge
+        .request("files.delete", { path, ...(revision === undefined ? {} : { revision }), ...how })
+        .catch((failure: unknown) => {
+          // What was deleted before this one is no longer asked about.
+          setDeleting({ ...deleting, entry: left[0] ?? deleting.entry, others: left.slice(1) });
+          throw failure;
+        });
+      for (const { id, tabs } of now().groups) if (tabs.includes(path)) dropTab(path, id);
+      session.history.gone(path);
+      left = left.slice(1);
+    }
     setDeleting(undefined);
     setChosen(undefined);
     if (neighbour !== undefined) setFocusTo({ path: neighbour.entry.path });
@@ -582,6 +636,8 @@ export function FilesShell({
     copyPath: (path) => void copyText(path),
     viewerOf: (path) => documents.viewerOf(path),
     readOf: (path) => documents.state(path).document?.read,
+    copy,
+    paste,
     newFile: (dir) => startCreate("file", dir),
     newFolder: (dir) => startCreate("folder", dir),
     rename: startRename,
@@ -685,7 +741,7 @@ export function FilesShell({
   const status = {
     items: [
       ...(live?.status ?? []),
-      ...(checkSaid === "" ? [] : [{ text: checkSaid, title: "", said: true }]),
+      ...(said === "" ? [] : [{ text: said, title: "", said: true }]),
     ],
     end:
       at === undefined
@@ -812,7 +868,8 @@ export function FilesShell({
             }}
           />
         ) : (
-          <div className="panel-body">
+          // biome-ignore lint/a11y/noStaticElementInteractions: what is dragged is moved from the menu and with the keys too
+          <div className="panel-body" {...drag}>
             {failure !== undefined && <Failure>{failure}</Failure>}
             {naming !== undefined && (
               <NameField
@@ -836,6 +893,7 @@ export function FilesShell({
             {tree.rows.length > 0 || inTree !== undefined ? (
               <FileTree
                 naming={inTree}
+                several={several}
                 rows={tree.rows}
                 selected={subject}
                 focusTo={focusTo}
@@ -846,7 +904,9 @@ export function FilesShell({
                 onMenu={({ entry, x, y, opener }) =>
                   setMenu({
                     label: entry.path,
-                    rows: treeRows({ kind: entry.kind, path: entry.path }, actions),
+                    rows: several.picked.has(entry.path)
+                      ? severalRows(entry.path, actions)
+                      : treeRows({ kind: entry.kind, path: entry.path }, actions),
                     at: { x, y },
                     opener,
                   })
@@ -915,7 +975,7 @@ export function FilesShell({
                   isCurrent={group.id === current}
                   live={lives[group.id]}
                   actions={actions}
-                  checks={{ of: checkOf, ask: askCheck, leaveFor, say: setCheckSaid }}
+                  checks={{ of: checkOf, ask: askCheck, leaveFor, say: setSaid }}
                   goTo={goTo?.group === group.id ? goTo : undefined}
                   onSelect={openPath}
                   onMenu={setMenu}
@@ -993,6 +1053,7 @@ export function FilesShell({
         <DeleteAsk
           name={deleting.entry.name}
           dir={deleting.entry.kind === "dir"}
+          others={deleting.others.map(({ name, kind }) => (kind === "dir" ? `${name}/` : name))}
           unsaved={deleting.unsaved}
           onCancel={() => setDeleting(undefined)}
           onConfirm={confirmDelete}

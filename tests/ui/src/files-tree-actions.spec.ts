@@ -47,7 +47,7 @@ test("the menu opens from a right-click, the Menu key and Shift+F10, and gives t
   }
   // Eight rows at most, with the key of the ones that have one.
   await page.keyboard.press("Shift+F10");
-  await expect(rowsOf(page)).toHaveText(["Open to the sideCtrl+Enter", "Open in", "Open as", "Rename…F2", "Duplicate", "Copy or show", "Ask the agent", "Delete…Del"]);
+  await expect(rowsOf(page)).toHaveText(["Open to the sideCtrl+Enter", "Open in", "Open as", "Rename…F2", "Duplicate", "Copy or move", "Ask the agent", "Delete…Del"]);
   // The keys open a submenu, move in it and come back.
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
@@ -59,8 +59,8 @@ test("the menu opens from a right-click, the Menu key and Shift+F10, and gives t
   await expect(page.locator(".fx-menu.is-sub")).toHaveCount(0);
   await expect(rowsOf(page).filter({ hasText: "Open as" })).toBeFocused();
   // What only the desktop can do is drawn with its reason.
-  await rowsOf(page).filter({ hasText: "Copy or show" }).hover();
-  await expect(rowsOf(page, true)).toHaveText(["Copy pathCtrl+Alt+C", "Show in the file manager"]);
+  await rowsOf(page).filter({ hasText: "Copy or move" }).hover();
+  await expect(rowsOf(page, true)).toHaveText(["CutCtrl+X", "CopyCtrl+C", "Copy pathCtrl+Alt+C", "Show in the file manager"]);
   await expect(rowsOf(page, true).last()).toHaveAttribute("title", "Only the desktop application can do this.");
   await rowsOf(page).filter({ hasText: "Ask the agent" }).hover();
   await expect(rowsOf(page, true)).toHaveText(["Summarise", "Check the data", "Something else…"]);

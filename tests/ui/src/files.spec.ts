@@ -532,7 +532,7 @@ test("a folder opens its menu from Shift+F10, the Menu key and a right-click", a
     "New folder…",
     "Import PDFs into library…",
     "Rename…F2",
-    "Copy pathCtrl+Alt+C",
+    "Copy or move",
     "Show in the file manager",
     "Delete…Del",
   ]);
@@ -559,7 +559,7 @@ test("a folder opens its menu from Shift+F10, the Menu key and a right-click", a
   await item(page, "notes").click();
   await item(page, "readme.md").focus();
   await page.keyboard.press("Shift+F10");
-  await expect(rowsOf(page)).toHaveText(["Open to the sideCtrl+Enter", "Open in", "Open as", "Rename…F2", "Duplicate", "Copy or show", "Ask the agent", "Delete…Del"]);
+  await expect(rowsOf(page)).toHaveText(["Open to the sideCtrl+Enter", "Open in", "Open as", "Rename…F2", "Duplicate", "Copy or move", "Ask the agent", "Delete…Del"]);
 });
 
 test("the folder menu copies the path", async ({ page, app }) => {
@@ -568,7 +568,7 @@ test("the folder menu copies the path", async ({ page, app }) => {
   await openApp(page, app, "#/files");
   await item(page, "data").click();
   await item(page, "raw").click({ button: "right" });
-  await choose(page, "Copy path");
+  await choose(page, "Copy or move", "Copy path");
   await expect(page.getByRole("menu")).toBeHidden();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("data/raw");
 });

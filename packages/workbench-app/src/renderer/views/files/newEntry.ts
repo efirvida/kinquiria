@@ -56,7 +56,7 @@ export function checkRename(typed: string, entry: { readonly path: string }): Re
 }
 
 /** The tab a path names, after `from` (a file, or a folder and all inside it) became `to`. */
-const follow = (path: string, from: string, to: string): string => {
+export const follow = (path: string, from: string, to: string): string => {
   const checked = checkedBy(path);
   if (checked !== undefined) return checkTab(follow(checked, from, to));
   return path === from

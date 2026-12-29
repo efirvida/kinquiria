@@ -302,6 +302,12 @@ export const treeOf = (page: Page) => page.getByRole("tree", { name: "Project fi
 /** A row of the tree by its name; the marks and tags at its end are part of the accessible name. */
 export const treeRow = (page: Page, name: string) =>
   treeOf(page).getByRole("treeitem", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: |$)`) });
+/** The three first files of data/, selected. */
+const threeRows = async (page: Page) => {
+  await treeRow(page, "batch-notes.txt").click();
+  await treeRow(page, "coupons.csv").click({ modifiers: ["ControlOrMeta"] });
+  await treeRow(page, "spectrum-blocks.csv").click({ modifiers: ["ControlOrMeta"] });
+};
 /** Opens files from the tree, unfolding their folders; the last one is the one being read. */
 /** What the mockup says of the columns of the table. */
 const describeCoupons = (app: LibraryApp) =>
@@ -671,6 +677,16 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
   }),
 
   shell("tree-menu", async (page) => treeRow(page, "batch-notes.txt").click({ button: "right" })),
+  shell("several", threeRows),
+  shell("several-menu", async (page) => {
+    await threeRows(page);
+    await treeRow(page, "batch-notes.txt").click({ button: "right" });
+  }),
+  shell("several-delete", async (page) => {
+    await threeRows(page);
+    await page.keyboard.press("Delete");
+    await page.getByRole("alertdialog", { name: "Delete 3 items?" }).waitFor();
+  }),
   shell("tab-menu", async (page) => fileTab(page, "batch-notes.txt").click({ button: "right" })),
   shell("new-file", async (page) => {
     await more(page, "New");

@@ -253,7 +253,7 @@
         <button class="btn btn-ghost btn-icon btn-sm" type="button" id="fx-side-find" aria-label="Search in files" title="Search in files (Ctrl+Shift+F)">${icon('search')}</button>
         <button class="btn btn-ghost btn-icon btn-sm" type="button" id="fx-side-more" aria-label="More for files" title="More">${icon('more')}</button></div>
       <div class="fx-search" id="fx-search" hidden></div>
-      <div class="panel-body"><div class="fx-name" id="fx-name" hidden></div><ul class="tree" role="tree" aria-label="Project files" id="fx-tree"></ul></div>
+      <div class="panel-body"><div class="fx-name" id="fx-name" hidden></div><ul class="tree" role="tree" aria-label="Project files" aria-multiselectable="true" id="fx-tree"></ul></div>
       ${aside.dataset.outline ? '<section class="fx-outline" aria-labelledby="fx-outline-h"><div class="section-label"><span id="fx-outline-h">Outline</span><span class="count" title="Words in the whole manuscript">4,812 words</span></div><ul class="tree" id="fx-outline" aria-labelledby="fx-outline-h">'
         + [['1&ensp;Introduction', '611'], ['2&ensp;Methods', '1,420'], ['3&ensp;Results', '1,268']].map(([t, n], i) => `<li><button class="tree-row" type="button"${i === 0 ? ' aria-current="true"' : ''} title="${n} words"><span class="label">${t}</span></button></li>`).join('') + '</ul></section><section class="fx-outline" aria-labelledby="fx-floats-h" id="fx-floats"></section>' : ''}`;
     /* The figures and tables of the manuscript in their order, and the kept ones it does not have. `said`: what happened to the one of the text; `more`: other kept ones; `since`: what happened to the one that is not in it. */
@@ -342,6 +342,16 @@
         error: opt.refused ? ['The folder could not be deleted', 'The folder is not empty.'] : opt.noTrash ? ['The file could not be deleted', 'The trash of this computer did not take it, so nothing was deleted.'] : null,
         actions: [{ label: 'Cancel', focus: true }, { label: opt.noTrash ? 'Delete for good' : 'Delete', kind: 'btn-danger', icon: 'trash', run: () => { if (folder && !opt.refused) remove(path, { refused: true }); else say(`${n} was deleted`); } }] });
     };
+    /* Several at once, as in VS Code (ADR-0109): Ctrl and Shift select, and what is asked of one of them is asked of all. */
+    let picked = [];
+    const pickRows = (paths) => { picked = paths; $$('[role=treeitem]', tree).forEach((r) => r.setAttribute('aria-selected', String(paths.length > 1 ? paths.includes(r.dataset.path) : r.dataset.path === open))); };
+    tree.addEventListener('click', (event) => {
+      const row = event.target.closest('[role=treeitem]'); if (!row || !(event.ctrlKey || event.shiftKey)) { pickRows([]); return; }
+      event.stopPropagation(); const all = $$('[role=treeitem]', tree).map((r) => r.dataset.path), was = picked.length ? picked : [open], path = row.dataset.path;
+      if (event.shiftKey) { const a = all.indexOf(was[0]), b = all.indexOf(path); pickRows(all.slice(Math.min(a, b), Math.max(a, b) + 1)); } else pickRows(was.includes(path) ? was.filter((p) => p !== path) : [...was, path]);
+    }, true);
+    const removeSeveral = (paths) => ask({ title: `Delete ${paths.length} items?`, note: `<b>${paths.map((p) => p.split('/').pop()).join(', ').replace(/, ([^,]*)$/, ', and $1')}</b> go to the trash of this computer. Of the folders, only an empty one can be deleted.${paths.includes('data/batch-notes.txt') ? ' The changes that are not saved are lost.' : ''}`,
+      actions: [{ label: 'Cancel', focus: true }, { label: 'Delete', kind: 'btn-danger', icon: 'trash', run: () => say(`${paths.length} items were deleted`) }] });
     /* A kept result: deleted only when nothing names it. What names it is a list, and there is nothing to delete with. */
     const removeKept = (name, { used } = {}) => ask(used
       ? { title: `${name} is in use`, note: 'It cannot be deleted while something in the project rests on it. Take it out of these first:',
@@ -351,11 +361,13 @@
         actions: [{ label: 'Cancel', focus: true }, { label: 'Delete', kind: 'btn-danger', icon: 'trash', run: () => say(`${name} was deleted`) }] });
     window.Files.removeKept = removeKept;
     /* 8 rows at most: what applies to this kind of file, then the common ones. */
+    const take = [{ label: 'Cut', key: 'Ctrl+X' }, { label: 'Copy', key: 'Ctrl+C' }];
     const rowsFor = (path) => {
+      if (picked.length > 1 && picked.includes(path)) return [...take, '-', { label: 'Delete…', key: 'Del', danger: true, run: () => removeSeveral(picked) }];
       const folder = path.endsWith('/'), ext = path.split('.').pop();
-      if (folder) return [{ label: 'New file…', run: () => create('file') }, { label: 'New folder…', run: () => create('folder') }, '-', { label: 'Rename…', key: 'F2', run: () => rename(path) }, { label: 'Copy path', key: 'Ctrl+Alt+C' }, { label: 'Show in the file manager' }, '-', { label: 'Delete…', key: 'Del', danger: true, run: () => remove(path) }];
+      if (folder) return [{ label: 'New file…', run: () => create('file') }, { label: 'New folder…', run: () => create('folder') }, '-', { label: 'Rename…', key: 'F2', run: () => rename(path) }, { label: 'Copy or move', sub: [...take, { label: 'Paste here', key: 'Ctrl+V' }, '-', { label: 'Copy path', key: 'Ctrl+Alt+C' }] }, { label: 'Show in the file manager' }, '-', { label: 'Delete…', key: 'Del', danger: true, run: () => remove(path) }];
       return [{ label: 'Open to the side', key: 'Ctrl+Enter' }, openIn(ext), openAs(ext), '-',
-        { label: 'Rename…', key: 'F2', run: () => rename(path) }, { label: 'Duplicate' }, { label: 'Copy or show', sub: [{ label: 'Copy path', key: 'Ctrl+Alt+C' }, { label: 'Show in the file manager' }] }, askAgent(ext === 'csv' ? ['Summarise', 'Check the data'] : ext === 'tex' ? ['Summarise', 'Check against its sources'] : ['Summarise', 'Explain']), '-',
+        { label: 'Rename…', key: 'F2', run: () => rename(path) }, { label: 'Duplicate' }, { label: 'Copy or move', sub: [...take, '-', { label: 'Copy path', key: 'Ctrl+Alt+C' }, { label: 'Show in the file manager' }] }, askAgent(ext === 'csv' ? ['Summarise', 'Check the data'] : ext === 'tex' ? ['Summarise', 'Check against its sources'] : ['Summarise', 'Explain']), '-',
         { label: 'Delete…', key: 'Del', danger: true, run: () => remove(path) }];
     };
     context(tree, (target) => { const row = target.closest('[role=treeitem]'); return row && { rows: rowsFor(row.dataset.path), label: `${row.dataset.path}` }; });
@@ -388,6 +400,10 @@
     /* By address, on every page of Files. */
     SHARED['new-file'] = () => create('file', 'notes-b2.txt'); SHARED['new-folder'] = () => create('folder', 'photos'); SHARED['new-manuscript'] = () => create('manuscript', 'main.tex'); SHARED['new-figure'] = figure; SHARED['new-error'] = () => create('file', '', open.split('/').pop());
     SHARED.rename = () => rename(open); SHARED['rename-refused'] = () => rename('data/coupons.csv', 'spectrum-blocks.csv');
+    const three = ['data/coupons.csv', 'data/spectrum-blocks.csv', 'data/batch-notes.txt'];
+    SHARED.several = () => { pickRows(three); rowOf(three[2]).focus(); }; SHARED['several-menu'] = () => { SHARED.several(); contextAt(rowOf(three[2]), rowsFor(three[2]), three[2]); };
+    SHARED['several-delete'] = () => { SHARED.several(); removeSeveral(three); };
+    SHARED['several-drag'] = () => { SHARED.several(); rowOf('figures/').classList.add('is-drop'); };
     SHARED['tree-menu'] = () => { const r = rowOf(open); contextAt(r, rowsFor(open), open); };
     SHARED.delete = () => remove(open); SHARED['delete-unsaved'] = () => remove(open, { unsaved: true }); SHARED['delete-no-trash'] = () => remove(open, { noTrash: true }); SHARED['delete-folder'] = () => remove('notebooks/'); SHARED['delete-refused'] = () => remove('notebooks/', { refused: true });
     SHARED['search-files'] = () => { Object.assign(asked, { replace: false, only: false }); search(); }; SHARED['replace-files'] = () => { Object.assign(asked, { replace: true, only: true }); search(); }; SHARED.leave = () => leave('Analysis', 'notebook.html');

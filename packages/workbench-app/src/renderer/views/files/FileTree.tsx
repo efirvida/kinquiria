@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { FileIcon } from "../../ui/FileIcon";
+import type { Modifiers } from "../../ui/selection";
 import { Tree, TreeRow, Twisty } from "../../ui/Tree";
 import { NameField, type NameFieldProps } from "./NameField";
 import { type NamingPlace, namingRow } from "./naming-row";
@@ -19,6 +20,23 @@ export interface MenuRequest {
 export interface TreeNaming extends Omit<NameFieldProps, "row"> {
   readonly at: NamingPlace;
   onLeave(): void;
+}
+
+/** Several files at once, as in VS Code (ADR-0109). */
+export interface TreeSeveral {
+  /** The ones selected, when they are more than one. */
+  readonly picked: ReadonlySet<string>;
+  /** The ones cut, until they are pasted. */
+  readonly cut: ReadonlySet<string>;
+  /** The folder on which something is being dragged. */
+  readonly over: string | undefined;
+  onPick(path: string, from: string, modifiers: Modifiers): void;
+  onAll(): void;
+  /** Only this one, or none. */
+  onOnly(path?: string): void;
+  onCopy(entry: Entry, cut: boolean): void;
+  onPaste(entry: Entry): void;
+  onUndo(): void;
 }
 
 /** The marks at the end of a row: made by the application, or changed since the last snapshot. */
@@ -78,6 +96,7 @@ export function FileTree({
   onFocusRow,
   focusTo,
   naming,
+  several,
 }: {
   /** What files they are; without it, those of the project. */
   label?: string;
@@ -97,6 +116,7 @@ export function FileTree({
   /** Give the keyboard focus to this row once it is there (after a rename or a cancelled one); a new object asks again. */
   focusTo?: { path: string } | undefined;
   naming?: TreeNaming | undefined;
+  several?: TreeSeveral | undefined;
 }) {
   const { t } = useLingui();
   const items = useRef(new Map<string, HTMLLIElement>());
@@ -114,9 +134,34 @@ export function FileTree({
     return () => clearInterval(timer);
   }, [focusTo]);
 
+  /** The keys of several files; whether this was one of them. */
+  const onSeveral = (event: KeyboardEvent, entry: Entry, act: TreeSeveral): boolean => {
+    const key = event.key.toLowerCase();
+    if (event.altKey) return false;
+    if (event.shiftKey && (key === "arrowdown" || key === "arrowup")) {
+      const at = rows.findIndex((row) => row.entry.path === entry.path);
+      const next = rows[at + (key === "arrowdown" ? 1 : -1)]?.entry.path;
+      if (next !== undefined) {
+        items.current.get(next)?.focus();
+        act.onPick(next, entry.path, { range: true });
+      }
+      return true;
+    }
+    if (key === "escape" && (act.picked.size > 0 || act.cut.size > 0)) act.onOnly();
+    else if (!(event.ctrlKey || event.metaKey) || event.shiftKey) return false;
+    else if (key === " ") act.onPick(entry.path, entry.path, { toggle: true });
+    else if (key === "a") act.onAll();
+    else if (key === "c" || key === "x") act.onCopy(entry, key === "x");
+    else if (key === "v") act.onPaste(entry);
+    else if (key === "z") act.onUndo();
+    else return false;
+    return true;
+  };
+
   /** The keys of a file, beside those of every tree. */
   const onKeyDown = (event: KeyboardEvent<HTMLLIElement>, entry: Entry) => {
     const { key, ctrlKey } = event;
+    if (several !== undefined && onSeveral(event, entry, several)) return event.preventDefault();
     if (key === "Enter" && (ctrlKey || event.metaKey) && entry.kind !== "dir") onOpenAside(entry);
     else if (key === "F2") onRename(entry);
     else if (key === "Delete") onDelete(entry);
@@ -139,7 +184,7 @@ export function FileTree({
     <NameField key={JSON.stringify(naming.at)} {...naming} row={asked} />
   );
   return (
-    <Tree label={label ?? t`Project files`}>
+    <Tree label={label ?? t`Project files`} several={several !== undefined || undefined}>
       {/* One list, so that a folder that is read while a name is typed moves the field and does not begin it again. */}
       {rows.flatMap((row, at) => {
         const here = asked?.index === at;
@@ -159,9 +204,42 @@ export function FileTree({
             aria-setsize={row.siblings}
             aria-posinset={row.position}
             open={open}
-            selected={entry.path === selected}
+            selected={
+              several !== undefined && several.picked.size > 0
+                ? several.picked.has(entry.path)
+                : entry.path === selected
+            }
+            className={
+              [
+                several?.cut.has(entry.path) === true && "is-cut",
+                isDir && several?.over === entry.path && "is-drop",
+              ]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
+            data-path={entry.path}
+            draggable={several !== undefined || undefined}
+            onMouseDown={(event) => {
+              // Shift selects rows, not their text.
+              if (event.shiftKey) event.preventDefault();
+            }}
+            onClickCapture={(event) => {
+              const toggle = event.ctrlKey || event.metaKey;
+              if (several === undefined || (!toggle && !event.shiftKey)) return;
+              event.stopPropagation();
+              const last = document.activeElement?.getAttribute("data-path");
+              event.currentTarget.focus();
+              several.onPick(entry.path, last ?? selected ?? entry.path, {
+                toggle,
+                range: event.shiftKey,
+              });
+            }}
             onFocus={() => onFocusRow(entry)}
-            onPick={() => (isDir ? onToggle(entry) : onOpen(entry))}
+            onPick={() => {
+              several?.onOnly(entry.path);
+              if (isDir) onToggle(entry);
+              else onOpen(entry);
+            }}
             onTurn={() => onToggle(entry)}
             onContextMenu={(event) => onContextMenu(event, entry)}
             onKeyDown={(event) => onKeyDown(event, entry)}

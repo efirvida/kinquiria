@@ -66,7 +66,7 @@ test("a file kept as it came is not changed or deleted, a copy of it is, and it 
 
     const copy = await documents.copy({ path: "data/a.csv" });
     assert.equal(copy.path, "data/a-copy.csv");
-    await documents.write({ path: copy.path, text: "id\nz\n", baseRevision: copy.revision });
+    await documents.write({ path: copy.path, text: "id\nz\n", baseRevision: copy.revision ?? "" });
     assert.equal(readFileSync(at("data/a.csv"), "utf8"), CSV);
 
     await documents.rename({ from: "data", to: "raw" });

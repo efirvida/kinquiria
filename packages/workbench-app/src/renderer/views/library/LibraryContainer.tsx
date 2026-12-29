@@ -5,6 +5,7 @@ import { HREF } from "../../route";
 import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
+import { type Modifiers, pick } from "../../ui/selection";
 import { LibraryFilters, useChosen } from "./LibraryFilters";
 import { LibraryTable, type RowActions, useColumnLabels } from "./LibraryTable";
 import {
@@ -20,7 +21,6 @@ import {
   type SortKey,
   storeColumns,
 } from "./reference-filters";
-import { type Modifiers, pick } from "./selection";
 import { type Location, nameOf, type SourceRow } from "./types";
 import type { ManyActions } from "./useManyReferences";
 import { allSourceRows, useSourceRows } from "./useSourceRows";

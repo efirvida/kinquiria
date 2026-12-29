@@ -11,12 +11,12 @@
       ['Agent', [['Send', 'Enter'], ['New line', 'Shift+Enter'], ['Name something of the project', '@']]],
     ],
     files: [
-      ['Files', [['Open to the side', 'Ctrl+Enter'], ['Rename…', 'F2'], ['Delete…', 'Del'], ['Copy path', 'Ctrl+Alt+C'], ['Search in files…', 'Ctrl+Shift+F'], ['Save', 'Ctrl+S'], ['Close the file', 'Ctrl+W'], ['Show it on both sides', 'Ctrl+\\']]],
+      ['Files', [['New file…', 'Ctrl+N'], ['Open to the side', 'Ctrl+Enter'], ['Rename…', 'F2'], ['Delete…', 'Del'], ['Select more files', 'Shift+↑  Shift+↓'], ['Copy, cut, paste', 'Ctrl+C  Ctrl+X  Ctrl+V'], ['Put back what was moved', 'Ctrl+Z'], ['Copy path', 'Ctrl+Alt+C'], ['Search in files…', 'Ctrl+Shift+F'], ['Save', 'Ctrl+S'], ['Close the file', 'Ctrl+W'], ['Open again the file closed', 'Ctrl+Shift+T'], ['The file read before', 'Ctrl+Tab'], ['The file beside', 'Ctrl+PgUp  Ctrl+PgDn'], ['Show it on both sides', 'Ctrl+\\']]],
       ['Text and code', [['Find and replace', 'Ctrl+F'], ['Go to line…', 'Ctrl+G'], ['Go to a place by its name', 'Ctrl+Shift+O'], ['Change every one like this', 'Ctrl+F2'], ['Wrap long lines', 'Alt+Z'], ['Undo, redo', 'Ctrl+Z  Ctrl+Shift+Z'], ['Tab leaves the text', 'Ctrl+M']]],
       ['Manuscript', [['Build now', 'Ctrl+Alt+B'], ['Show or hide the PDF', 'Ctrl+Alt+V'], ['Show in the PDF', 'Ctrl+Alt+J'], ['Cite a reference', 'Ctrl+Alt+C'], ['Comment…', 'Ctrl+Alt+M'], ['Comment out with %', 'Ctrl+/'], ['Go to where it is defined', 'F12'], ['Find where it is used', 'Shift+F12'], ['Rename the label…', 'F2']]],
     ],
     library: [
-      ['Library', [['Reference above, below', '↑  ↓'], ['Open the reference', 'Enter'], ['Edit its details', 'E'], ['Copy its citation', 'Ctrl+C'], ['Take it out of the library…', 'Del']]],
+      ['Library', [['Reference above, below', '↑  ↓'], ['Select more references', 'Shift+↑  Shift+↓'], ['Select them all', 'Ctrl+A'], ['Open the reference', 'Enter'], ['Edit its details', 'E'], ['Copy its citation', 'Ctrl+C'], ['Take it out of the library…', 'Del']]],
     ],
     reader: [
       ['Reader', [['Find in the document', 'Ctrl+F'], ['Page before, after', 'PgUp  PgDn'], ['Zoom in, out', 'Ctrl +  Ctrl −'], ['Fit page', 'Ctrl 0'], ['Move the page with the hand', 'H']]],
@@ -38,7 +38,7 @@
       ['Scripts', [['New script', 'Ctrl+Alt+N'], ['Run the file', 'F5'], ['Run this block', 'Ctrl+Enter'], ['Run block and go on', 'Shift+Enter'], ['Run selection or line', 'F9']]],
     ],
     everywhere: [
-      ['Everywhere', [['Search everything', 'Ctrl+K'], ['Commands', 'Ctrl+Shift+P'], ['Help', 'F1'], ['Show or hide the side panel', 'Ctrl+B'], ['Show or hide the dock', 'Ctrl+J'], ['Everything larger, smaller', 'Ctrl +  Ctrl −'], ['Normal size', 'Ctrl 0']]],
+      ['Everywhere', [['Search everything', 'Ctrl+K'], ['Commands', 'Ctrl+Shift+P'], ['Help', 'F1'], ['Settings', 'Ctrl+,'], ['Show or hide the side panel', 'Ctrl+B'], ['Show or hide the dock', 'Ctrl+J'], ['Everything larger, smaller', 'Ctrl +  Ctrl −'], ['Normal size', 'Ctrl 0']]],
     ],
   };
   // The place: its keys, the page of its guide and what the guide teaches.

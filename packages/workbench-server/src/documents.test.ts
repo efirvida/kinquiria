@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -632,7 +633,7 @@ test("rows gives any stretch of a table, however the cells are quoted", async ()
     assert.equal(await code(at(0, 0)).then((e) => e.constructor.name), "InvalidParams");
   }));
 
-test("copy writes a file beside it under a free name, and only a file", async () =>
+test("copy writes a file beside it under a free name", async () =>
   withProject(async ({ dir, docs, changes }) => {
     await mkdir(join(dir, "data"));
     await writeFile(join(dir, "data", "a.csv"), "x\n1\n");
@@ -642,7 +643,32 @@ test("copy writes a file beside it under a free name, and only a file", async ()
     assert.equal((await docs.copy({ path: "data/a.csv" })).path, "data/a-copy-2.csv");
     assert.deepEqual(changes[0]?.paths, ["data/a-copy.csv"]);
     assert.equal(await readFile(join(dir, "data", "a-copy.csv"), "utf8"), "x\n1\n");
-    assert.match((await code(docs.copy({ path: "data" }))).message, /only a file/);
+  }));
+
+test("copy into another folder keeps the name when it is free, and a folder goes with what it has", async () =>
+  withProject(async ({ dir, docs, changes }) => {
+    await mkdir(join(dir, "data", "raw"), { recursive: true });
+    await mkdir(join(dir, "old"));
+    await writeFile(join(dir, "data", "a.csv"), "x\n1\n");
+    await writeFile(join(dir, "data", "raw", "b.csv"), "y\n2\n");
+    await symlink(join(dir, "old"), join(dir, "data", "link"));
+    assert.equal((await docs.copy({ path: "data/a.csv", to: "old" })).path, "old/a.csv");
+    assert.equal((await docs.copy({ path: "data/a.csv", to: "old" })).path, "old/a-copy.csv");
+    assert.equal((await docs.copy({ path: "data/a.csv", to: "" })).path, "a.csv");
+    assert.equal((await docs.copy({ path: "data/a.csv", to: "data" })).path, "data/a-copy.csv");
+    const folder = await docs.copy({ path: "data", to: "old" });
+    assert.deepEqual(validateResult("files.copy", folder), []);
+    assert.deepEqual(folder, { path: "old/data" });
+    assert.deepEqual(changes.at(-1)?.paths, ["old/data"]);
+    assert.equal(await readFile(join(dir, "old", "data", "raw", "b.csv"), "utf8"), "y\n2\n");
+    assert.equal(existsSync(join(dir, "old", "data", "link")), false);
+    assert.equal((await docs.copy({ path: "data" })).path, "data-copy");
+    assert.match((await code(docs.copy({ path: "data", to: "data/raw" }))).message, /into itself/);
+    assert.match((await code(docs.copy({ path: "a.csv", to: "../out" }))).message, /./);
+    assert.match(
+      (await code(docs.copy({ path: "a.csv", to: "data/a.csv" }))).message,
+      /not a folder/,
+    );
   }));
 
 test("a kept table is read and copied, and never written, renamed or deleted as a file", async () =>

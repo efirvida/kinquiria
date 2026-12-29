@@ -70,15 +70,27 @@ export function useFileTree() {
     open.current = expanded;
   });
 
+  /** The number of the last reading asked for, and of the last one shown of each folder. */
+  const asked = useRef(0);
+  const shown = useRef(new Map<string, number>());
+
   const load = useCallback(
-    (dir: string) =>
-      bridge
+    (dir: string) => {
+      const mine = ++asked.current;
+      /** Several readings of a folder may be on their way: an older one that comes late does not bring back what is gone. */
+      const isLate = () => {
+        if (mine < (shown.current.get(dir) ?? 0)) return true;
+        shown.current.set(dir, mine);
+        return false;
+      };
+      return bridge
         .request("files.tree", {
           ...(dir === "" ? {} : { dir }),
           ...(extra ? { includeHidden: true } : {}),
         })
         .then(
           (result) => {
+            if (isLate()) return;
             setListings((current) => ({ ...current, [dir]: result.entries }));
             setVcs(result.vcs);
             setChanged(result.changed);
@@ -87,6 +99,7 @@ export function useFileTree() {
             setReady(true);
           },
           (failure: unknown) => {
+            if (isLate()) return;
             if (dir === "") {
               setError(messageOf(failure));
               return setCode(refusalOf(failure).code);
@@ -94,7 +107,8 @@ export function useFileTree() {
             // The dir is gone: drop it from the view instead of reporting an error nobody asked for.
             setExpanded((current) => new Set([...current].filter((path) => path !== dir)));
           },
-        ),
+        );
+    },
     [bridge, extra],
   );
 
@@ -137,9 +151,13 @@ export function useFileTree() {
             ),
           ),
       );
+      // Its old row goes at once, and no reading asked for before this brings it back.
+      shown.current.set(dirName(from), ++asked.current);
       setListings((current) =>
         Object.fromEntries(
-          Object.entries(current).filter(([dir]) => dir !== from && !dir.startsWith(`${from}/`)),
+          Object.entries(current)
+            .filter(([dir]) => dir !== from && !dir.startsWith(`${from}/`))
+            .map(([dir, entries]) => [dir, entries.filter(({ path }) => path !== from)]),
         ),
       );
       void load(dirName(to));

@@ -4,6 +4,7 @@ import { forgetPasts } from "../../ui/editorPast";
 import { unsavedGuard } from "../../unsaved";
 import type { DocumentPlace, DocumentStore } from "./documents";
 import { type Layout, ONE_GROUP, openIn } from "./file-groups";
+import { createTabHistory, type TabHistory } from "./tab-history";
 import { filesUnsaved } from "./unsaved";
 import { useDocuments } from "./useFile";
 
@@ -18,6 +19,8 @@ export interface FilesSession {
   /** The layout with every change so far, also before the next drawing. */
   now(): Layout;
   change(next: (layout: Layout) => Layout): void;
+  /** What was read and closed, in its order. */
+  readonly history: TabHistory;
   /** The Files view says whether one of its tabs has a question open (see `UnsavedSource.asking`). */
   readonly asking: { current: boolean };
 }
@@ -37,6 +40,7 @@ export function useFilesSession(): FilesSession {
     setLayout(latest.current);
   }, []);
   const asking = useRef(false);
+  const history = useMemo(createTabHistory, []);
   const place = useMemo<DocumentPlace>(() => ({ paths: () => openIn(latest.current) }), []);
   useEffect(() => documents.place(place), [documents, place]);
   useEffect(() => forgetPasts, []);
@@ -62,5 +66,5 @@ export function useFilesSession(): FilesSession {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `layout` is the trigger.
   useEffect(() => unsavedGuard.changed(), [layout]);
 
-  return { documents, place, layout, now, change, asking };
+  return { documents, place, layout, now, change, history, asking };
 }

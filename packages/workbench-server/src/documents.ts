@@ -13,6 +13,7 @@ import {
   chmod,
   constants,
   copyFile,
+  cp,
   link,
   lstat,
   mkdir,
@@ -673,8 +674,30 @@ export function createDocumentService(options: DocumentServiceOptions) {
     });
   }
 
-  /** `files.copy`: a copy beside the file under the first free name (`name-copy.ext`, `name-copy-2.ext`). */
-  function copy(params: Methods["files.copy"]["params"]): Promise<Methods["files.copy"]["result"]> {
+  /**
+   * `files.copy`: a copy beside it, or in the folder `to`, under the first free name (`name.ext`, `name-copy.ext`,
+   * `name-copy-2.ext`). What a folder has is copied out of turn: a large one does not hold back what is being saved.
+   */
+  async function copy(
+    params: Methods["files.copy"]["params"],
+  ): Promise<Methods["files.copy"]["result"]> {
+    const { source, ...made } = await copyNamed(params);
+    if (source !== undefined)
+      await domainAsync(async () => {
+        await cp(source, confine(made.path).target, {
+          recursive: true,
+          filter: async (from) =>
+            basename(from) !== ".git" && !(await lstat(from)).isSymbolicLink(),
+        });
+        options.changed([made.path], {});
+      });
+    return made;
+  }
+
+  /** The copy of a file, or the folder that a folder will be copied to, whose name is taken by making it (`source`). */
+  function copyNamed(
+    params: Methods["files.copy"]["params"],
+  ): Promise<Methods["files.copy"]["result"] & { source?: string }> {
     return serial(() =>
       domainAsync(async () => {
         const from = toRead(params.path);
@@ -684,11 +707,28 @@ export function createDocumentService(options: DocumentServiceOptions) {
           if (errno(error) === "ENOTDIR") throw refusal("not_found", "not found");
           throw error;
         });
-        if (!stat.isFile()) throw refusal("rejected", "only a file is copied");
-        const folder = kept || !rel.includes("/") ? "" : `${posix.dirname(rel)}/`;
+        if (!stat.isFile() && !stat.isDirectory())
+          throw refusal("rejected", "only files and folders are copied");
+        const beside = kept || !rel.includes("/") ? "" : posix.dirname(rel);
+        const dir = params.to === undefined || params.to === "" ? "" : writable(params.to).rel;
+        const into = params.to === undefined ? beside : dir;
+        if (stat.isDirectory() && (into === rel || into.startsWith(`${rel}/`)))
+          throw refusal("rejected", "a folder cannot be copied into itself");
+        const folder = into === "" ? "" : `${into}/`;
+        const place = join(from.root, into);
+        if (!(await lstat(place)).isDirectory()) throw refusal("rejected", "not a folder");
         const own = basename(rel);
-        for (const name of [...(kept ? [own] : []), ...copyNames(own)]) {
-          const to = join(kept ? from.root : dirname(target), name);
+        for (const name of [...(kept || into !== beside ? [own] : []), ...copyNames(own)]) {
+          const to = join(place, name);
+          if (stat.isDirectory()) {
+            try {
+              await mkdir(to);
+            } catch (error) {
+              if (errno(error) === "EEXIST") continue;
+              throw error;
+            }
+            return { path: `${folder}${name}`, source: target };
+          }
           try {
             await copyFile(target, to, constants.COPYFILE_EXCL);
           } catch (error) {

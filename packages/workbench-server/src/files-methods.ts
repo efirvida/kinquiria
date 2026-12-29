@@ -294,11 +294,13 @@ export const FILES_METHODS = {
   "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },
   /**
    * A copy of a file beside it, under a name that is free (`name-copy.ext`). The copy of a kept figure or table goes to the
-   * folder of the project, where the person has it at hand, with its own name when it is free.
+   * folder of the project, where the person has it at hand, with its own name when it is free. `to`: the folder of the copy
+   * (empty: the one of the project), where it keeps its name when that is free. A folder is copied with all that it has, but
+   * for links and what is of git; it has no `revision`.
    */
   "files.copy": {
-    params: object({ path: nonEmpty() }),
-    result: object({ path: nonEmpty(), revision: nonEmpty() }),
+    params: object({ path: nonEmpty() }, { to: str() }),
+    result: object({ path: nonEmpty() }, { revision: nonEmpty() }),
   },
   "files.write": {
     params: object(

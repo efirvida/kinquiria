@@ -39,7 +39,16 @@ function goTo(key: string, rows: readonly HTMLElement[], at: number): HTMLElemen
  * A tree of the side panels (WAI-ARIA): one flat list of rows with their levels, one stop of Tab for all of it, and the
  * arrow keys between rows. A row is a `TreeRow`, or a link with the role of one.
  */
-export function Tree({ label, children }: { label: string; children: ReactNode }) {
+export function Tree({
+  label,
+  several,
+  children,
+}: {
+  label: string;
+  /** More than one row can be selected. */
+  several?: boolean | undefined;
+  children: ReactNode;
+}) {
   const tree = useRef<HTMLUListElement>(null);
   const stopAt = (stop: Element | undefined) => {
     for (const row of rowsOf(tree.current)) row.tabIndex = row === stop ? 0 : -1;
@@ -69,6 +78,7 @@ export function Tree({ label, children }: { label: string; children: ReactNode }
       // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the mockups draw every tree as a list
       role="tree"
       aria-label={label}
+      aria-multiselectable={several}
       onKeyDown={onKeyDown}
       onFocus={(event) => stopAt(event.target)}
     >

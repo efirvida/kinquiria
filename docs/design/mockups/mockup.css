@@ -155,6 +155,8 @@ kbd {
 }
 .tree-row:hover { background: var(--sunken); }
 .tree-row[aria-selected="true"] { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+.tree-row.is-drop { background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.tree-row.is-cut { opacity: .6; }
 .tree-row .i { color: var(--ink-muted); }
 /* The icon of a file by its kind (file-icons.js): a picture, with its own colours. */
 .file-ico { object-fit: contain; }

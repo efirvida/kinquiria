@@ -20,11 +20,12 @@ export interface Command {
   run(): void;
 }
 
-const place = (name: string, kind: string, route: Route, also = ""): Command => ({
+const place = (name: string, kind: string, route: Route, also = "", keys?: string): Command => ({
   key: `place ${route}`,
   name,
   kind,
   also,
+  ...(keys === undefined ? {} : { keys }),
   run: () => go(route),
 });
 /** What a menu of a place does: the place is opened, and the row of that name is run. */
@@ -92,7 +93,7 @@ export function commandsOfTheApplication(): Command[] {
     there("bibliometrics", t`Export the works`, library, t`CSV table save`),
     place(t`Manage libraries…`, library, "manage", t`folder connect new library`),
 
-    there("files", t`New file…`, files, t`create Lean proof text`),
+    there("files", t`New file…`, files, t`create Lean proof text`, { keys: "Ctrl+N" }),
     there("files", t`New folder…`, files, t`create directory`),
     ...[t`Article…`, t`Report…`, t`Thesis…`].map((kind) =>
       there("files", inMenu(t`New manuscript`, kind), files, t`create LaTeX paper document`),
@@ -170,7 +171,7 @@ export function commandsOfTheApplication(): Command[] {
       run: () => undefined,
     },
 
-    place(t`Settings`, settings, "settings", t`preferences options configuration`),
+    place(t`Settings`, settings, "settings", t`preferences options configuration`, "Ctrl+,"),
     place(t`Change the language…`, settings, "settings-appearance", t`theme dark light colours`),
     place(t`Choose the models`, settings, "settings-models", t`agent provider key API`),
     place(t`Permissions of the agent`, settings, "settings-permissions", t`allow ask`),

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { EMPTY_SELECTION, move, pick, reconcile } from "../src/renderer/ui/selection.ts";
 import {
   keywordGroupList,
   keywordOptions,
@@ -9,7 +10,6 @@ import {
   buildKeywordIndex,
   type ConceptView,
 } from "../src/renderer/views/library/keyword-index.ts";
-import { EMPTY_SELECTION, move, pick, reconcile } from "../src/renderer/views/library/selection.ts";
 import type { SourceRow } from "../src/renderer/views/library/types.ts";
 
 const row = (qualifiedRef: string, keywords: string[]) => ({ qualifiedRef, keywords }) as SourceRow;

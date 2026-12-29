@@ -5,6 +5,7 @@ import { Menu, type MenuRow } from "../../ui/Menu";
 import { RetractionMark } from "../../ui/RetractionMark";
 import { rowTo } from "../../ui/roving";
 import { StatusLabel } from "../../ui/StatusLabel";
+import type { Modifiers } from "../../ui/selection";
 import { useEndInSight } from "../../ui/useEndInSight";
 import { ReferenceModal } from "./ReferenceModal";
 import {
@@ -15,7 +16,6 @@ import {
   type SortKey,
   tableWidth,
 } from "./reference-filters";
-import type { Modifiers } from "./selection";
 import { TypedChip } from "./TypedChip";
 import type { Searchable, SourceRow } from "./types";
 import type { ManyActions } from "./useManyReferences";

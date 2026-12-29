@@ -1,3 +1,4 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf } from "../../bridge/bridge";
@@ -9,23 +10,34 @@ import { extensionOf } from "./menus";
 export function DeleteAsk({
   name,
   dir,
+  others = [],
   unsaved,
   onCancel,
   onConfirm,
 }: {
   name: string;
   dir: boolean;
+  /** The names of the others that are deleted with it. */
+  others?: readonly string[];
   /** The file is open with text that is not saved: it goes too. */
   unsaved: boolean;
   onCancel(): void;
   /** Deletes it; it throws what the server refused. */
   onConfirm(how: { readonly forGood?: true }): Promise<void>;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const trash = useTrash();
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string>();
   const shown = dir ? `${name}/` : name;
+  const several = others.length > 0;
+  const count = others.length + 1;
+  const named = [shown, ...others];
+  const names = new Intl.ListFormat(i18n.locale).format(
+    named.length > 5
+      ? [...named.slice(0, 4), t`${plural(named.length - 4, { other: "# more" })}`]
+      : named,
+  );
   const confirm = () => {
     setBusy(true);
     onConfirm(trash.params).catch((failure: unknown) => {
@@ -38,9 +50,24 @@ export function DeleteAsk({
   };
   return (
     <Ask
-      title={t`Delete ${shown}?`}
+      title={several ? t`Delete ${plural(count, { other: "# items" })}?` : t`Delete ${shown}?`}
       note={
-        dir ? (
+        several ? (
+          <>
+            {trash.toTrash ? (
+              <Trans>
+                <b>{names}</b> go to the trash of this computer. Of the folders, only an empty one
+                can be deleted.
+              </Trans>
+            ) : (
+              <Trans>
+                <b>{names}</b> are deleted from the project. This cannot be undone. Of the folders,
+                only an empty one can be deleted.
+              </Trans>
+            )}{" "}
+            {unsaved && <Trans>The changes that are not saved are lost.</Trans>}
+          </>
+        ) : dir ? (
           <Trans>
             <b>{shown}</b> is deleted from the project. Only an empty folder can be deleted.
           </Trans>
@@ -69,7 +96,14 @@ export function DeleteAsk({
       error={
         refusal === undefined
           ? undefined
-          : [dir ? t`The folder could not be deleted` : t`The file could not be deleted`, refusal]
+          : [
+              several
+                ? t`Not everything could be deleted`
+                : dir
+                  ? t`The folder could not be deleted`
+                  : t`The file could not be deleted`,
+              refusal,
+            ]
       }
       onCancel={onCancel}
       actions={[

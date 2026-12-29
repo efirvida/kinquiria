@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EMPTY_SELECTION, move, pick, reconcile } from "../src/renderer/views/library/selection.ts";
+import { EMPTY_SELECTION, move, pick, reconcile } from "../src/renderer/ui/selection.ts";
 
 const order = ["a", "b", "c", "d", "e"];
 

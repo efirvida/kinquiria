@@ -356,7 +356,7 @@ export function Palette({
 
 /**
  * Ctrl+K or ⌘K opens it, and closes it again. As in VS Code (ADR-0109), Ctrl+P opens it too, Ctrl+Shift+P opens it with the
- * commands, and Ctrl+Shift+F searches in the files from any place.
+ * commands, Ctrl+Shift+F searches in the files from any place, and Ctrl+, goes to Settings.
  */
 export function usePaletteKey(toggle: (commands: boolean) => void): void {
   const latest = useRef(toggle);
@@ -371,6 +371,11 @@ export function usePaletteKey(toggle: (commands: boolean) => void): void {
         event.preventDefault();
         event.stopPropagation();
         runThere("files", t`Search in files…`);
+        return;
+      }
+      if (key === "," && !event.shiftKey) {
+        event.preventDefault();
+        go("settings");
         return;
       }
       if (key !== "p" && (event.shiftKey || key !== "k")) return;

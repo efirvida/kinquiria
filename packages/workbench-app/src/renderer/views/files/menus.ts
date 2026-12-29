@@ -161,12 +161,37 @@ export interface TreeActions extends FileActions {
   /** Opens it beside the file that is open. */
   openAside(path: string): void;
   newFile(dir: string): void;
+  /** Takes it, or all the ones selected with it, to be pasted. */
+  copy(path: string, cut: boolean): void;
+  /** Puts in this folder what was copied or cut; absent when nothing was. */
+  paste?: ((dir: string) => void) | undefined;
   newFolder(dir: string): void;
   rename(path: string): void;
   duplicate(path: string): void;
   remove(path: string): void;
   importPdfs(dir: string): void;
 }
+
+/** Copying and moving, as in every file manager. */
+const takeRows = (path: string, act: TreeActions): MenuRow[] => [
+  {
+    label: say(msg({ message: "Cut", context: "file" })),
+    keys: "Ctrl+X",
+    run: () => act.copy(path, true),
+  },
+  {
+    label: say(msg({ message: "Copy", context: "file" })),
+    keys: "Ctrl+C",
+    run: () => act.copy(path, false),
+  },
+];
+
+/** The menu of several rows of the tree. */
+export const severalRows = (path: string, act: TreeActions): readonly MenuRow[] => [
+  ...takeRows(path, act),
+  "-",
+  { label: say(msg`Delete…`), keys: "Del", danger: true, run: () => act.remove(path) },
+];
 
 /** The menu of a row of the tree: eight rows at most, the ones of its kind first. */
 export function treeRows(
@@ -190,7 +215,21 @@ export function treeRows(
       { label: say(msg`Import PDFs into library…`), run: () => act.importPdfs(path) },
       "-",
       rename,
-      copyPathRow(path, act),
+      {
+        label: say(msg`Copy or move`),
+        sub: [
+          ...takeRows(path, act),
+          {
+            label: say(msg({ message: "Paste here", context: "file" })),
+            keys: "Ctrl+V",
+            ...(act.paste === undefined
+              ? { reason: say(msg`Copy or cut a file first.`) }
+              : { run: () => act.paste?.(path) }),
+          },
+          "-",
+          copyPathRow(path, act),
+        ],
+      },
       showRow(path, act),
       "-",
       remove,
@@ -202,7 +241,10 @@ export function treeRows(
     "-",
     rename,
     { label: say(msg`Duplicate`), run: () => act.duplicate(path) },
-    { label: say(msg`Copy or show`), sub: [copyPathRow(path, act), showRow(path, act)] },
+    {
+      label: say(msg`Copy or move`),
+      sub: [...takeRows(path, act), "-", copyPathRow(path, act), showRow(path, act)],
+    },
     askRow(tasksOf(path), (task) => act.ask(path, task)),
     "-",
     remove,
