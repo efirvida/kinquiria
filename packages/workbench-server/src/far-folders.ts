@@ -481,6 +481,25 @@ export function createFarFolders(options: FarFoldersOptions) {
       });
     },
     words: ({ id, again }: Methods["folders.words"]["params"]) => wordsOf(find(id).computer, again),
+    known(): Methods["folders.known"]["result"] {
+      const [learnt, folders, here] = [known(), list(), options.computers()];
+      return {
+        computers: [...new Set(folders.map(({ computer }) => computer))].flatMap((computer) => {
+          const { words: { at, words } = {}, modules: { modules } = {} } = learnt[computer] ?? {};
+          if (!here.includes(computer) || at === undefined || words === undefined) return [];
+          const loaded = folders.flatMap((one) => (one.computer === computer ? one.modules : []));
+          return [
+            {
+              computer,
+              at,
+              words,
+              loaded: [...new Set(loaded)],
+              ...(modules === undefined ? {} : { modules }),
+            },
+          ];
+        }),
+      };
+    },
     prepare({ id, modules, before }: Methods["folders.prepare"]["params"]): Record<string, never> {
       find(id);
       checked(modules, before);

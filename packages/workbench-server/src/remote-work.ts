@@ -162,6 +162,7 @@ export function createRemoteWork({
     "folders.add": (params) => farFolders.add(params),
     "folders.modules": (params) => farFolders.modules(params),
     "folders.words": (params) => farFolders.words(params),
+    "folders.known": () => farFolders.known(),
     "folders.prepare": (params) => farFolders.prepare(params),
     "folders.attempt": (params) => farFolders.attempt(params),
     "folders.remove": (params) => farFolders.remove(params),

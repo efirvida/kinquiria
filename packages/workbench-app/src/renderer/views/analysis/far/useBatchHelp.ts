@@ -1,7 +1,7 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/macro";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useBridge } from "../../../bridge/bridge";
+import { useBridge, useRequest } from "../../../bridge/bridge";
 import { i18n } from "../../../i18n/language";
 import { saySentence } from "../../../i18n/server-said";
 import { when } from "../../../ui/when";
@@ -15,6 +15,60 @@ export type ModulesThere = Methods["folders.modules"]["result"];
 /** What is older is asked again, in the background: the queues are asked in a moment, and the modules can take long. */
 const WORDS_MS = 60 * 60_000;
 const MODULES_MS = 24 * WORDS_MS;
+
+/** What is known of a computer, as the editor uses it. */
+function useKnownHelp(
+  computer: string,
+  words: Words["words"],
+  modules: ModulesThere["modules"],
+  loaded: readonly string[],
+  at: string | undefined,
+): TextHelp {
+  const known = useMemo(
+    (): BatchKnown => ({
+      computer,
+      words: words && {
+        ...words,
+        options: words.options.map((one) => ({ ...one, about: saySentence(one.about) })),
+      },
+      modules,
+      loaded,
+      inWords: whole,
+      asked: at === undefined ? "" : i18n._(msg`Asked ${{ at: when(at) }}`),
+    }),
+    [computer, words, modules, loaded, at],
+  );
+  const complete = useCallback(
+    async (source: string, cursor: number) => completeBatch(source, cursor, known),
+    [known],
+  );
+  // It is there from the first moment, though it knows nothing yet: the editor is not made again when the answer comes.
+  return useMemo(
+    (): TextHelp => ({
+      languages: ["shell"],
+      complete,
+      check: (source) => checkBatch(source, known),
+    }),
+    [known, complete],
+  );
+}
+
+const NO_MODULES: readonly string[] = [];
+/**
+ * The same for the scripts of the project, when one computer of its folders has a queue: with two, a script does not say for which
+ * one it is. It is what was learnt in those folders; opening a file of the project asks nothing of another computer.
+ */
+export function useProjectBatchHelp(asked: boolean): TextHelp {
+  const known = useRequest("folders.known", asked ? {} : null).data?.computers;
+  const only = known?.length === 1 ? known[0] : undefined;
+  return useKnownHelp(
+    only?.computer ?? "",
+    only?.words,
+    only?.modules,
+    only?.loaded ?? NO_MODULES,
+    only?.at,
+  );
+}
 
 /** What the computer of a folder is known to have, for who writes a batch script. With no answer, the last one that there was. */
 export function useBatchHelp(
@@ -55,33 +109,12 @@ export function useBatchHelp(
       over = true;
     };
   }, [bridge, id, onModules]);
-  const at = words?.at ?? modules?.at;
-  const known = useMemo(
-    (): BatchKnown => ({
-      computer,
-      words: words?.words && {
-        ...words.words,
-        options: words.words.options.map((one) => ({ ...one, about: saySentence(one.about) })),
-      },
-      modules: modules?.modules,
-      loaded,
-      inWords: whole,
-      asked: at === undefined ? "" : i18n._(msg`Asked ${{ at: when(at) }}`),
-    }),
-    [computer, words, modules, loaded, at],
-  );
-  const complete = useCallback(
-    async (source: string, cursor: number) => completeBatch(source, cursor, known),
-    [known],
-  );
-  // It is there from the first moment, though it knows nothing yet: the editor is not made again when the answer comes.
-  const help = useMemo(
-    (): TextHelp => ({
-      languages: ["shell"],
-      complete,
-      check: (source) => checkBatch(source, known),
-    }),
-    [known, complete],
+  const help = useKnownHelp(
+    computer,
+    words?.words,
+    modules?.modules,
+    loaded,
+    words?.at ?? modules?.at,
   );
   return { batches: words?.words !== undefined, help };
 }

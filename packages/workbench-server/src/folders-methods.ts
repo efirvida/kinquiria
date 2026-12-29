@@ -193,6 +193,21 @@ export const FOLDERS_METHODS = {
     params: object({ id: nonEmpty() }, { again: bool() }),
     result: object({ at: nonEmpty() }, { words: queueWords }),
   },
+  /**
+   * What the scripts of the project can say, for each computer of its folders that has a queue: what was learnt in its folders, and
+   * nothing is asked of any computer. `loaded`: the modules that those folders load before each run.
+   */
+  "folders.known": {
+    params: object({}),
+    result: object({
+      computers: array(
+        object(
+          { computer: nonEmpty(), at: nonEmpty(), words: queueWords, loaded: array(nonEmpty()) },
+          { modules: array(nonEmpty()) },
+        ),
+      ),
+    }),
+  },
   /** Says what is loaded before what is run in it. */
   "folders.prepare": {
     params: object({ id: nonEmpty(), modules: array(nonEmpty()), before: str() }),

@@ -9,6 +9,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent } from "../../bridge/bridge";
 import { openPage } from "../../bridge/native";
+import { languageOf } from "../../languages";
 import { goImport, takeNewFileAsked, takePendingFile } from "../../route";
 import { placeIn, useLooking } from "../../shell/looking";
 import { copyText } from "../../ui/clipboard";
@@ -24,6 +25,7 @@ import { usePublishStatus } from "../../ui/viewStatus";
 import { unsavedGuard } from "../../unsaved";
 import { viewerFor } from "../../viewers";
 import type { GoTo, HostApi, LiveContributions, Naming, Workspace } from "../../viewers/types";
+import { useProjectBatchHelp } from "../analysis/far/useBatchHelp";
 import { CheckDetails } from "./check/CheckDetails";
 import { CheckDialog } from "./check/CheckDialogs";
 import type { Asking } from "./check/CheckPage";
@@ -257,6 +259,15 @@ export function FilesShell({
     };
     return { one: hostOf("one"), two: hostOf("two") };
   }, [bridge, documents, askAbout, inSession, now]);
+
+  // A batch script of the project is written with what its cluster is known to have.
+  const batch = useProjectBatchHelp(
+    layout.groups.some(({ active: on }) => on !== undefined && languageOf(on).id === "shell"),
+  );
+  const helped = useMemo(
+    () => ({ one: { ...hosts.one, help: batch }, two: { ...hosts.two, help: batch } }),
+    [hosts, batch],
+  );
 
   const { refresh } = tree;
   useEvent("files.changed", ({ paths }) => refresh(paths));
@@ -973,7 +984,7 @@ export function FilesShell({
                 <FileGroup
                   group={group}
                   documents={documents}
-                  host={hosts[group.id]}
+                  host={helped[group.id]}
                   isCurrent={group.id === current}
                   live={lives[group.id]}
                   actions={actions}

@@ -185,6 +185,8 @@ describe("the free space", () => {
     await withCluster(async (h, cluster, study) => {
       const { folder } = await h.call("folders.add", { computer: NAME, path: study });
       const { id } = folder;
+      // Until a folder of there asks, nothing is known, and the scripts of the project ask nobody.
+      assert.deepEqual(await h.call("folders.known", {}), { computers: [] });
       const { at, words } = await h.call("folders.words", { id });
       assert.deepEqual(
         [words?.mark, words?.first, words?.accounts],
@@ -203,6 +205,9 @@ describe("the free space", () => {
       await h.call("folders.prepare", { id, modules: ["openmpi/4.1.4"], before: "source env.sh" });
       // It does not answer now: the last that was known is used.
       writeFileSync(join(cluster, "down"), "");
+      assert.deepEqual(await h.call("folders.known", {}), {
+        computers: [{ computer: NAME, at, words, loaded: ["openmpi/4.1.4"] }],
+      });
       assert.equal((await h.call("folders.words", { id })).at, at);
       await assert.rejects(h.call("folders.words", { id, again: true }), /timed out/);
       rmSync(join(cluster, "down"));

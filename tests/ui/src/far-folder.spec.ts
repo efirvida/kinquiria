@@ -233,6 +233,12 @@ test("a batch script is begun, and written with what the queue and the modules o
   await page.keyboard.press("Control+s");
   await expect.poll(text).toContain("#SBATCH --partition=short\n#SBATCH --time=00:20:00\n");
   expect(text()).toMatch(/module load openfoam\/v2312$/);
+
+  // A script of the project is written with what was learnt there.
+  writeFileSync(join(app.fixture.projectDir, "send.slurm"), "#!/bin/bash\n#SBATCH --partition=short\n#SBATCH --time=04:00:00\n");
+  await openApp(page, app, "#/files");
+  await page.getByRole("treeitem", { name: "send.slurm" }).click();
+  await expect(page.locator(".monaco-editor .squiggly-error")).toHaveCount(1);
 });
 
 test("a terminal is opened in the folder, stays while the person is elsewhere, and is ended", async ({ page, app }) => {
