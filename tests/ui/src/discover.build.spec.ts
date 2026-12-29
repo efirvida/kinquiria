@@ -220,10 +220,10 @@ test("Build: a first year after the last one, or no source, cannot be searched, 
   await options(page).getByRole("combobox", { name: "From year" }).selectOption("2024");
   await options(page).getByRole("combobox", { name: "To year" }).selectOption("2020");
   await expect(search(page)).toBeDisabled();
-  await expect(search(page)).toHaveAttribute("title", "The first year is after the last one.");
+  await expect(search(page)).toHaveAccessibleDescription("The first year is after the last one.");
   await options(page).getByRole("combobox", { name: "To year" }).selectOption("2025");
   await only(page);
-  await expect(search(page)).toHaveAttribute("title", "Choose at least one source.");
+  await expect(search(page)).toHaveAccessibleDescription("Choose at least one source.");
 });
 
 test("Build: a search of the agent opens in the builder, and the one being built comes back with Undo", async ({ page, app }) => {

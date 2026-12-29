@@ -40,11 +40,11 @@ test("Works I have: without network or without a key, Search says why and nothin
   await withApp(async (app) => {
     await openApp(page, app, WORKS);
     await expect(search(page)).toBeDisabled();
-    await expect(search(page)).toHaveAttribute("title", "There is no network access here.");
+    await expect(search(page)).toHaveAccessibleDescription("There is no network access here.");
   }, { grant: false });
   await withApp(async (app, fake) => {
     await openApp(page, app, WORKS);
-    await expect(search(page)).toHaveAttribute("title", "OpenAlex answers this only with a key: add it in Settings, Sources.");
+    await expect(search(page)).toHaveAccessibleDescription("OpenAlex answers this only with a key: add it in Settings, Sources.");
     expect(fake.requests).toEqual([]);
   }, { key: false });
 });

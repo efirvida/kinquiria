@@ -93,11 +93,11 @@ export async function lacksDoi(app: LibraryApp): Promise<void> {
   for (const id of documentIds) await app.call("imports.promote", { id, libraryId: "thesis" });
 }
 
-/** What waits for the person is told in a message that stays until it is closed. */
+/** What waits for the person is told in a message that goes by itself in a moment, so it may be gone, or never come on its own page. */
 export async function dismissToast(page: Page): Promise<void> {
   const dismiss = page.getByRole("button", { name: "Dismiss toast" });
-  await expect(dismiss.first()).toBeVisible();
-  while ((await dismiss.count()) > 0) await dismiss.first().click();
+  await dismiss.first().waitFor({ timeout: 4000 }).catch(() => undefined);
+  while ((await dismiss.count()) > 0) await dismiss.first().click({ timeout: 2000 }).catch(() => undefined);
 }
 
 /** What Crossref would say of a retracted work, invented: it reports it and OpenAlex does not. */
