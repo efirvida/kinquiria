@@ -199,7 +199,7 @@ export const folderTools = (port: FoldersPort): readonly NotebookTool[] => [
     name: "folders_copy",
     label: "Propose to copy a result into the project",
     description:
-      "Propose to copy a file or a folder of there into the project, with where it came from written down: the computer, its path and what was run before it. After that it is a file of the project as any other, for a script, a figure, a claim or the manuscript. The person is asked each time. Nothing of the project is written over: when another file has that name, choose another folder. Copy what is needed to read the result, not a whole case of large fields.",
+      "Propose to copy a file or a folder of there into the project, with where it came from written down: the computer, its path and what was run before it. After that it is a file of the project as any other, for a script, a figure, a claim or the manuscript. The person is asked each time. Nothing of the project is written over: when another file has that name, choose another folder. Copy what is needed to read the result, not a whole case of large fields. This is for results. When the person asked to compute there, do not bring the data to compute here: the script goes there with folders_send.",
     parameters: {
       type: "object",
       properties: {
@@ -238,7 +238,7 @@ export const folderTools = (port: FoldersPort): readonly NotebookTool[] => [
     name: "folders_send",
     label: "Propose to copy a file of the project to a folder of another computer",
     description:
-      "Propose to copy a file or a folder of the project to a folder of another computer: a script that is to run there, or the data that it reads. It has to be in the project already: suggest a new script first, and wait until the person adds it. The person is asked each time. Nothing of there is written over: when another file has that name, choose another folder. What begins with a dot does not go. It answers with the path that it has there, which is the one for folders_run.",
+      "Propose to copy a file or a folder of the project to a folder of another computer: a script that is to run there, or the data that it reads. When the person asks to compute something in that folder, this is the way: the script goes there and folders_run runs it. It has to be in the project already: suggest a new script first, and wait until the person adds it. The person is asked each time. Nothing of there is written over: when another file has that name, choose another folder. What begins with a dot does not go. It answers with the path that it has there, which is the one for folders_run.",
     parameters: {
       type: "object",
       properties: {
