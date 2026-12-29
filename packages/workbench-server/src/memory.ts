@@ -3,6 +3,7 @@
  * 5). When its store does not answer it says so, and never answers an empty list (decision 6).
  */
 import {
+  CONVERSATION_MEMORY,
   MEMORY_LIMITS,
   type MemoryHit,
   type MemoryOptions,
@@ -36,25 +37,64 @@ export function createMemoryService(options: {
       throw refusal("not_available", "Its memory did not answer. Nothing was changed.");
     return answer as Extract<T, { status: "ok" }>;
   };
+  // Engram writes "2026-12-24 08:07:02", in UTC, and with nine decimals when it was changed.
+  const dated = (at: string) =>
+    at.replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)(\.\d{1,3})?\d*$/, "$1T$2$3Z");
+  const titled = ({ id, title, content }: MemoryHit) =>
+    title || content.slice(0, MEMORY_LIMITS.titleChars) || String(id);
   const drawn = (memory: MemoryHit) => ({
     id: memory.id,
-    title: memory.title || memory.content.slice(0, MEMORY_LIMITS.titleChars) || String(memory.id),
+    title: titled(memory),
     text: memory.content,
-    // Engram writes "2026-12-24 08:07:02", in UTC, and with nine decimals when it was changed.
-    updatedAt: memory.updated.replace(
-      /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)(\.\d{1,3})?\d*$/,
-      "$1T$2$3Z",
-    ),
+    updatedAt: dated(memory.updated),
     byYou: memory.type === PERSON_MEMORY,
+    ofSession: memory.type === CONVERSATION_MEMORY,
   });
+  const fits = (title: string, text: string) => {
+    if (title.trim().length > MEMORY_LIMITS.titleChars)
+      throw new InvalidParams(`params.title: ${MEMORY_LIMITS.titleChars} characters at most`);
+    if (text.trim().length > MEMORY_LIMITS.contentChars)
+      throw new InvalidParams(`params.text: ${MEMORY_LIMITS.contentChars} characters at most`);
+  };
   return {
     async list(): Promise<Methods["agent.memory.list"]["result"]> {
       const memory = open();
       if ("status" in memory) return { available: "no", reason: "no_project" };
       const answer = await memory.list();
-      return answer.status === "ok"
-        ? { available: "yes", memories: answer.memories.map(drawn) }
-        : { available: "no", reason: answer.missing === true ? "missing" : "not_running" };
+      if (answer.status !== "ok")
+        return { available: "no", reason: answer.missing === true ? "missing" : "not_running" };
+      const titles = new Map(answer.memories.map((one) => [one.id, titled(one)]));
+      return {
+        available: "yes",
+        memories: answer.memories.map((one) => {
+          const by = one.replacedBy === undefined ? undefined : titles.get(one.replacedBy);
+          return { ...drawn(one), ...(by === undefined ? {} : { replacedBy: by }) };
+        }),
+      };
+    },
+    async add({
+      title,
+      text,
+    }: Methods["agent.memory.add"]["params"]): Promise<Methods["agent.memory.add"]["result"]> {
+      if (title.trim() === "") throw new InvalidParams("a memory needs its words");
+      fits(title, text);
+      const { id } = checked(await store().tell({ title, content: text }));
+      options.changed();
+      return { id };
+    },
+    async versions({
+      id,
+    }: Methods["agent.memory.versions"]["params"]): Promise<
+      Methods["agent.memory.versions"]["result"]
+    > {
+      const { versions } = checked(await store().versions(id));
+      return {
+        versions: versions.map(({ title, content, at }) => ({
+          title,
+          text: content,
+          until: dated(at),
+        })),
+      };
     },
     async edit({
       id,
@@ -63,10 +103,7 @@ export function createMemoryService(options: {
     }: Methods["agent.memory.edit"]["params"]): Promise<Methods["agent.memory.edit"]["result"]> {
       if (title.trim() === "" || text.trim() === "")
         throw new InvalidParams("a memory needs its words");
-      if (title.trim().length > MEMORY_LIMITS.titleChars)
-        throw new InvalidParams(`params.title: ${MEMORY_LIMITS.titleChars} characters at most`);
-      if (text.trim().length > MEMORY_LIMITS.contentChars)
-        throw new InvalidParams(`params.text: ${MEMORY_LIMITS.contentChars} characters at most`);
+      fits(title, text);
       checked(await store().correct(id, { title, content: text }));
       options.changed();
       return { saved: true };

@@ -87,7 +87,9 @@ Until now nothing installed or started Engram: who did not have it had no memory
 5. `KINQUIRIA_ENGRAM_URL` still points to another server, for who wants that.
 6. A new version of Engram is taken as any other pinned program: tests first, with a copy of a store of the version before.
 
-**Built (2026-12-29):** decisions 1, 2, 3 and 5, with Engram 3.9.0. It is offered in Welcome, in Settings › Agent and models › What the agent remembers, and in Settings › About; the session says when it is missing. It starts when the first agent or page asks for it, in about 40 ms, and ends with the application, also when the application is killed. Tried with the real program: two windows of the application on one store write without loss, and "citacion" finds "citación". Taking the program away keeps what it remembers. Decision 4 and the table below are not built yet.
+**Built (2026-12-29):** decisions 1, 2, 3 and 5, with Engram 3.9.0. It is offered in Welcome, in Settings › Agent and models › What the agent remembers, and in Settings › About; the session says when it is missing. It starts when the first agent or page asks for it, in about 40 ms, and ends with the application, also when the application is killed. Tried with the real program: two windows of the application on one store write without loss, and "citacion" finds "citación". Taking the program away keeps what it remembers.
+
+**Decision 4 is withdrawn (2026-12-29).** No published version of the application ever wrote in the person's Engram: only copies under development did. A copy of memories would be code for nobody. Those memories stay where they are, untouched, and who wants them uses decision 5.
 
 ### What of Engram is used
 
@@ -103,6 +105,18 @@ Its documentation of 3.9.0 was read against our adapter, and what follows was tr
 | *To be looked at again* (a decision is due after six months) | no | the list in Settings says it, with "It still holds" |
 | *Saves that can be repeated* (`operation_id`) | a save whose answer is lost may be lost or doubled | each save carries one |
 | *Compact search*, and `match_mode` | the whole text is read and cut by us | the compact answer, and the whole by its id |
+
+**Built (2026-12-29), and what changed when it was tried on 3.9.0:**
+
+- *Context at the start.* A session begins with at most 3000 characters: what the person wrote, what the last three sessions came to, and the titles of the twelve newest memories. The application puts it together from the list, not with `GET /context`, which also gives what was replaced, and does not say which memories the person wrote.
+- *One session for each conversation.* What it came to (goal, done, found, next) is one memory of the type `conversation`, written with the tool `memory_conclude`; said again in the same conversation, it takes the place of what was said before. `finalize` is not used: it accepts one summary, the first, and a conversation of ours can always go on. Our conversations are not compacted, so nothing is lost before the summary.
+- *Contradictions.* A save answers with the memories that are about the same, and the agent that has just saved says which one does not hold any more (`replaces`). `POST /conflicts/scan` is not used: with fifteen short memories it left 84 pairs to be judged. A memory that is written again after it was replaced holds again. What the person wrote is never replaced by an agent.
+- *Pinned memories* are those that the person writes or corrects: every session begins with them. In Settings there is "Add a reminder…". The mark of Engram itself is not used, because its list does not say which memories have it.
+- *Earlier versions* are in the dialog where a reminder is corrected.
+- *To be looked at again* is not taken. A date does not make a decision of a study false, and to ask the person every six months is work for them without a reason; what stops being true is replaced.
+- *Saves that can be repeated* and *any of the words* (`match_mode`) are used. The compact answer is not: it comes without the date, and ours is already cut to 500 characters.
+- Tried with the real agent (Haiku 5.5, Sonnet 5.6 and Opus 5.6), in Spanish: a decision in one session, its change in another and the question in a third. The three saved in English, replaced the earlier decision and answered with the one that holds. When a piece of work ended, they kept what the session came to without being asked, and the next session went on from there.
+- An agent that answers only from the sources that the person chose has no memory tools, and is told nothing of what they hold. A helper searches, and never says what a conversation came to.
 
 Not taken: its cloud and its synchronisation (there is one person, and nothing leaves the computer); the capture of every prompt (the conversation is already kept by the application); its search in all projects (decision 3 stands).
 

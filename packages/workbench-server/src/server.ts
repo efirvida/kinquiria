@@ -2101,6 +2101,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     },
     "map.suggestions": (params) => mapSuggestions.list(params),
     "agent.memory.list": () => memory.list(),
+    "agent.memory.add": (params) => memory.add(params),
+    "agent.memory.versions": (params) => memory.versions(params),
     "agent.memory.edit": (params) => memory.edit(params),
     "agent.memory.delete": (params) => memory.delete(params),
     "agent.memory.note": (params) => memory.note(params),

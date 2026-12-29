@@ -27,6 +27,10 @@ msgstr ", de mayor a menor"
 msgid ", not checked with the registry"
 msgstr ", sin comprobar en el registro"
 
+#: src/renderer/views/settings/Memory.tsx
+msgid ". Replaced by “{by}”"
+msgstr ". Reemplazado por «{by}»"
+
 #: src/renderer/views/agent/Conversation.tsx
 msgid ". Support not checked."
 msgstr ". No se ha comprobado si la apoya."
@@ -5529,6 +5533,7 @@ msgstr "Actividades"
 #: src/renderer/views/library/theme-parts.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notes/useNotesDesk.tsx
+#: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/VoiceTexts.tsx
 #: src/renderer/views/settings/Writing.tsx
 #: src/renderer/views/systematic/AddWorks.tsx
@@ -5712,6 +5717,14 @@ msgstr "Añadir una referencia"
 #: src/renderer/views/map/MapShell.tsx
 msgid "Add a reference…"
 msgstr "Añadir una referencia…"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Add a reminder"
+msgstr "Añadir un recordatorio"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Add a reminder…"
+msgstr "Añadir un recordatorio…"
 
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "Add a result"
@@ -10699,6 +10712,7 @@ msgstr "Columnas anteriores"
 msgid "Earlier rows"
 msgstr "Filas anteriores"
 
+#: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/Voice.tsx
 msgid "Earlier versions"
 msgstr "Versiones anteriores"
@@ -13407,6 +13421,10 @@ msgstr "en Para ti"
 #: src/renderer/views/settings/Memory.tsx
 msgid "In full"
 msgstr "Completo"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "In full (optional)"
+msgstr "Completo (opcional)"
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "In no theme"
@@ -24817,8 +24835,8 @@ msgid "Shift+Tab again shows all of it. Esc closes it."
 msgstr "Shift+Tab otra vez la muestra entera. Esc la cierra."
 
 #: src/renderer/views/settings/Memory.tsx
-msgid "Short reminders the agent keeps between sessions of this project. They are never used as evidence."
-msgstr "Recordatorios breves que el agente guarda entre las sesiones de este proyecto. Nunca se usan como evidencia."
+msgid "Short reminders the agent keeps between sessions of this project. They are never used as evidence. What you write yourself is told to it at the start of every session."
+msgstr "Recordatorios cortos que el agente guarda entre sesiones de este proyecto. Nunca se usan como evidencia. Lo que escribes tú se le dice al empezar cada sesión."
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/views/discover/Results.tsx
@@ -25699,6 +25717,10 @@ msgstr "Enderezar la imagen"
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Strength"
 msgstr "Fuerza"
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Stresses are always in MPa"
+msgstr "Las tensiones van siempre en MPa"
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 msgid "Struck out"
@@ -31518,6 +31540,10 @@ msgstr "Qué es {name}"
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "What a project brings is not installed from other places. Choose the packages yourself."
 msgstr "Lo que trae un proyecto no se instala desde otros sitios. Elige tú los paquetes."
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "What a session came to, {when}"
+msgstr "Lo que dejó una sesión, {when}"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "What a vocabulary you import matches with your keywords waits here too."

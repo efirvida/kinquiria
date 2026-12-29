@@ -186,6 +186,28 @@ test.describe("what the agent remembers", () => {
     expect(app.memory.observations).toEqual([]);
   });
 
+  test("the person writes a reminder of their own, and sees which one does not hold any more and how one was", async ({ page, app }) => {
+    remember(app, ["Batch B2 was cured at 60 °C", "Batch B2 was cured at 80 °C"]);
+    app.memory.relations.push({ relation: "supersedes", source_id: "obs-1", target_id: "obs-2" });
+    Object.assign(app.memory.observations[0] ?? {}, { history: [{ version: 1, title: "", content: "To be checked with the workshop.", created_at: "2026-10-22 09:00:00" }] });
+    await openApp(page, app, "#/settings/models/memory");
+    await expect(reminder(page, "80 °C")).toContainText("Replaced by “Batch B2 was cured at 60 °C”");
+    await page.getByRole("button", { name: "More for Batch B2 was cured at 60 °C" }).click();
+    await page.getByRole("menuitem", { name: "Edit…" }).click();
+    await page.getByText("Earlier versions").click();
+    await expect(page.getByText("To be checked with the workshop.")).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    await page.getByRole("button", { name: "Add a reminder…" }).click();
+    const add = page.getByRole("dialog", { name: "Add a reminder" });
+    await expect(add.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
+    await add.getByRole("textbox", { name: "Reminder" }).fill("Stresses are always in MPa");
+    await add.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(add).toHaveCount(0);
+    await expect(reminder(page, "Stresses are always in MPa")).toContainText("Written by you");
+    expect(app.memory.observations[0]).toMatchObject({ type: "person", content: "Stresses are always in MPa" });
+  });
+
   test("a memory that does not open is said in the session and in Settings, and is tried again", async ({ page, app }) => {
     remember(app, ["Prefers MPa and cycles"]);
     app.memory.running = false;

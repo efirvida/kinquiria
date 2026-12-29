@@ -6,6 +6,8 @@ export interface FakeMemory {
   readonly content?: string;
   readonly updated?: string;
   readonly type?: string;
+  /** What it said before it was changed. */
+  readonly before?: { readonly content: string; readonly at: string };
 }
 
 export interface FakeEngram extends MemoryOptions {
@@ -15,18 +17,34 @@ export interface FakeEngram extends MemoryOptions {
   missing: boolean;
   /** What it holds, as Engram stores it. */
   readonly observations: Record<string, unknown>[];
+  /** Which one took the place of which, by their `sync_id`. */
+  readonly relations: Record<string, unknown>[];
 }
 
 /** `project`: whose memories these are; every project asked about when absent. */
 export function fakeEngram(memories: readonly FakeMemory[] = [], project?: string): FakeEngram {
   const observations: Record<string, unknown>[] = memories.map((memory, at) => ({
     id: at + 1,
+    sync_id: `obs-${at + 1}`,
     project,
     type: memory.type ?? "preference",
     title: memory.title,
     content: memory.content ?? memory.title,
     updated_at: memory.updated ?? "2026-10-25 09:00:00",
+    ...(memory.before === undefined
+      ? {}
+      : {
+          history: [
+            {
+              version: 1,
+              title: memory.title,
+              content: memory.before.content,
+              created_at: memory.before.at,
+            },
+          ],
+        }),
   }));
+  const relations: Record<string, unknown>[] = [];
   const json = (status: number, value: unknown) =>
     new Response(JSON.stringify(value), {
       status,
@@ -40,12 +58,21 @@ export function fakeEngram(memories: readonly FakeMemory[] = [], project?: strin
     running: true,
     missing: false,
     observations,
+    relations,
     fetch: (async (input: string | URL | Request, init?: RequestInit) => {
       if (!fake.running) throw new Error("connection refused");
       const url = new URL(String(input));
       const method = init?.method ?? "GET";
       const asked = url.searchParams.get("project") ?? url.searchParams.get("expected_project");
       if (asked !== null) for (const one of observations) one.project ??= asked;
+      if (url.pathname === "/conflicts") return json(200, { relations });
+      if (url.pathname === "/observations" && method === "POST") {
+        const id = Math.max(0, ...observations.map((o) => Number(o.id))) + 1;
+        const at = new Date().toISOString().slice(0, 19).replace("T", " ");
+        const body = JSON.parse(String(init?.body));
+        observations.unshift({ ...body, id, sync_id: `obs-${id}`, updated_at: at });
+        return json(201, { id, status: "saved" });
+      }
       const one = /^\/observations\/(\d+)$/.exec(url.pathname)?.[1];
       if (one === undefined)
         return url.pathname === "/observations"

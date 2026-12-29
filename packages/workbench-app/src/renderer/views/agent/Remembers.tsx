@@ -42,7 +42,9 @@ export function Remembers() {
         </span>
       </p>
     );
-  if (memory.memories.length === 0) return null;
+  // What a later one replaced is in Settings, with its reason.
+  const held = memory.memories.filter(({ replacedBy }) => replacedBy === undefined);
+  if (held.length === 0) return null;
   const makeNote = async (id: number) => {
     setProblem(undefined);
     try {
@@ -53,9 +55,9 @@ export function Remembers() {
     }
   };
   return (
-    <Fold label={t`What it remembers`} end={<span className="meta">{memory.memories.length}</span>}>
+    <Fold label={t`What it remembers`} end={<span className="meta">{held.length}</span>}>
       <ul className="ab-list">
-        {memory.memories.slice(0, FIRST).map(({ id, title }) => {
+        {held.slice(0, FIRST).map(({ id, title }) => {
           const path = notes.get(id);
           return (
             <li key={id}>

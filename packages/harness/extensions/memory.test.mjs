@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { memoryLine } from "../dist/index.js";
 import memoryExtension from "./memory.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -39,6 +40,19 @@ test("the tools take no project or workspace argument: the session's directory d
   }
   assert.equal(tools.get("memory_search").annotations.readOnlyHint, true);
   assert.equal(tools.get("memory_save").annotations.readOnlyHint, false);
+});
+
+test("the line about memory names only the tools of the agent, and one without them is told nothing", async () => {
+  const { pi, tools, hooks } = host();
+  let active = ["read"];
+  pi.getActiveTools = () => active;
+  memoryExtension(pi);
+  assert.deepEqual([...tools.keys()], [...MEMORY, "memory_conclude"]);
+  assert.equal(await hooks.before_agent_start({}, { cwd: tmpdir() }), undefined);
+  assert.match(memoryLine(true, (name) => name === "memory_search"), /^(?!.*memory_(save|conclude)).*memory_search/);
+  assert.match(memoryLine(true), /memory_save.*memory_conclude/);
+  // What a conversation came to is said by the agent that had it, never by a helper.
+  for (const posture of ["scout", "reader", "analyst", "writer"]) assert.ok(!toolsOf(posture).includes("memory_conclude"));
 });
 
 test("without project.yaml the tool and the turn both say memory is unavailable", async () => {

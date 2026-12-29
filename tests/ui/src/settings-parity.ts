@@ -24,7 +24,8 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings models connect", mockup: "settings-models.html", route: "#/settings/models/connect", mockupHash: "#dlg-connect" },
   { screen: "Settings models any", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#models-any", press: /^Models for any work/ },
   { screen: "Settings models memory", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory", folds: ["adv", "memory"] },
-  { screen: "Settings models memory edit", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-memory&memory", folds: ["adv", "memory"], press: /^More for Batch B2/, item: "Edit…" },
+  { screen: "Settings models memory edit", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-memory&memory", folds: ["adv", "memory"], press: /^More for Batch B2 was cured at 60/, item: "Edit…" },
+  { screen: "Settings models memory new", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-remind&memory", folds: ["adv", "memory"], press: "Add a reminder…" },
   { screen: "Settings models memory delete", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#dlg-forget&memory", folds: ["adv", "memory"], press: "Delete all…" },
   { screen: "Settings models memory off", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory-off", folds: ["adv", "memory"] },
   { screen: "Settings models memory missing", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory-missing", folds: ["adv", "memory"] },
@@ -66,7 +67,7 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
 
 /** Puts reminders in what the agent remembers. */
 export function remember(app: LibraryApp, titles: readonly string[]): void {
-  titles.forEach((title, at) => app.memory.observations.push({ id: at + 1, type: at === 2 ? "person" : "preference", title, content: title, updated_at: "2026-10-23 09:00:00" }));
+  titles.forEach((title, at) => app.memory.observations.push({ id: at + 1, sync_id: `obs-${at + 1}`, type: at === 2 ? "person" : "preference", title, content: title, updated_at: "2026-10-23 09:00:00" }));
 }
 
 /** `project.yaml` of settings-project.html and its states. */
@@ -171,8 +172,14 @@ export async function seedDisk(app: LibraryApp, ownPixi = false): Promise<void> 
 /** What the page of a state needs to show what its mockup shows. */
 export async function seedSettingsParity(app: LibraryApp, screen: string): Promise<void> {
   if (screen.startsWith("Settings models")) {
-    const kept = ["Prefers Basquin parameters in MPa and cycles, not normalised", "Batch B2 was cured at 60 °C; do not pool it with B1", "The journal is Composite Structures; British spelling"];
+    const kept = ["Fit the S–N curves of B1 and B2", "Prefers Basquin parameters in MPa and cycles, not normalised", "Batch B2 was cured at 60 °C; do not pool it with B1", "Batch B2 was cured at 80 °C", "The journal is Composite Structures; British spelling"];
     remember(app, Array.from({ length: 12 }, (_, at) => kept[at] ?? `Reminder ${at + 1}`));
+    // As in the mockup: what a session came to, one that a later one replaced, and one with an earlier version.
+    const [session, , cured, old, journal] = app.memory.observations;
+    Object.assign(session ?? {}, { type: "conversation" });
+    Object.assign(cured ?? {}, { type: "preference", history: [{ version: 1, title: "", content: "The person thinks that batch B2 was cured at 60 °C; to be checked with the workshop.", created_at: "2026-10-22 09:00:00" }] });
+    Object.assign(journal ?? {}, { type: "person" });
+    app.memory.relations.push({ relation: "supersedes", source_id: cured?.sync_id, target_id: old?.sync_id });
     app.memory.running = !screen.endsWith("memory off");
     app.memory.missing = screen.endsWith("memory missing");
     if (screen.endsWith("none")) {

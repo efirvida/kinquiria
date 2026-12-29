@@ -27,6 +27,10 @@ msgstr ""
 msgid ", not checked with the registry"
 msgstr ""
 
+#: src/renderer/views/settings/Memory.tsx
+msgid ". Replaced by “{by}”"
+msgstr ""
+
 #: src/renderer/views/agent/Conversation.tsx
 msgid ". Support not checked."
 msgstr ""
@@ -5529,6 +5533,7 @@ msgstr ""
 #: src/renderer/views/library/theme-parts.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/notes/useNotesDesk.tsx
+#: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/VoiceTexts.tsx
 #: src/renderer/views/settings/Writing.tsx
 #: src/renderer/views/systematic/AddWorks.tsx
@@ -5711,6 +5716,14 @@ msgstr ""
 #: src/renderer/views/library/LibrarySwitcher.tsx
 #: src/renderer/views/map/MapShell.tsx
 msgid "Add a reference…"
+msgstr ""
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Add a reminder"
+msgstr ""
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Add a reminder…"
 msgstr ""
 
 #: src/renderer/views/ledger/PickEvidence.tsx
@@ -10699,6 +10712,7 @@ msgstr ""
 msgid "Earlier rows"
 msgstr ""
 
+#: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/Voice.tsx
 msgid "Earlier versions"
 msgstr ""
@@ -13406,6 +13420,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Memory.tsx
 msgid "In full"
+msgstr ""
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "In full (optional)"
 msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
@@ -24817,7 +24835,7 @@ msgid "Shift+Tab again shows all of it. Esc closes it."
 msgstr ""
 
 #: src/renderer/views/settings/Memory.tsx
-msgid "Short reminders the agent keeps between sessions of this project. They are never used as evidence."
+msgid "Short reminders the agent keeps between sessions of this project. They are never used as evidence. What you write yourself is told to it at the start of every session."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
@@ -25698,6 +25716,10 @@ msgstr ""
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Strength"
+msgstr ""
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "Stresses are always in MPa"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CommentCard.tsx
@@ -31517,6 +31539,10 @@ msgstr ""
 
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "What a project brings is not installed from other places. Choose the packages yourself."
+msgstr ""
+
+#: src/renderer/views/settings/Memory.tsx
+msgid "What a session came to, {when}"
 msgstr ""
 
 #: src/renderer/views/library/ReviewQueue.tsx

@@ -20,6 +20,7 @@ test("the person reads, corrects, deletes and makes notes of what the agent reme
         text: "Prefers MPa and cycles",
         updatedAt: "2026-10-24T08:07:02Z",
         byYou: false,
+        ofSession: false,
       });
 
       const { path } = await call("agent.memory.note", { id: 1 });
@@ -39,6 +40,42 @@ test("the person reads, corrects, deletes and makes notes of what the agent reme
 
       assert.deepEqual(await call("agent.memory.delete", { ids: [1, 2] }), { deleted: 2 });
       assert.deepEqual(memory.observations, []);
+    },
+    { memory },
+  );
+});
+
+test("the person writes a reminder, sees what took the place of what, and how a reminder was", async () => {
+  const memory = fakeEngram([
+    { title: "Mesh is fine", type: "decision" },
+    { title: "Mesh is coarse", type: "decision" },
+    { title: "Chose a mesh", type: "conversation" },
+    { title: "Units", content: "MPa", before: { content: "ksi", at: "2026-10-20 08:00:00" } },
+  ]);
+  memory.relations.push({ relation: "supersedes", source_id: "obs-1", target_id: "obs-2" });
+  await withHarness(
+    async ({ call, raw }) => {
+      const { id } = await call("agent.memory.add", { title: " Always SI units ", text: "" });
+      const list = await call("agent.memory.list", {});
+      assert.ok(list.available === "yes");
+      assert.deepEqual(
+        list.memories.map((one) => [one.title, one.byYou, one.ofSession, one.replacedBy]),
+        [
+          ["Always SI units", true, false, undefined],
+          ["Mesh is fine", false, false, undefined],
+          ["Mesh is coarse", false, false, "Mesh is fine"],
+          ["Chose a mesh", false, true, undefined],
+          ["Units", false, false, undefined],
+        ],
+      );
+      assert.equal(list.memories[0]?.id, id);
+      assert.equal(list.memories[0]?.text, "Always SI units");
+      assert.deepEqual(await call("agent.memory.versions", { id: 4 }), {
+        versions: [{ title: "Units", text: "ksi", until: "2026-10-20T08:00:00Z" }],
+      });
+      assert.deepEqual(await call("agent.memory.versions", { id: 1 }), { versions: [] });
+      const long = { title: "x".repeat(121), text: "" };
+      assert.equal(errorOf(await raw("agent.memory.add", long)).code, "invalid_params");
     },
     { memory },
   );

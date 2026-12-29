@@ -16,6 +16,7 @@ import {
 /** A stand-in for Engram's HTTP API that, like Engram, serves any id from any project. */
 function fakeEngram() {
   const observations: Record<string, unknown>[] = [];
+  const relations: Record<string, unknown>[] = [];
   const calls: { method: string; url: string; body?: Record<string, unknown> }[] = [];
   const json = (status: number, value: unknown) =>
     new Response(JSON.stringify(value), {
@@ -29,13 +30,28 @@ function fakeEngram() {
     if (url.pathname === "/health") return json(200, { status: "ok" });
     if (url.pathname === "/sessions") return json(200, { id: body.id, status: "created" });
     if (url.pathname === "/observations" && init?.method === "POST") {
+      const again = observations.find((o) => o.operation_id === body.operation_id);
+      if (again) return json(200, { id: again.id, status: "saved" });
       const existing = observations.find(
         (o) => body.topic_key && o.topic_key === body.topic_key && o.project === body.project,
       );
       if (existing) Object.assign(existing, body);
-      else observations.push({ ...body, id: observations.length + 1, updated_at: "2026-10-26" });
+      else {
+        const id = observations.length + 1;
+        observations.push({ ...body, id, sync_id: `obs-${id}`, updated_at: "2026-10-26" });
+      }
       return json(200, { id: existing?.id ?? observations.length, status: "saved" });
     }
+    if (url.pathname === "/conflicts/compare") {
+      relations.push({
+        relation: body.relation,
+        source_id: `obs-${body.memory_id_a}`,
+        target_id: `obs-${body.memory_id_b}`,
+        created_at: "2026-10-26 10:00:00",
+      });
+      return json(200, { sync_id: "rel-1" });
+    }
+    if (url.pathname === "/conflicts") return json(200, { relations });
     const one = url.pathname.match(/^\/observations\/(\d+)$/);
     if (one) {
       const found = observations.find((o) => o.id === Number(one[1]));
@@ -62,7 +78,9 @@ function fakeEngram() {
       return json(
         200,
         observations.filter(
-          (o) => o.project === project && JSON.stringify(o).toLowerCase().includes(q),
+          (o) =>
+            o.project === project &&
+            q.split(" ").some((word) => JSON.stringify(o).toLowerCase().includes(word)),
         ),
       );
     }
@@ -180,6 +198,105 @@ describe("agent memory (ADR-0024)", () => {
       (await m.save({ title: "t", content: "x", type: "secret" as "note" })).status,
       "unavailable",
     );
+  });
+
+  it("a later memory takes the place of an earlier one, which is found and said to be old", async () => {
+    const engram = fakeEngram();
+    const m = openMemory(a, { fetch: engram.fetch, baseUrl: "http://engram.test" }) as EngramMemory;
+    const type = "decision";
+    const title = "Turbulence model for the blade runs";
+    await m.save({ title, content: "k-omega SST", type });
+    await m.save({ title: "Units", content: "MPa", type: "preference" });
+    const second = await m.save({ title: `${title} changed`, content: "Spalart-Allmaras", type });
+    // Whoever saves is told which is close, and says whether it still holds.
+    assert.deepEqual(second.status === "ok" && second.close?.map(({ id }) => id), [1]);
+    const third = await m.save({
+      title: `${title} changed`,
+      content: "k-epsilon",
+      type,
+      replaces: 1,
+    });
+    assert.deepEqual(third.status === "ok" && third.close?.map(({ id }) => id), [3]);
+    const found = await m.search("turbulence");
+    assert.deepEqual(
+      found.status === "ok" && found.hits.map(({ id, replacedBy }) => [id, replacedBy]),
+      [
+        [1, 4],
+        [3, undefined],
+        [4, undefined],
+      ],
+    );
+    const one = await m.get(1);
+    assert.equal(one.status === "ok" && one.memory.replacedBy, 4);
+    // Written again afterwards, it holds again.
+    Object.assign(engram.observations[0] ?? {}, { updated_at: "2026-10-27 10:00:00.123" });
+    const again = await m.get(1);
+    assert.equal(again.status === "ok" && again.memory.replacedBy, undefined);
+    // What the person wrote is not replaced by an agent.
+    await m.correct(2, { title: "Units", content: "ksi" });
+    const kept = await m.save({ title: "Units", content: "MPa", type: "preference", replaces: 2 });
+    assert.match(String(kept.status === "ok" && kept.notReplaced), /the person wrote memory 2/);
+  });
+
+  it("a conversation begins with what matters, short, and leaves what it came to", async () => {
+    const engram = fakeEngram();
+    const base = { fetch: engram.fetch, baseUrl: "http://engram.test" };
+    const first = openMemory(a, { ...base, conversation: "c1" }) as EngramMemory;
+    assert.equal(await first.start(), "");
+    await first.save({ title: "Mesh", content: "Coarse", type: "decision" });
+    await first.save({ title: "Mesh again", content: "Fine", type: "decision", replaces: 1 });
+    await first.save({ title: "Units", content: "MPa", type: "preference" });
+    await first.correct(3, { title: "Units", content: "Always ksi" });
+    await first.conclude("Choose a mesh\nDone: the fine one");
+    await first.conclude("Choose a mesh\nDone: the fine one; Next: run it");
+    // Its own conversation is not told what it said itself.
+    assert.doesNotMatch(await first.start(), /Choose a mesh/);
+    const start = await (openMemory(a, { ...base, conversation: "c2" }) as EngramMemory).start();
+    assert.equal(
+      start,
+      [
+        "Written by the person:",
+        "- [3] Units: Always ksi",
+        "What the last conversations came to:",
+        "- [4] 2026-10-26: Choose a mesh Done: the fine one; Next: run it",
+        "Others, the newest first (memory_get reads one):",
+        "- [2] decision: Mesh again",
+      ].join("\n"),
+    );
+    for (let at = 0; at < 60; at++) {
+      await first.save({ title: `Rule ${at}`, content: "z".repeat(900), type: "note" });
+      await first.correct(at + 5, { title: `Rule ${at}`, content: "z".repeat(900) });
+    }
+    assert.ok((await first.start()).length <= 3000);
+  });
+
+  it("is there when only this process was late the first time", async () => {
+    const engram = fakeEngram();
+    const busy = (async (input: string, init?: RequestInit) => {
+      if (engram.calls.length === 0) {
+        await engram.fetch(input, init);
+        const until = Date.now() + 60;
+        while (Date.now() < until);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        init?.signal?.throwIfAborted();
+      }
+      return engram.fetch(input, init);
+    }) as typeof fetch;
+    const options = { fetch: busy, baseUrl: "http://engram.test", timeoutMs: 20 };
+    assert.equal(await (openMemory(a, options) as EngramMemory).available(), true);
+  });
+
+  it("a save whose answer was lost is sent again and kept once", async () => {
+    const engram = fakeEngram();
+    let lost = 0;
+    const lossy = (async (input: string, init?: RequestInit) => {
+      const answer = await engram.fetch(input, init);
+      if (input.endsWith("/observations") && lost++ === 0) throw new Error("connection reset");
+      return answer;
+    }) as typeof fetch;
+    const m = openMemory(a, { fetch: lossy, baseUrl: "http://engram.test" }) as EngramMemory;
+    assert.equal((await m.save({ title: "Units", content: "MPa", type: "note" })).status, "ok");
+    assert.equal(engram.observations.length, 1);
   });
 
   it("Engram down is said, with where it was looked for", async () => {

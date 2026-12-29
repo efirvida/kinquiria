@@ -160,14 +160,18 @@ export {
   manuscriptTools,
 } from "./manuscript-tools.js";
 export type {
+  CloseMemory,
   MemoryAddress,
   MemoryHit,
   MemoryOptions,
   MemoryResult,
   MemoryType,
+  MemoryVersion,
+  SavedMemory,
   Unavailable,
 } from "./memory.js";
 export {
+  CONVERSATION_MEMORY,
   EngramMemory,
   MEMORY_LIMITS,
   MEMORY_TYPES,

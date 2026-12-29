@@ -10,18 +10,34 @@ export const MEMORY_METHODS = {
     result: variants("available", {
       yes: object({
         memories: array(
-          object({
-            id: int(),
-            title: nonEmpty(),
-            text: str(),
-            updatedAt: str(),
-            // The person wrote these words: the agent never changes them.
-            byYou: bool(),
-          }),
+          object(
+            {
+              id: int(),
+              title: nonEmpty(),
+              text: str(),
+              updatedAt: str(),
+              // The person wrote these words: the agent never changes them.
+              byYou: bool(),
+              // What a whole session came to, as the agent wrote it.
+              ofSession: bool(),
+            },
+            // The title of the later one that took its place: it does not hold any more.
+            { replacedBy: nonEmpty() },
+          ),
         ),
       }),
       no: object({ reason: oneOf(["missing", "not_running", "no_project"] as const) }),
     }),
+  },
+  // Words of the person: every session begins with them.
+  "agent.memory.add": {
+    params: object({ title: nonEmpty(), text: str() }),
+    result: object({ id: int() }),
+  },
+  // How it was before each of its changes, the last one first.
+  "agent.memory.versions": {
+    params: object({ id: int() }),
+    result: object({ versions: array(object({ title: str(), text: str(), until: str() })) }),
   },
   // The person's own words from now on.
   "agent.memory.edit": {

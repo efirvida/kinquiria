@@ -254,7 +254,7 @@ details.adv > summary .label, details.adv-row > summary .label { flex: none; }
 .adv-row > summary:hover, .adv > summary:hover { background: var(--sunken); }
 .adv-body { padding: 0 var(--s-4) var(--s-4) calc(var(--s-4) + 20px); }
 .adv-body > * + * { margin-top: var(--s-3); }
-.adv-body > .meta { max-width: 84ch; text-wrap: pretty; }
+.adv-body > .meta, .adv-body > [data-only] > .meta { max-width: 84ch; text-wrap: pretty; }
 .adv-body .rows, .adv-body .tbl { background: var(--surface); }
 .adv-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 
@@ -282,6 +282,9 @@ details.adv > summary .label, details.adv-row > summary .label { flex: none; }
 .set-gap { margin-top: var(--s-3); }
 .error-line { margin-top: var(--s-2); }
 .mem-find { max-width: 320px; }
+.set-dialog .ref-fold { margin-top: var(--s-3); }
+.mem-versions { display: grid; gap: var(--s-2); margin: var(--s-1) 0 0; padding: 0; list-style: none; }
+.mem-versions p { overflow-wrap: anywhere; white-space: pre-line; }
 .disk-card { padding: var(--s-4); }
 .set-page .set-row .ctl .select { max-width: 320px; }
 .set-page .table td { padding-top: var(--s-2); padding-bottom: var(--s-2); }

@@ -1869,6 +1869,8 @@ test("every agent method's real response and every agent event pass the protocol
     await exercise("keywords.groupings.ask", {});
     await exercise("taxonomy.themes.ask", {});
     await exercise("agent.memory.list", {});
+    await exercise("agent.memory.add", { title: "Units", text: "" });
+    await exercise("agent.memory.versions", { id: 1 });
     await exercise("agent.memory.note", { id: 1 });
     await exercise("agent.memory.edit", { id: 1, title: "Units", text: "MPa" });
     await exercise("agent.memory.delete", { ids: [1] });

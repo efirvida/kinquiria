@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { SetupItem } from "../../setup/SetupItem";
 import { useSetup } from "../../setup/useSetup";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { relativeTime } from "../../ui/relativeTime";
 import { More, Say, SetDialog, Subject } from "./page";
@@ -15,55 +16,86 @@ type Kept = Extract<
   { available: "yes" }
 >["memories"][number];
 /** The reminders drawn before the person asks for all. */
-const FIRST = 3;
+const FIRST = 5;
 const TITLE_MAX = 120;
 const TEXT_MAX = 2000;
 
-function EditReminder({
+/** How a reminder was before each change, folded; nothing when it never changed. */
+function EarlierVersions({ id }: { id: number }) {
+  const { t } = useLingui();
+  const versions = useRequest("agent.memory.versions", { id }).data?.versions ?? [];
+  if (versions.length === 0) return null;
+  return (
+    <Fold label={t`Earlier versions`} end={<span className="meta">{versions.length}</span>}>
+      <ul className="mem-versions">
+        {versions.map(({ text, until }, at) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the versions of a reminder never move.
+          <li key={at}>
+            <p className="meta">{relativeTime(until)}</p>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ul>
+    </Fold>
+  );
+}
+
+/** A reminder, to correct it; without one, a new one of the person. */
+function Reminder({
   kept,
   onSave,
   onClose,
   busy,
   problem,
 }: {
-  kept: Kept;
+  kept?: Kept | undefined;
   onSave(title: string, text: string): void;
   onClose(): void;
   busy: boolean;
   problem: string | undefined;
 }) {
-  const [title, setTitle] = useState(kept.title);
-  const [text, setText] = useState(kept.text);
-  const empty = title.trim() === "" || text.trim() === "";
+  const { t } = useLingui();
+  const [title, setTitle] = useState(kept?.title ?? "");
+  const [text, setText] = useState(kept?.text ?? "");
+  const empty = title.trim() === "" || (kept !== undefined && text.trim() === "");
+  const id = kept === undefined ? "rem" : "mem";
   return (
     <SetDialog
-      id="dlg-memory"
-      title={<Trans>Edit what the agent remembers</Trans>}
+      id={kept === undefined ? "dlg-remind" : "dlg-memory"}
+      title={
+        kept === undefined ? (
+          <Trans>Add a reminder</Trans>
+        ) : (
+          <Trans>Edit what the agent remembers</Trans>
+        )
+      }
       onClose={onClose}
     >
-      <label className="field-label" htmlFor="mem-title">
+      <label className="field-label" htmlFor={`${id}-title`}>
         <Trans>Reminder</Trans>
       </label>
       <input
         className="input"
-        id="mem-title"
+        id={`${id}-title`}
         type="text"
+        placeholder={kept === undefined ? t`Stresses are always in MPa` : undefined}
         data-autofocus=""
         maxLength={TITLE_MAX}
         value={title}
         onChange={(event) => setTitle(event.target.value)}
       />
-      <label className="field-label" htmlFor="mem-text">
-        <Trans>In full</Trans>
+      <label className="field-label" htmlFor={`${id}-text`}>
+        {kept === undefined ? <Trans>In full (optional)</Trans> : <Trans>In full</Trans>}
       </label>
       <textarea
         className="textarea"
-        id="mem-text"
+        id={`${id}-text`}
         rows={4}
         maxLength={TEXT_MAX}
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
+      {kept !== undefined && <EarlierVersions id={kept.id} />}
       <Say bad>{problem}</Say>
       <div className="dialog-actions">
         <button className="btn" type="button" onClick={onClose}>
@@ -75,7 +107,7 @@ function EditReminder({
           disabled={busy || empty}
           onClick={() => onSave(title, text)}
         >
-          <Trans>Save</Trans>
+          {kept === undefined ? <Trans>Add</Trans> : <Trans>Save</Trans>}
         </button>
       </div>
     </SetDialog>
@@ -93,7 +125,7 @@ export function Memory() {
   const { busy, problem, run } = useWork();
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
-  const [edited, setEdited] = useState<Kept>();
+  const [edited, setEdited] = useState<Kept | "new">();
   const [forgetting, setForgetting] = useState(false);
   const [tried, setTried] = useState(false);
   const answer = list.data;
@@ -110,6 +142,12 @@ export function Memory() {
   const shown = all || words !== "" ? found : found.slice(0, FIRST);
   const forget = (ids: readonly number[]) =>
     run(() => bridge.request("agent.memory.delete", { ids })).then(list.reload);
+  const add = (
+    <button className="btn btn-sm" type="button" onClick={() => setEdited("new")}>
+      <Icon name="plus" />
+      <Trans>Add a reminder…</Trans>
+    </button>
+  );
   return (
     <Subject
       id="memory"
@@ -133,7 +171,7 @@ export function Memory() {
           <p className="meta">
             <Trans>
               Short reminders the agent keeps between sessions of this project. They are never used
-              as evidence.
+              as evidence. What you write yourself is told to it at the start of every session.
             </Trans>
           </p>
           {missing && setup.found.data !== undefined && (
@@ -179,9 +217,14 @@ export function Memory() {
           <Say bad>{edited === undefined ? (problem ?? list.error) : undefined}</Say>
           {answer?.available === "yes" &&
             (count === 0 ? (
-              <p className="meta set-empty" role="status">
-                <Trans>Nothing yet. The agent keeps here what you would not want to repeat.</Trans>
-              </p>
+              <>
+                <p className="meta set-empty" role="status">
+                  <Trans>
+                    Nothing yet. The agent keeps here what you would not want to repeat.
+                  </Trans>
+                </p>
+                <div className="adv-foot">{add}</div>
+              </>
             ) : (
               <>
                 <div className="field mem-find">
@@ -203,12 +246,20 @@ export function Memory() {
                   <ul className="rows card" aria-label={t`What the agent remembers`}>
                     {shown.map((one) => {
                       const when = relativeTime(one.updatedAt);
+                      const by = one.replacedBy;
                       return (
                         <li key={one.id}>
                           <div className="grow">
                             <p className="row-title">{one.title}</p>
                             <p className="meta">
-                              {one.byYou ? <Trans>Written by you, {when}</Trans> : when}
+                              {one.byYou ? (
+                                <Trans>Written by you, {when}</Trans>
+                              ) : one.ofSession ? (
+                                <Trans>What a session came to, {when}</Trans>
+                              ) : (
+                                when
+                              )}
+                              {by !== undefined && <Trans>. Replaced by “{by}”</Trans>}
                             </p>
                           </div>
                           <div className="acts">
@@ -230,6 +281,7 @@ export function Memory() {
                   </ul>
                 )}
                 <div className="adv-foot">
+                  {add}
                   {shown.length < found.length && (
                     <button
                       className="btn btn-ghost btn-sm"
@@ -253,14 +305,15 @@ export function Memory() {
         </>
       )}
       {edited !== undefined && (
-        <EditReminder
-          kept={edited}
+        <Reminder
+          kept={edited === "new" ? undefined : edited}
           busy={busy}
           problem={problem}
           onClose={() => setEdited(undefined)}
           onSave={(title, text) =>
             void run(async () => {
-              await bridge.request("agent.memory.edit", { id: edited.id, title, text });
+              if (edited === "new") await bridge.request("agent.memory.add", { title, text });
+              else await bridge.request("agent.memory.edit", { id: edited.id, title, text });
               setEdited(undefined);
               list.reload();
             })
