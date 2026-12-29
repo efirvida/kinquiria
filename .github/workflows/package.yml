@@ -28,7 +28,7 @@ jobs:
           pnpm exec tsc --build
           pnpm --filter @kinquiria/workbench-app package:linux
           ls -lh packages/workbench-app/release
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: kinquiria-linux
           path: packages/workbench-app/release/*.AppImage
@@ -45,7 +45,7 @@ jobs:
         system: ["ubuntu:22.04", "ubuntu:24.04", "debian:13", "fedora:43"]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: kinquiria-linux
           path: pkg
@@ -64,7 +64,7 @@ jobs:
           node-version: "24.x"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: kinquiria-linux
           path: pkg

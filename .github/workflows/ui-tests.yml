@@ -65,7 +65,7 @@ jobs:
           KEEP_TRACES: "1"
       - name: Keep what happened in the tests that failed
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: failed-${{ matrix.part }}
           path: tests/ui/test-results/**/trace.zip
