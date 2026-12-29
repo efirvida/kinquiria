@@ -5,8 +5,8 @@ import { goClaim, goFile, HREF } from "../../../route";
 import { dollars } from "../../../ui/amounts";
 import { Fold } from "../../../ui/Fold";
 import { Icon } from "../../../ui/Icon";
+import { clock } from "../../../ui/when";
 import { useModels } from "../useModels";
-import { clock } from "../when";
 import type { Concern, Holds, Report, Review, Round } from "./review-model";
 
 /** The names of who sits on the panel, and what model plays each one. */

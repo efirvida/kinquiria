@@ -2,29 +2,29 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import { messageOf, refusalOf, useBridge, useRequest } from "../../bridge/bridge";
+import { lineOf, messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { saySentence } from "../../i18n/server-said";
 import { Asking } from "../../ui/Asking";
 import { Command } from "../../ui/Command";
 import { Field } from "../../ui/Field";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import { type ColabState, ColabSteps } from "./ColabSteps";
-import { ConnectionFields } from "./ConnectionFields";
-import { connectionOf, EMPTY, reachedBy, spread, sshLine, writtenOf } from "./connection";
-import { COLAB, type Computer, type FarJob } from "./types";
+import { ServiceFields } from "./ServiceFields";
+import { ServiceNeeds } from "./ServiceNeeds";
+import type { Computer, FarJob, Offer, Settings, Traits } from "./types";
 
 const LOOK = "an-dialog";
 
-/** The folder of the work there, and the lines before each job. Colab has no folder to choose. */
+/** The folder of the work there, and the lines before each job. A machine that ends with its job has no folder to choose. */
 function Place({
-  kind,
+  runsOn,
   focused = false,
   folder,
   before,
   onFolder,
   onBefore,
 }: {
-  kind: Computer["kind"];
+  runsOn: Traits["runsOn"];
   /** It appears in a window that is open already, and is what is written next. */
   focused?: boolean;
   folder: string;
@@ -33,7 +33,7 @@ function Place({
   onBefore(text: string): void;
 }) {
   const { t } = useLingui();
-  const colab = kind === "colab";
+  const ends = runsOn === "own-machines";
   const first = useRef<HTMLInputElement>(null);
   const lines = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -41,11 +41,11 @@ function Place({
   }, [focused]);
   return (
     <>
-      {!colab && (
+      {!ends && (
         <Field
           label={t`Folder for the work there`}
           help={
-            kind === "ssh"
+            runsOn === "machine"
               ? t`It is made if it is not there.`
               : t`It is made if it is not there. The nodes have to see it, which many do not do with your home folder.`
           }
@@ -69,7 +69,7 @@ function Place({
           <textarea
             className="textarea mono"
             id={id}
-            data-autofocus={colab ? true : undefined}
+            data-autofocus={ends ? true : undefined}
             ref={lines}
             rows={2}
             spellCheck={false}
@@ -82,139 +82,140 @@ function Place({
   );
 }
 
-/** What is missing for Colab, by the code of the refusal. */
-const COLAB_NEEDS: Readonly<Record<string, ColabState>> = {
-  uv_missing: "no-uv",
-  colab_missing: "no-program",
-  colab_signed_out: "signed-out",
-};
-
 /** Adds a computer (computers.html#new): it connects first, and then says where the work goes. */
-export function AddComputer({ onClose }: { onClose(added?: string): void }) {
+export function AddComputer({
+  services,
+  onClose,
+}: {
+  services: readonly Offer[];
+  onClose(added?: string): void;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const offersColab = useRequest("computers.list", {}).data?.offersColab === true;
-  const [colab, setColab] = useState(false);
-  const [written, setWritten] = useState(EMPTY);
+  const [chosen, setChosen] = useState<string>();
+  const offer = services.find(({ id }) => id === chosen) ?? services[0];
+  const [written, setWritten] = useState<Settings>({});
   const [called, setCalled] = useState("");
   const [asking, setAsking] = useState(false);
-  const [refused, setRefused] = useState<{ said: string; code?: string | undefined }>();
-  const [found, setFound] = useState<Methods["computers.look"]["result"]>();
+  const [refused, setRefused] = useState<{ said: string; line: string | undefined }>();
+  const [answer, setAnswer] = useState<Methods["computers.look"]["result"]>();
   const [folder, setFolder] = useState("");
   const [before, setBefore] = useState("");
+  /** It was looked at, and something has to be done here first. */
+  const unmet = answer !== undefined && answer.found === undefined;
   const field = useRef<HTMLInputElement>(null);
   const kind = useRef<HTMLSelectElement>(null);
   /** What was asked last: the answer of a question that was left is not of what is written now. */
   const asked = useRef(0);
   // The answer comes with the button that asked for it switched off: the keyboard goes to what is written next.
   useEffect(() => {
-    if (refused !== undefined) (field.current ?? kind.current)?.focus();
-  }, [refused]);
-  // What was copied from a terminal is taken as it is.
-  const connection = connectionOf(spread(written));
-  const name = colab ? COLAB : called.trim() || connection.host;
-  const how = colab ? {} : { connection };
-  const connect = async (kind: "colab" | "ssh" = colab ? "colab" : "ssh") => {
+    if (refused !== undefined || unmet) (field.current ?? kind.current)?.focus();
+  }, [refused, unmet]);
+  // A service with nothing to write is looked at at once.
+  const asks = (offer?.fields.length ?? 0) > 0;
+  const address = (settings: Settings) =>
+    settings[offer?.fields.find(({ is }) => is === "needed")?.id ?? ""]?.trim() ?? "";
+  const nameOf = (settings: Settings) => offer?.only ?? (called.trim() || address(settings));
+  const connect = async (service: string) => {
     asked.current += 1;
     const mine = asked.current;
     setRefused(undefined);
     setAsking(true);
-    setWritten(spread(written));
     try {
-      const answer = await bridge.request(
-        "computers.look",
-        kind === "colab" ? { name: COLAB } : { name, connection },
-      );
+      // What was copied from a terminal is taken as it is.
+      const { settings } = await bridge.request("computers.written", {
+        service,
+        settings: written,
+      });
       if (mine !== asked.current) return;
-      setFound(answer);
-      setFolder(answer.folder);
+      setWritten(settings);
+      const only = services.find(({ id }) => id === service)?.only;
+      const name = only ?? nameOf(settings);
+      const said = await bridge.request("computers.look", { service, name, settings });
+      if (mine !== asked.current) return;
+      setAnswer(said);
+      setFolder(said.found?.folder ?? "");
     } catch (error) {
-      if (mine === asked.current)
-        setRefused({ said: messageOf(error), code: refusalOf(error).code });
+      if (mine === asked.current) setRefused({ said: messageOf(error), line: lineOf(error) });
     } finally {
       if (mine === asked.current) setAsking(false);
     }
   };
   const looking = useRef(connect);
   looking.current = connect;
-  // What Colab needs is done in a terminal: it is looked at again when the person comes back.
-  const waits = colab && found === undefined && !asking;
+  const found = answer?.found;
+  // What it needs is done in a terminal: it is looked at again when the person comes back.
+  const waits = !asks && found === undefined && !asking ? offer?.id : undefined;
   useEffect(() => {
-    if (!waits) return;
-    const look = () => void looking.current("colab");
+    if (waits === undefined) return;
+    const look = () => void looking.current(waits);
     window.addEventListener("focus", look);
     return () => window.removeEventListener("focus", look);
   }, [waits]);
-  const version = found?.version ?? "";
-  // The line that connects in the same way, for a terminal, that the application never runs.
-  const line =
-    !colab && refused !== undefined && /^ssh /.test(refused.said) ? sshLine(connection) : undefined;
-  const needs = COLAB_NEEDS[refused?.code ?? ""];
   const again = () => {
     asked.current += 1;
     setAsking(false);
-    setFound(undefined);
+    setAnswer(undefined);
     setRefused(undefined);
   };
+  const needs = answer?.needs ?? (asking ? offer?.needs : undefined) ?? [];
+  const name = nameOf(written);
+  const { version = "", traits } = found ?? {};
   return (
     <Asking
       title={t`Add a computer`}
       look={LOOK}
-      go={found !== undefined ? t`Add it` : colab ? t`Look again` : t`Connect`}
-      blocked={asking}
+      go={found !== undefined ? t`Add it` : asks ? t`Connect` : t`Look again`}
+      blocked={asking || offer === undefined}
       onCancel={() => onClose()}
       onGo={async () => {
-        if (found === undefined) return connect();
-        await bridge.request("computers.add", { name, folder, before, ...how });
+        if (offer === undefined) return;
+        const service = offer.id;
+        if (found === undefined) return connect(service);
+        await bridge.request("computers.add", { service, name, folder, before, settings: written });
         onClose(name);
       }}
     >
-      {offersColab && (
+      {services.length > 1 && (
         <Field label={t`What it is`}>
           {(id) => (
             <select
               className="select"
               id={id}
               ref={kind}
-              value={colab ? "colab" : "ssh"}
+              value={offer?.id}
               onChange={(event) => {
-                const chosen = event.target.value === "colab";
-                setColab(chosen);
+                const service = event.target.value;
+                setChosen(service);
                 again();
                 setBefore("");
-                // There is nothing to write: what it needs is looked at at once.
-                if (chosen) void connect("colab");
+                if (services.find(({ id: one }) => one === service)?.fields.length === 0)
+                  void connect(service);
               }}
             >
-              <option value="ssh">{t`A computer by SSH`}</option>
-              <option value="colab">{COLAB}</option>
+              {services.map((one) => (
+                <option key={one.id} value={one.id}>
+                  {saySentence(one.name)}
+                </option>
+              ))}
             </select>
           )}
         </Field>
       )}
-      {colab ? (
-        <>
-          <p className="meta">
-            <Trans>
-              Each job has a machine of Google, with your Google account. The files that the job
-              needs go to Google. The machine ends with the job.
-            </Trans>
-          </p>
-          {(asking || found !== undefined || needs !== undefined) && (
-            <ColabSteps
-              state={found !== undefined ? "ready" : (needs ?? "asking")}
-              version={version}
-            />
-          )}
-        </>
-      ) : (
-        <ConnectionFields
+      {offer !== undefined && offer.note !== "" && (
+        <p className="meta">{saySentence(offer.note)}</p>
+      )}
+      {needs.length > 0 && <ServiceNeeds needs={needs} />}
+      {offer !== undefined && asks && (
+        <ServiceFields
+          offer={offer}
           written={written}
-          server={field}
+          first={field}
           onWrite={(next) => {
             setWritten(next);
             again();
           }}
+          onSpread={(next, from) => setWritten((now) => (now === from ? next : now))}
           beside={
             <Field label={t`Name here`}>
               {(id) => (
@@ -222,7 +223,7 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
                   className="input"
                   id={id}
                   maxLength={80}
-                  placeholder={connection.host}
+                  placeholder={address(written)}
                   value={called}
                   onChange={(event) => {
                     setCalled(event.target.value);
@@ -234,7 +235,7 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
           }
         />
       )}
-      {asking && !colab && (
+      {asking && asks && (
         <p className="notice" role="status">
           <Icon name="clock" />
           <span>
@@ -242,37 +243,27 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
           </span>
         </p>
       )}
-      {refused !== undefined && needs === undefined && (
+      {refused !== undefined && (
         <p className="notice is-error" role="alert">
           <Icon name="alert" />
-          <span>
-            {refused.said}{" "}
-            {line === undefined ? null : /publickey|password|denied/i.test(refused.said) ? (
-              <Trans>
-                It needs a key: nobody can type a password here. Try this in a terminal until it
-                does not ask you anything:
-              </Trans>
-            ) : (
-              <Trans>Try this in a terminal until it does not ask you anything:</Trans>
-            )}
-          </span>
+          <span>{refused.said}</span>
         </p>
       )}
-      {line !== undefined && <Command line={line} />}
-      {found !== undefined && (
+      {refused?.line !== undefined && <Command line={refused.line} />}
+      {found !== undefined && traits !== undefined && (
         <>
-          {!colab && (
+          {traits.runsOn !== "own-machines" && (
             <p className="notice is-ok" role="status">
               <Icon name="check" />
               <span>
-                {found.kind === "ssh"
+                {traits.runsOn === "machine"
                   ? t`It has no queue: a job starts at once. ${version}, ${plural(found.cores ?? 0, { one: "# core", other: "# cores" })} and ${found.memoryGb ?? 0} GB of memory.`
-                  : t`It has Slurm ${version}, and your account can use ${plural(found.queues, { one: "# queue", other: "# queues" })}.`}
+                  : t`It has ${traits.program} ${version}, and your account can use ${plural(found.queues, { one: "# queue", other: "# queues" })}.`}
               </span>
             </p>
           )}
           <Place
-            kind={found.kind}
+            runsOn={traits.runsOn}
             focused
             folder={folder}
             before={before}
@@ -285,11 +276,20 @@ export function AddComputer({ onClose }: { onClose(added?: string): void }) {
   );
 }
 
-export function ChangeComputer({ computer, onClose }: { computer: Computer; onClose(): void }) {
+export function ChangeComputer({
+  computer,
+  services,
+  onClose,
+}: {
+  computer: Computer;
+  services: readonly Offer[];
+  onClose(): void;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
   const { name } = computer;
-  const [written, setWritten] = useState(() => writtenOf(reachedBy(computer)));
+  const offer = services.find(({ id }) => id === computer.service);
+  const [written, setWritten] = useState(computer.settings);
   const [folder, setFolder] = useState(computer.folder);
   const [before, setBefore] = useState(computer.before);
   return (
@@ -299,18 +299,20 @@ export function ChangeComputer({ computer, onClose }: { computer: Computer; onCl
       go={t`Save`}
       onCancel={onClose}
       onGo={async () => {
-        await bridge.request("computers.change", {
-          name,
-          folder,
-          before,
-          ...(computer.kind === "colab" ? {} : { connection: connectionOf(spread(written)) }),
-        });
+        await bridge.request("computers.change", { name, folder, before, settings: written });
         onClose();
       }}
     >
-      {computer.kind !== "colab" && <ConnectionFields written={written} onWrite={setWritten} />}
+      {offer !== undefined && offer.fields.length > 0 && (
+        <ServiceFields
+          offer={offer}
+          written={written}
+          onWrite={setWritten}
+          onSpread={(next, from) => setWritten((now) => (now === from ? next : now))}
+        />
+      )}
       <Place
-        kind={computer.kind}
+        runsOn={computer.traits.runsOn}
         folder={folder}
         before={before}
         onFolder={setFolder}
@@ -357,16 +359,17 @@ export function RemoveComputer({
   const { t } = useLingui();
   const bridge = useBridge();
   const { name, folder } = computer;
+  const { runsOn, holder } = computer.traits;
   return (
     <Asking
       title={t`Take ${name} out?`}
       alert
       look={LOOK}
       note={
-        name === COLAB
+        runsOn === "own-machines"
           ? going === 0
-            ? t`It is forgotten here. Nothing changes in your Google account.`
-            : t`It is forgotten here. ${plural(going, { one: "The job goes on", other: "The # jobs go on" })} until Google ends the machine, and what it makes will not come here.`
+            ? t`It is forgotten here. Nothing changes in your ${holder} account.`
+            : t`It is forgotten here. ${plural(going, { one: "The job goes on", other: "The # jobs go on" })} until ${holder} ends the machine, and what it makes will not come here.`
           : going === 0
             ? t`It is forgotten here. Nothing changes there: the files stay in ${folder}.`
             : t`It is forgotten here. Nothing changes there: ${plural(going, { one: "the job goes on", other: "the # jobs go on" })}, and the files stay in ${folder}.`
@@ -389,13 +392,13 @@ export function ForgetJob({ job, onClose }: { job: FarJob; onClose(): void }) {
   const bridge = useBridge();
   const [there, setThere] = useState(false);
   const { id, name, computer, files, brought } = job;
-  const colab = computer === COLAB;
+  const ends = job.traits.runsOn === "own-machines";
   const kept = files.filter(({ path }) => brought.includes(path)).length;
   const made =
     files.length === 0
       ? ""
       : t`It made ${plural(files.length, { one: "# file", other: "# files" })}, and ${kept} of them are in the project; those stay.`;
-  const gone = colab
+  const gone = ends
     ? t`“${name}” is forgotten, and the copies that the application keeps of its files are deleted.`
     : t`“${name}” is forgotten here.`;
   return (
@@ -411,7 +414,7 @@ export function ForgetJob({ job, onClose }: { job: FarJob; onClose(): void }) {
         onClose();
       }}
     >
-      {colab ? null : (
+      {ends ? null : (
         <label className="ask-remember">
           <input
             type="checkbox"
@@ -437,7 +440,7 @@ export function StopJob({ job, onClose }: { job: FarJob; onClose(): void }) {
       alert
       look={LOOK}
       note={
-        computer === COLAB
+        job.traits.runsOn === "own-machines"
           ? t`“${name}” ends now, and its machine is given back. What it had written is lost. Your other machines are not touched.`
           : t`“${name}” ends on ${computer} now. What it had written stays there. Your other jobs are not touched.`
       }
@@ -472,7 +475,7 @@ export function BringFiles({ job, onClose }: { job: FarJob; onClose(): void }) {
       title={t`Bring its files`}
       look={LOOK}
       note={
-        job.computer === COLAB
+        job.traits.runsOn === "own-machines"
           ? t`They are copied into the project. The application keeps its own copy until you take the job out of the list.`
           : t`They are copied into the project. The copies there stay until you delete them.`
       }

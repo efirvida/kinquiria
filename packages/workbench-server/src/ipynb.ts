@@ -4,6 +4,7 @@
  * of output a code cell holds. Unknown keys, at any level, are neither rejected nor dropped,
  * because the file must survive the app (D7). Problems come in file order.
  */
+import { isPlainObject } from "@kinquiria/core/guards";
 
 type Extra = { readonly [extra: string]: unknown };
 
@@ -55,16 +56,13 @@ const CELL_TYPES = ["code", "markdown", "raw"];
 const OUTPUT_TYPES = ["stream", "execute_result", "display_data", "error"];
 const STREAMS = ["stdout", "stderr"];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const oneOf = (values: readonly string[]) => `expected one of ${values.join(", ")}`;
 
 type Check = (value: unknown) => string | undefined;
 const string: Check = (v) => (typeof v === "string" ? undefined : "expected a string");
 const nonEmpty: Check = (v) =>
   typeof v === "string" && v !== "" ? undefined : "expected a non-empty string";
-const object: Check = (v) => (isRecord(v) ? undefined : "expected an object");
+const object: Check = (v) => (isPlainObject(v) ? undefined : "expected an object");
 const text: Check = (v) =>
   typeof v === "string" || (Array.isArray(v) && v.every((line) => typeof line === "string"))
     ? undefined
@@ -113,7 +111,7 @@ const OUTPUT_BY_TYPE: Readonly<Record<string, Fields>> = {
 /** Every problem with `value` as one cell output, in order. `path` names it in each problem. */
 export function validateOutput(value: unknown, path = "output"): string[] {
   const problems: string[] = [];
-  if (!isRecord(value)) return [`${path}: expected an object`];
+  if (!isPlainObject(value)) return [`${path}: expected an object`];
   const kind = typeof value.output_type === "string" ? value.output_type : "";
   if (!OUTPUT_TYPES.includes(kind)) {
     problems.push(
@@ -126,7 +124,7 @@ export function validateOutput(value: unknown, path = "output"): string[] {
 }
 
 function checkCell(value: unknown, path: string, ids: Set<string>, problems: string[]): void {
-  if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+  if (!isPlainObject(value)) return void problems.push(`${path}: expected an object`);
   const kind = typeof value.cell_type === "string" ? value.cell_type : "";
   if (!CELL_TYPES.includes(kind)) {
     problems.push(
@@ -158,7 +156,7 @@ function checkCell(value: unknown, path: string, ids: Set<string>, problems: str
 
 /** Every problem with `value` as a notebook, in file order. Empty means valid. */
 export function validateNotebook(value: unknown): string[] {
-  if (!isRecord(value)) return ["notebook: expected an object"];
+  if (!isPlainObject(value)) return ["notebook: expected an object"];
   const problems: string[] = [];
   if (value.nbformat === undefined) problems.push("nbformat: required");
   else if (value.nbformat !== 4) problems.push("nbformat: expected 4");
@@ -209,8 +207,8 @@ export const sourceText = (cell: { readonly source: Text }): string =>
 export function languageOf(notebook: Notebook): string | undefined {
   const { kernelspec, language_info: info } = notebook.metadata;
   const named = [
-    isRecord(kernelspec) ? kernelspec.language : undefined,
-    isRecord(info) ? info.name : undefined,
+    isPlainObject(kernelspec) ? kernelspec.language : undefined,
+    isPlainObject(info) ? info.name : undefined,
   ];
   return named.find((name): name is string => typeof name === "string" && name !== "");
 }

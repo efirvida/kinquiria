@@ -36,10 +36,9 @@ import { createCitationsService } from "./citations.js";
 import { citedWho, familyName } from "./cite-name.js";
 import { createCitingService } from "./citing.js";
 import { createClaimPort } from "./claim-port.js";
-import { colabPlace } from "./colab-place.js";
 import { createColumns, type DescribedTable } from "./columns.js";
 import { createComputers } from "./computers.js";
-import type { Connection, FarJob } from "./computers-methods.js";
+import type { FarJob } from "./computers-methods.js";
 import { checkCrate } from "./crate-check.js";
 import { createDeposit, type Deposit } from "./deposit.js";
 import { createDiscoverService, refusingHttp } from "./discover.js";
@@ -148,9 +147,8 @@ import { createReviewsService } from "./reviews.js";
 import { createSavedWatch } from "./saved-watch.js";
 import { createScanText, type ScanTextOptions } from "./scan-text.js";
 import { consoleOf, createScriptsService } from "./scripts.js";
+import { remoteServices } from "./services/registry.js";
 import { prefersManagedLatex } from "./settings.js";
-import { slurmPlace } from "./slurm-place.js";
-import { sshPlace } from "./ssh-place.js";
 import { createStudyPlan } from "./study-plan.js";
 import { createSubmissionService } from "./submission.js";
 import { createSuggestionsService } from "./suggestions.js";
@@ -971,27 +969,22 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
   const ownEnv = Object.fromEntries(
     Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
   );
-  const connections = new Map<string, Connection>();
-  const bySsh = sshShell({
-    env: ownEnv,
-    connectionOf: (name) => connections.get(name),
-    ...(env.KINQUIRIA_SSH === undefined ? {} : { ssh: env.KINQUIRIA_SSH }),
-  });
   const computers = createComputers({
     projectDir: options.projectDir,
     configDir,
-    home: ownEnv.HOME ?? homedir(),
-    connections,
-    places: {
-      slurm: slurmPlace(bySsh),
-      ssh: sshPlace(bySsh),
-      colab: colabPlace({
+    services: remoteServices({
+      ssh: {
+        env: ownEnv,
+        home: ownEnv.HOME ?? homedir(),
+        ...(env.KINQUIRIA_SSH === undefined ? {} : { program: env.KINQUIRIA_SSH }),
+      },
+      colab: {
         env: ownEnv,
         configDir,
         keepDir: join(layoutPath(options.projectDir, "jobs"), "elsewhere"),
         ...(env.KINQUIRIA_COLAB === undefined ? {} : { program: env.KINQUIRIA_COLAB }),
-      }),
-    },
+      },
+    }),
     now,
     code: (path, cells) =>
       cells === undefined && extname(path).toLowerCase() === ".py"
@@ -2188,6 +2181,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "scripts.runs": ({ path }) => scripts.runs(path),
     "computers.list": () => computers.list(),
     "computers.look": (params) => computers.look(params),
+    "computers.written": (params) => computers.written(params),
     "computers.add": (params) => computers.add(params),
     "computers.change": (params) => computers.change(params),
     "computers.remove": ({ name }) => computers.remove(name),

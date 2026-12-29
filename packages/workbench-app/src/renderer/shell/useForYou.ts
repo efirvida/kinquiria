@@ -16,6 +16,7 @@ import {
   systematicHref,
   useRoute,
 } from "../route";
+import { itemOf, METHODS_OF } from "../setup/setup-items";
 import { useAgentConnected, useAgentModel } from "../ui/AgentModel";
 import type { IconName } from "../ui/Icon";
 import { permissionWords } from "../views/agent/permission-words";
@@ -118,15 +119,8 @@ const CANCEL = {
   citation_counts: "library.citationCounts.cancel",
   embedding: "settings.index.embed.cancel",
 } as const;
-const CANCEL_TOOL = {
-  tectonic: "manuscript.tectonic.cancel",
-  "ltex-plus": "manuscript.ltex.cancel",
-  pixi: "environments.pixi.cancel",
-  pandoc: "manuscript.pandoc.cancel",
-  lean: "proofs.lean.cancel",
-} as const;
 const cancelOf = (task: Exclude<Task, { kind: "job" | "check" }>) =>
-  task.kind === "managed_tool" ? CANCEL_TOOL[task.tool] : CANCEL[task.kind];
+  task.kind === "managed_tool" ? METHODS_OF[itemOf(task.tool).id].cancel : CANCEL[task.kind];
 
 /** The newest of some times. */
 const latest = (times: readonly string[]): number | undefined => {
@@ -455,24 +449,17 @@ export function useForYou(): ForYou {
           icon: "search",
           href: settingsAt("settings-sources", "index"),
         };
-      case "managed_tool":
+      case "managed_tool": {
+        const { name } = itemOf(task.tool);
         return {
-          title:
-            task.tool === "tectonic"
-              ? t`Installing Tectonic`
-              : task.tool === "pixi"
-                ? t`Installing pixi`
-                : task.tool === "pandoc"
-                  ? t`Installing Pandoc`
-                  : task.tool === "lean"
-                    ? t`Installing Lean`
-                    : t`Installing LTeX+`,
+          title: t`Installing ${name}`,
           icon: "download",
           href:
             task.tool === "pixi" || task.tool === "lean"
               ? HREF["settings-notebooks"]
               : HREF["settings-latex"],
         };
+      }
     }
   };
   const all = tasks.data?.tasks ?? [];

@@ -251,7 +251,7 @@ a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
 .th-form .field-label { margin-top: var(--s-2); }
 
 /* Shared keyword group editor: keywords.html#edit-term. */
-.keyword-group-editor { width: min(480px, calc(100vw - 32px)); }
+.keyword-group-editor { width: var(--dialog-form); }
 .keyword-group-editor .dialog-field + .dialog-field { margin-top: var(--s-3); }
 .keyword-group-editor .input, .keyword-group-editor .textarea { width: 100%; }
 .keyword-group-editor .textarea { resize: vertical; font-family: var(--font-mono); }
@@ -293,14 +293,14 @@ a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
 .kt-doc:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--primary); border-radius: var(--radius-control); }
 /* The reference modal holds the Library dock's reference detail (library.css .ref-*), unchanged. */
 /* A window to read a reference in: as wide as its text, with the abstract whole and the details open. */
-.ref-modal { display: flex; flex-direction: column; width: min(860px, calc(100vw - 48px)); max-height: calc(100vh - 64px); padding: 0; }
+.ref-modal { display: flex; flex-direction: column; width: var(--dialog-wide); max-height: calc(100vh - 64px); padding: 0; }
 .ref-modal-head { display: flex; align-items: center; justify-content: space-between; flex: none; padding: var(--s-2) var(--s-2) var(--s-2) var(--s-6); border-bottom: 1px solid var(--border); }
 .ref-modal-body { flex: 1; min-height: 0; overflow: auto; padding: var(--s-4) var(--s-6) var(--s-6); }
 .ref-modal .abstract { max-width: none; line-height: 1.6; }
 .ref-modal .ref-dl { grid-template-columns: 96px minmax(0, 1fr); }
 .kt-more { margin-top: 4px; }
 
-.kt-editor { width: min(520px, calc(100vw - 32px)); }
+.kt-editor { width: var(--dialog-form); }
 .kt-editor .dialog-title { margin-bottom: var(--s-1); }
 .kt-editor .input { width: 100%; }
 .kt-picked { min-height: 34px; background: var(--surface); }
@@ -374,7 +374,7 @@ button.pc:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--prima
 .kt-cites[hidden] { display: none; }
 .kt-cites .meta { display: inline-block; min-width: 40px; }
 /* Theme editor: a three-column modal (Theme | Includes | Excludes), so the whole form fits without scrolling. */
-.th-editor { display: flex; flex-direction: column; width: min(1080px, calc(100vw - 64px)); max-height: calc(100vh - 64px); }
+.th-editor { display: flex; flex-direction: column; width: var(--dialog-wide); max-height: calc(100vh - 64px); }
 .th-editor[hidden] { display: none; }
 .th-editor-head .dialog-note, .th-add .dialog-note { display: flex; align-items: center; gap: 6px; }
 .th-editor-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); min-height: 0; margin-top: var(--s-3); }
@@ -444,7 +444,7 @@ button.as-title:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--prima
 .vt-empty { display: grid; justify-items: center; align-content: center; gap: var(--s-3); padding: var(--s-8) var(--s-6); text-align: center; color: var(--ink-muted); line-height: 1.5; }
 .vt-empty p { max-width: 46ch; }
 .vt-empty .ico-agent, .btn .ico-agent { color: var(--agent); }
-.vt-dialog { width: min(520px, calc(100vw - 32px)); }
+.vt-dialog { width: var(--dialog-form); }
 .vt-dialog .dialog-field .select { width: 100%; }
 .vt-dialog .choices { max-height: 50vh; overflow: auto; }
 

@@ -9,7 +9,7 @@ import type {
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { projectCache } from "./project-cache";
-import { messageOf } from "./refusal";
+import { lineOf, messageOf } from "./refusal";
 
 /** What puts a note to use: a map, another note, a manuscript or a claim. */
 export type NoteUse = Methods["notes.read"]["result"]["backlinks"][number];
@@ -24,7 +24,7 @@ export function useBridge(): WorkbenchBridge {
 }
 
 /** What a refusal says to the person, in their language: there is one, in `refusal.ts`. */
-export { messageOf };
+export { lineOf, messageOf };
 
 /**
  * What a client acts on in a refusal: the `code`, for a conflict the file's current revision, and for a note in use what

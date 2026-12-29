@@ -1,11 +1,6 @@
 /* Keywords, Review queue, Taxonomy, the page of a theme and the map. Their look is the mockups' own vocabulary.css; this file
    only repairs what the app's other sheets change after it. */
 
-/* workbench.css gives every .modal a 440px width after the mockup sheets; these dialogs keep the widths of the mockups. */
-.modal.th-editor { width: min(1080px, calc(100vw - 64px)); }
-.modal.ref-modal { width: min(860px, calc(100vw - 48px)); }
-.modal.kt-editor { width: min(520px, calc(100vw - 32px)); }
-.modal.vm-dialog { width: min(760px, calc(100vw - 64px)); }
 /* A longer language folds a heading of the plan; it is never cut. */
 .vm-dialog .table th { white-space: normal; }
 

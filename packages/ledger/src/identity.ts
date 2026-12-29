@@ -16,6 +16,7 @@
  */
 
 import { ALL_ENTITY_KINDS, type EntityKind, type EntityRef } from "@kinquiria/core";
+import { isPlainObject } from "@kinquiria/core/guards";
 import type { ValidationProblem } from "./transactions.js";
 
 /** Version of the identity-event envelope. */
@@ -126,10 +127,6 @@ export interface ReAdmissionReceipt {
   readonly admittedAt: string;
   readonly entityRef: EntityRef;
   readonly countsUnchanged: true;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isNonEmptyString(value: unknown): value is string {

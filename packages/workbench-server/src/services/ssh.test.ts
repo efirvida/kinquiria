@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  connectionOf,
-  EMPTY,
-  spread,
-  sshLine,
-} from "../src/renderer/views/computers/connection.ts";
+import { connectionOf, spread, sshLine } from "./ssh.js";
 
-const from = (host: string) => connectionOf(spread({ ...EMPTY, host }));
+const from = (host: string) => connectionOf(spread({ host }));
 
 test("what is copied from a terminal goes to its fields", () => {
   assert.deepEqual(from("ssh -p 2222 -i ~/.ssh/lab me@h.org"), {
@@ -21,7 +16,7 @@ test("what is copied from a terminal goes to its fields", () => {
   assert.deepEqual(from("campus"), { host: "campus" });
   // What is not understood stays as it was written, and the server says what is wrong.
   assert.deepEqual(from("ssh -A h.org"), { host: "ssh -A h.org" });
-  assert.equal(connectionOf({ ...EMPTY, host: "h", port: "x" }).port, 0);
+  assert.equal(connectionOf({ host: "h", port: "x" }).port, 0);
 });
 
 test("the line for a terminal connects in the same way", () => {

@@ -1,7 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
-import { Icon, type IconName } from "../../ui/Icon";
-import { type EvidenceKind, PickEvidence, type Picked } from "./PickEvidence";
+import { Icon } from "../../ui/Icon";
+import { type EvidenceKind, useEvidenceKinds } from "./evidence-kinds";
+import { PickEvidence, type Picked } from "./PickEvidence";
 
 /** A passage in the window of a claim or of a problem: what it has (`id`), or what the person adds now (`key`). */
 export type Line<R extends string> = { readonly place: string } & (
@@ -48,12 +49,7 @@ export function EvidenceField<R extends string>({
   // After the window is open: a window that opens later would be drawn over the choice.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the window opens
   useEffect(() => setPicking(opened), []);
-  const from: Record<EvidenceKind, { icon: IconName; label: string }> = {
-    passage: { icon: "quote", label: t`From a passage…` },
-    note: { icon: "pencil", label: t`From a note…` },
-    result: { icon: "image", label: t`From a result…` },
-    proof: { icon: "check-circle", label: t`From a proof…` },
-  };
+  const { offers } = useEvidenceKinds();
   return (
     <div className="dialog-field">
       <span className="field-label">{label}</span>
@@ -108,8 +104,8 @@ export function EvidenceField<R extends string>({
       <div className="card-actions">
         {kinds.map((kind) => (
           <button key={kind} className="btn btn-sm" type="button" onClick={() => setPicking(kind)}>
-            <Icon name={from[kind].icon} />
-            {from[kind].label}
+            <Icon name={offers[kind].icon} />
+            {offers[kind].label}
           </button>
         ))}
       </div>

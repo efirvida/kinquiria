@@ -73,7 +73,7 @@ html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #inser
 .pick-out { margin-top: var(--s-3); } .pick-out summary { cursor: pointer; font-size: var(--text-sm); color: var(--ink-muted); }
 .pick-out pre { margin: var(--s-2) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); font: 400 12px / 18px var(--font-mono); white-space: pre-wrap; }
 
-.close-ask.is-look { width: min(860px, calc(100vw - 48px)); }
+.close-ask.is-look { width: var(--dialog-wide); }
 .pick-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: var(--s-4); height: min(400px, calc(100vh - 260px)); margin-top: var(--s-3); }
 .pick-two .pick-list { margin-top: 0; max-height: none; }
 .pick-look { overflow: auto; padding: var(--s-3); border-radius: var(--radius-control); background: var(--sunken); }

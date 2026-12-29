@@ -28,6 +28,9 @@ import { FIGURE_SCREENS } from "./figure-parity.ts";
 import { DISCOVER_STATES, openDiscoverParity, seedDiscoverParity, seedDiscoverVocabulary, startDiscoverApp } from "./discover-parity.ts";
 import { startServer } from "./server.ts";
 
+/** The window it is looked at in. `PARITY_WIDTH=1920 PARITY_HEIGHT=1080` is a maximized one. */
+const WIDE = Number(process.env.PARITY_WIDTH ?? 1440);
+
 /**
  * The mockups draw a few icons with two geometries under one name (for example `i-download`). The
  * app has one drawing per name, so every geometry any mockup uses for a name must resolve to that name.
@@ -223,7 +226,7 @@ for (const pair of [...screens, ...withoutModel]) {
     if (library !== undefined || reader !== undefined) await seedPanelCounts(app);
     const result: Result = { screen: titleOf(pair), theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
     const server = await startServer();
-    const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: 1440, height: Number(process.env.PARITY_HEIGHT ?? 900) }, reducedMotion: "reduce", serviceWorkers: "block" });
+    const context = await browser.newContext({ colorScheme: info.project.name === "dark" ? "dark" : "light", viewport: { width: WIDE, height: Number(process.env.PARITY_HEIGHT ?? 900) }, reducedMotion: "reduce", serviceWorkers: "block" });
     try {
       const allowlist = validateAllowlist(JSON.parse(readFileSync(join(root, "tests/ui/parity-allowlist.json"), "utf8")));
       expect(allowlist.filter((entry) => ![...screens, ...withoutModel].some((s) => titleOf(s) === entry.screen && "route" in s) && !STARTUP_PARITY_STATES.some((state) => state === entry.screen)), "allowances for unknown or unbuilt screens are stale").toEqual([]);
@@ -237,7 +240,7 @@ for (const pair of [...screens, ...withoutModel]) {
       await page.addInitScript((theme) => { localStorage.setItem("gs-theme", theme); }, info.project.name);
       await page.emulateMedia({ colorScheme: info.project.name === "dark" ? "dark" : "light" });
       // PARITY_HEIGHT makes both pages tall, so a long page is photographed whole.
-      if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: 1440, height: Number(process.env.PARITY_HEIGHT) });
+      if (process.env.PARITY_HEIGHT) await page.setViewportSize({ width: WIDE, height: Number(process.env.PARITY_HEIGHT) });
       if (pair.screen === "notebook grounded") {
         await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "claude" }, thinking: "medium" });
         await startGroundedFromTheDock(page);

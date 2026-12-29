@@ -14,6 +14,7 @@ import {
   validateWriterReport,
   withoutExtras,
 } from "@kinquiria/core";
+import { isPlainObject } from "@kinquiria/core/guards";
 import { envSetting } from "../env.js";
 import { lensBrief, loadLenses } from "../lenses.js";
 import { withVoice } from "../voice.js";
@@ -86,9 +87,6 @@ interface PanelState {
 }
 /** Who does a task: with no model named, the helper's own. */
 type Doer = { readonly model: string | undefined; readonly thinking: Thinking };
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** The judge of a panel has no tools: the reports it compares are in its brief, as data. */
 const comparison = (): TaskContract => ({
   system: helperDefinition("judge").instructions,
@@ -209,8 +207,8 @@ export class DelegationService {
     };
     // What a helper says of its own thinking is not evidence: the runtime's record is.
     const given = run.tidy(result.report);
-    const report = run.own || !isObject(given) ? given : { ...given };
-    if (!run.own && isObject(report)) {
+    const report = run.own || !isPlainObject(given) ? given : { ...given };
+    if (!run.own && isPlainObject(report)) {
       delete report.thinkingRaised;
       if (result.thinkingRaised?.length) report.thinkingRaised = result.thinkingRaised;
     }

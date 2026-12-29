@@ -60,8 +60,11 @@ function environmentOffer(value: unknown) {
   return { name, lock, ...(typeof bytes === "number" ? { bytes } : {}) };
 }
 
+const RUNS_ON = ["queues", "machine", "own-machines"] as const;
+
 function jobOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
-  const { computer, path, queue, before, code } = offer;
+  const { computer, path, queue, before, code, holder } = offer;
+  const runsOn = RUNS_ON.find((one) => one === offer.runsOn);
   const { maxSeconds, cores, memoryGb, gpus, files, leftOut, moved, fresh, environment } = offer;
   if (
     typeof computer !== "string" ||
@@ -69,6 +72,8 @@ function jobOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
     typeof queue !== "string" ||
     typeof before !== "string" ||
     typeof code !== "string" ||
+    typeof holder !== "string" ||
+    runsOn === undefined ||
     typeof maxSeconds !== "number" ||
     typeof cores !== "number" ||
     typeof memoryGb !== "number" ||
@@ -85,7 +90,7 @@ function jobOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
   // What cannot be shown is not sent without being seen.
   if (sent.length !== files.length || (environment !== undefined && packages === undefined))
     return undefined;
-  const asks = { computer, path, queue, maxSeconds, cores, memoryGb, gpus, before };
+  const asks = { computer, path, queue, maxSeconds, cores, memoryGb, gpus, before, runsOn, holder };
   return {
     kind: "job",
     ...asks,

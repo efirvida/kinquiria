@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
-import { createProofs, markTheorems, pageOf, theoremsOf } from "./proofs.js";
+import { markTheorems, pageOf, theoremsOf } from "./proof-text.js";
+import { createProofs } from "./proofs.js";
 
 const A = "theorem a : 1 = 1 := rfl";
 const B = "theorem b : 2 = 2 := rfl";

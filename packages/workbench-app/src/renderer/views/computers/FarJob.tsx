@@ -12,7 +12,7 @@ import { hourOf } from "../analysis/hour";
 import { OpenFiles } from "../analysis/OpenFiles";
 import { memory } from "../notebook/runrecord";
 import { BringFiles, ForgetJob, StopJob } from "./ComputerDialogs";
-import { COLAB, type FarJob, NO_QUEUE } from "./types";
+import type { FarJob } from "./types";
 import { goSendAgain } from "./wanted-job";
 import { has, isActive, limit, span, whyWaits } from "./words";
 
@@ -52,8 +52,9 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
   const most = limit(maxSeconds);
   const sent = when(job.at);
   const since = hourOf(answered ?? job.at);
-  const colab = job.computer === COLAB;
-  const plain = job.queue === NO_QUEUE;
+  const { runsOn, voice, holder } = job.traits;
+  const ends = runsOn === "own-machines";
+  const alone = runsOn === "machine";
   const { computer } = job;
   const name = job.environment?.name ?? "";
   const gone = size(job.progress?.sent);
@@ -90,7 +91,7 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
       if (files.length === 0) return t`${took}. It made no files.`;
       const made = plural(files.length, { one: "# file", other: "# files" });
       const all = size(files.reduce((sum, file) => sum + file.bytes, 0));
-      if (colab && brought.length === 0)
+      if (ends && brought.length === 0)
         return t`${took}. It made ${made}, ${all}. ${plural(files.length, { one: "It is on this computer, and not in the project yet.", other: "They are on this computer, and not in the project yet." })}`;
       return brought.length === 0
         ? t`${took}. It made ${made}, ${all}, ${plural(files.length, { one: "which is still there", other: "which are still there" })}.`
@@ -103,24 +104,24 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
     case "unsent":
       if (job.why === "environment") return t`The environment ${name} did not get there: ${said}`;
       return job.why === "refused"
-        ? colab
-          ? t`Colab did not take it. It says: ${said}`
-          : plain
+        ? ends
+          ? t`${voice} did not take it. It says: ${said}`
+          : alone
             ? t`It could not start there. The computer says: ${said}`
             : t`The queue did not take it. It says: ${said}`
         : t`It did not get there. Send it again.`;
     case "failed":
       switch (job.why) {
         case "memory":
-          return plain
+          return alone
             ? t`It ran out of memory after ${took}: the computer has ${memoryGb} GB, for all that runs there.`
             : t`It ran out of memory after ${took}: it had ${memoryGb} GB. Send it again with more.`;
         case "time":
           return t`It reached its limit of ${most}. Send it again with more time.`;
         case "node":
-          return colab
-            ? t`Google ended its machine after ${took}, and what it had made is lost. Send it again.`
-            : plain
+          return ends
+            ? t`${holder} ended its machine after ${took}, and what it had made is lost. Send it again.`
+            : alone
               ? t`The computer was restarted after ${took}. Send it again.`
               : t`The node where it ran failed after ${took}. Send it again.`;
         case "environment":
@@ -130,7 +131,7 @@ function useStory(job: FarJob, answered: string | undefined, silent: boolean): s
         case "cancelled":
           return t`It was stopped there after ${took}, and not from here.`;
         case "lost":
-          return plain
+          return alone
             ? t`There is nothing of it there any more, and it is not known how it ended.`
             : t`The queue does not know it any more, and does not say how it ended.`;
         default:
@@ -158,23 +159,23 @@ function PrintedThere({ id, version }: { id: string; version: string }) {
 function DetailsOf({ job }: { job: FarJob }) {
   const { t } = useLingui();
   const { before } = job;
-  const colab = job.computer === COLAB;
-  const plain = job.queue === NO_QUEUE;
+  const ends = job.traits.runsOn === "own-machines";
+  const alone = job.traits.runsOn === "machine";
   const lines = before.trim();
   const asked = [
-    plain ? plural(job.cores, { one: "# core", other: "# cores" }) : has(job),
+    alone ? plural(job.cores, { one: "# core", other: "# cores" }) : has(job),
     span(job.maxSeconds),
   ].join(", ");
   const rows: (readonly [string, string | undefined])[] = [
-    [colab ? t`Machine` : t`Queue`, plain ? undefined : job.queue],
+    [ends ? t`Machine` : t`Queue`, alone ? undefined : job.queue],
     [t`Asked for`, asked],
     [t`Most memory`, job.peakRssKb === undefined ? undefined : memory(job.peakRssKb)],
     [
       t`Waited`,
-      colab || plain || job.waited === undefined || isActive(job) ? undefined : span(job.waited),
+      ends || alone || job.waited === undefined || isActive(job) ? undefined : span(job.waited),
     ],
-    [plain ? t`Process there` : t`Number there`, colab ? undefined : job.number],
-    [t`Node`, colab ? undefined : job.node],
+    [alone ? t`Process there` : t`Number there`, ends ? undefined : job.number],
+    [t`Node`, ends ? undefined : job.node],
     [
       t`Environment`,
       job.environment !== undefined

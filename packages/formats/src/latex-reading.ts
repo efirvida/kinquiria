@@ -2,6 +2,8 @@
  * A LaTeX text as it is read, not as it is typed: its headings, paragraphs and captions, each with the source it comes from.
  * The comparison of two versions draws it, and the notes of a printed page look for their words in it (ADR-0086).
  */
+import { FLOATS } from "./latex-floats.js";
+
 export type Look = "code" | "ref";
 /** A stretch of the source and what a reader sees of it. */
 export interface Piece {
@@ -120,7 +122,7 @@ export function piecesOf(text: string, from: number, to: number, names: Names): 
 }
 
 /** Blocks that are code to a reader; of a figure and a table their caption is read. */
-const FLOATS = /^(?:figure|table|wrapfigure|sidewaystable|longtable)\*?$/;
+const isFloat = (environment: string) => FLOATS[environment.replace(/\*$/, "")] !== undefined;
 const FLOWS =
   /^(?:document|itemize|enumerate|description|quote|quotation|center|flushleft|flushright)$/;
 const STRUCTURE =
@@ -167,7 +169,7 @@ export function partsOf(text: string, names: Names = NO_NAMES): Part[] {
     } else if (env !== undefined && !FLOWS.test(env)) {
       const close = text.indexOf(`\\end{${env}}`, next);
       const end = close < 0 ? text.length : close;
-      if (FLOATS.test(env)) {
+      if (isFloat(env)) {
         const caption = text.slice(next, end).search(/\\caption(?:\[[^\]]*\])?\{/);
         if (caption >= 0) {
           const open = text.indexOf("{", next + caption);

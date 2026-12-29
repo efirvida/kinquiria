@@ -4,7 +4,9 @@
  * counted here as the standard classes count them, each number is written where it is printed, and each reference to one of
  * them becomes that number. A reference to anything else (an item, a theorem, a page) stays as it was.
  */
+
 import { argumentsOf, bracedAt, environmentsOf } from "./latex-document.js";
+import { FLOATS } from "./latex-floats.js";
 import { declaredLanguage } from "./latex-language.js";
 import { maskHidden } from "./latex-macros.js";
 
@@ -79,18 +81,7 @@ const LEVELS = ["chapter", "section", "subsection", "subsubsection"];
 /** Environments that print one number, and those that print one in each row. */
 const ONE = ["equation", "multline"];
 const ROWS = ["align", "gather", "eqnarray", "flalign", "alignat"];
-const FLOATS: Readonly<Record<string, "figure" | "table">> = {
-  figure: "figure",
-  "figure*": "figure",
-  wrapfigure: "figure",
-  SCfigure: "figure",
-  sidewaysfigure: "figure",
-  table: "table",
-  "table*": "table",
-  wraptable: "table",
-  longtable: "table",
-  sidewaystable: "table",
-};
+const floatOf = (environment: string) => FLOATS[environment.replace(/\*$/, "")];
 const PARTS = ["subfigure", "subtable"];
 const TOKEN =
   /\\begin\s*\{([A-Za-z]+\*?)\}|\\end\s*\{([A-Za-z]+\*?)\}|\\(chapter|section|subsection|subsubsection)(\*?)(?![A-Za-z@])|\\(caption|subcaption)(?:of)?(\*?)(?![A-Za-z@])|\\(appendix)(?![A-Za-z@])|\\label\s*\{([^{}]*)\}/g;
@@ -216,7 +207,7 @@ export function withNumbers(text: string): string {
         const number = next("equation", false);
         shared = { number, count: 0 };
         current = { kind: "equation", number };
-      } else if (!PARTS.includes(bare) && FLOATS[begin] === undefined && bare !== "document") {
+      } else if (!PARTS.includes(bare) && floatOf(begin) === undefined && bare !== "document") {
         // An item or a theorem has a number this does not count.
         if (/^(?:enumerate|thm|theorem|lemma|proposition|corollary|definition)$/.test(bare))
           current = undefined;
@@ -248,8 +239,8 @@ export function withNumbers(text: string): string {
       heads.fill(0);
     } else if (caption !== undefined) {
       if (unnumbered !== "") continue;
-      const float = open.findLast(({ name }) => FLOATS[name] !== undefined);
-      const kind = float && FLOATS[float.name];
+      const float = open.findLast(({ name }) => floatOf(name) !== undefined);
+      const kind = float && floatOf(float.name);
       if (float === undefined || kind === undefined) continue;
       const brace = visible.indexOf("{", after);
       const inPart = open.some(({ name }) => PARTS.includes(name.replace(/\*$/, "")));

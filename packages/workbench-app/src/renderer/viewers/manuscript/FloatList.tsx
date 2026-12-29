@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Icon } from "../../ui/Icon";
+import { useRoving } from "../../ui/roving";
 import type { FloatRow, Floats } from "./floats";
-import { useRoving } from "./Outline";
 import { type KeptChoice, sinceKept, whyNot } from "./references";
 
 /** What a person has to know of a kept file before it is sent: it cannot go in, or something happened to it since. */

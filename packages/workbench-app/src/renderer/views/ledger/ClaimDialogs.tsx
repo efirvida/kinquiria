@@ -4,7 +4,9 @@ import { useBridge } from "../../bridge/bridge";
 import type { ProofPlace } from "../../route";
 import { Asking } from "../../ui/Asking";
 import { DIMENSIONS, type Dimension } from "../../ui/claim-words";
+import { proofKey } from "../../ui/theorems";
 import { added, EvidenceField, type Line } from "./EvidenceField";
+import { placed, TAKEN, useEvidenceKinds } from "./evidence-kinds";
 import {
   type ClaimDetail,
   type ClaimRow,
@@ -12,19 +14,8 @@ import {
   type Relation,
   type SourceRecord,
 } from "./ledger-model";
-import { type EvidenceKind, proofKey, proofOf } from "./PickEvidence";
 import { expectationsFor, type Plan } from "./study-plan-model";
 import { useRelationNames } from "./useRelationNames";
-
-/** What was chosen, as the ledger takes it. */
-const TAKEN: Readonly<
-  Record<EvidenceKind, (key: string) => { note?: string; result?: string; proof?: ProofPlace }>
-> = {
-  passage: (note) => ({ note }),
-  note: (note) => ({ note }),
-  result: (result) => ({ result }),
-  proof: (key) => ({ proof: proofOf(key) }),
-};
 
 /** A new claim, or the sentence, the limits and the evidence of one that exists. */
 export function EditClaim({
@@ -50,15 +41,16 @@ export function EditClaim({
   const [planned, setPlanned] = useState(said);
   const expectations = expectationsFor(plan, claim?.plan);
   const names = useRelationNames();
+  const { own } = useEvidenceKinds();
   const [lines, setLines] = useState<readonly Line<Relation>[]>(
     () =>
       claim?.evidence.map(({ id, relation, target, page }): Line<Relation> => {
         const name = target.title ?? target.id;
         const place =
           target.proof !== undefined
-            ? [t`Your proof: ${name}`, target.file].filter(Boolean).join(", ")
+            ? placed(own("proof", name), target.file)
             : target.kind === "artifact"
-              ? [t`Your result: ${name}`, target.from].filter(Boolean).join(", ")
+              ? placed(own("result", name), target.from)
               : page === undefined
                 ? name
                 : t`${name}, page ${page}`;
@@ -70,7 +62,7 @@ export function EditClaim({
             {
               kind: "proof",
               key: proofKey(proof),
-              place: `${t`Your proof: ${proof.name}`}, ${proof.path}`,
+              place: placed(own("proof", proof.name), proof.path),
               relation: RELATIONS[0],
             },
           ]),

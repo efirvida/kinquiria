@@ -1,4 +1,5 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useOverOrUnder } from "./over-or-under";
 
 /**
  * What the text says when the pointer rests on it, fixed above the word; under it when there is no room above (CodeMirror
@@ -21,18 +22,12 @@ export function HoverTip({
   onEnter(): void;
   onLeave(): void;
 }) {
-  const node = useRef<HTMLDivElement>(null);
-  const [top, setTop] = useState<number>();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `of` is not read here; it changes what the tooltip holds, and so its height.
-  useLayoutEffect(() => {
-    const height = node.current?.offsetHeight ?? 0;
-    setTop(at.top - height >= 4 ? at.top - height : at.bottom);
-  }, [at.top, at.bottom, of]);
+  const { node, top } = useOverOrUnder(at, of);
   return (
     <div
       ref={node}
       className={`cm-tooltip cm-tooltip-hover${className === undefined ? "" : ` ${className}`}`}
-      style={{ left: at.left, top: top ?? -9999 }}
+      style={{ left: at.left, top }}
       role="tooltip"
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}

@@ -18,6 +18,7 @@ import { proofWords } from "../../ui/proof-words";
 import { relativeTime } from "../../ui/relativeTime";
 import { setUpReview } from "../agent/review/review-model";
 import { DraftTag } from "./ClaimsTable";
+import { useEvidenceKinds } from "./evidence-kinds";
 import { type ClaimDetail, RELATIONS, standing } from "./ledger-model";
 import { useRelationNames } from "./useRelationNames";
 
@@ -116,6 +117,7 @@ function ProofState({
 
 function EvidenceItem({ line, onCompare }: { line: Evidence; onCompare(): void }) {
   const { t } = useLingui();
+  const { own } = useEvidenceKinds();
   const { target, page, quote, validity } = line;
   const name = target.title ?? target.id;
   const href =
@@ -131,14 +133,14 @@ function EvidenceItem({ line, onCompare }: { line: Evidence; onCompare(): void }
             goNotebook(target.notebook as string);
           }}
         >
-          {t`Your result: ${name}`}
+          {own("result", name)}
         </a>
       ) : target.file !== undefined ? (
         <a href={HREF.files} onClick={() => goFile(target.file as string)}>
-          {target.proof === undefined ? t`Your result: ${name}` : t`Your proof: ${name}`}
+          {own(target.proof === undefined ? "result" : "proof", name)}
         </a>
       ) : href === undefined ? (
-        <span>{t`Your result: ${name}`}</span>
+        <span>{own("result", name)}</span>
       ) : (
         <a href={href}>{name}</a>
       )}

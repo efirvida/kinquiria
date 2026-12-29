@@ -31,7 +31,7 @@
 .add-item { display: inline-flex; align-items: center; gap: var(--s-2); }
 
 /* In-app dialogs: the one soft blurred .scrim comes from the mockup stylesheet (identity.md, Modals). */
-.modal { position: relative; width: min(440px, calc(100vw - 2 * var(--s-6))); }
+.modal { position: relative; }
 .modal .dialog-title { margin-bottom: var(--s-2); }
 
 /* Native <progress>, drawn as the app's own (teal) bar. */

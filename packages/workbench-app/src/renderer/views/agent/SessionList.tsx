@@ -2,9 +2,9 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { KeyboardEvent, ReactNode } from "react";
 import { reviewHref } from "../../route";
 import { Fold } from "../../ui/Fold";
+import { sessionWhen } from "../../ui/when";
 import { isUnderWay, type ReviewRow } from "./review/review-model";
 import type { Session } from "./types";
-import { sessionWhen } from "./when";
 
 /** What a row says under its title: that it waits for the person or works, else what it is about. */
 function Under({ session }: { session: Session }): ReactNode {

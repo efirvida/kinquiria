@@ -15575,10 +15575,52 @@
     "reason": "Decision 24: the dock keeps the button that hides it, in its tab strip."
   },
   {
-    "screen": "computers",
+    "screen": "computers new",
     "item": "button \"Choose…\" in page {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
-    "reason": "The gate runs the renderer in a browser, which has no file dialog. The desktop app draws this button beside the key (ConnectionFields.tsx); in a browser the path is typed."
+    "reason": "The gate runs the renderer in a browser, which has no file dialog. The desktop app draws this button beside the key (ServiceFields.tsx); in a browser the path is typed."
+  },
+  {
+    "screen": "computers new-asking",
+    "item": "button \"Choose…\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no file dialog. The desktop app draws this button beside the key (ServiceFields.tsx); in a browser the path is typed."
+  },
+  {
+    "screen": "computers new-found",
+    "item": "button \"Choose…\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no file dialog. The desktop app draws this button beside the key (ServiceFields.tsx); in a browser the path is typed."
+  },
+  {
+    "screen": "computers new-refused",
+    "item": "button \"Choose…\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no file dialog. The desktop app draws this button beside the key (ServiceFields.tsx); in a browser the path is typed."
+  },
+  {
+    "screen": "computers new-ssh-found",
+    "item": "button \"Choose…\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no file dialog. The desktop app draws this button beside the key (ServiceFields.tsx); in a browser the path is typed."
+  },
+  {
+    "screen": "computers edit",
+    "item": "button \"Choose…\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no file dialog. The desktop app draws this button beside the key (ServiceFields.tsx); in a browser the path is typed."
+  },
+  {
+    "screen": "computers ssh-edit",
+    "item": "button \"Choose…\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
+    "reason": "The gate runs the renderer in a browser, which has no file dialog. The desktop app draws this button beside the key (ServiceFields.tsx); in a browser the path is typed."
   }
 ]

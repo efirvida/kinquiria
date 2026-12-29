@@ -232,7 +232,7 @@
 
   /* Which theorem proves the equation: a list that is searched, and the two texts one over the other. */
   function tie(rows = THEOREMS) {
-    const root = ask({ title: 'Which theorem proves eq:miner?', note: 'Lean checks the proof. It cannot tell whether the theorem is about the same thing: read the hypotheses too.',
+    const root = ask({ title: 'Which theorem proves eq:miner?', wide: 'look', note: 'Lean checks the proof. It cannot tell whether the theorem is about the same thing: read the hypotheses too.',
       body: `<div class="field">${icon('search')}<input class="input" type="search" aria-label="Search your theorems" placeholder="Search your theorems"></div>
         <div class="np-choices np-pick" role="radiogroup" aria-label="Which theorem proves eq:miner?">${rows.map((t, i) => `<label class="np-choice"><input type="radio" name="tie" value="${i}"${i ? '' : ' checked'}><span><b>${t.name}</b><span class="meta">${t.at}</span></span></label>`).join('')}</div>
         ${rows.length ? '<section class="ms-tied ms-pair" tabindex="0" aria-label="The equation and the theorem"></section>' : '<p class="dialog-note">No proofs yet. A theorem of a Lean file is here once Lean has checked it.</p>'}`,

@@ -11,6 +11,7 @@ import { existsSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { contentHash } from "@kinquiria/core/content-hash";
+import { isPlainObject } from "@kinquiria/core/guards";
 import type {
   AgentScript,
   DialogAnswer,
@@ -81,7 +82,7 @@ import { citedIn, databasesOf, type ReadItem, readBy, readOrigins } from "./orig
 import type { WorkbenchEvent } from "./protocol.js";
 import type { createProvidersService, ModelState } from "./providers.js";
 import { type createRoutingService, WORK_LABELS } from "./routing.js";
-import { type WorkStep, workDone } from "./work-trace.js";
+import { type WorkStep, workDone, workOf } from "./work-trace.js";
 
 export interface AgentOptions {
   available?(): boolean;
@@ -510,20 +511,17 @@ const shorten = (text: string, max: number): string =>
 /** Tools that only reach other tools: a grounded session draws what they do, not them. */
 const PLUMBING_TOOLS: ReadonlySet<string> = new Set(["capability_search", "capability_call"]);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 function describeInput(input: unknown): string {
-  if (!isRecord(input)) return "";
+  if (!isPlainObject(input)) return "";
   const text = Object.values(input).find((value) => typeof value === "string");
   return typeof text === "string" ? clean(shorten(text, 120)) : "";
 }
 
 function describeResult(result: unknown): string {
   if (typeof result === "string") return clean(shorten(result, 200));
-  const content = isRecord(result) && Array.isArray(result.content) ? result.content : [];
+  const content = isPlainObject(result) && Array.isArray(result.content) ? result.content : [];
   const text = content
-    .map((part) => (isRecord(part) && typeof part.text === "string" ? part.text : ""))
+    .map((part) => (isPlainObject(part) && typeof part.text === "string" ? part.text : ""))
     .filter((part) => part !== "")
     .join(" ");
   return clean(shorten(text, 200));
@@ -531,9 +529,9 @@ function describeResult(result: unknown): string {
 
 /** The suggestion a tool recorded; one that cannot be accepted is not offered. */
 function proposalIn(result: unknown): string | undefined {
-  const details = isRecord(result) ? result.details : undefined;
-  if (!isRecord(details) || details.status === "blocked") return undefined;
-  const id = isRecord(details.proposal) ? details.proposal.id : details.proposalId;
+  const details = isPlainObject(result) ? result.details : undefined;
+  if (!isPlainObject(details) || details.status === "blocked") return undefined;
+  const id = isPlainObject(details.proposal) ? details.proposal.id : details.proposalId;
   return typeof id === "string" && /^[PW]-[\w-]+$/.test(id) ? id : undefined;
 }
 
@@ -710,6 +708,12 @@ export interface AgentService {
   ): Promise<Methods["agent.transcript"]["result"]>;
   close(): Promise<void>;
 }
+
+/** The name of a tool in a conversation, with what it does. */
+const toolOf = (name: string) => {
+  const { does, place } = workOf(name);
+  return { tool: clean(name), does, ...(place === undefined ? {} : { place }) };
+};
 
 export function createAgentService(options: {
   agent: AgentOptions | undefined;
@@ -1172,7 +1176,7 @@ export function createAgentService(options: {
           put(session, {
             kind: "tool",
             id: `tool:${event.id}`,
-            tool: clean(event.name),
+            ...toolOf(event.name),
             state: "running",
             summary: describeInput(event.input),
           });
@@ -1216,7 +1220,7 @@ export function createAgentService(options: {
             if (session.nested.delete(event.id)) return;
             // A host that does not report the nested call: the wrapper stands for the tool it ran, and its
             // result is that tool's result. Without a tool to name, only a failure is drawn.
-            const asked = isRecord(input) ? input : {};
+            const asked = isPlainObject(input) ? input : {};
             if (typeof asked.tool === "string") {
               name = asked.tool;
               args = asked.arguments ?? {};
@@ -1255,7 +1259,7 @@ export function createAgentService(options: {
         put(session, {
           kind: "tool",
           id: `tool:${event.id}`,
-          tool: clean(event.name),
+          ...toolOf(event.name),
           state: event.isError ? "error" : "done",
           summary: summary !== "" ? summary : before?.kind === "tool" ? before.summary : "",
         });

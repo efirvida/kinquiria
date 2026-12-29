@@ -1,4 +1,5 @@
 /** The labels of a LaTeX text and the places that refer to them, by the same reading of comments as `scanLatex`. */
+import { FLOATS } from "./latex-floats.js";
 import { maskHidden, scanLatex } from "./latex-macros.js";
 import { balanced } from "./latex-outline.js";
 
@@ -28,12 +29,8 @@ const KINDS: Readonly<Record<string, LabelKind>> = {
   eqnarray: "equation",
   flalign: "equation",
   subequations: "equation",
-  figure: "figure",
-  wrapfigure: "figure",
+  ...FLOATS,
   subfigure: "figure",
-  table: "table",
-  wraptable: "table",
-  longtable: "table",
   subtable: "table",
 };
 
@@ -131,16 +128,6 @@ export interface Float {
   readonly kept: readonly string[];
   readonly pictures: readonly string[];
 }
-const FLOATS: Readonly<Record<string, Float["kind"]>> = {
-  figure: "figure",
-  wrapfigure: "figure",
-  sidewaysfigure: "figure",
-  SCfigure: "figure",
-  table: "table",
-  wraptable: "table",
-  sidewaystable: "table",
-  longtable: "table",
-};
 
 /** The figures and the tables of a text, in the order they are written. */
 export function scanFloats(text: string): readonly Float[] {

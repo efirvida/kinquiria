@@ -10,8 +10,6 @@
 .dock:where(:not(.an-dock)) .dock-sec-head { margin-bottom: 6px; }
 .an-menu > .menu-note { white-space: normal; }
 /* workbench.css gives every dialog 440 px; this place's are the mockup's 460 and 760. */
-.an-dialog.modal { width: min(460px, calc(100vw - 2 * var(--s-6))); }
-.an-dialog.modal.is-wide { width: min(760px, calc(100vw - 2 * var(--s-6))); }
 /* The line above the content touches what is around it. */
 :where(.an-main, .an-dock, .an-dialog, .first-env) .notice { margin: 0; }
 

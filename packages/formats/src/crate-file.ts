@@ -47,7 +47,7 @@ export interface CrateReading {
 export type CrateProblem = "json" | "package";
 
 /** The most files and steps that are read: the rest of a package with more is left out. */
-export const CRATE_MOST = 5000;
+const CRATE_MOST = 5000;
 
 /** The most letters of a description. */
 const MOST_WORDS = 600;

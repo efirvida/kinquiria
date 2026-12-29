@@ -6,6 +6,7 @@
  * work under review is given whole or the review does not start; the rest fits as far as the room goes. The evidence
  * only reports what a program of the application knows; what no program checks yet is listed as not checked.
  */
+
 import { extname } from "node:path";
 import {
   countQuoteMatches,
@@ -14,6 +15,7 @@ import {
   type Reviewer,
   type ReviewSubject,
 } from "@kinquiria/core";
+import { isCodeFile } from "@kinquiria/formats";
 import { type SourceText, sourceTexts } from "@kinquiria/harness";
 import { ClaimBook, type ClaimDetail } from "@kinquiria/ledger";
 import { type KeyMap, resolveKey } from "./citation-keys.js";
@@ -30,10 +32,6 @@ const MAX_MATERIAL = 300_000;
 /** What the works of one reviewer's profile may add for that reviewer. */
 const MAX_READS = 60_000;
 const MAX_RUN_FILES = 20;
-const CODE = new Set(
-  ".py .r .jl .m .ipynb .sh .c .cpp .h .f .f90 .js .ts .sql .do .sas .stan".split(" "),
-);
-
 export interface FreezeOptions {
   readonly documents: Pick<ReturnType<typeof createDocumentService>, "read">;
   structure(path: string): Promise<Methods["manuscript.structure"]["result"]>;
@@ -119,7 +117,7 @@ export async function freezeSubject(
       : { ...base, text };
   };
   const other = async (path: string): Promise<Part> => {
-    const role = CODE.has(extname(path).toLowerCase()) ? "code" : "data";
+    const role = isCodeFile(path) ? "code" : "data";
     try {
       const { notebook: _notebook, ...part } = await readFile(path, role);
       return part;

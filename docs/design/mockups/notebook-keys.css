@@ -7,8 +7,8 @@
 /* Hidden outputs: one line in the output's place, as quiet as a note. */
 .out-hidden { display: flex; align-items: center; gap: var(--s-2); }
 
-/* The restart question: as wide as the app's other confirmations (workbench.css gives every .modal this width in the app). */
-.restart-ask { width: min(440px, calc(100vw - 2 * var(--s-6))); }
+/* The restart question: as wide as every other question. */
+.restart-ask { width: var(--dialog-ask); }
 
 /* "Do not ask me again" in the restart question: the same box as the agent's confirmation draws (notebook.css, .ask-card .ask-remember). */
 .restart-ask .ask-remember { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); font-weight: 500; cursor: pointer; }

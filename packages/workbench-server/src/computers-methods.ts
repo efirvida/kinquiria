@@ -1,6 +1,17 @@
 /** Other computers where a job can run (ADR-0087): the schemas of the protocol. Browser-safe: no Node import. */
 import { empty } from "./common-schemas.js";
-import { array, bool, type Infer, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
+import {
+  array,
+  bool,
+  type Infer,
+  int,
+  nonEmpty,
+  num,
+  object,
+  oneOf,
+  record,
+  str,
+} from "./schema.js";
 
 /** `sending`: it was written down and there is no number yet. `unsent`: it never got there. */
 export const FAR_STATES = [
@@ -25,11 +36,35 @@ export const FAR_WHY = [
   "lost",
 ] as const;
 
+/** Of a computer with queues, of one with none, or of a service that gives each job a machine that ends with it. */
+export const RUNS_ON = ["queues", "machine", "own-machines"] as const;
+/**
+ * What the application has to know of a kind of remote service to show it and to use it (ADR-0108 decision 13): this is asked,
+ * and never its name. `""` where there is nothing to say.
+ */
+const traits = object({
+  runsOn: oneOf(RUNS_ON),
+  /** What takes the jobs there, before its version. */
+  program: str(),
+  /** Who speaks when it does not answer: "ssh says…". */
+  voice: nonEmpty(),
+  /** Who has the machines, when the files go to a company. */
+  holder: str(),
+  /** Whether the environment of the project can be sent. */
+  takesEnvironment: bool(),
+  /** Of its machines: a sentence of the server. */
+  about: str(),
+});
+export type RemoteTraits = Infer<typeof traits>;
+
 const file = object({ path: nonEmpty(), bytes: int() });
 const farJob = object(
   {
     id: nonEmpty(),
     computer: nonEmpty(),
+    /** The backend that has it, which goes on being so when its computer is taken out of the list. */
+    kind: nonEmpty(),
+    traits,
     path: nonEmpty(),
     name: nonEmpty(),
     state: oneOf(FAR_STATES),
@@ -73,36 +108,73 @@ const farJob = object(
 );
 export type FarJob = Infer<typeof farJob>;
 
-/**
- * How a computer is reached. What is left out is as the settings of `ssh` say; `host` can be a name of those settings. `key` is
- * the path of a key file, that is never read here; `through`, the computer to go through first.
- */
-const connection = object(
-  { host: nonEmpty() },
-  { user: nonEmpty(), port: int(), key: nonEmpty(), through: nonEmpty() },
-);
-export type Connection = Infer<typeof connection>;
+/** What is written in the fields of a service, by the id of each field. */
+const settings = record(str());
+export type RemoteSettings = Infer<typeof settings>;
 
-const COMPUTER_KINDS = ["slurm", "ssh", "colab"] as const;
+/** The sentences of a service are of the server, and the interface says them in the person's language (ADR-0076). */
+const sentence = object({ text: nonEmpty() }, { values: record(str()) });
+const need = object({
+  title: nonEmpty(),
+  done: bool(),
+  note: sentence,
+  /** For a terminal: the person runs them, and never the application. */
+  lines: array(nonEmpty()),
+});
+export type Need = Infer<typeof need>;
+const field = object(
+  {
+    id: nonEmpty(),
+    label: nonEmpty(),
+    example: str(),
+    /** `needed`: the first, that cannot be empty. `rare`: under "More". */
+    is: oneOf(["needed", "text", "number", "file", "rare"]),
+  },
+  { help: nonEmpty() },
+);
+export type ServiceField = Infer<typeof field>;
+const offer = object(
+  {
+    id: nonEmpty(),
+    name: nonEmpty(),
+    /** What to know before adding one. */
+    note: str(),
+    fields: array(field),
+    /** What it needs on this computer, as it is said while that is looked at. */
+    needs: array(need),
+  },
+  {
+    /** There is only one, and this is its name. */
+    only: nonEmpty(),
+    /** What is under "More". */
+    rare: nonEmpty(),
+  },
+);
+export type ServiceOffer = Infer<typeof offer>;
+
 const computer = object(
   {
-    // `ssh`: a computer with no queue. `colab`: Google Colab, one machine for each job.
-    kind: oneOf(COMPUTER_KINDS),
+    /** What it was added as. */
+    service: nonEmpty(),
+    /** The backend of the service that recognised it. */
+    kind: nonEmpty(),
+    traits,
     name: nonEmpty(),
     folder: nonEmpty(),
     before: str(),
     version: nonEmpty(),
+    settings,
   },
   {
-    /** Absent in Colab, and in one of before 2026-12-29, whose name is what `ssh` is given. */
-    connection,
+    /** The line for a terminal that connects in the same way. */
+    line: nonEmpty(),
     /** What its folder there holds. */
     bytes: num(),
     /** Of that, the environments that were sent there. */
     environmentBytes: num(),
     /** When it last answered. */
     answered: nonEmpty(),
-    /** What `ssh` says when it does not, and since when. */
+    /** What is said when it does not, and since when. */
     silent: object({ since: nonEmpty(), said: str() }),
   },
 );
@@ -142,31 +214,45 @@ const about = object({
 });
 const named = object({ name: nonEmpty() });
 const byId = object({ id: nonEmpty() });
-const kept = object({ name: nonEmpty(), folder: nonEmpty(), before: str() }, { connection });
+const kept = { name: nonEmpty(), folder: nonEmpty(), before: str() };
 
 export const COMPUTERS_METHODS = {
   "computers.list": {
     params: empty,
     result: object({
-      // Google's program does not run on Windows.
-      offersColab: bool(),
+      /** The services that can be added on this computer. */
+      services: array(offer),
       // The settings say that no job of the project leaves this computer.
       stays: bool(),
       computers: array(object({ computer, running: int(), waiting: int() })),
     }),
   },
   // Connects for the first time: what it has, and a folder that its nodes may see. Nothing is written there.
+  // Without `settings`, its name is its address. Without `found`, `needs` says what the person has to do here first.
   "computers.look": {
-    params: object({ name: nonEmpty() }, { connection }),
+    params: object({ service: nonEmpty(), name: nonEmpty() }, { settings }),
     result: object(
-      { kind: oneOf(COMPUTER_KINDS), version: nonEmpty(), folder: str(), queues: int() },
-      // Of a computer with no queue.
-      { cores: int(), memoryGb: int() },
+      { needs: array(need) },
+      {
+        found: object(
+          { traits, version: nonEmpty(), folder: str(), queues: int() },
+          // Of a computer with no queue.
+          { cores: int(), memoryGb: int() },
+        ),
+      },
     ),
   },
+  // What was pasted in one field, put in each of its own.
+  "computers.written": {
+    params: object({ service: nonEmpty(), settings }),
+    result: object({ settings }),
+  },
   // Makes the folder there, and keeps the computer.
-  "computers.add": { params: kept, result: empty },
-  "computers.change": { params: kept, result: empty },
+  "computers.add": {
+    params: object({ service: nonEmpty(), ...kept }, { settings }),
+    result: empty,
+  },
+  "computers.change": { params: object(kept, { settings }), result: empty },
   // Forgets it here. Nothing changes there.
   "computers.remove": { params: named, result: empty },
   // What is known of it. It asks by itself when that is old.

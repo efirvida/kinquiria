@@ -193,6 +193,8 @@ One style for every modal (owner rule, L119), shared as `.dialog-close` and `.sc
 
 - **Close is a corner icon button.** Top-right of the dialog, like a normal window: an icon-only `btn btn-ghost btn-icon btn-sm dialog-close` with the x icon, accessible name and title "Close", and no visible text. It is the only way to dismiss a modal besides the modal's own decision buttons.
 - **The scrim is soft.** A light tint of the ink token (14 %) with a 2 px blur, so the page behind stays readable.
+- **Three widths, and no dialog has one of its own.** `--dialog-ask` for a question with its answers, `--dialog-form` for a form, `--dialog-wide` to choose from a list, compare or edit a whole record. They grow with the window: most people work with it maximized. They are set in `mockup.css`; a page only says which one it takes.
+
 - **Never a text "Close" button, never Esc.** A modal is not dismissed by the Escape key and says nothing about Esc. Tab stays inside the dialog and focus returns to the opener.
 - **Cancel stays** on dialogs that ask for a decision: it declines a pending action, which is not the same as closing. An informational dialog has the corner button only.
 - Menus and popovers are not modals: Escape still closes them.

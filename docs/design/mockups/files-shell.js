@@ -203,7 +203,7 @@
   /* ---------- Questions ---------- */
   function ask({ title, note, body = '', error, actions, wide }) {
     $$('.fx-ask').forEach((d) => d.remove());
-    const scrim = el(`<div class="scrim fx-ask" hidden><div class="dialog modal is-modal close-ask${wide ? ' is-wide' : ''}" role="${wide ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="fx-ask-title"${note ? ' aria-describedby="fx-ask-note"' : ''}>`
+    const scrim = el(`<div class="scrim fx-ask" hidden><div class="dialog modal is-modal close-ask${wide ? (wide === 'look' ? ' is-look' : ' is-wide') : ''}" role="${wide ? 'dialog' : 'alertdialog'}" aria-modal="true" aria-labelledby="fx-ask-title"${note ? ' aria-describedby="fx-ask-note"' : ''}>`
       + `<button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close">${icon('x')}</button>`
       + `<h2 class="dialog-title" id="fx-ask-title">${title}</h2>${note ? `<p class="dialog-note" id="fx-ask-note">${note}</p>` : ''}${body}`
       + `${error ? `<div class="notice is-error" role="alert">${icon('alert')}<div><h3 class="conflict-title">${error[0]}</h3><p>${error[1]}</p></div></div>` : ''}`

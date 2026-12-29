@@ -1,5 +1,6 @@
 /** The agent's sessions, what it writes and what it asks: the schemas of the protocol. Browser-safe: no Node import. */
 import { empty } from "./common-schemas.js";
+import { RUNS_ON } from "./computers-methods.js";
 import { proposalStatus, suggestion } from "./manuscript-methods.js";
 import {
   anything,
@@ -17,7 +18,7 @@ import {
   tagged,
 } from "./schema.js";
 import { WORK_KINDS } from "./settings-methods.js";
-import { WORK_DONE } from "./work-trace.js";
+import { WORK_DOES, WORK_DONE, WORK_PLACES } from "./work-trace.js";
 
 /** A file that came with a message. `part`: the agent was given its beginning; `name`: its name only, it is not text. */
 const attached = object(
@@ -216,7 +217,15 @@ const agentItem = tagged("kind", {
      * `looked` what a search asked and found, `ms` how long it took. `detail`: a sentence in English, in conversations
      * kept before 2026-12-24. No tool identifier, query syntax or handle in any.
      */
-    { detail: str(), ms: int(), ts: str(), /** Passages a search found. */ found: int(), looked },
+    {
+      detail: str(),
+      ms: int(),
+      ts: str(),
+      /** Passages a search found. */ found: int(),
+      looked,
+      /** In a conversation: what it does, and where it looks. */ does: oneOf(WORK_DOES),
+      place: oneOf(WORK_PLACES),
+    },
   ),
   /**
    * Work handed over, named by what it does. `ts` is when it began; `durationMs` is set when it ends (the task row's
@@ -307,6 +316,8 @@ const permission = tagged("kind", {
       memoryGb: int(),
       gpus: int(),
       before: str(),
+      runsOn: oneOf(RUNS_ON),
+      holder: str(),
       files: array(object({ path: nonEmpty(), bytes: int() })),
       code: str(),
     },

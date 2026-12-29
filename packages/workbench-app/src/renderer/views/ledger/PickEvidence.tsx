@@ -1,13 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
-import type { ProofPlace } from "../../route";
 import { type Choice, ChooseDialog } from "../../ui/ChooseDialog";
+import { useTheorems } from "../../ui/theorems";
 import { type KeptChoice, madeBy } from "../../viewers/manuscript/references";
 import { normalForm } from "../notes/note-tags";
-
-/** A passage by its words, a passage by what was noted on it, a figure or a table the person kept (ADR-0084), or a theorem (ADR-0085). */
-export type EvidenceKind = "passage" | "note" | "result" | "proof";
+import { type EvidenceKind, placed, useEvidenceKinds } from "./evidence-kinds";
 
 /** What was chosen: the note a passage is marked with, or the reference of a result, or a theorem as `proofKey` writes it; and where it is. */
 export interface Picked {
@@ -30,33 +28,25 @@ export function PickEvidence({ kind, ...props }: { kind: EvidenceKind } & PickPr
   return kind === "result" ? <PickResult {...props} /> : <PickPassage kind={kind} {...props} />;
 }
 
-export const proofKey = ({ path, name }: ProofPlace): string => JSON.stringify([path, name]);
-export const proofOf = (key: string): ProofPlace => {
-  const [path, name] = JSON.parse(key) as [string, string];
-  return { path, name };
-};
-
 /** The theorems Lean accepted, as their files are now. */
 function PickProof({ taken, onPick, onClose }: PickProps) {
   const { t } = useLingui();
   const [query, setQuery] = useState("");
-  const { data, loading, error } = useRequest("proofs.list", {});
-  const rows = (data?.theorems ?? []).map(
-    (theorem): Choice => ({ key: proofKey(theorem), name: theorem.name, meta: theorem.path }),
-  );
+  const { rows, search, empty, loading, error } = useTheorems();
+  const { own } = useEvidenceKinds();
   return (
     <ChooseDialog
       title={t`Add a proof`}
-      search={t`Search your theorems`}
+      search={search}
       action={t`Add`}
       rows={offered(rows, query, taken)}
       query={query}
       onQuery={setQuery}
       loading={loading}
       failure={error}
-      empty={t`No proofs yet. A theorem of a Lean file is here once Lean has checked it.`}
+      empty={empty}
       onPick={({ key, name, meta }) =>
-        onPick({ kind: "proof", key, place: `${t`Your proof: ${name}`}, ${meta}` })
+        onPick({ kind: "proof", key, place: placed(own("proof", name), meta) })
       }
       onClose={onClose}
     />
@@ -100,6 +90,7 @@ function PickPassage({ kind, taken, onPick, onClose }: { kind: "passage" | "note
 function PickResult({ taken, onPick, onClose }: PickProps) {
   const { t } = useLingui();
   const [query, setQuery] = useState("");
+  const { own } = useEvidenceKinds();
   const figures = useRequest("manuscript.references", { type: "figure" });
   const tables = useRequest("manuscript.references", { type: "table" });
   const rows = useMemo(() => {
@@ -133,8 +124,7 @@ function PickResult({ taken, onPick, onClose }: PickProps) {
       empty={t`No results yet. Keep a figure or a table of a notebook, or read one from a figure of a paper.`}
       onPick={({ key, name }) => {
         const from = rows.find((row) => row.key === key)?.from;
-        const place = [t`Your result: ${name}`, from].filter(Boolean).join(", ");
-        onPick({ kind: "result", key, place });
+        onPick({ kind: "result", key, place: placed(own("result", name), from) });
       }}
       onClose={onClose}
     />

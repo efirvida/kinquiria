@@ -96,7 +96,7 @@ summary.lg-check:hover { background: var(--sunken); }
 .lg-about { padding: var(--s-2) var(--s-2) 0; font-size: var(--text-sm); color: var(--ink-muted); }
 
 /* ---------- Dialogs ---------- */
-.lg-modal { position: fixed; z-index: 30; top: 12vh; left: 50%; width: min(500px, calc(100vw - 48px)); max-height: 78vh; overflow: auto; transform: translateX(-50%); }
+.lg-modal { position: fixed; z-index: 30; top: 12vh; left: 50%; width: var(--dialog-form); max-height: 78vh; overflow: auto; transform: translateX(-50%); }
 .lg-modal .select { width: 100%; }
 .lg-modal .dialog-list .select { width: auto; }
 .lg-modal .dialog-list li { align-items: center; }

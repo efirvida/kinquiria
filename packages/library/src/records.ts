@@ -21,6 +21,7 @@
  */
 
 import { validateLocator } from "@kinquiria/core";
+import { isPlainObject } from "@kinquiria/core/guards";
 import { type ValidationProblem, validateInternalId } from "@kinquiria/ledger";
 
 /** The version of the record shapes below. A major change means a new value. */
@@ -535,10 +536,6 @@ export interface ImportRecord {
 }
 
 // ------------------------------------------------------------------ helpers
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;

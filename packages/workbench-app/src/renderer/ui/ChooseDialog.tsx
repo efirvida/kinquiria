@@ -80,6 +80,7 @@ export function ChooseDialog<T extends Choice>({
   return (
     <AskDialog
       title={title}
+      wide={beside !== undefined}
       action={several?.action(basket.length) ?? action ?? t`Add`}
       ready={ready && (several ? basket.length > 0 : picked !== undefined)}
       act={async () => {

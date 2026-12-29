@@ -6,9 +6,8 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import type { FarJob } from "./computers-methods.js";
 import { createFarLink } from "./far-link.js";
-import type { FarPlace, Parcel } from "./far-place.js";
+import type { FarPlace, Parcel, PlaceJob } from "./far-place.js";
 import { nameThere, OPENED } from "./far-script.js";
 import { type KernelLink, kernelHostPath, kernelWorkerPath } from "./kernel.js";
 
@@ -50,7 +49,7 @@ export function startFarSession(
   const folder = `${session.folder}/${id}`;
   if (place.session === undefined) throw new Error("no sessions there");
   const there = place.session;
-  const job: FarJob = {
+  const job: PlaceJob = {
     id,
     computer,
     path: basename(kernelHostPath()),

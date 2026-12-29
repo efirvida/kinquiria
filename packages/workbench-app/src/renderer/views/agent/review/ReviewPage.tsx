@@ -4,7 +4,7 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../../bridge/brid
 import { HREF } from "../../../route";
 import { AgentButton, NeedsModel, Reason } from "../../../ui/AgentModel";
 import { Icon } from "../../../ui/Icon";
-import { clock } from "../when";
+import { clock } from "../../../ui/when";
 import { Answers } from "./Answers";
 import { Draft } from "./Draft";
 import { Outcome } from "./Outcome";

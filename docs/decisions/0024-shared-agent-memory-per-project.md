@@ -75,3 +75,33 @@ Found by the audit of this date against the code and the later records. The text
 - "notes stay files in `notes/`" and the root `project.yaml`: both are under `.kinquiria/` since ADR-0067.
 - Decision 2 ("every agent gets the same tools") is narrowed by decision 4 and by the code: `scout` reads only, and `verifier`, `critic` and `judge` get no memory tools.
 - ADR-0066 does not mention agent memory; it is neither in the first version's journey nor in its list of what waits.
+
+## Amendment of 2026-12-29: the application brings Engram and runs it
+
+Until now nothing installed or started Engram: who did not have it had no memory of the agent. To write a memory of our own in its place was considered, and the maintainer rejected it: Engram has years of use behind it, and ours would have none.
+
+1. **Engram stays as the memory, and becomes one of the programs that the application fetches,** as pixi and Pandoc: a pinned version, its checksum, the person's yes, its place in Settings › About. It is under the MIT licence and some 8 MB.
+2. **The application starts it and ends it,** in the mode that Engram has for this (`engram serve --session-owned`: private, with a token of that run, and it stops when the application does). It uses no fixed port.
+3. **Its data are of the application** (`ENGRAM_DATA_DIR` in the application's folder). The memory of a research project is not in the same store as that of the person's other tools, and another Engram on the computer is neither used nor touched.
+4. **What a project already has in the person's Engram is copied when they say so,** only of that project, and nothing is deleted there.
+5. `KINQUIRIA_ENGRAM_URL` still points to another server, for who wants that.
+6. A new version of Engram is taken as any other pinned program: tests first, with a copy of a store of the version before.
+
+### What of Engram is used
+
+Its documentation of 3.9.0 was read against our adapter, and what follows was tried on 3.5.1 with a store of its own. We only searched, read, saved, corrected and deleted. This is added, all through its HTTP API:
+
+| What it has | Today | Decision |
+| --- | --- | --- |
+| *Context at the start* (`GET /context`: what is pinned, the last conversations and memories, with a limit of bytes) | the agent is only told that a memory exists, and has to think of searching | each conversation begins with it, short |
+| *One session for each conversation*, closed with a summary (`POST /sessions/{id}/finalize`: goal, what was found, what was done, what is next) | every memory of a project is in one session without end, and no summary is kept | a conversation of ours is a session of Engram, and its summary is written when it ends or is compacted |
+| *Contradictions* (`/conflicts`: a new memory that is about the same as another one is judged: replaces it, contradicts it, both hold) | two opposite decisions are both found, and nothing says which one holds | after a save, what it is close to is looked for and judged; the search says "replaced by". Over HTTP a save does not tell of it, `POST /conflicts/scan` does |
+| *Pinned memories* | no | the person pins, in Settings, what always has to be known |
+| *Earlier versions* of a memory that changed | kept by Engram, never shown | the person sees them in Settings |
+| *To be looked at again* (a decision is due after six months) | no | the list in Settings says it, with "It still holds" |
+| *Saves that can be repeated* (`operation_id`) | a save whose answer is lost may be lost or doubled | each save carries one |
+| *Compact search*, and `match_mode` | the whole text is read and cut by us | the compact answer, and the whole by its id |
+
+Not taken: its cloud and its synchronisation (there is one person, and nothing leaves the computer); the capture of every prompt (the conversation is already kept by the application); its search in all projects (decision 3 stands).
+
+Two things of its search matter here. It is by words: "citation style" does not find what was saved as "Estilo de citación", so memories are saved in the internal language, and searched in it, as everything that passes between agents. And 3.5.1 does not find "citación" by "citacion"; the versions from 3.6 say that they do, which is one more reason to bring a pinned recent one. It has to be tried on the version that is pinned.

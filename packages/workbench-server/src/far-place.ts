@@ -8,6 +8,9 @@ import type { FarArch } from "./environment-pack.js";
 import type { Joined } from "./far-link.js";
 import type { Ended, FileThere, Queue, QueuedJob, StageRead } from "./far-script.js";
 
+/** What a place needs of a job: which service has it is not its business. */
+export type PlaceJob = Omit<FarJob, "kind" | "traits">;
+
 /** What a computer says of everything at once. */
 export interface PlaceAnswer {
   readonly queues: readonly Queue[];
@@ -28,7 +31,7 @@ export interface PlaceAnswer {
 }
 
 export interface Parcel {
-  readonly job: FarJob;
+  readonly job: PlaceJob;
   /** The folder of the job there. */
   readonly folder: string;
   /** What goes to its folder `work`. */
@@ -63,7 +66,7 @@ export interface FarPlace {
   makeFolder(name: string, folder: string, signal: AbortSignal): Promise<boolean>;
   ask(
     name: string,
-    ours: readonly { readonly job: FarJob; readonly folder: string }[],
+    ours: readonly { readonly job: PlaceJob; readonly folder: string }[],
     now: Date,
     /** The folder of the application there, when its size is asked too. */
     measured: string | undefined,
@@ -73,7 +76,7 @@ export interface FarPlace {
   /** Ends one of ours, by its number; false when that number is not ours any more. */
   stop(
     name: string,
-    job: FarJob,
+    job: PlaceJob,
     number: string,
     /** Its folder there. */
     folder: string,
@@ -82,7 +85,7 @@ export interface FarPlace {
   /** Copies files of its folder `work` to a folder of here; the answer is why it could not. */
   bring(
     name: string,
-    job: FarJob,
+    job: PlaceJob,
     folder: string,
     paths: readonly string[],
     into: string,
@@ -100,9 +103,9 @@ export interface FarPlace {
     ): Promise<SessionThere>;
     join(name: string, number: string, folder: string, signal: AbortSignal): Joined;
   };
-  /** Deletes its folder there, with all that is in it; false when it could not. Colab has none that outlives its job. */
+  /** Deletes its folder there, with all that is in it; false when it could not. Absent where nothing outlives its job. */
   discard?(name: string, id: string, folder: string, signal: AbortSignal): Promise<boolean>;
-  /** The packed environments of a computer; Colab has its own Python and takes none. */
+  /** The packed environments of a computer. Absent where it has its own Python and takes none. */
   readonly environments?: {
     /** Its processor, when an environment can be made for it, and whether this one is there. */
     look(

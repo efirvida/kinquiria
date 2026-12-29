@@ -7,6 +7,12 @@
 
 /* ---------- Colour scheme ---------- */
 :root { color-scheme: light; }
+/* How wide a dialog is (identity.md, Modals): to answer a question, to fill in a form, to choose or compare. They grow with the window. */
+:root {
+  --dialog-ask: min(clamp(480px, 34vw, 600px), calc(100vw - 48px));
+  --dialog-form: min(clamp(600px, 44vw, 820px), calc(100vw - 48px));
+  --dialog-wide: min(clamp(860px, 64vw, 1200px), calc(100vw - 48px));
+}
 :root[data-theme="dark"] { color-scheme: dark; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; } }
 
@@ -701,6 +707,8 @@ del.tc { text-decoration-line: line-through; }
   background: var(--surface); box-shadow: var(--shadow-float); padding: var(--s-4);
 }
 .dialog.is-inline { box-shadow: none; }
+:where(.modal) { width: var(--dialog-form); }
+:where(.modal[role="alertdialog"]) { width: var(--dialog-ask); }
 .dialog:not(.is-modal):not(dialog) { position: relative; }
 /* Modals (identity.md, Modals): one corner Close icon button, one soft blurred scrim, never a text Close, never Esc. */
 .dialog-close { position: absolute; top: var(--s-2); right: var(--s-2); z-index: 1; }

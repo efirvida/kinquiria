@@ -12,7 +12,7 @@ import { domainAsync, refusal } from "./errors.js";
 import type { createManuscriptService } from "./manuscript.js";
 import type { Methods } from "./methods.js";
 import type { Signer } from "./person.js";
-import { type ProofStanding, standingNow } from "./proofs.js";
+import { type ProofStanding, provedNow, standingNow } from "./proof-text.js";
 
 interface Tie {
   readonly manuscript: string;
@@ -138,16 +138,10 @@ export function createEquationTies(options: {
     tie: ({ path, label, equation, theorem }: Methods["proofs.tie"]["params"]) =>
       domainAsync(async () => {
         const manuscript = await rootOf(path);
-        const { state, meaning, states, terms } = await options.standing(
-          theorem.path,
-          theorem.name,
+        const { meaning, states, terms } = provedNow(
+          theorem,
+          await options.standing(theorem.path, theorem.name),
         );
-        if (state !== "proved" || meaning === undefined)
-          throw refusal(
-            "rejected",
-            "{name} is not proved in {file} as it is now. Check the file with Lean first.",
-            { name: theorem.name, file: theorem.path },
-          );
         const signed = signer.signed();
         store([
           ...without(manuscript, label),

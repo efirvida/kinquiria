@@ -7,7 +7,6 @@ export const libraryId = nonEmpty();
 
 export const TASK_STATES = ["queued", "running", "done", "failed", "cancelled"] as const;
 
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+export { isPlainObject as isRecord } from "@kinquiria/core/guards";
 
 export const revision = nonEmpty();

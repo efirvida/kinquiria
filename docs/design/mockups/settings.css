@@ -263,7 +263,7 @@ details.adv > summary .label, details.adv-row > summary .label { flex: none; }
 .row-fold > summary .twisty { width: 14px; height: 14px; color: var(--ink-muted); }
 
 /* Questions and forms */
-.set-dialog.is-modal { position: relative; top: auto; left: auto; transform: none; width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto; padding: var(--s-5); }
+.set-dialog.is-modal { position: relative; top: auto; left: auto; transform: none; width: var(--dialog-form); max-height: calc(100vh - 64px); overflow: auto; padding: var(--s-5); }
 .set-dialog .dlg-text { margin-top: var(--s-2); line-height: 1.5; }
 .set-dialog .meta { line-height: 1.5; }
 .set-dialog .field-label { margin-top: var(--s-3); }

@@ -8,14 +8,14 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { installFakeCluster } from "../test-fixtures/install-fake-cluster.mjs";
 import { installFakeColab } from "../test-fixtures/install-fake-colab.mjs";
-import { colabPlace, saidByColab } from "./colab-place.js";
+import { saidByColab } from "./colab-place.js";
 import { createComputers } from "./computers.js";
 import type { FarJob } from "./computers-methods.js";
 import type { Exec } from "./environments.js";
 import { discardScript, partsOf } from "./far-script.js";
 import { isHost, sshShell, sshWords, wrongIn } from "./remote-shell.js";
+import { remoteServices } from "./services/registry.js";
 import { endedOf, jobScript, queuesOf, secondsOf, stopScript } from "./slurm.js";
-import { slurmPlace } from "./slurm-place.js";
 import { sshPlace } from "./ssh-place.js";
 import { withHarness } from "./test-support.js";
 
@@ -47,6 +47,7 @@ async function withCluster(
         await writeFile(join(project, "data/coupons.csv"), "a,b\n1,2\n");
         if (added)
           await h.call("computers.add", {
+            service: "ssh",
             name: NAME,
             folder: `${cluster}/scratch/kq`,
             before: "",
@@ -169,7 +170,7 @@ const PLAIN = "plain";
 const withPlain = (work: (h: Harness, folder: string) => Promise<void>) =>
   withCluster(async (h, cluster) => {
     const folder = `${cluster}/scratch/kq`;
-    await h.call("computers.add", { name: PLAIN, folder, before: "" });
+    await h.call("computers.add", { service: "ssh", name: PLAIN, folder, before: "" });
     await work(h, folder);
   }, false);
 const sendPlain = (h: Harness, more: object = {}) =>
@@ -223,7 +224,7 @@ describe("the environment of the project, on another computer", { skip: linux },
     return withCluster(
       async (h, cluster) => {
         const folder = `${cluster}/scratch/kq`;
-        await h.call("computers.add", { name: PLAIN, folder, before: "" });
+        await h.call("computers.add", { service: "ssh", name: PLAIN, folder, before: "" });
         await h.call("environments.create", {
           name: "fatigue-fe",
           packages: ["numpy"],
@@ -330,9 +331,13 @@ it("deletes there only what is named as the folder of a job", () => {
 describe("a computer with no queue", { skip: linux }, () => {
   it("says what it has, and runs a script at once, measured and with the cores that were asked for", () =>
     withPlain(async (h, folder) => {
-      const found = await h.call("computers.look", { name: PLAIN });
-      assert.equal(found.kind, "ssh");
-      assert.ok((found.cores ?? 0) > 0 && (found.memoryGb ?? 0) > 0);
+      const { found } = await h.call("computers.look", {
+        service: "ssh",
+        name: "The same",
+        settings: { host: PLAIN },
+      });
+      assert.equal(found?.traits.runsOn, "machine");
+      assert.ok((found?.cores ?? 0) > 0 && (found?.memoryGb ?? 0) > 0);
       await script(
         h,
         "import os\nprint(os.environ['OMP_NUM_THREADS'], open('data/coupons.csv').read())\nx = bytearray(60_000_000)\nopen('out.txt', 'w').write('made')\n",
@@ -476,46 +481,74 @@ describe("a computer with no queue", { skip: linux }, () => {
 describe("a cluster", { skip: linux }, () => {
   it("is added after it says what it has, and a refusal of ssh is said in its words", () =>
     withCluster(async (h, cluster) => {
-      assert.deepEqual(await h.call("computers.look", { name: NAME }), {
-        kind: "slurm",
-        version: "23.11.1",
-        folder: `${cluster}/scratch/kinquiria`,
-        queues: 4,
+      assert.deepEqual(await h.call("computers.look", { service: "ssh", name: NAME }), {
+        needs: [],
+        found: {
+          traits: {
+            runsOn: "queues",
+            program: "Slurm",
+            voice: "ssh",
+            holder: "",
+            takesEnvironment: true,
+            about: "",
+          },
+          version: "23.11.1",
+          folder: `${cluster}/scratch/kinquiria`,
+          queues: 4,
+        },
       });
-      await assert.rejects(h.call("computers.look", { name: "nokey" }), /ssh says: .*publickey/);
       await assert.rejects(
-        h.call("computers.look", { name: "-oProxyCommand=touch x" }),
+        h.call("computers.look", { service: "ssh", name: "nokey" }),
+        /ssh says: .*publickey/,
+      );
+      await assert.rejects(
+        h.call("computers.look", { service: "ssh", name: "-oProxyCommand=touch x" }),
         /address of the server/,
       );
       await assert.rejects(
-        h.call("computers.add", { name: NAME, folder: "relative", before: "" }),
+        h.call("computers.add", { service: "ssh", name: NAME, folder: "relative", before: "" }),
         /whole path/,
       );
       assert.deepEqual((await h.call("computers.list", {})).computers, []);
       // With its fields: the name is only what it is called here, and what is wrong is said of its field.
-      const at = { host: NAME, user: "me", port: 2222 };
+      const at = { host: NAME, user: "me", port: "2222" };
       const called = "The cluster of the centre";
-      assert.equal((await h.call("computers.look", { name: called, connection: at })).queues, 4);
-      for (const [connection, said] of [
+      assert.equal(
+        (await h.call("computers.look", { service: "ssh", name: called, settings: at })).found
+          ?.queues,
+        4,
+      );
+      for (const [settings, said] of [
         [{ host: "a b" }, /address of the server/],
         [{ host: NAME, user: "-l" }, /name of a user/],
-        [{ host: NAME, port: 0 }, /from 1 to 65535/],
+        [{ host: NAME, port: "0" }, /from 1 to 65535/],
         [{ host: NAME, key: "~/not/there" }, /key ~\/not\/there is not there/],
         [{ host: NAME, through: "-x" }, /server to go through/],
       ] as const)
-        await assert.rejects(h.call("computers.look", { name: called, connection }), said);
+        await assert.rejects(
+          h.call("computers.look", { service: "ssh", name: called, settings }),
+          said,
+        );
       const kept = { name: called, folder: `${cluster}/scratch/kq`, before: "" };
-      await h.call("computers.add", { ...kept, connection: at });
-      assert.deepEqual((await h.call("computers.ask", { name: called })).computer.connection, at);
-      await assert.rejects(h.call("computers.add", { ...kept, connection: at }), /already/);
+      await h.call("computers.add", { service: "ssh", ...kept, settings: at });
+      assert.deepEqual((await h.call("computers.ask", { name: called })).computer.settings, at);
+      await assert.rejects(
+        h.call("computers.add", { service: "ssh", ...kept, settings: at }),
+        /already/,
+      );
       // Another way that does not connect is not kept.
       await assert.rejects(
-        h.call("computers.change", { ...kept, connection: { host: "nokey" } }),
+        h.call("computers.change", { ...kept, settings: { host: "nokey" } }),
         /publickey/,
       );
-      assert.deepEqual((await h.call("computers.ask", { name: called })).computer.connection, at);
+      assert.deepEqual((await h.call("computers.ask", { name: called })).computer.settings, at);
       await h.call("computers.remove", { name: called });
-      await h.call("computers.add", { name: NAME, folder: `${cluster}/scratch/kq/`, before: "" });
+      await h.call("computers.add", {
+        service: "ssh",
+        name: NAME,
+        folder: `${cluster}/scratch/kq/`,
+        before: "",
+      });
       const about = await h.call("computers.ask", { name: NAME });
       assert.equal(about.computer.folder, `${cluster}/scratch/kq`);
       assert.deepEqual(
@@ -702,8 +735,7 @@ print("sent:", sorted(os.listdir(".")))
     }));
 
   it("sends nothing from a project that stays on this computer, and says so to the agent", () =>
-    withCluster(async (h, cluster) => {
-      await h.call("computers.add", { name: NAME, folder: `${cluster}/scratch/kq`, before: "" });
+    withCluster(async (h) => {
       await script(h, "print(1)\n");
       await h.call("settings.set", { scope: "project", key: "computers.stay", value: true });
       await assert.rejects(send(h), /no job is sent to another computer/);
@@ -720,20 +752,17 @@ print("sent:", sorted(os.listdir(".")))
     await mkdir(join(projectDir, "analysis"), { recursive: true });
     await writeFile(join(projectDir, SCRIPT), "print(1)\n");
     await writeFile(join(projectDir, "analysis/more.txt"), "1");
-    const shell = sshShell({
-      env: { PATH: process.env.PATH ?? "", HOME: own },
-      ssh: installFakeCluster(cluster),
-    });
     const computers = createComputers({
-      connections: new Map(),
-      home: own,
       projectDir,
       configDir: join(own, "settings"),
-      places: {
-        slurm: slurmPlace(shell),
-        ssh: sshPlace(shell),
-        colab: colabPlace({ env: {}, configDir: own, keepDir: own }),
-      },
+      services: remoteServices({
+        ssh: {
+          env: { PATH: process.env.PATH ?? "", HOME: own },
+          home: own,
+          program: installFakeCluster(cluster),
+        },
+        colab: { env: {}, configDir: own, keepDir: own },
+      }),
       now: () => new Date(),
       code: async (path) =>
         ({
@@ -750,7 +779,12 @@ print("sent:", sorted(os.listdir(".")))
     });
     try {
       assert.equal(computers.port(), undefined);
-      await computers.add({ name: NAME, folder: `${cluster}/scratch/kq`, before: "true" });
+      await computers.add({
+        service: "ssh",
+        name: NAME,
+        folder: `${cluster}/scratch/kq`,
+        before: "true",
+      });
       const port = computers.port();
       assert.ok(port !== undefined);
       const read = JSON.stringify(await port.read(undefined));
@@ -809,13 +843,21 @@ print("sent:", sorted(os.listdir(".")))
 describe("Google Colab", { skip: linux }, () => {
   const COLAB = "Google Colab";
   const add = async (h: Harness) => {
-    assert.deepEqual(await h.call("computers.look", { name: COLAB }), {
-      kind: "colab",
-      version: "0.8.1",
+    const { needs, found } = await h.call("computers.look", { service: "colab", name: COLAB });
+    assert.deepEqual(
+      needs.map(({ done }) => done),
+      [true, true],
+    );
+    assert.deepEqual(
+      [found?.traits.runsOn, found?.version, found?.folder, found?.queues],
+      ["own-machines", "0.8.1", "/content/kq", 4],
+    );
+    await h.call("computers.add", {
+      service: "colab",
+      name: COLAB,
       folder: "/content/kq",
-      queues: 4,
+      before: "",
     });
-    await h.call("computers.add", { name: COLAB, folder: "/content/kq", before: "" });
   };
   const toColab = { computer: COLAB, queue: "CPU", cores: 0, memoryGb: 0 };
   const machines = (cluster: string) =>
@@ -866,9 +908,14 @@ describe("Google Colab", { skip: linux }, () => {
       await add(h);
       const out = join(cluster, "../colab/out");
       writeFileSync(out, "");
-      await assert.rejects(
-        h.call("computers.look", { name: COLAB }),
-        /Colab does not know who you are yet/,
+      const { needs, found } = await h.call("computers.look", { service: "colab", name: COLAB });
+      assert.equal(found, undefined);
+      assert.deepEqual(
+        needs.map(({ done, lines }) => [done, lines]),
+        [
+          [true, []],
+          [false, ["colab sessions"]],
+        ],
       );
       await script(h, "print(1)\n");
       const id = await send(h, toColab);

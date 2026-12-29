@@ -5,10 +5,10 @@ import { useId, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { ProposalHead, SuggestionCheck } from "../../ui/Diff";
 import { Icon } from "../../ui/Icon";
+import { clock } from "../../ui/when";
 import { workMeta } from "../discover/found";
 import { LibraryChoice } from "../library/LibraryChoice";
 import { isWritable, nameOf } from "../library/types";
-import { clock } from "./when";
 
 type Proposed = NonNullable<Methods["discover.proposed"]["result"]["proposed"]>;
 type Work = Proposed["works"][number];

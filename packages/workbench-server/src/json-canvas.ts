@@ -4,6 +4,7 @@
  * dropped, because the file must survive the app (D7). Problems come in file order, nodes then
  * edges, so the first one is the first one a person would find.
  */
+import { isPlainObject } from "@kinquiria/core/guards";
 
 export type CanvasNode = {
   readonly id: string;
@@ -39,9 +40,6 @@ const NODE_TYPES = ["text", "file", "link", "group"];
 const SIDES = ["top", "right", "bottom", "left"];
 const ENDS = ["none", "arrow"];
 const BACKGROUND_STYLES = ["cover", "ratio", "repeat"];
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const oneOf = (values: readonly string[]) => `expected one of ${values.join(", ")}`;
 
@@ -113,7 +111,7 @@ const EDGE_OPTIONAL: Fields = {
 };
 
 function checkNode(value: unknown, path: string, ids: Set<string>, problems: string[]): void {
-  if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+  if (!isPlainObject(value)) return void problems.push(`${path}: expected an object`);
   // `type` first, so a node of an unknown type is told so before its other fields are judged.
   const kind = NODE_BY_TYPE[typeof value.type === "string" ? value.type : ""];
   fields(value, path, NODE_REQUIRED, { color, ...kind?.optional }, problems);
@@ -131,7 +129,7 @@ function checkEdge(
   ids: Set<string>,
   problems: string[],
 ): void {
-  if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+  if (!isPlainObject(value)) return void problems.push(`${path}: expected an object`);
   fields(value, path, EDGE_REQUIRED, EDGE_OPTIONAL, problems);
   if (typeof value.id === "string" && value.id !== "") {
     if (ids.has(value.id)) problems.push(`${path}.id: duplicate id ${value.id}`);
@@ -147,7 +145,7 @@ function checkEdge(
 /** Every problem with `value` as a canvas, in file order. Empty means valid. */
 export function validateCanvas(value: unknown): string[] {
   const problems: string[] = [];
-  if (!isRecord(value)) return ["canvas: expected an object"];
+  if (!isPlainObject(value)) return ["canvas: expected an object"];
   const nodeIds = new Set<string>();
   const { nodes, edges } = value;
   if (nodes !== undefined) {

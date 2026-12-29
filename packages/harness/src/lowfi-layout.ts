@@ -8,6 +8,7 @@
  * reproduced on a machine where an engine (a native addon) is missing.
  */
 
+import { isPlainObject } from "@kinquiria/core/guards";
 import {
   ASSET_MEDIA_TYPE,
   type BlockRegion,
@@ -78,12 +79,10 @@ export interface PdfLayout {
   readonly drawings?: readonly BlockRegion[];
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 function regionOf(raw: unknown): BlockRegion | undefined {
-  if (!isObject(raw)) return undefined;
+  if (!isPlainObject(raw)) return undefined;
   const { page, x, y, width, height } = raw;
   if (!Number.isInteger(page) || (page as number) < 1) return undefined;
   if (!finite(x) || !finite(y) || !finite(width) || !finite(height)) return undefined;
@@ -98,7 +97,7 @@ export function tableText(caption: string, cells: readonly (readonly string[])[]
 
 /** One stored block as a text block's pieces, or why the JSON is not a layout. */
 function readBlock(raw: unknown, where: string): { block: LayoutBlock } | { reason: string } {
-  if (!isObject(raw)) return { reason: `${where} is not an object` };
+  if (!isPlainObject(raw)) return { reason: `${where} is not an object` };
   const { kind, section, text, caption, cells, source, confidence, regions } = raw;
   if (typeof kind !== "string" || kind === "") return { reason: `${where}.kind is missing` };
   if (typeof section !== "string") return { reason: `${where}.section is missing` };
@@ -115,9 +114,9 @@ function readBlock(raw: unknown, where: string): { block: LayoutBlock } | { reas
   let layout: LayoutAnnotation | undefined;
   if (raw.layout !== undefined) {
     const a = raw.layout;
-    const regs = isObject(a) && Array.isArray(a.regions) ? a.regions.map(regionOf) : [];
+    const regs = isPlainObject(a) && Array.isArray(a.regions) ? a.regions.map(regionOf) : [];
     if (
-      !isObject(a) ||
+      !isPlainObject(a) ||
       typeof a.source !== "string" ||
       typeof a.kind !== "string" ||
       regs.some((r) => r === undefined)
@@ -154,12 +153,12 @@ export function parsePdfLayout(data: Buffer): { layout: PdfLayout } | { reason: 
   } catch (error) {
     return { reason: `the layout is not valid JSON: ${(error as Error).message}` };
   }
-  if (!isObject(raw)) return { reason: "the layout is not a JSON object" };
+  if (!isPlainObject(raw)) return { reason: "the layout is not a JSON object" };
   if (raw.format !== PDF_LAYOUT_FORMAT)
     return { reason: `unsupported layout format ${JSON.stringify(raw.format)}` };
   if (typeof raw.reader !== "string") return { reason: "the layout names no reader" };
   const { members, degraded, notServed, pages, images, drawings } = raw;
-  if (!isObject(members)) return { reason: "the layout lists no members" };
+  if (!isPlainObject(members)) return { reason: "the layout lists no members" };
   const strings = (v: unknown): v is string[] =>
     Array.isArray(v) && v.every((s) => typeof s === "string");
   if (!strings(degraded) || !strings(notServed))
@@ -167,7 +166,7 @@ export function parsePdfLayout(data: Buffer): { layout: PdfLayout } | { reason: 
   if (!Array.isArray(pages)) return { reason: "the layout has no pages" };
   const outPages: LayoutPage[] = [];
   for (const [i, page] of pages.entries()) {
-    if (!isObject(page) || !Number.isInteger(page.page) || (page.page as number) < 1)
+    if (!isPlainObject(page) || !Number.isInteger(page.page) || (page.page as number) < 1)
       return { reason: `pages[${i}] has no page number` };
     if (!Array.isArray(page.blocks)) return { reason: `pages[${i}].blocks is not a list` };
     const blocks: LayoutBlock[] = [];
@@ -185,8 +184,8 @@ export function parsePdfLayout(data: Buffer): { layout: PdfLayout } | { reason: 
   }
   const outImages: LayoutImage[] = [];
   for (const im of Array.isArray(images) ? images : []) {
-    const region = isObject(im) ? regionOf(im.region) : undefined;
-    if (region === undefined || !isObject(im) || typeof im.source !== "string")
+    const region = isPlainObject(im) ? regionOf(im.region) : undefined;
+    if (region === undefined || !isPlainObject(im) || typeof im.source !== "string")
       return { reason: "the layout has a malformed image entry" };
     outImages.push({ page: region.page, region, source: im.source, confidence: "low" });
   }

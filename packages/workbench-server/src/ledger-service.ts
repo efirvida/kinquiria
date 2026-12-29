@@ -52,7 +52,7 @@ import { themesByRef } from "./library-rows.js";
 import type { Methods } from "./methods.js";
 import type { OldData } from "./own-results.js";
 import { createProblems } from "./problems.js";
-import { type ProofStanding, standingNow } from "./proofs.js";
+import { type ProofStanding, provedNow, standingNow } from "./proof-text.js";
 import type { StudyPlan } from "./study-plan.js";
 
 /** A person reads a sentence, not a file: the longest text served for a claim, a reason or a quote. */
@@ -418,13 +418,10 @@ export function createLedgerService(options: LedgerServiceOptions) {
   });
   /** A theorem as a ledger records it; only one that is proved now can be under a claim. */
   const ownProof = async ({ path, name }: { path: string; name: string }): Promise<OwnProof> => {
-    const { state, lean, meaning, states = "", terms = [] } = await options.standing(path, name);
-    if (state !== "proved" || lean === undefined || meaning === undefined)
-      throw refusal(
-        "rejected",
-        "{name} is not proved in {file} as it is now. Check the file with Lean first.",
-        { name, file: path },
-      );
+    const { lean, meaning, states, terms } = provedNow(
+      { path, name },
+      await options.standing(path, name),
+    );
     return {
       id: `${PROOF_ID}${sha256Hex(JSON.stringify([path, name, meaning, states])).slice("sha256:".length, 23)}`,
       title: name,

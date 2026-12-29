@@ -6,7 +6,7 @@ import { Field } from "../../ui/Field";
 import { Fold } from "../../ui/Fold";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
-import { COLAB, type FarJob, NO_QUEUE, type Queue } from "./types";
+import type { Computer, FarJob, Queue } from "./types";
 import { has, limit } from "./words";
 
 const MINUTE = 60;
@@ -25,7 +25,9 @@ const timesOf = (queue: Queue | undefined): number[] => {
 };
 
 /** What a job asks of another computer, while the person writes it. `asks` is undefined until all of it is there. */
-export function useFarJob(computer: string | undefined, path: string, again: FarJob | undefined) {
+export function useFarJob(where: Computer | undefined, path: string, again: FarJob | undefined) {
+  const computer = where?.name;
+  const traits = where?.traits;
   const read = useRequest("computers.read", computer === undefined ? null : { name: computer });
   const { reload } = read;
   useEvent("computers.changed", reload);
@@ -60,7 +62,7 @@ export function useFarJob(computer: string | undefined, path: string, again: Far
   const before = lines ?? about?.computer.before ?? "";
   const files = inputs.data?.files ?? [];
   // As the last job there, or with what is there.
-  const environment = computer === COLAB ? undefined : inputs.data?.environment;
+  const environment = traits?.takesEnvironment === false ? undefined : inputs.data?.environment;
   const ours = environment !== undefined && (withOurs ?? about?.jobs[0]?.environment !== undefined);
   const there =
     environment !== undefined &&
@@ -97,8 +99,7 @@ export function useFarJob(computer: string | undefined, path: string, again: Far
     ours,
     there,
     setWithOurs,
-    colab: computer === COLAB,
-    plain: queue?.name === NO_QUEUE,
+    traits,
     queue,
     queues,
     times,
@@ -129,6 +130,8 @@ export function useFarJob(computer: string | undefined, path: string, again: Far
 export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; path: string }) {
   const { t } = useLingui();
   const { queue, sent, files } = far;
+  const { runsOn, voice = "" } = far.traits ?? {};
+  const inQueues = runsOn === "queues";
   const number = (label: string, value: string, set: (text: string) => void) => (
     <Field label={label}>
       {(id) => (
@@ -145,13 +148,13 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
   );
   const facts = (one: Queue): string => {
     const { name, running = 0, inAll = 0, mostRunning, mostInAll } = one;
-    if (far.colab) {
+    if (runsOn === "own-machines") {
       const most = limit(one.maxSeconds ?? 0);
       return one.cores === 0
         ? t`${name}: ${has(one)}, up to ${most}. Only if your plan has it.`
         : t`${name}: ${has(one)}, up to ${most}.`;
     }
-    if (far.plain) {
+    if (runsOn === "machine") {
       const { busyCores = 0, freeMemoryGb = 0 } = one;
       const all = plural(one.cores, { one: "# core", other: "# cores" });
       return t`It starts at once. It has ${all}, ${busyCores} in use now, and ${freeMemoryGb} GB of memory free.`;
@@ -175,16 +178,14 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
       ? undefined
       : silent === ""
         ? t`It does not answer now.`
-        : far.colab
-          ? t`Colab says: ${silent}`
-          : t`ssh says: ${silent}`);
+        : t`${voice} says: ${silent}`);
   return (
     <>
       <div className="cp-pair">
-        {far.plain ? (
+        {runsOn === "machine" ? (
           number(t`Cores`, far.cores, far.setCores)
         ) : (
-          <Field label={far.colab ? t`Machine` : t`Queue`}>
+          <Field label={runsOn === "own-machines" ? t`Machine` : t`Queue`}>
             {(id) => (
               <select
                 className="select"
@@ -220,7 +221,7 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
             </select>
           )}
         </Field>
-        {!far.colab && !far.plain && (
+        {inQueues && (
           <>
             {number(t`Cores`, far.cores, far.setCores)}
             {number(t`Memory, in GB`, far.memoryGb, far.setMemoryGb)}
@@ -297,7 +298,7 @@ export function FarFields({ far, path }: { far: ReturnType<typeof useFarJob>; pa
         </button>
       </Fold>
       <Fold label={t`More`} end={<span className="meta">{t`lines before the job`}</span>}>
-        {!far.colab && !far.plain && number(t`GPUs`, far.gpus, far.setGpus)}
+        {inQueues && number(t`GPUs`, far.gpus, far.setGpus)}
         <Field label={t`Lines before the job`}>
           {(id) => (
             <textarea

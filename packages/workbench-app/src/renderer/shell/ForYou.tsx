@@ -3,8 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { HREF } from "../route";
 import { Icon } from "../ui/Icon";
-import { useElapsedWords } from "../views/agent/WorkRows";
-import { sessionWhen } from "../views/agent/when";
+import { sessionWhen, useElapsedWords } from "../ui/when";
 import type { ForYou, ForYouItem } from "./useForYou";
 
 function Progress({ item }: { item: ForYouItem }) {

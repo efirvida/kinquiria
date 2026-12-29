@@ -1,6 +1,5 @@
 import { plural, t } from "@lingui/core/macro";
 import { size } from "../../ui/file-size";
-import { COLAB, NO_QUEUE } from "../computers/types";
 import { limit } from "../computers/words";
 import type { OpenDialog } from "./types";
 
@@ -26,7 +25,7 @@ export function permissionWords({
     };
   }
   if (permission.kind === "job") {
-    const { computer, path, queue, cores, memoryGb, gpus } = permission;
+    const { computer, path, queue, cores, memoryGb, gpus, runsOn, holder } = permission;
     const file = path.replace(/^.*\//, "");
     const asks = [
       plural(cores, { one: "# core", other: "# cores" }),
@@ -45,9 +44,9 @@ export function permissionWords({
     return {
       title: t`May the agent send a job to ${computer}?`,
       note: [
-        computer === COLAB
-          ? t`It runs ${file} on a machine of Google, ${queue}, for ${most} at most. The files that are sent go to Google, with your Google account.`
-          : queue === NO_QUEUE
+        runsOn === "own-machines"
+          ? t`It runs ${file} on a machine of ${holder}, ${queue}, for ${most} at most. The files that are sent go to ${holder}, with your ${holder} account.`
+          : runsOn === "machine"
             ? t`It runs ${file} at once, with ${plural(cores, { one: "# core", other: "# cores" })}, for ${most} at most. It runs with your account there, and nothing closes it off.`
             : t`It runs ${file} in the queue ${queue}, with ${asks}, for ${most} at most. It runs with your account there, and nothing closes it off.`,
         packages,

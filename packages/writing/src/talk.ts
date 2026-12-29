@@ -8,6 +8,7 @@ import {
   bodyOf,
   bracedAt,
   environmentsOf,
+  FLOATS,
   type LatexDocument,
   maskHidden,
   type SectionSpan,
@@ -117,16 +118,10 @@ interface Float {
   readonly end: number;
   readonly inside: string;
 }
-const FLOATS: Readonly<Record<string, Float["kind"]>> = {
-  figure: "figure",
-  sidewaysfigure: "figure",
-  wrapfigure: "figure",
-  table: "table",
-  sidewaystable: "table",
-  wraptable: "table",
-};
+/** A table of several pages is not for a slide. */
+const SHOWN = Object.keys(FLOATS).filter((name) => name !== "longtable");
 function floatsOf(text: string, visible: string): Float[] {
-  return environmentsOf(visible, Object.keys(FLOATS)).map(({ name, start, end, from, to }) => {
+  return environmentsOf(visible, SHOWN).map(({ name, start, end, from, to }) => {
     const options = /^(?:\s*\[[^\]]*\]|\s*\{[^{}]*\})*/.exec(visible.slice(from, to))?.[0] ?? "";
     return {
       kind: FLOATS[name] ?? "figure",

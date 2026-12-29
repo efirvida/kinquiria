@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { noteHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
+import { clock } from "../../ui/when";
 import { AttachedList } from "./Attach";
 import type { NoteDraft } from "./answer-notes";
 import { AskedFiles, askedFiles } from "./asked-files";
@@ -34,7 +35,6 @@ import type {
 import { useAnswerSelection } from "./useAnswerSelection";
 import { useFollowEnd } from "./useFollowEnd";
 import { StepLines, TaskLine, type ToolItem, WorkLine } from "./WorkRows";
-import { clock } from "./when";
 
 /** The icon of a tool row of a dock, chosen from the tool's name. */
 function toolIcon(tool: string): IconName {

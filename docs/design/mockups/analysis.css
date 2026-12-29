@@ -55,8 +55,8 @@
 .ask-remember { display: flex; align-items: center; gap: var(--s-2); cursor: pointer; }
 .ask-remember input { margin: 0; accent-color: var(--primary); }
 .ask-card .ask-row .ask-remember { margin-top: 0; font-weight: 400; }
-.an-dialog { width: min(460px, calc(100vw - 2 * var(--s-6))); }
-.an-dialog.is-wide { width: min(760px, calc(100vw - 2 * var(--s-6))); }
+.an-dialog { width: var(--dialog-form); }
+.an-dialog.is-wide { width: var(--dialog-wide); }
 .an-dialog .ask-remember { margin-top: var(--s-3); }
 .an-dialog .ref-fold { margin-top: var(--s-3); }
 .an-runs { margin-top: var(--s-3); max-height: 50vh; overflow: auto; }
@@ -132,3 +132,5 @@
 /* A job on another computer (ADR-0087): what it asks for, two by two. */
 .cp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s-3); }
 .an-dialog .dialog-field > .meta { margin-top: var(--s-1); }
+/* A line under a field is clear of the ring of the field that has the focus. */
+.an-dialog .dialog-field + .meta { margin-top: var(--s-2); }

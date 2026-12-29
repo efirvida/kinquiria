@@ -9,11 +9,11 @@ import { changeRows, codeRows } from "../../ui/diff-rows";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
+import { clock } from "../../ui/when";
 import { SuggestionChecks } from "../../viewers/manuscript/SuggestionCard";
 import { differenceOf, isStale } from "../../viewers/manuscript/suggestion";
 import { mapName } from "../notes/note-text";
 import { AskedFiles } from "./asked-files";
-import { clock } from "./when";
 
 type Suggestion = Methods["agent.suggestions"]["result"]["suggestions"][number];
 

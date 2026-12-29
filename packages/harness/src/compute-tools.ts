@@ -64,7 +64,6 @@ export const commandEnvironmentExtension =
       if (chosen !== undefined) input.environment = chosen;
     });
 
-/** One person-approved grant per command, never a reusable agent-created permission. */
 /** What the model reads of each stream: its beginning and its end, where the errors are. */
 const MOST = 18_000;
 const ends = (text: string): string =>
@@ -98,6 +97,7 @@ export function toldRun(
   };
 }
 
+/** One person-approved grant per command, never a reusable agent-created permission. */
 export async function executeCompute(
   request: ExecuteRequest,
   context: { ui: ComputeConfirmUi; sandbox?: Sandbox; clock?: () => number },

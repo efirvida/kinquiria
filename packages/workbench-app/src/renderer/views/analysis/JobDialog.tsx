@@ -8,7 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { PickFile } from "../../ui/PickFile";
 import { FarFields, useFarJob } from "../computers/FarFields";
-import { COLAB, type FarJob } from "../computers/types";
+import type { FarJob } from "../computers/types";
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -81,9 +81,11 @@ export function JobDialog({
   const [failure, setFailure] = useState<string>();
   const others = useRequest("computers.list", {}).data;
   const stays = others?.stays === true;
-  const computers = (others?.computers ?? []).map(({ computer }) => computer.name);
-  const computer = stays ? undefined : computers.find((one) => one === where);
-  const far = useFarJob(computer, path, again);
+  const computers = (others?.computers ?? []).map(({ computer }) => computer);
+  const there = stays ? undefined : computers.find(({ name: one }) => one === where);
+  const computer = there?.name;
+  const { runsOn, holder = "" } = there?.traits ?? {};
+  const far = useFarJob(there, path, again);
   const start = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
@@ -123,8 +125,8 @@ export function JobDialog({
         onCancel={() => onClose(false)}
       >
         <p className="dialog-note">
-          {computer === COLAB
-            ? t`It is sent to Google with the files below, and runs on a machine of its own. It starts clean. When it ends, what it made is copied here: if the application is closed for long then, Google ends the machine and that is lost.`
+          {runsOn === "own-machines"
+            ? t`It is sent to ${holder} with the files below, and runs on a machine of its own. It starts clean. When it ends, what it made is copied here: if the application is closed for long then, ${holder} ends the machine and that is lost.`
             : computer !== undefined
               ? t`It is sent to ${computer} and goes on there, even with this computer off. It starts clean.`
               : cell === undefined
@@ -163,7 +165,7 @@ export function JobDialog({
                   onChange={(event) => setWhere(event.target.value)}
                 >
                   <option value={HERE}>{t`This computer`}</option>
-                  {computers.map((one) => (
+                  {computers.map(({ name: one }) => (
                     <option key={one} value={one}>
                       {one}
                     </option>

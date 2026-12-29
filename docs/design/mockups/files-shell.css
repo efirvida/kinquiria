@@ -75,8 +75,8 @@
 /* ---------- Questions ---------- */
 .fx-remember { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-4); }
 .fx-remember input { accent-color: var(--primary); }
-.close-ask { width: min(440px, calc(100vw - 48px)); position: relative; }
-.close-ask.is-wide { width: min(560px, calc(100vw - 48px)); }
+.close-ask { width: var(--dialog-ask); position: relative; }
+.close-ask.is-wide { width: var(--dialog-form); }
 .close-ask .ask-discard { margin-right: auto; }
 .close-ask .dialog-actions { margin-top: var(--s-5); }
 .close-ask .notice { margin: var(--s-3) 0 0; }

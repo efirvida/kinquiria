@@ -27,6 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GRAMMAR_COMMANDS, GRAMMAR_ENVIRONMENTS } from "@kinquiria/formats";
+import { onlyOf } from "./environment-of.js";
 import type { GrammarStore } from "./grammar-store.js";
 import { createLanguageSession } from "./language-session.js";
 import { LspClosed } from "./lsp.js";
@@ -106,11 +107,7 @@ export function checkerEnvironment(
     platform === "win32"
       ? ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "USERPROFILE", "TEMP", "TMP", "ComSpec"]
       : ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"];
-  const out: Record<string, string> = {};
-  for (const key of keep) {
-    const value = env[key];
-    if (value !== undefined) out[key] = value;
-  }
+  const out = onlyOf(env, keep);
   out.LANG ??= "C.UTF-8";
   // Headless Java in UTF-8; the proxies of the desktop are not used.
   out.JAVA_OPTS =

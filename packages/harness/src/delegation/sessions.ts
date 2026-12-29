@@ -5,6 +5,7 @@
  * no way to more. It uses the models and keys that the host already holds in memory. When it ends, nothing happens
  * until somebody asks for its result: a task that ends never starts a call to a model.
  */
+
 import { randomUUID } from "node:crypto";
 import {
   problemLines,
@@ -13,6 +14,7 @@ import {
   type ThinkingRaised,
   withFormat,
 } from "@kinquiria/core";
+import { isPlainObject } from "@kinquiria/core/guards";
 import { toolResult } from "../tool-result.js";
 import {
   type HelperEvent,
@@ -40,13 +42,10 @@ import { Turns, WorkClock } from "./turns.js";
 const MAX_USED = 100;
 /** The tools the runtime gives: how a helper works, not something it looked at. */
 const OWN = new Set(["ask_about_task", "raise_thinking"]);
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** What a call looked at, by the names our tools give to it. */
 function usedItem(tool: string, input: unknown, result: unknown): UsedItem {
-  const args = isRecord(input) ? input : {};
-  const details = isRecord(result) && isRecord(result.details) ? result.details : {};
+  const args = isPlainObject(input) ? input : {};
+  const details = isPlainObject(result) && isPlainObject(result.details) ? result.details : {};
   const item = [args.id, args.path, args.notebook, args.runId, args.sourceId, args.query].find(
     (value): value is string => typeof value === "string" && value !== "",
   );

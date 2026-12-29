@@ -5,9 +5,8 @@
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { FarJob } from "./computers-methods.js";
 import { refusal } from "./errors.js";
-import type { FarPlace } from "./far-place.js";
+import type { FarPlace, PlaceJob } from "./far-place.js";
 import {
   BEGIN,
   type Ended,
@@ -139,7 +138,7 @@ function machineOf(parts: Parts): Machine | undefined {
 
 /** What the folder of a job says of its process. */
 function processOf(
-  job: FarJob,
+  job: PlaceJob,
   lines: readonly string[] | undefined,
   clock: number,
 ): { readonly number: string; readonly live?: QueuedJob; readonly ended?: Ended } | undefined {

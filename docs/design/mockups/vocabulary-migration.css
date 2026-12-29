@@ -9,7 +9,7 @@
 .vm-empty { display: grid; place-items: center; flex: 1; padding: var(--s-6); text-align: center; color: var(--ink-muted); font-size: var(--text-sm); }
 .vm-empty p { max-width: 54ch; line-height: 1.5; }
 
-.vm-dialog { display: flex; flex-direction: column; width: min(760px, calc(100vw - 64px)); max-height: calc(100vh - 64px); }
+.vm-dialog { display: flex; flex-direction: column; width: var(--dialog-wide); max-height: calc(100vh - 64px); }
 .vm-steps { display: flex; gap: var(--s-4); margin: var(--s-3) 0 var(--s-2); padding: 0; list-style: none; font-size: var(--text-sm); color: var(--ink-muted); }
 .vm-steps li { display: inline-flex; align-items: center; gap: 6px; }
 .vm-steps .n { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--border-strong); border-radius: 50%; font-size: 11px; font-variant-numeric: tabular-nums; }

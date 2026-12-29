@@ -2212,6 +2212,14 @@ msgstr ""
 msgid "{hiding, plural, one {# cell hidden} other {# cells hidden}}"
 msgstr ""
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{holder} ended its machine after {took}, and what it had made is lost. Send it again."
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{holder} ends a machine that does nothing after a while, and what the job made is lost"
+msgstr ""
+
 #: src/renderer/views/notebook/words.ts
 msgid "{hours, plural, one {# hour} other {# hours}}"
 msgstr ""
@@ -2483,8 +2491,8 @@ msgid "{minutes, plural, one {Built # minute ago} other {Built # minutes ago}} w
 msgstr ""
 
 #: src/renderer/ui/relativeTime.ts
+#: src/renderer/ui/when.ts
 #: src/renderer/views/agent/review/UnderWay.tsx
-#: src/renderer/views/agent/when.ts
 msgid "{minutes} min"
 msgstr ""
 
@@ -2704,6 +2712,10 @@ msgstr ""
 
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{name} gave the first {first} of {all} matches."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} has its own Python, and no environment is sent there."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -3708,6 +3720,18 @@ msgstr ""
 msgid "{vocabulary}: {subjects, plural, one {# subject read} other {# subjects read}}"
 msgstr ""
 
+#: src/renderer/views/computers/FarJob.tsx
+msgid "{voice} did not take it. It says: {said}"
+msgstr ""
+
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "{voice} says: {said}"
+msgstr ""
+
+#: src/renderer/views/computers/FarFields.tsx
+msgid "{voice} says: {silent}"
+msgstr ""
+
 #: src/renderer/views/scripts/ScriptShell.tsx
 msgid "{waiting, plural, one {{what} is running, # is waiting} other {{what} is running, # are waiting}}"
 msgstr ""
@@ -3997,6 +4021,11 @@ msgstr ""
 msgid "<0>{0}</0>, the mark that each run keeps"
 msgstr ""
 
+#. placeholder {0}: computer.traits.program
+#: src/renderer/views/computers/ComputerPage.tsx
+msgid "<0>{0}</0>, the program of {holder}, with your {holder} account"
+msgstr ""
+
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "<0>{all, plural, one {# concern was still open.} other {# concerns were still open.}}</0> The reviewers see what changed since. Answer again; each reviewer then reads your answer."
 msgstr ""
@@ -4082,10 +4111,6 @@ msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Citations.</0> How often other works cite a paper, as OpenAlex or Crossref say. The two are never added."
-msgstr ""
-
-#: src/renderer/views/computers/ComputerPage.tsx
-msgid "<0>colab</0>, the program of Google, with your Google account"
 msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
@@ -4373,7 +4398,7 @@ msgstr ""
 msgid "A claim…"
 msgstr ""
 
-#: src/renderer/views/computers/ComputerDialogs.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "A computer by SSH"
 msgstr ""
 
@@ -5667,7 +5692,7 @@ msgstr ""
 msgid "After the last key you press."
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "After the program. The password is only for Google: it is not asked or kept here."
 msgstr ""
 
@@ -7714,7 +7739,7 @@ msgstr ""
 msgid "Choose the passage: it could not be placed."
 msgstr ""
 
-#: src/renderer/views/computers/ConnectionFields.tsx
+#: src/renderer/views/computers/ServiceFields.tsx
 #: src/renderer/views/ledger/EvidenceField.tsx
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Choose…"
@@ -8154,25 +8179,12 @@ msgstr ""
 msgid "Code cell {number}"
 msgstr ""
 
-#: src/renderer/views/computers/FarJob.tsx
-msgid "Colab did not take it. It says: {said}"
-msgstr ""
-
 #: src/renderer/i18n/server-sentences.ts
 msgid "Colab does not know who you are yet."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "Colab has its own Python, and no environment is sent there."
-msgstr ""
-
-#: src/renderer/i18n/server-sentences.ts
-#: src/renderer/views/computers/ComputerPage.tsx
 msgid "Colab says: {said}"
-msgstr ""
-
-#: src/renderer/views/computers/FarFields.tsx
-msgid "Colab says: {silent}"
 msgstr ""
 
 #: src/renderer/views/agent/StartPage.tsx
@@ -9735,11 +9747,11 @@ msgstr ""
 msgid "Each channel, days, long tasks, test"
 msgstr ""
 
-#: src/renderer/views/computers/ComputerDialogs.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "Each job has a machine of Google, with your Google account. The files that the job needs go to Google. The machine ends with the job."
 msgstr ""
 
-#: src/renderer/views/computers/ComputerPage.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "Each job has a machine of its own, which ends with it. Google gives CPU and T4 to any account when there are some free. The others need a plan that you pay."
 msgstr ""
 
@@ -10570,6 +10582,10 @@ msgstr ""
 msgid "File, and which lines or rows"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "files"
+msgstr ""
+
 #: src/renderer/ui/ActivityBar.tsx
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 #: src/renderer/views/agent/useMentions.ts
@@ -11077,7 +11093,7 @@ msgstr ""
 msgid "For a combination the list above does not have."
 msgstr ""
 
-#: src/renderer/views/computers/ConnectionFields.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "For a computer that is only reached from inside its network."
 msgstr ""
 
@@ -11338,19 +11354,19 @@ msgstr ""
 msgid "From a file…"
 msgstr ""
 
-#: src/renderer/views/ledger/EvidenceField.tsx
+#: src/renderer/views/ledger/evidence-kinds.ts
 msgid "From a note…"
 msgstr ""
 
-#: src/renderer/views/ledger/EvidenceField.tsx
+#: src/renderer/views/ledger/evidence-kinds.ts
 msgid "From a passage…"
 msgstr ""
 
-#: src/renderer/views/ledger/EvidenceField.tsx
+#: src/renderer/views/ledger/evidence-kinds.ts
 msgid "From a proof…"
 msgstr ""
 
-#: src/renderer/views/ledger/EvidenceField.tsx
+#: src/renderer/views/ledger/evidence-kinds.ts
 msgid "From a result…"
 msgstr ""
 
@@ -11543,7 +11559,7 @@ msgstr ""
 msgid "Go on"
 msgstr ""
 
-#: src/renderer/views/computers/ConnectionFields.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "Go through this server first"
 msgstr ""
 
@@ -11635,14 +11651,6 @@ msgstr ""
 
 #: src/renderer/views/settings/sections.ts
 msgid "Google Colab"
-msgstr ""
-
-#: src/renderer/views/computers/FarJob.tsx
-msgid "Google ended its machine after {took}, and what it had made is lost. Send it again."
-msgstr ""
-
-#: src/renderer/views/computers/ComputerPage.tsx
-msgid "Google ends a machine that does nothing after a while, and what the job made is lost"
 msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
@@ -12450,27 +12458,11 @@ msgid "Installed tools"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
+msgid "Installing {name}"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
 msgid "Installing environment {creating}"
-msgstr ""
-
-#: src/renderer/shell/useForYou.ts
-msgid "Installing Lean"
-msgstr ""
-
-#: src/renderer/shell/useForYou.ts
-msgid "Installing LTeX+"
-msgstr ""
-
-#: src/renderer/shell/useForYou.ts
-msgid "Installing Pandoc"
-msgstr ""
-
-#: src/renderer/shell/useForYou.ts
-msgid "Installing pixi"
-msgstr ""
-
-#: src/renderer/shell/useForYou.ts
-msgid "Installing Tectonic"
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsDock.tsx
@@ -12888,6 +12880,12 @@ msgstr ""
 msgid "It goes to the trash of this computer."
 msgstr ""
 
+#. placeholder {0}: traits.program
+#. placeholder {1}: found.queues
+#: src/renderer/views/computers/ComputerDialogs.tsx
+msgid "It has {0} {version}, and your account can use {1, plural, one {# queue} other {# queues}}."
+msgstr ""
+
 #: src/renderer/ui/proof-words.ts
 msgid "It has a gap: a line says “sorry”"
 msgstr ""
@@ -12930,11 +12928,6 @@ msgstr ""
 msgid "It has no title."
 msgstr ""
 
-#. placeholder {0}: found.queues
-#: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "It has Slurm {version}, and your account can use {0, plural, one {# queue} other {# queues}}."
-msgstr ""
-
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "It identifies the exact versions of every package"
@@ -12967,11 +12960,11 @@ msgid "It is built when you change the text, or with Build now."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "It is forgotten here. {going, plural, one {The job goes on} other {The # jobs go on}} until Google ends the machine, and what it makes will not come here."
+msgid "It is forgotten here. {going, plural, one {The job goes on} other {The # jobs go on}} until {holder} ends the machine, and what it makes will not come here."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "It is forgotten here. Nothing changes in your Google account."
+msgid "It is forgotten here. Nothing changes in your {holder} account."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerDialogs.tsx
@@ -12982,11 +12975,11 @@ msgstr ""
 msgid "It is forgotten here. Nothing changes there: the files stay in {folder}."
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "It is here, {version}."
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "It is here."
 msgstr ""
 
@@ -12994,7 +12987,7 @@ msgstr ""
 msgid "It is in an environment variable"
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "It is installed with uv, and neither is on this computer. Run these in a terminal, one after the other:"
 msgstr ""
 
@@ -13056,7 +13049,7 @@ msgstr ""
 msgid "It is not known where the authors of these works work."
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "It is not on this computer. Run this in a terminal:"
 msgstr ""
 
@@ -13085,7 +13078,7 @@ msgid "It is sent to {computer} and goes on there, even with this computer off. 
 msgstr ""
 
 #: src/renderer/views/analysis/JobDialog.tsx
-msgid "It is sent to Google with the files below, and runs on a machine of its own. It starts clean. When it ends, what it made is copied here: if the application is closed for long then, Google ends the machine and that is lost."
+msgid "It is sent to {holder} with the files below, and runs on a machine of its own. It starts clean. When it ends, what it made is copied here: if the application is closed for long then, {holder} ends the machine and that is lost."
 msgstr ""
 
 #: src/renderer/outputs/HtmlOutput.tsx
@@ -13143,10 +13136,6 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "It needed more memory than this computer can give it."
-msgstr ""
-
-#: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "It needs a key: nobody can type a password here. Try this in a terminal until it does not ask you anything:"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -13248,7 +13237,7 @@ msgid "It runs {file} in the queue {queue}, with {asks}, for {most} at most. It 
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
-msgid "It runs {file} on a machine of Google, {queue}, for {most} at most. The files that are sent go to Google, with your Google account."
+msgid "It runs {file} on a machine of {holder}, {queue}, for {most} at most. The files that are sent go to {holder}, with your {holder} account."
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
@@ -13837,7 +13826,7 @@ msgstr ""
 msgid "Key A in the list"
 msgstr ""
 
-#: src/renderer/views/computers/ConnectionFields.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "Key file"
 msgstr ""
 
@@ -14801,7 +14790,7 @@ msgstr ""
 msgid "Looking in your sources"
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -15531,8 +15520,8 @@ msgstr ""
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 #: src/renderer/views/analysis/JobDialog.tsx
 #: src/renderer/views/analysis/toolbar.tsx
-#: src/renderer/views/computers/ConnectionFields.tsx
 #: src/renderer/views/computers/FarFields.tsx
+#: src/renderer/views/computers/ServiceFields.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/files/FileGroup.tsx
@@ -15672,7 +15661,7 @@ msgid "More rows"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "More than {most} MB cannot be sent to Colab from here."
+msgid "More than {most} MB cannot be sent to {name} from here."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -16651,8 +16640,7 @@ msgstr ""
 msgid "No project is open, so these are the settings of all your projects."
 msgstr ""
 
-#: src/renderer/viewers/manuscript/EquationProof.tsx
-#: src/renderer/views/ledger/PickEvidence.tsx
+#: src/renderer/ui/theorems.ts
 msgid "No proofs yet. A theorem of a Lean file is here once Lean has checked it."
 msgstr ""
 
@@ -18089,7 +18077,7 @@ msgid "Notifications"
 msgstr ""
 
 #: src/renderer/ui/relativeTime.ts
-#: src/renderer/views/agent/when.ts
+#: src/renderer/ui/when.ts
 #: src/renderer/views/discover/Builder.tsx
 msgid "now"
 msgstr ""
@@ -19510,7 +19498,7 @@ msgstr ""
 msgid "Polynomial"
 msgstr ""
 
-#: src/renderer/views/computers/ConnectionFields.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "Port"
 msgstr ""
 
@@ -21244,7 +21232,7 @@ msgstr ""
 msgid "Run this in a terminal:"
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "Run this in a terminal. It gives you a page of Google: sign in there, and paste the code that it shows in the terminal."
 msgstr ""
 
@@ -21885,8 +21873,7 @@ msgstr ""
 msgid "Search your results"
 msgstr ""
 
-#: src/renderer/viewers/manuscript/EquationProof.tsx
-#: src/renderer/views/ledger/PickEvidence.tsx
+#: src/renderer/ui/theorems.ts
 msgid "Search your theorems"
 msgstr ""
 
@@ -22281,7 +22268,7 @@ msgstr ""
 msgid "Series {number}"
 msgstr ""
 
-#: src/renderer/views/computers/ConnectionFields.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "Server"
 msgstr ""
 
@@ -23020,12 +23007,15 @@ msgid "Split. Both records are in {0}."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
-#: src/renderer/views/computers/ComputerPage.tsx
 msgid "ssh says: {said}"
 msgstr ""
 
-#: src/renderer/views/computers/FarFields.tsx
-msgid "ssh says: {silent}"
+#: src/renderer/i18n/server-sentences.ts
+msgid "ssh says: {said} It needs a key: nobody can type a password here. Try this in a terminal until it does not ask you anything:"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "ssh says: {said} Try this in a terminal until it does not ask you anything:"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/words.ts
@@ -23366,6 +23356,10 @@ msgstr ""
 msgid "Suggested {0}"
 msgstr ""
 
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Suggested a change"
+msgstr ""
+
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "suggested by the agent"
@@ -23442,6 +23436,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
 msgid "Suggesting"
+msgstr ""
+
+#: src/renderer/views/agent/WorkRows.tsx
+msgid "Suggesting a change"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/commentKinds.ts
@@ -25586,7 +25584,7 @@ msgstr ""
 msgid "The preferred term was saved, but not completely: {reason}"
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "The program of Google, colab"
 msgstr ""
 
@@ -27531,7 +27529,7 @@ msgstr ""
 msgid "Those of this project ({0})"
 msgstr ""
 
-#: src/renderer/views/computers/ConnectionFields.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "through another server"
 msgstr ""
 
@@ -27801,10 +27799,6 @@ msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Try it"
-msgstr ""
-
-#: src/renderer/views/computers/ComputerDialogs.tsx
-msgid "Try this in a terminal until it does not ask you anything:"
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -28239,7 +28233,7 @@ msgstr ""
 msgid "Used on notes"
 msgstr ""
 
-#: src/renderer/views/computers/ConnectionFields.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "User"
 msgstr ""
 
@@ -28832,7 +28826,7 @@ msgstr ""
 msgid "What it must always respect"
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/views/computers/ServiceNeeds.tsx
 msgid "What it needs"
 msgstr ""
 
@@ -28981,6 +28975,10 @@ msgstr ""
 msgid "What they did"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "What this computer was reached with is not here any more."
+msgstr ""
+
 #: src/renderer/views/settings/Writing.tsx
 msgid "What this LaTeX provides"
 msgstr ""
@@ -29067,7 +29065,7 @@ msgstr ""
 msgid "What you import waits here until you choose its library."
 msgstr ""
 
-#: src/renderer/views/computers/ConnectionFields.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "What you leave empty is taken from the ssh settings of this computer. The key is not read or copied here."
 msgstr ""
 
@@ -29863,7 +29861,7 @@ msgstr ""
 msgid "You accept or reject each paragraph, and your own text is kept beside it. The text you ask about goes to the model the agent uses."
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "You are signed in."
 msgstr ""
 
@@ -30145,7 +30143,7 @@ msgstr ""
 msgid "Your files, your sources and the agent's answers are not translated."
 msgstr ""
 
-#: src/renderer/views/computers/ColabSteps.tsx
+#: src/renderer/i18n/server-sentences.ts
 msgid "Your Google account"
 msgstr ""
 
@@ -30252,14 +30250,7 @@ msgstr ""
 msgid "Your passages are being prepared while you work. Then ask again: it looks for the meaning too."
 msgstr ""
 
-#. placeholder {0}: proof.name
-#: src/renderer/views/ledger/ClaimDialogs.tsx
-msgid "Your proof: {0}"
-msgstr ""
-
-#: src/renderer/views/ledger/ClaimDialogs.tsx
-#: src/renderer/views/ledger/ClaimPanel.tsx
-#: src/renderer/views/ledger/PickEvidence.tsx
+#: src/renderer/views/ledger/evidence-kinds.ts
 msgid "Your proof: {name}"
 msgstr ""
 
@@ -30275,9 +30266,7 @@ msgstr ""
 msgid "Your references keep the words their authors printed."
 msgstr ""
 
-#: src/renderer/views/ledger/ClaimDialogs.tsx
-#: src/renderer/views/ledger/ClaimPanel.tsx
-#: src/renderer/views/ledger/PickEvidence.tsx
+#: src/renderer/views/ledger/evidence-kinds.ts
 msgid "Your result: {name}"
 msgstr ""
 

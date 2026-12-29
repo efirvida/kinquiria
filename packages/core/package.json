@@ -38,6 +38,10 @@
     "./tree-watch": {
       "types": "./dist/tree-watch.d.ts",
       "default": "./dist/tree-watch.js"
+    },
+    "./guards": {
+      "types": "./dist/guards.d.ts",
+      "default": "./dist/guards.js"
     }
   },
   "files": [

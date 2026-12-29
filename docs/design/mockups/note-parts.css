@@ -10,8 +10,8 @@
 .row-menu .menu-item[aria-expanded="true"] { background: var(--sunken); }
 
 /* Dialogs */
-.np-dialog { width: min(480px, calc(100vw - 32px)); max-height: 88vh; overflow: auto; }
-.np-dialog.is-wide { width: min(880px, calc(100vw - 48px)); }
+.np-dialog { width: var(--dialog-form); max-height: 88vh; overflow: auto; }
+.np-dialog.is-wide { width: var(--dialog-wide); }
 .np-body { margin-top: var(--s-3); }
 .np-body > p { line-height: 1.5; }
 .np-body > .dialog-note { margin-top: 0; }

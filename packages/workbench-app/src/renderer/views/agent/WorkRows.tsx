@@ -1,35 +1,16 @@
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode } from "react";
 import { listOf } from "../../i18n/list";
 import { Icon, type IconName } from "../../ui/Icon";
+import { duration, useElapsed } from "../../ui/when";
 import { RunStateLabel } from "./SessionState";
 import type { Item, RunState } from "./types";
-import { duration } from "./when";
 import { doneWords, lookedWords } from "./work-words";
 
 export type ToolItem = Extract<Item, { kind: "tool" }>;
 export type WorkItem = Extract<Item, { kind: "work" }>;
-
-/** Milliseconds since `ts`, counted again every second while `live`. */
-function useElapsed(ts: string | number | undefined, live: boolean): number | undefined {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!live) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [live]);
-  if (ts === undefined || !live) return undefined;
-  const from = new Date(ts).getTime();
-  return Number.isNaN(from) ? undefined : now - from;
-}
-
-/** "0:41" since then, while it runs; "" when that is not known. */
-export function useElapsedWords(since: number | undefined, live: boolean): string {
-  const elapsed = useElapsed(since, live);
-  return elapsed === undefined ? "" : duration(elapsed);
-}
 
 /**
  * A line that says what the agent does or did, and opens to its steps (agent.html `.trace`). While it runs it counts
@@ -98,28 +79,12 @@ export function WorkLine({
   );
 }
 
-type Sort = "look" | "search" | "write" | "run" | "proof" | "jobs" | "send-job" | "other";
-/** The sort of work a tool does, from its name: a line speaks of the work, its steps name the tool. */
-function sortOf(tool: string): Sort {
-  if (tool === "proof_check") return "proof";
-  if (tool === "computers_read") return "jobs";
-  if (tool === "computers_send") return "send-job";
-  if (/write|edit|patch|create|propose|curat|rename|promote|bind/i.test(tool)) return "write";
-  if (/run|bash|exec|test|shell|terminal|python|compute/i.test(tool) && !/discover/i.test(tool))
-    return "run";
-  if (/discover|candidate|openalex|crossref|web/i.test(tool)) return "search";
-  if (
-    /library|retriev|passage|reference|source|workspace|note|manuscript|script_read|proof_read|kept_results|claim|ledger|trace|check|verify/i.test(
-      tool,
-    )
-  )
-    return "look";
-  return "other";
-}
+type Sort = NonNullable<ToolItem["does"]>;
 const ICON: Record<Sort, IconName> = {
   look: "book-open",
   search: "search",
   write: "pencil",
+  suggest: "pencil",
   run: "terminal",
   proof: "check-circle",
   jobs: "list-checks",
@@ -129,17 +94,21 @@ const ICON: Record<Sort, IconName> = {
 
 /** "library, notes and claims": the places the steps of a line looked in. */
 function placesOf(steps: readonly ToolItem[]): string {
-  const looked = (test: RegExp) => steps.some((step) => test.test(step.tool));
-  const places = [
-    ...(looked(/library|retriev|passage|reference|source/i) ? [t`library`] : []),
-    ...(looked(/note(?!book)|workspace/i) ? [t`notes`] : []),
-    ...(looked(/notebook/i) ? [t`notebooks`] : []),
-    ...(looked(/manuscript/i) ? [t`manuscript`] : []),
-    ...(looked(/script_read/i) && !looked(/manuscript/i) ? [t`scripts`] : []),
-    ...(looked(/proof_read/i) ? [t`proofs`] : []),
-    ...(looked(/claim|ledger|trace|check|verify/i) ? [t`claims`] : []),
-    ...(looked(/kept_results/i) ? [t`results`] : []),
-  ];
+  const words: Record<NonNullable<ToolItem["place"]>, string> = {
+    library: t`library`,
+    notes: t`notes`,
+    notebooks: t`notebooks`,
+    manuscript: t`manuscript`,
+    scripts: t`scripts`,
+    proofs: t`proofs`,
+    claims: t`claims`,
+    results: t`results`,
+    files: t`files`,
+  };
+  const looked = new Set(steps.map(({ place }) => place));
+  const places = Object.entries(words).flatMap(([place, word]) =>
+    looked.has(place as keyof typeof words) ? [word] : [],
+  );
   return listOf(places);
 }
 
@@ -153,6 +122,8 @@ function wordsOf(sort: Sort, steps: readonly ToolItem[], running: boolean): stri
       return running ? t`Searching the literature` : t`Searched the literature`;
     case "write":
       return running ? t`Writing in the project` : t`Wrote in the project`;
+    case "suggest":
+      return running ? t`Suggesting a change` : t`Suggested a change`;
     case "run":
       return running ? t`Running a calculation` : t`Ran a calculation`;
     case "proof":
@@ -182,7 +153,7 @@ export function StepLines({
 }) {
   const lines: { sort: Sort; steps: ToolItem[] }[] = [];
   for (const tool of tools) {
-    const sort = grounded ? "look" : sortOf(tool.tool);
+    const sort = grounded ? "look" : (tool.does ?? "other");
     const last = lines.at(-1);
     if (last?.sort === sort) last.steps.push(tool);
     else lines.push({ sort, steps: [tool] });

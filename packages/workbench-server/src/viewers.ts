@@ -7,11 +7,13 @@
  * quote, blank line and line ending outside that key stays as the person wrote it. The candidate is parsed in a scratch
  * folder first and must equal the old document everywhere but `viewers`; otherwise the file is left untouched.
  */
+
 import { existsSync } from "node:fs";
 import { lstat, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, posix } from "node:path";
 import { layoutPath, layoutRelative } from "@kinquiria/core";
+import { isPlainObject } from "@kinquiria/core/guards";
 import { type Association, compileGlob } from "@kinquiria/formats";
 import { readProject } from "@kinquiria/harness";
 import type { DocumentService } from "./documents.js";
@@ -30,9 +32,6 @@ export interface ViewerSettings {
 
 const MAX_ASSOCIATIONS = 200;
 const VIEWER_ID = /^[a-z][a-z0-9-]*$/;
-const record = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** The associations and the manuscript's main file of the project. A broken file gives a problem and no associations. */
 export function readViewerSettings(projectDir: string): ViewerSettings {
   let descriptor: ReturnType<typeof readProject>;
@@ -55,7 +54,7 @@ export function readViewerSettings(projectDir: string): ViewerSettings {
     else
       for (const [index, entry] of listed.entries()) {
         if (
-          !record(entry) ||
+          !isPlainObject(entry) ||
           typeof entry.glob !== "string" ||
           typeof entry.viewer !== "string" ||
           entry.viewer === ""
@@ -118,7 +117,7 @@ function locateKey(text: string): { start: number; end: number } | undefined {
 const entriesOf = (descriptor: ReturnType<typeof readProject>): Record<string, unknown>[] => {
   const listed = descriptor?.viewers;
   if (listed === undefined) return [];
-  if (!Array.isArray(listed) || !listed.every(record))
+  if (!Array.isArray(listed) || !listed.every(isPlainObject))
     throw refusal(
       "rejected",
       "the viewers key of project.yaml is not a list of entries; fix it by hand first",

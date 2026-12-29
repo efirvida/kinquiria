@@ -53,6 +53,9 @@ export type PermissionOffer =
       memoryGb: number;
       gpus: number;
       before: string;
+      runsOn: "queues" | "machine" | "own-machines";
+      /** Who has the machines, when the files go to a company. */
+      holder: string;
       files: { path: string; bytes: number }[];
       code: string;
       leftOut?: number;

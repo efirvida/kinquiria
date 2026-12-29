@@ -7,8 +7,19 @@ import { type Readable, Transform, type Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
-import type { Connection } from "./computers-methods.js";
 import { BEGIN, quoted } from "./far-script.js";
+
+/**
+ * How a computer is reached. What is left out is as the settings of `ssh` say; `host` can be a name of those settings. `key` is
+ * the path of a key file, that is never read here; `through`, the computer to go through first.
+ */
+export interface Connection {
+  readonly host: string;
+  readonly user?: string;
+  readonly port?: number;
+  readonly key?: string;
+  readonly through?: string;
+}
 
 /** The address of a computer, or a name of the settings of `ssh`, with or without `user@`. Never an option. */
 export const isHost = (text: string): boolean =>

@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { saySentence } from "../../i18n/server-said";
 import { HREF } from "../../route";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
@@ -8,9 +9,8 @@ import { MenuButton } from "../../ui/Menu";
 import { Tabs } from "../../ui/Tabs";
 import { hourOf } from "../analysis/hour";
 import { ChangeComputer, DropEnvironments, RemoveComputer } from "./ComputerDialogs";
-import { reachedBy, sshLine } from "./connection";
 import { StateOf } from "./FarJob";
-import type { About, FarJob, Queue } from "./types";
+import type { About, FarJob, Offer, Queue } from "./types";
 import { has, isActive, limit, longest, sofar, span } from "./words";
 
 type Tab = "jobs" | "queues" | "details";
@@ -84,17 +84,12 @@ function OneMachine({ system, machine }: { system: string; machine: Queue | unde
   );
 }
 
-/** The machines of Google Colab, one for each job (computers.html#colab-machines). */
-function Machines({ machines }: { machines: readonly Queue[] }) {
+/** The machines of a service that gives one to each job (computers.html#colab-machines). */
+function Machines({ about, machines }: { about: string; machines: readonly Queue[] }) {
   const { t } = useLingui();
   return (
     <>
-      <p className="meta">
-        <Trans>
-          Each job has a machine of its own, which ends with it. Google gives CPU and T4 to any
-          account when there are some free. The others need a plan that you pay.
-        </Trans>
-      </p>
+      <p className="meta">{saySentence(about)}</p>
       <div className="tbl">
         <table className="table" aria-label={t`Machines`}>
           <colgroup>
@@ -132,12 +127,14 @@ function Machines({ machines }: { machines: readonly Queue[] }) {
 
 export function ComputerPage({
   about,
+  services,
   stays,
   chosen,
   onChoose,
   onNew,
 }: {
   about: About;
+  services: readonly Offer[];
   /** The settings say that no job of this project is sent. */
   stays: boolean;
   chosen: string | undefined;
@@ -153,13 +150,12 @@ export function ComputerPage({
   const { computer, jobs, others, queues } = about;
   const { name, folder, version, answered, silent } = computer;
   const before = computer.before.trim();
-  const colab = computer.kind === "colab";
-  const line = sshLine(reachedBy(computer));
-  const plain = computer.kind === "ssh";
-  const where = { colab: t`Machine`, ssh: t`Cores`, slurm: t`Queue` }[computer.kind];
-  const program = { colab: `colab ${version}`, ssh: version, slurm: `Slurm ${version}` }[
-    computer.kind
-  ];
+  const { line } = computer;
+  const { runsOn, voice, holder } = computer.traits;
+  const ends = runsOn === "own-machines";
+  const alone = runsOn === "machine";
+  const where = { "own-machines": t`Machine`, machine: t`Cores`, queues: t`Queue` }[runsOn];
+  const program = `${computer.traits.program} ${version}`.trim();
   const at = answered === undefined ? "" : hourOf(answered);
   const since = silent === undefined ? "" : hourOf(silent.since);
   const said = silent?.said ?? "";
@@ -202,7 +198,7 @@ export function ComputerPage({
   );
   const names = {
     jobs: t`Jobs`,
-    queues: { colab: t`Machines`, ssh: t`Computer`, slurm: t`Queues` }[computer.kind],
+    queues: { "own-machines": t`Machines`, machine: t`Computer`, queues: t`Queues` }[runsOn],
     details: t`Details`,
   };
   const taken = (many: number | undefined, most: number | undefined) => {
@@ -271,7 +267,7 @@ export function ComputerPage({
                   <Trans>
                     What its jobs do now is not known. They go on there without this computer.
                   </Trans>{" "}
-                  {said !== "" && (colab ? t`Colab says: ${said}` : t`ssh says: ${said}`)}
+                  {said !== "" && t`${voice} says: ${said}`}
                 </p>
               </div>
             </div>
@@ -319,7 +315,7 @@ export function ComputerPage({
                     <td>
                       <StateOf job={job} silent={silent !== undefined} />
                     </td>
-                    <td>{plain ? job.cores : job.queue}</td>
+                    <td>{alone ? job.cores : job.queue}</td>
                     <td className="tnum">{timeOf(job)}</td>
                   </tr>
                 ))}
@@ -357,9 +353,9 @@ export function ComputerPage({
         "queues",
         names.queues,
         <>
-          {colab ? (
-            <Machines machines={queues} />
-          ) : plain ? (
+          {ends ? (
+            <Machines about={computer.traits.about} machines={queues} />
+          ) : alone ? (
             <OneMachine system={version} machine={queues[0]} />
           ) : (
             <>
@@ -420,14 +416,15 @@ export function ComputerPage({
         <>
           <div className="run-details">
             <dl>
-              {colab ? (
+              {ends ? (
                 <>
                   <dt>
                     <Trans>Connection</Trans>
                   </dt>
                   <dd>
                     <Trans>
-                      <code>colab</code>, the program of Google, with your Google account
+                      <code>{computer.traits.program}</code>, the program of {holder}, with your{" "}
+                      {holder} account
                     </Trans>
                   </dd>
                   <dt>
@@ -453,7 +450,7 @@ export function ComputerPage({
                   </dt>
                   <dd>
                     <Trans>
-                      Google ends a machine that does nothing after a while, and what the job made
+                      {holder} ends a machine that does nothing after a while, and what the job made
                       is lost
                     </Trans>
                   </dd>
@@ -500,7 +497,7 @@ export function ComputerPage({
                     <Trans>Asked</Trans>
                   </dt>
                   <dd>
-                    {plain ? (
+                    {alone ? (
                       <Trans>once a minute, while a job runs</Trans>
                     ) : (
                       <Trans>once a minute, while a job waits or runs</Trans>
@@ -524,7 +521,11 @@ export function ComputerPage({
         </>,
       )}
       {asking === "change" && (
-        <ChangeComputer computer={computer} onClose={() => setAsking(undefined)} />
+        <ChangeComputer
+          computer={computer}
+          services={services}
+          onClose={() => setAsking(undefined)}
+        />
       )}
       {asking === "drop" && (
         <DropEnvironments computer={computer} onClose={() => setAsking(undefined)} />

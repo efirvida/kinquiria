@@ -8,6 +8,7 @@ import { ChooseDialog } from "../../ui/ChooseDialog";
 import { dateText } from "../../ui/day";
 import { Icon } from "../../ui/Icon";
 import { proofWords } from "../../ui/proof-words";
+import { proofKey, useTheorems } from "../../ui/theorems";
 import type { HostApi } from "../types";
 
 export type Tied = Methods["proofs.ties"]["result"]["ties"][number];
@@ -69,29 +70,24 @@ export function TieTheorem({
 }) {
   const { t } = useLingui();
   const [query, setQuery] = useState("");
-  const { data, loading, error } = useRequest("proofs.list", {});
+  const { rows, search, empty, loading, error } = useTheorems();
   const other = useRequest("manuscript.read", file === undefined ? null : { path: file });
   const equation = labelledText(file === undefined ? text : (other.data?.text ?? ""), label);
-  const rows = (data?.theorems ?? []).map((theorem) => ({
-    ...theorem,
-    key: JSON.stringify([theorem.path, theorem.name]),
-    meta: theorem.path,
-  }));
   return (
     <ChooseDialog
       title={t`Which theorem proves ${label}?`}
       about={t`Lean checks the proof. It cannot tell whether the theorem is about the same thing: read the hypotheses too.`}
-      search={t`Search your theorems`}
+      search={search}
       action={t`They state the same`}
       rows={rows.filter(({ name, meta }) =>
         `${name} ${meta}`.toLowerCase().includes(query.trim().toLowerCase()),
       )}
-      first={before && JSON.stringify([before.path, before.name])}
+      first={before && proofKey(before)}
       query={query}
       onQuery={setQuery}
       loading={loading}
       failure={error ?? other.error}
-      empty={t`No proofs yet. A theorem of a Lean file is here once Lean has checked it.`}
+      empty={empty}
       ready={equation !== undefined}
       beside={({ states, terms }) =>
         equation !== undefined && (

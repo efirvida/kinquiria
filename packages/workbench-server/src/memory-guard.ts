@@ -5,18 +5,20 @@
  */
 import { readFileSync } from "node:fs";
 import { totalmem } from "node:os";
+import { toSay } from "./errors.js";
 
 const EVERY_MS = 500;
+export const TOO_MUCH_MEMORY = toSay("It needed more memory than this computer can give it.");
 
 /** 4 GB, or half of what the computer has. */
-export const mostOwnMemory = (): number => Math.min(4 * 1024 ** 3, totalmem() / 2);
+const mostOwnMemory = (): number => Math.min(4 * 1024 ** 3, totalmem() / 2);
 
 /** For the systems that do not say it: Lean's own limit, above what Mathlib can hold. */
 export const leanMemoryLimit = (platform: NodeJS.Platform = process.platform): readonly string[] =>
   platform === "linux" ? [] : ["--memory=14336"];
 
 /** What is of the process alone, in bytes; `undefined` when it ended or the system does not say it. */
-export function ownMemory(pid: number): number | undefined {
+function ownMemory(pid: number): number | undefined {
   try {
     const found = /^RssAnon:\s+(\d+) kB/m.exec(readFileSync(`/proc/${pid}/status`, "utf8"));
     return found === null ? undefined : Number(found[1]) * 1024;

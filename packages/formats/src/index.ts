@@ -112,11 +112,10 @@ export {
   tightenedBy,
   tracePoints,
 } from "./chart-trace.js";
+export { CODE_FILES, isCodeFile } from "./code-files.js";
 export {
-  CRATE_MOST,
   type CrateFile,
   type CratePart,
-  type CrateProblem,
   type CrateReading,
   type CrateStep,
   isCrateFile,
@@ -225,6 +224,7 @@ export {
   type Span,
   sectionsOf,
 } from "./latex-document.js";
+export { FLOATS } from "./latex-floats.js";
 export {
   GRAMMAR_COMMANDS,
   GRAMMAR_ENVIRONMENTS,
@@ -285,6 +285,7 @@ export {
   partsOf,
   piecesOf,
 } from "./latex-reading.js";
+export { leanNameBefore } from "./lean-name.js";
 export { sameLanguage } from "./number-conventions.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";
 export { type EquationPlace, equationsOfPage } from "./pdf-equations.js";

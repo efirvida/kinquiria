@@ -96,7 +96,7 @@ a.sb-item { text-decoration: none; }
 .setup .setup-steps[hidden] + details { margin-top: var(--s-3); }
 
 /* The assistant of the first start (setup-guide.js). */
-.dialog.is-modal.setup-guide { top: 10vh; width: min(760px, calc(100vw - 32px)); max-height: 80vh; display: flex; flex-direction: column; gap: var(--s-4); }
+.dialog.is-modal.setup-guide { top: 10vh; width: var(--dialog-wide); max-height: 80vh; display: flex; flex-direction: column; gap: var(--s-4); }
 .guide-cols { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--s-5); min-height: 280px; overflow: auto; }
 .guide-cols nav { border-right: 1px solid var(--border); padding-right: var(--s-3); }
 .guide-step { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 32px; padding: var(--s-1) var(--s-2); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink-muted); text-align: left; }

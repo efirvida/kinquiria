@@ -30,6 +30,8 @@ const rig = (options: { answers?: boolean[]; versions?: string[]; refuses?: stri
         ...request,
         ...(environment === true ? { environment: { name: "fatigue-fe", lock: "1afcf942" } } : {}),
         before,
+        runsOn: "queues",
+        holder: "",
         files: [request.path, ...files].map((path) => ({ path, bytes: 1 })),
         code: `print("${version}")`,
         version,
@@ -77,6 +79,8 @@ describe("the agent and other computers", () => {
       memoryGb: 4,
       gpus: 0,
       before: "module load python",
+      runsOn: "queues",
+      holder: "",
       files: [
         { path: "analysis/fit.py", bytes: 1 },
         { path: "data/a.csv", bytes: 1 },

@@ -131,6 +131,7 @@ export function ComputersShell() {
           <ComputerPage
             key={name}
             about={about}
+            services={list.data?.services ?? []}
             stays={list.data?.stays === true}
             chosen={shown?.id}
             onChoose={(id) => {
@@ -228,8 +229,9 @@ export function ComputersShell() {
           </div>
         </aside>
       )}
-      {adding && (
+      {adding && list.data !== undefined && (
         <AddComputer
+          services={list.data.services}
           onClose={(added) => {
             setAdding(false);
             if (added === undefined) return;

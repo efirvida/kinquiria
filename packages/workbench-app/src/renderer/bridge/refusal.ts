@@ -38,3 +38,11 @@ export function refusalOf(error: unknown): { code?: string; revision?: string } 
     ...(typeof revision === "string" ? { revision } : {}),
   };
 }
+
+/** The line that the person can try in a terminal, when the refusal came with one. */
+export function lineOf(error: unknown): string | undefined {
+  const said =
+    typeof error === "object" && error !== null && "said" in error ? error.said : undefined;
+  const line = (said as { values?: { line?: unknown } } | undefined)?.values?.line;
+  return typeof line === "string" ? line : undefined;
+}

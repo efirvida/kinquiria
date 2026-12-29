@@ -20,6 +20,7 @@ import {
 import { basename, dirname, extname, join } from "node:path";
 import { isKeptFile, layoutPath, layoutRelative } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
+import { CODE_FILES, isCodeFile } from "@kinquiria/formats";
 import { readProjectEnvironment } from "@kinquiria/harness";
 import { type DescribedTable, tableMetadata } from "./columns.js";
 import { isRecord } from "./common-schemas.js";
@@ -43,7 +44,7 @@ import { listArtifacts, slug } from "./notebook-notes.js";
 import { newerResult, oldData } from "./own-results.js";
 import type { Signer } from "./person.js";
 import { skippedName } from "./project-scan.js";
-import type { AcceptedTheorem } from "./proofs.js";
+import type { AcceptedTheorem } from "./proof-text.js";
 import { listReferences } from "./reference-index.js";
 import { type CrateFile, type CrateRun, crateMetadata, LICENCES } from "./ro-crate.js";
 import type { SuggestionsService } from "./suggestions.js";
@@ -62,11 +63,6 @@ const MOST_FILES = 5000;
 const LOOKED_BYTES = 2 * 1024 * 1024;
 /** What must stay free on the disk. */
 const SPARE_BYTES = 256 * 1024 * 1024;
-const CODE = new Set(
-  ".py .ipynb .r .rmd .jl .m .sh .bat .ps1 .c .h .cpp .hpp .f .f90 .f95 .js .ts .java .sql .stan .do .inp .geo .lean".split(
-    " ",
-  ),
-);
 const DATA = new Set(
   ".csv .tsv .dat .xlsx .xls .ods .json .jsonl .xml .h5 .hdf5 .nc .npy .npz .parquet .feather .mat .rds .rdata .sav .dta .fits .vtk .vtu .msh .stl .cif .pdb .fasta .fastq .sqlite .db".split(
     " ",
@@ -77,7 +73,7 @@ const TEXT = new Set([
   ...".txt .md .csv .tsv .dat .json .jsonl .xml .yaml .yml .toml .ini .cfg .inp .geo .tex .bib".split(
     " ",
   ),
-  ...CODE,
+  ...CODE_FILES,
 ]);
 const FOLDER =
   /(?:\/home\/|\/Users\/|\b[A-Za-z]:(?:\\{1,2}|\/)Users(?:\\{1,2}|\/))[^\s/\\"'<>:|?*]+/;
@@ -334,7 +330,7 @@ export function createDeposit(options: DepositOptions) {
     const input = new Set([...reads.values()].flat());
     const partOf = (path: string): PartId => {
       const extension = extname(path).toLowerCase();
-      if (CODE.has(extension)) return "code";
+      if (isCodeFile(path)) return "code";
       if (WRITING.has(extension)) return "manuscript";
       return DATA.has(extension) || input.has(path) ? "data" : "other";
     };

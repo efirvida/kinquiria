@@ -151,7 +151,7 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .kw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
 
 /* Get full texts (owner request, 2026-10-27): the dialog reuses the folder import's progress pieces. */
-.dialog.is-modal.fta { top: 10%; width: min(640px, calc(100vw - 32px)); max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; gap: var(--s-3); }
+.dialog.is-modal.fta { top: 10%; width: var(--dialog-wide); max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; gap: var(--s-3); }
 /* Only the list of references scrolls: the head, progress, counts and actions stay in view (owner request). */
 .fta > * { flex: none; }
 .fta > .fta-yours { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -177,7 +177,7 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .fta .note { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: var(--text-sm); color: var(--ink-muted); line-height: 1.45; }
 .fta .note .i { width: 14px; height: 14px; margin-top: 1px; flex: none; }
 .fta .dialog-actions { margin-top: 0; }
-.dialog.is-modal { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); z-index: 21; }
+.dialog.is-modal { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); width: var(--dialog-form); z-index: 21; }
 .ft-chips { display: inline-flex; flex-wrap: wrap; gap: var(--s-1); }
 .fta .dialog-list .meta { white-space: nowrap; }
 .fta [hidden] { display: none; }
@@ -297,7 +297,7 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .bibliometrics .provenance-copy p { margin: var(--s-2) 0; }
 .bibliometrics .dashboard-empty { padding: var(--s-6); color: var(--ink-muted); }
 .bibliometrics .dashboard-empty > .btn { margin-top: var(--s-3); }
-.bibliometrics dialog { max-width: 720px; width: calc(100vw - 64px); max-height: 80vh; overflow: auto; padding: var(--s-5); border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); }
+.bibliometrics dialog { max-width: none; width: var(--dialog-wide); max-height: 80vh; overflow: auto; padding: var(--s-5); border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); }
 .bibliometrics #work-dialog-body li { padding: var(--s-3) 0; border-bottom: 1px solid var(--border); }
 .bibliometrics #work-dialog-body p { color: var(--ink-muted); font-size: var(--text-sm); margin-top: var(--s-1); }
 .workbench.is-dashboard-max { grid-template-columns: var(--activitybar-w) minmax(0,1fr); }
@@ -342,7 +342,7 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .notice .refusal-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
 
 /* The reference edit form (edit-ref dialog): the reference panel's field names, one row per field, with what was read and what was typed. */
-.dialog.is-modal.edit-ref { top: 4vh; width: min(720px, calc(100vw - 32px)); max-height: 92vh; overflow-y: auto; }
+.dialog.is-modal.edit-ref { top: 4vh; width: var(--dialog-wide); max-height: 92vh; overflow-y: auto; }
 .edit-ref form { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-3); }
 .ed-grid { display: grid; grid-template-columns: 112px minmax(0, 1fr) 160px; gap: var(--s-2) var(--s-3); align-items: center; }
 .ed-row { display: contents; }
@@ -453,7 +453,7 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .lb-menu .menu-note { max-width: 280px; padding: var(--s-2); }
 .lb-dialog.dialog.is-modal { top: 9vh; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; }
 .lb-dialog.dialog.is-modal[hidden] { display: none; }
-.lb-dialog.dialog.is-modal.is-wide { width: min(640px, calc(100vw - 32px)); }
+.lb-dialog.dialog.is-modal.is-wide { width: var(--dialog-wide); }
 .lb-dialog > * { flex: none; }
 .lb-dialog > .lb-dialog-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-top: var(--s-3); padding: 2px; }
 .lb-dialog-body > * + * { margin-top: var(--s-3); }

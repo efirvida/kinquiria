@@ -6,14 +6,13 @@ import { readFile, realpath } from "node:fs/promises";
 import { RuntimeSandbox, type Sandbox } from "@kinquiria/compute";
 import { endTree } from "@kinquiria/core/process-tree";
 import type { ProofPort } from "@kinquiria/harness";
-import { toSay } from "./errors.js";
+import { quoted } from "./far-script.js";
 import { projectFiles } from "./files.js";
 import { checkLean, type LeanPlace, type RunLean, runLean } from "./lean-check.js";
-import { guardMemory } from "./memory-guard.js";
+import { guardMemory, TOO_MUCH_MEMORY } from "./memory-guard.js";
 import { confineToProject } from "./project-path.js";
 
 const MOST_SECONDS = 300;
-const quoted = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
 
 /** Runs a program of Lean where it reaches nothing but Lean and its own folder. */
 export const isolatedLean =
@@ -49,7 +48,7 @@ export const isolatedLean =
       return {
         code: exitCode,
         out: stdout.split("\n").filter((line) => line !== ""),
-        err: over ? toSay("It needed more memory than this computer can give it.") : stderr,
+        err: over ? TOO_MUCH_MEMORY : stderr,
       };
     } finally {
       unguard();

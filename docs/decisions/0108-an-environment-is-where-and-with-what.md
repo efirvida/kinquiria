@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29
 **Status:** Accepted (2026-12-29). The maintainer asked for it: an analysis is created *in* a place, with a whole environment there, and the use of it is as transparent as possible once it is set up.
-**Implementation:** none yet.
+**Implementation (2026-12-29):** the remote services are plugins (decision 13), and a kernel lives through a connection that is cut. The rest is not built.
 **Amends:** [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md) decisions 1 and 2 (an environment is on this computer, and one for the project); [ADR-0087](0087-an-analysis-can-run-on-another-computer.md) decisions 1, 5, 6 and 9 (where it runs is a choice of the run; the remote kernel comes last) and points 6 and 7 of its amendment of 2026-12-28.
 **Related:** [ADR-0053](0053-kernel-lifecycle-and-long-runs-are-configurable.md); [ADR-0064](0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md); [ADR-0073](0073-analysis-scripts-beside-notebooks.md); [ADR-0094](0094-a-kept-result-says-when-its-data-changed.md)
 
@@ -27,7 +27,7 @@ A button that runs a script there does not answer it. On a cluster nothing runs 
 
 4. **The kernel there outlives the connection.** A small program of ours, sent as a file and started by the session, keeps the kernel and what it prints. The application only attaches to it, over `ssh` and, on a cluster, `srun` inside its own job. If the network falls or the laptop sleeps, the code goes on, and what it printed arrives when the application attaches again. Nothing listens on the network, nothing stays installed, and nothing works on the login node.
 
-5. **The project is the truth, and it is in step by itself.** The environment says which folders of the project go there; the form proposes those of the analysis and its data, with their size. Before a run what changed here is sent; after it, what the run made comes back.
+5. *(Replaced, with 6 and 7, by decision 14 of the amendment below.)* **The project is the truth, and it is in step by itself.** The environment says which folders of the project go there; the form proposes those of the analysis and its data, with their size. Before a run what changed here is sent; after it, what the run made comes back.
    - A file over 50 MB stays there until it is asked for, and is seen as such.
    - A file that changed on both sides is not replaced: the person is asked.
    - Nothing is deleted in the project because it was deleted there.
@@ -47,7 +47,24 @@ A button that runs a script there does not answer it. On a cluster nothing runs 
 
 12. **A project that stays on this computer** cannot use an environment elsewhere, and the list says why.
 
+13. **Each kind of remote service is a plugin.** Slurm, a computer with no queue and Google Colab are the first three, and have no privilege: what the application does with them, it does through the contract below. Adding PBS, SGE, Kubernetes, Modal or a cloud is adding a folder with its plugin and its tests, and one line in the registry. Nothing else in the server, in the interface or in the agent changes.
+
+    A plugin has two halves:
+
+    - **What it says of itself**, which is data and goes to the interface: its name; the fields that its form asks for; what it needs on this computer, as steps with the line to run; and its *traits*. The traits say whether there are queues, which resources are chosen and which come with the machine, whether it takes a packed environment, whether it can hold a kernel, how much can be sent, to whom the files go, and whether each run has a machine that ends with it.
+    - **What it does**: recognise the computer, check it, ask how everything is, deliver, stop, bring, delete, and hold and join a session. What a plugin cannot do is absent, and what depends on it is not offered.
+
+    Three rules keep it so:
+
+    - No code outside of a plugin compares the kind of a computer with a name. A trait is asked instead.
+    - Plugins can share a way to connect. Slurm and a computer with no queue are two *backends* of the service *SSH*: the person adds a computer by SSH, and the backend that recognises it is the one that is used. PBS would be a third, with no form of its own.
+    - One set of tests of the contract runs against every plugin.
+
+    The first plugins ship with the application. One of somebody else would come as the providers of models do, in a package that the person installs: it runs with the person's rights and with their keys within reach, so it needs the same explicit consent. The contract is ready for it, and it is not offered until one exists.
+
 ## Order
+
+0. The registry of services, with the three that there are.
 
 1. The kernel on a computer by SSH and on a cluster, with its program, tried by cutting the connection.
 2. The environment of there: the form, the modules, the check.
@@ -74,6 +91,12 @@ Each goes after its mockup.
 
 - **Cons:** another program to install, not on every system, and a cut connection blocks whatever touches it.
 
+### Option E — Go on with a condition for each kind
+
+- **Pros:** nothing to change now.
+- **Cons:** on 2026-12-29 the server asked for the kind in eight places and the interface in more than twenty. Each new service would touch all of them.
+- **Rejected because:** the maintainer asked for other services to be added without that.
+
 ### Option D — A Jupyter server there, through a tunnel
 
 - **Pros:** it exists, and it is known.
@@ -96,3 +119,58 @@ Each goes after its mockup.
 ### Neutral
 
 - What was built for jobs stays: the connection, the packed environment, the queues and the record.
+
+## Amendment of 2026-12-29: a folder of another computer, and what is run is run there
+
+The maintainer gave a real case, a study with programs of Python, tasks of a solver and batch scripts of a cluster in one folder, and said what is wanted: *the development environment is mounted on a remote folder, and the actions that run something are done there. Only that.*
+
+The decision above is larger than that. These decisions prevail where they differ:
+
+14. **An analysis can be in a folder of another computer.** The person chooses the computer and the folder, once, and writes the lines to run before, if any (`module load …`, `source …/bashrc`). From then on Analysis is the same as on this computer: the browser of files shows that folder, a file is opened, changed and saved there, and what is run is run there. **There are no copies and nothing to keep in step.** This takes the place of decisions 5, 6 and 7.
+
+15. **Run does with a file what a person would do there.** A batch script is sent to its queue as it is, with its own lines; a shell script and a program of Python are run in that folder, after the lines to run before. The application changes nothing in the file and asks nothing that the file already says.
+
+16. **The project stays here,** with its library, claims, notes and manuscripts. Only what the person keeps as a result is copied to it, with where it came from, so the manuscript never needs the connection. When the computer does not answer, the analysis says so and the rest of the project works.
+
+17. **What is not saved is not lost, and what changed there is not replaced without asking.**
+
+18. **The person manages all the jobs of their account, the agent only those it sent.** What changes a job names it, is asked first when it cannot be undone, and is done by its number, never by a name, a state or "all".
+
+19. **To know the cluster is of the person; to see it and manage it is of the application.** It does not teach Slurm nor write the scripts. It gives:
+    - *The jobs of the account:* state, why one waits and when it is expected to start, what it prints, and its history.
+    - *What anybody does with them:* cancel, hold and let go, move to another queue, change the time it asks for, and send again.
+    - *The queues:* which there are, their longest time, how many cores and nodes are free, and how many jobs wait.
+    - *The space:* what is free and what the account may still use where the folder is.
+    - *The modules* that there are (`module avail`), to choose the ones that are loaded.
+    - *A terminal* in the folder, with those modules. It is of the person: the agent does not write in it.
+
+    - *Help in the editor while a batch script is written.* After `#SBATCH` it offers the options with what each one is for, and as values what that cluster really has: its queues with their longest time, its accounts, its kinds of GPU; after `module load`, its modules. It marks what the cluster would refuse, as more time than the queue gives. *New* offers a batch script begun with the queue, the time and the modules of the analysis, and lines to complete. The *Queue* part gives the words, so a script of PBS has those of PBS. With no connection, the last that was known is offered, and it says from when it is.
+
+20. **What comes out there gets into the project.** A result is read there and kept with one action: it is copied to the project with its origin (computer, folder, file, job and modules), and from then on it is a result as any other, for the manuscript, the claims and the agent. The agent can also read the files of the analysis there, as it reads those of the project. What it runs there is asked about each time.
+
+21. **Google Colab is one more computer.** Its program runs commands in a session (`colab ssh -- …`), so it fits. It has no queue, and its folder ends with the machine unless it is in Google Drive: the form says so. It needs a real try first. **The person signs in from the application, not in a terminal:** a button opens the page of Google in their browser, and the code that it shows is pasted in the form. The application gives that code to Google's own program, which waits for it, and does not keep it; the credential is of that program, in the keyring of the system. The contract of a plugin has this as one more part, *Sign in* (a page to open, what is pasted, how it ended), and the form is the one that signs in the providers of models. It takes the place of the lines to copy of that step.
+
+**In the code:** what a computer gives is in four parts, each behind its own interface, and a plugin (decision 13) puts together the ones it has. The browser of files, the editor, the Run button and the page of the queue do not know which one they have.
+
+| Part | What it does | Now | Later, with no change in the others |
+|---|---|---|---|
+| *Files* | list, read, write, move, delete, space | this computer; SFTP | what another service gives |
+| *Shell* | run a line in a folder, open a terminal, quote, start something that goes on alone | this computer; `sh` | PowerShell |
+| *Queue* | the jobs, the queues and the actions above; each says **which actions it has**, and only those are drawn; the words of its scripts for the editor, and a script to begin from | Slurm | PBS, SGE, LSF |
+| *Modules* | which there are, and the lines that load them | Lmod and Environment Modules | none, where there are none |
+
+- **A computer with no queue is a normal case,** not a cluster with something missing: a more powerful computer has files and a shell, and a run is a process with its number.
+- **A remote computer with Windows is not made now, and nothing may prevent it.** OpenSSH for Windows has SFTP too, so the files work in the same way. What is different is the shell and the paths. So no line of `sh` is written outside of the *Shell* part, a path of there is never joined with the rules of this computer, and the first connection finds out which shell there is; one that is not known is refused in words.
+
+**Order:** the interface with this computer behind it; the browser of files and the editor on a computer by SSH; Run, with batch scripts; the session of Python, whose program is built; Google Colab. Results into the project and to the agent go with Run, the modules with the form, and the terminal after Run. Anything else, as variables kept with a name or checks before sending, waits until its lack is felt in use.
+
+**How the folder is reached.** Tried on 2026-12-29 with `sshfs` 3.7.6 on Linux and no network, over a local SFTP program. The maintainer chose the second:
+
+| | Mounted with `sshfs` | SFTP spoken by the application |
+|---|---|---|
+| The network stalls | Four reads that wait take all the file threads of Node: a file of *this* computer could not be read either in 4 s | Only that request waits |
+| The connection dies | The folder looks empty: "no such file" | It is known, and said |
+| A file changes there | Not told (0 changes of 1) | Not told: it is asked |
+| To install | `sshfs`; WinFsp and SSHFS-Win on Windows; macFUSE or FUSE-T on macOS | Nothing: the `ssh` that is used already |
+
+Option B was rejected above because the project has to open with no connection. It still does: only the folder of the analysis lives there.

@@ -120,6 +120,8 @@ test("a job says which environment goes with it, and one that cannot be read is 
     memoryGb: 1,
     gpus: 0,
     before: "",
+    runsOn: "queues",
+    holder: "",
     code: "1",
     files: [],
   };
@@ -130,4 +132,5 @@ test("a job says which environment goes with it, and one that cannot be read is 
   });
   assert.deepEqual(permissionOffer({ permission: job }), job);
   assert.equal(permissionOffer({ permission: { ...job, environment: { name: 1 } } }), undefined);
+  assert.equal(permissionOffer({ permission: { ...job, runsOn: "anywhere" } }), undefined);
 });

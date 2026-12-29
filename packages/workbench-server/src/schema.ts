@@ -3,15 +3,14 @@
  * runs on params, results and events, so the protocol types and the validators cannot drift.
  * Objects are strict: an unknown field is a problem. `undefined` counts as absent.
  */
+import { isPlainObject } from "@kinquiria/core/guards";
+
 export interface Schema<T> {
   readonly check: (value: unknown, path: string, problems: string[]) => void;
   /** Type carrier only; never read. */
   readonly type?: T;
 }
 export type Infer<S> = S extends Schema<infer T> ? T : never;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const scalar = <T>(name: string, test: (value: unknown) => boolean): Schema<T> => ({
   check: (value, path, problems) => {
@@ -44,7 +43,7 @@ export const array = <T>(item: Schema<T>): Schema<readonly T[]> => ({
 
 export const record = <T>(item: Schema<T>): Schema<Readonly<Record<string, T>>> => ({
   check: (value, path, problems) => {
-    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+    if (!isPlainObject(value)) return void problems.push(`${path}: expected an object`);
     for (const [key, entry] of Object.entries(value)) item.check(entry, `${path}.${key}`, problems);
   },
 });
@@ -68,7 +67,7 @@ export function object<R extends Shape, O extends Shape = Record<never, never>>(
   const optionalShape: Shape = optional ?? {};
   return {
     check: (value, path, problems) => {
-      if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+      if (!isPlainObject(value)) return void problems.push(`${path}: expected an object`);
       for (const [key, schema] of Object.entries(required)) {
         if (value[key] === undefined) problems.push(`${path}.${key}: required`);
         else schema.check(value[key], `${path}.${key}`, problems);
@@ -98,7 +97,7 @@ export function variants<const K extends string, V extends Variants>(
 ): Schema<Flat<VariantOf<K, V>>> {
   return {
     check: (value, path, problems) => {
-      if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+      if (!isPlainObject(value)) return void problems.push(`${path}: expected an object`);
       const name = value[tag];
       if (name === undefined) return void problems.push(`${path}.${tag}: required`);
       const variant =
@@ -125,7 +124,7 @@ export const tagged = <const M extends Record<string, Schema<unknown>>>(
   branches: M,
 ): Schema<Infer<M[keyof M]>> => ({
   check: (value, path, problems) => {
-    if (!isRecord(value)) return void problems.push(`${path}: expected an object`);
+    if (!isPlainObject(value)) return void problems.push(`${path}: expected an object`);
     const name = value[tag];
     if (typeof name !== "string" || !Object.hasOwn(branches, name))
       return void problems.push(

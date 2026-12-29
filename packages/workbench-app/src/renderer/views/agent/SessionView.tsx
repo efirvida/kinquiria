@@ -8,6 +8,7 @@ import { Reason, useAgentModel } from "../../ui/AgentModel";
 import { Ask } from "../../ui/Ask";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
+import { clock } from "../../ui/when";
 import { AboutSession } from "./AboutSession";
 import { Composer } from "./Composer";
 import { Conversation, type Said } from "./Conversation";
@@ -18,7 +19,6 @@ import { useSubjects } from "./review/useSubjects";
 import { type Answer, isBusy, type MessageExtras, type OpenDialog, type Session } from "./types";
 import { useConversation } from "./useConversation";
 import { useModels } from "./useModels";
-import { clock } from "./when";
 
 /** One session: its header, the conversation with what the agent asks, and the message box. */
 export function SessionView({

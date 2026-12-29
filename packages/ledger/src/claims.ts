@@ -16,6 +16,7 @@ import {
   type CheckRecord,
   type EntityRef,
 } from "@kinquiria/core";
+import { isPlainObject } from "@kinquiria/core/guards";
 import {
   COMPARED,
   type DamagedClaim,
@@ -199,9 +200,6 @@ const OUTCOMES: readonly CheckOutcome[] = ["pass", "fail", "inconclusive", "not_
 /** A ledger larger than this is read as far as this and no further; the reading says so. */
 export const MAX_CLAIMS = 500;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** The least certain of the outcomes: a failure, then an inconclusive result, then a pass; a mix of pass and not run is inconclusive. */
 function combine(outcomes: readonly CheckOutcome[]): CheckOutcome {
   if (outcomes.length === 0) return "not_run";
@@ -331,7 +329,7 @@ export class ClaimBook {
           entity.kind === "claim" ? recordedBytes(this.ledger.root, entity.byteHash) : undefined;
       if (text === undefined) return undefined;
       const record = JSON.parse(text) as unknown;
-      return isRecord(record) ? { record, path: entity.path } : undefined;
+      return isPlainObject(record) ? { record, path: entity.path } : undefined;
     } catch {
       return undefined;
     }
@@ -371,7 +369,7 @@ export class ClaimBook {
     if (!this.ledger.isApplicable(check)) return false;
     if (this.joined.size === 0 || check.subject.kind !== "evidence-link") return true;
     const target = this.content("evidence-link", check.subject.id)?.record.target;
-    const since = isRecord(target) ? this.joined.get(String(target.id)) : undefined;
+    const since = isPlainObject(target) ? this.joined.get(String(target.id)) : undefined;
     return since === undefined || (this.stamp(check) ?? "") >= since;
   }
 
@@ -456,9 +454,10 @@ export class ClaimBook {
       .flatMap((name) => {
         try {
           const draft = JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown;
-          const claim = isRecord(draft) && isRecord(draft.claim) ? draft.claim : undefined;
+          const claim =
+            isPlainObject(draft) && isPlainObject(draft.claim) ? draft.claim : undefined;
           return draft !== null &&
-            isRecord(draft) &&
+            isPlainObject(draft) &&
             typeof claim?.id === "string" &&
             typeof claim.text === "string"
             ? [{ id: claim.id, draft, file: join(dir, name) }]
@@ -522,7 +521,7 @@ export class ClaimBook {
     return this.fellAt(target) !== undefined;
   }
   private fellAt(target: unknown): string | undefined {
-    if (!isRecord(target)) return undefined;
+    if (!isPlainObject(target)) return undefined;
     const behind =
       target.kind !== "artifact"
         ? [String(target.id)]
@@ -569,13 +568,13 @@ export class ClaimBook {
           ...(lostAt === undefined ? {} : { lostAt }),
           files: links.flatMap(({ record: { target } }) => {
             const file =
-              isRecord(target) && target.kind === "artifact"
+              isPlainObject(target) && target.kind === "artifact"
                 ? this.resultOf(String(target.id)).file
                 : undefined;
             return file === undefined ? [] : [file];
           }),
           proofs: links.flatMap(({ record: { target } }) => {
-            if (!isRecord(target) || target.kind !== "artifact") return [];
+            if (!isPlainObject(target) || target.kind !== "artifact") return [];
             const { file, proof } = this.resultOf(String(target.id));
             const name = this.titleOf("artifact", String(target.id));
             return file === undefined || proof === undefined || name === undefined
@@ -588,7 +587,7 @@ export class ClaimBook {
 
   private isEstimate(target: unknown): boolean {
     return (
-      isRecord(target) &&
+      isPlainObject(target) &&
       target.kind === "artifact" &&
       this.content("artifact", String(target.id))?.record.estimate === true
     );
@@ -600,7 +599,7 @@ export class ClaimBook {
   ): readonly Pick<DraftEvidence, "evidence" | "locatorCheck" | "compared">[] {
     return [draft, ...(Array.isArray(draft.also) ? draft.also : [])].filter(
       (one): one is Pick<DraftEvidence, "evidence" | "locatorCheck" | "compared"> =>
-        isRecord(one) && isRecord(one.evidence) && typeof one.evidence.id === "string",
+        isPlainObject(one) && isPlainObject(one.evidence) && typeof one.evidence.id === "string",
     );
   }
 
@@ -689,7 +688,7 @@ export class ClaimBook {
       if (entity.kind !== "evidence-link") continue;
       const link = this.content("evidence-link", entity.id)?.record;
       const target = link?.target;
-      if (typeof link?.claimId !== "string" || !isRecord(target)) continue;
+      if (typeof link?.claimId !== "string" || !isPlainObject(target)) continue;
       if (target.kind !== "source" || typeof target.id !== "string") continue;
       bySource.set(target.id, (bySource.get(target.id) ?? new Set()).add(link.claimId));
     }
@@ -801,7 +800,8 @@ export class ClaimBook {
     ];
     for (const link of links) {
       const target = link?.target;
-      if (typeof link?.claimId !== "string" || !isRecord(target) || target.kind !== kind) continue;
+      if (typeof link?.claimId !== "string" || !isPlainObject(target) || target.kind !== kind)
+        continue;
       const id = String(target.id);
       claims.set(id, (claims.get(id) ?? new Set()).add(link.claimId));
     }
@@ -845,7 +845,7 @@ export class ClaimBook {
     const textOf = (id: string): string => {
       const claim =
         this.content("claim", id)?.record ?? drafts.find((entry) => entry.id === id)?.draft.claim;
-      return isRecord(claim) && typeof claim.text === "string" ? claim.text : id;
+      return isPlainObject(claim) && typeof claim.text === "string" ? claim.text : id;
     };
     const links = [
       ...this.ledger
@@ -937,12 +937,14 @@ export class ClaimBook {
     validity: CheckRecord | undefined,
     compared: EvidenceLine["compared"],
   ): EvidenceLine {
-    const target = isRecord(link.target) ? link.target : {};
+    const target = isPlainObject(link.target) ? link.target : {};
     const kind = String(target.kind ?? "");
     const targetId = String(target.id ?? "");
     const title = this.titleOf(kind, targetId);
-    const locator = isRecord(link.locator) ? link.locator : {};
-    const selectors = Array.isArray(locator.selectors) ? locator.selectors.filter(isRecord) : [];
+    const locator = isPlainObject(link.locator) ? link.locator : {};
+    const selectors = Array.isArray(locator.selectors)
+      ? locator.selectors.filter(isPlainObject)
+      : [];
     const fragment = selectors.find(
       (s) => s.type === "FragmentSelector" && typeof s.value === "string",
     );

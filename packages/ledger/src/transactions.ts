@@ -21,6 +21,7 @@
 
 import { createHash } from "node:crypto";
 import { ALL_ENTITY_KINDS, type EntityKind, type EntityRef } from "@kinquiria/core";
+import { isPlainObject } from "@kinquiria/core/guards";
 
 /** The versioned canonicalization rule behind every hash this ledger produces. */
 export const CANONICALIZATION_VERSION = "canonical-json.v1";
@@ -125,10 +126,6 @@ export type ExternalIdScheme = (typeof EXTERNAL_ID_SCHEME)[keyof typeof EXTERNAL
 export interface ValidationProblem {
   readonly path: string;
   readonly message: string;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isNonEmptyString(value: unknown): value is string {

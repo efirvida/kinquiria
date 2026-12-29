@@ -15,7 +15,7 @@ test.skip(process.platform !== "linux", "the stand-in cluster is of Linux");
 const NAME = "campus-cluster";
 const main = (page: Page) => page.getByRole("main");
 const window = (page: Page, name: string | RegExp) => page.getByRole("dialog", { name }).or(page.getByRole("alertdialog", { name }));
-const add = (app: LibraryApp) => app.call("computers.add", { name: NAME, folder: join(app.cluster, "scratch", "kq"), before: "" });
+const add = (app: LibraryApp) => app.call("computers.add", { service: "ssh", name: NAME, folder: join(app.cluster, "scratch", "kq"), before: "" });
 const cancelled = (app: LibraryApp) => (existsSync(join(app.cluster, "cancelled")) ? readFileSync(join(app.cluster, "cancelled"), "utf8").trim() : "");
 const script = (app: LibraryApp, text: string) => writeFileSync(join(app.fixture.projectDir, SCRIPT_PATH), text);
 

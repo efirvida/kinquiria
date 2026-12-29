@@ -11,70 +11,73 @@ export type SetupState =
   "missing" | "downloading" | "failed" | "mismatch" | "offline" | "ready" | "own";
 type Release = NonNullable<Readiness["pixi"]["release"]>;
 
-/** The methods behind each item, and how its download is told apart in the list of tasks. */
+type ToolName = Extract<Task, { kind: "managed_tool" }>["tool"];
+const methods = <P extends string>(prefix: P) =>
+  ({
+    download: `${prefix}.download`,
+    cancel: `${prefix}.cancel`,
+    remove: `${prefix}.remove`,
+  }) as const;
+
+/** The methods behind each item. A new tool is a line here, in `TOOL` and in `ON`, and its words below. */
 export const METHODS_OF = {
-  pixi: {
-    download: "environments.pixi.download",
-    cancel: "environments.pixi.cancel",
-    remove: "environments.pixi.remove",
-  },
-  tectonic: {
-    download: "manuscript.tectonic.download",
-    cancel: "manuscript.tectonic.cancel",
-    remove: "manuscript.tectonic.remove",
-  },
-  ltex: {
-    download: "manuscript.ltex.download",
-    cancel: "manuscript.ltex.cancel",
-    remove: "manuscript.ltex.remove",
-  },
-  word: {
-    download: "manuscript.pandoc.download",
-    cancel: "manuscript.pandoc.cancel",
-    remove: "manuscript.pandoc.remove",
-  },
-  lean: {
-    download: "proofs.lean.download",
-    cancel: "proofs.lean.cancel",
-    remove: "proofs.lean.remove",
-  },
+  pixi: methods("environments.pixi"),
+  tectonic: methods("manuscript.tectonic"),
+  ltex: methods("manuscript.ltex"),
+  word: methods("manuscript.pandoc"),
+  lean: methods("proofs.lean"),
   meaning: {
     download: "settings.index.model.download",
     cancel: "settings.index.embed.cancel",
     remove: "settings.index.model.remove",
   },
 } as const;
+/** How its download is told apart in the list of tasks, by the name of the program. */
 const TOOL = {
-  pixi: "pixi",
-  tectonic: "tectonic",
-  ltex: "ltex-plus",
-  word: "pandoc",
-  lean: "lean",
-} as const;
+  pixi: { tool: "pixi", name: "pixi" },
+  tectonic: { tool: "tectonic", name: "Tectonic" },
+  ltex: { tool: "ltex-plus", name: "LTeX+" },
+  word: { tool: "pandoc", name: "Pandoc" },
+  lean: { tool: "lean", name: "Lean" },
+} as const satisfies Record<Exclude<SetupId, "meaning">, { tool: ToolName; name: string }>;
+
+/** The item that a download is of, with the name of the program. */
+export function itemOf(tool: ToolName): { id: keyof typeof TOOL; name: string } {
+  const ids = Object.keys(TOOL) as (keyof typeof TOOL)[];
+  const id = ids.find((one) => TOOL[one].tool === tool) as keyof typeof TOOL;
+  return { id, name: TOOL[id].name };
+}
 
 export type SetupTask = Extract<Task, { kind: "managed_tool" | "embedding" }>;
 export const isTaskOf = (id: SetupId, task: Task): task is SetupTask =>
   id === "meaning"
     ? task.kind === "embedding" && task.phase === "downloading_model"
-    : task.kind === "managed_tool" && task.tool === TOOL[id];
+    : task.kind === "managed_tool" && task.tool === TOOL[id].tool;
+
+interface OnThisComputer {
+  readonly found: boolean;
+  /** Absent when the application only knows of its own. */
+  readonly managed?: boolean | undefined;
+  readonly version?: string | undefined;
+  readonly release?: Release | undefined;
+}
+const ownOnly = (tool: Readiness["lean"]): OnThisComputer => ({ ...tool, found: tool.installed });
+const ON: Readonly<Record<SetupId, (on: Readiness) => OnThisComputer>> = {
+  pixi: ({ pixi }) => ({ ...pixi, managed: pixi.managed === true }),
+  tectonic: ({ tex }) => ({ ...tex, managed: tex.managed === true }),
+  ltex: ({ grammar }) => ownOnly(grammar),
+  word: ({ word }) => ownOnly(word),
+  lean: ({ lean }) => ownOnly(lean),
+  meaning: ({ model }) => ({ found: model.installed }),
+};
 
 /** Whether the thing is on this computer, and whose copy it is. */
-function found(id: SetupId, on: Readiness): "ready" | "own" | undefined {
-  switch (id) {
-    case "pixi":
-      return on.pixi.found ? (on.pixi.managed === true ? "ready" : "own") : undefined;
-    case "tectonic":
-      return on.tex.found ? (on.tex.managed === true ? "ready" : "own") : undefined;
-    case "ltex":
-      return on.grammar.installed ? "ready" : undefined;
-    case "word":
-      return on.word.installed ? "ready" : undefined;
-    case "lean":
-      return on.lean.installed ? "ready" : undefined;
-    case "meaning":
-      return on.model.installed ? "ready" : undefined;
-  }
+export function found(id: SetupId, on: Readiness): "ready" | "own" | undefined {
+  const here = ON[id](on);
+  return here.found ? (here.managed === false ? "own" : "ready") : undefined;
 }
+export const versionOf = (id: SetupId, on: Readiness): string | undefined => ON[id](on).version;
+export const releaseOf = (id: SetupId, on: Readiness): Release | undefined => ON[id](on).release;
 
 /** The state of an item: a download that runs wins, then what is on the computer, then how the last download ended. */
 export function setupState(id: SetupId, on: Readiness, task: SetupTask | undefined): SetupState {
@@ -91,19 +94,6 @@ export function percentOf(task: SetupTask | undefined): number {
   const { done = 0, total = 0 } = task?.progress ?? {};
   return total <= 0 ? 0 : Math.min(100, Math.floor((done / total) * 100));
 }
-
-const releaseOf = (id: SetupId, on: Readiness): Release | undefined =>
-  id === "pixi"
-    ? on.pixi.release
-    : id === "tectonic"
-      ? on.tex.release
-      : id === "ltex"
-        ? on.grammar.release
-        : id === "word"
-          ? on.word.release
-          : id === "lean"
-            ? on.lean.release
-            : undefined;
 
 export interface SetupChoice {
   readonly id: string;

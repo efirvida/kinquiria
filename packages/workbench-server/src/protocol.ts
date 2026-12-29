@@ -4,6 +4,7 @@
  * imports types from here and nothing else.
  */
 
+import { isPlainObject } from "@kinquiria/core/guards";
 import type { NoteUse } from "./errors.js";
 import type { ExistingKeyword } from "./keyword-provenance-methods.js";
 import { PROJECT_METHODS } from "./methods/project.js";
@@ -101,15 +102,12 @@ export interface WorkbenchBridge {
   subscribe(listener: (event: WorkbenchEvent) => void): () => void;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 export type ParsedRequest =
   { ok: true; request: WorkbenchRequest } | { ok: false; id: string; message: string };
 
 /** Validate the envelope only; each method validates its own params. */
 export function parseRequest(value: unknown): ParsedRequest {
-  if (!isRecord(value)) return { ok: false, id: "", message: "request must be an object" };
+  if (!isPlainObject(value)) return { ok: false, id: "", message: "request must be an object" };
   const id = typeof value.id === "string" && value.id !== "" ? value.id : "";
   if (id === "") return { ok: false, id: "", message: "id must be a non-empty string" };
   if (typeof value.method !== "string" || value.method === "") {
@@ -122,23 +120,23 @@ export function parseRequest(value: unknown): ParsedRequest {
 }
 
 export function isResponse(value: unknown): value is WorkbenchResponse {
-  if (!isRecord(value) || typeof value.id !== "string") return false;
+  if (!isPlainObject(value) || typeof value.id !== "string") return false;
   if (value.ok === true) return "result" in value;
   if (value.ok !== false) return false;
   return (
-    isRecord(value.error) &&
+    isPlainObject(value.error) &&
     typeof value.error.code === "string" &&
     typeof value.error.message === "string" &&
     (value.error.data === undefined ||
-      (isRecord(value.error.data) &&
+      (isPlainObject(value.error.data) &&
         (typeof value.error.data.revision === "string" ||
-          isRecord(value.error.data.existing) ||
+          isPlainObject(value.error.data.existing) ||
           Array.isArray(value.error.data.uses)))) &&
     (value.error.said === undefined ||
-      (isRecord(value.error.said) &&
+      (isPlainObject(value.error.said) &&
         typeof value.error.said.text === "string" &&
         (value.error.said.values === undefined ||
-          (isRecord(value.error.said.values) &&
+          (isPlainObject(value.error.said.values) &&
             Object.values(value.error.said.values).every(
               (one) => typeof one === "string" || typeof one === "number",
             )))))
@@ -147,6 +145,9 @@ export function isResponse(value: unknown): value is WorkbenchResponse {
 
 export function isEvent(value: unknown): value is WorkbenchEvent {
   return (
-    isRecord(value) && typeof value.event === "string" && value.event !== "" && !("ok" in value)
+    isPlainObject(value) &&
+    typeof value.event === "string" &&
+    value.event !== "" &&
+    !("ok" in value)
   );
 }

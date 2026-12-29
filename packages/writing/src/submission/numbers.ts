@@ -14,7 +14,7 @@ import {
 } from "@kinquiria/formats";
 import { finding, type SubmissionFinding, sentenceAt } from "./finding.js";
 import { pValue, type TestName } from "./probability.js";
-import { FLOATS, sameHeading } from "./requirements.js";
+import { COUNTED, sameHeading } from "./requirements.js";
 
 export type NumberKind =
   | "test_differs"
@@ -449,8 +449,8 @@ export function checkNumbers(
   const { visible } = document;
   const numbered = (names: readonly string[]) =>
     environmentsOf(visible, names).map(({ from, to }, i) => ({ from, to, n: i + 1 }));
-  const tables = numbered(FLOATS.tables);
-  const figures = numbered(FLOATS.figures);
+  const tables = numbered(COUNTED.tables);
+  const figures = numbered(COUNTED.figures);
   // χ is a command of the formulas, and the name of a test.
   const prose = proseOf(visible.replace(/\\chi(?![A-Za-z])/g, "χ   "), { formulas: true });
   const inside = (span: Span, commands: readonly string[]) =>

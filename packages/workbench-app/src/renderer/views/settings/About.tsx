@@ -3,7 +3,7 @@ import { useRequest } from "../../bridge/bridge";
 import { PRODUCT_NAME, PRODUCT_VERSION } from "../../product";
 import { HREF } from "../../route";
 import { SetupItem } from "../../setup/SetupItem";
-import type { Readiness, SetupId } from "../../setup/setup-items";
+import { found, type Readiness, releaseOf, type SetupId, versionOf } from "../../setup/setup-items";
 import { useSetup } from "../../setup/useSetup";
 import { size } from "../../ui/file-size";
 import { Disk } from "./Disk";
@@ -73,38 +73,11 @@ function useTools(): readonly Tool[] {
   ];
 }
 
-/** What the application keeps of its own, never a copy of the person's. */
-const kept = (id: SetupId, on: Readiness): { here: boolean; version?: string | undefined } => {
-  switch (id) {
-    case "ltex":
-      return { here: on.grammar.installed, version: on.grammar.version };
-    case "pixi":
-      return { here: on.pixi.found && on.pixi.managed === true, version: on.pixi.version };
-    case "tectonic":
-      return { here: on.tex.found && on.tex.managed === true, version: on.tex.version };
-    case "word":
-      return { here: on.word.installed, version: on.word.version };
-    case "lean":
-      return { here: on.lean.installed, version: on.lean.version };
-    case "meaning":
-      return { here: on.model.installed };
-  }
-};
 /** Of the search model that is here, or of the one that is offered first. */
 const modelBytes = ({ model }: Readiness): number | undefined =>
   (model.choices.find(({ id }) => model.installed && id === model.name) ?? model.choices[0])?.bytes;
 const bytesOf = (id: SetupId, on: Readiness): number | undefined =>
-  id === "meaning"
-    ? modelBytes(on)
-    : id === "pixi"
-      ? on.pixi.release?.bytes
-      : id === "tectonic"
-        ? on.tex.release?.bytes
-        : id === "word"
-          ? on.word.release?.bytes
-          : id === "lean"
-            ? on.lean.release?.bytes
-            : on.grammar.release?.bytes;
+  id === "meaning" ? modelBytes(on) : releaseOf(id, on)?.bytes;
 
 /** Settings › About (settings-about.html). */
 export function About() {
@@ -114,17 +87,9 @@ export function About() {
   const latex = useRequest("manuscript.toolchain", {});
   const tools = useTools();
   const on = setup.found.data;
-  const mine = on === undefined ? [] : tools.filter(({ id }) => kept(id, on).here);
-  // A copy of the person's own is used as it is: the application does not offer another.
-  const offered =
-    on === undefined
-      ? []
-      : tools.filter(
-          ({ id }) =>
-            !kept(id, on).here &&
-            !(id === "pixi" && on.pixi.found) &&
-            !(id === "tectonic" && on.tex.found),
-        );
+  // Only its own copies are listed. One of the person's is used as it is, and the application does not offer another.
+  const mine = on === undefined ? [] : tools.filter(({ id }) => found(id, on) === "ready");
+  const offered = on === undefined ? [] : tools.filter(({ id }) => found(id, on) === undefined);
   const disk = (id: SetupId): number | undefined =>
     id === "ltex"
       ? ltex.data?.diskBytes
@@ -132,11 +97,7 @@ export function About() {
         ? latex.data?.managed?.programBytes
         : id === "meaning"
           ? on && modelBytes(on)
-          : id === "word"
-            ? on?.word.release?.programBytes
-            : id === "lean"
-              ? on?.lean.release?.programBytes
-              : undefined;
+          : on && releaseOf(id, on)?.programBytes;
   return (
     <>
       <PageHead title={t`About`}>
@@ -168,7 +129,7 @@ export function About() {
         >
           <ul className="rows card" aria-label={t`Installed tools`}>
             {mine.map(({ id, name, what }) => {
-              const { version } = kept(id, on);
+              const version = versionOf(id, on);
               const bytes = disk(id);
               return (
                 <li key={id}>

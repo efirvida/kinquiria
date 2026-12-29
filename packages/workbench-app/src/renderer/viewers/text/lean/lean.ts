@@ -1,3 +1,4 @@
+import { leanNameBefore } from "@kinquiria/formats";
 import type { MethodName, Methods } from "@kinquiria/workbench-server/protocol";
 import abbreviations from "@leanprover/unicode-input/dist/abbreviations.json" with { type: "json" };
 
@@ -5,7 +6,6 @@ type Answer<M extends MethodName> = Methods[M]["result"];
 export type LeanRead = Answer<"proofs.read">;
 export type LeanGoals = Answer<"proofs.goals">;
 export type LeanTheorem = Extract<LeanRead, { state: "read" }>["theorems"][number];
-export type LeanMessage = Extract<LeanRead, { state: "read" }>["messages"][number];
 export type LeanCheck = NonNullable<Extract<LeanRead, { state: "read" }>["check"]>;
 
 /** The line and column, from 1, of an offset. */
@@ -51,5 +51,4 @@ export function symbolBefore(before: string): { length: number; symbol: string }
 }
 
 /** Where the name before the caret begins: after its last dot, for Lean offers what follows it. */
-export const nameStart = (before: string): number =>
-  before.length - (/[^\s()[\]{}⟨⟩,:;.|@¬]*$/.exec(before)?.[0].length ?? 0);
+export const nameStart = (before: string): number => before.length - leanNameBefore(before).length;

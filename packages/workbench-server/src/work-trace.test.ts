@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { workDone } from "./work-trace.js";
+import { workDone, workOf } from "./work-trace.js";
 
 test("the trace says what the work did by kind, with the files it read when they are few", () => {
   const steps = [
@@ -21,4 +21,27 @@ test("the trace says what the work did by kind, with the files it read when they
   assert.deepEqual(workDone(many), [{ kind: "read", count: 7 }]);
   assert.deepEqual(workDone([{ tool: "some_new_tool" }]), []);
   assert.deepEqual(workDone([{ tool: "read" }]), [{ kind: "read", count: 1 }]);
+});
+
+test("the conversation says of each tool what it does: what changes or suggests is never said to look", () => {
+  const does = (tool: string) => {
+    const { does: is, place } = workOf(tool);
+    return place === undefined ? is : `${is} ${place}`;
+  };
+  assert.deepEqual(
+    [
+      "notebook_insert",
+      "notebook_read",
+      "manuscript_suggest",
+      "note_suggest_tags",
+      "file_suggest",
+    ].map(does),
+    ["write", "look notebooks", "suggest", "suggest", "suggest"],
+  );
+  assert.deepEqual(
+    ["library_retrieve", "library_accept_candidate", "discover_run", "compute_execute", "new"].map(
+      does,
+    ),
+    ["look library", "write", "search", "run", "other"],
+  );
 });

@@ -3,9 +3,11 @@
  * the lock of pixi, so that another computer can make the same one. What a project received from another person says is read
  * as data: only the packages of conda-forge by name, version and address count, and a new manifest is written from them.
  */
+
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, statSync } from "node:fs";
 import { layoutPath } from "@kinquiria/core";
+import { isPlainObject } from "@kinquiria/core/guards";
 import { writeWhole } from "@kinquiria/core/write-file";
 import { parse } from "yaml";
 import { ENVIRONMENT_NAME, PACKAGE_SPEC } from "./package-proposals.js";
@@ -36,9 +38,6 @@ export interface UnusableEnvironment {
 
 export const lockDigest = (lock: string | Buffer): string =>
   createHash("sha256").update(lock).digest("hex").slice(0, 8);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const read = (projectDir: string, file: string): string | undefined => {
   try {
@@ -89,14 +88,14 @@ function platformsOf(lock: string): Record<string, number> | UnusableEnvironment
   } catch {
     return { problem: "unreadable" };
   }
-  const environments = isRecord(value) ? value.environments : undefined;
-  const chosen = isRecord(environments) ? environments.default : undefined;
-  const listed = isRecord(chosen) ? chosen.packages : undefined;
-  const packages = isRecord(value) ? value.packages : undefined;
-  if (!isRecord(environments) || !isRecord(listed) || !Array.isArray(packages))
+  const environments = isPlainObject(value) ? value.environments : undefined;
+  const chosen = isPlainObject(environments) ? environments.default : undefined;
+  const listed = isPlainObject(chosen) ? chosen.packages : undefined;
+  const packages = isPlainObject(value) ? value.packages : undefined;
+  if (!isPlainObject(environments) || !isPlainObject(listed) || !Array.isArray(packages))
     return { problem: "unreadable" };
   const fromForge = (one: unknown) =>
-    isRecord(one) && typeof one.conda === "string" && FROM_FORGE.test(one.conda);
+    isPlainObject(one) && typeof one.conda === "string" && FROM_FORGE.test(one.conda);
   if (Object.keys(environments).length !== 1 || !packages.every(fromForge))
     return { problem: "elsewhere" };
   const platforms: Record<string, number> = {};

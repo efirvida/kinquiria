@@ -9,6 +9,7 @@ import {
   countWords,
   environmentsOf,
   type FigureSizes,
+  FLOATS,
   type LatexDocument,
   proseOf,
   type SectionSpan,
@@ -80,10 +81,10 @@ export function sameHeading(asked: string, heading: string): boolean {
   return ` ${b} `.includes(` ${a} `) || SAME.some((words) => words.test(a) && words.test(b));
 }
 
-export const FLOATS = {
-  figures: ["figure", "wrapfigure", "sidewaysfigure"],
-  tables: ["table", "longtable", "sidewaystable"],
-} as const;
+const named = (kind: "figure" | "table") =>
+  Object.keys(FLOATS).filter((name) => FLOATS[name] === kind);
+/** The environments of each, by what a journal counts. */
+export const COUNTED = { figures: named("figure"), tables: named("table") };
 /** What is not the text a journal counts: its abstract, figures, tables and list of references. */
 const NOT_TEXT = [
   "abstract",
@@ -92,8 +93,8 @@ const NOT_TEXT = [
   "thebibliography",
   "frontmatter",
   "highlights",
-  ...FLOATS.figures,
-  ...FLOATS.tables,
+  ...COUNTED.figures,
+  ...COUNTED.tables,
 ];
 
 /** The commands whose words are a heading, not a sentence. */
@@ -187,7 +188,7 @@ export function checkRequirements(
   }
   const many = (what: "figures" | "tables", limit: number | undefined) => {
     if (limit === undefined) return;
-    const n = environmentsOf(visible, FLOATS[what]).length;
+    const n = environmentsOf(visible, COUNTED[what]).length;
     out.push(
       finding(
         n > limit ? "count_over" : "count_within",

@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useOverOrUnder } from "../shared/over-or-under";
 import type { HostApi } from "../types";
 import { type KeptChoice, madeBy, sinceKept, whyNot } from "./references";
 import { usePicture } from "./usePicture";
@@ -15,18 +15,11 @@ export function FigureCard({
   at: { readonly top: number; readonly bottom: number };
   host: HostApi;
 }) {
-  const node = useRef<HTMLDivElement>(null);
-  const [top, setTop] = useState<number>();
   const lost = figure.state !== "kept";
   const url = usePicture(host, lost ? undefined : figure.artifact);
-  // Over the name; under it when there is no room over it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the picture changes the height.
-  useLayoutEffect(() => {
-    const height = node.current?.offsetHeight ?? 0;
-    setTop(at.top - height - 4 >= 4 ? at.top - height - 4 : at.bottom + 4);
-  }, [at.top, at.bottom, url]);
+  const { node, top } = useOverOrUnder(at, url, 4);
   return (
-    <div className="ms-hover" role="tooltip" ref={node} style={{ top: top ?? -9999 }}>
+    <div className="ms-hover" role="tooltip" ref={node} style={{ top }}>
       {url !== undefined && <img src={url} alt="" />}
       <b>{figure.title || figure.id}</b>
       {figure.state === "changed" ? (

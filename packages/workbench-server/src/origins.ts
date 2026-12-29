@@ -5,6 +5,7 @@
  * become `origins`, and what they claim is checked against what the session did: "from the web" holds only for a database
  * that was asked; anything else is the agent's own knowledge, and says so.
  */
+import { isPlainObject } from "@kinquiria/core/guards";
 import type { AgentItem } from "./methods.js";
 
 export type Origin = NonNullable<Extract<AgentItem, { kind: "agent_text" }>["origins"]>[number];
@@ -54,19 +55,17 @@ export function readOrigins(
   return { text: text.slice(0, -1), origins };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 const detailsOf = (result: unknown): Record<string, unknown> =>
-  isRecord(result) && isRecord(result.details) ? result.details : {};
+  isPlainObject(result) && isPlainObject(result.details) ? result.details : {};
 
 /** The databases a call asked: those that answered, or those it named when only the call is known. */
 export function databasesOf(tool: string, input: unknown, result?: unknown): string[] {
   if (tool !== "discovery_search") return [];
   const answered = listOf(detailsOf(result).coverage).flatMap((one) =>
-    isRecord(one) && typeof one.provider === "string" ? [one.provider] : [],
+    isPlainObject(one) && typeof one.provider === "string" ? [one.provider] : [],
   );
-  const named = isRecord(input) ? listOf(input.providers) : [];
+  const named = isPlainObject(input) ? listOf(input.providers) : [];
   return [...answered, ...named.filter((one): one is string => typeof one === "string")].map(plain);
 }
 
@@ -80,9 +79,10 @@ export function readBy(
 ): ReadItem[] {
   const details = detailsOf(result);
   if (tool === "library_retrieve" || tool === "library_read") {
-    const root = isRecord(input) && typeof input.libraryRoot === "string" ? input.libraryRoot : "";
+    const root =
+      isPlainObject(input) && typeof input.libraryRoot === "string" ? input.libraryRoot : "";
     const ids = listOf(details.hits).flatMap((hit) =>
-      isRecord(hit) && typeof hit.sourceId === "string" ? [hit.sourceId] : [],
+      isPlainObject(hit) && typeof hit.sourceId === "string" ? [hit.sourceId] : [],
     );
     return [...new Set(ids)].map((id) => ({
       id,

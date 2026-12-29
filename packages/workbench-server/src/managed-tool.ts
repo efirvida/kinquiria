@@ -12,9 +12,11 @@
  *
  * What each tool does with the verified archive is its own `install`.
  */
+
 import { createHash, randomBytes } from "node:crypto";
 import { type FileHandle, lstat, mkdir, open, readdir, rm, rmdir, statfs } from "node:fs/promises";
 import { join } from "node:path";
+import type { MANAGED_TOOLS } from "./app-methods.js";
 import { refusal, safeMessage } from "./errors.js";
 
 export interface ReleaseAsset {
@@ -33,7 +35,7 @@ export interface PinnedRelease {
   readonly assets: Readonly<Record<string, ReleaseAsset>>;
 }
 
-export type ManagedToolName = "tectonic" | "ltex-plus" | "pixi" | "pandoc" | "lean";
+export type ManagedToolName = (typeof MANAGED_TOOLS)[number];
 
 export interface ToolTask<Tool extends string = ManagedToolName> {
   readonly id: string;

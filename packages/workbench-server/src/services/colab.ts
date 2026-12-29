@@ -1,0 +1,106 @@
+/** Google Colab, through Google's own program, with the account of the person. */
+import { COLAB, colabPlace } from "../colab-place.js";
+import type { Need } from "../computers-methods.js";
+import { MethodError, toSay } from "../errors.js";
+import type { RemoteService } from "./service.js";
+
+const PROGRAM = "google-colab-cli";
+const program = toSay("The program of Google, colab");
+const account = toSay("Your Google account");
+const later = toSay(
+  "After the program. The password is only for Google: it is not asked or kept here.",
+);
+
+/** What this computer has of what it needs. Each line is run by the person, never by the application. */
+function steps(code: string | undefined): readonly Need[] | undefined {
+  const waiting: Need = { title: account, done: false, note: { text: later }, lines: [] };
+  switch (code) {
+    case "uv_missing":
+      return [
+        {
+          title: program,
+          done: false,
+          note: {
+            text: toSay(
+              "It is installed with uv, and neither is on this computer. Run these in a terminal, one after the other:",
+            ),
+          },
+          lines: [
+            "curl -LsSf https://astral.sh/uv/install.sh | sh",
+            `~/.local/bin/uv tool install ${PROGRAM}`,
+          ],
+        },
+        waiting,
+      ];
+    case "colab_missing":
+      return [
+        {
+          title: program,
+          done: false,
+          note: { text: toSay("It is not on this computer. Run this in a terminal:") },
+          lines: [`uv tool install ${PROGRAM}`],
+        },
+        waiting,
+      ];
+    case "colab_signed_out":
+      return [
+        { title: program, done: true, note: { text: toSay("It is here.") }, lines: [] },
+        {
+          title: account,
+          done: false,
+          note: {
+            text: toSay(
+              "Run this in a terminal. It gives you a page of Google: sign in there, and paste the code that it shows in the terminal.",
+            ),
+          },
+          lines: ["colab sessions"],
+        },
+      ];
+  }
+  return undefined;
+}
+
+export const colabService = (options: Parameters<typeof colabPlace>[0]): RemoteService => ({
+  offer: {
+    id: "colab",
+    name: COLAB,
+    only: COLAB,
+    note: toSay(
+      "Each job has a machine of Google, with your Google account. The files that the job needs go to Google. The machine ends with the job.",
+    ),
+    fields: [],
+    needs: [
+      { title: program, done: false, note: { text: toSay("Looking…") }, lines: [] },
+      { title: account, done: false, note: { text: later }, lines: [] },
+    ],
+  },
+  backends: [
+    {
+      kind: "colab",
+      place: colabPlace(options),
+      traits: {
+        runsOn: "own-machines",
+        program: "colab",
+        voice: "Colab",
+        holder: "Google",
+        takesEnvironment: false,
+        about: toSay(
+          "Each job has a machine of its own, which ends with it. Google gives CPU and T4 to any account when there are some free. The others need a plan that you pay.",
+        ),
+      },
+      guide:
+        "Google Colab: each job has a machine of its own, and what it calls queues are the machines. CPU and T4 are given to any account when there are some free, the others only with a paid plan; cores or memory of 0 are not known before the machine is given, and asking for them changes nothing. It has its own Python, with internet, numpy, scipy, pandas, matplotlib and the usual packages of machine learning; `before` can be `pip install -q` of another, and `environment` is not for it. The files that are sent go to Google: say it to the person when the data may be private.",
+    },
+  ],
+  check: () => ({}),
+  missing: (error) => (error instanceof MethodError ? steps(error.code) : undefined),
+  met: (version) => [
+    {
+      title: program,
+      done: true,
+      note: { text: toSay("It is here, {version}."), values: { version } },
+      lines: [],
+    },
+    { title: account, done: true, note: { text: toSay("You are signed in.") }, lines: [] },
+  ],
+});

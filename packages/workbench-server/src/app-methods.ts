@@ -193,6 +193,9 @@ const embeddingTask = object(
   },
 );
 
+/** The programs that the application fetches and keeps. */
+export const MANAGED_TOOLS = ["tectonic", "ltex-plus", "pixi", "pandoc", "lean"] as const;
+
 /**
  * A tool the application fetches and keeps (the managed Tectonic, M0 of Phase M; LTeX+, M8a). `progress` is bytes fetched of bytes
  * expected; `offline` is true when the host could not be reached at all, and false or absent for any other failure.
@@ -203,7 +206,7 @@ const managedToolTask = object(
     kind: lit("managed_tool"),
     owner: lit("app"),
     state: oneOf(TASK_STATES),
-    tool: oneOf(["tectonic", "ltex-plus", "pixi", "pandoc", "lean"]),
+    tool: oneOf(MANAGED_TOOLS),
   },
   {
     progress: object({ done: int(), total: int() }),

@@ -16,11 +16,10 @@ import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { endTree, OWN_GROUP } from "@kinquiria/core/process-tree";
-import { toSay } from "./errors.js";
-import { guardMemory, leanMemoryLimit } from "./memory-guard.js";
+import { guardMemory, leanMemoryLimit, TOO_MUCH_MEMORY } from "./memory-guard.js";
 
 /** The axioms of Lean itself, which nearly every proof of Mathlib rests on. */
-export const USUAL_AXIOMS: readonly string[] = ["propext", "Classical.choice", "Quot.sound"];
+const USUAL_AXIOMS: readonly string[] = ["propext", "Classical.choice", "Quot.sound"];
 const GAP = "sorryAx";
 /** The name the file is compiled under: never the person's, so it cannot hide a module of Mathlib. */
 const MODULE = "KinquiriaChecked";
@@ -321,12 +320,24 @@ export const runLean: RunLean = (program, args, { cwd, env, signal }) =>
     });
     child.once("close", (code) => {
       unguard();
-      if (over) err = toSay("It needed more memory than this computer can give it.");
+      if (over) err = TOO_MUCH_MEMORY;
       signal?.removeEventListener("abort", stop);
       if (signal?.aborted) reject(signal.reason);
       else resolve({ code, out, err });
     });
   });
+
+/** How every program of Lean is run, for the editor and for a check: with its libraries, and `folder` beside them. */
+export const leanEnvironment = (
+  lean: LeanPlace,
+  env: Readonly<Record<string, string>> = {},
+  folder?: string,
+): Record<string, string> => ({
+  ...env,
+  PATH: [join(lean.root, "bin"), env.PATH ?? env.Path ?? ""].filter(Boolean).join(delimiter),
+  LEAN_PATH: [...lean.libraries, ...(folder === undefined ? [] : [folder])].join(delimiter),
+  LEAN_NUM_THREADS: "2",
+});
 
 export interface LeanCheckOptions {
   readonly lean: LeanPlace;
@@ -350,12 +361,7 @@ export async function checkLean(options: LeanCheckOptions): Promise<LeanCheck> {
   const folder = await mkdtemp(join(options.workDir, "check-"));
   // The programs of Lean look for `lean` in the PATH.
   const program = (name: string) => join(lean.root, "bin", name);
-  const env = {
-    ...options.env,
-    PATH: [join(lean.root, "bin"), options.env?.PATH ?? ""].filter(Boolean).join(delimiter),
-    LEAN_PATH: [...lean.libraries, folder].join(delimiter),
-    LEAN_NUM_THREADS: "2",
-  };
+  const env = leanEnvironment(lean, options.env, folder);
   const step = (name: string, args: readonly string[]) =>
     run(program(name), args, { cwd: folder, env, ...(signal === undefined ? {} : { signal }) });
   const audit = (what: "axioms" | "statements") =>

@@ -7,13 +7,12 @@
  * The registry is built from what the scoped retrieval tools returned (the tool's own result, which the agent read too),
  * so a handle the agent writes that no result carried resolves to nothing and is counted as unresolved.
  */
+
 import { contentHash } from "@kinquiria/core/content-hash";
+import { isPlainObject } from "@kinquiria/core/guards";
 import { GAP_MARKER, type GroundedHit } from "@kinquiria/harness";
 import { snippet } from "@kinquiria/library";
 import type { AgentItem, AnswerSegment, GroundedCitation } from "./methods.js";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const HANDLE_ONE = /^\[\[([hn]):(\d+)\]\]$/;
 const HANDLES = /\[\[([hn]):(\d+)\]\]/g;
@@ -34,24 +33,24 @@ function resultRecord(result: unknown): Record<string, unknown> | undefined {
   if (typeof result === "string") {
     try {
       const value: unknown = JSON.parse(result);
-      return isRecord(value) ? value : undefined;
+      return isPlainObject(value) ? value : undefined;
     } catch {
       return undefined;
     }
   }
-  if (!isRecord(result)) return undefined;
-  if (isRecord(result.details) && Array.isArray(result.details.hits)) return result.details;
+  if (!isPlainObject(result)) return undefined;
+  if (isPlainObject(result.details) && Array.isArray(result.details.hits)) return result.details;
   if (Array.isArray(result.hits)) return result;
   const text = Array.isArray(result.content)
     ? result.content
-        .map((part) => (isRecord(part) && typeof part.text === "string" ? part.text : ""))
+        .map((part) => (isPlainObject(part) && typeof part.text === "string" ? part.text : ""))
         .join("")
     : "";
   return text === "" ? undefined : resultRecord(text);
 }
 
 const asHit = (value: unknown): GroundedHit | undefined => {
-  if (!isRecord(value)) return undefined;
+  if (!isPlainObject(value)) return undefined;
   const { handle, kind, label, text, score } = value;
   if (typeof handle !== "string" || !HANDLE_ONE.test(handle)) return undefined;
   if (kind !== "passage" && kind !== "note") return undefined;
@@ -482,12 +481,13 @@ export function plainWords(
   const finished = outcome.outcome !== undefined || outcome.failed === true;
   if (tool === "library_read") {
     const said = outcome.outcome?.hits[0]?.label.split(" · ")[0];
-    const page = isRecord(input) && typeof input.page === "number" ? `, page ${input.page}` : "";
+    const page =
+      isPlainObject(input) && typeof input.page === "number" ? `, page ${input.page}` : "";
     const verb = outcome.failed ? "Could not read" : finished ? "Read" : "Reading";
     return { tool: `${verb} a source`, summary: `${verb} ${said ?? "a source"}${page}` };
   }
   if (RETRIEVAL_TOOLS.has(tool)) {
-    const args = isRecord(input) ? input : {};
+    const args = isPlainObject(input) ? input : {};
     const query = typeof args.query === "string" ? shorten(args.query.trim(), 80) : "";
     const root =
       tool === "library_retrieve" && typeof args.libraryRoot === "string"

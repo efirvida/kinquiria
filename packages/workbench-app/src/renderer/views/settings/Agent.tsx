@@ -213,7 +213,7 @@ export function Agent() {
   const rowOf = (kind: Kind) => rows.find((row) => row.kind === kind);
   const sharedOf = (kind: Kind) => shared.data?.rows.find((row) => row.kind === kind);
   const main = rowOf("conversation");
-  const byDifficulty = rows.filter(({ kind }) => kind === "light" || kind === "hard");
+  const byDifficulty = rows.filter(({ kind }) => kind in DIFFICULTIES);
   const work = rows.filter((row) => row.kind !== "conversation" && !byDifficulty.includes(row));
   const changed = [...work, ...byDifficulty]
     .flatMap(({ model, models, thinking }) => [model, models, thinking])

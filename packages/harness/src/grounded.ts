@@ -26,6 +26,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { type Locator, parseNote } from "@kinquiria/core";
+import { isPlainObject } from "@kinquiria/core/guards";
 import {
   DEFAULT_PASSAGES,
   LibraryCatalog,
@@ -120,7 +121,7 @@ const pageOfHit = (hit: { locator: Locator; regions?: unknown }): number | undef
   const said = pageOf(hit.locator);
   if (said !== undefined) return said;
   const first: unknown = Array.isArray(hit.regions) ? hit.regions[0] : undefined;
-  return isRecord(first) && Number.isInteger(first.page) ? Number(first.page) : undefined;
+  return isPlainObject(first) && Number.isInteger(first.page) ? Number(first.page) : undefined;
 };
 
 const surname = (name: string): string => {
@@ -261,9 +262,6 @@ function passageOf(
   };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** Tools whose results a grounded session reads; each is scoped and its hits get handles. */
 export const GROUNDED_TOOLS: ReadonlySet<string> = new Set([
   "library_retrieve",
@@ -380,7 +378,7 @@ export function annotateResult(
   /** The session is not tied to chosen sources: every hit stays, and it is only told how to name them. */
   open = false,
 ): Record<string, unknown> | undefined {
-  if (!GROUNDED_TOOLS.has(toolName) || !isRecord(details) || !Array.isArray(details.hits))
+  if (!GROUNDED_TOOLS.has(toolName) || !isPlainObject(details) || !Array.isArray(details.hits))
     return undefined;
   const scope = port.scope();
   const searched = {
@@ -395,7 +393,7 @@ export function annotateResult(
     if (scope.notes !== undefined) {
       const terms = termsOf([String(input.query ?? "")]);
       for (const raw of details.hits) {
-        if (!isRecord(raw) || raw.kind !== "note" || typeof raw.locator !== "string") continue;
+        if (!isPlainObject(raw) || raw.kind !== "note" || typeof raw.locator !== "string") continue;
         const name = raw.locator.replace(/^.*\//, "");
         const noteDir = resolve(scope.workspace, raw.locator, "..");
         if (resolve(noteDir) !== resolve(scope.notes.dir)) continue; // a note outside the selected notes
@@ -429,7 +427,8 @@ export function annotateResult(
       return found;
     };
     for (const raw of details.hits) {
-      if (!isRecord(raw) || typeof raw.sourceId !== "string" || !isRecord(raw.locator)) continue;
+      if (!isPlainObject(raw) || typeof raw.sourceId !== "string" || !isPlainObject(raw.locator))
+        continue;
       const library =
         toolName === "library_search_across"
           ? scope.libraries.find((l) => l.id === raw.libraryId)
@@ -543,7 +542,7 @@ const forModel = (toolName: string, result: Record<string, unknown>): string =>
 function withHandles(port: GroundedPort, event: ResultEvent, open: boolean) {
   if (event.isError || !GROUNDED_TOOLS.has(event.toolName)) return undefined;
   let details: unknown = event.details;
-  if (!isRecord(details) || !Array.isArray(details.hits)) {
+  if (!isPlainObject(details) || !Array.isArray(details.hits)) {
     try {
       details = JSON.parse(textOf(event.content));
     } catch {

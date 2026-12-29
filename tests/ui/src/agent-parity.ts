@@ -131,6 +131,8 @@ const jobScript = (more: object = {}) => asks(
       memoryGb: 16,
       gpus: 0,
       before: "module load python/3.12",
+      runsOn: "queues",
+      holder: "",
       files: [
         { path: "analysis/sn_fit.py", bytes: 4000 },
         { path: "data/table3.csv", bytes: 44_000 },
