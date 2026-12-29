@@ -70,7 +70,11 @@ export function treeMark(rootPath: string): TreeMark | undefined {
 /** True while nothing under the folder changed since the mark and the mark is recent. */
 export function unchanged(mark: TreeMark | undefined): boolean {
   if (mark === undefined || Date.now() - mark.at >= TRUST_MS) return false;
-  return watched.get(mark.root)?.version === mark.version;
+  if (watched.get(mark.root)?.version !== mark.version) return false;
+  // On macOS a folder begins to be watched a moment after it is asked for: one removed in that moment is never told.
+  if (existsSync(mark.root)) return true;
+  forget(mark.root);
+  return false;
 }
 
 /** A change this process just made under the folder; counts immediately. */

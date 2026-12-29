@@ -49,13 +49,15 @@ test("a folder that was removed is let go, and one made again in its place is wa
     const before = treeMark(root);
     assert.equal(unchanged(before), true);
     rmSync(root, { recursive: true });
-    for (let i = 0; i < 100 && unchanged(before); i++) await new Promise((r) => setTimeout(r, 20));
-    assert.equal(unchanged(before), false);
+    assert.equal(unchanged(before), false, "it is gone, whether or not its watcher told it yet");
     mkdirSync(root);
     const again = treeMark(root);
     assert.equal(unchanged(again), true);
-    writeFileSync(join(root, "new.txt"), "x");
-    for (let i = 0; i < 100 && unchanged(again); i++) await new Promise((r) => setTimeout(r, 20));
+    // On macOS a folder begins to be watched a moment after it is asked for: it writes until it is seen.
+    for (let i = 0; i < 50 && unchanged(again); i++) {
+      writeFileSync(join(root, "new.txt"), String(i));
+      await new Promise((r) => setTimeout(r, 100));
+    }
     assert.equal(unchanged(again), false);
   } finally {
     stopWatching();
