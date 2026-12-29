@@ -171,6 +171,16 @@ const copyScript = asks(
   true,
 );
 
+const sendScript = asks(
+  {
+    kind: "confirm",
+    title: "Copy analysis/peel.py to campus-cluster?",
+    message: "",
+    permission: { kind: "copy", computer: "campus-cluster", path: "analysis/peel.py", to: "/home/blades/scarf-joint/scripts/peel.py", files: 1, bytes: 2_000, there: true },
+  },
+  true,
+);
+
 /** What agent.html draws in "What it remembers". */
 const REMEMBERED = ["Fits use R = 0.1 unless the question says otherwise.", "Aborted tests (0 cycles) are left out of every fit."];
 
@@ -238,6 +248,7 @@ const STATES: Record<string, State> = {
   "job-new": { session: FIT, fit: jobScript({ ...PACKAGES, fresh: true }), hash: "#job=new" },
   there: { session: FIT, fit: thereScript, hash: "#there" },
   copy: { session: FIT, fit: copyScript, hash: "#copy" },
+  send: { session: FIT, fit: sendScript, hash: "#send" },
   literature: { session: SEARCH_QUESTION },
   repeat: { session: SEARCH_QUESTION, drive: (page) => press(page, "Search again") },
   grounded,

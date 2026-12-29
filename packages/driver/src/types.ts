@@ -76,8 +76,16 @@ export type PermissionOffer =
       leftOut?: number;
       moved?: boolean;
     }
-  /** Something of there, copied into the project. */
-  | { kind: "copy"; computer: string; path: string; to: string; files: number; bytes: number };
+  /** Something of there, copied into the project; with `there`, of the project to there. */
+  | {
+      kind: "copy";
+      computer: string;
+      path: string;
+      to: string;
+      files: number;
+      bytes: number;
+      there?: true;
+    };
 
 /** The answer to a confirmation that offered `remember`: approval, and the scope when the box was ticked. */
 export interface ConfirmDecision {

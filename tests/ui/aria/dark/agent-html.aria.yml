@@ -51,8 +51,20 @@
     - button "About this session"
     - button "Session options"
     - region "Conversation":
+      - text: /You \d+:\d+ Write the message again/
+      - textbox "Write the message again":
+        - /placeholder: Message the agent. Type @ to name a source, a note, a claim or a file.
+        - text: Implement the Basquin S–N fit used in our fatigue analysis, with the parameters from the sources.
+      - button "Attach a file"
+      - button "Cancel"
+      - button "Send message"
+      - paragraph: It goes on in a new conversation from here. This one stays as it is, and so does what the agent changed in the project.
       - text: /You \d+:\d+/
+      - button "Write this message again"
       - paragraph: Implement the Basquin S–N fit used in our fatigue analysis, with the parameters from the sources.
+      - paragraph:
+        - text: From here it goes on apart from
+        - button "Basquin S–N fit"
       - text: /Agent \d+:\d+/
       - group: Looked in your library, notes and claims 3 steps
       - paragraph:

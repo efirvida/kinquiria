@@ -149,5 +149,7 @@ test("a line and a copy of another computer are shown whole, or not taken for a 
   assert.equal(permissionOffer({ permission: { ...line, modules: "gcc" } }), undefined);
   const copy = { kind: "copy", computer: "campus", path: "a", to: "data/a", files: 1, bytes: 2 };
   assert.deepEqual(permissionOffer({ permission: copy }), copy);
+  const there = { ...copy, there: true };
+  assert.deepEqual(permissionOffer({ permission: there }), there);
   assert.equal(permissionOffer({ permission: { ...copy, bytes: "2" } }), undefined);
 });

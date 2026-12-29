@@ -305,6 +305,25 @@ export function createFarCopies(options: FarCopiesOptions) {
     }
   }
 
+  /** What would go there, and under which name of the folder. */
+  async function leaving(path: string, to: string, signal: AbortSignal) {
+    const from = path.trim().replace(/\/+$/, "");
+    const found = await filesHere(from, signal);
+    const large = found.find(({ bytes }) => bytes > MOST_SENT);
+    if (large !== undefined)
+      throw refusal("rejected", "{path} is too large: a file of up to {most} MB can go.", {
+        path: large.inside || from,
+        most: MOST_SENT / 1024 ** 2,
+      });
+    const into = to
+      .trim()
+      .replace(/^(\.\/)+/, "")
+      .replace(/\/+$/, "");
+    const top = [...(into === "" || into === "." ? [] : [into]), basename(from)].join("/");
+    const of = found.reduce((sum, { bytes }) => sum + bytes, 0);
+    return { found, top, of };
+  }
+
   async function send({
     copy,
     id,
@@ -315,20 +334,7 @@ export function createFarCopies(options: FarCopiesOptions) {
     const { signal } = over;
     going.set(copy, over);
     try {
-      const from = path.trim().replace(/\/+$/, "");
-      const found = await filesHere(from, signal);
-      const large = found.find(({ bytes }) => bytes > MOST_SENT);
-      if (large !== undefined)
-        throw refusal("rejected", "{path} is too large: a file of up to {most} MB can go.", {
-          path: large.inside || from,
-          most: MOST_SENT / 1024 ** 2,
-        });
-      const into = to
-        .trim()
-        .replace(/^(\.\/)+/, "")
-        .replace(/\/+$/, "");
-      const top = [...(into === "" || into === "." ? [] : [into]), basename(from)].join("/");
-      const of = found.reduce((sum, { bytes }) => sum + bytes, 0);
+      const { found, top, of } = await leaving(path, to, signal);
       let bytes = 0;
       // The path is looked at there as any other of the folder.
       return await options.at(id, top, async (files, there) => {
@@ -413,6 +419,11 @@ export function createFarCopies(options: FarCopiesOptions) {
         const found = await filesUnder(files, there);
         return { files: found.length, bytes: found.reduce((sum, { bytes }) => sum + bytes, 0) };
       }),
+    /** The same of what would go there. */
+    async weigh({ path, to }: { readonly path: string; readonly to: string }) {
+      const { found, top, of } = await leaving(path, to, new AbortController().signal);
+      return { to: top, files: found.length, bytes: of };
+    },
     /** What was copied stays, and the same copy goes on from it. */
     leave({ copy }: Methods["folders.leave"]["params"]): Record<string, never> {
       going.get(copy)?.abort();

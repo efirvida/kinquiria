@@ -41,6 +41,17 @@ function rig(options: { answers?: boolean[]; codes?: string[] } = {}) {
       done.push(request);
       return { path: "data/logs" };
     },
+    planSend: async ({ path, to }) => ({
+      computer: "campus",
+      path,
+      to: `/home/a/joint/${to}/${path}`,
+      files: 1,
+      bytes: 10,
+    }),
+    send: async (request) => {
+      done.push(request);
+      return { path: "scripts/peel.py" };
+    },
   };
   const ui = {
     hasUI: true,
@@ -89,6 +100,19 @@ it("nothing runs or is copied without an answer, nor a line that hides what it r
     assert.equal((await run(name, params, {})).status, "unavailable");
   assert.equal(asked.length, 2);
   assert.deepEqual(done, []);
+});
+
+it("a file of the project goes there only when the person says so", async () => {
+  const { run, asked, done } = rig({ answers: [false, true] });
+  const peel = { folder: "F-1", path: "peel.py", to: "scripts" };
+  assert.equal((await run("folders_send", peel)).status, "declined");
+  assert.deepEqual(done, []);
+  assert.deepEqual(await run("folders_send", peel), { status: "copied", path: "scripts/peel.py" });
+  const [first] = asked;
+  assert.ok(first?.kind === "copy" && first.there === true);
+  assert.equal(first.to, "/home/a/joint/scripts/peel.py");
+  assert.deepEqual(done, [peel]);
+  assert.equal((await run("folders_send", peel, {})).status, "unavailable");
 });
 
 it("a run is read by its last part, and one that is not there is said", async () => {

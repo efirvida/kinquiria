@@ -37,6 +37,7 @@ it("reads what is in the folder and nothing else", {
   writeFileSync(join(home, "home", "joint-other", "x.txt"), "outside");
   symlinkSync(join(home, "home", "joint-other", "x.txt"), join(root, "out.txt"));
   symlinkSync(join(root, ".ssh", "id"), join(root, "id.txt"));
+  symlinkSync(join(home, "home", "joint-other"), join(root, "other"));
   const service = sshService({ env: { PATH: process.env.PATH ?? "" }, home, program });
   const folders = createFarFolders({
     machineOf: () => undefined,
@@ -55,7 +56,13 @@ it("reads what is in the folder and nothing else", {
   const portOf = createFoldersPort({
     folders,
     runs: { runs: () => ({ runs: [] }) } as never,
-    copies: {} as never,
+    copies: {
+      weigh: async ({ path, to }: { path: string; to: string }) => ({
+        to: [to, path].filter(Boolean).join("/"),
+        files: 1,
+        bytes: 3,
+      }),
+    } as never,
   });
   assert.equal(portOf(), undefined);
   const { folder } = await folders.add({ computer: "campus", path: root });
@@ -64,7 +71,7 @@ it("reads what is in the folder and nothing else", {
     port.look({ folder: folder.id, path, end: false, ...more }) as Promise<Record<string, unknown>>;
   assert.deepEqual(
     ((await look("")).entries as { name: string }[]).map(({ name }) => name),
-    ["case.bin", "id.txt", "long.log", "out.txt"],
+    ["case.bin", "id.txt", "long.log", "other", "out.txt"],
   );
   const first = await look("long.log");
   assert.deepEqual([first.bytes, first.next], [30_003, 24_000]);
@@ -79,4 +86,17 @@ it("reads what is in the folder and nothing else", {
     port.planLine({ folder: folder.id, path: "out.txt", line: "bash out.txt" }),
     /outside of the folder/,
   );
+  // What goes there stays in the folder too.
+  const send = (path: string, to: string) => port.planSend({ folder: folder.id, path, to });
+  assert.deepEqual(await send("peel.py", "scripts/new"), {
+    computer: "campus",
+    path: "peel.py",
+    to: `${root}/scripts/new/peel.py`,
+    files: 1,
+    bytes: 3,
+  });
+  assert.equal((await send("peel.py", "")).to, `${root}/peel.py`);
+  await assert.rejects(send("peel.py", "other"), /outside of the folder/);
+  await assert.rejects(send("peel.py", ".ssh"), /begins with a dot/);
+  await assert.rejects(send(".env", "scripts"), /begins with a dot/);
 });

@@ -128,13 +128,21 @@ function lineOffer(offer: Record<string, unknown>): PermissionOffer | undefined 
 }
 
 function copyOffer(offer: Record<string, unknown>): PermissionOffer | undefined {
-  const { computer, path, to, files, bytes } = offer;
+  const { computer, path, to, files, bytes, there } = offer;
   return typeof computer === "string" &&
     typeof path === "string" &&
     typeof to === "string" &&
     typeof files === "number" &&
     typeof bytes === "number"
-    ? { kind: "copy", computer, path, to, files, bytes }
+    ? {
+        kind: "copy",
+        computer,
+        path,
+        to,
+        files,
+        bytes,
+        ...(there === true ? { there } : {}),
+      }
     : undefined;
 }
 

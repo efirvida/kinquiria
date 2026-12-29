@@ -13142,6 +13142,10 @@ msgstr "It connects to {reached}."
 msgid "It copies {path} from {computer} to {to}: {much}. Nothing of the project is written over."
 msgstr "It copies {path} from {computer} to {to}: {much}. Nothing of the project is written over."
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "It copies {path} from the project to {to}: {much}. Nothing of there is written over."
+msgstr "It copies {path} from the project to {to}: {much}. Nothing of there is written over."
+
 #: src/renderer/views/library/useReferenceActions.tsx
 #: src/renderer/views/reader/Printed.tsx
 msgid "It could not be copied."
@@ -15748,6 +15752,10 @@ msgstr "Maximum"
 #: src/renderer/views/agent/permission-words.ts
 msgid "May the agent connect to {site}?"
 msgstr "May the agent connect to {site}?"
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent copy this to {computer}?"
+msgstr "May the agent copy this to {computer}?"
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "May the agent copy this to the project?"
@@ -29593,6 +29601,10 @@ msgstr "What accepting does"
 #: src/renderer/views/settings/sections.ts
 msgid "What always asks"
 msgstr "What always asks"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "What begins with a dot is not copied by the agent."
+msgstr "What begins with a dot is not copied by the agent."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "What begins with a dot is not read by the agent."

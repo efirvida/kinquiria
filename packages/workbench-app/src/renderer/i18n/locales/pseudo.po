@@ -13142,6 +13142,10 @@ msgstr ""
 msgid "It copies {path} from {computer} to {to}: {much}. Nothing of the project is written over."
 msgstr ""
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "It copies {path} from the project to {to}: {much}. Nothing of there is written over."
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 #: src/renderer/views/reader/Printed.tsx
 msgid "It could not be copied."
@@ -15747,6 +15751,10 @@ msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
 msgid "May the agent connect to {site}?"
+msgstr ""
+
+#: src/renderer/views/agent/permission-words.ts
+msgid "May the agent copy this to {computer}?"
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
@@ -29592,6 +29600,10 @@ msgstr ""
 
 #: src/renderer/views/settings/sections.ts
 msgid "What always asks"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "What begins with a dot is not copied by the agent."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

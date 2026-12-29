@@ -1,7 +1,7 @@
 /**
  * The agent's door to the folders of other computers where the person works (ADR-0108 decision 20): it reads what is in them,
- * and proposes to run a line there or to copy a result into the project. Both are asked about each time, with what runs in
- * sight. It cannot write there, open a terminal, stop anything, or see what it did not run in the queue of the account.
+ * and proposes to run a line there, to copy a result into the project or a file of the project there. All are asked about each
+ * time, with what runs in sight. It cannot change what is there, open a terminal, stop anything, or see what it did not run in the queue of the account.
  */
 import { askUntilSettled, capped, cutToFit, type NotebookConfirmUi } from "./notebook-gate.js";
 import type { NotebookTool } from "./notebook-tools.js";
@@ -34,6 +34,8 @@ export interface CopyPlan {
 }
 export interface CopyPermission extends CopyPlan {
   readonly kind: "copy";
+  /** From the project to the folder of there. */
+  readonly there?: true;
 }
 
 export interface FoldersPort {
@@ -52,6 +54,12 @@ export interface FoldersPort {
   start(request: { folder: string; path: string; line: string }): Promise<readonly string[]>;
   planCopy(request: { folder: string; path: string; to: string }): Promise<CopyPlan>;
   copy(
+    request: { folder: string; path: string; to: string },
+    signal: AbortSignal | undefined,
+  ): Promise<{ readonly path: string }>;
+  /** The same from the project to there. */
+  planSend(request: { folder: string; path: string; to: string }): Promise<CopyPlan>;
+  send(
     request: { folder: string; path: string; to: string },
     signal: AbortSignal | undefined,
   ): Promise<{ readonly path: string }>;
@@ -124,7 +132,7 @@ export const folderTools = (port: FoldersPort): readonly NotebookTool[] => [
     name: "folders_run",
     label: "Propose to run something in a folder of another computer",
     description:
-      "Propose to run one line in a folder of another computer, as the person would write it in a terminal there: `sbatch scripts/mesh.slurm` for a batch script, `bash scripts/joint.sh`, `python3 scripts/read_forces.py logs`. `path` is the file of there that the line runs, and the line has to name it. The person sees the line and the file, and allows it or not; each one is asked about. Read the file first with folders_read. Use it when the person asks for it. To change what it does, give variables or options in the line (`LEVEL=1 sbatch --time=00:20:00 scripts/mesh.slurm`): you cannot write in the files of there; when one needs a change, show the person the lines to change. Begin with the smallest case. Something that computes for more than a moment goes to the queue with a batch script, never at once in the computer where people sign in. It answers with the id of each run as soon as it began: a job waits its turn and may take hours, so do not ask again and again; tell the person that it was sent. Never write a line that sends many jobs in a loop.",
+      "Propose to run one line in a folder of another computer, as the person would write it in a terminal there: `sbatch scripts/mesh.slurm` for a batch script, `bash scripts/joint.sh`, `python3 scripts/read_forces.py logs`. `path` is the file of there that the line runs, and the line has to name it. The person sees the line and the file, and allows it or not; each one is asked about. Read the file first with folders_read. Use it when the person asks for it. To change what it does, give variables or options in the line (`LEVEL=1 sbatch --time=00:20:00 scripts/mesh.slurm`): you cannot change the files of there; when one needs a change, show the person the lines to change. The line starts a program and is not one: when the analysis is yours, suggest it as a script of the project, and when the person has added it, copy it there with folders_send and run that file, so that it can be read and run again. Begin with the smallest case. Something that computes for more than a moment goes to the queue with a batch script, never at once in the computer where people sign in. It answers with the id of each run as soon as it began: a job waits its turn and may take hours, so do not ask again and again; tell the person that it was sent. Never write a line that sends many jobs in a loop.",
     parameters: {
       type: "object",
       properties: {
@@ -223,6 +231,46 @@ export const folderTools = (port: FoldersPort): readonly NotebookTool[] => [
       if (!allowed) return toolResult({ status: "declined" });
       context?.signal?.throwIfAborted();
       const { path } = await port.copy(request, context?.signal);
+      return toolResult({ status: "copied", path });
+    },
+  },
+  {
+    name: "folders_send",
+    label: "Propose to copy a file of the project to a folder of another computer",
+    description:
+      "Propose to copy a file or a folder of the project to a folder of another computer: a script that is to run there, or the data that it reads. It has to be in the project already: suggest a new script first, and wait until the person adds it. The person is asked each time. Nothing of there is written over: when another file has that name, choose another folder. What begins with a dot does not go. It answers with the path that it has there, which is the one for folders_run.",
+    parameters: {
+      type: "object",
+      properties: {
+        folder,
+        path: { type: "string", minLength: 1, description: "The file or folder of the project" },
+        to: {
+          type: "string",
+          description:
+            "The folder of there where it goes, for example scripts; empty for the first one",
+        },
+      },
+      required: ["folder", "path", "to"],
+      additionalProperties: false,
+    },
+    writes: true,
+    async execute(params, context) {
+      const permit = personOf(context);
+      if (permit === undefined) return toolResult(NOBODY);
+      const request = {
+        folder: String(params.folder),
+        path: String(params.path),
+        to: String(params.to),
+      };
+      const plan = await port.planSend(request);
+      const allowed = await permit(
+        `Copy ${plan.path} to ${plan.computer}?`,
+        `To ${plan.to} there: ${plan.files} files, ${plan.bytes} bytes. Nothing of there is written over.`,
+        { kind: "copy", ...plan, there: true },
+      );
+      if (!allowed) return toolResult({ status: "declined" });
+      context?.signal?.throwIfAborted();
+      const { path } = await port.send(request, context?.signal);
       return toolResult({ status: "copied", path });
     },
   },

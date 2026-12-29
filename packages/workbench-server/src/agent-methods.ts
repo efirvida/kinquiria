@@ -343,15 +343,18 @@ const permission = tagged("kind", {
     },
     { leftOut: int(), moved: bool() },
   ),
-  // Something of there, to the project.
-  copy: object({
-    kind: lit("copy"),
-    computer: nonEmpty(),
-    path: nonEmpty(),
-    to: nonEmpty(),
-    files: int(),
-    bytes: int(),
-  }),
+  // Something of there, to the project; with `there`, of the project to there.
+  copy: object(
+    {
+      kind: lit("copy"),
+      computer: nonEmpty(),
+      path: nonEmpty(),
+      to: nonEmpty(),
+      files: int(),
+      bytes: int(),
+    },
+    { there: lit(true) },
+  ),
 });
 
 const dialogRequest = tagged("kind", {

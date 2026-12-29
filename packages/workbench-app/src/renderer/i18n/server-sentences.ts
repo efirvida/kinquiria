@@ -262,6 +262,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "This text has one of your keys in it. It was not saved.": msg({ message: "This text has one of your keys in it. It was not saved." }),
   "This version is not kept any more.": msg({ message: "This version is not kept any more." }),
   "User": msg({ message: "User" }),
+  "What begins with a dot is not copied by the agent.": msg({ message: "What begins with a dot is not copied by the agent." }),
   "What begins with a dot is not read by the agent.": msg({ message: "What begins with a dot is not read by the agent." }),
   "What is to be reviewed has no text that a reviewer can read.": msg({ message: "What is to be reviewed has no text that a reviewer can read." }),
   "What is to be reviewed is too long to be read whole ({size} characters, at most {most}). Review a part of it.": msg({ message: "What is to be reviewed is too long to be read whole ({size} characters, at most {most}). Review a part of it." }),

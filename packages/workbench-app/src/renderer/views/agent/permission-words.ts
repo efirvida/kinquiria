@@ -72,6 +72,11 @@ export function permissionWords({
   if (permission.kind === "copy") {
     const { computer, path, to, files } = permission;
     const much = `${plural(files, { one: "# file", other: "# files" })}, ${size(permission.bytes)}`;
+    if (permission.there)
+      return {
+        title: t`May the agent copy this to ${computer}?`,
+        note: t`It copies ${path} from the project to ${to}: ${much}. Nothing of there is written over.`,
+      };
     return {
       title: t`May the agent copy this to the project?`,
       note: t`It copies ${path} from ${computer} to ${to}: ${much}. Nothing of the project is written over.`,

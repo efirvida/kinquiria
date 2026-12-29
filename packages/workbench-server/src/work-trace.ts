@@ -83,7 +83,7 @@ const TOOLS: readonly (readonly [RegExp, ToolWork])[] = [
   [/^computers_read$/, { does: "jobs", step: "jobs" }],
   [/^folders_read$/, look("files", "read")],
   [/^folders_run$/, { does: "run", step: "run-script" }],
-  [/^folders_copy$/, { does: "write" }],
+  [/^folders_(copy|send)$/, { does: "write" }],
   [/^computers_send$/, { does: "send-job", step: "send-job" }],
   [/^library_(accept|approve|bind|import|enrich|run)_/, { does: "write", step: "libraries" }],
   [/^(library_|reading_list$)/, look("library", "libraries")],

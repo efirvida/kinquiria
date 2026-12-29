@@ -5,7 +5,7 @@ import { MethodError, refusal } from "./errors.js";
 import type { createFarCopies } from "./far-copies.js";
 import type { createFarFolders } from "./far-folders.js";
 import type { createFarRuns } from "./far-runs.js";
-import type { PlaceFiles } from "./places/place-files.js";
+import { PlaceError, type PlaceFiles } from "./places/place-files.js";
 
 const MOST_TEXT = 24_000;
 const MOST_ENTRIES = 500;
@@ -47,6 +47,20 @@ export function createFoldersPort(there: {
   const textOf = (bytes: Buffer, path: string): string => {
     if (bytes.includes(0)) throw refusal("rejected", "{path} is not a text.", { path });
     return bytes.toString("utf8");
+  };
+
+  const inOne = async <T>(
+    signal: AbortSignal | undefined,
+    work: (copy: string) => Promise<T>,
+  ): Promise<T> => {
+    const copy = randomUUID();
+    const stop = () => copies.leave({ copy });
+    signal?.addEventListener("abort", stop, { once: true });
+    try {
+      return await work(copy);
+    } finally {
+      signal?.removeEventListener("abort", stop);
+    }
   };
 
   const port: FoldersPort = {
@@ -121,16 +135,33 @@ export function createFoldersPort(there: {
       const { files, bytes } = await copies.measure({ id: folder, path });
       return { computer, path, to: copies.placeIn(path, to), files, bytes };
     },
-    async copy({ folder, path, to }, signal) {
-      const copy = randomUUID();
-      const stop = () => copies.leave({ copy });
-      signal?.addEventListener("abort", stop, { once: true });
-      try {
-        return await copies.bring({ copy, id: folder, path, to });
-      } finally {
-        signal?.removeEventListener("abort", stop);
+    copy: ({ folder, path, to }, signal) =>
+      inOne(signal, (copy) => copies.bring({ copy, id: folder, path, to })),
+    async planSend({ folder, path, to }) {
+      const { computer, path: root } = folders.find(folder);
+      if (isHidden(path.replaceAll("\\", "/")))
+        throw refusal("rejected", "What begins with a dot is not copied by the agent.");
+      const { to: whole, files, bytes } = await copies.weigh({ path, to });
+      // Where it goes is really inside of the folder, as far as it is there already.
+      const parts = whole.split("/").slice(0, -1);
+      for (let n = 0; n <= parts.length; n += 1) {
+        const above = parts.slice(0, n).join("/");
+        const isThere = await folders.at(folder, above, (its, one) =>
+          its.stat(one).then(
+            () => true,
+            (error: unknown) => {
+              if (error instanceof PlaceError && error.problem === "not_found") return false;
+              throw error;
+            },
+          ),
+        );
+        if (!isThere) break;
+        await at(folder, above, async () => undefined);
       }
+      return { computer, path, to: `${root.replace(/\/$/, "")}/${whole}`, files, bytes };
     },
+    send: ({ folder, path, to }, signal) =>
+      inOne(signal, (copy) => copies.send({ copy, id: folder, path, to })),
   };
   return () => (folders.list().folders.length === 0 ? undefined : port);
 }
