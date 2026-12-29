@@ -59,7 +59,8 @@ async function ended(h: Harness, id: string) {
   throw new Error("it did not end");
 }
 
-describe("the jobs of the account", () => {
+// The stand-in cluster is of Linux, as the ones it stands for.
+describe("the jobs of the account", { skip: process.platform !== "linux" }, () => {
   it("one that waits is held, changed, let go, and what it printed is read when it ends", async () => {
     await withCluster(async (h, cluster, study) => {
       writeFileSync(join(cluster, "hold"), "");

@@ -36,6 +36,9 @@ function rig(t: TestContext, idleMs?: number) {
   let opened = 0;
   let closed = 0;
   const folders = createFarFolders({
+    modulesOf: () => ({ modules: undefined, before: "" }),
+    modulesFile: "",
+    now: () => new Date(),
     listFile: join(home, "folders.json"),
     computers: () => names,
     open: (name) => {

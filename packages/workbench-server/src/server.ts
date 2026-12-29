@@ -1005,6 +1005,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     listFile: join(layoutPath(options.projectDir, "jobs"), "folders.json"),
     computers: computers.withFiles,
     open: computers.filesOf,
+    modulesOf: computers.modulesOf,
+    modulesFile: join(configDir, "modules.json"),
+    now,
   });
 
   const farRuns = createFarRuns({
@@ -2199,6 +2202,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "folders.list": () => farFolders.list(),
     "folders.look": (params) => farFolders.look(params),
     "folders.add": (params) => farFolders.add(params),
+    "folders.modules": (params) => farFolders.modules(params),
+    "folders.prepare": (params) => farFolders.prepare(params),
+    "folders.attempt": (params) => farFolders.attempt(params),
     "folders.remove": (params) => farFolders.remove(params),
     "folders.tree": (params) => farFolders.tree(params),
     "folders.read": (params) => farFolders.read(params),

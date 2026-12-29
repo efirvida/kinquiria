@@ -96,6 +96,10 @@ msgstr "“{name}” is forgotten here."
 msgid "“{name}” is forgotten, and the copies that the application keeps of its files are deleted."
 msgstr "“{name}” is forgotten, and the copies that the application keeps of its files are deleted."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "“{name}” is not the name of a module."
+msgstr "“{name}” is not the name of a module."
+
 #: src/renderer/views/analysis/useJobsAsk.tsx
 msgid "“{name}” is stopped when the project closes. It has a few seconds to save what it has, and what it had written is kept."
 msgstr "“{name}” is stopped when the project closes. It has a few seconds to save what it has, and what it had written is kept."
@@ -1696,6 +1700,10 @@ msgstr "{columns, plural, one {# column} other {# columns}}"
 msgid "{comments, plural, one {# comment} other {# comments}}"
 msgstr "{comments, plural, one {# comment} other {# comments}}"
 
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "{computer} has no modules. The lines that you write are run before each run in this folder."
+msgstr "{computer} has no modules. The lines that you write are run before each run in this folder."
+
 #: src/renderer/views/files/check/words.ts
 msgid "{confirm} to confirm"
 msgstr "{confirm} to confirm"
@@ -1774,6 +1782,10 @@ msgstr "{count, plural, one {# library} other {# libraries}}"
 #: src/renderer/views/agent/Suggested.tsx
 msgid "{count, plural, one {# line} other {# lines}}"
 msgstr "{count, plural, one {# line} other {# lines}}"
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "{count, plural, one {# module} other {# modules}}, asked {at}"
+msgstr "{count, plural, one {# module} other {# modules}}, asked {at}"
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/settings/Notebooks.tsx
@@ -2738,6 +2750,10 @@ msgstr "{name} gave the first {first} of {all} matches."
 #: src/renderer/i18n/server-sentences.ts
 msgid "{name} has its own Python, and no environment is sent there."
 msgstr "{name} has its own Python, and no environment is sent there."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} has no modules."
+msgstr "{name} has no modules."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{name} has no queue {queue}."
@@ -6186,6 +6202,10 @@ msgstr "And"
 msgid "and {more} more values"
 msgstr "and {more} more values"
 
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "And {more} more: write part of the name."
+msgstr "And {more} more: write part of the name."
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Angle"
 msgstr "Angle"
@@ -6441,6 +6461,7 @@ msgid "Ask about your references. The agent proposes; you decide."
 msgstr "Ask about your references. The agent proposes; you decide."
 
 #: src/renderer/views/agent/review/ReviewPage.tsx
+#: src/renderer/views/analysis/far/Modules.tsx
 msgid "Ask again"
 msgstr "Ask again"
 
@@ -6579,6 +6600,10 @@ msgstr "asking"
 #: src/renderer/views/discover/Progress.tsx
 msgid "Asking"
 msgstr "Asking"
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Asking {computer} which it has. The first time it can take a while."
+msgstr "Asking {computer} which it has. The first time it can take a while."
 
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
 msgid "Asking {computer}…"
@@ -10849,6 +10874,10 @@ msgstr "Find a command"
 msgid "Find a dot or a link"
 msgstr "Find a dot or a link"
 
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Find a module"
+msgstr "Find a module"
+
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Find a name"
 msgstr "Find a name"
@@ -14715,9 +14744,17 @@ msgstr "Lines {from} to {to}"
 msgid "Lines {from} to {to} of {name}"
 msgstr "Lines {from} to {to} of {name}"
 
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Lines after them"
+msgstr "Lines after them"
+
 #: src/renderer/views/computers/ComputerDialogs.tsx
 msgid "Lines before each job"
 msgstr "Lines before each job"
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Lines before each run"
+msgstr "Lines before each run"
 
 #: src/renderer/views/computers/FarFields.tsx
 msgid "lines before the job"
@@ -14804,6 +14841,10 @@ msgstr "Little room is left at this size. Hide a panel when you need more."
 #: src/renderer/views/files/FilesShell.tsx
 msgid "Ln {0}, Col {1} · {kind}"
 msgstr "Ln {0}, Col {1} · {kind}"
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Loaded before each run"
+msgstr "Loaded before each run"
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Loading bibliometrics"
@@ -15745,6 +15786,18 @@ msgstr "Models of reviewers and judges"
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "models, versions, cost"
 msgstr "models, versions, cost"
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Modules"
+msgstr "Modules"
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Modules of {computer}"
+msgstr "Modules of {computer}"
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Modules of {name}"
+msgstr "Modules of {name}"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Mon"
@@ -17279,6 +17332,10 @@ msgstr "None found in your library"
 msgid "None found in your library."
 msgstr "None found in your library."
 
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "None has that in its name."
+msgstr "None has that in its name."
+
 #: src/renderer/views/systematic/Screening.tsx
 msgid "None here."
 msgstr "None here."
@@ -17383,6 +17440,10 @@ msgstr "None yet"
 #: src/renderer/views/library/ThemePage.tsx
 msgid "None yet."
 msgstr "None yet."
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "None yet. Choose them in the list."
+msgstr "None yet. Choose them in the list."
 
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "None yet. Send one from a script or a notebook: Run, More ways to run, Run as a job."
@@ -21723,6 +21784,7 @@ msgstr "Sat"
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
+#: src/renderer/views/analysis/far/Modules.tsx
 #: src/renderer/views/computers/ComputerDialogs.tsx
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/files/CloseAsk.tsx
@@ -23995,6 +24057,10 @@ msgstr "Take {name} off this list"
 msgid "Take {name} out?"
 msgstr "Take {name} out?"
 
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Take {one} out"
+msgstr "Take {one} out"
+
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "Take back"
@@ -24192,6 +24258,10 @@ msgstr "Text, icons and buttons of the whole window. Ctrl + and Ctrl - do the sa
 msgid "that cell does not hold a number"
 msgstr "that cell does not hold a number"
 
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "That does not work. {computer} says:"
+msgstr "That does not work. {computer} says:"
+
 #: src/renderer/views/files/Compare.tsx
 msgid "That file cannot be read as text here."
 msgstr "That file cannot be read as text here."
@@ -24267,6 +24337,14 @@ msgstr "That sentence is not in the title or the abstract. Copy it as it is writ
 #: src/renderer/i18n/server-sentences.ts
 msgid "That theme is not in the library any more."
 msgstr "That theme is not in the library any more."
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "That works."
+msgstr "That works."
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "That works. This is loaded too: {with_}."
+msgstr "That works. This is loaded too: {with_}."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the .git folder is not changed from here"
@@ -27106,6 +27184,10 @@ msgstr "They are in the project because they are cited. Remove the citations to 
 msgid "They are kept for this file."
 msgstr "They are kept for this file."
 
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "They are loaded before each run in this folder, in this order. A batch script gets them too."
+msgstr "They are loaded before each run in this folder, in this order. A batch script gets them too."
+
 #: src/renderer/views/files/check/words.ts
 msgid "They are not between quotation marks."
 msgstr "They are not between quotation marks."
@@ -28257,6 +28339,14 @@ msgstr "Try again…"
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Try it"
 msgstr "Try it"
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Try them"
+msgstr "Try them"
+
+#: src/renderer/views/analysis/far/Modules.tsx
+msgid "Trying them on {computer}…"
+msgstr "Trying them on {computer}…"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Tue"

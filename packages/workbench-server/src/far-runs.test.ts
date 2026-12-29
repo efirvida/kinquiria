@@ -31,7 +31,14 @@ function rig(t: TestContext, { kind = 0, before = "" } = {}) {
   const make = () =>
     createFarRuns({
       dir: join(home, "runs-here"),
-      folder: () => ({ id: F, computer: "campus", path: study, name: "joint" }),
+      folder: () => ({
+        id: F,
+        computer: "campus",
+        path: study,
+        name: "joint",
+        modules: [],
+        before: "",
+      }),
       head: async (_, path) => readFileSync(join(study, path), "latin1"),
       place: () => ({ runs: place, folder: join(home, "scratch", "kq"), before }),
       now: () => new Date(),

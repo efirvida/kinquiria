@@ -115,6 +115,23 @@ export function installFakeCluster(home) {
     writeFileSync(file, `#!/bin/sh\nCL=${quoted}; PATH="$PATH:/usr/bin:/bin"; export CL PATH${text}\n`);
     chmodSync(file, 0o755);
   }
+  // `module` is a function of the login shell, as there; "broken/1.0" needs one that is not there.
+  writeFileSync(
+    join(home, "home", ".bash_profile"),
+    `module() {
+  [ "$1" = -t ] && shift
+  case "$1" in
+    avail) printf '%s\\n' /apps/modules: gcc/ gcc/12.2.0 'gcc/9.4.0(default)' openmpi/ openmpi/4.1.4 openmpi/4.10.0 openfoam/v2312 python/3.12 broken/1.0 >&2;;
+    load) shift; for one in "$@"; do case "$one" in
+      broken/1.0) echo 'Lmod has detected the following error: The following module(s) are unknown: "hdf5/1.8"' >&2; return 1;;
+      gcc/12.2.0|gcc/9.4.0|openmpi/4.*|openfoam/v2312|python/3.12) [ "$one" = openfoam/v2312 ] && LOADED="$LOADED openmpi/4.1.4"; export LOADED="$LOADED $one";;
+      *) echo "Lmod has detected the following error: The following module(s) are unknown: \\"$one\\"" >&2; return 1;; esac; done;;
+    list) for one in $LOADED; do echo "$one" >&2; done;;
+  esac
+}
+export -f module
+`,
+  );
   writeFileSync(join(home, "next"), "11482900");
   const now = Math.floor(Date.now() / 1000);
   const others = [

@@ -3,13 +3,21 @@ import { answerWith } from "./answer.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
 const NAME = "campus-cluster";
-const FOLDER = { id: "f-1", computer: NAME, path: "/home/blades/scarf-joint", name: "scarf-joint" };
+const FOLDER = { id: "f-1", computer: NAME, path: "/home/blades/scarf-joint", name: "scarf-joint", modules: ["openmpi/4.1.4", "python/3.12"], before: "" };
+const MODULES: Readonly<Record<string, readonly string[]>> = {
+  "modules-empty": [],
+  "modules-asking": [],
+  "modules-none": [],
+  "modules-good": ["openfoam/v2312"],
+  "modules-bad": ["hdf5/1.14.0"],
+};
 const HOME = "/home/blades";
 const SCRIPT = "scripts/mesh_levels.slurm";
 
 const STATES = [
   "rest", "menu-place", "menu-newfile", "file-menu", "new-file", "rename", "changed", "conflict", "not-saved", "too-long", "no-text", "silent", "nothing-open",
   "run-going", "run-waiting", "run-finished", "run-failed", "run-refused", "runs-silent", "menu-run", "run-with", "stop-run",
+  "modules", "modules-empty", "modules-find", "modules-asking", "modules-good", "modules-bad", "modules-none",
   "delete-file", "take-out", "choose", "choose-asking", "choose-silent", "choose-missing", "choose-none",
 ] as const;
 type State = (typeof STATES)[number];
@@ -78,7 +86,7 @@ async function answerFolders(page: Page, state: State): Promise<void> {
     };
     switch (method) {
       case "folders.list":
-        return { folders: [FOLDER], computers: state === "choose-none" ? [] : [NAME, "lab-tower"] };
+        return { folders: [{ ...FOLDER, modules: MODULES[state] ?? FOLDER.modules }], computers: state === "choose-none" ? [] : [NAME, "lab-tower"] };
       case "folders.tree":
         return state === "silent" ? silent() : { entries: TREE[String(params.dir ?? "")] ?? [] };
       case "folders.read": {
@@ -92,6 +100,11 @@ async function answerFolders(page: Page, state: State): Promise<void> {
         writes += 1;
         if (state === "conflict") throw Object.assign(new Refused("It changed."), { code: "conflict", data: { revision: "r1" } });
         return { revision: `r${writes}` };
+      case "folders.modules":
+        if (state === "modules-asking") return new Promise(() => undefined);
+        return { at: today(13, 20), ...(state === "modules-none" ? {} : { modules: ["gcc/9.4.0", "gcc/12.2.0", "hdf5/1.14.0", "openfoam/v2312", "openmpi/4.1.4", "openmpi/4.1.6", "python/3.11", "python/3.12"] }) };
+      case "folders.attempt":
+        return state === "modules-bad" ? { said: 'The following module(s) are unknown: "zlib/1.2"' } : { loaded: ["openmpi/4.1.4", "openfoam/v2312"] };
       case "folders.line":
         return { line: state === "run-with" ? `LEVEL=3 sbatch --time=08:00:00 ${SCRIPT}` : LINE };
       case "folders.runs":
@@ -114,7 +127,7 @@ const side = (page: Page) => page.getByRole("complementary", { name: "Analysis s
 export const farTree = (page: Page, name: string) => side(page).getByRole("treeitem", { name, exact: true });
 /** Chooses a row of the menu of the place. */
 export async function place(page: Page, row: string | RegExp): Promise<void> {
-  await side(page).locator(".an-place").click();
+  await side(page).locator(".an-place:not(.an-mods)").click();
   await page.getByRole("menu", { name: "Where the analysis is" }).getByRole(typeof row === "string" && row.endsWith("…") ? "menuitem" : "menuitemradio", { name: row }).click();
 }
 
@@ -132,7 +145,22 @@ async function drive(page: Page, state: State): Promise<void> {
   };
   switch (state) {
     case "menu-place":
-      return side(page).locator(".an-place").click();
+      return side(page).locator(".an-place:not(.an-mods)").click();
+    case "modules":
+    case "modules-empty":
+    case "modules-find":
+    case "modules-asking":
+    case "modules-good":
+    case "modules-bad":
+    case "modules-none":
+      await page.getByRole("button", { name: /^Modules/ }).click();
+      if (state === "modules-asking") return expect(page.getByText(/Asking campus-cluster which it has/)).toBeVisible();
+      if (state === "modules-none") return expect(page.getByRole("textbox", { name: "Lines before each run" })).toBeVisible();
+      await expect(page.getByRole("list", { name: "Modules of campus-cluster" })).toBeVisible();
+      if (state === "modules-find") return page.getByRole("searchbox", { name: "Find a module" }).fill("open");
+      if (state !== "modules-good" && state !== "modules-bad") return;
+      await page.getByRole("button", { name: "Try them" }).click();
+      return expect(page.getByText(/^That (works|does not work)/)).toBeVisible();
     case "run-finished":
       return page.getByRole("region", { name: "Runs" }).getByRole("button", { name: /^read_forces/ }).click();
     case "run-failed":

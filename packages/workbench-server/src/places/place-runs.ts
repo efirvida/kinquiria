@@ -39,10 +39,14 @@ export interface PlaceRuns {
   lineOf(path: string, text: string): string | undefined;
   /** The jobs that a line gave to the queue, by what it printed. */
   numbersIn(printed: string): readonly string[];
-  /** Runs a line in a folder, after the lines before; it goes on when the connection is cut. */
+  /** Runs a line in a folder, after what goes before it, and only if each part of it ends well; it goes on when the connection is cut. */
   start(
     name: string,
-    run: LineThere & { readonly folder: string; readonly line: string; readonly before: string },
+    run: LineThere & {
+      readonly folder: string;
+      readonly line: string;
+      readonly before: readonly string[];
+    },
     signal: AbortSignal,
   ): Promise<RunSaid>;
   ask(

@@ -26,6 +26,7 @@
   - heading "Analysis" [level=2]
   - button "New"
   - button "scarf-joint campus-cluster"
+  - button "Modules 2"
   - tree "Files of scarf-joint":
     - treeitem "case" [level=1]
     - treeitem "logs" [level=1]

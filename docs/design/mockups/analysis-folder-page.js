@@ -25,8 +25,26 @@ python3 scripts/read_forces.py "logs/$SLURM_JOB_ID"`;
     + `<div class="dialog-field"><label class="field-label" for="af-path">Folder</label><span class="cp-key"><button class="btn btn-icon" type="button" aria-label="Folder above" title="Folder above"${unseen ? ' disabled' : ''}>${use('arrow-up')}</button><input class="input mono" id="af-path" value="${path}" spellcheck="false"></span></div>${below}`;
   const note = 'Its files stay there. You open, change and save them there.';
   const choose = (path, below, unseen, off) => ({ title: 'Work in a folder of another computer', first: '#af-path', note, inner: where(path, below, unseen), actions: [cancel, ['Open this folder', true, '', off]] });
+  // The modules that are loaded before what is run in the folder, in their order.
+  const MODS = ['gcc/9.4.0', 'gcc/12.2.0', 'hdf5/1.14.0', 'openfoam/v2312', 'openmpi/4.1.4', 'openmpi/4.1.6', 'python/3.11', 'python/3.12'];
+  const modules = ({ on = ['openmpi/4.1.4', 'python/3.12'], find = '', said = '', wait = false } = {}) => ({ title: 'Modules of scarf-joint', first: '#fm-find', note: 'They are loaded before each run in this folder, in this order. A batch script gets them too.', inner:
+    `<div class="dialog-field"><span class="field-label">Loaded before each run</span>${on.length ? `<ul class="fm-chosen" aria-label="Loaded before each run">${on.map((m) => `<li class="chip"><span>${m}</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Take ${m} out" title="Take ${m} out">${use('x', 'i i-sm')}</button></li>`).join('')}</ul>` : '<p class="meta">None yet. Choose them in the list.</p>'}</div>`
+    + `<div class="dialog-field"><label class="field-label" for="fm-find">Find a module</label><input class="input" id="fm-find" type="search" value="${find}" spellcheck="false"${wait ? ' disabled' : ''}></div>`
+    + (wait ? `<p class="notice" role="status">${use('clock')}<span>Asking campus-cluster which it has. The first time it can take a while.</span></p>`
+      : `<ul class="an-folders is-modules" aria-label="Modules of campus-cluster">${MODS.filter((m) => m.includes(find)).map((m) => `<li><button class="tree-row" type="button" aria-pressed="${on.includes(m)}"><span class="label">${m}</span>${on.includes(m) ? use('check') : ''}</button></li>`).join('')}</ul><div class="fm-known"><p class="meta">8 modules, asked today 13:20</p><button class="btn btn-sm btn-ghost" type="button">Ask again</button></div>`)
+    + `<div class="dialog-field"><label class="field-label" for="fm-after">Lines after them</label><textarea class="textarea mono" id="fm-after" rows="2" spellcheck="false" placeholder="source tools/bashrc"></textarea></div><div class="fm-try"><button class="btn btn-sm" type="button"${on.length ? '' : ' disabled'}>Try them</button></div>${said}`, actions: [cancel, ['Save', true]] });
+  // The panel has the ones that are saved for the folder.
+  const saved = { '#modules-empty': [], '#modules-asking': [], '#modules-none': [], '#modules-good': ['openfoam/v2312'], '#modules-bad': ['hdf5/1.14.0'] }[location.hash];
+  if (saved) { const b = $('.an-mods'); if (saved.length) { b.title = saved.join(', '); $('.meta', b).textContent = saved.length; } else { b.removeAttribute('title'); $('.meta', b).remove(); } }
   const LINE = 'sbatch scripts/mesh_levels.slurm';
   window.AnalysisDialogs = {
+    modules: modules(),
+    'modules-empty': modules({ on: [] }),
+    'modules-find': modules({ find: 'open' }),
+    'modules-asking': modules({ on: [], wait: true }),
+    'modules-good': modules({ on: ['openfoam/v2312'], said: `<p class="notice is-ok" role="status">${use('check')}<span>That works. This is loaded too: openmpi/4.1.4.</span></p>` }),
+    'modules-bad': modules({ on: ['hdf5/1.14.0'], said: `<div class="notice is-error" role="alert">${use('alert')}<div class="conflict-body"><p>That does not work. campus-cluster says:</p><pre class="out-text">The following module(s) are unknown: "zlib/1.2"</pre></div></div>` }),
+    'modules-none': { title: 'Modules of scarf-joint', first: '#fm-after', note: 'campus-cluster has no modules. The lines that you write are run before each run in this folder.', inner: '<div class="dialog-field"><label class="field-label" for="fm-after">Lines before each run</label><textarea class="textarea mono" id="fm-after" rows="2" spellcheck="false" placeholder="source tools/bashrc"></textarea></div><div class="fm-try"><button class="btn btn-sm" type="button" disabled>Try them</button></div>', actions: [cancel, ['Save', true]] },
     'run-with': { title: 'Run with…', first: '#af-line', note: 'It runs on campus-cluster, in /home/blades/scarf-joint, as if you wrote it in a terminal there.', inner: `<div class="dialog-field"><label class="field-label" for="af-line">The line to run</label><input class="input mono" id="af-line" value="LEVEL=3 sbatch --time=08:00:00 scripts/mesh_levels.slurm" spellcheck="false"><p class="meta">It is the one of this file from now on.</p></div>`, actions: [cancel, ['Run', true]] },
     'stop-run': { title: 'Stop mesh_levels.slurm?', role: 'alertdialog', note: 'Only this one is stopped, by its number on campus-cluster, 11482907. What it has written stays there.', actions: [cancel, ['Stop it', true]] },
     choose: choose('/home/blades', folders(['cohesive-fit', 'mesh-study', 'scarf-joint', 'tools'])),

@@ -23,6 +23,7 @@ import { useCloseAsk } from "../../files/useCloseAsk";
 import { useFileTree } from "../../files/useFileTree";
 import { RunSplit } from "../toolbar";
 import { FarRuns, RunWith, useFarRuns } from "./FarRuns";
+import { ModulesButton } from "./Modules";
 import { PlaceButton } from "./PlaceButton";
 import type { FarFolders, FarSession } from "./useFarFolders";
 
@@ -31,7 +32,12 @@ const TABS = "far";
 /** Analysis in a folder of another computer (analysis-folder.html): the tree and the editor of Files, over the files of there. */
 export function FarFolder({ far, session }: { far: FarFolders; session: FarSession }) {
   // What chooses the place asks the application, and what is under it asks the folder.
-  const place = <PlaceButton far={far} />;
+  const place = (
+    <>
+      <PlaceButton far={far} />
+      <ModulesButton key={session.folder.id} folder={session.folder} onChanged={far.reload} />
+    </>
+  );
   const own = useBridge();
   return (
     <BridgeProvider value={session.bridge}>

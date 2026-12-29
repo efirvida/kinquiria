@@ -1357,6 +1357,11 @@ export function createComputers(options: ComputersOptions) {
         throw refusal("rejected", "{name} does not give its files.", { name });
       return open(name);
     },
+    /** Its modules, and the lines before any work there. */
+    modulesOf(name: string) {
+      const { kind, before } = find(name);
+      return { modules: backendOf(kind).modules, before };
+    },
     /** Who runs what is in a folder of one of them. */
     runsOf(name: string): { runs: PlaceRuns; folder: string; before: string } {
       const { kind, folder: at, before } = find(name);

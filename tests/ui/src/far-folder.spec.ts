@@ -175,3 +175,33 @@ test("a program that goes on is stopped, and what the queue does not take is sai
   await expect(runs.getByLabel("What it printed")).toContainText("Invalid account or account/partition");
   await expect(runs.getByText("failed", { exact: true })).toBeVisible();
 });
+
+test("modules are found, tried and kept, and what is run in the folder has them", async ({ page, app }) => {
+  const there = await study(page, app);
+  writeFileSync(join(there, "tools.sh"), "export TOOLS=ready\n");
+  writeFileSync(join(there, "show.sh"), 'echo "with$LOADED, $TOOLS"\n');
+  await choose(page);
+  const button = page.getByRole("button", { name: /^Modules/ });
+  await button.click();
+  const asked = dialog(page, "Modules of joint");
+  const list = asked.getByRole("list", { name: `Modules of ${NAME}` });
+  await expect(list.getByRole("button")).toHaveCount(7);
+  const find = asked.getByRole("searchbox", { name: "Find a module" });
+  await find.fill("broken");
+  await list.getByRole("button").click();
+  await asked.getByRole("button", { name: "Try them" }).click();
+  await expect(asked.getByRole("alert")).toContainText('unknown: "hdf5/1.8"');
+  await asked.getByRole("button", { name: "Take broken/1.0 out" }).click();
+  await find.fill("foam");
+  await list.getByRole("button", { name: "openfoam/v2312" }).click();
+  await asked.getByRole("textbox", { name: "Lines after them" }).fill("source tools.sh");
+  await asked.getByRole("button", { name: "Try them" }).click();
+  await expect(asked.getByText("This is loaded too: openmpi/4.1.4.")).toBeVisible();
+  await asked.getByRole("button", { name: "Save" }).click();
+  await expect(asked).toHaveCount(0);
+  await expect(button).toHaveText(/Modules\s*1/);
+  await farTree(page, "show.sh").click();
+  await expect(main(page).locator(".monaco-editor")).toContainText("TOOLS");
+  await page.keyboard.press("F5");
+  await expect(main(page).getByRole("log")).toContainText("with openmpi/4.1.4 openfoam/v2312, ready");
+});

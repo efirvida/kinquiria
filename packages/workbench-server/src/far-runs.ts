@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
+import { partsBefore } from "./places/place-modules.js";
 import type { JobThere, LineThere, PlaceRuns, RunSaid } from "./places/place-runs.js";
 
 type Folder = Methods["folders.add"]["result"]["folder"];
@@ -231,7 +232,7 @@ export function createFarRuns(options: FarRunsOptions) {
       path,
       line,
     }: Methods["folders.run"]["params"]): Promise<Methods["folders.run"]["result"]> {
-      const { computer, path: folder } = options.folder(id);
+      const { computer, path: folder, modules, before: after } = options.folder(id);
       if (line.trim() === "" || line.includes("\0"))
         throw refusal("rejected", "Write the line to run.");
       const place = options.place(computer);
@@ -254,7 +255,13 @@ export function createFarRuns(options: FarRunsOptions) {
       try {
         const said = await place.runs.start(
           computer,
-          { id: key, keep, folder, line: run.line, before: place.before },
+          {
+            id: key,
+            keep,
+            folder,
+            line: run.line,
+            before: partsBefore({ before: place.before, modules, after }),
+          },
           over.signal,
         );
         silent.delete(computer);

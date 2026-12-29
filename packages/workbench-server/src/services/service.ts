@@ -12,6 +12,7 @@ import type { SignIn } from "../colab-sign-in.js";
 import type { Need, RemoteSettings, RemoteTraits, ServiceOffer } from "../computers-methods.js";
 import type { FarPlace } from "../far-place.js";
 import type { PlaceFiles } from "../places/place-files.js";
+import type { PlaceModules } from "../places/place-modules.js";
 import type { PlaceQueue } from "../places/place-queue.js";
 import type { PlaceRuns } from "../places/place-runs.js";
 
@@ -26,6 +27,8 @@ export interface Backend {
   readonly runs?: PlaceRuns;
   /** What the person does with all the jobs of their account; without it, those of others are only seen. */
   readonly queue?: PlaceQueue;
+  /** Its modules, where it can have them. */
+  readonly modules?: PlaceModules;
   /** What the agent has to know to use it well, in English. */
   readonly guide: string;
 }

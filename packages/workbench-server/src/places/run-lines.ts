@@ -115,12 +115,12 @@ export function runsBySsh(shell: RemoteShell, queue?: BatchQueue): PlaceRuns {
       const keep = keepOf(run);
       // As in a terminal of there, so that \`module\` and what the person has set up are there.
       const runs = `cd ${quoted(run.folder)} || exit 1
-{
-${run.before.trim() === "" ? ":" : run.before.replaceAll("\r", "")}
-}
-code=$?
-if [ $code -ne 0 ]; then touch ${keep}/before; exit $code; fi
-${run.line.replaceAll("\r", "")}
+${run.before
+  .map(
+    (part) =>
+      `{\n${part}\n}\ncode=$?\nif [ $code -ne 0 ]; then touch ${keep}/before; exit $code; fi\n`,
+  )
+  .join("")}${run.line.replaceAll("\r", "")}
 `;
       const watch = `cd ${keep} || exit 1
 born() { sed 's/.*) //' "/proc/$1/stat" | cut -d' ' -f20; }

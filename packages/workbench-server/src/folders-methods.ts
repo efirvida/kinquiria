@@ -2,7 +2,7 @@
 import { TEXT_ENCODINGS } from "@kinquiria/formats";
 import { empty } from "./common-schemas.js";
 import { documentRead, fileEntry } from "./files-methods.js";
-import { array, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
+import { array, bool, int, nonEmpty, num, object, oneOf, str } from "./schema.js";
 
 const farFolder = object({
   id: nonEmpty(),
@@ -11,6 +11,10 @@ const farFolder = object({
   path: nonEmpty(),
   /** The last part of it. */
   name: nonEmpty(),
+  /** The modules that are loaded before what is run in it, in this order. */
+  modules: array(nonEmpty()),
+  /** The lines after them. */
+  before: str(),
 });
 
 /** A line that the person ran in a folder, or one of the jobs that it gave to the queue of there. */
@@ -53,6 +57,21 @@ export const FOLDERS_METHODS = {
   "folders.add": {
     params: object({ computer: nonEmpty(), path: nonEmpty() }),
     result: object({ folder: farFolder }),
+  },
+  /** The modules that its computer has, as they were at that time; nothing when it has none. With `again`, they are asked now. */
+  "folders.modules": {
+    params: object({ id: nonEmpty() }, { again: bool() }),
+    result: object({ at: nonEmpty() }, { modules: array(nonEmpty()) }),
+  },
+  /** Says what is loaded before what is run in it. */
+  "folders.prepare": {
+    params: object({ id: nonEmpty(), modules: array(nonEmpty()), before: str() }),
+    result: empty,
+  },
+  /** Loads them there, to see whether they can: what is loaded then, or what it said. */
+  "folders.attempt": {
+    params: object({ id: nonEmpty(), modules: array(nonEmpty()), before: str() }),
+    result: object({}, { loaded: array(nonEmpty()), said: nonEmpty() }),
   },
   /** It is only forgotten here: nothing changes there. */
   "folders.remove": { params: object({ id: nonEmpty() }), result: empty },

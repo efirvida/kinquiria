@@ -539,6 +539,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "{name} does not give its files.": msg({ message: "{name} does not give its files." }),
   "{name} does not let you write in {folder}.": msg({ message: "{name} does not let you write in {folder}." }),
   "{name} has its own Python, and no environment is sent there.": msg({ message: "{name} has its own Python, and no environment is sent there." }),
+  "{name} has no modules.": msg({ message: "{name} has no modules." }),
   "{name} has no queue {queue}.": msg({ message: "{name} has no queue {queue}." }),
   "{name} has no queue.": msg({ message: "{name} has no queue." }),
   "{name} is not proved in {file} as it is now. Check the file with Lean first.": msg({ message: "{name} is not proved in {file} as it is now. Check the file with Lean first." }),
@@ -559,6 +560,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "{to} is already a label, in {file}, line {line}": msg({ message: "{to} is already a label, in {file}, line {line}" }),
   "“{id}” has nothing to put in its place: {reason}": msg({ message: "“{id}” has nothing to put in its place: {reason}" }),
   "“{main}” is not in the project any more": msg({ message: "“{main}” is not in the project any more" }),
+  "“{name}” is not the name of a module.": msg({ message: "“{name}” is not the name of a module." }),
   "“{odd}” cannot go in the file: other computers do not take its name or its kind": msg({ message: "“{odd}” cannot go in the file: other computers do not take its name or its kind" }),
   "“{path}” brings itself in": msg({ message: "“{path}” brings itself in" }),
 };

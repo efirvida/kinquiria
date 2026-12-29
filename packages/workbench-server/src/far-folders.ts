@@ -13,12 +13,14 @@ import {
   SNIFF_BYTES,
 } from "@kinquiria/formats";
 import { revisionOf } from "./documents.js";
-import { type MethodError, refusal } from "./errors.js";
+import { InvalidParams, type MethodError, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { PlaceError, type PlaceFiles } from "./places/place-files.js";
+import { isModule, type PlaceModules } from "./places/place-modules.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
 type Folder = Methods["folders.add"]["result"]["folder"];
+type KeptModules = Methods["folders.modules"]["result"];
 type Entry = Methods["folders.tree"]["result"]["entries"][number];
 
 /** The size the editor is built for: a longer text is only looked at, by its end. */
@@ -35,6 +37,11 @@ export interface FarFoldersOptions {
   /** A connection to the files of one of them. */
   readonly open: (computer: string) => PlaceFiles;
   readonly idleMs?: number;
+  /** Of one of them, with the lines before any work there; nothing where there can be none. */
+  readonly modulesOf: (computer: string) => { modules: PlaceModules | undefined; before: string };
+  /** Where the modules of each computer are kept: they are the same for every project. */
+  readonly modulesFile: string;
+  readonly now: () => Date;
 }
 
 const inWords = (error: PlaceError, name: string): MethodError => {
@@ -77,13 +84,23 @@ export function createFarFolders(options: FarFoldersOptions) {
   const list = (): Folder[] => {
     const { folders } = readConfiguration(options.listFile) as { folders?: unknown };
     return Array.isArray(folders)
-      ? (folders as Folder[]).filter(({ id, path }) => typeof id === "string" && !!path)
+      ? (folders as Folder[])
+          .filter(({ id, path }) => typeof id === "string" && !!path)
+          .map((one) => ({ ...one, modules: one.modules ?? [], before: one.before ?? "" }))
       : [];
   };
   const find = (id: string): Folder => {
     const found = list().find((one) => one.id === id);
     if (found === undefined) throw refusal("not_found", "That folder is not in the list any more.");
     return found;
+  };
+
+  const over = new AbortController();
+  const checked = (modules: readonly string[], before: string): void => {
+    const wrong = modules.find((name) => !isModule(name));
+    if (wrong !== undefined)
+      throw refusal("rejected", "“{name}” is not the name of a module.", { name: wrong });
+    if (before.includes("\0")) throw new InvalidParams("params.before: not a text");
   };
 
   const open = new Map<string, { files: PlaceFiles; idle: NodeJS.Timeout; busy: number }>();
@@ -232,7 +249,14 @@ export function createFarFolders(options: FarFoldersOptions) {
         const now = list();
         const same = now.find((one) => one.computer === computer && one.path === whole);
         if (same !== undefined) return { folder: same };
-        const folder = { id: randomUUID(), computer, path: whole, name: nameOf(whole) };
+        const folder = {
+          id: randomUUID(),
+          computer,
+          path: whole,
+          name: nameOf(whole),
+          modules: [],
+          before: "",
+        };
         writeConfiguration(options.listFile, { folders: [...now, folder] });
         return { folder };
       }),
@@ -317,6 +341,46 @@ export function createFarFolders(options: FarFoldersOptions) {
         return {};
       });
     },
+    async modules({
+      id,
+      again = false,
+    }: Methods["folders.modules"]["params"]): Promise<Methods["folders.modules"]["result"]> {
+      const { computer } = find(id);
+      const { modules: place } = options.modulesOf(computer);
+      const at = options.now().toISOString();
+      if (place === undefined) return { at };
+      const kept = readConfiguration(options.modulesFile) as Record<string, KeptModules>;
+      const had = kept[computer];
+      if (!again && had !== undefined) return had;
+      const modules = await place.list(computer, over.signal);
+      const found = { at, ...(modules === undefined ? {} : { modules: [...modules] }) };
+      writeConfiguration(options.modulesFile, {
+        ...(readConfiguration(options.modulesFile) as Record<string, KeptModules>),
+        [computer]: found,
+      });
+      return found;
+    },
+    prepare({ id, modules, before }: Methods["folders.prepare"]["params"]): Record<string, never> {
+      find(id);
+      checked(modules, before);
+      writeConfiguration(options.listFile, {
+        folders: list().map((one) => (one.id === id ? { ...one, modules, before } : one)),
+      });
+      return {};
+    },
+    async attempt({
+      id,
+      modules,
+      before: after,
+    }: Methods["folders.attempt"]["params"]): Promise<Methods["folders.attempt"]["result"]> {
+      const { computer, path } = find(id);
+      checked(modules, after);
+      const { modules: place, before } = options.modulesOf(computer);
+      if (place === undefined)
+        throw refusal("rejected", "{name} has no modules.", { name: computer });
+      const tried = await place.attempt(computer, path, { before, modules, after }, over.signal);
+      return "said" in tried ? { said: tried.said } : { loaded: [...tried.loaded] };
+    },
     find,
     /** How a file begins, as text. */
     head: (id: string, path: string): Promise<string> =>
@@ -326,6 +390,7 @@ export function createFarFolders(options: FarFoldersOptions) {
     /** What is open there is closed: how it is reached may have changed. */
     drop,
     close(): void {
+      over.abort();
       for (const computer of [...open.keys()]) drop(computer);
     },
   };
