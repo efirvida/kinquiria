@@ -117,6 +117,7 @@ export function CheckActions({
         </button>
       )}
       <MenuButton
+        commands={t`This check`}
         align="start"
         className="btn btn-sm btn-ghost btn-icon"
         name={t`More for this check`}

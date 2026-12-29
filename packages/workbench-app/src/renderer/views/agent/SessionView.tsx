@@ -126,6 +126,7 @@ export function SessionView({
               }
             />
             <MenuButton
+              commands={t`This session`}
               label={t`Session options`}
               rows={[
                 {

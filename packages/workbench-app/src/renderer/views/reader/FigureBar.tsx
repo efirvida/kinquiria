@@ -37,6 +37,7 @@ export function FigureBar({
         ))
       ) : (
         <MenuButton
+          commands={t`This figure`}
           align="start"
           className="btn btn-ghost btn-sm"
           label={t`Extract as`}

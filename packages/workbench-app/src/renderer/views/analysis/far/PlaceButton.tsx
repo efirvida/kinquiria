@@ -116,6 +116,7 @@ export function PlaceButton({
   return (
     <>
       <MenuButton
+        commands={t`Analysis`}
         look="analysis"
         align="start"
         className="an-place"

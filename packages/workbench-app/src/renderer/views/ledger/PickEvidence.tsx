@@ -2,9 +2,9 @@ import { useLingui } from "@lingui/react/macro";
 import { useMemo, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
 import { type Choice, ChooseDialog } from "../../ui/ChooseDialog";
+import { plainWords } from "../../ui/plain-words.ts";
 import { useTheorems } from "../../ui/theorems";
 import { type KeptChoice, madeBy } from "../../viewers/manuscript/references";
-import { normalForm } from "../notes/note-tags";
 import { type EvidenceKind, placed, useEvidenceKinds } from "./evidence-kinds";
 
 /** What was chosen: the note a passage is marked with, or the reference of a result, or a theorem as `proofKey` writes it; and where it is. */
@@ -132,8 +132,8 @@ function PickResult({ taken, onPick, onClose }: PickProps) {
 }
 
 const offered = (rows: readonly Choice[], query: string, taken: readonly string[]) => {
-  const wanted = normalForm(query);
+  const wanted = plainWords(query);
   return rows.filter(
-    ({ key, name, meta }) => !taken.includes(key) && normalForm(`${name} ${meta}`).includes(wanted),
+    ({ key, name, meta }) => !taken.includes(key) && plainWords(`${name} ${meta}`).includes(wanted),
   );
 };

@@ -61,6 +61,7 @@ export function ReferenceBody({
       roomy={roomy}
       menu={
         <MenuButton
+          commands={t`This reference`}
           id="ref-more"
           name={t`More for this reference`}
           title={t`More`}
@@ -71,6 +72,7 @@ export function ReferenceBody({
       remove={
         inReader && (
           <MenuButton
+            commands={t`This reference`}
             id="ref-remove"
             className="btn btn-sm"
             label={t`Remove`}

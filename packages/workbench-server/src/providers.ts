@@ -570,7 +570,9 @@ export function createProvidersService(options: {
       for (const e of options.catalog())
         if (e.ambient && saved[e.id] === undefined) await this.signIn({ id: e.id });
     },
+    /** How to reach a provider that is connected; nothing when it is not, or when its plugin was taken out. */
     configured(id: Id): Config | undefined {
+      if (!ids().includes(id)) return undefined;
       const r = row(id);
       return r.status === "Connected" ? read()[id] : undefined;
     },

@@ -36,6 +36,7 @@ export function RunSplit({
       </button>
       <div className="menu-anchor">
         <MenuButton
+          commands={t`Analysis`}
           look="analysis"
           className="btn btn-primary btn-sm btn-icon"
           label={t`Ways to run`}
@@ -63,6 +64,7 @@ export function WhereButton({
   const { t } = useLingui();
   return (
     <MenuButton
+      commands={t`Analysis`}
       look="analysis"
       className="btn btn-sm btn-ghost"
       label={t`Where this runs`}
@@ -81,6 +83,7 @@ export function MoreButton({ items }: { items: Items }) {
   const { t } = useLingui();
   return (
     <MenuButton
+      commands={t`Analysis`}
       look="analysis"
       className="btn btn-sm btn-ghost btn-icon"
       label={t`More`}

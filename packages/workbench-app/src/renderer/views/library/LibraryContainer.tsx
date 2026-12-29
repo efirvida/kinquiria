@@ -146,6 +146,7 @@ export function LibraryContainer({
             t`${i18n.number(rows.total)} of ${i18n.number(whole.data.total)}`}
         </span>
         <MenuButton
+          commands={t`Library`}
           className="btn btn-sm btn-ghost btn-icon"
           id="lib-more"
           label={t`More`}

@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
+import { plainWords } from "../../ui/plain-words.ts";
 
 /** One pickable keyword or preferred term (keyword-picker.js `items`). */
 export interface KeywordPickerItem {
@@ -50,24 +51,14 @@ export interface KeywordRecognitionProps {
 
 export type KeywordPickerProps = KeywordChoiceProps | KeywordRecognitionProps;
 
-/** keyword-picker.js normalize: lower case, no diacritics, dashes as spaces, one space between words. */
-export const normalize = (value: string): string =>
-  value
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[-–—]/g, " ")
-    .replace(/\s+/g, " ");
-
 /** The filter matches the form, the label and every variant, all in normal form. */
 export function itemMatches(item: KeywordPickerItem, filter: string): boolean {
-  const query = normalize(filter);
+  const query = plainWords(filter);
   return (
     query === "" ||
-    normalize(item.form).includes(query) ||
-    (item.label !== undefined && normalize(item.label).includes(query)) ||
-    (item.variants ?? []).some((variant) => normalize(variant).includes(query))
+    plainWords(item.form).includes(query) ||
+    (item.label !== undefined && plainWords(item.label).includes(query)) ||
+    (item.variants ?? []).some((variant) => plainWords(variant).includes(query))
   );
 }
 

@@ -1,3 +1,4 @@
+import { plainWords } from "../../ui/plain-words.ts";
 import type { LatexName, LatexPiece, LatexWord } from "./latex-words";
 
 /** One thing the list offers and what choosing it writes. */
@@ -71,14 +72,12 @@ const clashes = (loaded: ReadonlySet<string>, needs: string | undefined): boolea
 /** The ones that change how every citation is written: their commands are offered only where they are. */
 const WHOLE = new Set(["natbib", "biblatex"]);
 
-const plain = (words: string): string =>
-  words.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 /** A word of what it says begins with what was typed, from three letters on. */
 const saysIt = (says: string, typed: string): boolean =>
   typed.length > 2 &&
-  plain(says)
+  plainWords(says)
     .split(/[^\p{L}\p{N}]+/u)
-    .some((word) => word.startsWith(plain(typed)));
+    .some((word) => word.startsWith(plainWords(typed)));
 
 /** Those whose name begins with what was typed, and after them those that say it: the one that is written whole goes first. */
 function ranked<T>(

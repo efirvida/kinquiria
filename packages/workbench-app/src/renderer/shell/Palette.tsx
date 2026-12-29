@@ -1,18 +1,21 @@
+import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../bridge/bridge";
-import { go, goAsk, goFile, goReference, type Route } from "../route";
+import { go, goAsk, goFile, goReference } from "../route";
 import { useAgentConnected, useAgentModel, useHasModel } from "../ui/AgentModel";
 import type { EditorCommand } from "../ui/editor-commands";
-import { openHelp } from "../ui/HelpButton";
-import { togglePanel } from "../ui/panels";
+import { menuCommands, runThere } from "../ui/menu-commands";
+import { plainWords } from "../ui/plain-words.ts";
 import { nameOf } from "../views/library/types";
+import { commandsOfTheApplication } from "./palette-commands";
 import { chooseSession } from "./useForYou";
 
 interface Hit {
   key: string;
   name: string;
   kind: string;
+  also?: string;
   keys?: string;
   /** Why it cannot be done now, in words. */
   off?: string | undefined;
@@ -27,7 +30,39 @@ interface Found {
 }
 
 const LIMIT = 8;
+/** Of the commands, the ones that are shown before anything is typed: the places. */
+const FIRST = 14;
 const includes = (text: string, query: string) => text.toLowerCase().includes(query);
+const wordsOf = (text: string) =>
+  plainWords(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word !== "");
+interface Named {
+  readonly name: string;
+  readonly kind?: string;
+  readonly also?: string;
+}
+/**
+ * Those of which every word that was typed begins a word of the name, of what it is of, or of the other words for it. The ones
+ * that have the words whole in their name go first, and then those that have them there begun.
+ */
+function matching<T>(all: readonly T[], query: string, of: (one: T) => Named): T[] {
+  const typed = wordsOf(query);
+  const rank = (one: T): number => {
+    const { name, kind = "", also = "" } = of(one);
+    const named = wordsOf(name);
+    if (typed.every((word) => named.includes(word))) return 0;
+    const begun = (words: string[]) =>
+      typed.every((word) => words.some((other) => other.startsWith(word)));
+    if (begun(named)) return 1;
+    return begun([...named, ...wordsOf(`${kind} ${also}`)]) ? 2 : 3;
+  };
+  return all
+    .map((one) => ({ one, rank: rank(one) }))
+    .filter((row) => row.rank < 3)
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ one }) => one);
+}
 
 /** The references and the files that match, asked of the server a moment after the last key. */
 function useMatches(query: string): Found {
@@ -103,57 +138,52 @@ export function Palette({
   const libraries = useRequest("library.libraries", {});
   const found = useMatches(only ? "" : query);
 
+  const why = agent.state === "blocked" ? agent.why : undefined;
+  // The menus of the place that was on screen when the box opened, which stays behind it.
+  const [here] = useState(() => menuCommands(agent));
+  const all = useMemo(commandsOfTheApplication, []);
   const commands = useMemo((): Hit[] => {
-    const place = (name: string, kind: string, route: Route): Hit => ({
-      key: `place ${route}`,
-      name,
-      kind,
-      run: () => go(route),
-    });
-    return [
-      place(t`Go to Agent`, t`Place`, "agent"),
-      place(t`Go to Files`, t`Place`, "files"),
-      place(t`Go to Library`, t`Place`, "library"),
-      place(t`Go to Notes`, t`Place`, "map"),
-      place(t`Go to Analysis`, t`Place`, "notebook"),
-      place(t`Go to Claims`, t`Place`, "ledger"),
-      place(t`Search literature…`, t`Library`, "discover"),
-      place(t`Review imported documents`, t`Library`, "imports"),
-      place(t`Open the vocabulary`, t`Library`, "keywords"),
-      place(t`Manage environments`, t`Analysis`, "environments"),
-      place(t`Run again and compare`, t`Analysis`, "kept-results"),
-      place(t`Package to deposit`, t`Analysis`, "deposit"),
-      place(t`Change the language…`, t`Settings`, "settings-appearance"),
-      place(t`Choose the models`, t`Settings`, "settings-models"),
-      {
-        key: "side",
-        name: t`Show or hide the side panel`,
-        kind: t`View`,
-        keys: "Ctrl+B",
-        run: () => togglePanel("side"),
-      },
-      {
-        key: "dock",
-        name: t`Show or hide the dock`,
-        kind: t`View`,
-        keys: "Ctrl+J",
-        run: () => togglePanel("dock"),
-      },
-      { key: "help", name: t`Help`, kind: t`View`, keys: "F1", run: openHelp },
-    ];
-  }, [t]);
-
+    const shown = new Set(here.map(({ name }) => name));
+    return all
+      .filter((one) => !shown.has(one.name) && (hasModel || !one.agent))
+      .map(({ off = undefined, ...one }) => {
+        const reason = off ?? (one.agent ? why : undefined);
+        return { ...one, off: reason, ...(reason === undefined ? {} : { kind: reason }) };
+      });
+  }, [all, here, hasModel, why]);
   const foundGroups = useMemo((): { name: string; hits: Hit[] }[] => {
-    const shownCommands = commands.filter((hit) => query === "" || includes(hit.name, query));
+    const shownCommands = matching(commands, query, (hit) => hit);
+    const ofPlace = {
+      name: t`In this place`,
+      hits: matching(here, query, ({ name, where }) => ({
+        name,
+        kind: where,
+        also: all.find((one) => one.name === name)?.also ?? "",
+      }))
+        .sort((a, b) => Number(a.checked !== undefined) - Number(b.checked !== undefined))
+        .map(({ where, reason, ...one }) => ({
+          ...one,
+          key: `here ${one.name}`,
+          kind: reason ?? where,
+          off: reason,
+        })),
+    };
+    const ofAll = { name: t`Commands`, hits: shownCommands };
+    // What only shows or hides something goes after what does something.
+    const both = ofPlace.hits.some(({ checked }) => checked === undefined)
+      ? [ofPlace, ofAll]
+      : [ofAll, ofPlace];
     if (only)
       return [
         {
           name: t`Editor`,
-          hits: editor
-            .filter(({ name }) => query === "" || includes(name, query))
-            .map(({ id, ...command }) => ({ key: `editor ${id}`, kind: t`Editor`, ...command })),
+          hits: matching(editor, query, (one) => one).map(({ id, ...command }) => ({
+            key: `editor ${id}`,
+            kind: t`Editor`,
+            ...command,
+          })),
         },
-        { name: t`Commands`, hits: shownCommands },
+        ...both,
       ];
     const project: Hit[] = [];
     if (query !== "") project.push(...found.hits);
@@ -173,12 +203,11 @@ export function Palette({
     );
     return [
       { name: query === "" ? t`Recent` : t`In this project`, hits: project },
-      { name: t`Commands`, hits: shownCommands },
+      ...(query === "" ? [{ ...ofAll, hits: shownCommands.slice(0, FIRST) }] : both),
     ];
-  }, [commands, editor, found.hits, only, query, sessions.data, t]);
+  }, [all, commands, editor, here, found.hits, only, query, sessions.data, t]);
 
   // What was typed is also a question, whatever was found; a command is not.
-  const why = agent.state === "blocked" ? agent.why : undefined;
   const groups = [...foundGroups];
   if (hasModel && !only && query !== "")
     groups.push({
@@ -325,7 +354,10 @@ export function Palette({
   );
 }
 
-/** Ctrl+K or ⌘K opens it, and closes it again. Ctrl+Shift+P opens it with the commands, as in VS Code (ADR-0109). */
+/**
+ * Ctrl+K or ⌘K opens it, and closes it again. As in VS Code (ADR-0109), Ctrl+P opens it too, Ctrl+Shift+P opens it with the
+ * commands, and Ctrl+Shift+F searches in the files from any place.
+ */
 export function usePaletteKey(toggle: (commands: boolean) => void): void {
   const latest = useRef(toggle);
   useEffect(() => {
@@ -334,7 +366,14 @@ export function usePaletteKey(toggle: (commands: boolean) => void): void {
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-      if (event.key.toLowerCase() !== (event.shiftKey ? "p" : "k")) return;
+      const key = event.key.toLowerCase();
+      if (event.shiftKey && key === "f") {
+        event.preventDefault();
+        event.stopPropagation();
+        runThere("files", t`Search in files…`);
+        return;
+      }
+      if (key !== "p" && (event.shiftKey || key !== "k")) return;
       event.preventDefault();
       event.stopPropagation();
       latest.current(event.shiftKey);

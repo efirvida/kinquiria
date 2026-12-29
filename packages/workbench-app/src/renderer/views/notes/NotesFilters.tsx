@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useId } from "react";
 import { Icon } from "../../ui/Icon";
 import { PanelButton } from "../../ui/PanelButton";
+import { plainWords } from "../../ui/plain-words.ts";
 import {
   filtersOn,
   NO_FILTER,
@@ -10,7 +11,7 @@ import {
   shownNotes,
   tagCounts,
 } from "./note-list";
-import { kindOf, normalForm, type TagSuggestions } from "./note-tags";
+import { kindOf, type TagSuggestions } from "./note-tags";
 
 /** The filters of the notes (notes.html #filter); the list and the graph obey the same. */
 export function NotesFilters({
@@ -57,7 +58,7 @@ export function NotesFilters({
     counts
       .filter(({ label }) => kindOf(label, suggestions) === kind)
       .map(({ label, count }) => {
-        const form = normalForm(label);
+        const form = plainWords(label);
         return (
           <label className="notes-tag-option" key={form}>
             <input

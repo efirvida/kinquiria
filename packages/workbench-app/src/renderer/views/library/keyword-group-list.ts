@@ -1,3 +1,4 @@
+import { plainWords } from "../../ui/plain-words.ts";
 import {
   type ConceptView,
   conceptByForm,
@@ -253,15 +254,6 @@ export interface RowFacts {
   readonly pending: boolean;
 }
 
-const fold = (value: string): string =>
-  value
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[-–—]/g, " ")
-    .replace(/\s+/g, " ");
-
 /** keywords.html `matches`: the search finds the name and every variant, with accents and dashes ignored. */
 export function rowMatches(
   row: KeywordListRow,
@@ -269,11 +261,11 @@ export function rowMatches(
   filters: ReadonlySet<KeywordFilter>,
   facts: RowFacts,
 ): boolean {
-  const wanted = fold(query);
+  const wanted = plainWords(query);
   if (
     wanted !== "" &&
     ![row.label, ...row.members.flatMap((member) => [member.label, member.form])].some((text) =>
-      fold(text).includes(wanted),
+      plainWords(text).includes(wanted),
     )
   )
     return false;

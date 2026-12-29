@@ -1,4 +1,4 @@
-import { normalForm } from "./note-tags.ts";
+import { plainWords } from "../../ui/plain-words.ts";
 
 /** The front matter a file starts with, and the blank lines after it: the record of the note, which the app keeps and no one writes by hand. */
 export const frontOf = (text: string): string =>
@@ -11,7 +11,7 @@ export const bodyOf = (text: string): string => text.slice(frontOf(text).length)
 export function proseOf(text: string, title: string): string {
   const body = bodyOf(text).replace(/^\s+/, "");
   const heading = /^#[ \t]+(.+?)[ \t]*(?:\r?\n|$)/.exec(body);
-  return heading?.[1] !== undefined && normalForm(heading[1]) === normalForm(title)
+  return heading?.[1] !== undefined && plainWords(heading[1]) === plainWords(title)
     ? body.slice(heading[0].length).replace(/^\s+/, "")
     : body;
 }

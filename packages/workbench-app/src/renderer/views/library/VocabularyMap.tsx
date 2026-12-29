@@ -522,6 +522,7 @@ export function VocabularyMapMain({
         </div>
         <span className="grow" />
         <MenuButton
+          commands={t`Vocabulary map`}
           id="km-more"
           label={t`More`}
           rows={() => [

@@ -323,18 +323,14 @@ export function FilesShell({
     };
   }, [session, asking]);
 
-  // Ctrl+W closes the tab being read, Ctrl+S saves it, Ctrl+\ shows it on both sides and Ctrl+Shift+F searches, wherever the
-  // focus is in this view.
+  // Ctrl+W closes the tab being read, Ctrl+S saves it, and Ctrl+\ shows it on both sides, wherever the focus is
+  // in this view.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
-      if (key === "f" && event.shiftKey) {
-        event.preventDefault();
-        togglePanel("side", false);
-        setSearching(true);
-      } else if (event.shiftKey || !active) return;
-      else if (key === "w") {
+      if (event.shiftKey || !active) return;
+      if (key === "w") {
         event.preventDefault();
         closeTabs([active], current);
       } else if (key === "\\") {
@@ -731,7 +727,10 @@ export function FilesShell({
       label: t`Search in files…`,
       icon: "search",
       keys: "Ctrl+Shift+F",
-      run: () => setSearching(true),
+      run: () => {
+        togglePanel("side", false);
+        setSearching(true);
+      },
     },
     "-",
     {
@@ -764,6 +763,7 @@ export function FilesShell({
             <Trans>Files</Trans>
           </h2>
           <MenuButton
+            commands={t`Files`}
             className="btn btn-ghost btn-icon btn-sm"
             name={t`New`}
             title={t`New`}
@@ -773,6 +773,7 @@ export function FilesShell({
             <Icon name="plus" />
           </MenuButton>
           <MenuButton
+            commands={t`Files`}
             className="btn btn-ghost btn-icon btn-sm"
             name={t`More for files`}
             title={t`More`}
@@ -882,6 +883,7 @@ export function FilesShell({
                   group={group}
                   documents={documents}
                   host={hosts[group.id]}
+                  isCurrent={group.id === current}
                   live={lives[group.id]}
                   actions={actions}
                   checks={{ of: checkOf, ask: askCheck, leaveFor, say: setCheckSaid }}

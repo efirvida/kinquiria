@@ -177,6 +177,7 @@ export function LibrarySwitcher({
         </h2>
         <div className="menu-anchor">
           <MenuButton
+            commands={t`Library`}
             id="lib-add"
             name={t`Add to the library`}
             label={t`Add to the library`}

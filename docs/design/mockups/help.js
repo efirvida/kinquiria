@@ -63,7 +63,14 @@
   if (!document.getElementById('i-external')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol></svg>');
   var out = '<svg class="i i-sm" aria-hidden="true"><use href="#i-external"/></svg>';
   var guide = function (page, name) { return '<button class="btn btn-sm" type="button"' + (online ? ' title="Opens in your browser" data-page="https://kinquiria.vercel.app/help' + page + '"' : ' title="There is no network" aria-disabled="true"') + '>' + name + out + '</button>'; };
-  var groups = (KEYS[place[0]] || []).concat(KEYS.everywhere);
+  // What the menus of the place offer, besides what has its keys above: the application reads it from the menus themselves.
+  var HERE = {
+    claims: ['New claim', 'New open problem', 'Study plan', 'Sort by number', 'Save this view…'],
+    library: ['Add a reference…', 'Import references (.bib, .ris)…', 'Import from Zotero…', 'Import a folder of PDFs…', 'Systematic review…', 'Manage libraries…'],
+    files: ['New file…', 'New folder…', 'New notebook', 'New figure of several panels…', 'Fold all folders']
+  };
+  var here = (HERE[current] || []).map(function (name) { return [name, '']; });
+  var groups = (KEYS[place[0]] || []).concat(here.length ? [['What you can do here', here]] : [], KEYS.everywhere);
   var scrim = document.createElement('div'), from = null;
   scrim.className = 'scrim';
   scrim.hidden = true;
@@ -74,9 +81,10 @@
     (online ? '' : '<p class="dialog-note">The guides are on the web, and there is no network.</p>') +
     (notebook ? '<p class="dialog-note">The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first.</p>' : '') +
     '<div class="field dialog-field"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><label class="sr-only" for="keys-q">Find a command</label><input class="input" id="keys-q" type="search" placeholder="Find a command"></div>' +
+    '<p class="dialog-note"><kbd>Ctrl+Shift+P</kbd> does any of them by its name, from any place.</p>' +
     '<div class="help-keys" tabindex="0" role="region" aria-label="Commands and keys"><div class="help-cols">' + groups.map(function (g) {
       return '<section><h3 class="section-label">' + g[0] + '</h3><dl>' + g[1].map(function (r) {
-        return '<div><dt>' + r[0] + '</dt><dd>' + r[1].split('  ').map(function (k) { return k === 'or' ? k : '<kbd>' + esc(k) + '</kbd>'; }).join(' ') + '</dd></div>';
+        return '<div><dt>' + r[0] + '</dt>' + (r[1] ? '<dd>' + r[1].split('  ').map(function (k) { return k === 'or' ? k : '<kbd>' + esc(k) + '</kbd>'; }).join(' ') + '</dd>' : '') + '</div>';
       }).join('') + '</dl></section>';
     }).join('') + '</div><p class="meta" hidden>No command matches.</p></div></div>';
   document.body.appendChild(scrim);

@@ -54,6 +54,7 @@ export function FileGroup({
   group: { id, tabs, active },
   documents,
   host,
+  isCurrent,
   live,
   actions,
   checks,
@@ -65,6 +66,8 @@ export function FileGroup({
   group: Group;
   documents: DocumentStore;
   host: HostApi;
+  /** It is the side that the person works in. */
+  isCurrent: boolean;
   /** What its viewer adds to the row of the tabs. */
   live: LiveContributions | undefined;
   actions: TabActions;
@@ -179,6 +182,7 @@ export function FileGroup({
               )}
               {live?.toolbar}
               <MenuButton
+                commands={isCurrent ? t`This file` : undefined}
                 align="start"
                 className="btn btn-sm btn-ghost btn-icon"
                 name={live?.menu?.name ?? t`More for this file`}

@@ -274,6 +274,7 @@ export function TaxonomyMain({
           <Trans>New theme</Trans>
         </button>
         <MenuButton
+          commands={t`Vocabulary`}
           id="tx-more"
           label={t`More`}
           rows={() => [
@@ -857,7 +858,13 @@ function ThemeDetails({
             </span>
           )}
           <div className="menu-anchor kt-more-anchor">
-            <MenuButton id="th-more" label={t`More about this theme`} title={t`More`} rows={menu} />
+            <MenuButton
+              commands={t`This theme`}
+              id="th-more"
+              label={t`More about this theme`}
+              title={t`More`}
+              rows={menu}
+            />
           </div>
         </div>
         <h2 className="ref-title" id="th-view-title">

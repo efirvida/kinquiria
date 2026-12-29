@@ -14,6 +14,7 @@ import { createPortal } from "react-dom";
 import { useAgentModel } from "./AgentModel";
 import { rowsWith } from "./agent-model";
 import { Icon, type IconName } from "./Icon";
+import { useMenuCommands } from "./menu-commands";
 
 /** A row that does something, or that says why it cannot. */
 export interface MenuAction {
@@ -394,6 +395,7 @@ export function MenuButton({
   disabled,
   buttonRef,
   onOpen,
+  commands,
   children,
 }: {
   /** The name of the menu. */
@@ -412,8 +414,11 @@ export function MenuButton({
   buttonRef?: RefObject<HTMLButtonElement | null>;
   /** Called as the menu opens (a row selects itself first). */
   onOpen?(): void;
+  /** Of what its rows are ("Library", "This file"), for a menu of the whole place: they are commands too (ADR-0109). */
+  commands?: string | undefined;
   children?: ReactNode;
 }) {
+  useMenuCommands(disabled === undefined ? commands : undefined, rows);
   const own = useRef<HTMLButtonElement>(null);
   const button = buttonRef ?? own;
   const [opener, setOpener] = useState<HTMLElement>();

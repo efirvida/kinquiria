@@ -377,6 +377,7 @@ export function ReviewQueueMain({
           {waiting !== undefined && <Trans>{waiting} to review</Trans>}
         </span>
         <MenuButton
+          commands={t`Vocabulary`}
           id="rq-more"
           label={t`More`}
           rows={() => [

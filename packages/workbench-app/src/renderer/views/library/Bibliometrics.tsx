@@ -176,6 +176,7 @@ function Toolbar({
         {note()}
       </span>
       <MenuButton
+        commands={t`Bibliometrics`}
         label={t`More`}
         id="bib-more"
         className="btn btn-sm btn-ghost btn-icon"

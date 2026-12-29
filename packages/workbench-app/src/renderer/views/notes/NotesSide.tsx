@@ -56,6 +56,7 @@ export function NotesSide({
           <Trans>Notes</Trans>
         </h2>
         <MenuButton
+          commands={t`Notes`}
           className="btn btn-ghost btn-icon btn-sm"
           id="notes-add"
           label={t`New note or map`}

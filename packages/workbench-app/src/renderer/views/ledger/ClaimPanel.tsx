@@ -624,6 +624,7 @@ export function ClaimPanel({
           <DraftTag claim={claim} />
           <span className="grow" />
           <MenuButton
+            commands={t`This claim`}
             label={t`Claim options`}
             rows={[
               { label: t`Edit…`, icon: "pencil", run: onEdit },
@@ -708,6 +709,7 @@ export function ClaimPanel({
         <div className="lg-sec">
           <h2 className="ref-label">{t`Checks`}</h2>
           <MenuButton
+            commands={t`This claim`}
             label={t`Check`}
             className="btn btn-sm"
             rows={[

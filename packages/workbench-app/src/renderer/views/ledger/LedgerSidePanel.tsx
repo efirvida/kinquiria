@@ -2,6 +2,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
+import { useMenuCommands } from "../../ui/menu-commands";
 import { Tree, TreeRow } from "../../ui/Tree";
 import {
   type ClaimRow,
@@ -107,6 +108,11 @@ export function LedgerSidePanel({
     on: "records" in shown && shown.records === kind,
     shown: { records: kind },
   }));
+  useMenuCommands(t`Claims`, [
+    { label: t`New claim`, run: onNew },
+    { label: t`New open problem`, run: onNewProblem },
+    { label: t`Study plan`, run: () => onShow({ plan: true }) },
+  ]);
   const total = rests.reduce((sum, { trail }) => sum + trail, 0);
   return (
     <aside className="sidepanel" aria-label={t`Claims side panel`}>

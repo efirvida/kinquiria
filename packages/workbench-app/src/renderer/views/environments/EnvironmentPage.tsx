@@ -111,6 +111,7 @@ export function EnvironmentPage({
           <Trans>Add a package</Trans>
         </button>
         <MenuButton
+          commands={t`This environment`}
           look="analysis"
           className="btn btn-ghost btn-icon btn-sm"
           label={t`Environment`}

@@ -290,6 +290,7 @@ export function NotesShell({
                 <Trans>New note</Trans>
               </button>
               <MenuButton
+                commands={t`Notes`}
                 align="start"
                 className="btn btn-sm btn-ghost btn-icon"
                 label={t`More`}

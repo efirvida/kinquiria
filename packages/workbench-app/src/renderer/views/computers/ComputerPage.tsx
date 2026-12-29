@@ -274,6 +274,7 @@ export function ComputerPage({
           <Trans>Ask now</Trans>
         </button>
         <MenuButton
+          commands={t`This computer`}
           look="analysis"
           className="btn btn-ghost btn-icon btn-sm"
           label={t`Computer`}

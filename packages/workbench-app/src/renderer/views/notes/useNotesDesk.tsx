@@ -4,6 +4,7 @@ import { useBridge } from "../../bridge/bridge";
 import { HREF, mapHref, noteHref } from "../../route";
 import { AskDialog, NameDialog } from "../../ui/AskDialog";
 import type { MenuRow } from "../../ui/Menu";
+import { plainWords } from "../../ui/plain-words.ts";
 import { unsavedGuard } from "../../unsaved";
 import type { AgentAsk } from "../agent/DockAgent";
 import { useCloseAsk } from "../files/useCloseAsk";
@@ -12,7 +13,7 @@ import { MakeNoteDialog } from "./NoteDialogs";
 import type { NotesTab } from "./NotesDock";
 import { NoteTags } from "./NoteTags";
 import type { NoteEntry } from "./note-list";
-import { addTerms, type NoteTag, normalForm, ownTag, type TagSuggestions } from "./note-tags";
+import { addTerms, type NoteTag, ownTag, type TagSuggestions } from "./note-tags";
 import { useClaims } from "./useClaims";
 import { type NoteSubject, useNoteActions } from "./useNoteActions";
 import type { NoteSession } from "./useNotes";
@@ -134,10 +135,10 @@ export function useNotesDesk({
           ready={tags.length > 0}
           act={async () => {
             for (const { path, tags: own } of asked.notes) {
-              const held = own.map(normalForm);
+              const held = own.map(plainWords);
               const more = tags
                 .map(({ label }) => label)
-                .filter((label) => !held.includes(normalForm(label)));
+                .filter((label) => !held.includes(plainWords(label)));
               if (more.length === 0) continue;
               await before(path);
               await bridge.request("notes.tag", { path, tags: [...own, ...more] });

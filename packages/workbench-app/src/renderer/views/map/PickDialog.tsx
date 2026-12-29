@@ -4,10 +4,10 @@ import { useRequest } from "../../bridge/bridge";
 import { type Choice, ChooseDialog } from "../../ui/ChooseDialog";
 import { claimText, type NewCard, referenceText } from "../../ui/canvas";
 import { baseName } from "../../ui/paths";
+import { plainWords } from "../../ui/plain-words.ts";
 import { useDebounced } from "../../ui/useDebounced";
 import { useSourceChoices } from "../../ui/useSourceChoices";
 import { NO_FILTER, type NoteEntry, shownNotes } from "../notes/note-list";
-import { normalForm } from "../notes/note-tags";
 import { wordsOf } from "../notes/note-text";
 import type { ClaimRow } from "../notes/useClaims";
 
@@ -58,8 +58,8 @@ export function PickDialog({
     file: { title: t`Add an image or a file`, search: t`Search the project` },
   }[kind];
   const rows = useMemo((): readonly Row[] => {
-    const wanted = normalForm(query);
-    const has = (...words: string[]) => normalForm(words.join(" ")).includes(wanted);
+    const wanted = plainWords(query);
+    const has = (...words: string[]) => plainWords(words.join(" ")).includes(wanted);
     switch (kind) {
       case "note":
         return shownNotes(notes, NO_FILTER, "when")

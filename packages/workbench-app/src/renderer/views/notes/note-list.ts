@@ -1,5 +1,5 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
-import { normalForm } from "./note-tags.ts";
+import { plainWords } from "../../ui/plain-words.ts";
 
 export type NoteEntry = Methods["notes.list"]["result"]["notes"][number];
 
@@ -54,19 +54,19 @@ export function shownNotes(
   sort: SortKey,
   now = new Date(),
 ): NoteEntry[] {
-  const words = normalForm(filter.text);
+  const words = plainWords(filter.text);
   const since = startOf(filter.when, now);
-  const wanted = [...filter.tags].map(normalForm);
+  const wanted = [...filter.tags].map(plainWords);
   return notes
     .filter((note) => {
       if (filter.kind !== "" && kindOfNote(note) !== filter.kind) return false;
       if (filter.by !== "" && note.by !== filter.by) return false;
       if (Date.parse(note.updated) < since) return false;
-      const own = note.tags.map(normalForm);
+      const own = note.tags.map(plainWords);
       if (!wanted.every((tag) => own.includes(tag))) return false;
       return (
         words === "" ||
-        normalForm(
+        plainWords(
           [note.title, note.text, note.place?.label ?? "", ...note.tags].join(" "),
         ).includes(words)
       );
@@ -81,8 +81,8 @@ export function tagCounts(
   const counts = new Map<string, { label: string; count: number }>();
   for (const { tags } of notes)
     for (const label of tags) {
-      const held = counts.get(normalForm(label));
-      if (held === undefined) counts.set(normalForm(label), { label, count: 1 });
+      const held = counts.get(plainWords(label));
+      if (held === undefined) counts.set(plainWords(label), { label, count: 1 });
       else held.count += 1;
     }
   return [...counts.values()].sort((a, b) => b.count - a.count);

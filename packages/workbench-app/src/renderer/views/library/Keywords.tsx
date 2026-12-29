@@ -214,6 +214,7 @@ export function Keywords({
         </MenuButton>
         <span className="grow" />
         <MenuButton
+          commands={t`Vocabulary`}
           id="kt-new"
           className="btn btn-sm btn-primary"
           label={t`New`}
@@ -230,6 +231,7 @@ export function Keywords({
           <Icon name="chevron-down" size="sm" />
         </MenuButton>
         <MenuButton
+          commands={t`Vocabulary`}
           id="kt-more"
           label={t`More`}
           rows={() => [

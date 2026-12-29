@@ -3,7 +3,9 @@
  * project, and doing something; it replaces menus nobody can remember. Opens from the title bar and with Ctrl+K or ⌘K.
  * The address of any page with #search shows it open, and with #search-missed shows it after a search that could not read
  * everything. Typing ">" keeps only the commands, and Ctrl+Shift+P opens it so (ADR-0109); with an editor of text behind it, the
- * commands of the editor come first, under "Editor", with their keys. What was typed is also a question for the agent: its row is the last one,
+ * commands of the editor come first, under "Editor", with their keys. What the menus of the place on screen offer is under
+ * "In this place": nobody has to find the menu first. A command is also found by other words for it ("Slurm", "PRISMA").
+ * What was typed is also a question for the agent: its row is the last one,
  * drawn only with a model (?model=none, ?model=down).
  */
 (function () {
@@ -13,6 +15,7 @@
   var DATA = [
     ['Recent', [['Okonkwo 2019', 'Reference', 'reader.html'], ['fatigue-sn-fit.ipynb', 'Notebook', 'notebook.html'], ['main.tex', 'File', 'files-manuscript.html']]],
     ['In this project', [['A stiffness-degradation model for glass-fibre adhesive joints', 'Reference', 'reader.html'], ['Spectrum loading hypotheses', 'Note', 'notes.html#note=spectrum'], ['C-004 Mean life to failure of the adhesive joints', 'Claim', 'ledger.html'], ['fatigue', 'Keyword', 'keywords.html'], ['Fatigue limit, GFRP laminate', 'Session', 'agent.html']]],
+    ['In this place', [['Search in files…', 'Files', '', 'Ctrl+Shift+F'], ['Fold all folders', 'Files', ''], ['Compare with: Another file…', 'This file', ''], ['Check before submitting…', 'This file', 'files-manuscript.html#check']]],
     ['Commands', [['Add a reference…', 'Library', 'library.html'], ['Search literature…', 'Library', 'discover-search.html'], ['New session', 'Agent', 'agent.html'], ['New script', 'Analysis', 'analysis.html', 'Ctrl+Alt+N'], ['Build PDF', 'Files', 'files-manuscript.html#menu-build', 'Ctrl+Alt+B'], ['Change the language…', 'Settings', 'settings-appearance.html#language'], ['Show or hide the side panel', 'View', '', 'Ctrl+B']]]
   ];
   var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
@@ -32,7 +35,7 @@
   function draw() {
     var raw = input.value.trim().toLowerCase(), only = raw.charAt(0) === '>', q = only ? raw.slice(1).trim() : raw, n = 0;
     list.innerHTML = DATA.map(function (g, gi) {
-      if (only ? gi !== 2 : (raw === '' ? gi === 1 : gi === 0)) return '';
+      if (only ? gi < 2 : (raw === '' ? gi === 1 || gi === 2 : gi === 0)) return '';
       var rows = g[1].filter(function (r) { return !q || r[0].toLowerCase().indexOf(q) !== -1; });
       if (!rows.length) return '';
       return '<div role="group" aria-labelledby="pg-' + gi + '"><div class="palette-group" id="pg-' + gi + '">' + g[0] + '</div>' + rows.map(function (r) {

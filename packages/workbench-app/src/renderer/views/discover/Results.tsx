@@ -405,6 +405,7 @@ export function Results({
         </div>
         <SaveSearch name={saveName} cannot={cannotSave} watch={watch} onSave={onSave} />
         <MenuButton
+          commands={t`Results`}
           id="more"
           className="btn btn-sm btn-ghost btn-icon"
           label={t`More`}

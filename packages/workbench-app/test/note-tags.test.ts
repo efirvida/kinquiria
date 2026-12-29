@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { plainWords } from "../src/renderer/ui/plain-words.ts";
 import {
   addTerms,
   kindOf,
-  normalForm,
   ownTag,
   standingOf,
   suggest,
@@ -23,9 +23,9 @@ const suggestions = {
 };
 
 test("normal form folds case, accents, dashes and spacing", () => {
-  assert.equal(normalForm("  S–N   Curve "), "s n curve");
-  assert.equal(normalForm("s-n curve"), "s n curve");
-  assert.equal(normalForm("Fatigué"), "fatigue");
+  assert.equal(plainWords("  S–N   Curve "), "s n curve");
+  assert.equal(plainWords("s-n curve"), "s n curve");
+  assert.equal(plainWords("Fatigué"), "fatigue");
 });
 
 test("a keyword is a tag however it is spelled; a term or a theme only as it is written, and the rest is free", () => {

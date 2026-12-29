@@ -563,6 +563,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
               <h1 className="map-title trunc">{name}</h1>
               {map.dirty && <NotSaved />}
               <MenuButton
+                commands={t`This map`}
                 align="start"
                 className="btn btn-sm"
                 id="map-add"
@@ -586,6 +587,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
                 </button>
               </span>
               <MenuButton
+                commands={t`This map`}
                 align="start"
                 className="btn btn-ghost btn-icon btn-sm"
                 id="map-more"

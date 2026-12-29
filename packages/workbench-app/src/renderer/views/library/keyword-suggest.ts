@@ -1,3 +1,4 @@
+import { plainWords } from "../../ui/plain-words.ts";
 /**
  * The pure rules of the reference editor's Keywords field (docs/design/mockups/keyword-suggest.js is the same code):
  * one text field of terms separated by commas or semicolons; the term being typed is matched against the library's
@@ -18,16 +19,6 @@ export interface Suggestable {
 export const SUGGESTION_CAP = 8;
 
 const SEPARATOR = /[,;]/;
-
-/** Lower case, no diacritics, dashes as spaces, one space between words (keyword-picker.js normalize). */
-export const normalizeTerm = (value: string): string =>
-  value
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[-–—]/g, " ")
-    .replace(/\s+/g, " ");
 
 /** The terms of a text, trimmed, empty ones dropped. */
 export const termsOf = (text: string): string[] =>
@@ -133,14 +124,14 @@ export function suggestFor<T extends Pick<Suggestable, "form" | "count" | "varia
   typed: string,
   options: { readonly held: readonly string[]; readonly cap?: number },
 ): { shown: T[]; more: number } {
-  const query = normalizeTerm(typed);
+  const query = plainWords(typed);
   if (query === "") return { shown: [], more: 0 };
-  const held = new Set(options.held.map(normalizeTerm));
+  const held = new Set(options.held.map(plainWords));
   const ranked: { item: T; rank: number; distance: number; order: number }[] = [];
   items.forEach((item, order) => {
-    const form = normalizeTerm(item.form);
+    const form = plainWords(item.form);
     if (held.has(form)) return;
-    const variants = (item.variants ?? []).map(normalizeTerm);
+    const variants = (item.variants ?? []).map(plainWords);
     let rank = -1;
     let distance = 0;
     if (form.startsWith(query)) rank = 0;
@@ -180,13 +171,13 @@ export const VARIANTS_SHOWN = 2;
  * row can say why the term was offered. The form itself is never listed, nor a variant spelled like it.
  */
 export function matchedVariants(item: Suggestable, typed: string): string[] {
-  const query = normalizeTerm(typed);
+  const query = plainWords(typed);
   if (query === "") return [];
-  const form = normalizeTerm(item.form);
+  const form = plainWords(item.form);
   const seen = new Set<string>([form]);
   const found: { printed: string; rank: number; distance: number; order: number }[] = [];
   (item.variants ?? []).forEach((printed, order) => {
-    const text = normalizeTerm(printed);
+    const text = plainWords(printed);
     if (seen.has(text)) return;
     seen.add(text);
     const score = scoreText(query, text);
@@ -211,7 +202,7 @@ export function insertSuggestion(
   const before = text.slice(0, start).replace(/\s+$/, "");
   const after = text.slice(end);
   const others = termsOf(text.slice(0, start) + after);
-  const duplicate = others.some((term) => normalizeTerm(term) === normalizeTerm(form));
+  const duplicate = others.some((term) => plainWords(term) === plainWords(form));
   const lead = before === "" ? "" : " ";
   if (duplicate) {
     const rest = after.replace(/^\s*[,;]\s*/, "");
@@ -231,7 +222,7 @@ export function dedupeTerms(text: string): string {
   const seen = new Set<string>();
   return termsOf(text)
     .filter((term) => {
-      const key = normalizeTerm(term);
+      const key = plainWords(term);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;

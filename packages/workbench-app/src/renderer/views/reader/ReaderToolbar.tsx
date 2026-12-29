@@ -110,6 +110,7 @@ export function ReaderToolbar({
       />
       <span className="meta tnum">{t`of ${pages}`}</span>
       <MenuButton
+        commands={t`Reader`}
         align="start"
         id="rd-zoom"
         className="btn btn-ghost btn-sm rd-zoom"
@@ -162,6 +163,7 @@ export function ReaderToolbar({
         <Icon name="search" />
       </button>
       <MenuButton
+        commands={t`Reader`}
         align="start"
         id="rd-more"
         className="btn btn-ghost btn-icon btn-sm"

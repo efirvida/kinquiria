@@ -178,6 +178,7 @@ function Page({ path, onFullTexts }: PageProps) {
               <span className="meta" id="rv-version">{t`Protocol version ${version}`}</span>
               <span className="grow" />
               <MenuButton
+                commands={t`This review`}
                 id="rv-more"
                 label={t`This review`}
                 name={t`More for this review`}

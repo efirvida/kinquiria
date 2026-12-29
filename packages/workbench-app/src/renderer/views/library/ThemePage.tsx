@@ -97,6 +97,7 @@ export function ThemePage({
         )}
         <span className="grow" />
         <MenuButton
+          commands={t`This theme`}
           id="tp-more"
           label={t`More about this theme`}
           rows={() => [

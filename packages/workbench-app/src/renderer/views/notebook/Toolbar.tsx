@@ -59,6 +59,7 @@ export function Toolbar({
         <Icon name="refresh" />
       </button>
       <MenuButton
+        commands={t`Analysis`}
         look="analysis"
         className="btn btn-sm btn-ghost"
         label={t`Add a cell`}

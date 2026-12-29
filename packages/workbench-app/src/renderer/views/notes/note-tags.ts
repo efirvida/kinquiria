@@ -1,4 +1,5 @@
 import { normalizeKeyword } from "@kinquiria/library/keywords";
+import { plainWords } from "../../ui/plain-words.ts";
 
 /**
  * The rules of a note's tags (ADR-0030 decisions 2 to 5), shared by every note editor. A tag is the person's own text;
@@ -37,17 +38,6 @@ export const SUGGESTION_CAP = 6;
 export const MAX_TAGS = 20;
 export const MAX_TAG_LENGTH = 60;
 
-/** Case, Unicode form, accents, hyphens and dashes, spaces: the deterministic layer of ADR-0011. */
-export function normalForm(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .trim()
-    .toLowerCase()
-    .replace(/[-‐-―]/g, " ")
-    .replace(/\s+/g, " ");
-}
-
 const sameText = (a: string, b: string): boolean =>
   a.normalize("NFC").replace(/\s+/g, " ").trim() === b.normalize("NFC").replace(/\s+/g, " ").trim();
 
@@ -75,7 +65,7 @@ export function standingOf(label: string, suggestions: TagSuggestions): Standing
   )
     return { kind: "vocabulary" };
   if (bound !== undefined) return { kind: "gone" };
-  const near = words.find((item) => normalForm(item.label) === normalForm(label))?.label;
+  const near = words.find((item) => plainWords(item.label) === plainWords(label))?.label;
   return { kind: "free", ...(near === undefined ? {} : { near }) };
 }
 
@@ -105,7 +95,7 @@ export function addTerms(
   for (const part of text.split(/[,;]/)) {
     const label = part.trim().slice(0, MAX_TAG_LENGTH);
     if (label === "" || next.length >= MAX_TAGS) continue;
-    if (next.some((tag) => normalForm(tag.label) === normalForm(label))) continue;
+    if (next.some((tag) => plainWords(tag.label) === plainWords(label))) continue;
     next.push({ label, kind: kindOf(label, suggestions) });
   }
   return next;
@@ -117,8 +107,8 @@ export function suggest(
   held: readonly NoteTag[],
   typed: string,
 ): { shown: Suggestion[]; more: number } {
-  const query = normalForm(typed);
-  const taken = new Set(held.map((tag) => normalForm(tag.label)));
+  const query = plainWords(typed);
+  const taken = new Set(held.map((tag) => plainWords(tag.label)));
   const seen = new Set<string>();
   const found: Suggestion[] = [];
   const groups: readonly [SuggestionGroup, readonly { label: string; count?: number }[]][] = [
@@ -129,16 +119,16 @@ export function suggest(
   for (const [group, items] of groups) {
     const hits = items
       .filter((item) => {
-        const key = normalForm(item.label);
+        const key = plainWords(item.label);
         return !taken.has(key) && !seen.has(key) && (query === "" || key.includes(query));
       })
       .sort(
         (a, b) =>
-          Number(!normalForm(a.label).startsWith(query)) -
-            Number(!normalForm(b.label).startsWith(query)) || (b.count ?? 0) - (a.count ?? 0),
+          Number(!plainWords(a.label).startsWith(query)) -
+            Number(!plainWords(b.label).startsWith(query)) || (b.count ?? 0) - (a.count ?? 0),
       );
     for (const item of hits) {
-      seen.add(normalForm(item.label));
+      seen.add(plainWords(item.label));
       found.push({
         label: item.label,
         group,

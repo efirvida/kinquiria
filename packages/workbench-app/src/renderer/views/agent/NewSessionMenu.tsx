@@ -31,6 +31,7 @@ function Kinds({ onNew, onReview }: Props) {
           {t`New session`}
         </AgentButton>
         <MenuButton
+          commands={t`Agent`}
           className="btn btn-primary newsess-caret"
           name={t`Choose the kind of session`}
           label={t`New session`}

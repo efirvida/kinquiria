@@ -5,10 +5,12 @@ import { useBridge } from "../bridge/bridge";
 import { openPage } from "../bridge/native";
 import { HELP_SITE } from "../product";
 import { useRoute } from "../route";
+import { useAgentModel } from "../ui/AgentModel";
 import { Icon } from "../ui/Icon";
 import { Modal } from "../ui/Modal";
+import { menuCommands } from "../ui/menu-commands";
 import { useOnline } from "../ui/useOnline";
-import { guideOf, keysOf } from "./help-keys";
+import { guideOf, type KeyGroup, keysOf } from "./help-keys";
 
 /** The keys of a row as the mockup writes them. */
 function Keys({ keys }: { keys: string }) {
@@ -34,12 +36,27 @@ function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean })
   const bridge = useBridge();
   const at = useRoute();
   const online = useOnline();
+  const agent = useAgentModel();
   const [query, setQuery] = useState("");
   // Welcome has no address of its own in the list of places.
   const route = welcome ? "start" : at;
   const guide = guideOf(route);
   const wanted = query.trim().toLowerCase();
-  const shown = keysOf(route)
+  // What the menus of the place offer, besides what has its keys above.
+  const [here] = useState(() => menuCommands(agent));
+  const keyed = keysOf(route);
+  const said = new Set(keyed.flatMap(([, rows]) => rows.map(([what]) => what)));
+  const offered = here.filter(({ name, checked }) => checked === undefined && !said.has(name));
+  const groups: KeyGroup[] = [
+    ...keyed.slice(0, -1),
+    ...(offered.length === 0
+      ? []
+      : ([
+          [t`What you can do here`, offered.map(({ name, keys = "" }) => [name, keys] as const)],
+        ] satisfies KeyGroup[])),
+    ...keyed.slice(-1),
+  ];
+  const shown = groups
     .map(
       ([name, rows]) =>
         [
@@ -94,6 +111,11 @@ function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean })
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
+      <p className="dialog-note">
+        <Trans>
+          <kbd>Ctrl+Shift+P</kbd> does any of them by its name, from any place.
+        </Trans>
+      </p>
       <section className="help-keys" tabIndex={0} aria-label={t`Commands and keys`}>
         <div className="help-cols">
           {shown.map(([name, rows]) => (
@@ -103,7 +125,7 @@ function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean })
                 {rows.map(([what, keys]) => (
                   <div key={what}>
                     <dt>{what}</dt>
-                    <Keys keys={keys} />
+                    {keys !== "" && <Keys keys={keys} />}
                   </div>
                 ))}
               </dl>

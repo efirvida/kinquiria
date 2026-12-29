@@ -4,10 +4,10 @@ import { shortName } from "../../pdf/anchor";
 import { type Card, cardOf, firstWords, type MapNode } from "../../ui/canvas";
 import type { IconName } from "../../ui/Icon";
 import { baseName } from "../../ui/paths";
+import { plainWords } from "../../ui/plain-words.ts";
 import { type ReferenceFacts, useReferences } from "../../ui/useReferences";
 import { KIND } from "../notes/note-kind";
 import { kindOfNote, type NoteEntry } from "../notes/note-list";
-import { normalForm } from "../notes/note-tags";
 import type { ClaimRow } from "../notes/useClaims";
 
 /** What the cards of a map stand for: the notes, the claims and the references they name, and how each card is called. */
@@ -99,8 +99,8 @@ export function useCards(
   /** The note a `[[link]]` names, by its title or its file. */
   const noteNamed = useCallback(
     (target: string): NoteEntry | undefined => {
-      const form = normalForm(target);
-      return notes.find(({ title, name }) => normalForm(title) === form || name === target);
+      const form = plainWords(target);
+      return notes.find(({ title, name }) => plainWords(title) === form || name === target);
     },
     [notes],
   );

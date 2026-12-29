@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { plainWords } from "../src/renderer/ui/plain-words.ts";
 import {
   currentTerm,
   dedupeTerms,
   insertSuggestion,
   matchedVariants,
-  normalizeTerm,
   type Suggestable,
   suggestFor,
 } from "../src/renderer/views/library/keyword-suggest.ts";
@@ -21,9 +21,9 @@ const items: Suggestable[] = [
   { form: "refinement", count: 4 },
 ];
 
-test("normalizeTerm folds case, accents, dashes and spaces", () => {
-  assert.equal(normalizeTerm("  Éléments-Finis  "), "elements finis");
-  assert.equal(normalizeTerm("A   B"), "a b");
+test("plainWords folds case, accents, dashes and spaces", () => {
+  assert.equal(plainWords("  Éléments-Finis  "), "elements finis");
+  assert.equal(plainWords("A   B"), "a b");
 });
 
 test("currentTerm is the text after the last separator, and honours ; and the caret", () => {

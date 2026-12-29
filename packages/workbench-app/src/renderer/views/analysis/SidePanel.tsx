@@ -54,6 +54,7 @@ export function SidePanel({
           <Trans>Analysis</Trans>
         </h2>
         <MenuButton
+          commands={t`Analysis`}
           look="analysis"
           className="btn btn-ghost btn-icon btn-sm"
           label={t`New`}

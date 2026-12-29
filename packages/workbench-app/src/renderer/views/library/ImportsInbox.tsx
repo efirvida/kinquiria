@@ -264,6 +264,7 @@ export function ImportsMain({
             </button>
           )}
           <MenuButton
+            commands={t`Library`}
             id="inbox-more"
             className="btn btn-sm btn-ghost btn-icon"
             label={t`More`}

@@ -75,7 +75,7 @@ test("the search box finds a reference and a file in a folder, runs a command, a
   await expect(box.getByRole("option").filter({ hasText: /\.tex/ }).first()).toBeVisible();
   await shoot(page, "palette-results", info.project.name);
   await input.fill(">claims");
-  await expect(box.getByRole("option")).toHaveCount(1);
+  await expect(box.getByRole("option").first()).toHaveText(/^Go to Claims/);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#\/ledger$/);
   await page.keyboard.press("Control+k");

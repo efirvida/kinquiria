@@ -142,6 +142,7 @@ export function ClaimsToolbar({
         {records ? t`${count} shown` : <Plural value={count} one="# claim" other="# claims" />}
       </span>
       <MenuButton
+        commands={t`Claims`}
         label={t`More`}
         className="btn btn-sm btn-ghost btn-icon"
         rows={[

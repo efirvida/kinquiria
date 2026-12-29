@@ -262,6 +262,7 @@ export function NoteDetails({
             {i18n._(kind.name)}
           </span>
           <MenuButton
+            commands={t`This note`}
             className="btn btn-ghost btn-icon btn-sm"
             label={t`Note`}
             name={t`Note actions`}

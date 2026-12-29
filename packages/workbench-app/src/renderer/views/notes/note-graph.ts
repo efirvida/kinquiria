@@ -1,6 +1,6 @@
+import { plainWords } from "../../ui/plain-words.ts";
 import { groupByTies } from "./note-groups.ts";
 import { kindOfNote, type NoteEntry, type NoteKind } from "./note-list.ts";
-import { normalForm } from "./note-tags.ts";
 
 /** Why two notes are joined: one links to the other, both carry a keyword or a tag of the person's own, both are on one thing. */
 export type TieKind = "link" | "vocabulary" | "free" | "anchor";
@@ -22,7 +22,7 @@ export interface Vocabulary {
 }
 
 const wordsOf = ({ keywords, themes }: Vocabulary): Set<string> =>
-  new Set([...keywords, ...themes].map(({ label }) => normalForm(label)));
+  new Set([...keywords, ...themes].map(({ label }) => plainWords(label)));
 
 /** The one thing a note is on, when it is on one: a source, a notebook or a file, a web page. */
 const anchorOf = ({ place }: NoteEntry): string | undefined => {
@@ -41,7 +41,7 @@ export function tiesOf(notes: readonly NoteEntry[], vocabulary: Vocabulary): Not
     ties.push({ key: `${kind} ${a} ${b}`, kind, a, b, shared });
   for (const { path, links } of notes)
     for (const to of links) if (to !== path && own.has(to)) add("link", path, to);
-  const forms = notes.map(({ tags }) => new Map(tags.map((tag) => [normalForm(tag), tag])));
+  const forms = notes.map(({ tags }) => new Map(tags.map((tag) => [plainWords(tag), tag])));
   notes.forEach((a, i) => {
     notes.slice(i + 1).forEach((b, offset) => {
       const theirs = forms[i + 1 + offset];
@@ -145,16 +145,16 @@ export function groupNotes(
   const known = wordsOf(vocabulary);
   const counts = new Map<string, number>();
   for (const { tags } of notes)
-    for (const tag of new Set(tags.map(normalForm))) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    for (const tag of new Set(tags.map(plainWords))) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   /** Of the words a note could be grouped under, the one most notes carry, so that groups are few. */
   const most = (labels: readonly string[]) =>
     [...labels].sort(
       (a, b) =>
-        (counts.get(normalForm(b)) ?? 0) - (counts.get(normalForm(a)) ?? 0) || a.localeCompare(b),
+        (counts.get(plainWords(b)) ?? 0) - (counts.get(plainWords(a)) ?? 0) || a.localeCompare(b),
     )[0];
   const themes = vocabulary.themes.map(({ label, includes = [] }) => ({
     label,
-    words: new Set([label, ...includes].map(normalForm)),
+    words: new Set([label, ...includes].map(plainWords)),
   }));
   return named(notes, (note) => {
     const label =
@@ -162,14 +162,14 @@ export function groupNotes(
         ? themes
             .map((theme) => ({
               label: theme.label,
-              hits: note.tags.filter((tag) => theme.words.has(normalForm(tag))).length,
+              hits: note.tags.filter((tag) => theme.words.has(plainWords(tag))).length,
             }))
             .filter(({ hits }) => hits > 0)
             .sort((a, b) => b.hits - a.hits || a.label.localeCompare(b.label))[0]?.label
-        : most(note.tags.filter((tag) => known.has(normalForm(tag)) === (by === "keyword")));
+        : most(note.tags.filter((tag) => known.has(plainWords(tag)) === (by === "keyword")));
     return label === undefined
       ? { key: "", name: { kind: "none", by } }
-      : { key: normalForm(label), name: { kind: "label", label } };
+      : { key: plainWords(label), name: { kind: "label", label } };
   });
 }
 
