@@ -1,4 +1,5 @@
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -84,6 +85,8 @@ export interface ProjectBackend {
 interface Options {
   history: string;
   registry: string;
+  /** The folder of the example the application comes with (ADR-0102). */
+  example?: string;
   /** Resolves with a connected candidate, not yet the active project. Must dispose on abort. */
   start(path: string, signal: AbortSignal): Promise<ProjectBackend>;
   /** An explicit project that main will open through `restore(path)`: the last project is not offered meanwhile. */
@@ -229,6 +232,20 @@ function restoreDescriptor(path: string, prior: string): void {
     /* Best effort: the original failure is the one to report. */
   }
 }
+
+/** The folder a new project is put in. */
+function parentFolder(chosen: string | undefined): string {
+  try {
+    const parent = realpathSync(chosen ?? "");
+    if (statSync(parent).isDirectory()) return parent;
+  } catch {
+    // Said below.
+  }
+  throw new ProjectError("invalid_project", "Parent folder does not exist or is not a directory");
+}
+
+/** What the folder of the example is called; a second one gets a number. */
+const EXAMPLE = "Metabolic scaling";
 
 /** Abort also settles an uncooperative backend's promise. Late candidates are disposed separately. */
 function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
@@ -565,6 +582,24 @@ export function createProjectLifecycle(options: Options) {
           if (path === undefined) throw new ProjectError("invalid_params", "path is required");
           return open(path, signal);
         });
+      case "project.openExample":
+        return enqueue(async (signal) => {
+          writable();
+          const { example } = options;
+          if (example === undefined || !existsSync(example))
+            throw new ProjectError("unavailable", "This copy of the application has no example.");
+          const parent = parentFolder(params.parent);
+          let path = join(parent, EXAMPLE);
+          for (let n = 2; existsSync(path); n++) path = join(parent, `${EXAMPLE} ${n}`);
+          try {
+            cpSync(example, path, { recursive: true, errorOnExist: true, force: false });
+            return await open(path, signal);
+          } catch (failure) {
+            // Only what this call made, and nobody has written in it.
+            rmSync(path, { recursive: true, force: true });
+            throw failure;
+          }
+        });
       case "project.openReview":
         return enqueue(async (signal) => {
           writable();
@@ -596,16 +631,7 @@ export function createProjectLifecycle(options: Options) {
             /[\\/\x00-\x1f]/.test(name)
           )
             throw new ProjectError("invalid_params", "name must be a single folder name");
-          let parent: string;
-          try {
-            parent = realpathSync(params.parent ?? "");
-            if (!statSync(parent).isDirectory()) throw new Error();
-          } catch {
-            throw new ProjectError(
-              "invalid_project",
-              "Parent folder does not exist or is not a directory",
-            );
-          }
+          const parent = parentFolder(params.parent);
           const path = join(parent, name);
           try {
             mkdirSync(path);

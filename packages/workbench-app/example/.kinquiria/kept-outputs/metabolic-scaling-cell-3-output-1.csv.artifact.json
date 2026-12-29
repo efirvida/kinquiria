@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "metabolic-scaling-cell-3-output-1",
+  "file": "metabolic-scaling-cell-3-output-1.csv",
+  "kind": "table",
+  "mime": "text/csv",
+  "bytes": 103,
+  "hash": "sha256:64fb369c78bd4b55dbd5a3874492aabf1473ee2573d5a885207bae46120fc8e0",
+  "createdAt": "2026-12-28T09:00:20.000Z",
+  "source": {
+    "notebook": "notebooks/metabolic-scaling.ipynb",
+    "cellIndex": 2,
+    "cellId": "fit",
+    "output": 0,
+    "executionCount": 2
+  },
+  "data": [
+    {
+      "path": "data/anage-metabolism.csv",
+      "bytes": 43843,
+      "at": "2026-12-24T21:46:03Z",
+      "hash": "sha256:ad308207584bdbc40a99bea38a463e76197cfa9cdc8aca5b5fa73952d315d25d"
+    }
+  ]
+}

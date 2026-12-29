@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0012",
+  "displayName": "Walter Fontana",
+  "familyName": "Fontana",
+  "givenName": "Walter",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0004",
+    "origin": "I-0004@3"
+  },
+  "canonicalHash": "sha256:f61e3d3229e3e4a878dfe2c0e15c33ed585c7dbda17bbc5a5643c0983a5bb413"
+}

@@ -1,0 +1,15 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "A-0007",
+  "sourceVersionId": "V-0008",
+  "mediaType": "application/pdf",
+  "byteHash": "sha256:34e54233af9a22146fa837067884b261018c2c26cf42a79492cb62c5fdfb16a1",
+  "bytes": 438061,
+  "retrievedFrom": "savage2008.pdf",
+  "retrievedAt": "2026-12-28T09:00:14.000Z",
+  "provenance": {
+    "importId": "attach-V-0008",
+    "origin": "attach-version:V-0008"
+  },
+  "canonicalHash": "sha256:4ca849ea719cd5f10b626b39536a20251889eda863dd9e63af03eea9037c97a0"
+}

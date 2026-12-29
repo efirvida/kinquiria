@@ -1,6 +1,6 @@
 # ADR-0101 — A server of several people stays possible, and is not built
 
-**Date:** 2026-12-29
+**Date:** 2026-12-28
 **Status:** Accepted. The maintainer asked for it on 2026-12-28: the application is personal for now, a collaborative version needs people who use it first, and getting there must not mean writing the code again.
 **Implementation:** decisions 1 to 4 are built. The server of decision 6 is not, on purpose.
 **Related:** [ADR-0013](0013-desktop-workbench.md) decision 2 (the server and its protocol); [ADR-0063](0063-a-reference-is-a-typed-anchor-of-the-project-and-a-note-is-made-on-one.md) (who made a reference)

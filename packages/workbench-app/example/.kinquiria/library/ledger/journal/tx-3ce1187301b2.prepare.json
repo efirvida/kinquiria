@@ -1,0 +1,110 @@
+{
+  "transaction": {
+    "schemaVersion": 1,
+    "transactionId": "tx-3ce1187301b2",
+    "phase": "commit",
+    "ts": "2026-12-28T09:00:12.000Z",
+    "author": {
+      "id": "app:workbench"
+    },
+    "baseRevisions": [],
+    "changes": [
+      {
+        "path": "library/authors/P-0010.json",
+        "operation": "create",
+        "newByteHash": "sha256:3dcdb048be1f9754727c16a66eb32fcfe04e021261cf1473bec05854e2f00902",
+        "newCanonicalHash": "sha256:bf6c458fa168f6d40bac4c7946f6facb9aeac70d47c3f4b387a1c40ee44e2770"
+      },
+      {
+        "path": "library/authorships/H-0010.json",
+        "operation": "create",
+        "newByteHash": "sha256:655ad0831e35b59f8f81080f9d3df837d6d42b8bdc1fb1550e702430b008b555",
+        "newCanonicalHash": "sha256:20b3bb4f1a2c29587cf1c35420f3808b574e75df1777dca3945ba5a78e36da1f"
+      },
+      {
+        "path": "library/authors/P-0011.json",
+        "operation": "create",
+        "newByteHash": "sha256:45d60f4688babe4d37e7ee4b5b51fe918ac5099ba2948175e80226257ad645f0",
+        "newCanonicalHash": "sha256:e578e898972ec395c1d3ddea567bdf092c33c09f8910dd441d7606e7e971751e"
+      },
+      {
+        "path": "library/authorships/H-0011.json",
+        "operation": "create",
+        "newByteHash": "sha256:268dfa5c2085ab4e9767213ab0490d7aa220bdaaadeb6a3dd8e58eaf6ed8c569",
+        "newCanonicalHash": "sha256:fa618c9f38553f595d0f602a5db6659e1025c0e6097aaeb41e19a0c62421aed7"
+      },
+      {
+        "path": "library/authors/P-0012.json",
+        "operation": "create",
+        "newByteHash": "sha256:9b8ab869ece54230edc2ae55f784caf0ee694fc67283ebd887e3e262f370ca33",
+        "newCanonicalHash": "sha256:f61e3d3229e3e4a878dfe2c0e15c33ed585c7dbda17bbc5a5643c0983a5bb413"
+      },
+      {
+        "path": "library/authorships/H-0012.json",
+        "operation": "create",
+        "newByteHash": "sha256:968855a74270beb3812f6371c19e41d59a76226190ab575a9f8aee32135ae031",
+        "newCanonicalHash": "sha256:01a993bd00aa5cb11757d9dddf7fd125b107422cd2e4e74986d5c68867af3db3"
+      },
+      {
+        "path": "library/sources/S-0004.json",
+        "operation": "create",
+        "newByteHash": "sha256:688903a899aa5bda462ad4f1ad33e23ec7fb3a5fbac14d76cae0b597199b3ec9",
+        "newCanonicalHash": "sha256:4be148de88cc647d1ed1ab9bd83a8b31d1a11d7c205355a5571535c1175d0ba3"
+      },
+      {
+        "path": "library/versions/V-0007.json",
+        "operation": "create",
+        "newByteHash": "sha256:f712929a4f76db9be422a9fe4e3eb582b83844fb117f427bb4aea940602056c0",
+        "newCanonicalHash": "sha256:2156fc31c5650cbeb9db0e63eb1590d7a983b46019c98c927fa17b0167a76fd2"
+      },
+      {
+        "path": "library/imports/I-0004.json",
+        "operation": "create",
+        "newByteHash": "sha256:ed88e3e4567bfe8b4a6840e575595320cfd3043b3ed68670cf16be5bec6dd700",
+        "newCanonicalHash": "sha256:883504325085c19b61a5a72910c054e18bc83a688ac4cdba9eb3181b332cb299"
+      }
+    ],
+    "canonicalization": "canonical-json.v1",
+    "eventId": "ev-8442c73f590b",
+    "note": "library import I-0004"
+  },
+  "staged": {
+    "library/authors/P-0010.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0010\",\n  \"displayName\": \"Van M. Savage\",\n  \"familyName\": \"Savage\",\n  \"givenName\": \"Van M.\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0004\",\n    \"origin\": \"I-0004@3\"\n  },\n  \"canonicalHash\": \"sha256:bf6c458fa168f6d40bac4c7946f6facb9aeac70d47c3f4b387a1c40ee44e2770\"\n}\n",
+    "library/authorships/H-0010.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0010\",\n  \"sourceVersionId\": \"V-0007\",\n  \"authorId\": \"P-0010\",\n  \"position\": 1,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0004\",\n    \"origin\": \"I-0004@3\"\n  },\n  \"canonicalHash\": \"sha256:20b3bb4f1a2c29587cf1c35420f3808b574e75df1777dca3945ba5a78e36da1f\"\n}\n",
+    "library/authors/P-0011.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0011\",\n  \"displayName\": \"Eric J. Deeds\",\n  \"familyName\": \"Deeds\",\n  \"givenName\": \"Eric J.\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0004\",\n    \"origin\": \"I-0004@3\"\n  },\n  \"canonicalHash\": \"sha256:e578e898972ec395c1d3ddea567bdf092c33c09f8910dd441d7606e7e971751e\"\n}\n",
+    "library/authorships/H-0011.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0011\",\n  \"sourceVersionId\": \"V-0007\",\n  \"authorId\": \"P-0011\",\n  \"position\": 2,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0004\",\n    \"origin\": \"I-0004@3\"\n  },\n  \"canonicalHash\": \"sha256:fa618c9f38553f595d0f602a5db6659e1025c0e6097aaeb41e19a0c62421aed7\"\n}\n",
+    "library/authors/P-0012.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0012\",\n  \"displayName\": \"Walter Fontana\",\n  \"familyName\": \"Fontana\",\n  \"givenName\": \"Walter\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0004\",\n    \"origin\": \"I-0004@3\"\n  },\n  \"canonicalHash\": \"sha256:f61e3d3229e3e4a878dfe2c0e15c33ed585c7dbda17bbc5a5643c0983a5bb413\"\n}\n",
+    "library/authorships/H-0012.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0012\",\n  \"sourceVersionId\": \"V-0007\",\n  \"authorId\": \"P-0012\",\n  \"position\": 3,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0004\",\n    \"origin\": \"I-0004@3\"\n  },\n  \"canonicalHash\": \"sha256:01a993bd00aa5cb11757d9dddf7fd125b107422cd2e4e74986d5c68867af3db3\"\n}\n",
+    "library/sources/S-0004.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"S-0004\",\n  \"title\": \"Sizing Up Allometric Scaling Theory\",\n  \"workKind\": \"article\",\n  \"externalIds\": [\n    {\n      \"scheme\": \"doi\",\n      \"value\": \"10.1371/journal.pcbi.1000171\",\n      \"origin\": \"I-0004@3\",\n      \"validationStatus\": \"normalized\"\n    },\n    {\n      \"scheme\": \"url\",\n      \"value\": \"https://doi.org/10.1371/journal.pcbi.1000171\",\n      \"origin\": \"I-0004@3\",\n      \"validationStatus\": \"normalized\"\n    }\n  ],\n  \"keywordLabels\": [],\n  \"collectionIds\": [],\n  \"provenance\": {\n    \"importId\": \"I-0004\",\n    \"origin\": \"I-0004@3\"\n  },\n  \"canonicalHash\": \"sha256:4be148de88cc647d1ed1ab9bd83a8b31d1a11d7c205355a5571535c1175d0ba3\"\n}\n",
+    "library/versions/V-0007.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"V-0007\",\n  \"sourceId\": \"S-0004\",\n  \"versionKind\": \"publication\",\n  \"title\": \"Sizing Up Allometric Scaling Theory\",\n  \"issued\": \"2008\",\n  \"entryType\": \"article\",\n  \"container\": \"PLoS Computational Biology\",\n  \"volume\": \"4\",\n  \"pages\": \"e1000171\",\n  \"relations\": [],\n  \"assetIds\": [],\n  \"provenance\": {\n    \"importId\": \"I-0004\",\n    \"origin\": \"I-0004@3\"\n  },\n  \"canonicalHash\": \"sha256:2156fc31c5650cbeb9db0e63eb1590d7a983b46019c98c927fa17b0167a76fd2\"\n}\n",
+    "library/imports/I-0004.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"I-0004\",\n  \"format\": \"bibtex\",\n  \"adapterVersion\": \"adapter.bibtex.v3\",\n  \"inputName\": \"/tmp/example-rAMBvD/Metabolic scaling/manuscript/refs.bib\",\n  \"payloadHash\": \"sha256:fc268d4d3f23a3e20aa5e41aabaca33a0e7ccd7fa1ee76b05354fbb94e8ab78f\",\n  \"entries\": 1,\n  \"aliases\": [\n    {\n      \"position\": 3,\n      \"key\": \"savage2008\",\n      \"rawHash\": \"sha256:4c59d99e07715ee299dcba48aa2f2422374400c3cc8c163fc12366e55af7973d\"\n    }\n  ],\n  \"entryRecords\": [\n    {\n      \"position\": 3,\n      \"rawText\": \"@article{savage2008,\\n  author = {Savage, Van M. and Deeds, Eric J. and Fontana, Walter},\\n  title = {Sizing Up Allometric Scaling Theory},\\n  year = {2008},\\n  journal = {PLoS Computational Biology},\\n  volume = {4},\\n  pages = {e1000171},\\n  doi = {10.1371/journal.pcbi.1000171},\\n  url = {https://doi.org/10.1371/journal.pcbi.1000171}\\n}\",\n      \"rawHash\": \"sha256:4c59d99e07715ee299dcba48aa2f2422374400c3cc8c163fc12366e55af7973d\",\n      \"assertions\": [\n        {\n          \"scheme\": \"doi\",\n          \"value\": \"10.1371/journal.pcbi.1000171\",\n          \"origin\": \"I-0004@3\",\n          \"validationStatus\": \"normalized\"\n        },\n        {\n          \"scheme\": \"url\",\n          \"value\": \"https://doi.org/10.1371/journal.pcbi.1000171\",\n          \"origin\": \"I-0004@3\",\n          \"validationStatus\": \"normalized\"\n        }\n      ]\n    }\n  ],\n  \"resolutions\": [\n    {\n      \"position\": 3,\n      \"action\": \"admitted-new\",\n      \"sourceId\": \"S-0004\",\n      \"versionId\": \"V-0007\"\n    }\n  ],\n  \"admittedAt\": \"2026-12-28T09:00:12.000Z\",\n  \"canonicalHash\": \"sha256:883504325085c19b61a5a72910c054e18bc83a688ac4cdba9eb3181b332cb299\"\n}\n"
+  },
+  "snapshotManifest": [],
+  "event": {
+    "schemaVersion": 1,
+    "id": "ev-8442c73f590b",
+    "ts": "2026-12-28T09:00:12.000Z",
+    "type": "derivation",
+    "activity": {
+      "kind": "extraction",
+      "instrument": "adapter.bibtex.v3",
+      "capabilityVersion": "library.m2a.1"
+    },
+    "used": [],
+    "generated": [
+      {
+        "kind": "source",
+        "id": "S-0004"
+      },
+      {
+        "kind": "task",
+        "id": "I-0004"
+      }
+    ],
+    "agent": {
+      "id": "app:workbench"
+    },
+    "outcome": "success",
+    "note": "library import I-0004 (bibtex)"
+  }
+}

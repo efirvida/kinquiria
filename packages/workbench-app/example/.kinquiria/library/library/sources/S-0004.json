@@ -1,0 +1,27 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "S-0004",
+  "title": "Sizing Up Allometric Scaling Theory",
+  "workKind": "article",
+  "externalIds": [
+    {
+      "scheme": "doi",
+      "value": "10.1371/journal.pcbi.1000171",
+      "origin": "I-0004@3",
+      "validationStatus": "normalized"
+    },
+    {
+      "scheme": "url",
+      "value": "https://doi.org/10.1371/journal.pcbi.1000171",
+      "origin": "I-0004@3",
+      "validationStatus": "normalized"
+    }
+  ],
+  "keywordLabels": [],
+  "collectionIds": [],
+  "provenance": {
+    "importId": "I-0004",
+    "origin": "I-0004@3"
+  },
+  "canonicalHash": "sha256:4be148de88cc647d1ed1ab9bd83a8b31d1a11d7c205355a5571535c1175d0ba3"
+}

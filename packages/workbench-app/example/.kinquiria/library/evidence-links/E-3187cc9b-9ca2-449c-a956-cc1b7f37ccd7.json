@@ -1,0 +1,26 @@
+{
+  "id": "E-3187cc9b-9ca2-449c-a956-cc1b7f37ccd7",
+  "claimId": "C-001",
+  "relation": "refutes",
+  "target": {
+    "kind": "source",
+    "id": "S-0001"
+  },
+  "locator": {
+    "assetId": "sha256:ffca808bc026970640aef2760a422f771a6a3888d8e8e340508410a1d54945b1",
+    "selectors": [
+      {
+        "type": "FragmentSelector",
+        "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+        "value": "page=7"
+      },
+      {
+        "type": "TextQuoteSelector",
+        "exact": "the model with one common slope (0.7248) and a separate intercept for each of the major groups is the best one, in the sense that it is the simplest model explaining the data"
+      }
+    ]
+  },
+  "note": "R-48b68852",
+  "schemaVersion": 1,
+  "kind": "evidence-link"
+}

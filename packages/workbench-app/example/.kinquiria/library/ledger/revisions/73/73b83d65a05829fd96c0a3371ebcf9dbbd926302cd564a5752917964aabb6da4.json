@@ -1,0 +1,27 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "S-0001",
+  "title": "Metabolic Scaling in Birds and Mammals: How Taxon Divergence Time, Phylogeny, and Metabolic Rate Affect the Relationship between Scaling Exponents and Intercepts",
+  "workKind": "article",
+  "externalIds": [
+    {
+      "scheme": "doi",
+      "value": "10.3390/biology11071067",
+      "origin": "I-0001@0",
+      "validationStatus": "normalized"
+    },
+    {
+      "scheme": "url",
+      "value": "https://doi.org/10.3390/biology11071067",
+      "origin": "I-0001@0",
+      "validationStatus": "normalized"
+    }
+  ],
+  "keywordLabels": [],
+  "collectionIds": [],
+  "provenance": {
+    "importId": "I-0001",
+    "origin": "I-0001@0"
+  },
+  "canonicalHash": "sha256:ad3d0e881da0d2381ca79c63791ecf13b03cb47fa295442b5f8c7c4eb6bcba45"
+}

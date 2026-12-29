@@ -1,0 +1,21 @@
+{
+  "id": "E-06011ccd-4cf9-44b8-b3b7-3308920d8f8b",
+  "claimId": "C-001",
+  "relation": "supports",
+  "target": {
+    "kind": "artifact",
+    "id": "R-9d44b1d3"
+  },
+  "locator": {
+    "assetId": "sha256:f65cdaa198de8b505f67990ece568576a08cf9855498bb4b192b6a738269bbc8",
+    "selectors": [
+      {
+        "type": "FragmentSelector",
+        "conformsTo": "http://tools.ietf.org/rfc/rfc6901",
+        "value": "/byteHash"
+      }
+    ]
+  },
+  "schemaVersion": 1,
+  "kind": "evidence-link"
+}

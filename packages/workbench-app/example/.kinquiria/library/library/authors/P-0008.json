@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0008",
+  "displayName": "Dennis W. H. Müller",
+  "familyName": "Müller",
+  "givenName": "Dennis W. H.",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0003",
+    "origin": "I-0003@2"
+  },
+  "canonicalHash": "sha256:a26280e721b760e53143150b6e9f5bf83b4365ff4820209604f9f6561b00cbb3"
+}

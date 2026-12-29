@@ -1,0 +1,19 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "V-0005",
+  "sourceId": "S-0003",
+  "versionKind": "publication",
+  "title": "Energy In-Equivalence in Australian Marsupials: Evidence for Disruption of the Continent’s Mammal Assemblage, or Are Rules Meant to Be Broken?",
+  "issued": "2013",
+  "entryType": "article",
+  "container": "PLoS ONE",
+  "volume": "8",
+  "pages": "e57449",
+  "relations": [],
+  "assetIds": [],
+  "provenance": {
+    "importId": "I-0003",
+    "origin": "I-0003@2"
+  },
+  "canonicalHash": "sha256:b62d0acad05661f7c61cf87eb03e8cfdb5478aac66520fdbc4bb5a1aec1988d1"
+}

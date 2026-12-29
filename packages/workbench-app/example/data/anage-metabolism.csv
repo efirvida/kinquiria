@@ -1,0 +1,628 @@
+class,order,species,common_name,body_mass_g,metabolic_rate_w
+Amphibia,Anura,Anaxyrus americanus,American toad,21.6,0.00829
+Amphibia,Anura,Anaxyrus terrestris,Southern toad,19.2,0.00698
+Amphibia,Anura,Rhinella marina,Cane toad,105.0,0.0303
+Amphibia,Anura,Hyla versicolor,Gray treefrog,6.97,0.00433
+Amphibia,Anura,Pseudacris crucifer,Spring peeper,0.9,0.00105
+Amphibia,Anura,Xenopus laevis,African clawed frog,63.6,0.012
+Amphibia,Anura,Lithobates catesbeianus,American bullfrog,51.2,0.0134
+Amphibia,Anura,Lithobates pipiens,Northern leopard frog,21.6,0.00576
+Amphibia,Anura,Lithobates sylvaticus,Wood frog,7.8,0.00416
+Amphibia,Caudata,Ambystoma maculatum,Spotted salamander,12.8,0.005
+Amphibia,Caudata,Ambystoma tigrinum,Tiger salamander,3.21,0.00196
+Amphibia,Caudata,Amphiuma means,Two-toed amphiuma,199.0,0.00904
+Amphibia,Caudata,Cryptobranchus alleganiensis,Hellbender,358.0,0.0253
+Amphibia,Caudata,Desmognathus quadramaculatus,Black-bellied salamander,14.1,0.00411
+Amphibia,Caudata,Plethodon cinereus,Eastern red-backed salamander,0.76,9.9e-05
+Amphibia,Caudata,Plethodon glutinosus,Northern slimy salamander,4.2,0.00191
+Amphibia,Caudata,Salamandra salamandra,European fire salamander,19.1,0.00857
+Amphibia,Caudata,Taricha granulosa,Rough-skinned newt,12.2,0.00518
+Aves,Accipitriformes,Accipiter nisus,Eurasian sparrowhawk,135.0,0.9516
+Aves,Accipitriformes,Aquila chrysaetos,Golden eagle,3000.0,4.9929
+Aves,Accipitriformes,Buteo lineatus,Red-shouldered hawk,658.0,2.11
+Aves,Accipitriformes,Geranoaetus melanoleucus,Black-chested buzzard-eagle,2860.0,5.1887
+Aves,Accipitriformes,Pernis apivorus,"European honey buzzard, or Western honey-buzzard",652.0,2.36428
+Aves,Anseriformes,Aix sponsa,Wood duck,448.0,2.247
+Aves,Anseriformes,Anas clypeata,Northern shoveler,554.0,3.9209
+Aves,Anseriformes,Anas crecca,Green-winged teal,250.0,1.68388
+Aves,Anseriformes,Anas penelope,Eurasian wigeon,723.0,2.8538
+Aves,Anseriformes,Anas platyrhynchos,Mallard,1020.0,4.068
+Aves,Anseriformes,Anas rubripes,American black duck,904.0,3.6076
+Aves,Apodiformes,Apus apus,Common swift,44.9,0.4372
+Aves,Apodiformes,Archilochus colubris,Ruby-throated hummingbird,3.2,0.07832
+Aves,Apodiformes,Calypte anna,Anna's hummingbird,4.8,0.1175
+Aves,Apodiformes,Selasphorus rufus,Rufous hummingbird,3.8,0.06853
+Aves,Apodiformes,Selasphorus sasin,Allen's hummingbird,3.7,0.06853
+Aves,Apodiformes,Stellula calliope,Calliope hummingbird,3.0,0.06853
+Aves,Apterygiformes,Apteryx australis,Brown kiwi,2380.0,4.029
+Aves,Caprimulgiformes,Chordeiles minor,Common nighthawk,72.0,0.4421
+Aves,Caprimulgiformes,Phalaenoptilus nuttallii,Common poorwill,35.0,0.1566
+Aves,Charadriiformes,Uria aalge,Common murre,956.0,6.8224
+Aves,Charadriiformes,Uria lomvia,Thick-billed murre,989.0,6.8224
+Aves,Charadriiformes,Charadrius dubius,Little ringed plover,36.0,0.416
+Aves,Charadriiformes,Haematopus ostralegus,Eurasian oystercatcher,449.0,2.91
+Aves,Charadriiformes,Anous stolidus,"Brown noddy, or Noddy tern",138.7,0.788095
+Aves,Charadriiformes,Gygis alba,White tern,98.1,0.82236
+Aves,Charadriiformes,Larus argentatus,Herring gull,1000.0,4.817
+Aves,Charadriiformes,Larus canus,Mew gull,431.0,2.257
+Aves,Charadriiformes,Larus delawarensis,Ring-billed gull,439.0,2.91742
+Aves,Charadriiformes,Larus occidentalis,Western gull,761.0,3.43629
+Aves,Charadriiformes,Arenaria interpres,Ruddy turnstone,90.0,0.92
+Aves,Charadriiformes,Scolopax minor,American woodcock,156.7,1.066
+Aves,Charadriiformes,Scolopax rusticola,Eurasian woodcock,430.0,2.16
+Aves,Columbiformes,Leptotila verreauxi,White-tipped dove,131.0,0.8884
+Aves,Columbiformes,Leucosarcia melanoleuca,Wonga pigeon,445.0,1.695
+Aves,Columbiformes,Streptopelia turtur,European turtle-dove,154.0,1.138
+Aves,Columbiformes,Zenaida macroura,Mourning dove,123.0,0.736
+Aves,Coraciiformes,Alcedo atthis,Common kingfisher,34.3,0.378
+Aves,Cuculiformes,Cuculus canorus,"Common cuckoo, or Eurasian cuckoo",111.6,0.838
+Aves,Cuculiformes,Geococcyx californianus,Greater roadrunner,284.7,1.4661
+Aves,Falconiformes,Falco subbuteo,Eurasian hobby,208.0,1.3014
+Aves,Galliformes,Callipepla gambelii,Gambel's quail,126.1,0.755
+Aves,Galliformes,Bonasa umbellus,Ruffed grouse,644.0,2.3894
+Aves,Galliformes,Coturnix coturnix,Common quail,97.0,0.891
+Aves,Galliformes,Dendragapus obscurus,Blue grouse,1131.0,4.957
+Aves,Galliformes,Gallus gallus,Red junglefowl,2710.0,6.005
+Aves,Galliformes,Lagopus lagopus,Willow ptarmigan,567.0,2.872
+Aves,Galliformes,Perdix perdix,Grey partridge,501.0,2.1783
+Aves,Galliformes,Tetrao urogallus,Western capercaillie,4010.0,11.816
+Aves,Gruiformes,Fulica atra,"Eurasian coot, or Coot",412.0,2.039
+Aves,Passeriformes,Acrocephalus arundinaceus,Great reed-warbler,21.9,0.257
+Aves,Passeriformes,Acrocephalus palustris,Marsh warbler,10.8,0.203
+Aves,Passeriformes,Acrocephalus schoenobaenus,Sedge warbler,11.5,0.218
+Aves,Passeriformes,Hippolais icterina,Icterine warbler,12.5,0.252
+Aves,Passeriformes,Aegithalos caudatus,Long-tailed tit,8.9,0.199
+Aves,Passeriformes,Psaltriparus minimus,Bushtit,5.5,0.122375
+Aves,Passeriformes,Alauda arvensis,Eurasian skylark,31.7,0.722
+Aves,Passeriformes,Eremophila alpestris,Horned lark,26.0,0.3133
+Aves,Passeriformes,Lullula arborea,Wood lark,25.5,0.572
+Aves,Passeriformes,Bombycilla garrulus,Bohemian waxwing,72.5,0.9566
+Aves,Passeriformes,Cardinalis cardinalis,Northern cardinal,41.0,0.5163
+Aves,Passeriformes,Cardinalis sinuatus,Pyrrhuloxia,32.0,0.396495
+Aves,Passeriformes,Corvus corax,Common raven,1203.0,5.5656
+Aves,Passeriformes,Corvus corone,Carrion crow,518.0,3.3531
+Aves,Passeriformes,Corvus cryptoleucus,Chihuahuan raven,640.0,3.86705
+Aves,Passeriformes,Corvus frugilegus,Rook,390.0,2.6433
+Aves,Passeriformes,Garrulus glandarius,Eurasian jay,153.0,1.39997
+Aves,Passeriformes,Nucifraga caryocatactes,Spotted nutcracker,147.0,1.346
+Aves,Passeriformes,Pica hudsonia,Black-billed magpie,158.9,1.196
+Aves,Passeriformes,Pica nuttalli,Yellow-billed magpie,151.9,1.471
+Aves,Passeriformes,Emberiza citrinella,Yellowhammer,26.8,0.436
+Aves,Passeriformes,Emberiza hortulana,Ortolan bunting,27.0,0.407
+Aves,Passeriformes,Emberiza schoeniclus,Reed bunting,17.6,0.3
+Aves,Passeriformes,Lonchura striata,White-rumped munia,10.3,0.21538
+Aves,Passeriformes,Acanthis flammea,Common redpoll,14.0,0.2888
+Aves,Passeriformes,Carpodacus erythrinus,Common rosefinch,21.6,0.358
+Aves,Passeriformes,Fringilla coelebs,Chaffinch,21.0,0.373
+Aves,Passeriformes,Fringilla montifringilla,Brambling,21.0,0.383
+Aves,Passeriformes,Haemorhous cassinii,Cassin's finch,27.4,0.339
+Aves,Passeriformes,Haemorhous mexicanus,House finch,20.4,0.3108
+Aves,Passeriformes,Hesperiphona vespertina,Evening grosbeak,54.5,0.7294
+Aves,Passeriformes,Himatione sanguinea,Apapane,13.5,0.3
+Aves,Passeriformes,Loxia curvirostra,Red crossbill,39.4,0.607
+Aves,Passeriformes,Loxia leucoptera,White-winged crossbill,29.8,0.46992
+Aves,Passeriformes,Serinus canaria,House canary,13.3,0.230065
+Aves,Passeriformes,Spinus pinus,Pine siskin,14.0,0.3003
+Aves,Passeriformes,Spinus tristis,American goldfinch,13.6,0.4108
+Aves,Passeriformes,Hirundo rustica,Barn swallow,18.0,0.3158
+Aves,Passeriformes,Riparia riparia,Bank swallow,13.6,0.2328
+Aves,Passeriformes,Icterus galbula,Baltimore oriole,37.5,0.5052
+Aves,Passeriformes,Molothrus ater,Brown-headed cowbird,42.5,0.6315
+Aves,Passeriformes,Lanius collurio,Red-backed shrike,27.0,0.383
+Aves,Passeriformes,Lanius excubitor,Northern shrike,72.4,0.8161
+Aves,Passeriformes,Anthus pratensis,Meadow pipit,18.9,0.3
+Aves,Passeriformes,Anthus trivialis,Tree pipit,19.7,0.339
+Aves,Passeriformes,Motacilla alba,White wagtail,18.0,0.3
+Aves,Passeriformes,Motacilla flava,Yellow wagtail,14.7,0.257
+Aves,Passeriformes,Erithacus rubecula,European robin,17.6,0.281
+Aves,Passeriformes,Ficedula hypoleuca,European pied flycatcher,11.7,0.232
+Aves,Passeriformes,Muscicapa striata,Spotted flycatcher,14.4,0.2476
+Aves,Passeriformes,Poecile atricapillus,Black-capped chickadee,10.3,0.252
+Aves,Passeriformes,Geothlypis trichas,Common yellowthroat,10.6,0.17622
+Aves,Passeriformes,Leiothlypis celata,Orange-crowned warbler,9.3,0.151745
+Aves,Passeriformes,Mniotilta varia,Black-and-white warbler,8.2,0.12727
+Aves,Passeriformes,Parkesia noveboracensis,Northern waterthrush,18.7,0.28391
+Aves,Passeriformes,Protonotaria citrea,Prothonotary warbler,12.8,0.1994
+Aves,Passeriformes,Seiurus aurocapilla,Ovenbird,19.0,0.24475
+Aves,Passeriformes,Setophaga americana,Northern parula,7.0,0.122375
+Aves,Passeriformes,Setophaga caerulescens,Black-throated blue warbler,9.4,0.18601
+Aves,Passeriformes,Setophaga citrina,Hooded warbler,12.0,0.21538
+Aves,Passeriformes,Setophaga coronata,Yellow-rumped (myrtle) warbler,11.5,0.1895
+Aves,Passeriformes,Setophaga dominica,Yellow-throated warbler,9.8,0.1604
+Aves,Passeriformes,Setophaga palmarum,"Palm warbler, or Western palm warbler",9.8,0.1554
+Aves,Passeriformes,Setophaga pinus,Pine warbler,12.0,0.1795
+Aves,Passeriformes,Vermivora cyanoptera,Blue-winged warbler,7.8,0.1505
+Aves,Passeriformes,Ammodramus savannarum,Grasshopper sparrow,13.8,0.1796
+Aves,Passeriformes,Amphispiza bilineata,Black-throated sparrow,11.6,0.1988
+Aves,Passeriformes,Junco hyemalis,Dark-eyed junco,18.0,0.2959
+Aves,Passeriformes,Melospiza georgiana,Swamp sparrow,14.9,0.211
+Aves,Passeriformes,Melospiza melodia,Song sparrow,19.1,0.25
+Aves,Passeriformes,Melozone aberti,Abert's towhee,46.6,0.73425
+Aves,Passeriformes,Melozone fusca,Canyon towhee,43.7,0.670615
+Aves,Passeriformes,Passerculus sandwichensis,Savannah sparrow,15.9,0.221
+Aves,Passeriformes,Pooecetes gramineus,Vesper sparrow,21.5,0.27412
+Aves,Passeriformes,Spizella passerina,Chipping sparrow,11.9,0.1945
+Aves,Passeriformes,Zonotrichia albicollis,White-throated sparrow,20.2,0.278
+Aves,Passeriformes,Zonotrichia leucophrys,White-crowned sparrow,26.1,0.336
+Aves,Passeriformes,Zonotrichia querula,Harris's sparrow,33.3,0.4552
+Aves,Passeriformes,Passer montanus,Eurasian tree sparrow,17.5,0.2007
+Aves,Passeriformes,Phylloscopus collybita,"Common chiffchaff, or Eurasian chiffchaff",8.2,0.165
+Aves,Passeriformes,Phylloscopus trochilus,Willow warbler,10.7,0.208
+Aves,Passeriformes,Prunella modularis,Hedge sparrow,16.8,0.325
+Aves,Passeriformes,Regulus regulus,Goldcrest,5.5,0.184
+Aves,Passeriformes,Acridotheres cristatellus,Crested myna,109.4,1.2092
+Aves,Passeriformes,Sturnus vulgaris,European starling,75.0,0.877
+Aves,Passeriformes,Sylvia borin,Garden warbler,24.8,0.416
+Aves,Passeriformes,Sylvia curruca,Lesser whitethroat,10.6,0.199
+Aves,Passeriformes,Troglodytes troglodytes,Winter wren,9.0,0.213
+Aves,Passeriformes,Sialia mexicana,Western bluebird,27.5,0.423
+Aves,Passeriformes,Turdus iliacus,Redwing,58.0,0.722
+Aves,Passeriformes,Turdus philomelos,Song thrush,62.8,0.726
+Aves,Passeriformes,Contopus virens,Eastern wood pewee,13.9,0.2576
+Aves,Passeriformes,Empidonax virescens,Acadian flycatcher,12.3,0.1795
+Aves,Passeriformes,Myiarchus crinitus,Great crested flycatcher,33.9,0.384
+Aves,Passeriformes,Sayornis phoebe,Eastern phoebe,21.6,0.3449
+Aves,Passeriformes,Tyrannus tyrannus,Eastern kingbird,35.7,0.4372
+Aves,Pelecaniformes,Botaurus lentiginosus,American bittern,600.0,2.7412
+Aves,Piciformes,Melanerpes formicivorus,Acorn woodpecker,73.0,0.737
+Aves,Piciformes,Picoides pubescens,Downy woodpecker,21.7,0.383
+Aves,Procellariiformes,Diomedea exulans,Wandering albatross,8130.0,20.3649
+Aves,Procellariiformes,Phoebastria immutabilis,Laysan albatross,2522.0,7.462
+Aves,Procellariiformes,Thalassarche chrysostoma,Grey-headed albatross,3753.0,8.5312
+Aves,Procellariiformes,Bulweria bulwerii,Bulwer's petrel,87.0,0.513975
+Aves,Procellariiformes,Puffinus nativitatis,Christmas Island shearwater,307.6,1.48808
+Aves,Psittaciformes,Barnardius zonarius,Port Lincoln ringneck,137.0,0.718
+Aves,Psittaciformes,Cacatua galerita,Sulphur-crested cockatoo,776.1,3.419
+Aves,Psittaciformes,Eolophus roseicapilla,Galah,268.7,1.248
+Aves,Psittaciformes,Melopsittacus undulatus,Budgerigar,25.2,0.3035
+Aves,Psittaciformes,Myiopsitta monachus,Monk parakeet,80.4,0.5189
+Aves,Sphenisciformes,Aptenodytes patagonicus,King penguin,13270.0,25.889
+Aves,Strigiformes,Aegolius acadicus,Northern saw-whet owl,124.0,0.654
+Aves,Strigiformes,Asio otus,Long-eared owl,252.0,0.954
+Aves,Strigiformes,Bubo scandiacus,Snowy owl,2026.0,4.2244
+Aves,Strigiformes,Bubo virginianus,Great horned owl,1450.0,5.2442
+Aves,Strigiformes,Megascops asio,Eastern screech-owl,166.0,0.586
+Aves,Strigiformes,Micrathene whitneyi,Elf owl,45.9,0.259435
+Aves,Strigiformes,Strix occidentalis,Spotted owl,571.0,2.675
+Aves,Struthioniformes,Struthio camelus,Ostrich,100000.0,69.6339
+Aves,Suliformes,Anhinga anhinga,Anhinga,1040.0,3.2258
+Aves,Suliformes,Phalacrocorax auritus,Double-crested cormorant,1330.0,5.6096
+Aves,Suliformes,Sula dactylatra,Masked booby,1289.0,5.5209
+Mammalia,Afrosoricida,Echinops telfairi,Lesser hedgehog tenrec,116.4,0.75
+Mammalia,Afrosoricida,Geogale aurita,Large-eared tenrec,6.9,0.043
+Mammalia,Afrosoricida,Hemicentetes semispinosus,Streaked tenrec,116.4,0.38
+Mammalia,Afrosoricida,Microgale dobsoni,Dobson's shrew tenrec,44.6,0.315
+Mammalia,Afrosoricida,Microgale talazaci,Talazac's shrew tenrec,44.0,0.243
+Mammalia,Afrosoricida,Setifer setosus,Greater hedgehog tenrec,427.6,0.573
+Mammalia,Afrosoricida,Tenrec ecaudatus,"Tailess tenrec, or Tenrec",650.0,0.729
+Mammalia,Artiodactyla,Antilocapra americana,Pronghorn,34779.3,50.973
+Mammalia,Artiodactyla,Bos taurus,Domestic cattle,347000.0,306.77
+Mammalia,Artiodactyla,Connochaetes taurinus,Blue wildebeest,196500.0,230.073
+Mammalia,Artiodactyla,Kobus ellipsiprymnus,Waterbuck,100000.0,148.949
+Mammalia,Artiodactyla,Madoqua kirkii,Kirk's dik-dik,4290.0,11.966
+Mammalia,Artiodactyla,Oreamnos americanus,Mountain goat,32000.0,46.414
+Mammalia,Artiodactyla,Ovis canadensis,Bighorn sheep,67030.8,114.674
+Mammalia,Artiodactyla,Philantomba monticola,Blue duiker,4200.0,10.075
+Mammalia,Artiodactyla,Raphicerus campestris,Steenbok,9600.0,20.619
+Mammalia,Artiodactyla,Taurotragus oryx,Eland,141404.0,190.209
+Mammalia,Artiodactyla,Camelus dromedarius,Dromedary,407000.0,224.779
+Mammalia,Artiodactyla,Lama glama,Llama,115000.0,148.94
+Mammalia,Artiodactyla,Alces alces,Moose,325000.0,286.847
+Mammalia,Artiodactyla,Capreolus capreolus,Western roe deer,21500.0,46.347
+Mammalia,Artiodactyla,Cervus elaphus,Red deer,67000.0,112.43
+Mammalia,Artiodactyla,Odocoileus virginianus,White-tailed deer,61862.5,123.447
+Mammalia,Artiodactyla,Rangifer tarandus,"Caribou, or Reindeer",85000.0,119.66
+Mammalia,Artiodactyla,Sus scrofa,Wild boar,135000.0,104.15
+Mammalia,Artiodactyla,Pecari tajacu,Collared peccary,20500.0,33.165
+Mammalia,Artiodactyla,Tragulus javanicus,Lesser mouse-deer,1615.5,4.883
+Mammalia,Carnivora,Ailurus fulgens,Red panda,5740.0,4.898
+Mammalia,Carnivora,Canis latrans,Coyote,10148.9,19.423
+Mammalia,Carnivora,Canis mesomelas,Black-backed jackal,7720.0,21.533
+Mammalia,Carnivora,Cerdocyon thous,Crab-eating fox,5444.0,8.502
+Mammalia,Carnivora,Lycaon pictus,African wild dog,8750.0,33.01
+Mammalia,Carnivora,Vulpes lagopus,Arctic fox,3600.0,7.665
+Mammalia,Carnivora,Vulpes macrotis,Kit fox,1769.0,4.928
+Mammalia,Carnivora,Vulpes velox,Swift fox,1769.0,4.948
+Mammalia,Carnivora,Vulpes vulpes,Red fox,4580.3,13.731
+Mammalia,Carnivora,Vulpes zerda,Fennec,1159.2,2.693
+Mammalia,Carnivora,Fossa fossana,Malagasy civet,2260.0,5.02262
+Mammalia,Carnivora,Acinonyx jubatus,Cheetah,38446.1,61.77
+Mammalia,Carnivora,Leopardus pardalis,Ocelot,10500.0,17.368
+Mammalia,Carnivora,Leopardus wiedii,Margay,3600.0,5.227
+Mammalia,Carnivora,Leptailurus serval,Serval,1012.0,1.44
+Mammalia,Carnivora,Lynx rufus,Bobcat,9400.0,23.446
+Mammalia,Carnivora,Panthera leo,Lion,98000.0,94.58
+Mammalia,Carnivora,Panthera onca,Jaguar,50400.0,62.419
+Mammalia,Carnivora,Panthera tigris,Tiger,137900.0,133.859
+Mammalia,Carnivora,Puma concolor,Cougar,37200.0,49.326
+Mammalia,Carnivora,Puma yagouaroundi,Jaguarundi,8400.0,9.69
+Mammalia,Carnivora,Galerella sanguinea,Slender mongoose,519.6,2.202
+Mammalia,Carnivora,Herpestes javanicus,Javan mongoose,611.0,2.248
+Mammalia,Carnivora,Suricata suricatta,Meerkat,850.0,1.729
+Mammalia,Carnivora,Hyaena hyaena,Striped hyena,34300.0,31.954
+Mammalia,Carnivora,Proteles cristata,Aardwolf,7902.6,11.563
+Mammalia,Carnivora,Spilogale putorius,Eastern spotted skunk,624.0,1.674
+Mammalia,Carnivora,Eira barbara,Tayra,2950.0,6.811
+Mammalia,Carnivora,Enhydra lutris,Sea otter,26832.8,98.479
+Mammalia,Carnivora,Gulo gulo,Wolverine,12700.0,31.765
+Mammalia,Carnivora,Lutra lutra,European otter,10000.0,25.104
+Mammalia,Carnivora,Martes americana,American marten,966.5,3.579
+Mammalia,Carnivora,Martes martes,European pine marten,920.0,4.0
+Mammalia,Carnivora,Meles meles,"European badger, or Old World badger",11050.0,16.647
+Mammalia,Carnivora,Mustela erminea,Ermine,125.5,1.276
+Mammalia,Carnivora,Mustela frenata,Long-tailed weasel,225.0,1.344
+Mammalia,Carnivora,Neovison vison,American mink,660.0,2.722
+Mammalia,Carnivora,Taxidea taxus,American badger,9000.0,15.062
+Mammalia,Carnivora,Nandinia binotata,African palm civet,4270.0,5.565
+Mammalia,Carnivora,Histriophoca fasciata,Ribbon seal,54000.0,118.59
+Mammalia,Carnivora,Phoca vitulina,Harbor seal,27400.0,73.29
+Mammalia,Carnivora,Bassariscus sumichrasti,Cacomistle,1280.0,3.537
+Mammalia,Carnivora,Nasua narica,White-nosed coati,3670.0,6.733
+Mammalia,Carnivora,Nasua nasua,South american coati,3924.3,5.591
+Mammalia,Carnivora,Potos flavus,Kinkajou,2318.0,4.294
+Mammalia,Carnivora,Procyon cancrivorus,Crab-eating raccoon,1160.0,2.588
+Mammalia,Carnivora,Procyon lotor,Common raccoon,4842.2,10.428
+Mammalia,Carnivora,Melursus ursinus,Sloth bear,66957.0,47.064
+Mammalia,Carnivora,Arctictis binturong,Binturong,14280.0,12.747
+Mammalia,Carnivora,Arctogalidia trivirgata,Small-toothed palm civet,2010.0,3.085
+Mammalia,Carnivora,Genetta tigrina,Large-spotted genet,1699.0,4.189
+Mammalia,Carnivora,Paradoxurus hermaphroditus,Asian palm civet,3282.6,5.534
+Mammalia,Cetacea,Phocoena phocoena,Harbor porpoise,28500.0,107.675
+Mammalia,Chiroptera,Saccopteryx bilineata,Greater sac-winged bat,7.8,0.081
+Mammalia,Chiroptera,Macroderma gigas,Australian false vampire bat,126.0,0.639
+Mammalia,Chiroptera,Miniopterus schreibersii,Schreibers's long-fingered bat,10.9,0.145
+Mammalia,Chiroptera,Tadarida brasiliensis,Brazilian free-tailed bat,13.3,0.117
+Mammalia,Chiroptera,Noctilio leporinus,Greater bulldog bat,61.0,0.4
+Mammalia,Chiroptera,Artibeus jamaicensis,Jamaican fruit-eating bat,46.1,0.359
+Mammalia,Chiroptera,Artibeus lituratus,Great fruit-eating bat,70.1,0.602
+Mammalia,Chiroptera,Carollia perspicillata,Seba's short-tailed bat,14.9,0.24
+Mammalia,Chiroptera,Desmodus rotundus,Vampire bat,29.4,0.194
+Mammalia,Chiroptera,Glossophaga soricina,Pallas's long-tongued bat,9.6,0.164
+Mammalia,Chiroptera,Macrotus californicus,California leaf-nosed bat,11.7,0.082
+Mammalia,Chiroptera,Phyllostomus discolor,Pale spear-nosed bat,33.5,0.267
+Mammalia,Chiroptera,Phyllostomus hastatus,Greater spear-nosed bat,84.2,0.559
+Mammalia,Chiroptera,Platyrrhinus lineatus,White-lined broad-nosed bat,21.9,0.25
+Mammalia,Chiroptera,Sturnira lilium,Little yellow-shouldered bat,21.4,0.237
+Mammalia,Chiroptera,Cynopterus brachyotis,Lesser short-nosed fruit bat,37.2,0.262
+Mammalia,Chiroptera,Dobsonia moluccensis,Moluccan naked-backed fruit bat,312.4,1.411
+Mammalia,Chiroptera,Pteropus giganteus,Indian flying fox,562.2,1.622
+Mammalia,Chiroptera,Pteropus hypomelanus,Variable flying fox,520.8,1.618
+Mammalia,Chiroptera,Pteropus poliocephalus,Gray-headed flying fox,598.0,1.768
+Mammalia,Chiroptera,Pteropus pumilus,Little golden-mantled flying fox,194.2,0.705
+Mammalia,Chiroptera,Pteropus rodricensis,Rodriguez flying fox,254.5,0.753
+Mammalia,Chiroptera,Pteropus scapulatus,Little red flying fox,362.0,1.353
+Mammalia,Chiroptera,Pteropus vampyrus,Large flying fox,1024.3,4.486
+Mammalia,Chiroptera,Rousettus aegyptiacus,Egyptian rousette,146.0,0.684
+Mammalia,Chiroptera,Antrozous pallidus,Pallid bat,22.0,0.104
+Mammalia,Chiroptera,Eptesicus fuscus,Big brown bat,13.3,0.113
+Mammalia,Chiroptera,Myotis lucifugus,Little brown bat,5.8,0.051
+Mammalia,Chiroptera,Myotis nigricans,Black myotis,3.7,0.027
+Mammalia,Chiroptera,Myotis velifer,Cave myotis,11.9,0.04
+Mammalia,Chiroptera,Myotis vivesi,Fish-eating bat,25.0,0.199
+Mammalia,Chiroptera,Myotis yumanensis,Yuma myotis,5.0,0.047
+Mammalia,Chiroptera,Plecotus auritus,Brown big-eared bat,10.2,0.082
+Mammalia,Cingulata,Cabassous centralis,Northern naked-tailed armadillo,4061.7,4.812
+Mammalia,Cingulata,Chaetophractus nationi,Andean hairy armadillo,2150.0,3.118
+Mammalia,Cingulata,Chaetophractus vellerosus,Screaming hairy armadillo,1110.0,1.707
+Mammalia,Cingulata,Chaetophractus villosus,Large hairy armadillo,4540.0,4.508
+Mammalia,Cingulata,Dasypus novemcinctus,Nine-banded armadillo,3413.7,4.655
+Mammalia,Cingulata,Euphractus sexcinctus,Six-banded armadillo,8190.0,6.901
+Mammalia,Cingulata,Priodontes maximus,Giant armadillo,45190.0,16.892
+Mammalia,Cingulata,Tolypeutes matacus,Southern three-banded armadillo,1160.0,1.172
+Mammalia,Cingulata,Zaedyus pichiy,Pichi,1740.0,2.192
+Mammalia,Dasyuromorphia,Antechinomys laniger,Kultarr,25.8,0.141
+Mammalia,Dasyuromorphia,Antechinus flavipes,Yellow-footed antechinus,46.5,0.252
+Mammalia,Dasyuromorphia,Antechinus stuartii,Brown antechinus,25.0,0.189
+Mammalia,Dasyuromorphia,Antechinus swainsonii,Dusky antechinus,66.9,0.351
+Mammalia,Dasyuromorphia,Dasycercus cristicauda,Mulgara,91.0,0.26
+Mammalia,Dasyuromorphia,Dasyuroides byrnei,Kowari,100.0,0.439
+Mammalia,Dasyuromorphia,Dasyurus geoffroii,Western quoll,1326.7,2.991
+Mammalia,Dasyuromorphia,Dasyurus hallucatus,Northern quoll,571.0,1.501
+Mammalia,Dasyuromorphia,Dasyurus maculatus,"Tiger quoll, or Australian tiger cat",1782.0,3.142
+Mammalia,Dasyuromorphia,Dasyurus viverrinus,Eastern quoll,945.3,2.26
+Mammalia,Dasyuromorphia,Phascogale tapoatafa,Brush-tailed phascogale,153.7,0.694
+Mammalia,Dasyuromorphia,Planigale gilesi,Paucident planigale,9.1,0.058
+Mammalia,Dasyuromorphia,Planigale ingrami,Long-tailed planigale,8.8,0.065
+Mammalia,Dasyuromorphia,Planigale maculata,Pygmy planigale,10.6,0.067
+Mammalia,Dasyuromorphia,Planigale tenuirostris,Narrow-nosed planigale,7.1,0.063
+Mammalia,Dasyuromorphia,Pseudantechinus macdonnellensis,Fat-tailed marsupial mouse,43.1,0.152
+Mammalia,Dasyuromorphia,Sarcophilus harrisii,Tasmanian devil,6126.8,8.664
+Mammalia,Dasyuromorphia,Sminthopsis crassicaudata,Fat-tailed dunnart,16.0,0.121
+Mammalia,Dasyuromorphia,Sminthopsis macroura,Stripe-faced dunnart,20.6,0.128
+Mammalia,Dasyuromorphia,Myrmecobius fasciatus,Numbat,438.2,0.907
+Mammalia,Didelphimorphia,Caluromys derbianus,Central American woolly opossum,342.7,1.194
+Mammalia,Didelphimorphia,Chironectes minimus,Water opossum (yapok),940.5,2.793
+Mammalia,Didelphimorphia,Didelphis marsupialis,Southern opossum,1244.3,3.31
+Mammalia,Didelphimorphia,Didelphis virginiana,Virginia opossum,2846.6,5.299
+Mammalia,Didelphimorphia,Lutreolina crassicaudata,Lutrine opossum,812.0,2.265
+Mammalia,Didelphimorphia,Marmosa robinsoni,Robinson's mouse opossum,122.0,0.547
+Mammalia,Didelphimorphia,Metachirus nudicaudatus,Brown four-eyed opossum,336.0,1.144
+Mammalia,Didelphimorphia,Monodelphis brevicaudata,"Northern red-sided opossum, or Short bare-tailed opossum",91.5,0.366
+Mammalia,Didelphimorphia,Monodelphis domestica,Gray short-tailed opossum,104.0,0.335
+Mammalia,Didelphimorphia,Philander opossum,Gray four-eyed opossum,751.0,1.886
+Mammalia,Diprotodontia,Acrobates pygmaeus,Pygmy gliding possum,14.0,0.084
+Mammalia,Diprotodontia,Burramys parvus,Mountain pygmy possum,44.3,0.205
+Mammalia,Diprotodontia,Cercartetus nanus,Eastern pygmy possum,64.8,0.311
+Mammalia,Diprotodontia,Dendrolagus matschiei,Matschie's tree kangaroo,6960.0,7.96
+Mammalia,Diprotodontia,Lagorchestes conspicillatus,Spectacled hare-wallaby,2660.0,4.749
+Mammalia,Diprotodontia,Macropus eugenii,Tammar wallaby,4796.0,7.78
+Mammalia,Diprotodontia,Macropus robustus,Wallaroo,29647.9,33.056
+Mammalia,Diprotodontia,Macropus rufus,Red kangaroo,28500.0,31.353
+Mammalia,Diprotodontia,Setonix brachyurus,Quokka,2702.3,4.695
+Mammalia,Diprotodontia,Gymnobelideus leadbeateri,Leadbeater's possum,166.0,0.574
+Mammalia,Diprotodontia,Petaurus breviceps,Sugar glider,129.3,0.517
+Mammalia,Diprotodontia,Spilocuscus maculatus,"Common spotted cuscus, or Spotted cuscus",4250.0,6.27
+Mammalia,Diprotodontia,Trichosurus vulpecula,Brush-tailed possum,1993.5,3.8
+Mammalia,Diprotodontia,Phascolarctos cinereus,Koala,4732.4,5.744
+Mammalia,Diprotodontia,Aepyprymnus rufescens,Rufous 'rat'-kangaroo,2820.0,5.978
+Mammalia,Diprotodontia,Bettongia gaimardi,Tasmanian bettong,1385.0,3.578
+Mammalia,Diprotodontia,Bettongia penicillata,Woylie,1018.0,3.132
+Mammalia,Diprotodontia,Potorous tridactylus,Long-nosed potoroo,1045.5,2.556
+Mammalia,Diprotodontia,Petauroides volans,Greater glider,1140.5,3.191
+Mammalia,Diprotodontia,Pseudocheirus peregrinus,"Common ringtail, or Ring-tailed possum",859.3,2.27
+Mammalia,Diprotodontia,Tarsipes rostratus,Honey possum,10.0,0.162
+Mammalia,Diprotodontia,Lasiorhinus latifrons,Southern hairy-nosed wombat,27348.2,16.001
+Mammalia,Erinaceomorpha,Atelerix albiventris,Four-toed hedgehog,450.0,0.828
+Mammalia,Erinaceomorpha,Echinosorex gymnura,Moonrat,721.2,2.816
+Mammalia,Erinaceomorpha,Erinaceus concolor,Eastern European hedgehog,822.7,1.937
+Mammalia,Erinaceomorpha,Erinaceus europaeus,Western European hedgehog,1213.5,2.434
+Mammalia,Erinaceomorpha,Hemiechinus auritus,Long-eared hedgehog,398.5,0.845
+Mammalia,Erinaceomorpha,Paraechinus aethiopicus,Desert hedgehog,451.5,0.63
+Mammalia,Hyracoidea,Heterohyrax brucei,Bush hyrax,1604.4,3.872
+Mammalia,Hyracoidea,Procavia capensis,Rock hyrax,2458.0,4.954
+Mammalia,Lagomorpha,Brachylagus idahoensis,Pygmy rabbit,432.0,2.145
+Mammalia,Lagomorpha,Lepus americanus,Snowshoe hare,1603.4,6.708
+Mammalia,Lagomorpha,Lepus californicus,Black-tailed jackrabbit,2300.0,7.314
+Mammalia,Lagomorpha,Lepus timidus,Mountain hare,3014.5,8.443
+Mammalia,Lagomorpha,Lepus townsendii,White-tailed jackrabbit,2523.2,7.698
+Mammalia,Lagomorpha,Oryctolagus cuniculus,European rabbit,2167.9,7.395
+Mammalia,Lagomorpha,Sylvilagus audubonii,Audubon's cottontail rabbit,686.9,2.506
+Mammalia,Lagomorpha,Ochotona princeps,American pika,109.0,0.932
+Mammalia,Macroscelidea,Elephantulus brachyrhynchus,Short-nosed elephant shrew,45.3,0.244
+Mammalia,Macroscelidea,Elephantulus edwardii,Cape elephant shrew,49.9,0.303
+Mammalia,Macroscelidea,Elephantulus intufi,"Bushveld elephant shrew, or Long-eared elephant shrew",46.5,0.29
+Mammalia,Macroscelidea,Elephantulus rozeti,North African elephant shrew,49.0,0.288
+Mammalia,Macroscelidea,Elephantulus rufescens,Rufous elephant shrew,53.0,0.317
+Mammalia,Macroscelidea,Macroscelides proboscideus,Short-eared elephant shrew,39.0,0.292
+Mammalia,Macroscelidea,Petrodromus tetradactylus,Four-toed elephant shrew,208.0,0.852
+Mammalia,Monotremata,Ornithorhynchus anatinus,Duck-billed platypus,1030.3,1.931
+Mammalia,Monotremata,Tachyglossus aculeatus,Short-beaked echidna,2909.0,2.327
+Mammalia,Monotremata,Zaglossus bruijni,"Western long-beaked echidna, or Long-nosed echidna",11848.6,6.493
+Mammalia,Peramelemorphia,Echymipera rufescens,Long-nosed echymipera,886.6,2.255
+Mammalia,Peramelemorphia,Isoodon auratus,Golden bandicoot,428.0,0.837
+Mammalia,Peramelemorphia,Isoodon macrourus,Northern brown bandicoot,1551.0,3.202
+Mammalia,Peramelemorphia,Isoodon obesulus,Southern brown bandicoot,717.0,1.238
+Mammalia,Peramelemorphia,Perameles gunnii,Eastern barred bandicoot,695.0,1.902
+Mammalia,Peramelemorphia,Perameles nasuta,Long-nosed bandicoot,645.0,1.763
+Mammalia,Peramelemorphia,Macrotis lagotis,"Rabbit-bandicoot, or Bilby",1245.5,2.4
+Mammalia,Perissodactyla,Equus asinus,African wild ass,177500.0,164.92
+Mammalia,Pholidota,Manis crassicaudata,Indian pangolin,15910.0,6.923
+Mammalia,Pholidota,Manis pentadactyla,Chinese pangolin,3637.5,3.727
+Mammalia,Pilosa,Cyclopes didactylus,Silky anteater,240.0,0.636
+Mammalia,Pilosa,Choloepus hoffmanni,Hoffmann's two-toed sloth,4005.2,3.891
+Mammalia,Pilosa,Myrmecophaga tridactyla,Giant anteater,30600.0,14.543
+Mammalia,Pilosa,Tamandua mexicana,Northern tamandua,3884.2,5.124
+Mammalia,Pilosa,Tamandua tetradactyla,Southern tamandua,3500.0,5.015
+Mammalia,Primates,Aotus trivirgatus,Northern night monkey,914.5,2.499
+Mammalia,Primates,Alouatta palliata,Mantled howler monkey,4670.0,11.464
+Mammalia,Primates,Callithrix jacchus,White-tufted-ear marmoset,190.0,0.848
+Mammalia,Primates,Cebuella pygmaea,Pygmy marmoset,110.7,0.599
+Mammalia,Primates,Saguinus geoffroyi,Geoffroy's tamarin,225.0,1.305
+Mammalia,Primates,Saimiri sciureus,South American squirrel monkey,836.7,4.429
+Mammalia,Primates,Cercopithecus mitis,Blue monkey,8648.7,19.276
+Mammalia,Primates,Colobus guereza,Guereza,10623.6,17.037
+Mammalia,Primates,Erythrocebus patas,Patas monkey,3000.0,5.958
+Mammalia,Primates,Papio hamadryas,Hamadryas baboon,12670.8,21.095
+Mammalia,Primates,Cheirogaleus medius,Fat-tailed dwarf lemur,300.0,1.088
+Mammalia,Primates,Euoticus elegantulus,Western needle-clawed galago,261.5,1.205
+Mammalia,Primates,Galago moholi,South African galago,170.0,0.285
+Mammalia,Primates,Galago senegalensis,Senegal galago,171.5,0.764
+Mammalia,Primates,Galagoides demidoff,Demidoff's galago,62.4,0.372
+Mammalia,Primates,Otolemur crassicaudatus,"Brown greater galago, or Greater galago",993.5,2.595
+Mammalia,Primates,Otolemur garnettii,Small-eared galago,1314.0,3.927
+Mammalia,Primates,Homo sapiens,Human,70000.0,82.78
+Mammalia,Primates,Propithecus verreauxi,Verreaux's sifaka,3350.0,3.738
+Mammalia,Primates,Eulemur fulvus,Brown lemur,2374.1,4.239
+Mammalia,Primates,Arctocebus calabarensis,Calabar angwantibo,206.0,0.731
+Mammalia,Primates,Loris tardigradus,"Red slender loris, or Slender loris",284.0,0.714
+Mammalia,Primates,Nycticebus coucang,Slow loris,1128.6,1.504
+Mammalia,Primates,Perodicticus potto,Potto,968.6,1.942
+Mammalia,Primates,Carlito syrichta,Philippine tarsier,113.0,0.43
+Mammalia,Primates,Tarsius tarsier,Spectral tarsier,173.0,0.831
+Mammalia,Proboscidea,Elephas maximus,Asiatic elephant,3672000.0,2336.5
+Mammalia,Rodentia,Aplodontia rufa,Mountain beaver,706.8,1.892
+Mammalia,Rodentia,Cryptomys damarensis,Damaraland mole-rat,131.3,0.418
+Mammalia,Rodentia,Cryptomys hottentotus,African mole rat,78.9,0.35
+Mammalia,Rodentia,Georychus capensis,Cape mole-rat,193.0,0.637
+Mammalia,Rodentia,Heliophobius argenteocinereus,Silvery mole-rat,88.5,0.43
+Mammalia,Rodentia,Heterocephalus glaber,Naked mole-rat,35.3,0.128
+Mammalia,Rodentia,Capromys pilorides,Desmarest's hutia,2630.0,3.375
+Mammalia,Rodentia,Geocapromys brownii,Brown's hutia,2456.0,4.11
+Mammalia,Rodentia,Geocapromys ingrahami,Bahamian hutia,775.0,1.483
+Mammalia,Rodentia,Cavia porcellus,Guinea pig,639.1,2.13
+Mammalia,Rodentia,Galea musteloides,Common yellow-toothed cavy,322.0,1.473
+Mammalia,Rodentia,Hydrochoerus hydrochaeris,Capybara,26385.0,36.754
+Mammalia,Rodentia,Kerodon rupestris,Rock cavy,801.0,2.011
+Mammalia,Rodentia,Chinchilla lanigera,Long-tailed chinchilla,436.7,1.31
+Mammalia,Rodentia,Lagostomus maximus,Plains viscacha,6794.0,10.623
+Mammalia,Rodentia,Alticola argentatus,Silver mountain vole,37.7,0.675
+Mammalia,Rodentia,Arvicola amphibius,European water vole,94.7,0.613
+Mammalia,Rodentia,Baiomys taylori,Northern pygmy mouse,7.2,0.095
+Mammalia,Rodentia,Cricetus cricetus,Black-bellied hamster,365.3,1.251
+Mammalia,Rodentia,Dicrostonyx groenlandicus,Collared lemming,56.8,0.459
+Mammalia,Rodentia,Eligmodontia typus,Highland gerbil mouse,17.5,0.167
+Mammalia,Rodentia,Lasiopodomys brandtii,Brandt's vole,40.2,0.428
+Mammalia,Rodentia,Lemmus lemmus,Norway lemming,80.0,1.071
+Mammalia,Rodentia,Mesocricetus auratus,Golden hamster,108.2,0.69
+Mammalia,Rodentia,Microtus agrestis,Field vole,25.0,0.367
+Mammalia,Rodentia,Microtus arvalis,Common vole,21.9,0.343
+Mammalia,Rodentia,Microtus guentheri,Guenther's vole,43.8,0.447
+Mammalia,Rodentia,Microtus longicaudus,Long-tailed vole,32.5,0.383
+Mammalia,Rodentia,Microtus ochrogaster,Prairie vole,48.2,0.41
+Mammalia,Rodentia,Microtus oeconomus,Tundra vole,32.8,0.566
+Mammalia,Rodentia,Microtus pennsylvanicus,Meadow vole,38.2,0.428
+Mammalia,Rodentia,Microtus pinetorum,Woodland vole,24.8,0.305
+Mammalia,Rodentia,Microtus richardsoni,Water vole,64.5,0.701
+Mammalia,Rodentia,Microtus subterraneus,European pine vole,17.8,0.276
+Mammalia,Rodentia,Myodes glareolus,Bank vole,21.5,0.312
+Mammalia,Rodentia,Myodes rufocanus,Gray red-backed vole,27.2,0.321
+Mammalia,Rodentia,Myopus schisticolor,Wood lemming,26.4,0.522
+Mammalia,Rodentia,Neotoma albigula,White-throated woodrat,177.6,0.735
+Mammalia,Rodentia,Neotoma cinerea,Bushy-tailed woodrat,256.5,1.152
+Mammalia,Rodentia,Neotoma lepida,Desert woodrat,112.5,0.46
+Mammalia,Rodentia,Ochrotomys nuttalli,Golden mouse,19.5,0.151
+Mammalia,Rodentia,Ondatra zibethicus,Muskrat,976.3,4.363
+Mammalia,Rodentia,Onychomys torridus,Southern grasshopper mouse,19.1,0.165
+Mammalia,Rodentia,Peromyscus californicus,California mouse,47.0,0.267
+Mammalia,Rodentia,Peromyscus crinitus,Canyon mouse,20.5,0.162
+Mammalia,Rodentia,Peromyscus eremicus,Cactus mouse,21.0,0.173
+Mammalia,Rodentia,Peromyscus leucopus,White-footed mouse,22.3,0.213
+Mammalia,Rodentia,Peromyscus maniculatus,Deer mouse,20.5,0.219
+Mammalia,Rodentia,Peromyscus polionotus,Oldfield mouse,12.0,0.12
+Mammalia,Rodentia,Peromyscus truei,Pinyon mouse,33.1,0.307
+Mammalia,Rodentia,Phenacomys intermedius,Western heather vole,21.5,0.375
+Mammalia,Rodentia,Phodopus sungorus,Dzhungarian hamster,31.3,0.313
+Mammalia,Rodentia,Phyllotis darwini,Darwin's leaf-eared mouse,47.0,0.333
+Mammalia,Rodentia,Podomys floridanus,Florida mouse,30.8,0.288
+Mammalia,Rodentia,Reithrodon auritus,"Bunny, or Coney rat",78.7,0.428
+Mammalia,Rodentia,Reithrodontomys megalotis,Western harvest mouse,9.0,0.13
+Mammalia,Rodentia,Scotinomys teguina,Alston's brown mouse,12.0,0.174
+Mammalia,Rodentia,Sigmodon hispidus,Hispid cotton rat,159.6,1.085
+Mammalia,Rodentia,Ctenomys talarum,"Talas tuco-tuco, or Tuco-tuco",121.0,0.611
+Mammalia,Rodentia,Cuniculus paca,Lowland paca,9156.0,15.323
+Mammalia,Rodentia,Dasyprocta azarae,Azara's agouti,3849.0,10.521
+Mammalia,Rodentia,Dasyprocta leporina,"Red-rumped agouti, or Agouti",2687.0,8.694
+Mammalia,Rodentia,Myoprocta acouchy,Red acouchi,914.0,2.804
+Mammalia,Rodentia,Jaculus jaculus,Lesser Egyptian jerboa,75.0,0.515
+Mammalia,Rodentia,Jaculus orientalis,Greater Egyptian jerboa,139.0,0.775
+Mammalia,Rodentia,Napaeozapus insignis,Woodland jumping mouse,21.8,0.22
+Mammalia,Rodentia,Sicista betulina,Northern birch mouse,10.0,0.179
+Mammalia,Rodentia,Zapus hudsonius,Meadow jumping mouse,26.1,0.219
+Mammalia,Rodentia,Proechimys semispinosus,"Tome's spiny rat, or Spiny rat",498.0,1.75
+Mammalia,Rodentia,Thrichomys apereoides,"Common punare, or Brazilian spiny rat",323.0,1.153
+Mammalia,Rodentia,Coendou prehensilis,Prehensile-tailed porcupine,3280.0,5.123
+Mammalia,Rodentia,Erethizon dorsatus,North American porcupine,6871.0,13.675
+Mammalia,Rodentia,Geomys bursarius,Plains pocket gopher,197.0,0.769
+Mammalia,Rodentia,Thomomys bottae,Botta's pocket gopher,143.0,0.67
+Mammalia,Rodentia,Thomomys talpoides,Northern pocket gopher,97.6,0.679
+Mammalia,Rodentia,Glis glis,Fat dormouse,174.4,0.664
+Mammalia,Rodentia,Graphiurus murinus,Woodland dormouse,38.4,0.225
+Mammalia,Rodentia,Muscardinus avellanarius,Hazel dormouse,23.5,0.351
+Mammalia,Rodentia,Chaetodipus fallax,San Diego pocket mouse,19.6,0.15
+Mammalia,Rodentia,Chaetodipus formosus,Long-tailed pocket mouse,15.1,0.103
+Mammalia,Rodentia,Dipodomys agilis,Agile kangaroo rat,60.6,0.355
+Mammalia,Rodentia,Dipodomys deserti,Desert kangaroo rat,105.8,0.517
+Mammalia,Rodentia,Dipodomys heermanni,Heermann's kangaroo rat,63.3,0.408
+Mammalia,Rodentia,Dipodomys merriami,Merriam's kangaroo rat,37.6,0.246
+Mammalia,Rodentia,Dipodomys nitratoides,Fresno kangaroo rat,37.8,0.204
+Mammalia,Rodentia,Dipodomys ordii,Ord's kangaroo rat,47.8,0.339
+Mammalia,Rodentia,Microdipodops megacephalus,Dark kangaroo mouse,11.0,0.168
+Mammalia,Rodentia,Perognathus flavus,Silky pocket mouse,8.3,0.097
+Mammalia,Rodentia,Perognathus longimembris,Little pocket mouse,8.5,0.061
+Mammalia,Rodentia,Perognathus parvus,Great Basin pocket mouse,19.2,0.16
+Mammalia,Rodentia,Hystrix africaeaustralis,Cape porcupine,11300.0,13.175
+Mammalia,Rodentia,Acomys cahirinus,Spiny mouse,42.0,0.258
+Mammalia,Rodentia,Acomys russatus,Golden spiny mouse,55.4,0.24
+Mammalia,Rodentia,Apodemus agrarius,Striped field mouse,21.2,0.373
+Mammalia,Rodentia,Apodemus flavicollis,Yellow-necked mouse,28.3,0.365
+Mammalia,Rodentia,Apodemus sylvaticus,Long-tailed field mouse,23.8,0.264
+Mammalia,Rodentia,Conilurus penicillatus,Brush-tailed rabbit rat,213.2,0.908
+Mammalia,Rodentia,Desmodillus auricularis,Cape short-eared gerbil,71.9,0.49
+Mammalia,Rodentia,Gerbilliscus afra,Cape gerbil,106.5,1.016
+Mammalia,Rodentia,Gerbillus gerbillus,Lesser Egyptian gerbil,29.7,0.237
+Mammalia,Rodentia,Gerbillus nanus,Baluchistan gerbil,29.7,0.129
+Mammalia,Rodentia,Gerbillus perpallidus,Pale gerbil,56.3,0.261
+Mammalia,Rodentia,Gerbillus pyramidum,Greater Egyptian gerbil,108.5,0.454
+Mammalia,Rodentia,Hydromys chrysogaster,Golden-bellied water rat,900.0,2.97
+Mammalia,Rodentia,Meriones unguiculatus,Mongolian jird,64.8,0.546
+Mammalia,Rodentia,Micaelamys namaquensis,"Namaqua rock rat, or Rock mouse",62.6,0.292
+Mammalia,Rodentia,Micromys minutus,Old World harvest mouse,7.6,0.201
+Mammalia,Rodentia,Mus minutoides,"Southern African pygmy mouse, or Pygmy mouse",8.0,0.129
+Mammalia,Rodentia,Mus musculus,House mouse,18.0,0.271
+Mammalia,Rodentia,Notomys alexis,Spinifex hopping mouse,32.3,0.252
+Mammalia,Rodentia,Otomys irroratus,Vlei rat,102.0,0.474
+Mammalia,Rodentia,Rattus fuscipes,Bush rat,76.0,0.471
+Mammalia,Rodentia,Rattus lutreolus,Australian swamp rat,109.0,0.353
+Mammalia,Rodentia,Rattus norvegicus,Norway rat,206.9,1.404
+Mammalia,Rodentia,Rattus rattus,Rat,117.0,0.77
+Mammalia,Rodentia,Rhabdomys pumilio,Four-striped grass mouse,39.6,0.179
+Mammalia,Rodentia,Sekeetamys calurus,Bushy-tailed jird,63.6,0.274
+Mammalia,Rodentia,Tatera indica,Indian gerbil,86.9,0.422
+Mammalia,Rodentia,Thallomys paedulcus,Acacia rat,132.4,0.487
+Mammalia,Rodentia,Cricetomys gambianus,Gambian rat,1686.7,6.024
+Mammalia,Rodentia,Mystromys albicaudatus,White-tailed mouse,93.8,0.707
+Mammalia,Rodentia,Saccostomus campestris,Pouched mouse,68.1,0.274
+Mammalia,Rodentia,Steatomys pratensis,Fat mouse,37.5,0.105
+Mammalia,Rodentia,Octodon degus,Degu,199.6,0.958
+Mammalia,Rodentia,Octodontomys gliroides,Mountain degu,154.1,0.715
+Mammalia,Rodentia,Spalacopus cyanus,Coruro,126.2,0.561
+Mammalia,Rodentia,Pedetes capensis,"South African springhare, or Springhare",2300.0,4.427
+Mammalia,Rodentia,Ammospermophilus leucurus,White-tailed antelope squirrel,94.1,0.511
+Mammalia,Rodentia,Callospermophilus lateralis,Golden-mantled ground squirrel,249.6,0.967
+Mammalia,Rodentia,Callospermophilus saturatus,Cascade golden-mantled ground squirrel,256.6,0.849
+Mammalia,Rodentia,Cynomys ludovicianus,Black-tailed prairie dog,1112.3,2.358
+Mammalia,Rodentia,Funisciurus anerythrus,Thomas's rope squirrel,63.0,0.58
+Mammalia,Rodentia,Funisciurus congicus,Congo rope squirrel,112.3,0.533
+Mammalia,Rodentia,Glaucomys volans,Southern flying squirrel,67.4,0.414
+Mammalia,Rodentia,Heliosciurus rufobrachium,Red-legged sun squirrel,230.0,0.744
+Mammalia,Rodentia,Ictidomys tridecemlineatus,Thirteen-lined ground squirrel,198.4,0.983
+Mammalia,Rodentia,Marmota flaviventris,Yellow-bellied marmot,4295.0,8.626
+Mammalia,Rodentia,Marmota monax,Woodchuck,2650.0,3.696
+Mammalia,Rodentia,Paraxerus cepapi,Smith's bush squirrel,223.6,0.811
+Mammalia,Rodentia,Poliocitellus franklinii,Franklin's ground squirrel,607.0,2.19
+Mammalia,Rodentia,Sciurus aberti,Abert's squirrel,624.0,2.402
+Mammalia,Rodentia,Sciurus carolinensis,Eastern gray squirrel,440.0,2.062
+Mammalia,Rodentia,Spermophilus citellus,European ground squirrel,240.0,1.272
+Mammalia,Rodentia,Tamias amoenus,Yellow-pine chipmunk,55.7,0.5
+Mammalia,Rodentia,Tamias minimus,Least chipmunk,49.3,0.349
+Mammalia,Rodentia,Tamias striatus,Eastern chipmunk,89.6,0.813
+Mammalia,Rodentia,Tamiasciurus hudsonicus,Red squirrel,219.6,1.615
+Mammalia,Rodentia,Urocitellus beldingi,Belding's ground squirrel,293.7,0.796
+Mammalia,Rodentia,Urocitellus richardsonii,Richardson's ground squirrel,266.3,0.788
+Mammalia,Rodentia,Xerospermophilus mohavensis,Mohave ground squirrel,240.0,0.629
+Mammalia,Rodentia,Xerospermophilus tereticaudus,Round-tailed ground squirrel,125.1,0.501
+Mammalia,Rodentia,Xerus inauris,South African ground squirrel,528.5,1.775
+Mammalia,Rodentia,Cannomys badius,Lesser bamboo rat,344.0,0.96
+Mammalia,Rodentia,Spalax ehrenbergi,Palestine mole rat,133.8,0.585
+Mammalia,Rodentia,Tachyoryctes splendens,East African mole rat,197.0,0.856
+Mammalia,Scandentia,Ptilocercus lowii,Pen-tailed tree shrew,57.5,0.24
+Mammalia,Scandentia,Tupaia glis,Common tree shrew,123.0,0.522
+Mammalia,Scandentia,Urogale everetti,Mindanao tree shrew,260.6,1.25
+Mammalia,Sirenia,Trichechus inunguis,Amazonian manatee,167594.0,55.015
+Mammalia,Sirenia,Trichechus manatus,West Indian manatee,450000.0,70.0056
+Mammalia,Soricomorpha,Blarina brevicauda,Northern short-tailed shrew,20.9,0.344
+Mammalia,Soricomorpha,Crocidura flavescens,Greater red musk shrew,33.2,0.248
+Mammalia,Soricomorpha,Crocidura leucodon,Bicolored shrew,11.7,0.166
+Mammalia,Soricomorpha,Crocidura russula,White-toothed shrew,10.8,0.143
+Mammalia,Soricomorpha,Crocidura suaveolens,Lesser shrew,6.9,0.112
+Mammalia,Soricomorpha,Cryptotis parva,Least shrew,6.3,0.164
+Mammalia,Soricomorpha,Neomys anomalus,Southern water shrew,13.1,0.373
+Mammalia,Soricomorpha,Neomys fodiens,Eurasian water shrew,16.0,0.328
+Mammalia,Soricomorpha,Sorex alpinus,Alpine shrew,7.8,0.267
+Mammalia,Soricomorpha,Sorex araneus,Eurasian shrew,8.4,0.348
+Mammalia,Soricomorpha,Sorex cinereus,Cinereus shrew,5.2,0.238
+Mammalia,Soricomorpha,Sorex coronatus,Crowned shrew,9.1,0.29
+Mammalia,Soricomorpha,Sorex minutus,Eurasian pygmy shrew,4.1,0.179
+Mammalia,Soricomorpha,Sorex ornatus,Ornate shrew,9.7,0.292
+Mammalia,Soricomorpha,Sorex vagrans,Vagrant shrew,5.2,0.157
+Mammalia,Soricomorpha,Suncus etruscus,White-toothed pygmy shrew,2.4,0.063
+Mammalia,Soricomorpha,Suncus murinus,Asian house shrew,39.7,0.403
+Mammalia,Soricomorpha,Condylura cristata,Star-nosed mole,49.0,0.615
+Mammalia,Soricomorpha,Scalopus aquaticus,Eastern mole,48.0,0.378
+Mammalia,Tubulidentata,Orycteropus afer,Aardvark,48000.0,34.275
+Reptilia,Crocodilia,Alligator mississippiensis,American alligator,1079.0,0.1539
+Reptilia,Rhynchocephalia,Sphenodon punctatus,Tuatara,430.0,0.0605
+Reptilia,Squamata,Elgaria multicarinata,Southern alligator lizard,31.5,0.0132
+Reptilia,Squamata,Boa constrictor,Boa constrictor,3532.0,0.3589
+Reptilia,Squamata,Natrix natrix,European grass snake,94.2,0.0295
+Reptilia,Squamata,Dipsosaurus dorsalis,Desert iguana,69.5,0.0441
+Reptilia,Squamata,Lacerta viridis,European green lizard,15.7,0.00337
+Reptilia,Squamata,Python molurus,Indian python,12370.0,1.2661
+Reptilia,Squamata,Python reticulatus,Reticulated python,32000.0,2.7349
+Reptilia,Squamata,Eumeces obsoletus,Great Plains skink,30.0,0.0206
+Reptilia,Squamata,Tiliqua scincoides,Australian blue-tongued lizard,493.0,0.2127
+Reptilia,Squamata,Cnemidophorus tigris,Western whiptail,18.0,0.017
+Reptilia,Testudines,Chrysemys picta,Painted turtle,400.0,0.0236
+Reptilia,Testudines,Malaclemys terrapin,Diamondback terrapin,720.0,0.140702
+Reptilia,Testudines,Trachemys scripta,Common slider,240.0,0.1157
+Reptilia,Testudines,Gopherus polyphemus,Gopher tortoise,5500.0,0.579

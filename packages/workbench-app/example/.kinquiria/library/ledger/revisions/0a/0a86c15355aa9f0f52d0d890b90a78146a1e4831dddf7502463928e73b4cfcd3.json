@@ -1,0 +1,13 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "H-0006",
+  "sourceVersionId": "V-0005",
+  "authorId": "P-0006",
+  "position": 1,
+  "role": "author",
+  "provenance": {
+    "importId": "I-0003",
+    "origin": "I-0003@2"
+  },
+  "canonicalHash": "sha256:5862c956b94dd75eb667ce128897ddb4e9c26925f6a322b8ce36765f6131c99e"
+}

@@ -1,0 +1,124 @@
+{
+  "transaction": {
+    "schemaVersion": 1,
+    "transactionId": "tx-25081c4b3fbe",
+    "phase": "commit",
+    "ts": "2026-12-28T09:00:09.000Z",
+    "author": {
+      "id": "app:workbench"
+    },
+    "baseRevisions": [],
+    "changes": [
+      {
+        "path": "library/authors/P-0006.json",
+        "operation": "create",
+        "newByteHash": "sha256:d1e645ea1360570cc4f9ec4de1d5fbc84ef3c759924bfba1cd4928591dd75a2f",
+        "newCanonicalHash": "sha256:cabc002015bf538f0bb6ff586ef71d4914d96d753afef656762d8615439f1325"
+      },
+      {
+        "path": "library/authorships/H-0006.json",
+        "operation": "create",
+        "newByteHash": "sha256:0a86c15355aa9f0f52d0d890b90a78146a1e4831dddf7502463928e73b4cfcd3",
+        "newCanonicalHash": "sha256:5862c956b94dd75eb667ce128897ddb4e9c26925f6a322b8ce36765f6131c99e"
+      },
+      {
+        "path": "library/authors/P-0007.json",
+        "operation": "create",
+        "newByteHash": "sha256:758ad93975bb9f83e5fb4f781d220630053b976d19d28d674c6f38ddb07ff275",
+        "newCanonicalHash": "sha256:9b8ddfc37d35ae3f1f2c796c098f873c65289c976eb80e2224bb426e167732d5"
+      },
+      {
+        "path": "library/authorships/H-0007.json",
+        "operation": "create",
+        "newByteHash": "sha256:74c6d7114d9d0f71af5178837f73b236206b80f0d620bdc700abdd547adec1d0",
+        "newCanonicalHash": "sha256:f68ed958b3f687d9b96ecdb2f857074140691a2ec8dfca785adb3efbcdc98ba4"
+      },
+      {
+        "path": "library/authors/P-0008.json",
+        "operation": "create",
+        "newByteHash": "sha256:bbf9c19febf97dc8fd266b8109dc6449163c85c57240180711ab0506b0b70568",
+        "newCanonicalHash": "sha256:a26280e721b760e53143150b6e9f5bf83b4365ff4820209604f9f6561b00cbb3"
+      },
+      {
+        "path": "library/authorships/H-0008.json",
+        "operation": "create",
+        "newByteHash": "sha256:71cf75c9f78b3145acbd2c124a34b3bc8136085e05e097ba18f2fb162252b0fb",
+        "newCanonicalHash": "sha256:217c03638020111e161ac6065b6f7b240af6cb5db8b8590032f25523f11158e9"
+      },
+      {
+        "path": "library/authors/P-0009.json",
+        "operation": "create",
+        "newByteHash": "sha256:36868a04ca1769e0f7523dd778f8443f7d02b2c0f4dcea96c7f1252f6797057b",
+        "newCanonicalHash": "sha256:11d5734f3a7590cb917bcc8ecad51c2f29f686438b75ded713ac5c8456299b39"
+      },
+      {
+        "path": "library/authorships/H-0009.json",
+        "operation": "create",
+        "newByteHash": "sha256:8e89ba0a832ed4a92b74e308d740d2c68425cb773b86f537a6f3f62037ddeadc",
+        "newCanonicalHash": "sha256:4e18c7fc84c8bf40375079156710d234ca8d00dd15be143a33a37190457cf58c"
+      },
+      {
+        "path": "library/sources/S-0003.json",
+        "operation": "create",
+        "newByteHash": "sha256:da6080fd1df51c07485b3ace9c80a5dd9c3b3344986247d3199fde60ec633794",
+        "newCanonicalHash": "sha256:c9407d09c6be0b3607d6c271c2e6803269b70aab7a2bf10789f847e04b551617"
+      },
+      {
+        "path": "library/versions/V-0005.json",
+        "operation": "create",
+        "newByteHash": "sha256:d0426e3b2b9c542f41850867a22c71794229ec6ee8e49d4281b13b125e6b73f1",
+        "newCanonicalHash": "sha256:b62d0acad05661f7c61cf87eb03e8cfdb5478aac66520fdbc4bb5a1aec1988d1"
+      },
+      {
+        "path": "library/imports/I-0003.json",
+        "operation": "create",
+        "newByteHash": "sha256:a8836a0af199a365e27ad21855101651a85ec23b6b7852a9dd6cca18065057c4",
+        "newCanonicalHash": "sha256:f79c5c9327998f15a1479be425995f2535bee5713d58cee55131d0e94f5337b4"
+      }
+    ],
+    "canonicalization": "canonical-json.v1",
+    "eventId": "ev-1072aa2c4506",
+    "note": "library import I-0003"
+  },
+  "staged": {
+    "library/authors/P-0006.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0006\",\n  \"displayName\": \"Adam J. Munn\",\n  \"familyName\": \"Munn\",\n  \"givenName\": \"Adam J.\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:cabc002015bf538f0bb6ff586ef71d4914d96d753afef656762d8615439f1325\"\n}\n",
+    "library/authorships/H-0006.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0006\",\n  \"sourceVersionId\": \"V-0005\",\n  \"authorId\": \"P-0006\",\n  \"position\": 1,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:5862c956b94dd75eb667ce128897ddb4e9c26925f6a322b8ce36765f6131c99e\"\n}\n",
+    "library/authors/P-0007.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0007\",\n  \"displayName\": \"Craig Dunne\",\n  \"familyName\": \"Dunne\",\n  \"givenName\": \"Craig\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:9b8ddfc37d35ae3f1f2c796c098f873c65289c976eb80e2224bb426e167732d5\"\n}\n",
+    "library/authorships/H-0007.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0007\",\n  \"sourceVersionId\": \"V-0005\",\n  \"authorId\": \"P-0007\",\n  \"position\": 2,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:f68ed958b3f687d9b96ecdb2f857074140691a2ec8dfca785adb3efbcdc98ba4\"\n}\n",
+    "library/authors/P-0008.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0008\",\n  \"displayName\": \"Dennis W. H. Müller\",\n  \"familyName\": \"Müller\",\n  \"givenName\": \"Dennis W. H.\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:a26280e721b760e53143150b6e9f5bf83b4365ff4820209604f9f6561b00cbb3\"\n}\n",
+    "library/authorships/H-0008.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0008\",\n  \"sourceVersionId\": \"V-0005\",\n  \"authorId\": \"P-0008\",\n  \"position\": 3,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:217c03638020111e161ac6065b6f7b240af6cb5db8b8590032f25523f11158e9\"\n}\n",
+    "library/authors/P-0009.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0009\",\n  \"displayName\": \"Marcus Clauss\",\n  \"familyName\": \"Clauss\",\n  \"givenName\": \"Marcus\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:11d5734f3a7590cb917bcc8ecad51c2f29f686438b75ded713ac5c8456299b39\"\n}\n",
+    "library/authorships/H-0009.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0009\",\n  \"sourceVersionId\": \"V-0005\",\n  \"authorId\": \"P-0009\",\n  \"position\": 4,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:4e18c7fc84c8bf40375079156710d234ca8d00dd15be143a33a37190457cf58c\"\n}\n",
+    "library/sources/S-0003.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"S-0003\",\n  \"title\": \"Energy In-Equivalence in Australian Marsupials: Evidence for Disruption of the Continent’s Mammal Assemblage, or Are Rules Meant to Be Broken?\",\n  \"workKind\": \"article\",\n  \"externalIds\": [\n    {\n      \"scheme\": \"doi\",\n      \"value\": \"10.1371/journal.pone.0057449\",\n      \"origin\": \"I-0003@2\",\n      \"validationStatus\": \"normalized\"\n    },\n    {\n      \"scheme\": \"url\",\n      \"value\": \"https://doi.org/10.1371/journal.pone.0057449\",\n      \"origin\": \"I-0003@2\",\n      \"validationStatus\": \"normalized\"\n    }\n  ],\n  \"keywordLabels\": [],\n  \"collectionIds\": [],\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:c9407d09c6be0b3607d6c271c2e6803269b70aab7a2bf10789f847e04b551617\"\n}\n",
+    "library/versions/V-0005.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"V-0005\",\n  \"sourceId\": \"S-0003\",\n  \"versionKind\": \"publication\",\n  \"title\": \"Energy In-Equivalence in Australian Marsupials: Evidence for Disruption of the Continent’s Mammal Assemblage, or Are Rules Meant to Be Broken?\",\n  \"issued\": \"2013\",\n  \"entryType\": \"article\",\n  \"container\": \"PLoS ONE\",\n  \"volume\": \"8\",\n  \"pages\": \"e57449\",\n  \"relations\": [],\n  \"assetIds\": [],\n  \"provenance\": {\n    \"importId\": \"I-0003\",\n    \"origin\": \"I-0003@2\"\n  },\n  \"canonicalHash\": \"sha256:b62d0acad05661f7c61cf87eb03e8cfdb5478aac66520fdbc4bb5a1aec1988d1\"\n}\n",
+    "library/imports/I-0003.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"I-0003\",\n  \"format\": \"bibtex\",\n  \"adapterVersion\": \"adapter.bibtex.v3\",\n  \"inputName\": \"/tmp/example-rAMBvD/Metabolic scaling/manuscript/refs.bib\",\n  \"payloadHash\": \"sha256:fc268d4d3f23a3e20aa5e41aabaca33a0e7ccd7fa1ee76b05354fbb94e8ab78f\",\n  \"entries\": 1,\n  \"aliases\": [\n    {\n      \"position\": 2,\n      \"key\": \"munn2013\",\n      \"rawHash\": \"sha256:6a84274118e0f580b3c052842fae224d0b4b56748be5a4cfc8f1ff3ec0ef61fe\"\n    }\n  ],\n  \"entryRecords\": [\n    {\n      \"position\": 2,\n      \"rawText\": \"@article{munn2013,\\n  author = {Munn, Adam J. and Dunne, Craig and Müller, Dennis W. H. and Clauss, Marcus},\\n  title = {Energy In-Equivalence in Australian Marsupials: Evidence for Disruption of the Continent’s Mammal Assemblage, or Are Rules Meant to Be Broken?},\\n  year = {2013},\\n  journal = {PLoS ONE},\\n  volume = {8},\\n  pages = {e57449},\\n  doi = {10.1371/journal.pone.0057449},\\n  url = {https://doi.org/10.1371/journal.pone.0057449}\\n}\",\n      \"rawHash\": \"sha256:6a84274118e0f580b3c052842fae224d0b4b56748be5a4cfc8f1ff3ec0ef61fe\",\n      \"assertions\": [\n        {\n          \"scheme\": \"doi\",\n          \"value\": \"10.1371/journal.pone.0057449\",\n          \"origin\": \"I-0003@2\",\n          \"validationStatus\": \"normalized\"\n        },\n        {\n          \"scheme\": \"url\",\n          \"value\": \"https://doi.org/10.1371/journal.pone.0057449\",\n          \"origin\": \"I-0003@2\",\n          \"validationStatus\": \"normalized\"\n        }\n      ]\n    }\n  ],\n  \"resolutions\": [\n    {\n      \"position\": 2,\n      \"action\": \"admitted-new\",\n      \"sourceId\": \"S-0003\",\n      \"versionId\": \"V-0005\"\n    }\n  ],\n  \"admittedAt\": \"2026-12-28T09:00:09.000Z\",\n  \"canonicalHash\": \"sha256:f79c5c9327998f15a1479be425995f2535bee5713d58cee55131d0e94f5337b4\"\n}\n"
+  },
+  "snapshotManifest": [],
+  "event": {
+    "schemaVersion": 1,
+    "id": "ev-1072aa2c4506",
+    "ts": "2026-12-28T09:00:09.000Z",
+    "type": "derivation",
+    "activity": {
+      "kind": "extraction",
+      "instrument": "adapter.bibtex.v3",
+      "capabilityVersion": "library.m2a.1"
+    },
+    "used": [],
+    "generated": [
+      {
+        "kind": "source",
+        "id": "S-0003"
+      },
+      {
+        "kind": "task",
+        "id": "I-0003"
+      }
+    ],
+    "agent": {
+      "id": "app:workbench"
+    },
+    "outcome": "success",
+    "note": "library import I-0003 (bibtex)"
+  }
+}

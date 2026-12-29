@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "kind": "artifact",
+  "id": "R-fec00f90",
+  "title": "Scaling exponents of mammals and birds, with 95 % intervals",
+  "type": "table",
+  "file": ".kinquiria/kept-outputs/files/metabolic-scaling-cell-3-output-1.csv",
+  "byteHash": "sha256:64fb369c78bd4b55dbd5a3874492aabf1473ee2573d5a885207bae46120fc8e0",
+  "from": "metabolic-scaling.ipynb, cell 3"
+}

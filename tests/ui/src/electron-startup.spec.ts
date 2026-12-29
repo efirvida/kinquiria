@@ -250,6 +250,32 @@ test("startup Electron descriptor: library metadata and locations update, resear
   }
 });
 
+test("the example opens from the first page, at what is in it, with its claims and its articles", { tag: "@real" }, async ({}, info) => {
+  test.skip(info.project.name === "dark", "one launch is enough: its pages are drawn in both themes by their own tests");
+  const dir = await mkdtemp(join(tmpdir(), "wb-example-"));
+  let app: Awaited<ReturnType<typeof launchStartup>> | undefined;
+  try {
+    await mkdir(join(dir, "global"));
+    app = await launchStartup(dir, join(dir, "global", "libraries.json"));
+    const page = await startupPage(app, info.project.name);
+    const button = page.getByRole("main", { name: "Welcome", exact: true }).getByRole("button", { name: "Open an example…", exact: true });
+    await chooseNativeFolder(app, null);
+    await button.click();
+    await expect(button).toBeVisible();
+    await chooseNativeFolder(app, dir);
+    await button.click();
+    await expect(page.getByRole("heading", { name: "Metabolic scaling: an example" })).toBeVisible();
+    await page.evaluate(() => { window.location.hash = "#/ledger"; });
+    await expect(page.getByText("There is no single scaling exponent of basal metabolic rate").first()).toBeVisible();
+    await page.evaluate(() => { window.location.hash = "#/library"; });
+    await expect(page.getByText("Sizing Up Allometric Scaling Theory").first()).toBeVisible();
+    expect(await readFile(join(dir, "Metabolic scaling", "data", "anage-metabolism.csv"), "utf8")).toContain("body_mass_g");
+  } finally {
+    await app?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test("a copy somebody sent to review opens from the first page, on the manuscript it is about", { tag: "@real" }, async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough: the page of the copy is drawn in both themes by its own tests");
   const dir = await mkdtemp(join(tmpdir(), "wb-review-"));

@@ -1,0 +1,27 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "S-0003",
+  "title": "Energy In-Equivalence in Australian Marsupials: Evidence for Disruption of the Continent’s Mammal Assemblage, or Are Rules Meant to Be Broken?",
+  "workKind": "article",
+  "externalIds": [
+    {
+      "scheme": "doi",
+      "value": "10.1371/journal.pone.0057449",
+      "origin": "I-0003@2",
+      "validationStatus": "normalized"
+    },
+    {
+      "scheme": "url",
+      "value": "https://doi.org/10.1371/journal.pone.0057449",
+      "origin": "I-0003@2",
+      "validationStatus": "normalized"
+    }
+  ],
+  "keywordLabels": [],
+  "collectionIds": [],
+  "provenance": {
+    "importId": "I-0003",
+    "origin": "I-0003@2"
+  },
+  "canonicalHash": "sha256:c9407d09c6be0b3607d6c271c2e6803269b70aab7a2bf10789f847e04b551617"
+}

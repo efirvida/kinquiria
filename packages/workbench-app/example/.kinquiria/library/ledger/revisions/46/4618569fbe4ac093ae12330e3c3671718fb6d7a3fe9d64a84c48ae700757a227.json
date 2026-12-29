@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0002",
+  "displayName": "Tatiana B. Golubeva",
+  "familyName": "Golubeva",
+  "givenName": "Tatiana B.",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0001",
+    "origin": "I-0001@0"
+  },
+  "canonicalHash": "sha256:bfe87256d561f91941dacfca675d8354e926968432121ee31563a8a167dc5bf8"
+}

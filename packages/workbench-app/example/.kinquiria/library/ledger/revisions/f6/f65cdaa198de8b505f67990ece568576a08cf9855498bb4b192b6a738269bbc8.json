@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "kind": "artifact",
+  "id": "R-9d44b1d3",
+  "title": "Metabolic rate against body mass, mammals and birds",
+  "type": "figure",
+  "file": ".kinquiria/kept-outputs/files/metabolic-scaling-cell-4-output-1.png",
+  "byteHash": "sha256:c289fafd4d94c62e11f4703c4330b5f96db08fabb51bc1473c425661a114aa19",
+  "from": "metabolic-scaling.ipynb, cell 4"
+}

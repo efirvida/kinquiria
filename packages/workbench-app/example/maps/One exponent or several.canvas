@@ -1,0 +1,100 @@
+{
+	"nodes": [
+		{
+			"id": "claim",
+			"type": "text",
+			"text": "[[C-001]]",
+			"x": 400,
+			"y": 190,
+			"width": 300,
+			"height": 150
+		},
+		{
+			"id": "none",
+			"type": "file",
+			"file": ".kinquiria/notes/s-0002-p1-bd07090d.md",
+			"x": 0,
+			"y": 0,
+			"width": 290,
+			"height": 120
+		},
+		{
+			"id": "half",
+			"type": "file",
+			"file": ".kinquiria/notes/s-0003-p2-e13fb2dc.md",
+			"x": 0,
+			"y": 150,
+			"width": 290,
+			"height": 160
+		},
+		{
+			"id": "common",
+			"type": "file",
+			"file": ".kinquiria/notes/s-0001-p7-48b68852.md",
+			"x": 810,
+			"y": 60,
+			"width": 290,
+			"height": 150
+		},
+		{
+			"id": "figure",
+			"type": "file",
+			"file": ".kinquiria/kept-outputs/files/metabolic-scaling-cell-4-output-1.png",
+			"x": 0,
+			"y": 340,
+			"width": 290,
+			"height": 230
+		},
+		{
+			"id": "open",
+			"type": "text",
+			"text": "Is it the slope that differs, or only the level of each group?",
+			"x": 810,
+			"y": 280,
+			"width": 290,
+			"height": 100
+		}
+	],
+	"edges": [
+		{
+			"id": "e1",
+			"fromNode": "none",
+			"toNode": "claim",
+			"fromSide": "right",
+			"toSide": "left",
+			"label": "supports"
+		},
+		{
+			"id": "e2",
+			"fromNode": "half",
+			"toNode": "claim",
+			"fromSide": "right",
+			"toSide": "left",
+			"label": "supports"
+		},
+		{
+			"id": "e3",
+			"fromNode": "common",
+			"toNode": "claim",
+			"fromSide": "left",
+			"toSide": "right",
+			"label": "speaks against"
+		},
+		{
+			"id": "e4",
+			"fromNode": "figure",
+			"toNode": "claim",
+			"fromSide": "right",
+			"toSide": "bottom",
+			"label": "our own data"
+		},
+		{
+			"id": "e5",
+			"fromNode": "claim",
+			"toNode": "open",
+			"fromSide": "right",
+			"toSide": "left",
+			"label": "still open"
+		}
+	]
+}

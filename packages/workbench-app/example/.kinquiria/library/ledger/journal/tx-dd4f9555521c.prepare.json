@@ -1,0 +1,64 @@
+{
+  "transaction": {
+    "schemaVersion": 1,
+    "transactionId": "tx-dd4f9555521c",
+    "phase": "commit",
+    "ts": "2026-12-28T09:00:08.000Z",
+    "author": {
+      "id": "human:example"
+    },
+    "baseRevisions": [],
+    "changes": [
+      {
+        "path": "library/assets/A-0003.json",
+        "operation": "create",
+        "newByteHash": "sha256:b25f38b1829b83f40ef5fc7994328c34d26283d15386537d58c58365a9f9fbf6",
+        "newCanonicalHash": "sha256:0547b36ddb411b765e1a0970d69217a3ec86a2e6d9e79480f633c6778dcd324a"
+      },
+      {
+        "path": "library/assets/A-0004.json",
+        "operation": "create",
+        "newByteHash": "sha256:e23fec075a8c94f7e1ff4b6bc43f076f5761ded26d34278663765a730e0b08a6",
+        "newCanonicalHash": "sha256:f6d5c61fa454a7e7cbe99c6b3127e09192df663cd8ae254ae0da0ccab14cc168"
+      },
+      {
+        "path": "library/versions/V-0004.json",
+        "operation": "create",
+        "newByteHash": "sha256:4e6b20bd1b713f0df0d07cbda499c2e6d472ceebc2e08bb020bc72d90fa849ca",
+        "newCanonicalHash": "sha256:40fed00124de5f13ea59579cfcf2a452f03c6468e3857eada73ee6a9e63ef94f"
+      }
+    ],
+    "canonicalization": "canonical-json.v1",
+    "eventId": "ev-00b5d35cdcb7",
+    "note": "attach version V-0004 to S-0002"
+  },
+  "staged": {
+    "library/assets/A-0003.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"A-0003\",\n  \"sourceVersionId\": \"V-0004\",\n  \"mediaType\": \"application/pdf\",\n  \"byteHash\": \"sha256:41ac87a13367d2b104aea42e04f089a5405bf4035e58ab1096647ad8f7d8ae03\",\n  \"bytes\": 506074,\n  \"retrievedFrom\": \"hulbert2014.pdf\",\n  \"retrievedAt\": \"2026-12-28T09:00:08.000Z\",\n  \"provenance\": {\n    \"importId\": \"attach-V-0004\",\n    \"origin\": \"attach-version:V-0004\"\n  },\n  \"canonicalHash\": \"sha256:0547b36ddb411b765e1a0970d69217a3ec86a2e6d9e79480f633c6778dcd324a\"\n}\n",
+    "library/assets/A-0004.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"A-0004\",\n  \"sourceVersionId\": \"V-0004\",\n  \"mediaType\": \"text/plain\",\n  \"byteHash\": \"sha256:238b2cce2a3eb6d4960244aa69f7ec6b321ea0e25439dc5e995ef460fe5201b4\",\n  \"bytes\": 59524,\n  \"derivedFrom\": \"sha256:41ac87a13367d2b104aea42e04f089a5405bf4035e58ab1096647ad8f7d8ae03\",\n  \"extractor\": \"pdfjs-text@5\",\n  \"provenance\": {\n    \"importId\": \"attach-V-0004\",\n    \"origin\": \"attach-version:V-0004\"\n  },\n  \"canonicalHash\": \"sha256:f6d5c61fa454a7e7cbe99c6b3127e09192df663cd8ae254ae0da0ccab14cc168\"\n}\n",
+    "library/versions/V-0004.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"V-0004\",\n  \"sourceId\": \"S-0002\",\n  \"versionKind\": \"other\",\n  \"relations\": [],\n  \"assetIds\": [\n    \"A-0003\",\n    \"A-0004\"\n  ],\n  \"provenance\": {\n    \"importId\": \"attach-V-0004\",\n    \"origin\": \"attach-version:V-0004\"\n  },\n  \"canonicalHash\": \"sha256:40fed00124de5f13ea59579cfcf2a452f03c6468e3857eada73ee6a9e63ef94f\"\n}\n"
+  },
+  "snapshotManifest": [],
+  "event": {
+    "schemaVersion": 1,
+    "id": "ev-00b5d35cdcb7",
+    "ts": "2026-12-28T09:00:08.000Z",
+    "type": "derivation",
+    "activity": {
+      "kind": "extraction",
+      "instrument": "other",
+      "capabilityVersion": "library.m2a.1"
+    },
+    "used": [],
+    "generated": [
+      {
+        "kind": "task",
+        "id": "attach-S-0002-V-0004"
+      }
+    ],
+    "agent": {
+      "id": "human:example"
+    },
+    "outcome": "success",
+    "note": "attach version V-0004 to S-0002"
+  }
+}

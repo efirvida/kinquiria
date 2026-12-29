@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0004",
+  "displayName": "Andrey V. Bushuev",
+  "familyName": "Bushuev",
+  "givenName": "Andrey V.",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0001",
+    "origin": "I-0001@0"
+  },
+  "canonicalHash": "sha256:b963b891ed2f1badc7ea8521cb7727541d1b53100b4d7689fd1cab6530796310"
+}

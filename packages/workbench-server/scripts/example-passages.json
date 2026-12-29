@@ -1,0 +1,199 @@
+{
+  "slopes": {
+    "asset": "sha256:ffca808bc026970640aef2760a422f771a6a3888d8e8e340508410a1d54945b1",
+    "page": 5,
+    "selectors": [
+      {
+        "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+        "type": "FragmentSelector",
+        "value": "page=5&viewrect=166.08,635.13,392.54,36.08"
+      },
+      {
+        "exact": "The scaling exponents of the major groups of endothermic animals ranged from 0.565 in Monotremata, 0.753 in Marsupialia, 0.736 in Eutheria, 0.727 in Paleognathae (flightless birds), 0.691 in Non-Passeriformes to 0.668 in Passeriformes",
+        "prefix": "jor Clades of Mammals and Birds ",
+        "suffix": " (Figure 2, Table 1). The Monotr",
+        "type": "TextQuoteSelector"
+      }
+    ],
+    "rects": [
+      [
+        187.63,
+        635.13,
+        370.99,
+        10.91
+      ],
+      [
+        166.38,
+        647.76,
+        392.23,
+        10.91
+      ],
+      [
+        166.08,
+        660.3,
+        309.34,
+        10.91
+      ]
+    ]
+  },
+  "common": {
+    "asset": "sha256:ffca808bc026970640aef2760a422f771a6a3888d8e8e340508410a1d54945b1",
+    "page": 7,
+    "selectors": [
+      {
+        "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+        "type": "FragmentSelector",
+        "value": "page=7&viewrect=166.38,230.53,392.75,35.99"
+      },
+      {
+        "exact": "the model with one common slope (0.7248) and a separate intercept for each of the major groups is the best one, in the sense that it is the simplest model explaining the data",
+        "prefix": "ausible. Thus, we conclude that ",
+        "suffix": ". Two widely used criteria for o",
+        "type": "TextQuoteSelector"
+      }
+    ],
+    "rects": [
+      [
+        246.86,
+        230.53,
+        312.26,
+        10.91
+      ],
+      [
+        166.38,
+        243.07,
+        392.21,
+        10.91
+      ],
+      [
+        166.38,
+        255.61,
+        82.47,
+        10.91
+      ]
+    ]
+  },
+  "none": {
+    "asset": "sha256:41ac87a13367d2b104aea42e04f089a5405bf4035e58ab1096647ad8f7d8ae03",
+    "page": 1,
+    "selectors": [
+      {
+        "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+        "type": "FragmentSelector",
+        "value": "page=1&viewrect=77.76,551.85,439.24,30.64"
+      },
+      {
+        "exact": "There is no universal metabolic scaling exponent",
+        "prefix": "owed by scaling exponents <3/4. ",
+        "suffix": ". The fact that “allometry” is a",
+        "type": "TextQuoteSelector"
+      }
+    ],
+    "rects": [
+      [
+        459.4,
+        551.85,
+        57.6,
+        13.64
+      ],
+      [
+        77.76,
+        568.85,
+        183.09,
+        13.64
+      ]
+    ]
+  },
+  "half": {
+    "asset": "sha256:aa64632d81278a6fa13f8bd104336f39b87e22f2f0b570ae78ec3b437505e807",
+    "page": 2,
+    "selectors": [
+      {
+        "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+        "type": "FragmentSelector",
+        "value": "page=2&viewrect=315.07,394.99,239.06,41.72"
+      },
+      {
+        "exact": "considerable heterogeneity in the scaling exponent of animal BMRs at least, with around 50% of orders displaying slopes for body-mass: BMR scaling that deviate from the expected (accord- ing to EER) slope 0.75",
+        "prefix": " unclear. Furthermore, there is ",
+        "suffix": " ( [8], see also [28,29]). There",
+        "type": "TextQuoteSelector"
+      }
+    ],
+    "rects": [
+      [
+        315.07,
+        394.99,
+        47.3,
+        10
+      ],
+      [
+        365.53,
+        394.99,
+        109.69,
+        10
+      ],
+      [
+        478.42,
+        394.99,
+        75.71,
+        10
+      ],
+      [
+        315.07,
+        405.58,
+        238.91,
+        10
+      ],
+      [
+        315.07,
+        416.09,
+        238.9,
+        10
+      ],
+      [
+        315.07,
+        426.7,
+        80.64,
+        10
+      ]
+    ]
+  },
+  "small": {
+    "asset": "sha256:34e54233af9a22146fa837067884b261018c2c26cf42a79492cb62c5fdfb16a1",
+    "page": 1,
+    "selectors": [
+      {
+        "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+        "type": "FragmentSelector",
+        "value": "page=1&viewrect=315.07,605.58,238.91,31.36"
+      },
+      {
+        "exact": "taxa whose scaling exponents have been reported to be above or below 3/4 [29–34], or deviations from 3/ 4 that have been observed for small mammals",
+        "prefix": "t in principle explain data for ",
+        "suffix": " [35]. Likewise, the WBE model w",
+        "type": "TextQuoteSelector"
+      }
+    ],
+    "rects": [
+      [
+        408.31,
+        605.58,
+        145.67,
+        10
+      ],
+      [
+        315.07,
+        616.26,
+        238.91,
+        10
+      ],
+      [
+        315.07,
+        626.95,
+        167.64,
+        10
+      ]
+    ]
+  }
+}

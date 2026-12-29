@@ -1,0 +1,82 @@
+{
+  "transaction": {
+    "schemaVersion": 1,
+    "transactionId": "tx-71eb2180db4f",
+    "phase": "commit",
+    "ts": "2026-12-28T09:00:06.000Z",
+    "author": {
+      "id": "app:workbench"
+    },
+    "baseRevisions": [],
+    "changes": [
+      {
+        "path": "library/authors/P-0005.json",
+        "operation": "create",
+        "newByteHash": "sha256:3f712727abebf41a7853d7d3e4789007d895e78ec4d0c16a9e4dfd0659bcbfb4",
+        "newCanonicalHash": "sha256:d89d3660e724718dbffcdbd2245939eb95ce0f07517244d2bbaf6a5dc3e79a42"
+      },
+      {
+        "path": "library/authorships/H-0005.json",
+        "operation": "create",
+        "newByteHash": "sha256:362f4917f4a221f3bc0e46d3ea7ebae6a825e0e4107e509cc58af4265702dfc4",
+        "newCanonicalHash": "sha256:9227da1a9929b40e2010d77ce30b3d2645d3b97b777bfcfd9561128724eaa21d"
+      },
+      {
+        "path": "library/sources/S-0002.json",
+        "operation": "create",
+        "newByteHash": "sha256:18369e77ab7e8ad6ba60fbfcbbaf3e5037338f88f9ee0f6f79f16da1704fe060",
+        "newCanonicalHash": "sha256:a40f689dc23c703713f150fc7c137feca02cf478c5504c41e0713e695161c4d5"
+      },
+      {
+        "path": "library/versions/V-0003.json",
+        "operation": "create",
+        "newByteHash": "sha256:cb659676047d958ac7b3d71a914af8df569be8a4f9e02c3c7e1c7bfa303da8de",
+        "newCanonicalHash": "sha256:f8a00896636bfa1b395ea1d04fa0e0441844952b28f711df9b372d2a1d00fb4e"
+      },
+      {
+        "path": "library/imports/I-0002.json",
+        "operation": "create",
+        "newByteHash": "sha256:3d4c8b4a7f4f4443a778b76e7cbec9e4030629091885f2be6cc7fe9fcc449766",
+        "newCanonicalHash": "sha256:fc51d406b709881d01560ed6779787b424008988ce387b102d958e78991b523e"
+      }
+    ],
+    "canonicalization": "canonical-json.v1",
+    "eventId": "ev-45493e2b28fa",
+    "note": "library import I-0002"
+  },
+  "staged": {
+    "library/authors/P-0005.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0005\",\n  \"displayName\": \"A. Hulbert\",\n  \"familyName\": \"Hulbert\",\n  \"givenName\": \"A.\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0002\",\n    \"origin\": \"I-0002@1\"\n  },\n  \"canonicalHash\": \"sha256:d89d3660e724718dbffcdbd2245939eb95ce0f07517244d2bbaf6a5dc3e79a42\"\n}\n",
+    "library/authorships/H-0005.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0005\",\n  \"sourceVersionId\": \"V-0003\",\n  \"authorId\": \"P-0005\",\n  \"position\": 1,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0002\",\n    \"origin\": \"I-0002@1\"\n  },\n  \"canonicalHash\": \"sha256:9227da1a9929b40e2010d77ce30b3d2645d3b97b777bfcfd9561128724eaa21d\"\n}\n",
+    "library/sources/S-0002.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"S-0002\",\n  \"title\": \"A Sceptics View: “Kleiber’s Law” or the “3/4 Rule” is neither a Law nor a Rule but Rather an Empirical Approximation\",\n  \"workKind\": \"article\",\n  \"externalIds\": [\n    {\n      \"scheme\": \"doi\",\n      \"value\": \"10.3390/systems2020186\",\n      \"origin\": \"I-0002@1\",\n      \"validationStatus\": \"normalized\"\n    },\n    {\n      \"scheme\": \"url\",\n      \"value\": \"https://doi.org/10.3390/systems2020186\",\n      \"origin\": \"I-0002@1\",\n      \"validationStatus\": \"normalized\"\n    }\n  ],\n  \"keywordLabels\": [],\n  \"collectionIds\": [],\n  \"provenance\": {\n    \"importId\": \"I-0002\",\n    \"origin\": \"I-0002@1\"\n  },\n  \"canonicalHash\": \"sha256:a40f689dc23c703713f150fc7c137feca02cf478c5504c41e0713e695161c4d5\"\n}\n",
+    "library/versions/V-0003.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"V-0003\",\n  \"sourceId\": \"S-0002\",\n  \"versionKind\": \"publication\",\n  \"title\": \"A Sceptics View: “Kleiber’s Law” or the “3/4 Rule” is neither a Law nor a Rule but Rather an Empirical Approximation\",\n  \"issued\": \"2014\",\n  \"entryType\": \"article\",\n  \"container\": \"Systems\",\n  \"volume\": \"2\",\n  \"pages\": \"186-202\",\n  \"relations\": [],\n  \"assetIds\": [],\n  \"provenance\": {\n    \"importId\": \"I-0002\",\n    \"origin\": \"I-0002@1\"\n  },\n  \"canonicalHash\": \"sha256:f8a00896636bfa1b395ea1d04fa0e0441844952b28f711df9b372d2a1d00fb4e\"\n}\n",
+    "library/imports/I-0002.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"I-0002\",\n  \"format\": \"bibtex\",\n  \"adapterVersion\": \"adapter.bibtex.v3\",\n  \"inputName\": \"/tmp/example-rAMBvD/Metabolic scaling/manuscript/refs.bib\",\n  \"payloadHash\": \"sha256:fc268d4d3f23a3e20aa5e41aabaca33a0e7ccd7fa1ee76b05354fbb94e8ab78f\",\n  \"entries\": 1,\n  \"aliases\": [\n    {\n      \"position\": 1,\n      \"key\": \"hulbert2014\",\n      \"rawHash\": \"sha256:310b528699103f4dd413b5abc7ca9d6b8d8bec437b8aadb4cd0702caf8f14172\"\n    }\n  ],\n  \"entryRecords\": [\n    {\n      \"position\": 1,\n      \"rawText\": \"@article{hulbert2014,\\n  author = {Hulbert, A.},\\n  title = {A Sceptics View: “Kleiber’s Law” or the “3/4 Rule” is neither a Law nor a Rule but Rather an Empirical Approximation},\\n  year = {2014},\\n  journal = {Systems},\\n  volume = {2},\\n  pages = {186-202},\\n  doi = {10.3390/systems2020186},\\n  url = {https://doi.org/10.3390/systems2020186}\\n}\",\n      \"rawHash\": \"sha256:310b528699103f4dd413b5abc7ca9d6b8d8bec437b8aadb4cd0702caf8f14172\",\n      \"assertions\": [\n        {\n          \"scheme\": \"doi\",\n          \"value\": \"10.3390/systems2020186\",\n          \"origin\": \"I-0002@1\",\n          \"validationStatus\": \"normalized\"\n        },\n        {\n          \"scheme\": \"url\",\n          \"value\": \"https://doi.org/10.3390/systems2020186\",\n          \"origin\": \"I-0002@1\",\n          \"validationStatus\": \"normalized\"\n        }\n      ]\n    }\n  ],\n  \"resolutions\": [\n    {\n      \"position\": 1,\n      \"action\": \"admitted-new\",\n      \"sourceId\": \"S-0002\",\n      \"versionId\": \"V-0003\"\n    }\n  ],\n  \"admittedAt\": \"2026-12-28T09:00:06.000Z\",\n  \"canonicalHash\": \"sha256:fc51d406b709881d01560ed6779787b424008988ce387b102d958e78991b523e\"\n}\n"
+  },
+  "snapshotManifest": [],
+  "event": {
+    "schemaVersion": 1,
+    "id": "ev-45493e2b28fa",
+    "ts": "2026-12-28T09:00:06.000Z",
+    "type": "derivation",
+    "activity": {
+      "kind": "extraction",
+      "instrument": "adapter.bibtex.v3",
+      "capabilityVersion": "library.m2a.1"
+    },
+    "used": [],
+    "generated": [
+      {
+        "kind": "source",
+        "id": "S-0002"
+      },
+      {
+        "kind": "task",
+        "id": "I-0002"
+      }
+    ],
+    "agent": {
+      "id": "app:workbench"
+    },
+    "outcome": "success",
+    "note": "library import I-0002 (bibtex)"
+  }
+}

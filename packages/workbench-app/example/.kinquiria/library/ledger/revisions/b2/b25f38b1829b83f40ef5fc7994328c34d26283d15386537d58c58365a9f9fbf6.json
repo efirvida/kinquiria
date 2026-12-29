@@ -1,0 +1,15 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "A-0003",
+  "sourceVersionId": "V-0004",
+  "mediaType": "application/pdf",
+  "byteHash": "sha256:41ac87a13367d2b104aea42e04f089a5405bf4035e58ab1096647ad8f7d8ae03",
+  "bytes": 506074,
+  "retrievedFrom": "hulbert2014.pdf",
+  "retrievedAt": "2026-12-28T09:00:08.000Z",
+  "provenance": {
+    "importId": "attach-V-0004",
+    "origin": "attach-version:V-0004"
+  },
+  "canonicalHash": "sha256:0547b36ddb411b765e1a0970d69217a3ec86a2e6d9e79480f633c6778dcd324a"
+}

@@ -1,0 +1,48 @@
+{
+  "transaction": {
+    "schemaVersion": 1,
+    "transactionId": "tx-448be70a-a0c6-4428-80b4-56d1e142c92b",
+    "phase": "commit",
+    "ts": "2026-12-28T09:00:24.000Z",
+    "author": {
+      "id": "human:example"
+    },
+    "baseRevisions": [],
+    "canonicalization": "canonical-json.v1",
+    "eventId": "tx-448be70a-a0c6-4428-80b4-56d1e142c92b",
+    "changes": [
+      {
+        "path": "artifacts/R-9d44b1d3.json",
+        "operation": "create",
+        "newByteHash": "sha256:f65cdaa198de8b505f67990ece568576a08cf9855498bb4b192b6a738269bbc8",
+        "newCanonicalHash": "sha256:d24481532b65e0ebd523b5c419fe2d06e343e2cd5a9be7cf96a3779994892e63"
+      }
+    ]
+  },
+  "staged": {
+    "artifacts/R-9d44b1d3.json": "{\n  \"schemaVersion\": 1,\n  \"kind\": \"artifact\",\n  \"id\": \"R-9d44b1d3\",\n  \"title\": \"Metabolic rate against body mass, mammals and birds\",\n  \"type\": \"figure\",\n  \"file\": \".kinquiria/kept-outputs/files/metabolic-scaling-cell-4-output-1.png\",\n  \"byteHash\": \"sha256:c289fafd4d94c62e11f4703c4330b5f96db08fabb51bc1473c425661a114aa19\",\n  \"from\": \"metabolic-scaling.ipynb, cell 4\"\n}\n"
+  },
+  "snapshotManifest": [],
+  "event": {
+    "schemaVersion": 1,
+    "id": "tx-448be70a-a0c6-4428-80b4-56d1e142c92b",
+    "ts": "2026-12-28T09:00:24.000Z",
+    "type": "derivation",
+    "activity": {
+      "kind": "computation",
+      "instrument": "claims-page",
+      "capabilityVersion": "1"
+    },
+    "used": [],
+    "generated": [
+      {
+        "kind": "artifact",
+        "id": "R-9d44b1d3"
+      }
+    ],
+    "agent": {
+      "id": "human:example"
+    },
+    "outcome": "success"
+  }
+}

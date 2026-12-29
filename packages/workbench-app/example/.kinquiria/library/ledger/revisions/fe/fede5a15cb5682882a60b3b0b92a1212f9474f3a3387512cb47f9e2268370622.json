@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0003",
+  "displayName": "Giles Warrack",
+  "familyName": "Warrack",
+  "givenName": "Giles",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0001",
+    "origin": "I-0001@0"
+  },
+  "canonicalHash": "sha256:3bc52f83c03d8da13dd3daf19877fc0fa9b239b3e844b373267c6b2f9503a59d"
+}

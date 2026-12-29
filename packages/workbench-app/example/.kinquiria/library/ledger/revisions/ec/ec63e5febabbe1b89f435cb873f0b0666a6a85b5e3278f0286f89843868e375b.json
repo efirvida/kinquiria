@@ -1,0 +1,16 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "V-0008",
+  "sourceId": "S-0004",
+  "versionKind": "other",
+  "relations": [],
+  "assetIds": [
+    "A-0007",
+    "A-0008"
+  ],
+  "provenance": {
+    "importId": "attach-V-0008",
+    "origin": "attach-version:V-0008"
+  },
+  "canonicalHash": "sha256:2ceb04f3e87f1928961f10b8c9302df812438e1e2198042a80df24567aa29165"
+}

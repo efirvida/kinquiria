@@ -1,0 +1,15 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "A-0005",
+  "sourceVersionId": "V-0006",
+  "mediaType": "application/pdf",
+  "byteHash": "sha256:aa64632d81278a6fa13f8bd104336f39b87e22f2f0b570ae78ec3b437505e807",
+  "bytes": 207657,
+  "retrievedFrom": "munn2013.pdf",
+  "retrievedAt": "2026-12-28T09:00:11.000Z",
+  "provenance": {
+    "importId": "attach-V-0006",
+    "origin": "attach-version:V-0006"
+  },
+  "canonicalHash": "sha256:a36b03ee4b8d30b3bb0c97c23f35a989f432f5441afd74a9d8a7bc06f9b0e1f8"
+}

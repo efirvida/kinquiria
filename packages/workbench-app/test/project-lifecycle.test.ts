@@ -42,6 +42,7 @@ async function fixture(t: import("node:test").TestContext) {
   const service = createProjectLifecycle({
     history,
     registry,
+    example: join(import.meta.dirname, "..", "example"),
     start: async (path, signal) => {
       started.push(path);
       await prepare(path, signal);
@@ -673,6 +674,31 @@ test("a list of recent projects written before this, with names and paths only, 
   const answer = await service.handle({ id: "1", method: "project.session", params: {} });
   assert.deepEqual((answer as { result: { recent: unknown[] } }).result.recent, [old]);
   await service.close();
+});
+
+test("the example is copied whole into the folder the person chose, and a second one gets a number", async (t) => {
+  const f = await fixture(t);
+  const at = join(realpathSync(f.root), "Metabolic scaling");
+  const opened = await f.ok("project.openExample", { parent: f.root });
+  assert.equal(opened.active.path, at);
+  const source = join(import.meta.dirname, "..", "example");
+  const files = (folder: string) =>
+    readdirSync(folder, { recursive: true, encoding: "utf8" }).sort();
+  assert.deepEqual(files(at), files(source));
+  writeFileSync(join(at, "README.md"), "mine");
+  assert.equal((await f.ok("project.openExample", { parent: f.root })).active.path, `${at} 2`);
+  assert.equal(readFileSync(join(at, "README.md"), "utf8"), "mine");
+
+  failure(
+    await f.call("project.openExample", { parent: join(f.root, "nowhere") }),
+    "invalid_project",
+    "Parent folder does not exist or is not a directory",
+  );
+  f.prepare(async () => {
+    throw new Error("startup failed");
+  });
+  await f.call("project.openExample", { parent: f.root });
+  assert.equal(existsSync(`${at} 3`), false);
 });
 
 test("a copy to review becomes a project beside its file, once; one that is no copy leaves nothing", async (t) => {

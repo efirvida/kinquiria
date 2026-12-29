@@ -18,7 +18,7 @@ export interface ProjectKeyword {
   readonly label: string;
   readonly key: string;
   readonly addedBy: "person" | "agent";
-  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-29 do not say it. */
+  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-28 do not say it. */
   readonly actor?: string;
   readonly ts: string;
   readonly from: readonly KeywordOrigin[];

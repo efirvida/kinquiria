@@ -19,7 +19,13 @@ import { Mark } from "../../ui/Mark";
 import { ThemeMenu } from "../../ui/ThemeMenu";
 import { useSettingsSheet } from "../settings/sheet";
 import type { StartupState } from "./controller";
-import { Recents, type StartupController, useOpenFolder, useOpenReview } from "./StartupDialog";
+import {
+  Recents,
+  type StartupController,
+  useOpenExample,
+  useOpenFolder,
+  useOpenReview,
+} from "./StartupDialog";
 
 /** Everything before a project is open (welcome.html). Launch shows this page and opens nothing by itself (ADR-0037). */
 export function Welcome({
@@ -32,6 +38,7 @@ export function Welcome({
   const { t } = useLingui();
   useSettingsSheet();
   const openFolder = useOpenFolder(controller);
+  const openExample = useOpenExample(controller);
   const openReview = useOpenReview(controller);
   const start = useRef<HTMLButtonElement>(null);
   const { session } = state;
@@ -74,6 +81,14 @@ export function Welcome({
               <button className="btn btn-lg" type="button" onClick={openFolder}>
                 <Icon name="folder-open" />
                 <Trans>Open project…</Trans>
+              </button>
+              <button
+                className="btn btn-lg btn-ghost"
+                type="button"
+                title={t`A finished study to look around in. You choose the folder where its copy goes.`}
+                onClick={openExample}
+              >
+                <Trans>Open an example…</Trans>
               </button>
               <button
                 className="btn btn-lg btn-ghost"

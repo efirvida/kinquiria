@@ -1,0 +1,26 @@
+{
+  "id": "E-89f37282-f9dd-4c32-9e2e-78c0d5872634",
+  "claimId": "C-002",
+  "relation": "supports",
+  "target": {
+    "kind": "source",
+    "id": "S-0001"
+  },
+  "locator": {
+    "assetId": "sha256:ffca808bc026970640aef2760a422f771a6a3888d8e8e340508410a1d54945b1",
+    "selectors": [
+      {
+        "type": "FragmentSelector",
+        "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+        "value": "page=5"
+      },
+      {
+        "type": "TextQuoteSelector",
+        "exact": "The scaling exponents of the major groups of endothermic animals ranged from 0.565 in Monotremata, 0.753 in Marsupialia, 0.736 in Eutheria, 0.727 in Paleognathae (flightless birds), 0.691 in Non-Passeriformes to 0.668 in Passeriformes"
+      }
+    ]
+  },
+  "note": "R-049aa3dc",
+  "schemaVersion": 1,
+  "kind": "evidence-link"
+}

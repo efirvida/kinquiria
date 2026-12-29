@@ -1,0 +1,157 @@
+{
+  "transaction": {
+    "schemaVersion": 1,
+    "transactionId": "tx-61f8b916-662a-4e37-a71b-3171d00bca3d",
+    "phase": "commit",
+    "ts": "2026-12-28T09:00:26.000Z",
+    "author": {
+      "id": "human:example"
+    },
+    "baseRevisions": [],
+    "canonicalization": "canonical-json.v1",
+    "eventId": "tx-61f8b916-662a-4e37-a71b-3171d00bca3d",
+    "changes": [
+      {
+        "path": "claims/C-001.json",
+        "operation": "create",
+        "newByteHash": "sha256:e096de0203a4796e83e92565ecbe3a7b4b769cf480fe0840444db5fd09d55045",
+        "newCanonicalHash": "sha256:d44472c73591fa77bbfee59becc4693546d22cc093e4f566b208b20558e72914"
+      },
+      {
+        "path": "evidence-links/E-26b7f6a8-141e-4e29-8a53-f3586efc1644.json",
+        "operation": "create",
+        "newByteHash": "sha256:aea0d1740c7e533f5df7646155321f8201e25d612d05181febb39666c32cd374",
+        "newCanonicalHash": "sha256:b95e751637eb5c416ee35ed9a2a7f399bbde5b8bd5417366462feae1f268e974"
+      },
+      {
+        "path": "checks/K-100e6518-a50e-47e2-822a-ed36cf0ddd45.json",
+        "operation": "create",
+        "newByteHash": "sha256:f17664cc933d122e051f042945bf2124e0ad5e76ba4ddbd15430b46d432b890d",
+        "newCanonicalHash": "sha256:44dbe1442af64934c7a5c6683fde9230a095ab9f995cead23fa8fac59610ef1f"
+      },
+      {
+        "path": "evidence-links/E-5f2ec251-012f-485c-8ba3-5e6700a10013.json",
+        "operation": "create",
+        "newByteHash": "sha256:10647aadb6d8123f79d175d618af9f9e77b8cf1a61edaf490f4b89db527f349e",
+        "newCanonicalHash": "sha256:4688c7f605b47133a2f23d7b6f8cdfff12d8d598bb8019b0cf8b4199fcb57748"
+      },
+      {
+        "path": "checks/K-db11b02b-cf66-4fb5-9244-a1f421e44de8.json",
+        "operation": "create",
+        "newByteHash": "sha256:67906c720b5c597c88f7c28786f963aa76d918a5092df465525f3db117ae9359",
+        "newCanonicalHash": "sha256:3354ffac331112bfa6faff28c201937d2adc9ee259f5e105cfe32c9c8d4694fb"
+      },
+      {
+        "path": "evidence-links/E-3187cc9b-9ca2-449c-a956-cc1b7f37ccd7.json",
+        "operation": "create",
+        "newByteHash": "sha256:ee1a122e50a560b4dc31dd2a6abd3117a73e3cefc3fd2411297a3037efd7c929",
+        "newCanonicalHash": "sha256:7a493759a7e12d2c424294ed7a2e8bfe434e15458470bdae5d831437e38ca67f"
+      },
+      {
+        "path": "checks/K-26dd3e62-bfc7-4949-9dbb-9fac63bd49a5.json",
+        "operation": "create",
+        "newByteHash": "sha256:af3c46e39ab24644643cf31cbf2b47b60bd52e5ec73da7c4b1507d733df5feeb",
+        "newCanonicalHash": "sha256:b676b4c148d0b7a032dda1eb031f3c14f6d8e82cebe2984b9ef8e7a972bf6537"
+      },
+      {
+        "path": "evidence-links/E-06011ccd-4cf9-44b8-b3b7-3308920d8f8b.json",
+        "operation": "create",
+        "newByteHash": "sha256:29c31fe374532b5be5ef9919a1d4f5b9f7c9d03c0d98c644d302ee419e200c61",
+        "newCanonicalHash": "sha256:20f89a3d5528021ccc398d783ab13e0ab56af601fe654a65616908ec04768d6d"
+      },
+      {
+        "path": "checks/K-75cfbf8f-aca6-4054-ac37-d175aca5f968.json",
+        "operation": "create",
+        "newByteHash": "sha256:5556edaeefcfcabdb9016ece6924896a0bc798c90c330e5be432758f5d17ed65",
+        "newCanonicalHash": "sha256:16520cc59f613877344171ca9e20c6b83b1c281a5da00df122a1170c496faf68"
+      }
+    ]
+  },
+  "staged": {
+    "claims/C-001.json": "{\n  \"id\": \"C-001\",\n  \"text\": \"There is no single scaling exponent of basal metabolic rate that holds for all mammals and birds.\",\n  \"scope\": \"Adult mammals and birds at rest, across species\",\n  \"questionIds\": [],\n  \"schemaVersion\": 1,\n  \"kind\": \"claim\"\n}\n",
+    "evidence-links/E-26b7f6a8-141e-4e29-8a53-f3586efc1644.json": "{\n  \"id\": \"E-26b7f6a8-141e-4e29-8a53-f3586efc1644\",\n  \"claimId\": \"C-001\",\n  \"relation\": \"supports\",\n  \"target\": {\n    \"kind\": \"source\",\n    \"id\": \"S-0002\"\n  },\n  \"locator\": {\n    \"assetId\": \"sha256:41ac87a13367d2b104aea42e04f089a5405bf4035e58ab1096647ad8f7d8ae03\",\n    \"selectors\": [\n      {\n        \"type\": \"FragmentSelector\",\n        \"conformsTo\": \"http://tools.ietf.org/rfc/rfc3778\",\n        \"value\": \"page=1\"\n      },\n      {\n        \"type\": \"TextQuoteSelector\",\n        \"exact\": \"There is no universal metabolic scaling exponent\"\n      }\n    ]\n  },\n  \"note\": \"R-bd07090d\",\n  \"schemaVersion\": 1,\n  \"kind\": \"evidence-link\"\n}\n",
+    "checks/K-100e6518-a50e-47e2-822a-ed36cf0ddd45.json": "{\n  \"id\": \"K-100e6518-a50e-47e2-822a-ed36cf0ddd45\",\n  \"dimension\": \"locator-validity\",\n  \"subject\": {\n    \"kind\": \"evidence-link\",\n    \"id\": \"E-26b7f6a8-141e-4e29-8a53-f3586efc1644\",\n    \"revision\": \"sha256:aea0d1740c7e533f5df7646155321f8201e25d612d05181febb39666c32cd374\"\n  },\n  \"inputs\": [\n    {\n      \"kind\": \"source\",\n      \"id\": \"S-0002\",\n      \"revision\": \"sha256:18369e77ab7e8ad6ba60fbfcbbaf3e5037338f88f9ee0f6f79f16da1704fe060\"\n    }\n  ],\n  \"procedure\": {\n    \"id\": \"pdfjs-page-text-nfkc-whitespace\",\n    \"version\": \"3\"\n  },\n  \"performedBy\": {\n    \"id\": \"harness.pdf\",\n    \"exposure\": \"mechanical\"\n  },\n  \"outcome\": \"pass\",\n  \"reason\": \"the quote was found inside the addressed region\",\n  \"limitations\": [\n    \"page-text comparison only; semantic support not assessed\",\n    \"quote absence is bounded by pdf.js text extraction\"\n  ],\n  \"schemaVersion\": 1,\n  \"kind\": \"check\"\n}\n",
+    "evidence-links/E-5f2ec251-012f-485c-8ba3-5e6700a10013.json": "{\n  \"id\": \"E-5f2ec251-012f-485c-8ba3-5e6700a10013\",\n  \"claimId\": \"C-001\",\n  \"relation\": \"supports\",\n  \"target\": {\n    \"kind\": \"source\",\n    \"id\": \"S-0003\"\n  },\n  \"locator\": {\n    \"assetId\": \"sha256:aa64632d81278a6fa13f8bd104336f39b87e22f2f0b570ae78ec3b437505e807\",\n    \"selectors\": [\n      {\n        \"type\": \"FragmentSelector\",\n        \"conformsTo\": \"http://tools.ietf.org/rfc/rfc3778\",\n        \"value\": \"page=2\"\n      },\n      {\n        \"type\": \"TextQuoteSelector\",\n        \"exact\": \"considerable heterogeneity in the scaling exponent of animal BMRs at least, with around 50% of orders displaying slopes for body-mass: BMR scaling that deviate from the expected (accord- ing to EER) slope 0.75\"\n      }\n    ]\n  },\n  \"note\": \"R-e13fb2dc\",\n  \"schemaVersion\": 1,\n  \"kind\": \"evidence-link\"\n}\n",
+    "checks/K-db11b02b-cf66-4fb5-9244-a1f421e44de8.json": "{\n  \"id\": \"K-db11b02b-cf66-4fb5-9244-a1f421e44de8\",\n  \"dimension\": \"locator-validity\",\n  \"subject\": {\n    \"kind\": \"evidence-link\",\n    \"id\": \"E-5f2ec251-012f-485c-8ba3-5e6700a10013\",\n    \"revision\": \"sha256:10647aadb6d8123f79d175d618af9f9e77b8cf1a61edaf490f4b89db527f349e\"\n  },\n  \"inputs\": [\n    {\n      \"kind\": \"source\",\n      \"id\": \"S-0003\",\n      \"revision\": \"sha256:da6080fd1df51c07485b3ace9c80a5dd9c3b3344986247d3199fde60ec633794\"\n    }\n  ],\n  \"procedure\": {\n    \"id\": \"pdfjs-page-text-nfkc-whitespace\",\n    \"version\": \"3\"\n  },\n  \"performedBy\": {\n    \"id\": \"harness.pdf\",\n    \"exposure\": \"mechanical\"\n  },\n  \"outcome\": \"pass\",\n  \"reason\": \"the quote was found inside the addressed region\",\n  \"limitations\": [\n    \"page-text comparison only; semantic support not assessed\",\n    \"quote absence is bounded by pdf.js text extraction\"\n  ],\n  \"schemaVersion\": 1,\n  \"kind\": \"check\"\n}\n",
+    "evidence-links/E-3187cc9b-9ca2-449c-a956-cc1b7f37ccd7.json": "{\n  \"id\": \"E-3187cc9b-9ca2-449c-a956-cc1b7f37ccd7\",\n  \"claimId\": \"C-001\",\n  \"relation\": \"refutes\",\n  \"target\": {\n    \"kind\": \"source\",\n    \"id\": \"S-0001\"\n  },\n  \"locator\": {\n    \"assetId\": \"sha256:ffca808bc026970640aef2760a422f771a6a3888d8e8e340508410a1d54945b1\",\n    \"selectors\": [\n      {\n        \"type\": \"FragmentSelector\",\n        \"conformsTo\": \"http://tools.ietf.org/rfc/rfc3778\",\n        \"value\": \"page=7\"\n      },\n      {\n        \"type\": \"TextQuoteSelector\",\n        \"exact\": \"the model with one common slope (0.7248) and a separate intercept for each of the major groups is the best one, in the sense that it is the simplest model explaining the data\"\n      }\n    ]\n  },\n  \"note\": \"R-48b68852\",\n  \"schemaVersion\": 1,\n  \"kind\": \"evidence-link\"\n}\n",
+    "checks/K-26dd3e62-bfc7-4949-9dbb-9fac63bd49a5.json": "{\n  \"id\": \"K-26dd3e62-bfc7-4949-9dbb-9fac63bd49a5\",\n  \"dimension\": \"locator-validity\",\n  \"subject\": {\n    \"kind\": \"evidence-link\",\n    \"id\": \"E-3187cc9b-9ca2-449c-a956-cc1b7f37ccd7\",\n    \"revision\": \"sha256:ee1a122e50a560b4dc31dd2a6abd3117a73e3cefc3fd2411297a3037efd7c929\"\n  },\n  \"inputs\": [\n    {\n      \"kind\": \"source\",\n      \"id\": \"S-0001\",\n      \"revision\": \"sha256:73b83d65a05829fd96c0a3371ebcf9dbbd926302cd564a5752917964aabb6da4\"\n    }\n  ],\n  \"procedure\": {\n    \"id\": \"pdfjs-page-text-nfkc-whitespace\",\n    \"version\": \"3\"\n  },\n  \"performedBy\": {\n    \"id\": \"harness.pdf\",\n    \"exposure\": \"mechanical\"\n  },\n  \"outcome\": \"pass\",\n  \"reason\": \"the quote was found inside the addressed region\",\n  \"limitations\": [\n    \"page-text comparison only; semantic support not assessed\",\n    \"quote absence is bounded by pdf.js text extraction\"\n  ],\n  \"schemaVersion\": 1,\n  \"kind\": \"check\"\n}\n",
+    "evidence-links/E-06011ccd-4cf9-44b8-b3b7-3308920d8f8b.json": "{\n  \"id\": \"E-06011ccd-4cf9-44b8-b3b7-3308920d8f8b\",\n  \"claimId\": \"C-001\",\n  \"relation\": \"supports\",\n  \"target\": {\n    \"kind\": \"artifact\",\n    \"id\": \"R-9d44b1d3\"\n  },\n  \"locator\": {\n    \"assetId\": \"sha256:f65cdaa198de8b505f67990ece568576a08cf9855498bb4b192b6a738269bbc8\",\n    \"selectors\": [\n      {\n        \"type\": \"FragmentSelector\",\n        \"conformsTo\": \"http://tools.ietf.org/rfc/rfc6901\",\n        \"value\": \"/byteHash\"\n      }\n    ]\n  },\n  \"schemaVersion\": 1,\n  \"kind\": \"evidence-link\"\n}\n",
+    "checks/K-75cfbf8f-aca6-4054-ac37-d175aca5f968.json": "{\n  \"id\": \"K-75cfbf8f-aca6-4054-ac37-d175aca5f968\",\n  \"dimension\": \"locator-validity\",\n  \"subject\": {\n    \"kind\": \"evidence-link\",\n    \"id\": \"E-06011ccd-4cf9-44b8-b3b7-3308920d8f8b\",\n    \"revision\": \"sha256:29c31fe374532b5be5ef9919a1d4f5b9f7c9d03c0d98c644d302ee419e200c61\"\n  },\n  \"inputs\": [\n    {\n      \"kind\": \"artifact\",\n      \"id\": \"R-9d44b1d3\",\n      \"revision\": \"sha256:f65cdaa198de8b505f67990ece568576a08cf9855498bb4b192b6a738269bbc8\"\n    }\n  ],\n  \"procedure\": {\n    \"id\": \"kept-file\",\n    \"version\": \"1\"\n  },\n  \"performedBy\": {\n    \"id\": \"claims-page\",\n    \"exposure\": \"mechanical\"\n  },\n  \"outcome\": \"pass\",\n  \"reason\": \"The kept file is there, and it is what was kept.\",\n  \"limitations\": [\n    \"It does not say whether the result supports the claim.\"\n  ],\n  \"schemaVersion\": 1,\n  \"kind\": \"check\"\n}\n"
+  },
+  "snapshotManifest": [],
+  "event": {
+    "schemaVersion": 1,
+    "id": "tx-61f8b916-662a-4e37-a71b-3171d00bca3d",
+    "ts": "2026-12-28T09:00:26.000Z",
+    "type": "derivation",
+    "activity": {
+      "kind": "extraction",
+      "instrument": "ledger.draft-promotion",
+      "capabilityVersion": "1"
+    },
+    "used": [
+      {
+        "kind": "source",
+        "id": "S-0002",
+        "revision": "sha256:18369e77ab7e8ad6ba60fbfcbbaf3e5037338f88f9ee0f6f79f16da1704fe060"
+      },
+      {
+        "kind": "source",
+        "id": "S-0003",
+        "revision": "sha256:da6080fd1df51c07485b3ace9c80a5dd9c3b3344986247d3199fde60ec633794"
+      },
+      {
+        "kind": "source",
+        "id": "S-0001",
+        "revision": "sha256:73b83d65a05829fd96c0a3371ebcf9dbbd926302cd564a5752917964aabb6da4"
+      },
+      {
+        "kind": "artifact",
+        "id": "R-9d44b1d3",
+        "revision": "sha256:f65cdaa198de8b505f67990ece568576a08cf9855498bb4b192b6a738269bbc8"
+      }
+    ],
+    "generated": [
+      {
+        "kind": "claim",
+        "id": "C-001"
+      },
+      {
+        "kind": "evidence-link",
+        "id": "E-26b7f6a8-141e-4e29-8a53-f3586efc1644"
+      },
+      {
+        "kind": "check",
+        "id": "K-100e6518-a50e-47e2-822a-ed36cf0ddd45"
+      },
+      {
+        "kind": "evidence-link",
+        "id": "E-5f2ec251-012f-485c-8ba3-5e6700a10013"
+      },
+      {
+        "kind": "check",
+        "id": "K-db11b02b-cf66-4fb5-9244-a1f421e44de8"
+      },
+      {
+        "kind": "evidence-link",
+        "id": "E-3187cc9b-9ca2-449c-a956-cc1b7f37ccd7"
+      },
+      {
+        "kind": "check",
+        "id": "K-26dd3e62-bfc7-4949-9dbb-9fac63bd49a5"
+      },
+      {
+        "kind": "evidence-link",
+        "id": "E-06011ccd-4cf9-44b8-b3b7-3308920d8f8b"
+      },
+      {
+        "kind": "check",
+        "id": "K-75cfbf8f-aca6-4054-ac37-d175aca5f968"
+      }
+    ],
+    "agent": {
+      "id": "human:example"
+    },
+    "outcome": "success"
+  }
+}

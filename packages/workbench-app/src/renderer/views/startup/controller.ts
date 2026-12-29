@@ -151,6 +151,14 @@ export function createStartup(bridge: WorkbenchBridge) {
       operation = () => bridge.request("project.open", { path: project.path });
       await run();
     },
+    /** A copy of the example, in a folder of its own inside the one they chose. Whether it opened. */
+    async openExample(parent: string): Promise<boolean> {
+      update({ target: { path: parent, name: "Metabolic scaling" } });
+      running = "loading";
+      operation = () => bridge.request("project.openExample", { parent });
+      await run();
+      return state.view === "closed" && state.session?.active !== null;
+    },
     /** A copy to review: it becomes a project in a folder of its own. */
     async openReview(file: string) {
       const name = (file.split(/[\\/]/).at(-1) ?? file).replace(/\.kqreview$/i, "");

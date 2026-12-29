@@ -6,6 +6,7 @@ export const HOST_ONLY: ReadonlySet<string> = new Set([
   "project.open",
   "project.create",
   "project.openReview",
+  "project.openExample",
   "project.clearRecent",
   "project.cancel",
   "startup.readiness",

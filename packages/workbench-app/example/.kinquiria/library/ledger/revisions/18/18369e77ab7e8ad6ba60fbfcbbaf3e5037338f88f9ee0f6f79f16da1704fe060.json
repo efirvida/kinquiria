@@ -1,0 +1,27 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "S-0002",
+  "title": "A Sceptics View: “Kleiber’s Law” or the “3/4 Rule” is neither a Law nor a Rule but Rather an Empirical Approximation",
+  "workKind": "article",
+  "externalIds": [
+    {
+      "scheme": "doi",
+      "value": "10.3390/systems2020186",
+      "origin": "I-0002@1",
+      "validationStatus": "normalized"
+    },
+    {
+      "scheme": "url",
+      "value": "https://doi.org/10.3390/systems2020186",
+      "origin": "I-0002@1",
+      "validationStatus": "normalized"
+    }
+  ],
+  "keywordLabels": [],
+  "collectionIds": [],
+  "provenance": {
+    "importId": "I-0002",
+    "origin": "I-0002@1"
+  },
+  "canonicalHash": "sha256:a40f689dc23c703713f150fc7c137feca02cf478c5504c41e0713e695161c4d5"
+}

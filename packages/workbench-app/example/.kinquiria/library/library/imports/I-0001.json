@@ -1,0 +1,47 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "I-0001",
+  "format": "bibtex",
+  "adapterVersion": "adapter.bibtex.v3",
+  "inputName": "/tmp/example-rAMBvD/Metabolic scaling/manuscript/refs.bib",
+  "payloadHash": "sha256:fc268d4d3f23a3e20aa5e41aabaca33a0e7ccd7fa1ee76b05354fbb94e8ab78f",
+  "entries": 1,
+  "aliases": [
+    {
+      "position": 0,
+      "key": "gavrilov2022",
+      "rawHash": "sha256:264f55b42e6eebc67006ad2732e2ff4a1237a4fdd51bcee3227aadf604d96135"
+    }
+  ],
+  "entryRecords": [
+    {
+      "position": 0,
+      "rawText": "@article{gavrilov2022,\n  author = {Gavrilov, Valery M. and Golubeva, Tatiana B. and Warrack, Giles and Bushuev, Andrey V.},\n  title = {Metabolic Scaling in Birds and Mammals: How Taxon Divergence Time, Phylogeny, and Metabolic Rate Affect the Relationship between Scaling Exponents and Intercepts},\n  year = {2022},\n  journal = {Biology},\n  volume = {11},\n  pages = {1067},\n  doi = {10.3390/biology11071067},\n  url = {https://doi.org/10.3390/biology11071067}\n}",
+      "rawHash": "sha256:264f55b42e6eebc67006ad2732e2ff4a1237a4fdd51bcee3227aadf604d96135",
+      "assertions": [
+        {
+          "scheme": "doi",
+          "value": "10.3390/biology11071067",
+          "origin": "I-0001@0",
+          "validationStatus": "normalized"
+        },
+        {
+          "scheme": "url",
+          "value": "https://doi.org/10.3390/biology11071067",
+          "origin": "I-0001@0",
+          "validationStatus": "normalized"
+        }
+      ]
+    }
+  ],
+  "resolutions": [
+    {
+      "position": 0,
+      "action": "admitted-new",
+      "sourceId": "S-0001",
+      "versionId": "V-0001"
+    }
+  ],
+  "admittedAt": "2026-12-28T09:00:03.000Z",
+  "canonicalHash": "sha256:fdf3b332f74cdcc46bf8c4e1c7421dd425fb4f3b03d8df72990d410bb08800b1"
+}

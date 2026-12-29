@@ -1,0 +1,26 @@
+{
+  "id": "E-26b7f6a8-141e-4e29-8a53-f3586efc1644",
+  "claimId": "C-001",
+  "relation": "supports",
+  "target": {
+    "kind": "source",
+    "id": "S-0002"
+  },
+  "locator": {
+    "assetId": "sha256:41ac87a13367d2b104aea42e04f089a5405bf4035e58ab1096647ad8f7d8ae03",
+    "selectors": [
+      {
+        "type": "FragmentSelector",
+        "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+        "value": "page=1"
+      },
+      {
+        "type": "TextQuoteSelector",
+        "exact": "There is no universal metabolic scaling exponent"
+      }
+    ]
+  },
+  "note": "R-bd07090d",
+  "schemaVersion": 1,
+  "kind": "evidence-link"
+}

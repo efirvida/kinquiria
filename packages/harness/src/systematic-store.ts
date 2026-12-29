@@ -378,7 +378,7 @@ export interface CellValue {
   /** Whether the words were found on that page of the stored PDF. */
   readonly found?: boolean;
   readonly by: "person" | "agent";
-  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-29 do not say it. */
+  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-28 do not say it. */
   readonly actor?: string;
   readonly model?: string;
   readonly version: number;

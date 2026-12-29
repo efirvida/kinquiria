@@ -1,0 +1,32 @@
+{
+  "id": "K-708fc551-08e8-4a8e-bdbc-fa093f8b6caa",
+  "dimension": "locator-validity",
+  "subject": {
+    "kind": "evidence-link",
+    "id": "E-89f37282-f9dd-4c32-9e2e-78c0d5872634",
+    "revision": "sha256:55f8ea711959746ac957c2e633b146df3b3ad86c0a0a85689b264da52bfc0157"
+  },
+  "inputs": [
+    {
+      "kind": "source",
+      "id": "S-0001",
+      "revision": "sha256:73b83d65a05829fd96c0a3371ebcf9dbbd926302cd564a5752917964aabb6da4"
+    }
+  ],
+  "procedure": {
+    "id": "pdfjs-page-text-nfkc-whitespace",
+    "version": "3"
+  },
+  "performedBy": {
+    "id": "harness.pdf",
+    "exposure": "mechanical"
+  },
+  "outcome": "pass",
+  "reason": "the quote was found inside the addressed region",
+  "limitations": [
+    "page-text comparison only; semantic support not assessed",
+    "quote absence is bounded by pdf.js text extraction"
+  ],
+  "schemaVersion": 1,
+  "kind": "check"
+}

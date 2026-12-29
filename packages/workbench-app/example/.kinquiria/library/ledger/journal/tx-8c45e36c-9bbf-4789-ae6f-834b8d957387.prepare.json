@@ -1,0 +1,103 @@
+{
+  "transaction": {
+    "schemaVersion": 1,
+    "transactionId": "tx-8c45e36c-9bbf-4789-ae6f-834b8d957387",
+    "phase": "commit",
+    "ts": "2026-12-28T09:00:29.000Z",
+    "author": {
+      "id": "human:example"
+    },
+    "baseRevisions": [],
+    "canonicalization": "canonical-json.v1",
+    "eventId": "tx-8c45e36c-9bbf-4789-ae6f-834b8d957387",
+    "changes": [
+      {
+        "path": "claims/C-002.json",
+        "operation": "create",
+        "newByteHash": "sha256:6f5ef8db83d97785c13f35853091aab86de3fdcb2008ac84c76b7b503a241d7a",
+        "newCanonicalHash": "sha256:a5da2dbcdeac73ec533d707d0db2afb7208eadca94616b7189675b7194258244"
+      },
+      {
+        "path": "evidence-links/E-89f37282-f9dd-4c32-9e2e-78c0d5872634.json",
+        "operation": "create",
+        "newByteHash": "sha256:55f8ea711959746ac957c2e633b146df3b3ad86c0a0a85689b264da52bfc0157",
+        "newCanonicalHash": "sha256:d624cdbdfa6df4ea33f39b0e656b3ebf124800e4390fdea530c0a0b3f7caa22c"
+      },
+      {
+        "path": "checks/K-708fc551-08e8-4a8e-bdbc-fa093f8b6caa.json",
+        "operation": "create",
+        "newByteHash": "sha256:3a0f8fddfd217e71e744f57bfc16d9b3c8be7043bb4377fd00cbdd49332ed9fc",
+        "newCanonicalHash": "sha256:8128a5bbb727ad2eef6f9a4b7d3cf9605104e19ef576b1ed72ee8f0bb8c837ab"
+      },
+      {
+        "path": "evidence-links/E-54b351f2-306b-4b3c-867f-dc705fb708c3.json",
+        "operation": "create",
+        "newByteHash": "sha256:18f15163a2c33a86223553716ce55770ebc2e0a466fde7196b8a69b98fa2af11",
+        "newCanonicalHash": "sha256:511498be14fd36c11a936c962ba3b00f1945659e2b3c7ced4ac1bf7bccb2d27e"
+      },
+      {
+        "path": "checks/K-8fcf0a02-18cd-4a30-8b06-26956e619fcf.json",
+        "operation": "create",
+        "newByteHash": "sha256:991bba2b97de8faf552071e8d7bad999d40713e59fc489615669abbded3678c3",
+        "newCanonicalHash": "sha256:7c9ae4bc86a9d480fd203a46cdee99375bb3133d5ce82a0a2d3661d6c0bb5bc2"
+      }
+    ]
+  },
+  "staged": {
+    "claims/C-002.json": "{\n  \"id\": \"C-002\",\n  \"text\": \"Resting metabolic rate rises less steeply with body mass in birds than in mammals.\",\n  \"scope\": \"Adult birds and mammals at rest, across species\",\n  \"questionIds\": [],\n  \"schemaVersion\": 1,\n  \"kind\": \"claim\"\n}\n",
+    "evidence-links/E-89f37282-f9dd-4c32-9e2e-78c0d5872634.json": "{\n  \"id\": \"E-89f37282-f9dd-4c32-9e2e-78c0d5872634\",\n  \"claimId\": \"C-002\",\n  \"relation\": \"supports\",\n  \"target\": {\n    \"kind\": \"source\",\n    \"id\": \"S-0001\"\n  },\n  \"locator\": {\n    \"assetId\": \"sha256:ffca808bc026970640aef2760a422f771a6a3888d8e8e340508410a1d54945b1\",\n    \"selectors\": [\n      {\n        \"type\": \"FragmentSelector\",\n        \"conformsTo\": \"http://tools.ietf.org/rfc/rfc3778\",\n        \"value\": \"page=5\"\n      },\n      {\n        \"type\": \"TextQuoteSelector\",\n        \"exact\": \"The scaling exponents of the major groups of endothermic animals ranged from 0.565 in Monotremata, 0.753 in Marsupialia, 0.736 in Eutheria, 0.727 in Paleognathae (flightless birds), 0.691 in Non-Passeriformes to 0.668 in Passeriformes\"\n      }\n    ]\n  },\n  \"note\": \"R-049aa3dc\",\n  \"schemaVersion\": 1,\n  \"kind\": \"evidence-link\"\n}\n",
+    "checks/K-708fc551-08e8-4a8e-bdbc-fa093f8b6caa.json": "{\n  \"id\": \"K-708fc551-08e8-4a8e-bdbc-fa093f8b6caa\",\n  \"dimension\": \"locator-validity\",\n  \"subject\": {\n    \"kind\": \"evidence-link\",\n    \"id\": \"E-89f37282-f9dd-4c32-9e2e-78c0d5872634\",\n    \"revision\": \"sha256:55f8ea711959746ac957c2e633b146df3b3ad86c0a0a85689b264da52bfc0157\"\n  },\n  \"inputs\": [\n    {\n      \"kind\": \"source\",\n      \"id\": \"S-0001\",\n      \"revision\": \"sha256:73b83d65a05829fd96c0a3371ebcf9dbbd926302cd564a5752917964aabb6da4\"\n    }\n  ],\n  \"procedure\": {\n    \"id\": \"pdfjs-page-text-nfkc-whitespace\",\n    \"version\": \"3\"\n  },\n  \"performedBy\": {\n    \"id\": \"harness.pdf\",\n    \"exposure\": \"mechanical\"\n  },\n  \"outcome\": \"pass\",\n  \"reason\": \"the quote was found inside the addressed region\",\n  \"limitations\": [\n    \"page-text comparison only; semantic support not assessed\",\n    \"quote absence is bounded by pdf.js text extraction\"\n  ],\n  \"schemaVersion\": 1,\n  \"kind\": \"check\"\n}\n",
+    "evidence-links/E-54b351f2-306b-4b3c-867f-dc705fb708c3.json": "{\n  \"id\": \"E-54b351f2-306b-4b3c-867f-dc705fb708c3\",\n  \"claimId\": \"C-002\",\n  \"relation\": \"supports\",\n  \"target\": {\n    \"kind\": \"artifact\",\n    \"id\": \"R-fec00f90\"\n  },\n  \"locator\": {\n    \"assetId\": \"sha256:c395c65a28afe51b6cf4656b7ce7da2e58c30331dee651f69edff567197f6192\",\n    \"selectors\": [\n      {\n        \"type\": \"FragmentSelector\",\n        \"conformsTo\": \"http://tools.ietf.org/rfc/rfc6901\",\n        \"value\": \"/byteHash\"\n      }\n    ]\n  },\n  \"schemaVersion\": 1,\n  \"kind\": \"evidence-link\"\n}\n",
+    "checks/K-8fcf0a02-18cd-4a30-8b06-26956e619fcf.json": "{\n  \"id\": \"K-8fcf0a02-18cd-4a30-8b06-26956e619fcf\",\n  \"dimension\": \"locator-validity\",\n  \"subject\": {\n    \"kind\": \"evidence-link\",\n    \"id\": \"E-54b351f2-306b-4b3c-867f-dc705fb708c3\",\n    \"revision\": \"sha256:18f15163a2c33a86223553716ce55770ebc2e0a466fde7196b8a69b98fa2af11\"\n  },\n  \"inputs\": [\n    {\n      \"kind\": \"artifact\",\n      \"id\": \"R-fec00f90\",\n      \"revision\": \"sha256:c395c65a28afe51b6cf4656b7ce7da2e58c30331dee651f69edff567197f6192\"\n    }\n  ],\n  \"procedure\": {\n    \"id\": \"kept-file\",\n    \"version\": \"1\"\n  },\n  \"performedBy\": {\n    \"id\": \"claims-page\",\n    \"exposure\": \"mechanical\"\n  },\n  \"outcome\": \"pass\",\n  \"reason\": \"The kept file is there, and it is what was kept.\",\n  \"limitations\": [\n    \"It does not say whether the result supports the claim.\"\n  ],\n  \"schemaVersion\": 1,\n  \"kind\": \"check\"\n}\n"
+  },
+  "snapshotManifest": [],
+  "event": {
+    "schemaVersion": 1,
+    "id": "tx-8c45e36c-9bbf-4789-ae6f-834b8d957387",
+    "ts": "2026-12-28T09:00:29.000Z",
+    "type": "derivation",
+    "activity": {
+      "kind": "extraction",
+      "instrument": "ledger.draft-promotion",
+      "capabilityVersion": "1"
+    },
+    "used": [
+      {
+        "kind": "source",
+        "id": "S-0001",
+        "revision": "sha256:73b83d65a05829fd96c0a3371ebcf9dbbd926302cd564a5752917964aabb6da4"
+      },
+      {
+        "kind": "artifact",
+        "id": "R-fec00f90",
+        "revision": "sha256:c395c65a28afe51b6cf4656b7ce7da2e58c30331dee651f69edff567197f6192"
+      }
+    ],
+    "generated": [
+      {
+        "kind": "claim",
+        "id": "C-002"
+      },
+      {
+        "kind": "evidence-link",
+        "id": "E-89f37282-f9dd-4c32-9e2e-78c0d5872634"
+      },
+      {
+        "kind": "check",
+        "id": "K-708fc551-08e8-4a8e-bdbc-fa093f8b6caa"
+      },
+      {
+        "kind": "evidence-link",
+        "id": "E-54b351f2-306b-4b3c-867f-dc705fb708c3"
+      },
+      {
+        "kind": "check",
+        "id": "K-8fcf0a02-18cd-4a30-8b06-26956e619fcf"
+      }
+    ],
+    "agent": {
+      "id": "human:example"
+    },
+    "outcome": "success"
+  }
+}

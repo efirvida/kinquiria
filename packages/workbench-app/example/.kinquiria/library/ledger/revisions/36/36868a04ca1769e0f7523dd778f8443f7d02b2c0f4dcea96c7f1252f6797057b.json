@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0009",
+  "displayName": "Marcus Clauss",
+  "familyName": "Clauss",
+  "givenName": "Marcus",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0003",
+    "origin": "I-0003@2"
+  },
+  "canonicalHash": "sha256:11d5734f3a7590cb917bcc8ecad51c2f29f686438b75ded713ac5c8456299b39"
+}

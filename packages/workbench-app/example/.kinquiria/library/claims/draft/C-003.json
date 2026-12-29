@@ -1,0 +1,76 @@
+{
+  "draftVersion": 1,
+  "path": "claims/draft/C-003.json",
+  "claim": {
+    "id": "C-003",
+    "text": "Among mammals, the smallest species scale less steeply than the largest.",
+    "scope": "Adult mammals at rest, across species",
+    "questionIds": []
+  },
+  "author": "human:example",
+  "problems": [],
+  "evidence": {
+    "id": "E-473f0718-a776-4c9b-9261-70cffeb7c381",
+    "claimId": "C-003",
+    "relation": "supports",
+    "target": {
+      "kind": "source",
+      "id": "S-0004"
+    },
+    "locator": {
+      "assetId": "sha256:34e54233af9a22146fa837067884b261018c2c26cf42a79492cb62c5fdfb16a1",
+      "selectors": [
+        {
+          "type": "FragmentSelector",
+          "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+          "value": "page=1"
+        },
+        {
+          "type": "TextQuoteSelector",
+          "exact": "taxa whose scaling exponents have been reported to be above or below 3/4 [29–34], or deviations from 3/ 4 that have been observed for small mammals"
+        }
+      ]
+    },
+    "note": "R-cbdf9572"
+  },
+  "subject": {
+    "kind": "evidence-link",
+    "id": "E-473f0718-a776-4c9b-9261-70cffeb7c381",
+    "revision": "sha256:f2236049446b4bfa1792d2d440562671895c11149ad0ac140dc08e00ebb133ca"
+  },
+  "target": {
+    "kind": "source",
+    "id": "S-0004",
+    "revision": "sha256:688903a899aa5bda462ad4f1ad33e23ec7fb3a5fbac14d76cae0b597199b3ec9"
+  },
+  "locatorCheck": {
+    "id": "K-829105f7-8d0d-459b-95f0-f795f9469dfe",
+    "dimension": "locator-validity",
+    "subject": {
+      "kind": "evidence-link",
+      "id": "E-473f0718-a776-4c9b-9261-70cffeb7c381",
+      "revision": "sha256:f2236049446b4bfa1792d2d440562671895c11149ad0ac140dc08e00ebb133ca"
+    },
+    "inputs": [
+      {
+        "kind": "source",
+        "id": "S-0004",
+        "revision": "sha256:688903a899aa5bda462ad4f1ad33e23ec7fb3a5fbac14d76cae0b597199b3ec9"
+      }
+    ],
+    "procedure": {
+      "id": "pdfjs-page-text-nfkc-whitespace",
+      "version": "3"
+    },
+    "performedBy": {
+      "id": "harness.pdf",
+      "exposure": "mechanical"
+    },
+    "outcome": "pass",
+    "reason": "the quote was found inside the addressed region",
+    "limitations": [
+      "page-text comparison only; semantic support not assessed",
+      "quote absence is bounded by pdf.js text extraction"
+    ]
+  }
+}

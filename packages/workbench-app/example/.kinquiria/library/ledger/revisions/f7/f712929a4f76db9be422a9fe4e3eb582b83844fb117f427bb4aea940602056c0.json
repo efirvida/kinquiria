@@ -1,0 +1,19 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "V-0007",
+  "sourceId": "S-0004",
+  "versionKind": "publication",
+  "title": "Sizing Up Allometric Scaling Theory",
+  "issued": "2008",
+  "entryType": "article",
+  "container": "PLoS Computational Biology",
+  "volume": "4",
+  "pages": "e1000171",
+  "relations": [],
+  "assetIds": [],
+  "provenance": {
+    "importId": "I-0004",
+    "origin": "I-0004@3"
+  },
+  "canonicalHash": "sha256:2156fc31c5650cbeb9db0e63eb1590d7a983b46019c98c927fa17b0167a76fd2"
+}

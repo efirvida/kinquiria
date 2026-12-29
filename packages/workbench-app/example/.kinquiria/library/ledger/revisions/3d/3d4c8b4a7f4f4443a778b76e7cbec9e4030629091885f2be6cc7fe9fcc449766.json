@@ -1,0 +1,47 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "I-0002",
+  "format": "bibtex",
+  "adapterVersion": "adapter.bibtex.v3",
+  "inputName": "/tmp/example-rAMBvD/Metabolic scaling/manuscript/refs.bib",
+  "payloadHash": "sha256:fc268d4d3f23a3e20aa5e41aabaca33a0e7ccd7fa1ee76b05354fbb94e8ab78f",
+  "entries": 1,
+  "aliases": [
+    {
+      "position": 1,
+      "key": "hulbert2014",
+      "rawHash": "sha256:310b528699103f4dd413b5abc7ca9d6b8d8bec437b8aadb4cd0702caf8f14172"
+    }
+  ],
+  "entryRecords": [
+    {
+      "position": 1,
+      "rawText": "@article{hulbert2014,\n  author = {Hulbert, A.},\n  title = {A Sceptics View: “Kleiber’s Law” or the “3/4 Rule” is neither a Law nor a Rule but Rather an Empirical Approximation},\n  year = {2014},\n  journal = {Systems},\n  volume = {2},\n  pages = {186-202},\n  doi = {10.3390/systems2020186},\n  url = {https://doi.org/10.3390/systems2020186}\n}",
+      "rawHash": "sha256:310b528699103f4dd413b5abc7ca9d6b8d8bec437b8aadb4cd0702caf8f14172",
+      "assertions": [
+        {
+          "scheme": "doi",
+          "value": "10.3390/systems2020186",
+          "origin": "I-0002@1",
+          "validationStatus": "normalized"
+        },
+        {
+          "scheme": "url",
+          "value": "https://doi.org/10.3390/systems2020186",
+          "origin": "I-0002@1",
+          "validationStatus": "normalized"
+        }
+      ]
+    }
+  ],
+  "resolutions": [
+    {
+      "position": 1,
+      "action": "admitted-new",
+      "sourceId": "S-0002",
+      "versionId": "V-0003"
+    }
+  ],
+  "admittedAt": "2026-12-28T09:00:06.000Z",
+  "canonicalHash": "sha256:fc51d406b709881d01560ed6779787b424008988ce387b102d958e78991b523e"
+}

@@ -34,7 +34,7 @@ interface SelectionEvent {
   readonly op: "add" | "remove";
   readonly ref: SelectionRef;
   readonly by: "person" | "agent";
-  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-29 do not say it. */
+  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-28 do not say it. */
   readonly actor?: string;
   readonly ts: string;
 }

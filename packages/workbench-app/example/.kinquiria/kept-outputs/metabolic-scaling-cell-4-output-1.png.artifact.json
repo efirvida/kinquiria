@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "name": "metabolic-scaling-cell-4-output-1",
+  "file": "metabolic-scaling-cell-4-output-1.png",
+  "kind": "figure",
+  "mime": "image/png",
+  "bytes": 43185,
+  "hash": "sha256:c289fafd4d94c62e11f4703c4330b5f96db08fabb51bc1473c425661a114aa19",
+  "createdAt": "2026-12-28T09:00:22.000Z",
+  "source": {
+    "notebook": "notebooks/metabolic-scaling.ipynb",
+    "cellIndex": 3,
+    "cellId": "plot",
+    "output": 0,
+    "executionCount": 3
+  },
+  "data": [
+    {
+      "path": "data/anage-metabolism.csv",
+      "bytes": 43843,
+      "at": "2026-12-24T21:46:03Z",
+      "hash": "sha256:ad308207584bdbc40a99bea38a463e76197cfa9cdc8aca5b5fa73952d315d25d"
+    }
+  ]
+}

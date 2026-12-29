@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0010",
+  "displayName": "Van M. Savage",
+  "familyName": "Savage",
+  "givenName": "Van M.",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0004",
+    "origin": "I-0004@3"
+  },
+  "canonicalHash": "sha256:bf6c458fa168f6d40bac4c7946f6facb9aeac70d47c3f4b387a1c40ee44e2770"
+}

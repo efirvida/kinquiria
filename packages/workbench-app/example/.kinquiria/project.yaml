@@ -1,0 +1,25 @@
+schema: kinquiria.project/1
+project:
+  id: metabolic-scaling-6fd795db
+  title: Metabolic scaling
+locations:
+  notes:
+    path: .kinquiria/notes
+    description: The person's notes (Markdown).
+  maps:
+    path: maps
+    description: Concept maps (JSON Canvas).
+  notebooks:
+    path: analysis
+    description: Analysis notebooks.
+  data:
+    path: data
+    description: Data files.
+  manuscript:
+    path: manuscript
+    description: The manuscript sources.
+library_configuration: project-yaml/1
+libraries:
+  - id: metabolic-scaling
+    root: .kinquiria/library
+    name: Metabolic scaling

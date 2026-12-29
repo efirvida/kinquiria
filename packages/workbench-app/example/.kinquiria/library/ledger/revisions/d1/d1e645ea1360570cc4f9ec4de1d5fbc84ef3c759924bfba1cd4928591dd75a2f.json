@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0006",
+  "displayName": "Adam J. Munn",
+  "familyName": "Munn",
+  "givenName": "Adam J.",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0003",
+    "origin": "I-0003@2"
+  },
+  "canonicalHash": "sha256:cabc002015bf538f0bb6ff586ef71d4914d96d753afef656762d8615439f1325"
+}

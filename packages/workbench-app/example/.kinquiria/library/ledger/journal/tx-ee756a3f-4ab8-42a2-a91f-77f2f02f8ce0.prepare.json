@@ -1,0 +1,48 @@
+{
+  "transaction": {
+    "schemaVersion": 1,
+    "transactionId": "tx-ee756a3f-4ab8-42a2-a91f-77f2f02f8ce0",
+    "phase": "commit",
+    "ts": "2026-12-28T09:00:27.000Z",
+    "author": {
+      "id": "human:example"
+    },
+    "baseRevisions": [],
+    "canonicalization": "canonical-json.v1",
+    "eventId": "tx-ee756a3f-4ab8-42a2-a91f-77f2f02f8ce0",
+    "changes": [
+      {
+        "path": "artifacts/R-fec00f90.json",
+        "operation": "create",
+        "newByteHash": "sha256:c395c65a28afe51b6cf4656b7ce7da2e58c30331dee651f69edff567197f6192",
+        "newCanonicalHash": "sha256:e7a6f45914adc944ce6c487da63f87160624aa72a168afa9c2db4b6622db3ab0"
+      }
+    ]
+  },
+  "staged": {
+    "artifacts/R-fec00f90.json": "{\n  \"schemaVersion\": 1,\n  \"kind\": \"artifact\",\n  \"id\": \"R-fec00f90\",\n  \"title\": \"Scaling exponents of mammals and birds, with 95 % intervals\",\n  \"type\": \"table\",\n  \"file\": \".kinquiria/kept-outputs/files/metabolic-scaling-cell-3-output-1.csv\",\n  \"byteHash\": \"sha256:64fb369c78bd4b55dbd5a3874492aabf1473ee2573d5a885207bae46120fc8e0\",\n  \"from\": \"metabolic-scaling.ipynb, cell 3\"\n}\n"
+  },
+  "snapshotManifest": [],
+  "event": {
+    "schemaVersion": 1,
+    "id": "tx-ee756a3f-4ab8-42a2-a91f-77f2f02f8ce0",
+    "ts": "2026-12-28T09:00:27.000Z",
+    "type": "derivation",
+    "activity": {
+      "kind": "computation",
+      "instrument": "claims-page",
+      "capabilityVersion": "1"
+    },
+    "used": [],
+    "generated": [
+      {
+        "kind": "artifact",
+        "id": "R-fec00f90"
+      }
+    ],
+    "agent": {
+      "id": "human:example"
+    },
+    "outcome": "success"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "E-5f2ec251-012f-485c-8ba3-5e6700a10013",
+  "claimId": "C-001",
+  "relation": "supports",
+  "target": {
+    "kind": "source",
+    "id": "S-0003"
+  },
+  "locator": {
+    "assetId": "sha256:aa64632d81278a6fa13f8bd104336f39b87e22f2f0b570ae78ec3b437505e807",
+    "selectors": [
+      {
+        "type": "FragmentSelector",
+        "conformsTo": "http://tools.ietf.org/rfc/rfc3778",
+        "value": "page=2"
+      },
+      {
+        "type": "TextQuoteSelector",
+        "exact": "considerable heterogeneity in the scaling exponent of animal BMRs at least, with around 50% of orders displaying slopes for body-mass: BMR scaling that deviate from the expected (accord- ing to EER) slope 0.75"
+      }
+    ]
+  },
+  "note": "R-e13fb2dc",
+  "schemaVersion": 1,
+  "kind": "evidence-link"
+}

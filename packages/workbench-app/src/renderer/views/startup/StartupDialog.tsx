@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { desktop } from "../../bridge/native";
+import { goFile } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { baseName, dirName, shortPath } from "../../ui/paths";
 import type { createStartup, Recent, StartupState } from "./controller";
@@ -20,6 +21,18 @@ export function useOpenFolder(controller: StartupController, failed?: (reason: s
         if (path) return controller.open({ path, name: baseName(path.replaceAll("\\", "/")) });
       })
       .catch((error: unknown) => failed?.(messageOf(error)));
+}
+
+/** Asks where to put a copy of the example, and opens it at the page that says what is in it (ADR-0102). */
+export function useOpenExample(controller: StartupController) {
+  const bridge = useBridge();
+  return () =>
+    void desktop(bridge)
+      .request("dialog.chooseFolder", {})
+      .then(async (folder) => {
+        if (folder && (await controller.openExample(folder))) goFile("README.md");
+      })
+      .catch(() => undefined);
 }
 
 /** Asks for a file somebody sent to review, and opens it as a project of its own (ADR-0086). */

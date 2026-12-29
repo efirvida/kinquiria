@@ -33,7 +33,7 @@ export type Packet = "titles_only" | "with_abstract" | "with_beginning";
 export interface Judgment {
   readonly verdict: Verdict;
   readonly by: "person" | "agent";
-  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-29 do not say it. */
+  /** Which person, when it was one: `human:<name>`. Records made before 2026-12-28 do not say it. */
   readonly actor?: string;
   readonly reason?: string;
   /** What the judge saw: the title alone, or the title and the abstract. */

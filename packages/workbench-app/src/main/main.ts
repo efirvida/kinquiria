@@ -388,6 +388,7 @@ async function start(): Promise<void> {
   const historyFile = projectHistoryPath(process.env, app.getPath("userData"));
   const projects = createProjectLifecycle({
     history: historyFile,
+    example: join(app.getAppPath(), "example"),
     registry: registryPath(),
     start: (path, signal) => startProjectServer(path, signal, window),
     explicit: projectDir !== undefined,

@@ -1,0 +1,47 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "I-0004",
+  "format": "bibtex",
+  "adapterVersion": "adapter.bibtex.v3",
+  "inputName": "/tmp/example-rAMBvD/Metabolic scaling/manuscript/refs.bib",
+  "payloadHash": "sha256:fc268d4d3f23a3e20aa5e41aabaca33a0e7ccd7fa1ee76b05354fbb94e8ab78f",
+  "entries": 1,
+  "aliases": [
+    {
+      "position": 3,
+      "key": "savage2008",
+      "rawHash": "sha256:4c59d99e07715ee299dcba48aa2f2422374400c3cc8c163fc12366e55af7973d"
+    }
+  ],
+  "entryRecords": [
+    {
+      "position": 3,
+      "rawText": "@article{savage2008,\n  author = {Savage, Van M. and Deeds, Eric J. and Fontana, Walter},\n  title = {Sizing Up Allometric Scaling Theory},\n  year = {2008},\n  journal = {PLoS Computational Biology},\n  volume = {4},\n  pages = {e1000171},\n  doi = {10.1371/journal.pcbi.1000171},\n  url = {https://doi.org/10.1371/journal.pcbi.1000171}\n}",
+      "rawHash": "sha256:4c59d99e07715ee299dcba48aa2f2422374400c3cc8c163fc12366e55af7973d",
+      "assertions": [
+        {
+          "scheme": "doi",
+          "value": "10.1371/journal.pcbi.1000171",
+          "origin": "I-0004@3",
+          "validationStatus": "normalized"
+        },
+        {
+          "scheme": "url",
+          "value": "https://doi.org/10.1371/journal.pcbi.1000171",
+          "origin": "I-0004@3",
+          "validationStatus": "normalized"
+        }
+      ]
+    }
+  ],
+  "resolutions": [
+    {
+      "position": 3,
+      "action": "admitted-new",
+      "sourceId": "S-0004",
+      "versionId": "V-0007"
+    }
+  ],
+  "admittedAt": "2026-12-28T09:00:12.000Z",
+  "canonicalHash": "sha256:883504325085c19b61a5a72910c054e18bc83a688ac4cdba9eb3181b332cb299"
+}

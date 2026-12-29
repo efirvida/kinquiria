@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0001",
+  "displayName": "Valery M. Gavrilov",
+  "familyName": "Gavrilov",
+  "givenName": "Valery M.",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0001",
+    "origin": "I-0001@0"
+  },
+  "canonicalHash": "sha256:88fdda9cf170fe9e556db94812ad8fbebac6c3cce7b702a794242547e075e762"
+}

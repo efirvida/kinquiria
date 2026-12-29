@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0011",
+  "displayName": "Eric J. Deeds",
+  "familyName": "Deeds",
+  "givenName": "Eric J.",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0004",
+    "origin": "I-0004@3"
+  },
+  "canonicalHash": "sha256:e578e898972ec395c1d3ddea567bdf092c33c09f8910dd441d7606e7e971751e"
+}

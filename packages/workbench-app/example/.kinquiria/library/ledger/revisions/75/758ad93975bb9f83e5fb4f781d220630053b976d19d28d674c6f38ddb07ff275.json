@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0007",
+  "displayName": "Craig Dunne",
+  "familyName": "Dunne",
+  "givenName": "Craig",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0003",
+    "origin": "I-0003@2"
+  },
+  "canonicalHash": "sha256:9b8ddfc37d35ae3f1f2c796c098f873c65289c976eb80e2224bb426e167732d5"
+}

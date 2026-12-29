@@ -1,0 +1,47 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "I-0003",
+  "format": "bibtex",
+  "adapterVersion": "adapter.bibtex.v3",
+  "inputName": "/tmp/example-rAMBvD/Metabolic scaling/manuscript/refs.bib",
+  "payloadHash": "sha256:fc268d4d3f23a3e20aa5e41aabaca33a0e7ccd7fa1ee76b05354fbb94e8ab78f",
+  "entries": 1,
+  "aliases": [
+    {
+      "position": 2,
+      "key": "munn2013",
+      "rawHash": "sha256:6a84274118e0f580b3c052842fae224d0b4b56748be5a4cfc8f1ff3ec0ef61fe"
+    }
+  ],
+  "entryRecords": [
+    {
+      "position": 2,
+      "rawText": "@article{munn2013,\n  author = {Munn, Adam J. and Dunne, Craig and Müller, Dennis W. H. and Clauss, Marcus},\n  title = {Energy In-Equivalence in Australian Marsupials: Evidence for Disruption of the Continent’s Mammal Assemblage, or Are Rules Meant to Be Broken?},\n  year = {2013},\n  journal = {PLoS ONE},\n  volume = {8},\n  pages = {e57449},\n  doi = {10.1371/journal.pone.0057449},\n  url = {https://doi.org/10.1371/journal.pone.0057449}\n}",
+      "rawHash": "sha256:6a84274118e0f580b3c052842fae224d0b4b56748be5a4cfc8f1ff3ec0ef61fe",
+      "assertions": [
+        {
+          "scheme": "doi",
+          "value": "10.1371/journal.pone.0057449",
+          "origin": "I-0003@2",
+          "validationStatus": "normalized"
+        },
+        {
+          "scheme": "url",
+          "value": "https://doi.org/10.1371/journal.pone.0057449",
+          "origin": "I-0003@2",
+          "validationStatus": "normalized"
+        }
+      ]
+    }
+  ],
+  "resolutions": [
+    {
+      "position": 2,
+      "action": "admitted-new",
+      "sourceId": "S-0003",
+      "versionId": "V-0005"
+    }
+  ],
+  "admittedAt": "2026-12-28T09:00:09.000Z",
+  "canonicalHash": "sha256:f79c5c9327998f15a1479be425995f2535bee5713d58cee55131d0e94f5337b4"
+}

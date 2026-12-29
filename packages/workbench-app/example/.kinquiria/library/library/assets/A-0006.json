@@ -1,0 +1,15 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "A-0006",
+  "sourceVersionId": "V-0006",
+  "mediaType": "text/plain",
+  "byteHash": "sha256:f90055e5c2ea7b905c48add288847efcc56ec53fbe661d0b2133e179074d0b3e",
+  "bytes": 26157,
+  "derivedFrom": "sha256:aa64632d81278a6fa13f8bd104336f39b87e22f2f0b570ae78ec3b437505e807",
+  "extractor": "pdfjs-text@5",
+  "provenance": {
+    "importId": "attach-V-0006",
+    "origin": "attach-version:V-0006"
+  },
+  "canonicalHash": "sha256:8339b1d433f93f21e05e871ae190252b4289e48c6818aedfb3914e2bc83d1c9f"
+}

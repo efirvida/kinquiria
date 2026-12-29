@@ -1,0 +1,31 @@
+{
+  "id": "K-75cfbf8f-aca6-4054-ac37-d175aca5f968",
+  "dimension": "locator-validity",
+  "subject": {
+    "kind": "evidence-link",
+    "id": "E-06011ccd-4cf9-44b8-b3b7-3308920d8f8b",
+    "revision": "sha256:29c31fe374532b5be5ef9919a1d4f5b9f7c9d03c0d98c644d302ee419e200c61"
+  },
+  "inputs": [
+    {
+      "kind": "artifact",
+      "id": "R-9d44b1d3",
+      "revision": "sha256:f65cdaa198de8b505f67990ece568576a08cf9855498bb4b192b6a738269bbc8"
+    }
+  ],
+  "procedure": {
+    "id": "kept-file",
+    "version": "1"
+  },
+  "performedBy": {
+    "id": "claims-page",
+    "exposure": "mechanical"
+  },
+  "outcome": "pass",
+  "reason": "The kept file is there, and it is what was kept.",
+  "limitations": [
+    "It does not say whether the result supports the claim."
+  ],
+  "schemaVersion": 1,
+  "kind": "check"
+}

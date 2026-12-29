@@ -1,0 +1,14 @@
+{
+  "recordVersion": "library-record.v1",
+  "id": "P-0005",
+  "displayName": "A. Hulbert",
+  "familyName": "Hulbert",
+  "givenName": "A.",
+  "orcids": [],
+  "aliases": [],
+  "provenance": {
+    "importId": "I-0002",
+    "origin": "I-0002@1"
+  },
+  "canonicalHash": "sha256:d89d3660e724718dbffcdbd2245939eb95ce0f07517244d2bbaf6a5dc3e79a42"
+}

@@ -1,0 +1,124 @@
+{
+  "transaction": {
+    "schemaVersion": 1,
+    "transactionId": "tx-4250d77c1810",
+    "phase": "commit",
+    "ts": "2026-12-28T09:00:03.000Z",
+    "author": {
+      "id": "app:workbench"
+    },
+    "baseRevisions": [],
+    "changes": [
+      {
+        "path": "library/authors/P-0001.json",
+        "operation": "create",
+        "newByteHash": "sha256:f45f51d7695524931ad3cb6c0e9517465d669dece156c2594427b5d71b4d4a34",
+        "newCanonicalHash": "sha256:88fdda9cf170fe9e556db94812ad8fbebac6c3cce7b702a794242547e075e762"
+      },
+      {
+        "path": "library/authorships/H-0001.json",
+        "operation": "create",
+        "newByteHash": "sha256:d00d7accc3621d3dc5a49d31583d1780ca81cbfe7e7cb617f14984fd08354ea0",
+        "newCanonicalHash": "sha256:19972ed6945c4de394e0a18d437c75ef9b61d302c5711eb783152a6aefc4fae3"
+      },
+      {
+        "path": "library/authors/P-0002.json",
+        "operation": "create",
+        "newByteHash": "sha256:4618569fbe4ac093ae12330e3c3671718fb6d7a3fe9d64a84c48ae700757a227",
+        "newCanonicalHash": "sha256:bfe87256d561f91941dacfca675d8354e926968432121ee31563a8a167dc5bf8"
+      },
+      {
+        "path": "library/authorships/H-0002.json",
+        "operation": "create",
+        "newByteHash": "sha256:c770b4206c7cc97e29565f4133784b47436e463829603661303ea04fc6fb29f0",
+        "newCanonicalHash": "sha256:356e9547cb6698bb9d46b448a7695c6c7797b94ba8b19a7b312025a12599bc6e"
+      },
+      {
+        "path": "library/authors/P-0003.json",
+        "operation": "create",
+        "newByteHash": "sha256:fede5a15cb5682882a60b3b0b92a1212f9474f3a3387512cb47f9e2268370622",
+        "newCanonicalHash": "sha256:3bc52f83c03d8da13dd3daf19877fc0fa9b239b3e844b373267c6b2f9503a59d"
+      },
+      {
+        "path": "library/authorships/H-0003.json",
+        "operation": "create",
+        "newByteHash": "sha256:19c1300bc2638111d9a1014529308bf8eecf54203d02c2ccad2ab6732f43fae6",
+        "newCanonicalHash": "sha256:a623009b9cbb6e43b07aa4feb79954bc1f1e3363fb3ee86d83634bebc218e394"
+      },
+      {
+        "path": "library/authors/P-0004.json",
+        "operation": "create",
+        "newByteHash": "sha256:87635ab4b39faf1ae538eab5f8f7c51810daacdc5a6e3e38285c3e39f9359daa",
+        "newCanonicalHash": "sha256:b963b891ed2f1badc7ea8521cb7727541d1b53100b4d7689fd1cab6530796310"
+      },
+      {
+        "path": "library/authorships/H-0004.json",
+        "operation": "create",
+        "newByteHash": "sha256:f378aa997e364c00fd573d0610f219722412b2a5c24cc63e4f9e891a51d33c2c",
+        "newCanonicalHash": "sha256:72cddff80e5f3d62a3434f3390ada731b7823611d01faf3bbb6b7694717505fc"
+      },
+      {
+        "path": "library/sources/S-0001.json",
+        "operation": "create",
+        "newByteHash": "sha256:73b83d65a05829fd96c0a3371ebcf9dbbd926302cd564a5752917964aabb6da4",
+        "newCanonicalHash": "sha256:ad3d0e881da0d2381ca79c63791ecf13b03cb47fa295442b5f8c7c4eb6bcba45"
+      },
+      {
+        "path": "library/versions/V-0001.json",
+        "operation": "create",
+        "newByteHash": "sha256:a262cf3bd8dcc0256b295cef9fbbb433b85e4d2f6af602f99f9c09993a5e6a15",
+        "newCanonicalHash": "sha256:482d9a50f3cd576e0bb16acf0eca91646226c4195e4cccb13ece8cd8c0b8c4ae"
+      },
+      {
+        "path": "library/imports/I-0001.json",
+        "operation": "create",
+        "newByteHash": "sha256:df58518bc5e0767f458c538205939b3f6f2d94aa5a4d75ac5e90efcd39ad47f2",
+        "newCanonicalHash": "sha256:fdf3b332f74cdcc46bf8c4e1c7421dd425fb4f3b03d8df72990d410bb08800b1"
+      }
+    ],
+    "canonicalization": "canonical-json.v1",
+    "eventId": "ev-331acb7b698d",
+    "note": "library import I-0001"
+  },
+  "staged": {
+    "library/authors/P-0001.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0001\",\n  \"displayName\": \"Valery M. Gavrilov\",\n  \"familyName\": \"Gavrilov\",\n  \"givenName\": \"Valery M.\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:88fdda9cf170fe9e556db94812ad8fbebac6c3cce7b702a794242547e075e762\"\n}\n",
+    "library/authorships/H-0001.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0001\",\n  \"sourceVersionId\": \"V-0001\",\n  \"authorId\": \"P-0001\",\n  \"position\": 1,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:19972ed6945c4de394e0a18d437c75ef9b61d302c5711eb783152a6aefc4fae3\"\n}\n",
+    "library/authors/P-0002.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0002\",\n  \"displayName\": \"Tatiana B. Golubeva\",\n  \"familyName\": \"Golubeva\",\n  \"givenName\": \"Tatiana B.\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:bfe87256d561f91941dacfca675d8354e926968432121ee31563a8a167dc5bf8\"\n}\n",
+    "library/authorships/H-0002.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0002\",\n  \"sourceVersionId\": \"V-0001\",\n  \"authorId\": \"P-0002\",\n  \"position\": 2,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:356e9547cb6698bb9d46b448a7695c6c7797b94ba8b19a7b312025a12599bc6e\"\n}\n",
+    "library/authors/P-0003.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0003\",\n  \"displayName\": \"Giles Warrack\",\n  \"familyName\": \"Warrack\",\n  \"givenName\": \"Giles\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:3bc52f83c03d8da13dd3daf19877fc0fa9b239b3e844b373267c6b2f9503a59d\"\n}\n",
+    "library/authorships/H-0003.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0003\",\n  \"sourceVersionId\": \"V-0001\",\n  \"authorId\": \"P-0003\",\n  \"position\": 3,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:a623009b9cbb6e43b07aa4feb79954bc1f1e3363fb3ee86d83634bebc218e394\"\n}\n",
+    "library/authors/P-0004.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"P-0004\",\n  \"displayName\": \"Andrey V. Bushuev\",\n  \"familyName\": \"Bushuev\",\n  \"givenName\": \"Andrey V.\",\n  \"orcids\": [],\n  \"aliases\": [],\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:b963b891ed2f1badc7ea8521cb7727541d1b53100b4d7689fd1cab6530796310\"\n}\n",
+    "library/authorships/H-0004.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"H-0004\",\n  \"sourceVersionId\": \"V-0001\",\n  \"authorId\": \"P-0004\",\n  \"position\": 4,\n  \"role\": \"author\",\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:72cddff80e5f3d62a3434f3390ada731b7823611d01faf3bbb6b7694717505fc\"\n}\n",
+    "library/sources/S-0001.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"S-0001\",\n  \"title\": \"Metabolic Scaling in Birds and Mammals: How Taxon Divergence Time, Phylogeny, and Metabolic Rate Affect the Relationship between Scaling Exponents and Intercepts\",\n  \"workKind\": \"article\",\n  \"externalIds\": [\n    {\n      \"scheme\": \"doi\",\n      \"value\": \"10.3390/biology11071067\",\n      \"origin\": \"I-0001@0\",\n      \"validationStatus\": \"normalized\"\n    },\n    {\n      \"scheme\": \"url\",\n      \"value\": \"https://doi.org/10.3390/biology11071067\",\n      \"origin\": \"I-0001@0\",\n      \"validationStatus\": \"normalized\"\n    }\n  ],\n  \"keywordLabels\": [],\n  \"collectionIds\": [],\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:ad3d0e881da0d2381ca79c63791ecf13b03cb47fa295442b5f8c7c4eb6bcba45\"\n}\n",
+    "library/versions/V-0001.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"V-0001\",\n  \"sourceId\": \"S-0001\",\n  \"versionKind\": \"publication\",\n  \"title\": \"Metabolic Scaling in Birds and Mammals: How Taxon Divergence Time, Phylogeny, and Metabolic Rate Affect the Relationship between Scaling Exponents and Intercepts\",\n  \"issued\": \"2022\",\n  \"entryType\": \"article\",\n  \"container\": \"Biology\",\n  \"volume\": \"11\",\n  \"pages\": \"1067\",\n  \"relations\": [],\n  \"assetIds\": [],\n  \"provenance\": {\n    \"importId\": \"I-0001\",\n    \"origin\": \"I-0001@0\"\n  },\n  \"canonicalHash\": \"sha256:482d9a50f3cd576e0bb16acf0eca91646226c4195e4cccb13ece8cd8c0b8c4ae\"\n}\n",
+    "library/imports/I-0001.json": "{\n  \"recordVersion\": \"library-record.v1\",\n  \"id\": \"I-0001\",\n  \"format\": \"bibtex\",\n  \"adapterVersion\": \"adapter.bibtex.v3\",\n  \"inputName\": \"/tmp/example-rAMBvD/Metabolic scaling/manuscript/refs.bib\",\n  \"payloadHash\": \"sha256:fc268d4d3f23a3e20aa5e41aabaca33a0e7ccd7fa1ee76b05354fbb94e8ab78f\",\n  \"entries\": 1,\n  \"aliases\": [\n    {\n      \"position\": 0,\n      \"key\": \"gavrilov2022\",\n      \"rawHash\": \"sha256:264f55b42e6eebc67006ad2732e2ff4a1237a4fdd51bcee3227aadf604d96135\"\n    }\n  ],\n  \"entryRecords\": [\n    {\n      \"position\": 0,\n      \"rawText\": \"@article{gavrilov2022,\\n  author = {Gavrilov, Valery M. and Golubeva, Tatiana B. and Warrack, Giles and Bushuev, Andrey V.},\\n  title = {Metabolic Scaling in Birds and Mammals: How Taxon Divergence Time, Phylogeny, and Metabolic Rate Affect the Relationship between Scaling Exponents and Intercepts},\\n  year = {2022},\\n  journal = {Biology},\\n  volume = {11},\\n  pages = {1067},\\n  doi = {10.3390/biology11071067},\\n  url = {https://doi.org/10.3390/biology11071067}\\n}\",\n      \"rawHash\": \"sha256:264f55b42e6eebc67006ad2732e2ff4a1237a4fdd51bcee3227aadf604d96135\",\n      \"assertions\": [\n        {\n          \"scheme\": \"doi\",\n          \"value\": \"10.3390/biology11071067\",\n          \"origin\": \"I-0001@0\",\n          \"validationStatus\": \"normalized\"\n        },\n        {\n          \"scheme\": \"url\",\n          \"value\": \"https://doi.org/10.3390/biology11071067\",\n          \"origin\": \"I-0001@0\",\n          \"validationStatus\": \"normalized\"\n        }\n      ]\n    }\n  ],\n  \"resolutions\": [\n    {\n      \"position\": 0,\n      \"action\": \"admitted-new\",\n      \"sourceId\": \"S-0001\",\n      \"versionId\": \"V-0001\"\n    }\n  ],\n  \"admittedAt\": \"2026-12-28T09:00:03.000Z\",\n  \"canonicalHash\": \"sha256:fdf3b332f74cdcc46bf8c4e1c7421dd425fb4f3b03d8df72990d410bb08800b1\"\n}\n"
+  },
+  "snapshotManifest": [],
+  "event": {
+    "schemaVersion": 1,
+    "id": "ev-331acb7b698d",
+    "ts": "2026-12-28T09:00:03.000Z",
+    "type": "derivation",
+    "activity": {
+      "kind": "extraction",
+      "instrument": "adapter.bibtex.v3",
+      "capabilityVersion": "library.m2a.1"
+    },
+    "used": [],
+    "generated": [
+      {
+        "kind": "source",
+        "id": "S-0001"
+      },
+      {
+        "kind": "task",
+        "id": "I-0001"
+      }
+    ],
+    "agent": {
+      "id": "app:workbench"
+    },
+    "outcome": "success",
+    "note": "library import I-0001 (bibtex)"
+  }
+}

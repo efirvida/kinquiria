@@ -1,0 +1,56 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\input{kq-generated/references}
+
+\title{Two exponents, not one: the scaling of basal metabolic rate in mammals and birds}
+\author{A. Researcher}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Whether metabolic rate rises with body mass to the power 3/4 or 2/3 has been argued for a century. We fitted both groups of endotherms with one open data set. The exponent was 0.709 in mammals and 0.655 in birds, and their intervals do not meet. Small mammals scaled less steeply than large ones. One exponent for all endotherms is a summary of the data and not a law.
+\end{abstract}
+
+\section{Introduction}
+
+Large animals use more energy than small ones, but less for each gram of their body. The relation is written as
+\begin{equation}
+  B = a\,M^{b},
+  \label{eq:allometry}
+\end{equation}
+where $B$ is the metabolic rate, $M$ the body mass and $b$ the scaling exponent. A network that carries resources to every cell would give $b = 3/4$~\cite{savage2008}.
+
+Not everyone finds it. A review of the measurements concluded that there is no universal exponent~\cite{hulbert2014}. Australian marsupials scale differently at rest and in the wild~\cite{munn2013}.
+
+\section{Methods}
+
+We took body mass and basal metabolic rate from AnAge, an open data base of animal ageing, for 422 mammals and 171 birds. We took logarithms of both and fitted a line to each group by least squares.
+
+\section{Results}
+
+The exponent was 0.709 in mammals (95\,\% interval 0.694 to 0.725) and 0.655 in birds (0.636 to 0.674).
+
+\begin{figure}[t]
+  \centering
+  \kqfigure[width=.9\linewidth]{R-9d44b1d3}
+  \caption{\kqcaption{R-9d44b1d3}}\label{fig:R-9d44b1d3}
+\end{figure}
+
+Mammals lighter than the median gave 0.607, and the heavier half 0.791.
+
+\section{Discussion}
+
+Birds scale less steeply than mammals. The same order appears clade by clade in a larger sample, from 0.753 in marsupials to 0.668 in passerines~\cite{gavrilov2022}.
+
+One common slope can still describe the data well when each group keeps its own level~\cite{gavrilov2022}.
+
+\bibliographystyle{plain}
+\bibliography{references,refs}
+
+\end{document}

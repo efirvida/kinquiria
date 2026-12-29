@@ -4432,6 +4432,10 @@ msgstr "Un archivo, o algunas de sus líneas"
 msgid "A finding is a question, not an error. How often this check is wrong has not been measured yet."
 msgstr "Lo que se encuentra es una pregunta, no un error. Todavía no se ha medido con qué frecuencia se equivoca esta comprobación."
 
+#: src/renderer/views/startup/Welcome.tsx
+msgid "A finished study to look around in. You choose the folder where its copy goes."
+msgstr "Un estudio terminado para curiosear. Tú eliges la carpeta donde va su copia."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "a folder cannot move into itself"
 msgstr "Una carpeta no se puede mover dentro de sí misma"
@@ -18370,6 +18374,10 @@ msgstr "Abrir una revisión que volvió…"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Open again"
 msgstr "Volver a abrir"
+
+#: src/renderer/views/startup/Welcome.tsx
+msgid "Open an example…"
+msgstr "Abrir un ejemplo…"
 
 #: src/renderer/views/files/menus.ts
 msgid "Open as"
