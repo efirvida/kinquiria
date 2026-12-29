@@ -10410,6 +10410,7 @@ msgid "Figure {name}"
 msgstr "Figure {name}"
 
 #: src/renderer/pdf/useFigureName.ts
+#: src/renderer/viewers/manuscript/FloatList.tsx
 msgid "Figure {number}"
 msgstr "Figure {number}"
 
@@ -10420,6 +10421,10 @@ msgstr "Figure of {count, plural, one {# panel} other {# panels}}"
 #: src/renderer/outputs/Outputs.tsx
 msgid "Figure of cell {cell}"
 msgstr "Figure of cell {cell}"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "Figure with no caption"
+msgstr "Figure with no caption"
 
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "Figure, {count, plural, one {# panel} other {# panels}}"
@@ -10445,6 +10450,11 @@ msgstr "Figure…"
 #: src/renderer/views/reader/ReaderContents.tsx
 msgid "Figures"
 msgstr "Figures"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Figures and tables"
+msgstr "Figures and tables"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Figures and tables you kept"
@@ -13640,6 +13650,10 @@ msgstr "kept {first}"
 msgid "kept {first}, again {second}"
 msgstr "kept {first}, again {second}"
 
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "Kept and not in the text"
+msgstr "Kept and not in the text"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Kept apart"
 msgstr "Kept apart"
@@ -14757,12 +14771,14 @@ msgstr "Made with"
 msgid "Made with an earlier version of {0}"
 msgstr "Made with an earlier version of {0}"
 
-#. placeholder {0}: listOf(figure.oldData)
 #. placeholder {0}: v("data")
-#: src/renderer/viewers/manuscript/FigureCard.tsx
 #: src/renderer/views/files/check/words.ts
 msgid "Made with an earlier version of {0}."
 msgstr "Made with an earlier version of {0}."
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "Made with an earlier version of {files}."
+msgstr "Made with an earlier version of {files}."
 
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "Major concerns"
@@ -16208,6 +16224,10 @@ msgstr "no environment"
 #: src/renderer/i18n/server-sentences.ts
 msgid "no environment: create one to open JupyterLab"
 msgstr "no environment: create one to open JupyterLab"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "No figures or tables in the text yet."
+msgstr "No figures or tables in the text yet."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "no file {path}"
@@ -19616,6 +19636,10 @@ msgstr "Put it in English"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Put it in the manuscript"
 msgstr "Put it in the manuscript"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "Put it in the text…"
+msgstr "Put it in the text…"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Put it in with the others (Shift+Enter)"
@@ -23368,12 +23392,17 @@ msgid "Table {0} is an image: its numbers were not checked"
 msgstr "Table {0} is an image: its numbers were not checked"
 
 #: src/renderer/pdf/useFigureName.ts
+#: src/renderer/viewers/manuscript/FloatList.tsx
 msgid "Table {number}"
 msgstr "Table {number}"
 
 #: src/renderer/outputs/Outputs.tsx
 msgid "Table of cell {cell}"
 msgstr "Table of cell {cell}"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "Table with no caption"
+msgstr "Table with no caption"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Table, {place}line {line}"
@@ -25397,6 +25426,10 @@ msgstr "The project could not be updated"
 msgid "The project dictionary is full."
 msgstr "The project dictionary is full."
 
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "The project does not have {id}."
+msgstr "The project does not have {id}."
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "The project does not say which notebook made it."
 msgstr "The project does not say which notebook made it."
@@ -26229,7 +26262,7 @@ msgstr "There is a newer one: {0}"
 msgid "There is a newer one: {0}. The text and the PDF keep {1} until you choose another."
 msgstr "There is a newer one: {0}. The text and the PDF keep {1} until you choose another."
 
-#: src/renderer/viewers/manuscript/FigureCard.tsx
+#: src/renderer/viewers/manuscript/references.ts
 msgid "There is a newer one. The PDF shows this one until you choose it."
 msgstr "There is a newer one. The PDF shows this one until you choose it."
 

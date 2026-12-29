@@ -10,6 +10,7 @@ import {
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
+import { listOf } from "../../i18n/list.ts";
 import type { IconName } from "../../ui/Icon";
 import { baseName } from "../../ui/paths.ts";
 import type { Retraction } from "../../ui/RetractionMark.tsx";
@@ -167,6 +168,16 @@ export function whyNot(row: Kept): string | undefined {
   }
 }
 
+/** What happened since to a kept file that still goes in: it was kept again, or its data changed. */
+export const sinceKept = (row: Kept): string[] => [
+  ...(row.newer === undefined
+    ? []
+    : [i18n._(msg`There is a newer one. The PDF shows this one until you choose it.`)]),
+  ...(row.oldData === undefined
+    ? []
+    : [i18n._(msg`Made with an earlier version of ${{ files: listOf(row.oldData) }}.`)]),
+];
+
 const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 function keptRow(kind: "figure" | "table", row: Kept): RowView {
@@ -199,7 +210,7 @@ function keptRow(kind: "figure" | "table", row: Kept): RowView {
 /** Whether a row can be chosen: it has something to write, or a number to choose. */
 export const canChoose = (row: RowView): boolean =>
   row.insertion !== undefined || row.cells !== undefined;
-const offered = (rows: readonly RowView[]): readonly RowView[] => [
+export const offered = (rows: readonly RowView[]): readonly RowView[] => [
   ...rows.filter(canChoose),
   ...rows.filter((row) => !canChoose(row)),
 ];

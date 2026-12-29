@@ -1,8 +1,7 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { useLayoutEffect, useRef, useState } from "react";
-import { listOf } from "../../i18n/list";
 import type { HostApi } from "../types";
-import { type KeptChoice, madeBy, whyNot } from "./references";
+import { type KeptChoice, madeBy, sinceKept, whyNot } from "./references";
 import { usePicture } from "./usePicture";
 
 /** What a kept figure is, over its name in the text (files-manuscript.html #hover, #hover-lost). */
@@ -16,7 +15,6 @@ export function FigureCard({
   at: { readonly top: number; readonly bottom: number };
   host: HostApi;
 }) {
-  const { t } = useLingui();
   const node = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState<number>();
   const lost = figure.state !== "kept";
@@ -43,16 +41,11 @@ export function FigureCard({
       ) : (
         <>
           <span className="meta">{madeBy(figure)}</span>
-          {figure.newer !== undefined && (
-            <span className="is-inconclusive">
-              <Trans>There is a newer one. The PDF shows this one until you choose it.</Trans>
+          {sinceKept(figure).map((words) => (
+            <span className="is-inconclusive" key={words}>
+              {words}
             </span>
-          )}
-          {figure.oldData !== undefined && (
-            <span className="is-inconclusive">
-              {t`Made with an earlier version of ${listOf(figure.oldData)}.`}
-            </span>
-          )}
+          ))}
         </>
       )}
     </div>

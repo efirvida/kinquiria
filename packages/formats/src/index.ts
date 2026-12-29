@@ -228,11 +228,13 @@ export {
   type Translated,
 } from "./latex-invariants.js";
 export {
+  type Float,
   type LabelKind,
   type LabelUse,
   labelledText,
   type NameUse,
   sameEquation,
+  scanFloats,
   scanLabels,
 } from "./latex-labels.js";
 export { declaredLanguage, languageCode } from "./latex-language.js";

@@ -27,7 +27,7 @@ function stripComment(line: string): string {
 }
 
 /** The text from `start` (just after an opening brace) to its matching brace, or to the end. */
-function balanced(text: string, start: number): string {
+export function balanced(text: string, start: number): string {
   let depth = 1;
   for (let index = start; index < text.length; index++) {
     const char = text[index];

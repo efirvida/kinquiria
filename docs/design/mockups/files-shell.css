@@ -27,6 +27,9 @@
 .field-error { display: flex; align-items: flex-start; gap: 4px; margin-top: 4px; font-size: var(--text-sm); color: var(--refuted); }
 .field-error .i { flex: none; margin-top: 3px; }
 .fx-outline { flex: none; max-height: 45%; overflow: auto; padding: var(--s-2); border-top: 1px solid var(--border); }
+/* The figures and tables under the outline: the files keep their place. */
+.fx-outline:has(+ .fx-outline), .fx-outline + .fx-outline { max-height: 30%; }
+.fx-outline .tree-row .is-inconclusive { flex: none; margin-left: auto; color: var(--inconclusive); }
 .fx-outline .tree-row { width: 100%; border: 0; background: transparent; text-align: left; }
 .fx-outline .tree-row:hover { background: var(--sunken); }
 .fx-outline .tree-row[aria-current="true"] { background: var(--sunken); font-weight: 500; }

@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { serializeTable } from "../../../packages/formats/dist/index.js";
-import { png } from "../../../packages/workbench-server/dist/kq-test-support.js";
+import { keepFigure, png } from "../../../packages/workbench-server/dist/kq-test-support.js";
 import { openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { pdfOf, place, select, tool } from "./reader-app.ts";
@@ -109,4 +109,25 @@ test("a note goes in with its words, and without a manuscript the reason is said
   await expect(refused).toContainText("This project has no manuscript yet.");
   await refused.getByRole("button", { name: "Close" }).last().click();
   await expect(refused).toBeHidden();
+});
+
+test("the figures and tables of the paper are in one place: one is gone to, and one that is kept goes in from there", async ({ page, app }) => {
+  const h = { fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0];
+  keepFigure(h, { id: "R-11111111", title: "Lives by batch" });
+  put(app, MAIN, `${"% \n".repeat(60)}\\documentclass{article}\n\\begin{document}\nText.\n\n\\begin{figure}\n  \\includegraphics{drawn}\n  \\caption{Drawn by \\emph{hand}}\n\\end{figure}\n\\end{document}\n`);
+  await openApp(page, app, "#/files");
+  await openFiles(page, MAIN);
+  const list = page.getByRole("region", { name: "Figures and tables" });
+  const drawn = list.getByRole("list", { name: "Figures and tables" });
+  const left = list.getByRole("list", { name: "Kept and not in the text" });
+  await expect(drawn.getByRole("button")).toHaveText(["Figure 1\u2002Drawn by hand"]);
+  await drawn.getByRole("button").click();
+  await expect(page.getByText("Ln 65, Col 1")).toBeVisible();
+  await left.getByRole("button", { name: "Lives by batch" }).click();
+  await expect(window(page, "Insert a figure").getByRole("option", { selected: true })).toContainText("Lives by batch");
+  await window(page, "Insert a figure").getByRole("button", { name: "Insert", exact: true }).click();
+  await page.keyboard.press("Control+s");
+  await expect.poll(() => paper(app)).toContain("{R-11111111}");
+  await expect(drawn.getByRole("button")).toHaveCount(2);
+  await expect(left).toBeHidden();
 });

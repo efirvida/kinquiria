@@ -46,6 +46,8 @@ import {
 } from "./definitions";
 import { EquationDetails, TieTheorem } from "./EquationProof";
 import { FigureCard } from "./FigureCard";
+import { FloatList } from "./FloatList";
+import { floatsOf } from "./floats";
 import { GrammarTooltip } from "./GrammarTooltip";
 import { type Finding, grammarStatus, suggestionsOf, wordOf, writingOf } from "./grammar";
 import { InsertBar, useInsertBar } from "./InsertBar";
@@ -277,11 +279,15 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     "value",
     subject?.kind === "value" || objects.some(({ kind }) => kind === "value"),
   ).result?.values;
-  const figures = useReferenceList(
-    host,
-    "figure",
-    objects.some(({ kind }) => kind === "figure"),
-  ).result?.figures;
+  const figures = useReferenceList(host, "figure", true).result?.figures;
+  const tables = useReferenceList(host, "table", true).result?.tables;
+  const floats = useMemo(
+    () =>
+      figures === undefined || tables === undefined
+        ? undefined
+        : floatsOf(structure, figures, tables),
+    [structure, figures, tables],
+  );
   const claimOf = (value: string): string | undefined => {
     const row = values?.find((one) => one.name === value);
     return row?.kind === "claim" ? row.entity : undefined;
@@ -565,8 +571,23 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         label: t`Outline`,
         children: <Outline outline={outline} current={current} onGoTo={goToPlace} />,
       },
+      ...(floats === undefined || floats.rows.length + floats.left.length === 0
+        ? []
+        : [
+            {
+              id: "floats",
+              label: t`Figures and tables`,
+              children: (
+                <FloatList
+                  floats={floats}
+                  onGoTo={goToPlace}
+                  onInsert={(kind, chosen) => setInserting({ kind, chosen })}
+                />
+              ),
+            },
+          ]),
     ],
-    [outline, current, goToPlace, t],
+    [outline, current, floats, goToPlace, t],
   );
   /** The words a suggestion is about, for the agent that is asked to make it another way. */
   const askAbout = (task: string, { proposal: { change } }: SuggestionItem) =>

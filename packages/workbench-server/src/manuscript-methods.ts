@@ -90,6 +90,8 @@ const artifactChoiceOptional = {
   run: int(),
   /** The figure of several panels it is the picture of (ADR-0088). */
   composed: nonEmpty(),
+  /** The pictures that figure is made of. */
+  panels: array(nonEmpty()),
   /** The file of the project it is a copy of. */
   file: nonEmpty(),
   /** When it was kept, as an ISO date. */
@@ -671,6 +673,20 @@ export const MANUSCRIPT_METHODS = {
           object(
             { level: int(), title: str(), file: nonEmpty(), line: int() },
             { number: nonEmpty() },
+          ),
+        ),
+        // The figures and tables in reading order, with the number LaTeX gives them when their caption has one. `caption` as it is
+        // written, `kept` the results of the project it draws, `pictures` the files it names.
+        floats: array(
+          object(
+            {
+              kind: oneOf(["figure", "table"]),
+              file: nonEmpty(),
+              line: int(),
+              kept: array(nonEmpty()),
+              pictures: array(nonEmpty()),
+            },
+            { number: int(), caption: nonEmpty() },
           ),
         ),
         // Where a source, a reference or a value of the project is written: `argument` is what is between the braces of the macro.

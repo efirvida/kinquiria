@@ -1132,10 +1132,11 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
   }
 
-  const partsOf = ({ files, labels, macros, cites, outline }: Collected) => ({
+  const partsOf = ({ files, labels, macros, cites, outline, floats }: Collected) => ({
     files,
     outline,
     labels,
+    floats: floats.map(({ numbered: _, ...float }) => float),
     uses: [
       ...macros.map(({ macro, argument, file, line }) => ({ macro, argument, file, line })),
       ...cites.map(({ key, file, line }) => ({ macro: "cite", argument: key, file, line })),

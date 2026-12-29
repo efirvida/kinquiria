@@ -463,7 +463,7 @@
     'writing-clean': () => lang('clean'), 'writing-checking': () => lang('checking'), 'writing-missing': () => lang('missing'), 'writing-stopped': () => lang('stopped'),
     'no-bar': () => showBar(false),
     'complete-insert': () => { at(25); $('.code-line[data-ln="25"]').scrollIntoView({ block: 'center' }); },
-    complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => hover(true), 'hover-newer': () => { newer = true; hover(); }, 'hover-old-data': () => { oldData = true; hover(); }, visual: () => visual(true), suggesting: () => suggest(true),
+    complete: () => { at(20); $('.code-line[data-ln="20"]').scrollIntoView({ block: 'center' }); }, hover: () => hover(), 'hover-lost': () => { Files.floats('It changed since it was kept. Keep it again in the notebook.'); hover(true); }, 'hover-newer': () => { Files.floats('There is a newer one. The PDF shows this one until you choose it.'); newer = true; hover(); }, 'hover-old-data': () => { Files.floats('Made with an earlier version of data/coupons.csv.', [], 'Made with an earlier version of data/coupons.csv.'); oldData = true; hover(); }, visual: () => visual(true), suggesting: () => suggest(true),
     /* The words the person suggests are in the text they see, and in the file only once they are accepted. */
     suggested: () => { suggest(true); const l = $('.code-line[data-ln="14"] .lc'); l.innerHTML = l.innerHTML.replace('service, yet', 'service, <span data-card="own"><del class="tc by-3">yet</del> <ins class="tc by-3">but</ins></span>'); order.unshift('own'); FilesDock('review'); drawReview('own'); },
     resolved: () => { filter = 'Resolved'; FilesDock('review'); drawReview(null); }, translate, 'agent-writes': rewrite,
@@ -477,7 +477,10 @@
     methods: () => methods(), 'methods-no-section': () => methods(RECORDS, false), 'methods-none': () => methods([]),
     letter: () => letter(), 'letter-no-journal': () => letter(''), answer: () => answer(), 'answer-empty': () => answer(''), 'answer-no-version': () => answer(REVIEWS, []),
   });
+  /* These have three more tables that are kept. */
+  Object.keys(own).filter((name) => /^(insert-value(?!-none)|value-estimate)/.test(name)).forEach((name) => { const show = own[name]; own[name] = () => { Files.floats('', [['table', 'Slope of the fit'], ['table', 'Strength by batch'], ['table', 'Stress against cycles, reference joints']].slice(name === 'value-estimate' ? 2 : 0)); show(); }; });
   Files.states(own, () => {
+    Files.floats();
     $$('.fx-ask').forEach((d) => d.remove()); Files.closeMenu(false); panel.hidden = true; $('#notices').innerHTML = ''; $('[data-only]').hidden = true; $('#ms-hover').hidden = true; $$('.sel').forEach((s) => s.classList.remove('sel'));
     stale = false; order = ['agent-1', 'tc-1', 'nair', 'karlsson', 'lost']; filter = 'All'; $('#ghost').hidden = false; const a = $('#added'); if (a) a.remove(); const t = $('#translated'); if (t) t.remove(); line20(false); translated = false; number(); mode.suggest = false; $('#suggesting').hidden = true; visual(false); showBar(true); setBuild('built'); lang('found'); at(15); FilesDock('review'); drawReview(); details(); FilesDock('review'); $('#source-body').scrollTop = 0;
   });

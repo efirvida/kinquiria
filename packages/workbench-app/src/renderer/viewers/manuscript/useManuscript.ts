@@ -30,6 +30,7 @@ export function useManuscript(
         root: path,
         files: [path],
         labels: [],
+        floats: [],
         uses: [],
         outline:
           read.format === "latex"

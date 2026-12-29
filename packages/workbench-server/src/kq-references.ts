@@ -4,11 +4,12 @@
  * `checkTable`), values call `resolveValue` as `\kqvalue` does, passages call `passageName` as `\kqcite` does. Nothing is
  * decided twice, so a row says in the editor what the PDF would say.
  */
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
 import type { Reference } from "@kinquiria/core";
-import { inputsDefinitions, writeInsertion, writeMacro } from "@kinquiria/formats";
-import { listNotes, type NoteLibrary } from "@kinquiria/harness";
+import { inputsDefinitions, parseFigure, writeInsertion, writeMacro } from "@kinquiria/formats";
+import { listNotes, type NoteLibrary, workspacePath } from "@kinquiria/harness";
 import type { Citable } from "./bibliography.js";
 import { type Collected, collectCitations, GENERATED_FOLDER } from "./citations-scan.js";
 import { recordOf } from "./kq-artifacts.js";
@@ -41,6 +42,7 @@ export interface FigureChoice {
   readonly run?: number;
   /** The figure of several panels it is the picture of (ADR-0088). */
   readonly composed?: string;
+  readonly panels?: readonly string[];
   /** The file of the project it is a copy of. */
   readonly file?: string;
   /** What was kept since from the same place, when it is not the same (ADR-0084 decision 5). `id`: it can take its place in a text. */
@@ -87,6 +89,19 @@ export interface PassageChoice {
   readonly reason?: string;
 }
 
+/** The pictures of a figure of several panels, as its file has them now. */
+function panelsOf(projectDir: string, path: string): { panels?: string[] } {
+  try {
+    const figure = parseFigure(readFileSync(workspacePath(projectDir, path), "utf8"));
+    return "problem" in figure
+      ? {}
+      : { panels: figure.rows.flatMap(({ panels }) => panels.map((panel) => panel.path)) };
+  } catch {
+    // It was moved or deleted: what it was made of is not known.
+    return {};
+  }
+}
+
 const where = async (
   projectDir: string,
   reference: Reference & { type: "figure" | "table" },
@@ -104,7 +119,12 @@ const where = async (
     ...(typeof sidecar?.createdAt === "string" ? { keptAt: sidecar.createdAt } : {}),
     ...(Number.isInteger(at) ? { cellNumber: (at as number) + 1 } : {}),
     ...(reference.anchor.run === undefined ? {} : { run: reference.anchor.run }),
-    ...(reference.anchor.composed === undefined ? {} : { composed: reference.anchor.composed }),
+    ...(reference.anchor.composed === undefined
+      ? {}
+      : {
+          composed: reference.anchor.composed,
+          ...panelsOf(projectDir, reference.anchor.composed),
+        }),
     ...(reference.anchor.file === undefined ? {} : { file: reference.anchor.file }),
   };
 };

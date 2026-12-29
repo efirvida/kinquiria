@@ -502,6 +502,15 @@ test("a part belongs to the main manuscript that brings it in; the structure has
         { name: "tab:batches", kind: "table", file: "manuscript/sections/results.tex", line: 2 },
       ],
       outline: [{ level: 2, title: "One", file: "manuscript/main.tex", line: 1, number: "1" }],
+      floats: [
+        {
+          kind: "table",
+          line: 2,
+          kept: [],
+          pictures: [],
+          file: "manuscript/sections/results.tex",
+        },
+      ],
       uses: [
         {
           macro: "kqvalue",

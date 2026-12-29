@@ -3,7 +3,7 @@ import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react"
 import type { Structure } from "./useManuscript";
 
 /** Arrow keys, Home and End move the focus along a list of buttons, and Enter or Space press one. */
-function useRoving(count: number) {
+export function useRoving(count: number) {
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const [stop, setStop] = useState(0);
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {

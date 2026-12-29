@@ -252,7 +252,19 @@
       <div class="fx-search" id="fx-search" hidden></div>
       <div class="panel-body"><div class="fx-name" id="fx-name" hidden></div><ul class="tree" role="tree" aria-label="Project files" id="fx-tree"></ul></div>
       ${aside.dataset.outline ? '<section class="fx-outline" aria-labelledby="fx-outline-h"><div class="section-label"><span id="fx-outline-h">Outline</span><span class="count" title="Words in the whole manuscript">4,812 words</span></div><ul class="tree" id="fx-outline" aria-labelledby="fx-outline-h">'
-        + [['1&ensp;Introduction', '611'], ['2&ensp;Methods', '1,420'], ['3&ensp;Results', '1,268']].map(([t, n], i) => `<li><button class="tree-row" type="button"${i === 0 ? ' aria-current="true"' : ''} title="${n} words"><span class="label">${t}</span></button></li>`).join('') + '</ul></section>' : ''}`;
+        + [['1&ensp;Introduction', '611'], ['2&ensp;Methods', '1,420'], ['3&ensp;Results', '1,268']].map(([t, n], i) => `<li><button class="tree-row" type="button"${i === 0 ? ' aria-current="true"' : ''} title="${n} words"><span class="label">${t}</span></button></li>`).join('') + '</ul></section><section class="fx-outline" aria-labelledby="fx-floats-h" id="fx-floats"></section>' : ''}`;
+    /* The figures and tables of the manuscript in their order, and the kept ones it does not have. `said`: what happened to the one of the text; `more`: other kept ones; `since`: what happened to the one that is not in it. */
+    Files.floats = (said = '', more = [], since = '') => {
+      const place = $('#fx-floats', aside); if (!place) return;
+      const mark = (words) => `<svg class="i is-inconclusive" role="img" aria-label="${words}"><use href="#i-alert"/></svg>`;
+      const row = (ico, text, words, title) => `<li><button class="tree-row" type="button" title="${words || title}">${icon(ico)}<span class="label">${text}</span>${words ? mark(words) : ''}</button></li>`;
+      const left = [...more, ['table', 'Basquin fit by batch', since], ['image', 'Residuals against fitted life', 'It changed since it was kept. Keep it again in the notebook.']];
+      place.innerHTML = '<div class="section-label"><span id="fx-floats-h">Figures and tables</span></div><ul class="tree" aria-label="Figures and tables">'
+        + row('image', 'Figure 1&ensp;Cycles to failure by batch.', said, 'Cycles to failure by batch.') + row('table', 'Table 1&ensp;Fit', '', 'Fit') + '</ul>'
+        + `<div class="section-label"><span id="fx-floats-left">Kept and not in the text</span><span class="count">${left.length}</span></div><ul class="tree" aria-labelledby="fx-floats-left">`
+        + left.map(([ico, text, words]) => row(ico, text, words, 'Put it in the text…')).join('') + '</ul>';
+    };
+    Files.floats();
     const tree = $('#fx-tree', aside), name = $('#fx-name', aside);
     const unfolded = new Set([open.includes('/') ? open.split('/')[0] : '']);
 

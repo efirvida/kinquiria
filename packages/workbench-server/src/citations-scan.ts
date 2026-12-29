@@ -9,7 +9,15 @@ import { realpathSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { slashed } from "@kinquiria/core/slashes";
-import { type KqUse, type LabelKind, outlineOf, scanLabels, scanLatex } from "@kinquiria/formats";
+import {
+  type Float,
+  type KqUse,
+  type LabelKind,
+  outlineOf,
+  scanFloats,
+  scanLabels,
+  scanLatex,
+} from "@kinquiria/formats";
 
 export interface CiteScan {
   /** The keys, each once, in order of appearance. `*` of `\nocite{*}` is not among them. */
@@ -67,6 +75,8 @@ export interface Collected extends CiteScan {
   }[];
   /** The sections of the manuscript as a reader finds them: a file that is brought in is read where it is brought in. */
   readonly outline: Section[];
+  /** The figures and tables, in the same order, with the number LaTeX gives them. */
+  readonly floats: (Float & { readonly file: string; readonly number?: number })[];
 }
 
 export interface Section {
@@ -136,6 +146,8 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const files: string[] = [];
   const labels: Collected["labels"][number][] = [];
   const outline: Section[] = [];
+  const floats: Collected["floats"][number][] = [];
+  const counted = { figure: 0, table: 0 };
   const numberOf = numbering();
   let nociteAll = false;
   const read = new Set<string>();
@@ -205,6 +217,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     const lines = text.split("\n");
     const appendix = lines.findIndex((line) => /^\s*\\appendix(?![A-Za-z])/.test(line)) + 1;
     const sections = outlineOf(text);
+    const drawn = [...scanFloats(text)];
     if (appendix > 0) {
       const after = sections.findIndex(({ line }) => line > appendix);
       sections.splice(after < 0 ? sections.length : after, 0, {
@@ -214,6 +227,14 @@ export async function collectCitations(projectDir: string, entry: string): Promi
       });
     }
     const upTo = (line: number) => {
+      while (drawn[0] !== undefined && drawn[0].line <= line) {
+        const float = drawn.shift() as (typeof drawn)[number];
+        floats.push({
+          ...float,
+          file: shown,
+          ...(float.numbered ? { number: ++counted[float.kind] } : {}),
+        });
+      }
       while (sections[0] !== undefined && sections[0].line <= line) {
         const { level, title, line: at } = sections.shift() as (typeof sections)[number];
         const starred = /\\(?:part|chapter|(?:sub){0,2}section)\*/.test(lines[at - 1] ?? "");
@@ -255,5 +276,6 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     files,
     labels,
     outline,
+    floats,
   };
 }

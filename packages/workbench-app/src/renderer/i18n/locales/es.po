@@ -10410,6 +10410,7 @@ msgid "Figure {name}"
 msgstr "Figura {name}"
 
 #: src/renderer/pdf/useFigureName.ts
+#: src/renderer/viewers/manuscript/FloatList.tsx
 msgid "Figure {number}"
 msgstr "Figura {number}"
 
@@ -10420,6 +10421,10 @@ msgstr "Figura de {count, plural, one {# panel} other {# paneles}}"
 #: src/renderer/outputs/Outputs.tsx
 msgid "Figure of cell {cell}"
 msgstr "Figura de la celda {cell}"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "Figure with no caption"
+msgstr "Figura sin pie"
 
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "Figure, {count, plural, one {# panel} other {# panels}}"
@@ -10445,6 +10450,11 @@ msgstr "Figura…"
 #: src/renderer/views/reader/ReaderContents.tsx
 msgid "Figures"
 msgstr "Figuras"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+#: src/renderer/viewers/manuscript/ManuscriptViewer.tsx
+msgid "Figures and tables"
+msgstr "Figuras y tablas"
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
 msgid "Figures and tables you kept"
@@ -13640,6 +13650,10 @@ msgstr "guardada el {first}"
 msgid "kept {first}, again {second}"
 msgstr "guardada el {first} y otra vez el {second}"
 
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "Kept and not in the text"
+msgstr "Guardadas y fuera del texto"
+
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "Kept apart"
 msgstr "Separadas"
@@ -14757,12 +14771,14 @@ msgstr "Creado con"
 msgid "Made with an earlier version of {0}"
 msgstr "Hecho con una versión anterior de {0}"
 
-#. placeholder {0}: listOf(figure.oldData)
 #. placeholder {0}: v("data")
-#: src/renderer/viewers/manuscript/FigureCard.tsx
 #: src/renderer/views/files/check/words.ts
 msgid "Made with an earlier version of {0}."
 msgstr "Hecho con una versión anterior de {0}."
+
+#: src/renderer/viewers/manuscript/references.ts
+msgid "Made with an earlier version of {files}."
+msgstr "Hecha con una versión anterior de {files}."
 
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "Major concerns"
@@ -16208,6 +16224,10 @@ msgstr "sin entorno"
 #: src/renderer/i18n/server-sentences.ts
 msgid "no environment: create one to open JupyterLab"
 msgstr "No hay entorno: crea uno para abrir JupyterLab"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "No figures or tables in the text yet."
+msgstr "Todavía no hay figuras ni tablas en el texto."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "no file {path}"
@@ -19616,6 +19636,10 @@ msgstr "Ponerlo en inglés"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Put it in the manuscript"
 msgstr "Ponerla en el manuscrito"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "Put it in the text…"
+msgstr "Ponla en el texto…"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Put it in with the others (Shift+Enter)"
@@ -23368,12 +23392,17 @@ msgid "Table {0} is an image: its numbers were not checked"
 msgstr "La tabla {0} es una imagen: sus números no se comprobaron"
 
 #: src/renderer/pdf/useFigureName.ts
+#: src/renderer/viewers/manuscript/FloatList.tsx
 msgid "Table {number}"
 msgstr "Tabla {number}"
 
 #: src/renderer/outputs/Outputs.tsx
 msgid "Table of cell {cell}"
 msgstr "Tabla de la celda {cell}"
+
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "Table with no caption"
+msgstr "Tabla sin título"
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "Table, {place}line {line}"
@@ -25397,6 +25426,10 @@ msgstr "No se pudo actualizar el proyecto"
 msgid "The project dictionary is full."
 msgstr "El diccionario del proyecto está lleno."
 
+#: src/renderer/viewers/manuscript/FloatList.tsx
+msgid "The project does not have {id}."
+msgstr "El proyecto no tiene {id}."
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "The project does not say which notebook made it."
 msgstr "El proyecto no dice qué cuaderno la hizo."
@@ -26229,7 +26262,7 @@ msgstr "Hay uno más reciente: {0}"
 msgid "There is a newer one: {0}. The text and the PDF keep {1} until you choose another."
 msgstr "Hay uno más nuevo: {0}. El texto y el PDF conservan {1} hasta que elijas otro."
 
-#: src/renderer/viewers/manuscript/FigureCard.tsx
+#: src/renderer/viewers/manuscript/references.ts
 msgid "There is a newer one. The PDF shows this one until you choose it."
 msgstr "Hay una más nueva. El PDF muestra esta hasta que la elijas."
 
