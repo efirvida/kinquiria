@@ -25,8 +25,8 @@ async function readOnce(file: File): Promise<AttachedFile> {
 }
 
 /** The files that go with the next message. */
-export function useAttached() {
-  const [files, setFiles] = useState<readonly AttachedFile[]>([]);
+export function useAttached(begin: readonly AttachedFile[] = []) {
+  const [files, setFiles] = useState(begin);
   const add = (more: readonly AttachedFile[]) =>
     setFiles((before) => {
       const has = ({ name, path }: AttachedFile) =>

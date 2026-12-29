@@ -118,7 +118,7 @@ node -e 'import("./packages/workbench-server/dist/methods.js").then((m) => conso
 | `library.*` | 59 | Libraries, references, merges, full texts, retrieval, bibliometrics | `library.sources` |
 | `manuscript.*` | 41 | LaTeX files: read and save, outline, build, SyncTeX, grammar, comments and suggestions | `manuscript.build` |
 | `discover.*` | 25 | Literature search: parse a query, providers, runs, results, citations | `discover.run` |
-| `agent.*` | 19 | Sessions, prompts, dialogs, transcript, memory | `agent.prompt` |
+| `agent.*` | 20 | Sessions, prompts, dialogs, transcript, memory | `agent.prompt` |
 | `notebook.*` | 19 | Notebooks: read, save, run cells, kernel, variables, kept outputs | `notebook.run` |
 | `reviews.*` | 18 | Panel reviews of a result | `reviews.create` |
 | `project.*` | 16 | Open, create and migrate a project; project-wide views | `project.prepare` |

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { type AgentScript, ScriptedDriver } from "@kinquiria/driver";
+import { type AgentScript, type DriverEvent, ScriptedDriver } from "@kinquiria/driver";
 import { scriptAgent } from "./agent.js";
 import { createFixtureProject } from "./fixture.js";
 import type { AgentItem } from "./methods.js";
@@ -46,6 +46,7 @@ async function withRig(
   agent: WorkbenchServerOptions["agent"],
   run: (rig: Rig) => Promise<void>,
   clock: () => Date = () => NOW,
+  keepSessions = false,
 ): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "wb-agent-"));
   const fixture = await createFixtureProject(dir, { now: () => NOW });
@@ -54,6 +55,7 @@ async function withRig(
     registry: fixture.registry,
     now: clock,
     watch: false,
+    keepSessions,
     ...(agent ? { agent } : {}),
   });
   const events: WorkbenchEvent[] = [];
@@ -449,6 +451,114 @@ test("a session is renamed, given another model, and deleted with its file", asy
       assert.ok(rig.events.some((e) => e.event === "agent.sessions.changed"));
       assert.equal(errorOf(await rig.raw("agent.transcript", { sessionId })).code, "not_found");
     },
+  );
+});
+
+test("a message written again goes on in another session, with what came before it and nothing after", async () => {
+  const opened: unknown[] = [];
+  const told: string[] = [];
+  await withRig(
+    {
+      // Each driver keeps a file of its own, whose place moves with each message.
+      async createDriver(_onDialog, session) {
+        opened.push(session?.at);
+        const listeners = new Set<(event: DriverEvent) => void>();
+        const file = join(session?.dir ?? "", `${opened.length}.jsonl`);
+        await mkdir(session?.dir ?? "", { recursive: true });
+        await writeFile(file, "{}\n");
+        return {
+          sessionFile: file,
+          get sessionPlace() {
+            return told.length === 0 ? undefined : `after-${told.length}`;
+          },
+          subscribe(listener) {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+          },
+          async prompt(text) {
+            told.push(text);
+            for (const listener of listeners)
+              listener({ type: "text", text: `Answer ${told.length}.` });
+          },
+          steer: async () => undefined,
+          abort: async () => undefined,
+          dispose: async () => undefined,
+        };
+      },
+    },
+    async (rig) => {
+      const { sessionId } = await rig.call("agent.session.create", { kind: "research" });
+      const ask = async (text: string, more = {}) => {
+        await rig.call("agent.prompt", { sessionId, text, ...more });
+        await rig.until(() => lastState(rig, sessionId) === "idle");
+      };
+      await ask("First", { about: "About the mesh." });
+      await ask("Second");
+      await ask("Third");
+      const before = (await rig.call("agent.transcript", { sessionId })).items;
+      const second = before.find((item) => item.kind === "user_text" && item.text === "Second");
+      const { sessionId: other } = await rig.call("agent.session.branch", {
+        sessionId,
+        itemId: second?.id ?? "",
+        text: "Second, in other words",
+      });
+      await rig.until(() => lastState(rig, other) === "idle");
+      const words = async (id: string) =>
+        (await rig.call("agent.transcript", { sessionId: id })).items.map((item) =>
+          "text" in item ? item.text : item.kind,
+        );
+      assert.deepEqual(await words(other), [
+        "First",
+        "Answer 1.",
+        "Second, in other words",
+        "Answer 4.",
+      ]);
+      assert.deepEqual((await rig.call("agent.transcript", { sessionId })).items, before);
+      assert.deepEqual(opened, [undefined, "after-1"], "the agent remembers up to there");
+      assert.equal(told.at(-1), "Second, in other words", "and is not told it again");
+      const listed = (await rig.call("agent.sessions", {})).sessions;
+      assert.deepEqual(
+        listed.map(({ title }) => title),
+        ["First", "Second, in other words"],
+      );
+      const last = (await rig.call("agent.transcript", { sessionId: other })).items[2];
+      assert.equal(last?.kind === "user_text" && last.from, sessionId);
+
+      // The first message: nothing came before, and what it was about goes with it.
+      const first = await rig.call("agent.session.branch", {
+        sessionId,
+        itemId: before[0]?.id ?? "",
+        text: "First, better",
+      });
+      await rig.until(() => lastState(rig, first.sessionId) === "idle");
+      assert.deepEqual(await words(first.sessionId), ["First, better", "Answer 5."]);
+      assert.equal(told.at(-1), "About the mesh.\n\nFirst, better");
+      assert.equal(opened.at(-1), undefined);
+
+      // Deleting the first conversation leaves the others whole.
+      await rig.call("agent.session.delete", { sessionId });
+      assert.equal((await words(other)).length, 4);
+      const wrong = await rig.raw("agent.session.branch", {
+        sessionId: other,
+        itemId: "a1",
+        text: "No",
+      });
+      assert.equal(errorOf(wrong).code, "not_found");
+      const missing = await rig.raw("agent.session.branch", {
+        sessionId: other,
+        itemId: last?.id ?? "",
+        text: "Read this",
+        files: [{ name: "gone.csv", path: "gone.csv" }],
+      });
+      assert.equal(missing.ok, false);
+      assert.equal(
+        (await rig.call("agent.sessions", {})).sessions.length,
+        2,
+        "a message that could not be sent leaves no session",
+      );
+    },
+    undefined,
+    true,
   );
 });
 

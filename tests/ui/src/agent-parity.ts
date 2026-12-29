@@ -235,6 +235,16 @@ const STATES: Record<string, State> = {
       await note.getByRole("textbox", { name: "Title" }).focus();
     },
   },
+  edit: { session: FIT, async drive(page) {
+    await press(page, "Write this message again");
+    await expect(page.getByRole("textbox", { name: "Write the message again" })).toBeFocused();
+  } },
+  apart: { session: FIT, async drive(page) {
+    await press(page, "Write this message again");
+    await press(page.locator(".msg-user") as never, "Send message");
+    await expect(page.getByText("From here it goes on apart from")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Write this message again" })).toBeEnabled();
+  } },
   mention: { ...grounded, drive: (page) => page.getByRole("textbox", { name: "Ask your sources" }).pressSequentially("@") },
   "about-grounded": pressed("#grounded", (page) => page.getByRole("button", { name: "About this session" }).filter({ visible: true }).click(), grounded),
   "about-literature": pressed("#literature", (page) => page.getByRole("button", { name: "About this session" }).filter({ visible: true }).click(), { session: SEARCH_QUESTION }),

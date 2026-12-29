@@ -6582,6 +6582,10 @@ msgstr "Adjuntar un archivo"
 msgid "Attach a file…"
 msgstr "Adjuntar un archivo…"
 
+#: src/renderer/views/agent/Conversation.tsx
+msgid "Attach these files again if they are needed: {names}."
+msgstr "Vuelve a adjuntar estos archivos si hacen falta: {names}."
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Attach…"
 msgstr "Adjuntar…"
@@ -7006,6 +7010,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -11356,6 +11361,11 @@ msgstr "De cada fuente"
 msgid "From first question to scientific work. Human-led. AI-assisted."
 msgstr "De la primera pregunta al trabajo científico. Lo diriges tú. La IA ayuda."
 
+#. placeholder {0}: from.title
+#: src/renderer/views/agent/Conversation.tsx
+msgid "From here it goes on apart from <0>{0}</0>"
+msgstr "Desde aquí sigue aparte de <0>{0}</0>"
+
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "From other projects"
 msgstr "De otros proyectos"
@@ -12635,6 +12645,10 @@ msgstr "Se puede cambiar cuando el agente termine."
 msgid "It can be learned by counting in your texts and in the articles of your library. Learning sends nothing out of this computer."
 msgstr "Se puede aprender contando en tus textos y en los artículos de tu biblioteca. Aprender no envía nada fuera de este ordenador."
 
+#: src/renderer/views/agent/Conversation.tsx
+msgid "It can be written again when the agent has finished."
+msgstr "Se puede volver a escribir cuando el agente termine."
+
 #: src/renderer/views/agent/permission-words.ts
 msgid "It can change {written}."
 msgstr "Puede cambiar {written}."
@@ -12847,6 +12861,10 @@ msgstr "No da puntos: se miden sobre la imagen."
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 msgid "It goes at the end of the section “{0}”, as a suggestion."
 msgstr "Va al final de la sección «{0}», como sugerencia."
+
+#: src/renderer/views/agent/Conversation.tsx
+msgid "It goes on in a new conversation from here. This one stays as it is, and so does what the agent changed in the project."
+msgstr "Desde aquí sigue en una conversación nueva. Esta se queda como está, y también lo que el agente cambió en el proyecto."
 
 #: src/renderer/views/notes/NoteDialogs.tsx
 msgid "It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it."
@@ -16772,6 +16790,10 @@ msgstr "No existe ese entorno"
 #: src/renderer/i18n/server-sentences.ts
 msgid "no such job"
 msgstr "no existe ese trabajo"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "no such message"
+msgstr "ese mensaje no existe"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "no such message in this session"
@@ -26818,6 +26840,10 @@ msgid "This conversation can be read, and not continued."
 msgstr "Esta conversación se puede leer, no continuar."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "This conversation cannot go on another way."
+msgstr "Esta conversación no puede seguir por otro camino."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "this copy is not the last one that was made"
 msgstr "Esta copia no es la última que se hizo"
 
@@ -29577,6 +29603,10 @@ msgstr "Escribe la carta al editor."
 msgid "Write the letter to the editor…"
 msgstr "Escribir la carta al editor…"
 
+#: src/renderer/views/agent/Conversation.tsx
+msgid "Write the message again"
+msgstr "Vuelve a escribir el mensaje"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "Write the whole path of the folder, from the root: /…"
 msgstr "Escribe la ruta completa de la carpeta, desde la raíz: /…"
@@ -29584,6 +29614,10 @@ msgstr "Escribe la ruta completa de la carpeta, desde la raíz: /…"
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write them yourself…"
 msgstr "Escribirlas tú…"
+
+#: src/renderer/views/agent/Conversation.tsx
+msgid "Write this message again"
+msgstr "Volver a escribir este mensaje"
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write what its guide for authors asks for. What you leave empty is not checked."

@@ -104,7 +104,17 @@ export function AgentShell() {
       />
     );
   } else {
-    main = <SessionView key={current.id} session={current} />;
+    main = (
+      <SessionView
+        key={current.id}
+        session={current}
+        sessions={sessions.data?.sessions ?? []}
+        onBranch={(id) => {
+          sessions.reload();
+          chooseSession(id);
+        }}
+      />
+    );
   }
 
   return (

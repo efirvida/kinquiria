@@ -84,6 +84,12 @@
 .ag-work > .btn { height: 30px; }
 a.claim-chip { text-decoration: none; }
 .convo .msg-actions > .btn:not(.btn-ghost):first-child { margin-left: 6px; }
+/* A message of the person can be written again: the button is seen with the pointer or the keyboard on the message */
+.msg-user .msg-edit { height: 20px; margin: -2px 0; opacity: 0; }
+.msg-user:hover .msg-edit, .msg-user .msg-edit:focus-visible { opacity: 1; }
+@media (hover: none) { .msg-user .msg-edit { opacity: 1; } }
+.ag-go { padding: 0; border: 0; background: none; color: var(--primary); font: inherit; text-align: left; cursor: pointer; }
+.ag-go:hover { text-decoration: underline; }
 /* Where an answer comes from, under the sentences it speaks for */
 .msg-body .ag-origin { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: var(--text-sm); color: var(--ink-muted); }
 .msg-body .ag-origin.is-own .i, .st.ag-lost { color: var(--inconclusive); }

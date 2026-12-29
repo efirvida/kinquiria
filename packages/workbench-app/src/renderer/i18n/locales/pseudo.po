@@ -6582,6 +6582,10 @@ msgstr ""
 msgid "Attach a file…"
 msgstr ""
 
+#: src/renderer/views/agent/Conversation.tsx
+msgid "Attach these files again if they are needed: {names}."
+msgstr ""
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "Attach…"
 msgstr ""
@@ -7006,6 +7010,7 @@ msgstr ""
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/views/agent/Composer.tsx
 #: src/renderer/views/agent/NoteFromAnswer.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -11356,6 +11361,11 @@ msgstr ""
 msgid "From first question to scientific work. Human-led. AI-assisted."
 msgstr ""
 
+#. placeholder {0}: from.title
+#: src/renderer/views/agent/Conversation.tsx
+msgid "From here it goes on apart from <0>{0}</0>"
+msgstr ""
+
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "From other projects"
 msgstr ""
@@ -12635,6 +12645,10 @@ msgstr ""
 msgid "It can be learned by counting in your texts and in the articles of your library. Learning sends nothing out of this computer."
 msgstr ""
 
+#: src/renderer/views/agent/Conversation.tsx
+msgid "It can be written again when the agent has finished."
+msgstr ""
+
 #: src/renderer/views/agent/permission-words.ts
 msgid "It can change {written}."
 msgstr ""
@@ -12846,6 +12860,10 @@ msgstr ""
 #. placeholder {0}: records.section
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 msgid "It goes at the end of the section “{0}”, as a suggestion."
+msgstr ""
+
+#: src/renderer/views/agent/Conversation.tsx
+msgid "It goes on in a new conversation from here. This one stays as it is, and so does what the agent changed in the project."
 msgstr ""
 
 #: src/renderer/views/notes/NoteDialogs.tsx
@@ -16771,6 +16789,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "no such job"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "no such message"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -26818,6 +26840,10 @@ msgid "This conversation can be read, and not continued."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "This conversation cannot go on another way."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "this copy is not the last one that was made"
 msgstr ""
 
@@ -29577,12 +29603,20 @@ msgstr ""
 msgid "Write the letter to the editor…"
 msgstr ""
 
+#: src/renderer/views/agent/Conversation.tsx
+msgid "Write the message again"
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "Write the whole path of the folder, from the root: /…"
 msgstr ""
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write them yourself…"
+msgstr ""
+
+#: src/renderer/views/agent/Conversation.tsx
+msgid "Write this message again"
 msgstr ""
 
 #: src/renderer/views/files/check/CheckDialogs.tsx

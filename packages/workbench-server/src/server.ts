@@ -1582,6 +1582,36 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         params as never,
       )) as never,
   });
+  /** Sends the agent a message, with what it is about, what it names and the files that go with it. */
+  const tellAgent = async ({
+    mentions = [],
+    about,
+    files: given = [],
+    ...params
+  }: Methods["agent.prompt"]["params"] & { from?: string }) => {
+    const attached =
+      given.length === 0
+        ? undefined
+        : await attach(given, async (path) => {
+            const read = await files.read({ path });
+            return read.kind === "text" ? { text: read.text, whole: !read.truncated } : undefined;
+          });
+    const named = mentions.length === 0 ? undefined : await tellMentions(mentions, readMention);
+    return agent.prompt({
+      ...params,
+      shown: params.text,
+      ...(about === undefined ? {} : { about }),
+      ...(mentions.length === 0 ? {} : { mentions }),
+      ...(named === undefined ? {} : { read: named.read }),
+      ...(attached === undefined ? {} : { files: attached.shown }),
+      text: [
+        ...(about === undefined ? [] : [about]),
+        params.text,
+        ...(named === undefined ? [] : [named.told]),
+        ...(attached === undefined ? [] : [attached.told]),
+      ].join("\n\n"),
+    });
+  };
   const table: Table = {
     ...application.table,
     "project.prepare": () => prepare(),
@@ -2246,27 +2276,29 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "agent.session.delete": (params) => agent.remove(params),
     "agent.session.setModel": (params) => agent.setModel(params),
     "agent.session.about": (params) => agent.about(params),
-    "agent.prompt": async ({ mentions = [], about, files: given = [], ...params }) => {
-      const attached =
-        given.length === 0
-          ? undefined
-          : await attach(given, async (path) => {
-              const read = await files.read({ path });
-              return read.kind === "text" ? { text: read.text, whole: !read.truncated } : undefined;
-            });
-      const named = mentions.length === 0 ? undefined : await tellMentions(mentions, readMention);
-      return agent.prompt({
-        ...params,
-        shown: params.text,
-        ...(named === undefined ? {} : { read: named.read }),
-        ...(attached === undefined ? {} : { files: attached.shown }),
-        text: [
-          ...(about === undefined ? [] : [about]),
-          params.text,
-          ...(named === undefined ? [] : [named.told]),
-          ...(attached === undefined ? [] : [attached.told]),
-        ].join("\n\n"),
-      });
+    "agent.prompt": (params) => tellAgent(params),
+    "agent.session.branch": async ({ sessionId: from, itemId, ...params }) => {
+      const { sessionId, about, mentions = [] } = agent.branch({ sessionId: from, itemId });
+      const named = [
+        ...(params.mentions ?? []),
+        ...mentions.filter(
+          ({ name, ref }) =>
+            params.text.includes(`@${name}`) && !params.mentions?.some((one) => one.ref === ref),
+        ),
+      ];
+      try {
+        await tellAgent({
+          ...(about === undefined ? {} : { about }),
+          ...params,
+          ...(named.length === 0 ? {} : { mentions: named }),
+          sessionId,
+          from,
+        });
+      } catch (error) {
+        await agent.remove({ sessionId });
+        throw error;
+      }
+      return { sessionId };
     },
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),

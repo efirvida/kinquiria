@@ -12,6 +12,20 @@ import type { GroundedHit } from "@kinquiria/harness";
 import type { AgentItem, AgentSession, Methods } from "./methods.js";
 import type { ReadItem } from "./origins.js";
 
+/** How the session stood when a message of the person was sent: what another way from there goes on with. */
+export interface Place {
+  /** The end of the agent's own file then (`PiDriver.sessionPlace`); absent before the first message. */
+  readonly at?: string;
+  /** How many of each it had. */
+  readonly read: number;
+  readonly asked: number;
+  readonly used: number;
+  readonly hits: number;
+  /** What the message was about, told to the agent only, and what it named. */
+  readonly about?: string;
+  readonly mentions?: Methods["agent.prompt"]["params"]["mentions"];
+}
+
 export interface StoredSession {
   readonly id: string;
   readonly kind: AgentSession["kind"];
@@ -23,6 +37,8 @@ export interface StoredSession {
   /** Pi's own session file for this conversation. */
   readonly piSession?: string;
   readonly items: readonly AgentItem[];
+  /** By the id of each message of the person; those of before 2026-12-29 have none. */
+  readonly places?: Readonly<Record<string, Place>>;
   /** A grounded session (ADR-0029): the libraries and notes it answers from. */
   readonly grounded?: { readonly libraries: readonly string[]; readonly notes: boolean };
   /** The last handle number given out in a grounded session; a reopened session goes on from it. */

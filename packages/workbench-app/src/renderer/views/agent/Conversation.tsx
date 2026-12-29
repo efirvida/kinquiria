@@ -1,11 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { noteHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
 import { Icon, type IconName } from "../../ui/Icon";
 import { AttachedList } from "./Attach";
 import type { NoteDraft } from "./answer-notes";
 import { AskedFiles, askedFiles } from "./asked-files";
+import { Composer } from "./Composer";
 import { DialogCard } from "./DialogCard";
 import {
   AnswerActions,
@@ -20,7 +21,16 @@ import { OwnText } from "./OwnText";
 import { RunStateLabel } from "./SessionState";
 import { Suggested } from "./Suggested";
 import { SuggestedWorks } from "./SuggestedWorks";
-import type { Answer, AnswerText, Citation, GroundedTurnItem, Item, OpenDialog } from "./types";
+import type {
+  Answer,
+  AnswerText,
+  Citation,
+  GroundedTurnItem,
+  Item,
+  MessageExtras,
+  OpenDialog,
+  Session,
+} from "./types";
 import { useAnswerSelection } from "./useAnswerSelection";
 import { useFollowEnd } from "./useFollowEnd";
 import { StepLines, TaskLine, type ToolItem, WorkLine } from "./WorkRows";
@@ -36,18 +46,122 @@ function toolIcon(tool: string): IconName {
   return "search";
 }
 
+/** The caret goes to the box as it opens, once. */
+const BEGIN = {};
+
+type UserText = Extract<Item, { kind: "user_text" }>;
+
+/** Going on another way: a message written again opens a new conversation from there. */
+export interface Again {
+  /** The other conversations, to name the one that this went on apart from. */
+  readonly sessions: readonly Session[];
+  /** The message that is being written again. */
+  readonly editing: string | undefined;
+  /** There is a model, and this kind of session can go on another way. */
+  readonly can: boolean;
+  readonly working: boolean;
+  onEdit(itemId: string | undefined): void;
+  onOpen(sessionId: string): void;
+  onSend(itemId: string, text: string, extras: MessageExtras): Promise<boolean>;
+}
+
 /** What the person wrote. */
-export function UserMessage({ item }: { item: Extract<Item, { kind: "user_text" }> }) {
+export function UserMessage({
+  item,
+  again,
+}: {
+  item: UserText;
+  /** Without it the message cannot be written again here. */
+  again?: Again | undefined;
+}) {
+  const { t } = useLingui();
+  const from = again?.sessions.find(({ id }) => id === item.from);
+  const pen = useRef<HTMLButtonElement>(null);
+  const editing = again?.editing === item.id;
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (wasEditing.current && !editing) pen.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
+  if (again !== undefined && editing) {
+    const given = (item.files ?? []).filter(({ path }) => path === undefined);
+    const names = given.map(({ name }) => name).join(", ");
+    return (
+      <div className="msg msg-user">
+        <div className="msg-head">
+          <Icon name="comment" />
+          <Trans>You</Trans>
+          <When ts={item.ts} />
+        </div>
+        <Composer
+          place="message"
+          naming
+          label={t`Write the message again`}
+          begin={{
+            text: item.text,
+            files: (item.files ?? []).flatMap(({ name, path }) =>
+              path === undefined ? [] : [{ name, path }],
+            ),
+          }}
+          focus={BEGIN}
+          onCancel={() => again.onEdit(undefined)}
+          onSend={(text, extras) => again.onSend(item.id, text, extras)}
+        />
+        <p className="composer-hint">
+          <Trans>
+            It goes on in a new conversation from here. This one stays as it is, and so does what
+            the agent changed in the project.
+          </Trans>
+          {names !== "" && (
+            <>
+              {" "}
+              <Trans>Attach these files again if they are needed: {names}.</Trans>
+            </>
+          )}
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="msg msg-user">
       <div className="msg-head">
         <Icon name="comment" />
         <Trans>You</Trans>
         <When ts={item.ts} />
+        {again?.can === true && (
+          <button
+            className="btn btn-ghost btn-icon btn-sm msg-edit"
+            type="button"
+            ref={pen}
+            aria-label={t`Write this message again`}
+            title={
+              again.working
+                ? t`It can be written again when the agent has finished.`
+                : t`Write this message again`
+            }
+            disabled={again.working}
+            onClick={() => again.onEdit(item.id)}
+          >
+            <Icon name="pencil" />
+          </button>
+        )}
       </div>
       <div className="msg-body">
         <p>{item.text}</p>
         <AttachedList files={item.files ?? []} />
+        {from !== undefined && (
+          <p className="ag-origin">
+            <Icon name="git-branch" className="i-sm" />
+            <span>
+              <Trans>
+                From here it goes on apart from{" "}
+                <button className="ag-go" type="button" onClick={() => again?.onOpen(from.id)}>
+                  {from.title}
+                </button>
+              </Trans>
+            </span>
+          </p>
+        )}
       </div>
     </div>
   );
@@ -249,6 +363,7 @@ export function Conversation({
   onAnswer,
   answering,
   onCancel,
+  again,
 }: {
   items: readonly Item[];
   dialogs: readonly OpenDialog[];
@@ -265,6 +380,7 @@ export function Conversation({
   /** The question whose answer is on its way. */
   answering: string | undefined;
   onCancel(): void;
+  again: Again | undefined;
 }) {
   const { t } = useLingui();
   const log = useRef<HTMLElement>(null);
@@ -318,7 +434,7 @@ export function Conversation({
         <AskedFiles value={askedFiles(dialogs)}>
           {turns.map((turn, at) =>
             turn.kind === "user" ? (
-              <UserMessage key={turn.item.id} item={turn.item} />
+              <UserMessage key={turn.item.id} item={turn.item} again={again} />
             ) : (
               <AgentTurn
                 key={turn.pieces[0]?.id}

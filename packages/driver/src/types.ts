@@ -118,6 +118,8 @@ export type DriverEvent =
 export interface PiDriver {
   /** Where Pi keeps this conversation, when the driver was given a session directory: resume it with `session.file`. */
   readonly sessionFile?: string | undefined;
+  /** The last entry of that file, to go on another way from here with `session.at`; absent in a conversation with none. */
+  readonly sessionPlace?: string | undefined;
   subscribe(listener: (event: DriverEvent) => void): () => void;
   prompt(text: string): Promise<void>;
   steer(text: string): Promise<void>;
@@ -195,8 +197,9 @@ export interface SdkDriverOptions {
   /**
    * Keep the conversation in Pi's own session file. With `file` that exists, Pi resumes it, memory and
    * all (its `SessionManager.open`); without, a new file is made in `dir`. Absent: nothing is kept.
+   * With `at`, a `sessionPlace` of `file`, the conversation goes on from there in a file of its own; `file` stays as it is.
    */
-  session?: { dir: string; file?: string };
+  session?: { dir: string; file?: string; at?: string };
 }
 
 export type ScriptStep =

@@ -163,6 +163,15 @@ abstract class SessionDriver implements PiDriver {
 const WHO =
   "You help a researcher with a project of theirs, in a desktop application. You act through the tools you are given.";
 
+function conversationOf({ session, cwd }: SdkDriverOptions): SessionManager {
+  if (session === undefined) return SessionManager.inMemory(cwd);
+  if (session.file === undefined || !existsSync(session.file))
+    return SessionManager.create(cwd, session.dir);
+  const conversation = SessionManager.open(session.file, session.dir, cwd);
+  if (session.at !== undefined) conversation.createBranchedSession(session.at);
+  return conversation;
+}
+
 export class SdkDriver extends SessionDriver {
   private session!: AgentSession;
   private helpers!: Helpers;
@@ -170,6 +179,10 @@ export class SdkDriver extends SessionDriver {
 
   get sessionFile(): string | undefined {
     return this.session?.sessionManager.getSessionFile();
+  }
+
+  get sessionPlace(): string | undefined {
+    return this.session?.sessionManager.getLeafId() ?? undefined;
   }
 
   private unsubscribe: (() => void) | undefined;
@@ -260,11 +273,7 @@ export class SdkDriver extends SessionDriver {
       agentDir: options.agentDir,
       modelRuntime,
       resourceLoader,
-      sessionManager: options.session
-        ? options.session.file && existsSync(options.session.file)
-          ? SessionManager.open(options.session.file, options.session.dir, options.cwd)
-          : SessionManager.create(options.cwd, options.session.dir)
-        : SessionManager.inMemory(options.cwd),
+      sessionManager: conversationOf(options),
       settingsManager,
       // Without an explicit list, nothing of Pi's own (read, bash, edit, write) is on; only our harness package's tools are.
       ...(options.tools

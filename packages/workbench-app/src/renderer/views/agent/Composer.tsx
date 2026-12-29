@@ -4,7 +4,7 @@ import { NeedsModel, useAgentModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { AttachButton, AttachedList, useAttached } from "./Attach";
 import { LEVELS, ModelPick, useThinkingWords } from "./ModelPick";
-import type { Mention, MessageExtras } from "./types";
+import type { AttachedFile, Mention, MessageExtras } from "./types";
 import { type MentionRow, useMentions } from "./useMentions";
 import type { ModelChoice, Models } from "./useModels";
 
@@ -113,8 +113,8 @@ function ThinkingSelect({
 const NAMING = /@([^@\s]*)$/;
 
 interface ComposerProps {
-  /** Where it is: the Agent page, the page of a new session, or a dock (`plain`: with nothing but Send). */
-  place: "page" | "start" | "dock" | "plain";
+  /** Where it is: the Agent page, the page of a new session, a dock (`plain`: with nothing but Send), or in the place of a `message` that is written again. */
+  place: "page" | "start" | "dock" | "plain" | "message";
   disabled?: boolean;
   /** The agent is busy: sending waits. */
   working?: boolean;
@@ -136,6 +136,10 @@ interface ComposerProps {
   draft?: { readonly text: string } | undefined;
   /** Put the caret in the box; a new object asks again. */
   focus?: object | undefined;
+  /** What the box begins with, when a message is written again. */
+  begin?: { readonly text: string; readonly files: readonly AttachedFile[] };
+  /** Leaves the box without sending. */
+  onCancel?(): void;
   /** Resolves true when the message was taken, so that the box can be emptied. */
   onSend(text: string, extras: MessageExtras): Promise<boolean>;
 }
@@ -176,7 +180,9 @@ function Box({
   naming = false,
   draft,
   focus,
+  begin,
   cannot,
+  onCancel,
   onSend,
 }: ComposerProps & {
   /** Why the model cannot be used now, in words. */
@@ -187,11 +193,11 @@ function Box({
   const { t } = useLingui();
   const id = useId();
   const box = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(begin?.text ?? "");
   const [named, setNamed] = useState<readonly Mention[]>([]);
-  const attached = useAttached();
+  const attached = useAttached(begin?.files);
   /** The boxes of a conversation on its own page take files, and so does the one that answers from the sources. */
-  const attaching = place === "page" || place === "start" || grounded;
+  const attaching = place === "page" || place === "start" || place === "message" || grounded;
   const [sending, setSending] = useState(false);
   const [query, setQuery] = useState<string>();
   const [at, setAt] = useState(0);
@@ -258,6 +264,11 @@ function Box({
       else if (event.key === "Escape") setQuery(undefined);
       else return;
       event.preventDefault();
+      return;
+    }
+    if (event.key === "Escape" && onCancel !== undefined) {
+      event.preventDefault();
+      onCancel();
       return;
     }
     if (event.key !== "Enter" || event.shiftKey) return;
@@ -356,8 +367,13 @@ function Box({
             ) : (
               <ModelPick models={model.models} disabled={fixed} onChoose={model.onChoose} />
             ))}
+          {onCancel !== undefined && (
+            <button className="btn btn-sm send" type="button" onClick={onCancel}>
+              {t`Cancel`}
+            </button>
+          )}
           <button
-            className="btn btn-sm btn-primary btn-icon send"
+            className={`btn btn-sm btn-primary btn-icon${onCancel === undefined ? " send" : ""}`}
             type="button"
             aria-label={t`Send message`}
             title={t`Send (Enter)`}
@@ -378,6 +394,7 @@ function Box({
       )}
     </>
   );
+  if (place === "message") return inner;
   if (place === "dock" || place === "plain")
     return (
       <div className="composer">

@@ -44,7 +44,14 @@ import {
   type SuggestionPort,
   suggestionExtension,
 } from "@kinquiria/harness";
-import { appendSessionLog, deleteSession, loadSessions, saveSession } from "./agent-store.js";
+import {
+  appendSessionLog,
+  deleteSession,
+  loadSessions,
+  type Place,
+  type StoredSession,
+  saveSession,
+} from "./agent-store.js";
 import type { Attached } from "./attachments.js";
 import type { CredentialsStore } from "./credentials.js";
 import { InvalidParams, MethodError, modelNotChosen, refusal, safeMessage } from "./errors.js";
@@ -84,7 +91,7 @@ export interface AgentOptions {
   /** `session` asks Pi to keep the conversation in its own file, and to resume `file` when it is given. */
   createDriver(
     onDialog: DialogHandler,
-    session?: { dir: string; file?: string },
+    session?: { dir: string; file?: string; at?: string },
     /** The kind of work whose route (Settings › Models) chooses the model; the conversation's when unset there. */
     work?: WorkKind,
     /** A grounded session's scope and handle counter (ADR-0029): the driver offers the project's own retrieval tools over it and nothing wider. */
@@ -609,6 +616,8 @@ interface Session {
   driver: PiDriver | undefined;
   unsubscribe: (() => void) | undefined;
   items: AgentItem[];
+  /** How the session stood at each message of the person. */
+  places: Map<string, Place>;
   dialogs: Map<string, Pending>;
   /** The permissions the person gave for the rest of this session, as they were asked. */
   readonly allowed: Set<string>;
@@ -630,6 +639,8 @@ interface Session {
   restored?: boolean;
   /** Pi's own file for this conversation: resuming it gives the agent its memory back. */
   piFile?: string | undefined;
+  /** The place of another conversation's file where this one began, until it has its own. */
+  begins?: { file: string; at: string } | undefined;
   /** A grounded session (ADR-0029): what it answers from, the hits its searches returned and the turn in progress. */
   grounded?: { libraries: string[]; notes: boolean };
   registry: HitRegistry;
@@ -673,8 +684,15 @@ export interface AgentService {
       files?: readonly Attached[];
       /** What the text gives the agent to read. */
       read?: readonly ReadItem[];
-    },
+      /** The conversation this message goes on apart from. */
+      from?: string;
+    } & Pick<Place, "about" | "mentions">,
   ): Record<string, never>;
+  /** A new session with the conversation as it was before the message `itemId`, for `prompt` to go on with. */
+  branch(params: {
+    sessionId: string;
+    itemId: string;
+  }): { sessionId: string } & Pick<Place, "about" | "mentions">;
   abort(params: Methods["agent.abort"]["params"]): Promise<Record<string, never>>;
   rename(params: Methods["agent.session.rename"]["params"]): Record<string, never>;
   remove(params: Methods["agent.session.delete"]["params"]): Promise<Record<string, never>>;
@@ -719,10 +737,14 @@ export function createAgentService(options: {
   let closed = false;
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Where Pi keeps the conversations it resumes; with `file`, the one to resume. */
-  const piSessions = (file?: string) =>
+  const piSessions = (from: { file?: string | undefined; at?: string } = {}) =>
     options.sessionsDir === undefined
       ? undefined
-      : { dir: join(options.sessionsDir, "pi"), ...(file === undefined ? {} : { file }) };
+      : {
+          dir: join(options.sessionsDir, "pi"),
+          ...(from.file === undefined ? {} : { file: from.file }),
+          ...(from.at === undefined ? {} : { at: from.at }),
+        };
 
   const store = (session: Session): void => {
     const directory = options.sessionsDir;
@@ -745,6 +767,7 @@ export function createAgentService(options: {
         read: session.read,
         asked: [...session.asked],
         items: session.items,
+        places: Object.fromEntries(session.places),
         ...(session.grounded === undefined
           ? {}
           : {
@@ -770,44 +793,46 @@ export function createAgentService(options: {
     );
   };
 
-  // Conversations of earlier runs come back as history: no driver until the person writes again.
+  /** A conversation as it was kept: history, with no driver until the person writes again. */
+  const revived = (saved: StoredSession): Session => ({
+    id: saved.id,
+    kind: saved.kind,
+    title: saved.title,
+    createdAt: saved.createdAt,
+    state: "idle",
+    message: saved.message,
+    driver: undefined,
+    unsubscribe: undefined,
+    // Work ends with the application that ran it.
+    items: saved.items.map((item) =>
+      item.kind === "work" && item.state === "running" ? { ...item, state: "error" } : item,
+    ),
+    places: new Map(Object.entries(saved.places ?? {})),
+    dialogs: new Map(),
+    allowed: new Set(),
+    text: undefined,
+    rawText: "",
+    work: new Map(),
+    busy: false,
+    counter: saved.counter,
+    choice: { model: saved.model, thinking: saved.thinking },
+    used: [...(saved.used ?? [])],
+    read: [...(saved.read ?? [])],
+    asked: new Set(saved.asked),
+    failure: undefined,
+    restored: true,
+    piFile: saved.piSession,
+    ...(saved.grounded === undefined
+      ? {}
+      : { grounded: { libraries: [...saved.grounded.libraries], notes: saved.grounded.notes } }),
+    registry: new HitRegistry(saved.registry),
+    handleCounter: saved.handleCounter ?? 0,
+    calls: new Map(),
+    nested: new Set(),
+  });
   for (const saved of options.sessionsDir === undefined ? [] : loadSessions(options.sessionsDir)) {
     created = Math.max(created, Number(saved.id.slice(1)));
-    sessions.set(saved.id, {
-      id: saved.id,
-      kind: saved.kind,
-      title: saved.title,
-      createdAt: saved.createdAt,
-      state: "idle",
-      message: saved.message,
-      driver: undefined,
-      unsubscribe: undefined,
-      // Work ends with the application that ran it.
-      items: saved.items.map((item) =>
-        item.kind === "work" && item.state === "running" ? { ...item, state: "error" } : item,
-      ),
-      dialogs: new Map(),
-      allowed: new Set(),
-      text: undefined,
-      rawText: "",
-      work: new Map(),
-      busy: false,
-      counter: saved.counter,
-      choice: { model: saved.model, thinking: saved.thinking },
-      used: [...(saved.used ?? [])],
-      read: [...(saved.read ?? [])],
-      asked: new Set(saved.asked),
-      failure: undefined,
-      restored: true,
-      piFile: saved.piSession,
-      ...(saved.grounded === undefined
-        ? {}
-        : { grounded: { libraries: [...saved.grounded.libraries], notes: saved.grounded.notes } }),
-      registry: new HitRegistry(saved.registry),
-      handleCounter: saved.handleCounter ?? 0,
-      calls: new Map(),
-      nested: new Set(),
-    });
+    sessions.set(saved.id, revived(saved));
   }
 
   const available = (): AgentOptions => {
@@ -1431,6 +1456,7 @@ export function createAgentService(options: {
         driver: undefined,
         unsubscribe: undefined,
         items: [],
+        places: new Map(),
         dialogs: new Map(),
         allowed: new Set(),
         text: undefined,
@@ -1482,7 +1508,7 @@ export function createAgentService(options: {
       sessions.set(session.id, session);
       return { sessionId: session.id };
     },
-    prompt({ sessionId, text, shown, files, read }) {
+    prompt({ sessionId, text, shown, files, read, about, mentions, from }) {
       options.agent?.guardPrompt?.(text);
       const session = find(sessionId);
       if (session.state === "working" || session.state === "needs_you")
@@ -1491,7 +1517,8 @@ export function createAgentService(options: {
       if (!session.driver && !restored)
         throw refusal("agent_unavailable", "The agent could not be started.");
       const visible = shown ?? text;
-      if (session.items.length === 0) session.title = shorten(visible.trim(), 60);
+      if (session.items.length === 0 || from !== undefined)
+        session.title = shorten(visible.trim(), 60);
       const earlier = restored ? conversationSoFar(session.items) : "";
       session.failure = undefined;
       session.text = undefined;
@@ -1499,17 +1526,30 @@ export function createAgentService(options: {
         session.turn = newTurn(session.counter);
         session.turnItemId = `g${++session.counter}`;
       }
+      const said = `u${++session.counter}`;
       put(session, {
         kind: "user_text",
-        id: `u${++session.counter}`,
+        id: said,
         text: visible,
         ...(files === undefined ? {} : { files: [...files] }),
+        ...(from === undefined ? {} : { from }),
       });
+      const place: Place = {
+        read: session.read.length,
+        asked: session.asked.size,
+        used: session.used.length,
+        hits: session.registry.all().length,
+        ...(about === undefined ? {} : { about }),
+        ...(mentions === undefined ? {} : { mentions }),
+      };
+      session.places.set(said, place);
       for (const one of read ?? []) keepRead(session, one);
       session.busy = true;
       setState(session, "working");
-      const run = (driver: PiDriver, sent: string) =>
-        driver.prompt(sent).then(
+      const run = (driver: PiDriver, sent: string) => {
+        const at = driver.sessionPlace;
+        if (at !== undefined) session.places.set(said, { ...place, at });
+        return driver.prompt(sent).then(
           () => {
             finishTurn(session);
             session.busy = false;
@@ -1522,13 +1562,15 @@ export function createAgentService(options: {
             settle(session);
           },
         );
+      };
       if (session.driver) {
         void run(session.driver, text);
         return {};
       }
       // A conversation read back from disk: Pi resumes its own session file, memory and all. Only when that
       // file is gone does a new run take over, told what was said so far.
-      const resumable = session.piFile !== undefined && existsSync(session.piFile);
+      const source = session.begins ?? { file: session.piFile };
+      const resumable = source.file !== undefined && existsSync(source.file);
       const failed = (error: unknown) => {
         finishTurn(session);
         session.busy = false;
@@ -1539,7 +1581,7 @@ export function createAgentService(options: {
       void Promise.resolve(
         available().createDriver(
           onDialog(session),
-          piSessions(session.piFile),
+          piSessions(source),
           undefined,
           portOf(session),
           session.choice,
@@ -1550,6 +1592,7 @@ export function createAgentService(options: {
         session.driver = driver;
         session.restored = false;
         session.piFile = driver.sessionFile ?? session.piFile;
+        session.begins = undefined;
         keep(session);
         session.unsubscribe = driver.subscribe((event) => onEvent(session, event));
         return run(
@@ -1558,6 +1601,48 @@ export function createAgentService(options: {
         );
       }, failed);
       return {};
+    },
+    branch({ sessionId, itemId }) {
+      const session = find(sessionId);
+      if (closed) throw refusal("closed", "server is closed");
+      if (session.kind !== "research")
+        throw refusal("rejected", "This conversation cannot go on another way.");
+      if (session.state === "working" || session.state === "needs_you")
+        throw refusal("rejected", "The agent is already working.");
+      const end = session.items.findIndex(({ id, kind }) => id === itemId && kind === "user_text");
+      if (end < 0) throw refusal("not_found", "no such message");
+      const items = session.items.slice(0, end);
+      const place = session.places.get(itemId);
+      // What it had then. A message of before the places were kept: all that the session has, unless it was the first.
+      const then = <T>(all: Iterable<T>, count: number | undefined): T[] =>
+        [...all].slice(0, count ?? (end === 0 ? 0 : undefined));
+      const kept = new Set(items.map(({ id }) => id));
+      const branch = revived({
+        id: `s${++created}`,
+        kind: session.kind,
+        title: session.title,
+        createdAt: options.now().toISOString(),
+        state: "idle",
+        counter: session.counter,
+        ...session.choice,
+        items,
+        places: Object.fromEntries([...session.places].filter(([id]) => kept.has(id))),
+        used: then(session.used, place?.used),
+        read: then(session.read, place?.read),
+        asked: then(session.asked, place?.asked),
+        registry: then(session.registry.all(), place?.hits),
+        handleCounter: session.handleCounter,
+        ...(session.grounded === undefined ? {} : { grounded: session.grounded }),
+      });
+      if (end > 0 && place?.at !== undefined && session.piFile !== undefined)
+        branch.begins = { file: session.piFile, at: place.at };
+      sessions.set(branch.id, branch);
+      options.emit({ event: "agent.sessions.changed", data: {} });
+      return {
+        sessionId: branch.id,
+        ...(place?.about === undefined ? {} : { about: place.about }),
+        ...(place?.mentions === undefined ? {} : { mentions: place.mentions }),
+      };
     },
     async abort({ sessionId }) {
       const session = find(sessionId);

@@ -4,7 +4,7 @@ import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { HREF } from "../../route";
 import { useOnScreen } from "../../shell/on-screen";
 import { chooseSession } from "../../shell/useForYou";
-import { Reason } from "../../ui/AgentModel";
+import { Reason, useAgentModel } from "../../ui/AgentModel";
 import { Ask } from "../../ui/Ask";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -21,7 +21,16 @@ import { useModels } from "./useModels";
 import { clock } from "./when";
 
 /** One session: its header, the conversation with what the agent asks, and the message box. */
-export function SessionView({ session }: { session: Session }) {
+export function SessionView({
+  session,
+  sessions,
+  onBranch,
+}: {
+  session: Session;
+  sessions: readonly Session[];
+  /** The conversation went on another way, in this session. */
+  onBranch(sessionId: string): void;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
   const sessionId = session.id;
@@ -30,6 +39,8 @@ export function SessionView({ session }: { session: Session }) {
   const [problem, setProblem] = useState<string>();
   const [said, setSaid] = useState<readonly Said[]>([]);
   const [asking, setAsking] = useState<"rename" | "delete" | "again">();
+  const [editing, setEditing] = useState<string>();
+  const agent = useAgentModel();
   const models = useModels(session);
   const busy = isBusy(session.state);
   const { grounded, run } = session;
@@ -190,6 +201,24 @@ export function SessionView({ session }: { session: Session }) {
         onAnswer={answer}
         answering={conversation.answering}
         onCancel={() => void attempt(() => bridge.request("agent.abort", { sessionId }))}
+        again={{
+          sessions,
+          can: session.kind === "research" && agent.state !== "none" && agent.state !== "unknown",
+          working: busy,
+          editing,
+          onEdit: setEditing,
+          onOpen: chooseSession,
+          onSend: (itemId, text, extras) =>
+            attempt(async () => {
+              const branch = await bridge.request("agent.session.branch", {
+                sessionId,
+                itemId,
+                text,
+                ...extras,
+              });
+              onBranch(branch.sessionId);
+            }),
+        }}
       />
       {shown !== undefined && (
         <div className="col">

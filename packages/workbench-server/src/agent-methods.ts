@@ -169,7 +169,8 @@ const looked = object(
 const agentItem = tagged("kind", {
   user_text: object(
     { kind: lit("user_text"), id: nonEmpty(), text: str() },
-    { ts: str(), files: array(attached) },
+    /** `from`: the conversation this one went on apart from, with this message in the place of another. */
+    { ts: str(), files: array(attached), from: nonEmpty() },
   ),
   agent_text: object(
     { kind: lit("agent_text"), id: nonEmpty(), text: str() },
@@ -351,6 +352,24 @@ const sessionRef = { sessionId: nonEmpty() };
 /** A place in a text, 1-based. */
 const textPlace = object({ line: int(), column: int() });
 
+/** A message to the agent, wherever it goes. */
+const message = {
+  /** What the question is about, for the agent only: the conversation shows and is named by `text`. */
+  about: nonEmpty(),
+  mentions: array(
+    object({
+      name: nonEmpty(),
+      kind: oneOf(["reference", "note", "claim", "file"]),
+      ref: nonEmpty(),
+    }),
+  ),
+  /**
+   * What the person attached (ADR-0014 decision 2): a file of the project, by `path`, or one from elsewhere, whose
+   * `text` they chose to give once. `text` is absent when such a file is not text.
+   */
+  files: array(object({ name: nonEmpty() }, { path: nonEmpty(), text: str(), cut: bool() })),
+};
+
 export const AGENT_METHODS = {
   /**
    * `available`: the agent can be asked now. `setUp`: a model was set up, so one that is not available is told with its `reason`
@@ -430,26 +449,17 @@ export const AGENT_METHODS = {
   },
   /** `mentions`: what the person named with "@" in the text. Each is read when the message is sent, and its text and revision go with it. */
   "agent.prompt": {
-    params: object(
-      { ...sessionRef, text: nonEmpty() },
-      {
-        /** What the question is about, for the agent only: the conversation shows and is named by `text`. */
-        about: nonEmpty(),
-        mentions: array(
-          object({
-            name: nonEmpty(),
-            kind: oneOf(["reference", "note", "claim", "file"]),
-            ref: nonEmpty(),
-          }),
-        ),
-        /**
-         * What the person attached (ADR-0014 decision 2): a file of the project, by `path`, or one from elsewhere, whose
-         * `text` they chose to give once. `text` is absent when such a file is not text.
-         */
-        files: array(object({ name: nonEmpty() }, { path: nonEmpty(), text: str(), cut: bool() })),
-      },
-    ),
+    params: object({ ...sessionRef, text: nonEmpty() }, message),
     result: empty,
+  },
+  /**
+   * Go on another way (ADR-0107): a new session with the conversation as it was before the message `itemId`, and `text` sent
+   * in its place. The first session stays as it is. What that message was about, and what it named and `text` still names, go
+   * with it. Refused while the agent works, and for a session that is not a research one.
+   */
+  "agent.session.branch": {
+    params: object({ ...sessionRef, itemId: nonEmpty(), text: nonEmpty() }, message),
+    result: object(sessionRef),
   },
   "agent.abort": { params: object(sessionRef), result: empty },
   "agent.dialog.answer": {
