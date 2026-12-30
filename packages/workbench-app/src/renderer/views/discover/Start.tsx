@@ -526,6 +526,12 @@ export function Start({
                 rows={3}
                 value={options.question}
                 onChange={(event) => onChange({ question: event.currentTarget.value })}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing)
+                    return;
+                  event.preventDefault();
+                  if (cannotSearch === undefined && !busy) onSearch();
+                }}
               />
               <p className="meta">
                 <Trans>

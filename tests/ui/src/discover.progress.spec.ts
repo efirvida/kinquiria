@@ -225,7 +225,8 @@ test.describe("a session of the agent", () => {
     await openApp(page, app, "#/discover/options");
     await page.getByRole("textbox", { name: "Your question" }).fill("Which fatigue models are validated?");
     await options(page).getByRole("spinbutton", { name: "The agent reads" }).fill("40");
-    await search(page).click();
+    // Enter searches, as in the box of a conversation.
+    await page.getByRole("textbox", { name: "Your question" }).press("Enter");
     await expect(page.getByText("The agent is writing the searches. The works appear here as they come.")).toBeVisible();
     const waiting = async () => {
       const { sessions } = (await app.call("agent.sessions", {})) as { sessions: { id: string }[] };
