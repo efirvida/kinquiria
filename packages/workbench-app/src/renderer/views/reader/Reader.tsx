@@ -45,6 +45,7 @@ import {
   usePlacements,
 } from "../../pdf/useReader";
 import { goFile } from "../../route";
+import { useLookingIn } from "../../shell/looking";
 import { copyCanvas, copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Failure } from "../../ui/Failure";
 import { putInManuscript } from "../../ui/into-manuscript";
@@ -259,6 +260,10 @@ export function Reader({
   const lastPage = pdf?.pages ?? 1;
   const shown = Math.min(Math.max(1, page), lastPage);
   const { zoom, step: stepZoom, fit } = useZoom(gutter, () => sizeOf(shown), pdf !== undefined);
+  useLookingIn(
+    "ref" in target ? target.ref : target.path,
+    pdf === undefined ? undefined : { page: shown },
+  );
   // The page number follows the scroll; this is how a number, a row or a match moves it.
   const [jump, setJump] = useState<{ page: number; y?: number | undefined; n: number }>();
   const goTo = useCallback((to: number, y?: number) => {

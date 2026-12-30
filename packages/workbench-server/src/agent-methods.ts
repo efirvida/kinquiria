@@ -439,6 +439,11 @@ export const AGENT_METHODS = {
           { from: textPlace, to: textPlace, cells: str(), folder: nonEmpty() },
         ),
         ids: array(nonEmpty()),
+        // Where in it: the page of a PDF, the places of the cells of a notebook (from 0), or the cards of a map.
+        part: object(
+          {},
+          { page: int(), cells: object({ from: int(), to: int() }), cards: array(nonEmpty()) },
+        ),
       },
     ),
     result: empty,

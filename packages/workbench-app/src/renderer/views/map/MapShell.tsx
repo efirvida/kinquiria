@@ -11,7 +11,7 @@ import {
   noteHref,
   useAddressValue,
 } from "../../route";
-import { useLooking } from "../../shell/looking";
+import { useLooking, useLookingIn } from "../../shell/looking";
 import { AskDialog, NameDialog } from "../../ui/AskDialog";
 import { ChangedOutside, NotSaved } from "../../ui/ChangedOutside";
 import {
@@ -121,6 +121,7 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
   /* ---------- What is selected ---------- */
   const chosen = map.nodes.filter(({ selected }) => selected);
   const lines = map.edges.filter(({ selected }) => selected);
+  useLookingIn(map.path, chosen.length === 0 ? undefined : { cards: chosen.map(({ id }) => id) });
   const node = chosen.length === 1 && lines.length === 0 ? chosen[0] : undefined;
   const edge = lines.length === 1 && chosen.length === 0 ? lines[0] : undefined;
   const card = node === undefined ? undefined : cards.cards.get(node.id);

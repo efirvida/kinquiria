@@ -32,6 +32,16 @@ test("the agent hears of the open file, its revision and the lines selected, nev
     assert.equal(looking.state()?.openFile, undefined);
     looking.set({ view: "library", ids: ["lib/one"] });
     assert.deepEqual(looking.state()?.selectedIds, ["lib/one"]);
+    const inIt = (part: Parameters<typeof looking.set>[0]["part"], path = "paper.tex") => {
+      looking.set({ view: "files", file: { path }, ...(part === undefined ? {} : { part }) });
+      return looking.state()?.part;
+    };
+    assert.equal(inIt({ page: 4 }), "page 4 of the PDF");
+    assert.equal(inIt({ cells: { from: 2, to: 2 } }), "the cell with index 2");
+    assert.equal(inIt({ cells: { from: 2, to: 4 } }), "the cells with index 2 to 4");
+    assert.equal(inIt({ cards: ["n1", "n2"] }), "the cards n1, n2 of the map");
+    assert.equal(inIt(undefined), undefined);
+    assert.equal(inIt({ page: 4 }, "gone.pdf"), undefined);
     for (const path of ["gone.tex", "../outside.tex"]) {
       looking.set({ view: "files", file: { path } });
       assert.equal(looking.state()?.openFile, undefined, path);

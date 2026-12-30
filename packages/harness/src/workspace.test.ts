@@ -170,9 +170,11 @@ describe("context card", () => {
         activeView: "editor",
         openFile: { path: "notes/spectrum-loading.md", revision: "sha256:abc" },
         selectedIds: ["note:spectrum-loading"],
+        part: "page 4 of the PDF",
       },
       buildWorkspaceIndex(where()),
     );
+    assert.match(card.text, /page 4 of the PDF/);
     assert.match(card.text, /note:spectrum-loading/);
     assert.match(card.text, /1 proposal awaiting a decision/);
     assert.doesNotMatch(card.text, /Block loading changes/);

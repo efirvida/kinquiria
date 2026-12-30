@@ -24,7 +24,7 @@ export function createLooking(
     /** `undefined` until a page has said anything; a file that is gone, or outside the project, is left out. */
     state(): (UiState & { workspace: string }) | undefined {
       if (now === undefined) return undefined;
-      const { view, file, ids } = now;
+      const { view, file, ids, part } = now;
       let openFile: UiState["openFile"];
       const selection =
         file?.cells !== undefined
@@ -48,9 +48,26 @@ export function createLooking(
         activeView: view,
         ...(openFile === undefined ? {} : { openFile }),
         ...(ids === undefined || ids.length === 0 ? {} : { selectedIds: ids }),
+        // Of a file that is gone, nothing.
+        ...(part === undefined || (file !== undefined && openFile === undefined)
+          ? {}
+          : { part: partWords(part) }),
       };
     },
   };
+}
+
+/** Cards named at most: the agent reads the map for the rest. */
+const MOST_CARDS = 12;
+function partWords({ page, cells, cards }: NonNullable<Looking["part"]>): string {
+  if (page !== undefined) return `page ${page} of the PDF`;
+  if (cells !== undefined)
+    return cells.from === cells.to
+      ? `the cell with index ${cells.from}`
+      : `the cells with index ${cells.from} to ${cells.to}`;
+  const named = (cards ?? []).slice(0, MOST_CARDS);
+  const more = (cards ?? []).length - named.length;
+  return `the cards ${named.join(", ")} of the map${more > 0 ? ` and ${more} more` : ""}`;
 }
 
 type Place = NonNullable<NonNullable<Looking["file"]>["from"]>;

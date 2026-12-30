@@ -3,10 +3,14 @@ import { useEffect } from "react";
 import { useBridge } from "../bridge/bridge";
 import type { Caret } from "../ui/TextEditor";
 
-type Looking = Omit<Methods["agent.looking"]["params"], "view">;
+type Told = Methods["agent.looking"]["params"];
+type Looking = Omit<Told, "view" | "part">;
+type Part = NonNullable<Told["part"]>;
 
 /** What the page on screen has open and selected; the view itself is the route's. */
 let page: Looking = {};
+/** Where in each thing that is on screen, by its path or its reference: with two files side by side there are two. */
+const parts = new Map<string, Part>();
 const listeners = new Set<() => void>();
 const say = (next: Looking) => {
   page = next;
@@ -22,6 +26,20 @@ export function useLooking(at: Looking | undefined): void {
   }, [key]);
   const isTold = key !== undefined;
   useEffect(() => (isTold ? () => say({}) : undefined), [isTold]);
+}
+
+/** What shows a PDF, a notebook or a map says where in it the person is. */
+export function useLookingIn(of: string | undefined, part: Part | undefined): void {
+  const key = part === undefined ? undefined : JSON.stringify(part);
+  useEffect(() => {
+    if (of === undefined || key === undefined) return;
+    parts.set(of, JSON.parse(key));
+    for (const listener of listeners) listener();
+    return () => {
+      parts.delete(of);
+      for (const listener of listeners) listener();
+    };
+  }, [of, key]);
 }
 
 /** The open file, with what is selected in it or the line of the caret. */
@@ -43,7 +61,8 @@ export function useTellAgent(view: string): void {
     const tell = () => {
       clearTimeout(waiting);
       waiting = setTimeout(() => {
-        const params = { view, ...page };
+        const part = parts.get(page.file?.path ?? page.ids?.[0] ?? "");
+        const params = { view, ...page, ...(part === undefined ? {} : { part }) };
         const key = JSON.stringify(params);
         if (key === told) return;
         told = key;

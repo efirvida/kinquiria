@@ -9,7 +9,7 @@ import { outputsOf } from "../../outputs/cells";
 import { keptState } from "../../outputs/keeping";
 import { notebookName, type Row, type RunInfo } from "../../outputs/types";
 import { go, goFile, HREF, noteHref } from "../../route";
-import { useLooking } from "../../shell/looking";
+import { useLooking, useLookingIn } from "../../shell/looking";
 import { copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Failure } from "../../ui/Failure";
 import { openHelp } from "../../ui/HelpButton";
@@ -176,6 +176,11 @@ export function NotebookShell({
   const marked = useMemo(
     () => new Set(live === undefined ? [] : selectedKeys(doc.rows, live)),
     [doc.rows, live],
+  );
+  const first = doc.rows.findIndex(({ key }) => key === live?.from);
+  useLookingIn(
+    doc.path,
+    first < 0 ? undefined : { cells: { from: first, to: first + marked.size - 1 } },
   );
   // Cells under a collapsed heading are not drawn (ADR-0064); they stay in the notebook, and Run all still runs them.
   const hidden = useMemo(() => hiding(doc.rows), [doc.rows]);

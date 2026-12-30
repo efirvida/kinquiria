@@ -545,6 +545,8 @@ export interface UiState {
     readonly there?: { readonly folder: string; readonly computer: string };
   };
   readonly selectedIds?: readonly string[];
+  /** Where in what is open or chosen, in words: a page, a cell, some cards. */
+  readonly part?: string;
 }
 
 /**
@@ -562,6 +564,7 @@ export function buildContextCard(
     lines.push(
       `Open file: ${state.openFile.path}${state.openFile.there ? ` in the folder ${state.openFile.there.folder} of the computer ${state.openFile.there.computer}, not in the project` : ` at ${state.openFile.revision}`}${state.openFile.selection ? `, selection ${state.openFile.selection}` : ""}.`,
     );
+  if (state.part !== undefined) lines.push(`In it, on screen or chosen: ${state.part}.`);
   const pending = index.items.filter(
     (i) =>
       i.kind === "proposal" &&
