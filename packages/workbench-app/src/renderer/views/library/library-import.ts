@@ -58,6 +58,13 @@ export const readyAtOnce = (documents: readonly InboxRow[]): readonly InboxRow[]
 export const addedTogether = (documents: readonly InboxRow[]): readonly InboxRow[] =>
   documents.filter((row) => row.state === "waiting" && readiness(row) !== "confirm");
 
+/** The PDFs that references of the same DOI lack. A shared ISBN or title is looked at one by one. */
+export const joinedTogether = (documents: readonly InboxRow[]): readonly InboxRow[] =>
+  documents.filter(
+    ({ state, heldBy }) =>
+      state === "waiting" && heldBy?.scheme === "doi" && heldBy.lacksPdf === true,
+  );
+
 /** A time as the mockup writes it: `2026-10-25 10:12`, in UTC, so every reader sees the same line. */
 export function whenOf(iso: string): string {
   return iso.slice(0, 16).replace("T", " ");

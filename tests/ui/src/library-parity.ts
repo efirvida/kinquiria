@@ -783,7 +783,7 @@ const IMPORT: Record<string, State> = {
   },
 };
 /** Another library already has the work of hassan2023, as the mockup draws it; a library asked for it held it back. */
-const held = (fields: string): State["drive"] => async (page, app) => {
+const held = (fields: string, takesPdf = false): State["drive"] => async (page, app) => {
   await writeFile(join(app.fixture.projectDir, "held.bib"), `@article{held, title={A review of cohesive-zone models for fatigue of bonded joints}, author={Hassan, R. and Lee, S.}, ${fields}}`);
   const { documentIds } = (await app.call("library.importFile", { path: "held.bib", libraryId: "thesis" })) as { documentIds: string[] };
   await app.call("imports.promote", { id: documentIds[0], libraryId: "thesis" });
@@ -792,6 +792,13 @@ const held = (fields: string): State["drive"] => async (page, app) => {
     const id = documents.find(({ source }) => source.includes("hassan2023"))?.id;
     await app.call("imports.update", { id, fields: { doi: "" } });
     await app.call("imports.promote", { id, libraryId: "thesis" }).catch(() => undefined);
+  }
+  if (!takesPdf) {
+    // The library that has it is shared in the mockup, and cannot take the PDF: ours can, so the answer says that it does not.
+    const { documents } = (await app.call("imports.list", {})) as { documents: { heldBy?: { lacksPdf?: true } }[] };
+    for (const { heldBy } of documents) delete heldBy?.lacksPdf;
+    await answerWith(page, (method) => (method === "imports.list" ? { documents } : undefined));
+    await page.reload();
   }
   await page.getByRole("button", { name: /^To confirm/ }).click();
 };
@@ -820,6 +827,7 @@ const INBOX: Record<string, State> = {
     },
   },
   conflict: { hash: "#conflict", drive: held("doi={10.5555/ijaa.2023.112}, year={2022}") },
+  "conflict pdf": { hash: "#conflict-pdf", drive: held("doi={10.5555/ijaa.2023.112}, year={2022}", true) },
   "conflict title": { hash: "#conflict-title", drive: held("year={2023}") },
   incomplete: {
     hash: "#incomplete",
@@ -833,7 +841,8 @@ const INBOX: Record<string, State> = {
     // The documents of this list were written by hand, and a library does not take them: the answer is stood in for.
     async drive(page, app) {
       await held("doi={10.5555/ijaa.2023.112}, year={2022}")(page, app);
-      const { documents } = (await app.call("imports.list", {})) as { documents: { id: string }[] };
+      const { documents } = (await app.call("imports.list", {})) as { documents: { id: string; heldBy?: { lacksPdf?: true } }[] };
+      for (const { heldBy } of documents) delete heldBy?.lacksPdf;
       let gone: readonly string[] = [];
       await answerWith(page, (method, params) => {
         if (method === "imports.list" && gone.length > 0) return { documents: documents.filter(({ id }) => !gone.includes(id)) };
@@ -841,6 +850,7 @@ const INBOX: Record<string, State> = {
         gone = (params as { ids: string[] }).ids;
         return { results: gone.map((id) => ({ id })) };
       });
+      await page.getByRole("button", { name: /^All/ }).click();
       await page.getByRole("button", { name: /^Add the \d+ ready to a library…$/ }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("radio", { name: /^Thesis/ }).check();

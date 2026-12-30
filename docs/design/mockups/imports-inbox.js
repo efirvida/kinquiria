@@ -11,6 +11,7 @@
    library already holds), #conflict-title (a library held the document back: it has a work with the same title. Held back
    for its authors and year, the card says "Same authors and year").
    #added (several were added: they leave the list), #incomplete (the ones with details missing, that can be added as they are).
+   #conflict-pdf (the same, and that reference has no PDF: it takes the one of the document; the button of the page does it for all).
    #many (three documents selected), #many-menu (their right-click), #many-add and #many-discard (what is asked of them).
    Discard: #discard (the confirmation for a document of a folder import) and #discard-excluded (for a document
    excluded from a library). Open PDF opens the reader on the document's stored PDF copy; a .bib entry has none. */
@@ -54,7 +55,8 @@
     const rest = document.getElementById('inbox-add-incomplete');
     rest.hidden = !!override || group !== 'incomplete' || values.incomplete === 0;
     rest.lastElementChild.textContent = 'Add these ' + values.incomplete + ' to a library…';
-    add.hidden = !!override || ready === 0 || !rest.hidden;
+    document.getElementById('inbox-join').hidden = !!override || group !== 'confirm' || location.hash !== '#conflict-pdf';
+    add.hidden = !!override || ready === 0 || group === 'incomplete' || group === 'confirm';
     add.lastElementChild.textContent = 'Add the ' + ready + ' ready to a library…';
     if (sidepanelChip) {
       sidepanelChip.textContent = values.waiting;
@@ -89,6 +91,8 @@
     ferreira2009: { title: 'Bonded joint testing: a report', line: 'Ferreira, L. · 2009 · Laboratory report', doi: '10.5555/rep.2009.041', same: 'Same author and year. The title is alike, not the same.' },
     draft2019: { title: 'A fatigue model for scarf repairs', line: 'Adler, K. · 2020 · Compos. Part B', doi: '10.5555/cpb.2020.077', same: 'Only 3 words of the title are the same.' }
   };
+  /* The reference is in a library that can be changed and has no PDF: it takes the one of the document. */
+  const toThesis = () => location.hash === '#conflict-pdf';
   const alike = () => location.hash === '#conflict-title' ? 'title' : 'DOI';
   function showQuestion(row, from) {
     const host = document.getElementById('ref-question'), found = TITLE_MATCH[row.dataset.doc];
@@ -98,7 +102,7 @@
     add.hidden = row.dataset.state === 'done';
     host.innerHTML = !asks ? (from ? '<p class="note-caption">Adding it back to ' + from + ' restores its edits, keywords and notes.</p>' : row.dataset.group === 'incomplete' && row.dataset.state === 'waiting' ? '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Incomplete.</b> ' + (row.dataset.doi ? 'No source knows the DOI in its text.' : 'No title or DOI could be read.') + ' You can type what is missing, or add it as it is.</span></p></div>' : '')
       : found ? '<article class="proposal lb-app-proposal" aria-label="Title match"><div class="proposal-head">' + icon('help-circle') + '<span class="label">Is it this work?</span></div><p class="lb-found-t"><b>' + escape(found.title) + '</b></p><p class="meta">' + escape(found.line) + '<br>' + found.doi + '</p><p class="lb-prop-text">' + found.same + ' Found by Crossref.</p><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-answer="yes">' + icon('check') + 'Accept</button><button class="btn btn-sm" type="button" data-answer="no">Reject</button></div></article>'
-      : '<article class="proposal lb-app-proposal" aria-label="Same ' + alike() + '"><div class="proposal-head">' + icon('alert') + '<span class="label">Same ' + alike() + ' as a reference you have</span></div><table class="table is-wrap lb-differ" aria-label="Both records"><thead><tr><td></td><th scope="col">This document</th><th scope="col">Lab shared</th></tr></thead><tbody><tr><th scope="row">Year</th><td>2023</td><td>2022</td></tr><tr><th scope="row">Authors</th><td>Hassan, R.</td><td>Hassan, R. and Lee, S.</td></tr><tr><th scope="row">PDF</th><td>Yes</td><td>None</td></tr></tbody></table><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-answer="same">Same work</button><button class="btn btn-sm" type="button" data-answer="two">Two works</button><a class="btn btn-sm" href="library.html">Open that reference</a></div><p class="meta">Same work: a copy goes to the library you choose, and Lab shared is not changed.</p></article>';
+      : '<article class="proposal lb-app-proposal" aria-label="Same ' + alike() + '"><div class="proposal-head">' + icon('alert') + '<span class="label">Same ' + alike() + ' as a reference you have</span></div><table class="table is-wrap lb-differ" aria-label="Both records"><thead><tr><td></td><th scope="col">This document</th><th scope="col">' + (toThesis() ? 'Thesis' : 'Lab shared') + '</th></tr></thead><tbody><tr><th scope="row">Year</th><td>2023</td><td>2022</td></tr><tr><th scope="row">Authors</th><td>Hassan, R.</td><td>Hassan, R. and Lee, S.</td></tr><tr><th scope="row">PDF</th><td>Yes</td><td>None</td></tr></tbody></table><div class="card-actions">' + (toThesis() ? '<button class="btn btn-sm btn-primary" type="button" data-answer="pdf">Add its PDF</button>' : '<button class="btn btn-sm btn-primary" type="button" data-answer="same">Same work</button>') + '<button class="btn btn-sm" type="button" data-answer="two">Two works</button><a class="btn btn-sm" href="library.html">Open that reference</a></div><p class="meta">' + (toThesis() ? 'It is the same work: the PDF goes to the reference in Thesis. Nothing else of it changes.' : 'Same work: a copy goes to the library you choose, and Lab shared is not changed.') + '</p></article>';
   }
   document.getElementById('ref-question').addEventListener('click', event => {
     const answer = event.target.closest('[data-answer]')?.dataset.answer;
@@ -106,7 +110,7 @@
     const row = selectedRow(), found = TITLE_MATCH[row.dataset.doc];
     row.dataset.group = answer === 'no' ? 'incomplete' : 'ready';
     if (answer === 'yes') { row.dataset.doi = found.doi; row.dataset.title = found.title; row.querySelector('.cell-title').textContent = found.title; }
-    const [word, why, name] = { yes: ['Ready', 'Confirmed by you', 'check-circle'], no: ['Incomplete', 'You rejected the match', 'minus-circle'], same: ['Ready', 'Same work, says you', 'check-circle'], two: ['Ready', 'A different work, says you', 'check-circle'] }[answer];
+    const [word, why, name] = { yes: ['Ready', 'Confirmed by you', 'check-circle'], no: ['Incomplete', 'You rejected the match', 'minus-circle'], same: ['Ready', 'Same work, says you', 'check-circle'], pdf: ['Added', 'Its PDF is in Thesis', 'check-circle'], two: ['Ready', 'A different work, says you', 'check-circle'] }[answer];
     const state = row.cells[1];
     state.innerHTML = '<span class="st st-sm ' + (answer === 'no' ? 'is-off' : 'is-on') + '">' + icon(name) + word + '</span><span class="cell-meta">' + why + '</span>';
     updateCounts(); showSelected(row);
@@ -539,7 +543,7 @@
     if (location.hash === '#many-menu') { const at = picked()[1].getBoundingClientRect(); contextMenu(new MouseEvent('contextmenu', { clientX: at.left + 200, clientY: at.top + 12 }), 'These documents', manyRows, picked()[1]); }
     return;
   }
-  const START = { '#match': 'ferreira2009', '#conflict': 'hassan2023', '#conflict-title': 'hassan2023', '#imported': 'brandt2016' };
+  const START = { '#match': 'ferreira2009', '#conflict': 'hassan2023', '#conflict-title': 'hassan2023', '#conflict-pdf': 'hassan2023', '#imported': 'brandt2016' };
   if (location.hash === '#added') { added(rows.filter(row => row.dataset.group === 'ready' && row.dataset.state === 'waiting' && !row.dataset.excluded), 'Thesis'); updateCounts(); return; }
   if (location.hash === '#incomplete') { showSelected(waiting()[0]); return; }
   if (FILL_STATES[location.hash] === undefined && !location.hash.startsWith('#kw-') && !location.hash.startsWith('#discard')) showSelected(rows.find(row => row.dataset.doc === START[location.hash]) || rows[0]);

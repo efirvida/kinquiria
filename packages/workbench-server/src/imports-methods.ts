@@ -29,10 +29,11 @@ const inboxDocument = object(
      * a library held the document back for its title, or for its authors and year. Absent once a person said they are
      * two works.
      */
-    heldBy: object({
-      scheme: oneOf(["doi", "isbn", "title", "authors"]),
-      qualifiedRef: nonEmpty(),
-    }),
+    heldBy: object(
+      { scheme: oneOf(["doi", "isbn", "title", "authors"]), qualifiedRef: nonEmpty() },
+      /** This document has a PDF, and that reference, which can be changed, has none: `imports.joinMany`. */
+      { lacksPdf: lit(true) },
+    ),
     /** The references a person said are other works than this waiting document. */
     apart: array(nonEmpty()),
     /** Works found by the title of this waiting document, for the person to say which one it is (`imports.settle`). */
@@ -185,6 +186,14 @@ export const IMPORTS_METHODS = {
   "imports.promote": {
     params: object({ id: nonEmpty(), libraryId }),
     result: object({ id: nonEmpty(), libraryId, sourceId: nonEmpty(), importId: nonEmpty() }),
+  },
+  /**
+   * Each of these documents is the reference in its `heldBy`, which has no PDF: the reference takes the one of the
+   * document, and nothing else of it changes. As `imports.discardMany` for what is refused.
+   */
+  "imports.joinMany": {
+    params: object({ ids: array(nonEmpty()) }),
+    result: object({ results: array(outcomeOfOne) }),
   },
   /** The same for several, as `imports.discardMany`. */
   "imports.promoteMany": {

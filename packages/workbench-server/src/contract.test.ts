@@ -1409,6 +1409,7 @@ test("every method's real response and every emitted event pass the protocol val
           ["rejected", "not_found"],
         );
         await exercise("imports.discardMany", { ids: ["D-9999"] });
+        await exercise("imports.joinMany", { ids: ["D-9999"] });
         await exercise("library.source.delete", { qualifiedRef: "thesis:S-0008", confirm: true });
         // A DOI lookup needs a metadata provider and this build has no network grant: the refusal carries the
         // code and wording a person sees, and nothing else happens. The answered path (found, nothing found,

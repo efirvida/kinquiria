@@ -2,6 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { refusedAs } from "../../bridge/refusal";
 import { readerHref } from "../../pdf/target";
 import { goImport, goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
@@ -26,6 +27,7 @@ import {
   fileName,
   fromOf,
   inboxCounts,
+  joinedTogether,
   kindOf,
   type Readiness,
   readiness,
@@ -76,6 +78,7 @@ export interface InboxState {
 
 const NONE = { kind: "add", ids: [] } as const;
 const NO_ROWS: readonly InboxRow[] = [];
+const JOINED_AT_ONCE = 5;
 
 export function useImportsInbox(): InboxState {
   const inbox = useRequest("imports.list", {});
@@ -245,6 +248,10 @@ export function ImportsMain({
   const incomplete = addedTogether(inbox.documents).filter(
     (row) => readiness(row) === "incomplete",
   );
+  const joinable = joinedTogether(inbox.documents);
+  const bridge = useBridge();
+  /** How many PDFs have gone to their references, while they go. */
+  const [joined, setJoined] = useState<number>();
   const { selected } = inbox;
   const query = search.trim().toLowerCase();
   const shown = inbox.documents.filter(
@@ -257,6 +264,31 @@ export function ImportsMain({
   const several = (row: InboxRow) => inbox.many.some(({ id }) => id === row.id);
   const listed = inbox.error === undefined && inbox.documents.length > 0;
 
+  /** The PDFs of references that have none: a few at a time, since each is read. */
+  const join = async () => {
+    const ids = joinable.map((row) => row.id);
+    const lines: Record<string, ResultLine> = {};
+    try {
+      for (let at = 0; at < ids.length; at += JOINED_AT_ONCE) {
+        setJoined(at);
+        const { results } = await bridge.request("imports.joinMany", {
+          ids: ids.slice(at, at + JOINED_AT_ONCE),
+        });
+        for (const { id, refused } of results)
+          if (refused !== undefined)
+            lines[id] = { tone: "refused", text: messageOf(refusedAs(refused)) };
+      }
+      const added = ids.length - Object.keys(lines).length;
+      inbox.setAdded(
+        t`${plural(added, { one: "# PDF added to its reference.", other: "# PDFs added to their references." })}`,
+      );
+    } catch (failure) {
+      inbox.setAdded(messageOf(failure));
+    } finally {
+      setJoined(undefined);
+    }
+    inbox.say(lines);
+  };
   const show = (next: Readiness | "") => {
     setGroup(next);
     const first = inbox.documents.find((row) => next === "" || readiness(row) === next);
@@ -349,7 +381,23 @@ export function ImportsMain({
               <span>{t`${plural(incomplete.length, { one: "Add this one to a library…", other: "Add these # to a library…" })}`}</span>
             </button>
           )}
-          {group !== "incomplete" && ready.length > 0 && (
+          {(group === "confirm" || (group === "" && ready.length === 0)) && joinable.length > 0 && (
+            <button
+              className="btn btn-sm btn-primary"
+              type="button"
+              id="inbox-join"
+              disabled={joined !== undefined}
+              onClick={() => void join()}
+            >
+              <Icon name="file-text" />
+              <span>
+                {joined === undefined
+                  ? t`${plural(joinable.length, { one: "Add # PDF to its reference", other: "Add # PDFs to their references" })}`
+                  : t`Adding… ${joined} so far`}
+              </span>
+            </button>
+          )}
+          {(group === "" || group === "ready") && ready.length > 0 && (
             <button
               className="btn btn-sm btn-primary"
               type="button"
@@ -846,6 +894,20 @@ export function SameIdentifier({
     bridge
       .request("imports.keepApart", { id: row.id, qualifiedRef: held.qualifiedRef })
       .catch((failure) => setFailed(messageOf(failure)));
+  const takesPdf = held.lacksPdf === true;
+  const [joining, setJoining] = useState(false);
+  const join = async () => {
+    setJoining(true);
+    try {
+      const { results } = await bridge.request("imports.joinMany", { ids: [row.id] });
+      const refused = results[0]?.refused;
+      if (refused !== undefined) throw refusedAs(refused);
+    } catch (failure) {
+      setFailed(messageOf(failure));
+    } finally {
+      setJoining(false);
+    }
+  };
   const none = t`None`;
   const pdf = (has: boolean) => (has ? t`Yes` : none);
   const lines: readonly (readonly [string, string, string])[] =
@@ -889,10 +951,21 @@ export function SameIdentifier({
         </table>
       )}
       <div className="card-actions">
-        {onAdd !== undefined && (
-          <button className="btn btn-sm btn-primary" type="button" onClick={onAdd}>
-            <Trans>Same work</Trans>
+        {takesPdf ? (
+          <button
+            className="btn btn-sm btn-primary"
+            type="button"
+            disabled={joining}
+            onClick={() => void join()}
+          >
+            <Trans>Add its PDF</Trans>
           </button>
+        ) : (
+          onAdd !== undefined && (
+            <button className="btn btn-sm btn-primary" type="button" onClick={onAdd}>
+              <Trans>Same work</Trans>
+            </button>
+          )
         )}
         <button className="btn btn-sm" type="button" onClick={twoWorks}>
           <Trans>Two works</Trans>
@@ -908,10 +981,16 @@ export function SameIdentifier({
           <Trans>Open that reference</Trans>
         </a>
       </div>
-      {onAdd !== undefined && (
+      {takesPdf ? (
         <p className="meta">
-          {t`Same work: a copy goes to the library you choose, and ${library} is not changed.`}
+          {t`It is the same work: the PDF goes to the reference in ${library}. Nothing else of it changes.`}
         </p>
+      ) : (
+        onAdd !== undefined && (
+          <p className="meta">
+            {t`Same work: a copy goes to the library you choose, and ${library} is not changed.`}
+          </p>
+        )
       )}
       {failed !== undefined && (
         <p className="lb-prop-text" role="alert">

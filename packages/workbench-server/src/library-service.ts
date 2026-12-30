@@ -80,6 +80,12 @@ export function createLibraryService(given: LibraryServiceOptions) {
         inbox.methods.importsPromote({ id, libraryId }, read),
       );
     },
+    importsJoinMany({ ids }: Methods["imports.joinMany"]["params"]) {
+      const rows = new Map(inbox.methods.importsList().documents.map((row) => [row.id, row]));
+      return quiet.each([...new Set(ids)], (id) =>
+        inbox.methods.joinToReference(id, rows.get(id)?.heldBy),
+      );
+    },
     importsDiscardMany({ ids }: Methods["imports.discardMany"]["params"]) {
       return quiet.each(ids, (id) => removal.methods.importsDiscard({ id }));
     },

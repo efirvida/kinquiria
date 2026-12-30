@@ -18,6 +18,7 @@ import {
   inboxRecords,
   inboxTypedFields,
   ingest,
+  LibraryCatalog,
   loadCatalogState,
   loadLibraryState,
   normalizeIdentifier,
@@ -49,6 +50,7 @@ import {
 } from "./library-common.js";
 import type { LibraryRemoval } from "./library-removal.js";
 import type { LibraryShelves } from "./library-shelves.js";
+import { filesOf } from "./library-sources.js";
 import type { Methods } from "./methods.js";
 import { agreement, askWhichWork } from "./title-search.js";
 
@@ -293,6 +295,29 @@ export function createLibraryInbox(
     return held;
   }
 
+  /** Whether a reference that can be changed has no PDF. Each library is opened once. */
+  function lacksPdfIn(): (qualifiedRef: string) => boolean {
+    const open = new Map<string, LibraryCatalog | undefined>();
+    const path = pathState().path;
+    return (qualifiedRef) => {
+      const { libraryId, sourceId } = parseQualifiedRef(qualifiedRef);
+      if (!open.has(libraryId)) {
+        const location = path.find(({ id }) => id === libraryId);
+        open.set(
+          libraryId,
+          location !== undefined && usable(location) && location.policy?.read_only !== true
+            ? LibraryCatalog.open(location.root)
+            : undefined,
+        );
+      }
+      const catalog = open.get(libraryId);
+      return (
+        catalog?.source(sourceId) !== undefined &&
+        !filesOf(catalog, sourceId).some(({ kind }) => kind === "PDF")
+      );
+    };
+  }
+
   return {
     methods: {
       /**
@@ -367,6 +392,15 @@ export function createLibraryInbox(
         const holders = records.some((record) => record.promotion === undefined)
           ? identifiersHeld()
           : new Map<string, string[]>();
+        const lacksPdf = lacksPdfIn();
+        const heldBy = (row: InboxRow, scheme: InboxLikeness, qualifiedRef: string) => ({
+          ...row,
+          heldBy: {
+            scheme,
+            qualifiedRef,
+            ...(row.hasPdf === true && lacksPdf(qualifiedRef) ? { lacksPdf: true as const } : {}),
+          },
+        });
         return {
           documents: records.map((record) => {
             const row = inboxRow(record);
@@ -378,17 +412,12 @@ export function createLibraryInbox(
               const refs = holders.get(`${scheme} ${identifierKey(scheme, value)}`) ?? [];
               const [qualifiedRef] = refs.some((ref) => record.apart.includes(ref)) ? [] : refs;
               if (qualifiedRef !== undefined && qualifiedRef !== row.excludedFrom?.qualifiedRef)
-                return { ...row, heldBy: { scheme, qualifiedRef } };
+                return heldBy(row, scheme, qualifiedRef);
             }
             const asked = record.questions.find(
               ({ qualifiedRef }) => !record.apart.includes(qualifiedRef),
             );
-            return asked === undefined
-              ? row
-              : {
-                  ...row,
-                  heldBy: { scheme: asked.likeness, qualifiedRef: asked.qualifiedRef },
-                };
+            return asked === undefined ? row : heldBy(row, asked.likeness, asked.qualifiedRef);
           }),
         };
       },
@@ -684,6 +713,40 @@ export function createLibraryInbox(
             sourceId: admitted.sourceId,
             importId,
           };
+        });
+      },
+
+      /** The PDF of a waiting document goes to the reference that the document is, and the document stops waiting. */
+      joinToReference(id: string, held: InboxRow["heldBy"]): Promise<void> {
+        return domainAsync(async () => {
+          const record = inboxRecord(workspace, id);
+          const bytes = record && inboxAssetBytes(workspace, record.document);
+          if (record === undefined || record.promotion !== undefined || held === undefined)
+            throw refusal("not_found", "unknown document: {id}", { id });
+          if (bytes === undefined || held.lacksPdf !== true)
+            throw refusal("rejected", "{reference} takes no PDF from this document", {
+              reference: held.qualifiedRef,
+            });
+          const { libraryId, sourceId } = parseQualifiedRef(held.qualifiedRef);
+          const { root } = writable(libraryId);
+          const ts = options.now().toISOString();
+          const problem = await attachPromotedPdf({
+            root,
+            sourceId,
+            bytes,
+            retrievedFrom: record.document.source,
+            ts,
+          });
+          if (problem !== undefined)
+            throw refusal("rejected", "The PDF could not be added: {problem}", { problem });
+          recordInboxPromotion(workspace, id, {
+            libraryId,
+            sourceId,
+            importId: LibraryCatalog.open(root).source(sourceId)?.provenance.importId ?? "",
+            by: person,
+            ts,
+          });
+          options.changed(libraryId);
         });
       },
 

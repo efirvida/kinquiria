@@ -749,6 +749,11 @@ msgstr ""
 msgid "{0, plural, one {# work} other {# works}}"
 msgstr ""
 
+#. placeholder {0}: joinable.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {Add # PDF to its reference} other {Add # PDFs to their references}}"
+msgstr ""
+
 #. placeholder {0}: add.length
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{0, plural, one {Add # to a library…} other {Add # to a library…}}"
@@ -1622,6 +1627,10 @@ msgstr ""
 
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "{added, plural, one {# is new.} other {# are new.}}"
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{added, plural, one {# PDF added to its reference.} other {# PDFs added to their references.}}"
 msgstr ""
 
 #. placeholder {0}: theme.label
@@ -3659,6 +3668,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{ref} is not in a library of this project"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{reference} takes no PDF from this document"
 msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
@@ -5897,6 +5910,10 @@ msgstr ""
 msgid "Add it to my vocabulary…"
 msgstr ""
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Add its PDF"
+msgstr ""
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "Add keyword"
 msgstr ""
@@ -6111,6 +6128,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Adding it back to {library} restores its edits, keywords and notes."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Adding… {joined} so far"
 msgstr ""
 
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
@@ -14593,6 +14614,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/far/FarRuns.tsx
 msgid "It is the one of this file from now on."
+msgstr ""
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "It is the same work: the PDF goes to the reference in {library}. Nothing else of it changes."
 msgstr ""
 
 #: src/renderer/views/library/TitleMatch.tsx
@@ -28390,6 +28415,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "the PDF"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The PDF could not be added: {problem}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

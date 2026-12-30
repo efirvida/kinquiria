@@ -749,6 +749,11 @@ msgstr "{0, plural, one {Aquí se cita # trabajo que no está en la biblioteca} 
 msgid "{0, plural, one {# work} other {# works}}"
 msgstr "{0, plural, one {# obra} other {# obras}}"
 
+#. placeholder {0}: joinable.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {Add # PDF to its reference} other {Add # PDFs to their references}}"
+msgstr "{0, plural, one {Añadir # PDF a su referencia} other {Añadir # PDF a sus referencias}}"
+
 #. placeholder {0}: add.length
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{0, plural, one {Add # to a library…} other {Add # to a library…}}"
@@ -1623,6 +1628,10 @@ msgstr "{added, plural, one {# entrada añadida a esta lista.} other {# entradas
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "{added, plural, one {# is new.} other {# are new.}}"
 msgstr "{added, plural, one {# es nuevo.} other {# son nuevos.}}"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{added, plural, one {# PDF added to its reference.} other {# PDFs added to their references.}}"
+msgstr "{added, plural, one {# PDF añadido a su referencia.} other {# PDF añadidos a sus referencias.}}"
 
 #. placeholder {0}: theme.label
 #: src/renderer/views/library/theme-parts.tsx
@@ -3660,6 +3669,10 @@ msgstr "{ref} no es una fuente de la biblioteca {library}."
 #: src/renderer/i18n/server-sentences.ts
 msgid "{ref} is not in a library of this project"
 msgstr "{ref} no está en ninguna biblioteca de este proyecto"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{reference} takes no PDF from this document"
+msgstr "{reference} no toma ningún PDF de este documento"
 
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/library/ExportedLibrary.tsx
@@ -5897,6 +5910,10 @@ msgstr "Añadirlo y elegir otro"
 msgid "Add it to my vocabulary…"
 msgstr "Añadirla a mi vocabulario…"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Add its PDF"
+msgstr "Añadir su PDF"
+
 #: src/renderer/views/library/Keywords.tsx
 msgid "Add keyword"
 msgstr "Añadir palabra clave"
@@ -6112,6 +6129,10 @@ msgstr "Añadir una referencia a tu biblioteca"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Adding it back to {library} restores its edits, keywords and notes."
 msgstr "Si la vuelves a añadir a {library}, recupera sus cambios, palabras clave y notas."
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Adding… {joined} so far"
+msgstr "Añadiendo… {joined} hasta ahora"
 
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
@@ -14594,6 +14615,10 @@ msgstr "Ya es el entorno por defecto"
 #: src/renderer/views/analysis/far/FarRuns.tsx
 msgid "It is the one of this file from now on."
 msgstr "Desde ahora es la de este archivo."
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "It is the same work: the PDF goes to the reference in {library}. Nothing else of it changes."
+msgstr "Es la misma obra: el PDF va a la referencia de {library}. No cambia nada más de ella."
 
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "It is this one"
@@ -28391,6 +28416,10 @@ msgstr "Se usan tanto el pasado como el presente."
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "the PDF"
 msgstr "el PDF"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The PDF could not be added: {problem}"
+msgstr "No se pudo añadir el PDF: {problem}"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the PDF could not be read: {reason}"

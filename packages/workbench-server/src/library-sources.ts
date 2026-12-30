@@ -85,7 +85,7 @@ const FILE_KIND: Readonly<Record<string, "PDF" | "XML" | "HTML">> = {
 };
 
 /** The files a person attached or the library acquired for a source, newest first, once each. */
-function filesOf(catalog: LibraryCatalog, sourceId: string) {
+export function filesOf(catalog: LibraryCatalog, sourceId: string) {
   const seen = new Set<string>();
   const files: { kind: "PDF" | "XML" | "HTML"; byteHash: string; bytes: number }[] = [];
   for (const asset of [...catalog.assetsOf(sourceId)].reverse()) {

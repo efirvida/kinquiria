@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { copyFile } from "node:fs/promises";
+import { copyFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { HttpClient } from "@kinquiria/discovery";
 import { loadCatalogState } from "@kinquiria/library";
+import { fixturePdf } from "./fixture.js";
 import { errorOf, NOW, withHarness } from "./test-support.js";
 
 /*
@@ -567,3 +568,36 @@ test("a document filled from the record still saves through imports.update and t
     { http: http.client },
   );
 });
+
+test("the PDF of a reference that has none goes to it, and the document no longer waits", () =>
+  withHarness(async ({ call, raw, fixture }) => {
+    const doi = "10.5555/joined.2024.7";
+    await writeFile(
+      join(fixture.projectDir, "one.bib"),
+      `@article{one, title={A joined work}, author={Doe, J.}, year={2024}, doi={${doi}}}`,
+    );
+    await writeFile(join(fixture.projectDir, "one.pdf"), fixturePdf(`A joined work. doi: ${doi}`));
+    const bib = await call("library.importFile", { path: "one.bib", libraryId: "thesis" });
+    const { sourceId } = await call("imports.promote", {
+      id: bib.documentIds?.[0] as string,
+      libraryId: "thesis",
+    });
+    const pdf = await call("library.importFile", { path: "one.pdf", libraryId: "thesis" });
+    const id = pdf.documentIds?.[0] as string;
+    const waits = async () =>
+      (await call("imports.list", {})).documents.find((document) => document.id === id);
+    const qualifiedRef = `thesis:${sourceId}`;
+    assert.deepEqual((await waits())?.heldBy, { scheme: "doi", qualifiedRef, lacksPdf: true });
+    assert.deepEqual(await call("imports.joinMany", { ids: [id] }), { results: [{ id }] });
+    assert.equal((await waits())?.promotedTo?.sourceId, sourceId);
+    const { files, metadata } = await call("library.source", { qualifiedRef });
+    assert.deepEqual(
+      files.map(({ kind }) => kind),
+      ["PDF"],
+    );
+    assert.equal(metadata.title, "A joined work");
+    // It has one now, and a document that no longer waits is not joined twice.
+    const { results } = await call("imports.joinMany", { ids: [id] });
+    assert.equal(results[0]?.refused?.code, "not_found");
+    assert.equal((await raw("imports.joinMany", { ids: [] })).ok, true);
+  }));
