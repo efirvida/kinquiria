@@ -42,7 +42,7 @@
     <div class="rp-block"><h2 class="rp-h">What is reviewed</h2>
       <p class="claim-statement">Fatigue life of the stepped joint exceeds the baseline by 30 %.</p><p class="meta">Claim C-004, with its data, its code and its sources. <button class="btn btn-ghost btn-sm" type="button">Change…</button></p>
       <p class="meta">Before anyone reads, this is run again in a copy of the project: analysis/fit_sn.py.</p>
-      <p class="meta">Known case: none. <button class="btn btn-ghost btn-sm" type="button" aria-haspopup="menu" aria-expanded="false" title="A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out">Choose…</button></p></div>
+      <p class="meta">Known case: none. <button class="btn btn-ghost btn-sm" type="button" aria-haspopup="menu" aria-expanded="false">Choose…</button><br>A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out.</p></div>
     <div class="rp-block"><h2 class="rp-h" id="rp-level">How thoroughly</h2>
       <div class="rp-levels" role="radiogroup" aria-labelledby="rp-level">${LEVELS.map(([name, what, cost], i) => `<label class="choice"><input type="radio" name="rp-level" value="${i}"${i === 2 ? ' checked' : ''}><span><b>${name}</b><span class="meta">${what} ${cost[0].toUpperCase() + cost.slice(1)}.</span></span></label>`).join('')}</div></div>
     <div class="rp-block" id="rp-who"><h2 class="rp-h">Who reads it</h2><p class="meta">Suggested for this subject. Each one reads everything and writes a report, without seeing the others.</p>

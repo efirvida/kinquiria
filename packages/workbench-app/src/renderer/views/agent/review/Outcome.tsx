@@ -309,12 +309,12 @@ export function Outcome({ review, act }: { review: Review; act: Act }) {
           <AgentButton
             className="btn btn-sm"
             disabled={review.revision?.allowed !== true}
-            title={reason}
             onClick={() => setAsking(true)}
           >
             <Icon name="refresh" />
             {t`Review again what is open…`}
           </AgentButton>
+          {reason !== undefined && <span className="meta">{reason}</span>}
         </div>
       )}
       <MinorFold concerns={letter.minor} />

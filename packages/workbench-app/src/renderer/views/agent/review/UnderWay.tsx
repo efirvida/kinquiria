@@ -39,7 +39,7 @@ export function UnderWay({ review }: { review: Review }) {
   };
   return (
     <>
-      {review.step !== "cancelled" && (
+      {review.step !== "cancelled" && (review.running || review.resumable === undefined) && (
         <p>
           {review.step === "evidence" && again ? (
             <Trans>
@@ -87,7 +87,9 @@ export function UnderWay({ review }: { review: Review }) {
             return (
               <li key={part.from}>
                 <div className="grow">
-                  <p className="row-title">{reviewer?.name ?? t`Judge ${number}`}</p>
+                  <p className="row-title">
+                    {reviewer === undefined ? t`Judge ${number}` : people.name(reviewer.id)}
+                  </p>
                   <p className="meta">
                     {part.reason ??
                       reviewer?.knows ??

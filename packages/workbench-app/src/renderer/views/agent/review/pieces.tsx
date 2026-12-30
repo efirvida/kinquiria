@@ -12,10 +12,20 @@ import type { Concern, Holds, Report, Review, Round } from "./review-model";
 
 /** The names of who sits on the panel, and what model plays each one. */
 export function usePeople(review: Review) {
+  const { t } = useLingui();
   const { nameOf } = useModels({});
   const known = new Map(review.reviewers.map((one) => [one.id, one]));
   return {
-    name: (id: string) => known.get(id)?.name ?? id,
+    name: (id: string) => {
+      const name = known.get(id)?.name ?? id;
+      // The ones that no person named: the record keeps them in English.
+      const [general, number] = /^Reviewer(?: (\d+))?$/.exec(name) ?? [];
+      return general === undefined
+        ? name
+        : number === undefined
+          ? t`Reviewer`
+          : t`Reviewer ${number}`;
+    },
     model: (id: string) => {
       const by = known.get(id)?.by;
       return by === undefined ? "" : by.kind === "person" ? by.name : nameOf(by.model.id);
@@ -185,7 +195,9 @@ export function ReportsFold({ review }: { review: Review }) {
           other="The # reports"
         />
       }
-      end={<span className="meta">{t`complete, one by one`}</span>}
+      end={
+        <span className="meta">{reports.length === 1 ? t`complete` : t`complete, one by one`}</span>
+      }
     >
       {reports.map(({ from, content }) => (
         <Fold key={from} className="ref-fold rp-report" label={name(from)}>

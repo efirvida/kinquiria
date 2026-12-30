@@ -514,12 +514,13 @@ function ProblemPanel({
         </div>
         {LATER.map((relation) => {
           const shown = later.filter((work) => work.relation === relation);
+          const kept = worksThat(problem, relation).length;
           return (
             shown.length > 0 && (
               <div key={relation}>
                 <h3 className="lg-rel">
                   {did[relation]}
-                  <span className="meta tnum">{worksThat(problem, relation).length}</span>
+                  {kept > 0 && <span className="meta tnum">{kept}</span>}
                 </h3>
                 {list(shown)}
               </div>

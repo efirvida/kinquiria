@@ -96,7 +96,7 @@
     var item = function (glyph, name, attr) { return '<button class="menu-item" type="button" role="menuitem" ' + attr + '>' + icon(glyph) + '<span class="grow">' + name + '</span></button>'; };
     var groups = KINDS.map(function (k) {
       var works = later(p, k[0], true);
-      return works.length ? '<h3 class="lg-rel">' + k[1] + '<span class="meta tnum">' + later(p, k[0]).length + '</span></h3>' + works.map(function (w) { return passage(w.slice(1), w[5], k[0] === 'resolves' ? p : null); }).join('') : '';
+      return works.length ? '<h3 class="lg-rel">' + k[1] + (later(p, k[0]).length ? '<span class="meta tnum">' + later(p, k[0]).length + '</span>' : '') + '</h3>' + works.map(function (w) { return passage(w.slice(1), w[5], k[0] === 'resolves' ? p : null); }).join('') : '';
     }).join('');
     $('detail').innerHTML =
       '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + p.id + '</span><span class="grow"></span>' + (p.proposed ? '' : '<div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Problem options" title="Problem options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Problem options" hidden>' +

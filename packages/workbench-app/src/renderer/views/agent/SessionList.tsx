@@ -36,7 +36,7 @@ function UnderReview({ review }: { review: ReviewRow }): ReactNode {
     return (
       <span className="sess-run">
         <span className="adot" aria-hidden="true" />
-        {waits ?? <Trans>Reading</Trans>}
+        {waits ?? (review.running ? <Trans>Reading</Trans> : <Trans>Stopped before its end</Trans>)}
       </span>
     );
   if (review.step === "cancelled") return <Trans>Cancelled</Trans>;

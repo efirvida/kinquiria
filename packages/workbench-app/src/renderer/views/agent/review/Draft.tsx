@@ -113,7 +113,6 @@ function RunFirst({ review, act }: { review: Review; act: Act }) {
           <MenuButton
             className="btn btn-ghost btn-sm"
             label={t`Known case`}
-            title={t`A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out`}
             rows={() => [
               {
                 label: t`None`,
@@ -131,6 +130,8 @@ function RunFirst({ review, act }: { review: Review; act: Act }) {
           >
             {knownCase === undefined ? t`Choose…` : t`Change…`}
           </MenuButton>
+          <br />
+          {t`A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out.`}
         </p>
       )}
     </>

@@ -2434,7 +2434,7 @@ msgstr "{failed, plural, one {# fallida} other {# fallidas}}"
 #: src/renderer/views/agent/review/pieces.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 msgid "{failed} failed"
-msgstr "{failed} no superada"
+msgstr "no superadas: {failed}"
 
 #: src/renderer/views/discover/found.ts
 msgid "{failed} of {searches} searches:"
@@ -3657,7 +3657,7 @@ msgstr "{open, plural, one {La objeción abierta queda en la afirmación hasta q
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{open} not checked"
-msgstr "{open} sin comprobar"
+msgstr "sin comprobar: {open}"
 
 #: src/renderer/views/library/ExportedLibrary.tsx
 msgid "{openSize}. Look at the licence of each before you share it."
@@ -3733,7 +3733,7 @@ msgstr "{passages} de {sources} en {libraries}"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "{passed} passed"
-msgstr "{passed} superadas"
+msgstr "superadas: {passed}"
 
 #: src/renderer/views/settings/Voice.tsx
 msgid "{path} (its own)"
@@ -5736,8 +5736,8 @@ msgid "A script or a notebook"
 msgstr "Un script o un cuaderno"
 
 #: src/renderer/views/agent/review/Draft.tsx
-msgid "A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out"
-msgstr "Un script o un cuaderno que repite un caso de resultado conocido, y que se para con un error cuando no sale"
+msgid "A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out."
+msgstr "Un script o un cuaderno que repite un caso de resultado conocido, y se para con un error cuando no sale."
 
 #: src/renderer/views/startup/Start.tsx
 msgid "A script or a notebook, in Python, R or Julia."
@@ -10000,6 +10000,10 @@ msgstr "Comparando los resultados guardados"
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Comparison of the reviews"
 msgstr "Comparación de las revisiones"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "complete"
+msgstr "completo"
 
 #: src/renderer/views/settings/Library.tsx
 #: src/renderer/views/settings/sections.ts
@@ -20308,11 +20312,11 @@ msgstr "no se encontró"
 
 #: src/renderer/views/ledger/Problems.tsx
 msgid "None found in your library"
-msgstr "Ninguno en tu biblioteca"
+msgstr "Ninguna en tu biblioteca"
 
 #: src/renderer/views/ledger/Problems.tsx
 msgid "None found in your library."
-msgstr "Ninguno en tu biblioteca."
+msgstr "Ninguna en tu biblioteca."
 
 #: src/renderer/views/analysis/far/Modules.tsx
 msgid "None has that in its name."
@@ -20403,7 +20407,7 @@ msgstr "Ninguna informada"
 
 #: src/renderer/views/ledger/Problems.tsx
 msgid "none says it solves it"
-msgstr "ninguno dice que lo resuelve"
+msgstr "ninguna dice que lo resuelve"
 
 #: src/renderer/views/library/theme-parts.tsx
 msgid "None to confirm."
@@ -24967,6 +24971,14 @@ msgstr "Revisar el traslado…"
 msgid "Reviewed"
 msgstr "Revisó"
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Reviewer"
+msgstr "Revisor"
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Reviewer {number}"
+msgstr "Revisor {number}"
+
 #: src/renderer/views/agent/AgentShell.tsx
 #: src/renderer/views/agent/review/ReviewPage.tsx
 #: src/renderer/views/files/check/words.ts
@@ -27717,6 +27729,10 @@ msgstr "Se detuvo tras el archivo {index} de {total}"
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "stopped at cell {cell}"
 msgstr "se paró en la celda {cell}"
+
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Stopped before its end"
+msgstr "Parada antes de terminar"
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "stopped with an error"

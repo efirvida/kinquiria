@@ -5736,7 +5736,7 @@ msgid "A script or a notebook"
 msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
-msgid "A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out"
+msgid "A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out."
 msgstr ""
 
 #: src/renderer/views/startup/Start.tsx
@@ -9999,6 +9999,10 @@ msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Comparison of the reviews"
+msgstr ""
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "complete"
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -24967,6 +24971,14 @@ msgstr ""
 msgid "Reviewed"
 msgstr ""
 
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Reviewer"
+msgstr ""
+
+#: src/renderer/views/agent/review/pieces.tsx
+msgid "Reviewer {number}"
+msgstr ""
+
 #: src/renderer/views/agent/AgentShell.tsx
 #: src/renderer/views/agent/review/ReviewPage.tsx
 #: src/renderer/views/files/check/words.ts
@@ -27716,6 +27728,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "stopped at cell {cell}"
+msgstr ""
+
+#: src/renderer/views/agent/SessionList.tsx
+msgid "Stopped before its end"
 msgstr ""
 
 #: src/renderer/views/analysis/KeptResults.tsx
