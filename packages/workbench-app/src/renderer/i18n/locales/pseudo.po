@@ -32833,6 +32833,10 @@ msgstr ""
 msgid "this problem"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This problem is already in the project as {id}. What other works say about it is added to {id}."
+msgstr ""
+
 #: src/renderer/views/analysis/far/PlaceButton.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/library/VocabularyScope.tsx

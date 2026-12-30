@@ -147,13 +147,45 @@ it("what the agent proposes waits outside the record until a person keeps it", a
 
 it("a waiting proposal is no damage of the record, and a quotation that is not there is never proposed", async () => {
   await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
-  await proposeProblem(root, "P-002", words, [says("poses", "S-0002")], look(), agent);
+  const other = { ...words, scope: "Scarf joints" };
+  await proposeProblem(root, "P-002", other, [says("poses", "S-0002")], look(), agent);
   assert.deepEqual(await drift(), []);
   await assert.rejects(
-    proposeProblem(root, "P-003", words, [says("poses", "S-0002")], look("fail"), agent),
+    proposeProblem(
+      root,
+      "P-003",
+      { ...words, scope: "Butt joints" },
+      [says("poses", "S-0002")],
+      look("fail"),
+      agent,
+    ),
     /not found in its source/,
   );
   assert.deepEqual([...(await problemIds(root))].sort(), ["P-001", "P-002"]);
+});
+
+it("the same problem is not proposed twice, whether the first one is kept or waits", async () => {
+  const again = (scope: string) =>
+    proposeProblem(
+      root,
+      "P-003",
+      { text: ` ${words.text.toUpperCase()}`, scope },
+      [says("poses", "S-0002")],
+      look(),
+      agent,
+    );
+  await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
+  await proposeProblem(
+    root,
+    "P-002",
+    { ...words, scope: "Scarf joints" },
+    [says("poses", "S-0002")],
+    look(),
+    agent,
+  );
+  await assert.rejects(again(words.scope), /already in the project as P-001/);
+  await assert.rejects(again("scarf  joints"), /already in the project as P-002/);
+  await again("Butt joints");
 });
 
 it("links the agent proposes for a kept problem are kept or discarded one at a time", async () => {

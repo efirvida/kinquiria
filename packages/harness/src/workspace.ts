@@ -11,7 +11,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { layoutRelative } from "@kinquiria/core";
+import { layoutRelative, pdfPageOf, type Selector } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { slashed } from "@kinquiria/core/slashes";
 import { loadCatalogState, readTagsField, tagKey, tagLabel } from "@kinquiria/library";
@@ -34,6 +34,8 @@ export interface WorkspaceItem {
   readonly links: readonly string[];
   /** The tags of a note, in words. */
   readonly tags?: readonly string[];
+  /** What a note was made on, as its file says: a source of a library with its page, a file, a notebook, a link. */
+  readonly about?: Readonly<Record<string, string | number>>;
   /** Extra facts the context card counts (for a proposal: its target and status). */
   readonly meta?: Readonly<Record<string, string>>;
 }
@@ -96,6 +98,34 @@ function anchorQuote(fields: Record<string, string>): string | undefined {
     };
     const found = anchor.locator?.selectors?.find((s) => s.type === "TextQuoteSelector");
     return typeof found?.exact === "string" && found.exact !== "" ? found.exact : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** What a note was made on: without it a reader takes the note for one that rests on nothing. */
+function anchorAbout(fields: Record<string, string>): WorkspaceItem["about"] {
+  if (fields.anchor === undefined) return undefined;
+  try {
+    const anchor = JSON.parse(fields.anchor) as Record<string, unknown> & {
+      target?: { source?: unknown; file?: unknown };
+      locator?: { selectors?: readonly Selector[] };
+    };
+    const page = pdfPageOf(anchor.locator?.selectors ?? []);
+    const said = Object.entries({
+      source: anchor.target?.source,
+      file: anchor.target?.file ?? anchor.path ?? anchor.file,
+      page,
+      kept: anchor.artifact,
+      notebook: anchor.notebook,
+      script: anchor.script,
+      cell: anchor.cell,
+      link: anchor.url,
+    }).filter(
+      (one): one is [string, string | number] =>
+        typeof one[1] === "string" || typeof one[1] === "number",
+    );
+    return said.length === 0 ? undefined : Object.fromEntries(said);
   } catch {
     return undefined;
   }
@@ -171,6 +201,7 @@ function noteItem(root: string, notesDir: string, file: string, address = file):
   const heading = /^#\s+(.+)$/m.exec(body)?.[1]?.trim();
   const rel = relative(notesDir, address);
   const quote = anchorQuote(fields);
+  const about = anchorAbout(fields);
   return {
     id: `note:${slug(rel)}`,
     kind: "note",
@@ -187,6 +218,7 @@ function noteItem(root: string, notesDir: string, file: string, address = file):
             .join("\n")}\n\n${body}`,
     links: [...new Set(wikilinks(body))],
     tags: readTagsField(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "").map(tagLabel),
+    ...(about === undefined ? {} : { about }),
   };
 }
 
@@ -407,9 +439,13 @@ export interface WorkspaceHit {
   readonly id: string;
   readonly kind: WorkspaceKind;
   readonly title: string;
+  /** Of a note that has some: without them, one found by its words looks untagged. */
+  readonly tags?: readonly string[];
   readonly locator: string;
   readonly revision: string;
 }
+
+const tagsOf = ({ tags = [] }: WorkspaceItem) => (tags.length === 0 ? {} : { tags });
 
 /** One line per hit, best first; a cursor continues where the page ended. */
 export function workspaceSearch(
@@ -470,6 +506,7 @@ export function workspaceSearch(
     id: item.id,
     kind: item.kind,
     title: item.title,
+    ...tagsOf(item),
     locator: item.locator,
     revision: item.revision,
   }));
@@ -492,6 +529,8 @@ export function workspaceRead(
   id: string;
   kind: WorkspaceKind;
   title: string;
+  tags?: readonly string[];
+  about?: WorkspaceItem["about"];
   content: string;
   next?: string;
   read: { id: string; revision: string };
@@ -513,6 +552,8 @@ export function workspaceRead(
     id: item.id,
     kind: item.kind,
     title: item.title,
+    ...tagsOf(item),
+    ...(item.about === undefined ? {} : { about: item.about }),
     content,
     ...(end < item.text.length ? { next: `chars:${end}` } : {}),
     read: { id: item.id, revision: item.revision },

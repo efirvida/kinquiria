@@ -32833,6 +32833,10 @@ msgstr "Este término preferido ya no está disponible. Abre el editor otra vez.
 msgid "this problem"
 msgstr "este problema"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This problem is already in the project as {id}. What other works say about it is added to {id}."
+msgstr "Este problema ya está en el proyecto como {id}. Lo que otras obras digan de él se añade a {id}."
+
 #: src/renderer/views/analysis/far/PlaceButton.tsx
 #: src/renderer/views/discover/VocabularyDock.tsx
 #: src/renderer/views/library/VocabularyScope.tsx

@@ -420,6 +420,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "This part of the file has no numbers.": msg({ message: "This part of the file has no numbers." }),
   "This part of the file is not a picture.": msg({ message: "This part of the file is not a picture." }),
   "This picture is not in the project any more.": msg({ message: "This picture is not in the project any more." }),
+  "This problem is already in the project as {id}. What other works say about it is added to {id}.": msg({ message: "This problem is already in the project as {id}. What other works say about it is added to {id}." }),
   "This project has a machine already. Give it back first.": msg({ message: "This project has a machine already. Give it back first." }),
   "This project has no environment that can be sent.": msg({ message: "This project has no environment that can be sent." }),
   "This provider has no subscription sign-in.": msg({ message: "This provider has no subscription sign-in." }),

@@ -164,6 +164,9 @@ const trimmed = ({ text, scope, themes = [] }: ProblemWords): ProblemWords => {
     throw new ClaimRefusal("A problem has at most {most} characters.", { most: MAX_PROBLEM_TEXT });
   return { ...words, ...(themes.length === 0 ? {} : { themes: [...new Set(themes)] }) };
 };
+/** The words of a problem and what it applies to, the same for two that differ in nothing else than capitals and spaces. */
+const asSaid = ({ text, scope }: ProblemWords): string =>
+  [text, scope].map((one) => one.trim().replace(/\s+/g, " ").toLowerCase()).join("\n");
 const place = ({ target, locator }: Pick<NewProblemLink, "target" | "locator">) =>
   JSON.stringify([target.kind, target.id, locator.assetId, locator.selectors]);
 
@@ -600,13 +603,21 @@ export async function proposeProblem(
 ): Promise<void> {
   checkId(id);
   if (links.length === 0) throw new ClaimRefusal("A proposal needs the words of a work.");
-  const held = (await readProblems(root)).find((one) => one.id === id);
+  const all = await readProblems(root);
+  const held = all.find((one) => one.id === id);
   if (words === undefined && held === undefined) throw new ClaimRefusal("No problem {id}.", { id });
   if (words !== undefined && held !== undefined)
     throw new ClaimRefusal("{id} already exists.", { id });
   if (words !== undefined && !links.some(({ relation }) => relation === "poses"))
     throw new ClaimRefusal("A problem needs the words of a work that says it is not known.");
   const problem = words === undefined ? undefined : trimmed(words);
+  // A model can make the same call twice in one task.
+  const twin = problem && all.find((one) => asSaid(one) === asSaid(problem));
+  if (twin !== undefined)
+    throw new ClaimRefusal(
+      "This problem is already in the project as {id}. What other works say about it is added to {id}.",
+      { id: twin.id },
+    );
   const looked = await lookedFor(await openLedger(root), id, links, held?.links ?? [], look);
   const missing = looked.find(({ check }) => check.outcome !== "pass");
   if (missing !== undefined)

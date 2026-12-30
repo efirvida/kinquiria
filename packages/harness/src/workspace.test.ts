@@ -68,7 +68,22 @@ describe("workspace index reads the note files of ADR-0063 and still holds a per
     );
     writeFileSync(
       join(workspace, "notes/okonkwo-p3.md"),
-      `---\nid: R-0a1b2c3e\ntype: source-passage\ncreated: 2026-11-04T12:00:00.000Z\norigin: {"actor":{"id":"human:ada"},"by":"person","from":"pdf","project":"p"}\nview: {"mark":"highlight"}\nanchor: ${JSON.stringify({ locator: { assetId: A, selectors: [{ type: "TextQuoteSelector", exact: quote }] }, target: { source: "thesis:S-0001" } })}\n---\n`,
+      `---\nid: R-0a1b2c3e\ntype: source-passage\ncreated: 2026-11-04T12:00:00.000Z\norigin: {"actor":{"id":"human:ada"},"by":"person","from":"pdf","project":"p"}\nview: {"mark":"highlight"}\nanchor: ${JSON.stringify(
+        {
+          locator: {
+            assetId: A,
+            selectors: [
+              {
+                type: "FragmentSelector",
+                conformsTo: "http://tools.ietf.org/rfc/rfc3778",
+                value: "page=3",
+              },
+              { type: "TextQuoteSelector", exact: quote },
+            ],
+          },
+          target: { source: "thesis:S-0001" },
+        },
+      )}\n---\n`,
     );
     const items = buildWorkspaceIndex(where()).items;
     const basquin = items.find((i) => i.id === "note:basquin");
@@ -76,6 +91,20 @@ describe("workspace index reads the note files of ADR-0063 and still holds a per
     assert.deepEqual(basquin?.links, ["note:spectrum-loading"]);
     const passage = items.find((i) => i.id === "note:okonkwo-p3");
     assert.match(passage?.text ?? "", /^> mean life to failure of adhesive T1/);
+    // A reader is told what each note was made on; a plain note says nothing of it.
+    assert.deepEqual(workspaceRead({ ...where(), id: "note:okonkwo-p3" }).about, {
+      source: "thesis:S-0001",
+      page: 3,
+    });
+    assert.deepEqual(workspaceRead({ ...where(), id: "note:basquin" }).about, {
+      notebook: "n.ipynb",
+      cell: "fit",
+    });
+    assert.equal(workspaceRead({ ...where(), id: "note:spectrum-loading" }).about, undefined);
+    // One found by its words says its tags too.
+    const tags = ["fatigue", "s-n curve"];
+    assert.deepEqual(workspaceSearch({ ...where(), query: "basquin fit" }).hits[0]?.tags, tags);
+    assert.deepEqual(workspaceRead({ ...where(), id: "note:basquin" }).tags, tags);
     assert.equal(workspaceSearch({ ...where(), query: "adhesive" }).hits[0]?.id, "note:okonkwo-p3");
   });
 
@@ -96,7 +125,8 @@ describe("workspace_search", () => {
     const out = workspaceSearch({ ...where(), query: "loading" });
     assert.ok(out.hits.length >= 2);
     for (const hit of out.hits) {
-      assert.deepEqual(Object.keys(hit).sort(), ["id", "kind", "locator", "revision", "title"]);
+      const { tags: _, ...always } = hit; // Only a note with tags says them.
+      assert.deepEqual(Object.keys(always).sort(), ["id", "kind", "locator", "revision", "title"]);
       assert.match(hit.revision, /^sha256:[0-9a-f]{64}$/);
     }
   });
