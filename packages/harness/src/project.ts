@@ -274,7 +274,7 @@ export function renderProjectBrief(
       const spoken =
         held.length === 0
           ? ""
-          : ` [sources in: ${held.map((one) => `${one.language} ${one.sources}`).join(", ")}]`;
+          : ` [sources that can be searched, by language: ${held.map((one) => `${one.language} ${one.sources}`).join(", ")}]`;
       lines.push(
         `- ${entry.id}${label ? ` (${label})` : ""}: ${entry.root ?? "unregistered"}${entry.description ? ` — ${entry.description}` : ""}${spoken}`,
       );

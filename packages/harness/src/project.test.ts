@@ -161,7 +161,7 @@ describe("project descriptor (ADR-0025)", () => {
         { language: "en", sources: 66 },
       ],
     });
-    assert.match(brief, /thesis.*\[sources in: es 148, en 66\]/);
+    assert.match(brief, /thesis.*\[sources that can be searched, by language: es 148, en 66\]/);
     assert.ok(!renderProjectBrief(d).includes("sources in:"), "nothing is said without an index");
   });
 
