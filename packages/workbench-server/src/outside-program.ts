@@ -45,6 +45,8 @@ export function createOutsideProgram(options: {
     const { id, method } = messageOf(line);
     if (method === undefined && id !== undefined) asked.delete(id);
     options.say(line);
+    // The wait for the next call begins with the answer: a long search does not use it up.
+    if (asked.size === 0) rest();
   };
   /** Who was answering is gone: what waited for it is told so, and can be asked again. */
   const lost = (): void => {
