@@ -117,7 +117,7 @@ const BY_EXTENSION: ReadonlyMap<string, Known> = new Map([
   }),
 ]);
 
-const extensionOf = (path: string): string => {
+export const extensionOf = (path: string): string => {
   const name = path.slice(path.lastIndexOf("/") + 1);
   // The telescopes give their files packed whole.
   if (/.\.fits\.gz$/i.test(name)) return ".fits.gz";

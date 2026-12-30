@@ -1,4 +1,5 @@
 /** The tables of a FITS file: of bytes (`BINTABLE`) and of text (`TABLE`). */
+import { shortest } from "../table-page.js";
 import { type Header, numberOf, type Part, textOf } from "./header.js";
 import { type FitsSource, FitsTrouble } from "./source.js";
 
@@ -68,16 +69,6 @@ export function columnsOf({ header, bytes }: Pick<Part, "header" | "bytes">): Co
   });
 }
 
-/** A number with the fewest figures that read back the same: one of 32 bits does not get the tail of 64. */
-export function shortest(value: number, single: boolean): string {
-  if (!single || !Number.isFinite(value)) return String(value);
-  for (let figures = 1; figures <= 9; figures++) {
-    const short = Number(value.toPrecision(figures));
-    if (Math.fround(short) === value) return String(short);
-  }
-  return String(value);
-}
-
 /** The value `n` of a list of them, as text. What the column says is no value is nothing. */
 function valueAt(row: Buffer, at: number, kind: string, column: Column): string {
   const { scale, zero, none } = column;
@@ -90,7 +81,7 @@ function valueAt(row: Buffer, at: number, kind: string, column: Column): string 
     return String(Number(value) * scale + zero);
   };
   const decimal = (value: number, single: boolean): string =>
-    plain ? shortest(value, single) : String(value * scale + zero);
+    plain ? shortest(value, single ? 4 : 8) : String(value * scale + zero);
   switch (kind) {
     case "L":
       return { 84: "true", 70: "false" }[row[at] as number] ?? "";

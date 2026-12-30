@@ -147,6 +147,7 @@ import type { Proposing } from "./proposing.js";
 import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } from "./protocol.js";
 import { assetFile, createReaderService } from "./reader.js";
 import { createReading } from "./reading.js";
+import { createBringing } from "./reference-import.js";
 import { readReferences } from "./reference-index.js";
 import { createMergeService } from "./reference-merge.js";
 import {
@@ -376,6 +377,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     file: (arrived, collections) => taxonomy.file(arrived.libraryId, arrived.ref, collections),
     changed: () => emit({ event: "annotations.changed", data: {} }),
   });
+  const bringing = createBringing((done, total) =>
+    emit({ event: "library.bringing", data: { done, total } }),
+  );
   const zotero = createZotero({
     projectDir: options.projectDir,
     env,
@@ -383,8 +387,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     hold: library.holdWithPdfs,
     keep: brought.keep,
     free: brought.free,
+    bringing,
   });
-  const endnote = createEndnote({ hold: library.holdWithPdfs, keep: brought.keep });
+  const endnote = createEndnote({ hold: library.holdWithPdfs, keep: brought.keep, bringing });
   const imports = createImportTasks({
     projectDir: options.projectDir,
     now,
@@ -1893,6 +1898,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "library.zotero.read": (params) => zotero.read(params),
     "library.endnote.look": (params) => endnote.look(params),
     "library.endnote.read": (params) => endnote.read(params),
+    "library.bringing.stop": () => {
+      bringing.stop();
+      return {};
+    },
     "imports.list": () => library.importsList(),
     "imports.update": (params) => library.importsUpdate(params),
     "imports.findWorks": (params) => library.importsFindWorks(params),

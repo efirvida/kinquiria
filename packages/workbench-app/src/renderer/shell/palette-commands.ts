@@ -176,7 +176,19 @@ export function commandsOfTheApplication(): Command[] {
     place(t`Change the language…`, settings, "settings-appearance", t`theme dark light colours`),
     place(t`Choose the models`, settings, "settings-models", t`agent provider key API`),
     place(t`Permissions of the agent`, settings, "settings-permissions", t`allow ask`),
-    place(t`About the project`, settings, "settings-project"),
+    place(
+      t`How the texts are written`,
+      settings,
+      "settings-project",
+      t`style voice journal manner learn`,
+    ),
+    place(t`About the project`, settings, "settings-project", t`rules description libraries`),
+    place(
+      t`Work from another program`,
+      settings,
+      "settings-models",
+      "Claude Code Codex OpenCode MCP",
+    ),
     place(t`Settings of LaTeX and writing`, settings, "settings-latex", t`TeX compiler spelling`),
     {
       key: "side",

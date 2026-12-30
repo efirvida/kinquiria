@@ -842,6 +842,9 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               editor: editor.current,
               exportPdf: save,
               fromRecords: () => setDrafting("methods"),
+              manner: () => {
+                window.location.hash = HREF["settings-project"];
+              },
               suggesting: suggesting.on,
               suggest,
               bar,

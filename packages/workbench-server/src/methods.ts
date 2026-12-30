@@ -59,7 +59,7 @@ import { VOCABULARY_MIGRATION_METHODS } from "./vocabulary-migration-methods.js"
 import { VOCABULARY_PROPOSALS_METHODS } from "./vocabulary-proposals-methods.js";
 import { VOCABULARY_TAXONOMY_METHODS } from "./vocabulary-taxonomy-methods.js";
 import { VOICE_METHODS } from "./voice-methods.js";
-import { ZOTERO_METHODS } from "./zotero-methods.js";
+import { ZOTERO_EVENTS, ZOTERO_METHODS } from "./zotero-methods.js";
 
 export {
   DESCRIPTOR_FIELDS,
@@ -163,6 +163,7 @@ export const EVENTS = {
   ...SCRIPTS_EVENTS,
   ...COMPUTERS_EVENTS,
   ...CONNECTORS_EVENTS,
+  ...ZOTERO_EVENTS,
   ...FOLDERS_EVENTS,
   ...JOBS_EVENTS,
   ...RESULTS_CHECK_EVENTS,

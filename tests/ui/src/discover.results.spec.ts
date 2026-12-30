@@ -100,7 +100,7 @@ test("Results: one work is added from its Details, and is then in the References
   await addDialog(page).getByRole("button", { name: "Add to library" }).click();
   await expect(found(page).nth(1)).toContainText("In your library", { timeout: 20_000 });
   await expect(dock(page).getByRole("button", { name: "Add to library…" })).toHaveCount(0);
-  await page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem", { name: /^Thesis/ }).click();
+  await page.getByRole("tree", { name: "Libraries" }).getByRole("treeitem", { name: /^Thesis/ }).click();
   await expect(page.getByRole("grid", { name: /^References in/ })).toContainText("Nonlinear damage accumulation in adhesively bonded T-joints");
 });
 

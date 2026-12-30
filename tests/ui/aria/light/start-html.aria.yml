@@ -75,7 +75,7 @@
     - heading "Or begin with" [level=2]
     - link "Review the literature Search, and decide what is relevant.":
       - /url: discover-search.html
-    - link "Import references A .bib file, a Zotero export or a folder of PDFs.":
+    - link "Import references From Zotero, EndNote, a .bib file or a folder of PDFs.":
       - /url: library.html
     - link "Read a paper closely Highlight, take notes, extract tables.":
       - /url: reader.html

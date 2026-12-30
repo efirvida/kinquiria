@@ -404,7 +404,15 @@ export function thinned(shape: Shape, most = MOST_DRAWN): Shape {
   if (shape.triangles.length / 3 <= most) return shape;
   const { positions, triangles } = shape;
   let widest = 0;
-  for (const value of positions) widest = Math.max(widest, Math.abs(value));
+  // A point that is not a number is nowhere: what has one of its corners there is not drawn.
+  for (const value of positions)
+    if (Number.isFinite(value)) widest = Math.max(widest, Math.abs(value));
+  const nowhere = (point: number) =>
+    !Number.isFinite(
+      (positions[point * 3] ?? 0) +
+        (positions[point * 3 + 1] ?? 0) +
+        (positions[point * 3 + 2] ?? 0),
+    );
   for (let steps = 720; ; steps = Math.floor(steps * 0.7)) {
     const box = (widest * 2 || 1) / steps;
     const first = new Map<number, number>();
@@ -424,7 +432,7 @@ export function thinned(shape: Shape, most = MOST_DRAWN): Shape {
         number,
         number,
       ];
-      if (a === b || b === c || a === c) continue;
+      if (a === b || b === c || a === c || nowhere(a) || nowhere(b) || nowhere(c)) continue;
       kept.push(a);
       kept.push(b);
       kept.push(c);

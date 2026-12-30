@@ -197,9 +197,14 @@ test("the manner of one journal is learned from its articles only", async ({ pag
   await dialog(page).getByRole("combobox", { name: "Journal" }).selectOption({ label: "Bone (2)" });
   await expect(dialog(page).getByRole("checkbox", { name: /Article/ })).toHaveCount(2);
   const first = dialog(page).getByText("Yours count first: leave them out to write in the manner of this journal.");
+  // The person's own texts would count first, so they are left out, and that is said.
+  const own = dialog(page).getByRole("checkbox", { name: /main\.tex/ });
+  await expect(own).not.toBeChecked();
+  await expect(dialog(page).getByText("Your texts are left out, to write in the manner of this journal.")).toBeVisible();
+  await own.check();
   await expect(first).toBeVisible();
-  await dialog(page).getByRole("checkbox", { name: /main\.tex/ }).uncheck();
+  await own.uncheck();
   await expect(first).toHaveCount(0);
   await dialog(page).getByRole("button", { name: "Learn from 2 texts" }).click();
-  await expect.poll(() => asked).toEqual([{ own: [], leaveOut: ["main:S-2"] }]);
+  await expect.poll(() => asked).toEqual([{ own: [], leaveOut: ["main:S-2"], journal: "Bone" }]);
 });

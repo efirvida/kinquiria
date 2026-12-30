@@ -6,6 +6,7 @@
 import { statSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 import { domainAsync, refusal } from "../errors.js";
+import { damaged } from "../file-trouble.js";
 import type { Methods } from "../methods.js";
 import { confineToProject } from "../project-path.js";
 import type { Trouble } from "./model.js";
@@ -39,21 +40,20 @@ export interface MeshAnswer {
 
 function troubled(trouble: Trouble, what: string): Error {
   switch (trouble) {
-    case "short":
-      return refusal(
-        "rejected",
-        "The file ends before what it says it has. It may be cut, or still being written.",
-      );
     case "kind":
       return refusal("rejected", "This file has something that cannot be drawn here: {what}.", {
         what,
       });
     case "large":
-      return refusal("rejected", "The mesh is too large to be drawn here.");
+      return refusal(
+        "rejected",
+        "The mesh is too large to be drawn here. Open it in the application of your system.",
+      );
     case "empty":
       return refusal("rejected", "There is nothing to draw in this file.");
+    case "short":
     case "not":
-      return refusal("rejected", "The file is not what its name says, or it is damaged.");
+      return damaged(trouble);
   }
 }
 

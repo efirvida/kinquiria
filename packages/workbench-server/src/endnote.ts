@@ -3,7 +3,7 @@ import { type BroughtService, NOTHING } from "./brought.js";
 import { type EndnoteReference, endnoteCsl, endnotePdfs, readEndnote } from "./endnote-library.js";
 import { domainAsync } from "./errors.js";
 import type { Methods } from "./methods.js";
-import { bringReferences, type Hold } from "./reference-import.js";
+import { type Bringing, bringReferences, type Hold } from "./reference-import.js";
 
 type Look = Methods["library.endnote.look"];
 type Read = Methods["library.endnote.read"];
@@ -11,6 +11,7 @@ type Read = Methods["library.endnote.read"];
 export function createEndnote(options: {
   readonly hold: Hold;
   readonly keep: BroughtService["keep"];
+  readonly bringing: Bringing;
 }) {
   return {
     look: ({ path }: Look["params"]): Promise<Look["result"]> =>
@@ -26,30 +27,33 @@ export function createEndnote(options: {
         };
       }),
     read: ({ path, libraryId, pdfs, notes }: Read["params"]): Promise<Read["result"]> =>
-      domainAsync(async () => {
-        const library = await readEndnote(path);
-        return bringReferences<EndnoteReference>({
-          items: library.references,
-          source: `EndNote, ${library.name}`,
-          libraryId,
-          hold: options.hold,
-          keep: options.keep,
-          ...(notes
-            ? {
-                withIt: (one: EndnoteReference) =>
-                  one.notes === ""
-                    ? NOTHING
-                    : {
-                        ...NOTHING,
-                        notes: [
-                          { key: `endnote ${library.name} ${one.id}`, text: one.notes, tags: [] },
-                        ],
-                      },
-              }
-            : {}),
-          cslOf: endnoteCsl,
-          pdfsOf: async (some) => (pdfs ? endnotePdfs(library, some) : new Map()),
-        });
-      }),
+      domainAsync(() =>
+        options.bringing.begin(async (going) => {
+          const library = await readEndnote(path);
+          return bringReferences<EndnoteReference>({
+            items: library.references,
+            source: `EndNote, ${library.name}`,
+            libraryId,
+            hold: options.hold,
+            keep: options.keep,
+            going,
+            ...(notes
+              ? {
+                  withIt: (one: EndnoteReference) =>
+                    one.notes === ""
+                      ? NOTHING
+                      : {
+                          ...NOTHING,
+                          notes: [
+                            { key: `endnote ${library.name} ${one.id}`, text: one.notes, tags: [] },
+                          ],
+                        },
+                }
+              : {}),
+            cslOf: endnoteCsl,
+            pdfsOf: async (some) => (pdfs ? endnotePdfs(library, some) : new Map()),
+          });
+        }),
+      ),
   };
 }

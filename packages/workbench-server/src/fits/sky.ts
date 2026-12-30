@@ -57,3 +57,7 @@ export function skyOf(header: Header): Sky | undefined {
     matrix,
   };
 }
+
+/** Whether the header says where in the sky it is, in a way that this may not follow. */
+export const hasPlace = (header: Header): boolean =>
+  [1, 2].every((n) => /^(?:RA|DEC|[GEHS]LON|[GEHS]LAT)-/.test(textOf(header, `CTYPE${n}`).trim()));

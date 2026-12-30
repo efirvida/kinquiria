@@ -18,8 +18,6 @@ export const lookMenu = (
     rows.show,
     ...(own.length === 0 ? [] : ["-" as const, ...own]),
     "-",
-    askRow([i18n._(msg`Describe it`), i18n._(msg`Find where it is used`)], (task) =>
-      host.ask(task),
-    ),
+    askRow([i18n._(msg`Describe it`)], (task) => host.ask(task)),
   ],
 });

@@ -43,7 +43,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       `${shape.localName}:${[...shape.attributes].filter((a) => !["style", "class", "fill", "stroke", "stroke-width", "data-parity-id"].includes(a.name)).map((a) => `${a.name}=${a.value}`).sort().join(";")}`).join("|");
     const dictionary = { ...known };
     for (const symbol of document.querySelectorAll("symbol[id]")) dictionary[signature(symbol)] = symbol.id;
-    const metadata: Record<string, { excluded: boolean; datum: boolean; icons: string[]; order: number; title: string; fold?: string }> = {};
+    const metadata: Record<string, { excluded: boolean; datum: boolean; icons: string[]; order: number; title: string; fold?: string; open?: boolean }> = {};
     let index = 0;
     const visit = (scope: Document | ShadowRoot) => {
       for (const el of scope.querySelectorAll("*")) {
@@ -79,7 +79,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         metadata[id] = {
           order: Number(id),
           title: el.getAttribute("title") ?? "",
-          ...(fold === undefined ? {} : { fold }),
+          ...(fold === undefined ? {} : { fold, open: (el.parentElement as HTMLDetailsElement).open && !el.parentElement!.hasAttribute("data-parity-shut") }),
           excluded: Boolean(hitFile || dataRow || inRecords || used || choice || graphNode || longList || picked || inFold),
           datum,
           icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
@@ -141,7 +141,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       // A status-bar item is live data (a count, a digest, the library's name): the item is compared
       // by its role, its icon and its place, not by its text.
       const statusItem = region.startsWith("contentinfo") && (role === "button" || role === "link");
-      items.push({ role, name: statusItem ? "<status item>" : meta?.datum ? "<reference title>" : normalize(meta?.fold ?? String(node.name?.value ?? ""), projectName), region, states: role === "fold" ? {} : states, icons: meta?.icons ?? [], order, unavailableReason });
+      items.push({ role, name: statusItem ? "<status item>" : meta?.datum ? "<reference title>" : normalize(meta?.fold ?? String(node.name?.value ?? ""), projectName), region, states: role === "fold" ? { expanded: meta?.open === true } : states, icons: meta?.icons ?? [], order, unavailableReason });
     }
     return { items, symbols: dom.symbols };
   } finally { await session.detach(); }

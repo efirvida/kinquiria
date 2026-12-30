@@ -5,8 +5,8 @@
  */
 import { createHash } from "node:crypto";
 import { mkdir, open, rename, rm, statfs, unlink } from "node:fs/promises";
-import { extname, join } from "node:path";
-import { type FormatId, formatOf } from "@kinquiria/formats";
+import { join } from "node:path";
+import { extensionOf, type FormatId, formatOf } from "@kinquiria/formats";
 import { createDocumentService } from "./documents.js";
 import { InvalidParams, refusal } from "./errors.js";
 import { createFilesService } from "./files.js";
@@ -73,7 +73,7 @@ export function createFarViews({ dir, at, reading }: FarViewsOptions) {
   };
   /** Only its ending is of the person: any name of there is a name here. */
   const nameOf = (id: string, path: string) =>
-    `${createHash("sha256").update(keyOf(id, path)).digest("hex").slice(0, 32)}${extname(path).replace(/[^.\w-]/g, "")}`;
+    `${createHash("sha256").update(keyOf(id, path)).digest("hex").slice(0, 32)}${extensionOf(path).replace(/[^.\w-]/g, "")}`;
 
   const forget = async (key: string): Promise<void> => {
     coming.get(key)?.over.abort();

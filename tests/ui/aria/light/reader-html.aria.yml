@@ -27,7 +27,7 @@
   - heading "Library" [level=2]
   - button "Add to the library"
   - text: Libraries
-  - tree "Libraries and collections":
+  - tree "Libraries":
     - treeitem /All libraries \d+,\d+/ [level=1] [selected]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]

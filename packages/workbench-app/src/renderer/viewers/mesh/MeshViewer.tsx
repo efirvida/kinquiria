@@ -2,15 +2,19 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { onRestyled } from "../../appearance/appearance";
 import { messageOf } from "../../bridge/refusal";
 import { Failure } from "../../ui/Failure";
 import { Opening } from "../../ui/Opening";
 import { baseName, formatBytes } from "../../ui/paths";
+import { CannotShow } from "../shared/CannotShow";
+import { DrawnTools } from "../shared/DrawnTools";
 import { lookMenu } from "../shared/fileMenu";
 import { floats } from "../shared/numbers";
 import { pictureOf } from "../shared/picture-of";
 import { RAMP } from "../shared/ramp";
 import { useContribution } from "../shared/useContribution";
+import { saveView, useCtrlKeys, useWheel, wheelNear } from "../shared/useDrawn";
 import type { ViewerProps } from "../types";
 import { along, axesOf, type Camera, first, moved, nearer, turned, type Vector } from "./camera";
 import {
@@ -146,14 +150,10 @@ export default function MeshViewer({ document, host }: ViewerProps) {
       drawing.current?.recolour();
       draw();
     };
-    const themed = new MutationObserver(again);
-    themed.observe(window.document.documentElement, { attributeFilter: ["data-theme"] });
-    const dark = matchMedia("(prefers-color-scheme: dark)");
-    dark.addEventListener("change", again);
+    const restyled = onRestyled(again);
     return () => {
       sized.disconnect();
-      themed.disconnect();
-      dark.removeEventListener("change", again);
+      restyled();
       drawing.current?.end();
       drawing.current = undefined;
     };
@@ -174,6 +174,7 @@ export default function MeshViewer({ document, host }: ViewerProps) {
     host.request("mesh.values", { path, field }).then(
       ({ values, range: found }) => {
         if (!current) return;
+        setProblem(undefined);
         put({ numbers: floats(values), on: field.on });
         setRange({ of: asked, ...(found !== undefined && { range: found }) });
       },
@@ -188,6 +189,7 @@ export default function MeshViewer({ document, host }: ViewerProps) {
   const at = cut?.at ?? 0;
   const solid = facts?.solid === true;
   const [cutDrawn, setCutDrawn] = useState(0);
+  const cutting = useRef<Promise<void>>(undefined);
   useEffect(() => {
     if (axis === undefined || !solid || shape === undefined) {
       drawing.current?.put("cut", undefined);
@@ -195,10 +197,24 @@ export default function MeshViewer({ document, host }: ViewerProps) {
       return;
     }
     let current = true;
-    const timer = setTimeout(() => {
-      host.request("mesh.cut", { path, axis, at, ...(field !== undefined && { field }) }).then(
+    const timer = setTimeout(async () => {
+      // One at a time: a slider that moves on would leave behind it many that nobody waits for.
+      await cutting.current;
+      if (!current) return;
+      const asking = host.request("mesh.cut", {
+        path,
+        axis,
+        at,
+        ...(field !== undefined && { field }),
+      });
+      cutting.current = asking.then(
+        () => undefined,
+        () => undefined,
+      );
+      asking.then(
         ({ shape: said, values }) => {
           if (!current) return;
+          setProblem(undefined);
           const numbers =
             values === undefined || field === undefined
               ? undefined
@@ -238,29 +254,8 @@ export default function MeshViewer({ document, host }: ViewerProps) {
   const fit = useCallback(() => change((now) => ({ ...now, near: 1, aside: [0, 0] })), [change]);
   const look = (from: 0 | 1 | 2) => change(() => ({ turn: along(from), near: 1, aside: [0, 0] }));
 
-  // The wheel is listened to here: React's own cannot keep the page from moving.
-  useEffect(() => {
-    const view = canvas.current;
-    if (!ready || view === null) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      change((now) =>
-        nearer(now, NEAR ** (-Math.sign(event.deltaY) * Math.min(3, Math.abs(event.deltaY) / 100))),
-      );
-    };
-    view.addEventListener("wheel", onWheel, { passive: false });
-    return () => view.removeEventListener("wheel", onWheel);
-  }, [ready, change]);
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "0" || !event.ctrlKey || event.altKey || event.shiftKey) return;
-      if (!host.isCurrent()) return;
-      event.preventDefault();
-      fit();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [host, fit]);
+  useWheel(canvas, ({ deltaY }) => change((now) => nearer(now, wheelNear(NEAR, deltaY))), ready);
+  useCtrlKeys(host, { 0: fit });
 
   const save = async () => {
     const view = canvas.current;
@@ -273,12 +268,7 @@ export default function MeshViewer({ document, host }: ViewerProps) {
         : { name: choice.label, from: short(known.min, "en"), to: short(known.max, "en") },
     );
     draw();
-    try {
-      const { path: made } = await host.request("files.picture", { path, png });
-      host.openAt(made, 1);
-    } catch (error) {
-      setProblem(messageOf(error));
-    }
+    setProblem(await saveView(host, path, png));
   };
 
   const bytes = formatBytes(document.read.bytes);
@@ -337,21 +327,9 @@ export default function MeshViewer({ document, host }: ViewerProps) {
     JSON.stringify([said, rows, ready, cannot, sides]),
   );
 
-  if (here?.problem !== undefined)
-    return (
-      <div className="fx-empty">
-        <h2>{t`This file cannot be shown`}</h2>
-        <p>{here.problem}</p>
-      </div>
-    );
+  if (here?.problem !== undefined) return <CannotShow why={here.problem} />;
   if (facts === undefined || shape === undefined) return <Opening path={path} />;
-  if (cannot)
-    return (
-      <div className="fx-empty">
-        <h2>{t`This file cannot be shown`}</h2>
-        <p>{t`The graphics of this computer cannot draw in 3D here.`}</p>
-      </div>
-    );
+  if (cannot) return <CannotShow why={t`The graphics of this computer cannot draw in 3D here.`} />;
 
   const name = baseName(path);
   const drag = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -405,6 +383,20 @@ export default function MeshViewer({ document, host }: ViewerProps) {
           onKeyDown={onKeyDown}
         />
         {camera !== undefined && <Axes camera={camera} />}
+        <DrawnTools onFit={fit} onSave={() => void save()}>
+          {AXES.map((one, index) => (
+            <button
+              key={one}
+              className="btn btn-ghost btn-icon btn-sm"
+              type="button"
+              aria-label={t`Look along ${one}`}
+              title={t`Look along ${one}`}
+              onClick={() => look(index as 0 | 1 | 2)}
+            >
+              {one}
+            </button>
+          ))}
+        </DrawnTools>
       </div>
       {problem !== undefined && <Failure>{problem}</Failure>}
       <div className="stage-foot drawn-foot">

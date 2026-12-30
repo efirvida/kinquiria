@@ -2,6 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { useRequest } from "../../bridge/bridge";
+import { goClaim, goFile, noteHref } from "../../route";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
 
@@ -20,7 +21,14 @@ const ICONS: Record<Use["kind"], IconName> = {
 };
 
 /** What names a file, or rests on it, one by one. */
-export function Uses({ uses }: { uses: readonly Use[] }) {
+export function Uses({
+  uses,
+  onOpen,
+}: {
+  uses: readonly Use[];
+  /** Goes to one of them; without it they are only named. */
+  onOpen?: ((use: Use) => void) | undefined;
+}) {
   const { t } = useLingui();
   const said = ({ kind, name }: Use): string => {
     if (kind === "claim") return t`Claim ${name}`;
@@ -33,7 +41,13 @@ export function Uses({ uses }: { uses: readonly Use[] }) {
       {uses.map((use) => (
         <li key={`${use.kind} ${use.name}`}>
           <Icon name={ICONS[use.kind]} />
-          {said(use)}
+          {onOpen === undefined ? (
+            said(use)
+          ) : (
+            <button className="cite" type="button" onClick={() => onOpen(use)}>
+              {said(use)}
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -41,14 +55,28 @@ export function Uses({ uses }: { uses: readonly Use[] }) {
 }
 
 /** Where the open file is used (files.html). The whole project is read for it, so it is looked for when a person opens it. */
-export function UsedIn({ path }: { path: string }) {
+export function UsedIn({
+  path,
+  leaveFor,
+}: {
+  path: string;
+  leaveFor(place: string, go: () => void): void;
+}) {
   const { t } = useLingui();
   const [asked, setAsked] = useState(false);
   const read = useRequest("files.uses", asked ? { path } : null);
   const uses = read.data?.uses;
+  const open = ({ kind, name, path: file }: Use) => {
+    if (kind === "claim") leaveFor(t`Claims`, () => goClaim(name));
+    else if (kind === "note" && file !== undefined)
+      leaveFor(t`Notes`, () => {
+        window.location.hash = noteHref(file);
+      });
+    else goFile(file);
+  };
   return (
     <Fold
-      label={t`Where is this used?`}
+      label={t`Used in`}
       onToggle={(open) => open && setAsked(true)}
       end={
         uses !== undefined &&
@@ -72,7 +100,7 @@ export function UsedIn({ path }: { path: string }) {
           <Trans>Nothing in the project names it.</Trans>
         </p>
       ) : (
-        <Uses uses={uses} />
+        <Uses uses={uses} onOpen={open} />
       )}
       {read.data?.incomplete === true && (
         <p className="meta">

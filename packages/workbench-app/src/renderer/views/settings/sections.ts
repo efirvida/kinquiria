@@ -44,6 +44,7 @@ export const SECTIONS: readonly SettingsSection[] = [
     found: [
       [msg`Title and description of the project`, "about"],
       [msg`Rules for the agent`, "rules"],
+      [msg`How the texts are written: style, voice, journal`, "written"],
       [msg`What each library is for`, "libraries"],
       [msg`Languages of the project`, "details"],
       [msg`Citation style`, "details"],

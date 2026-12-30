@@ -264,7 +264,7 @@ export const SYSTEMATIC_SCREENS: readonly PlaceScreen[] = Object.entries(STATES)
   },
   async open(page) {
     // The side panel is drawn whole: the libraries are counted after the review is.
-    await expect(page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem")).toHaveCount(3);
+    await expect(page.getByRole("tree", { name: "Libraries" }).getByRole("treeitem")).toHaveCount(3);
     if (state.empty !== true) await expect(main(page).getByRole("heading", { name: REVIEW_NAME })).toBeVisible();
     await state.drive?.(page);
   },

@@ -13,7 +13,13 @@ import { MAX_ASSET_BYTES } from "@kinquiria/library";
 import type { Box, Brought, BroughtMark, BroughtNote, BroughtService } from "./brought.js";
 import { domainAsync, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
-import { bringReferences, type Hold, isPdf } from "./reference-import.js";
+import {
+  type Bringing,
+  bringReferences,
+  type Going,
+  type Hold,
+  isPdf,
+} from "./reference-import.js";
 
 type Places = Methods["library.zotero.places"]["result"];
 type Place = Extract<Places, { state: "ready" }>["places"][number];
@@ -46,6 +52,7 @@ export function createZotero(options: {
   readonly hold: Hold;
   readonly keep: BroughtService["keep"];
   readonly free: BroughtService["free"];
+  readonly bringing: Bringing;
 }) {
   const origin = options.env.KINQUIRIA_ZOTERO ?? ORIGIN;
   const seenFile = layoutPath(options.projectDir, "imports", "zotero.json");
@@ -230,7 +237,7 @@ export function createZotero(options: {
     return isPdf(bytes) ? bytes : undefined;
   }
 
-  async function read(params: Read["params"]): Promise<Read["result"]> {
+  async function read(params: Read["params"], going: Going): Promise<Read["result"]> {
     const { libraryId, place, what, pdfs } = params;
     const [, library, collection] = PLACE.exec(place) ?? [];
     if (library === undefined) throw refusal("not_found", "Zotero has no such place.");
@@ -280,6 +287,7 @@ export function createZotero(options: {
       libraryId,
       hold: options.hold,
       keep: options.keep,
+      going,
       withIt: (item): Brought => {
         const { collections } = object(item.data);
         return {
@@ -302,6 +310,8 @@ export function createZotero(options: {
         return copied;
       },
     });
+    // One that was stopped begins again: what is held already is not held twice.
+    if (done.left !== undefined) return done;
     // Notes of no reference are of the project from now on: there is nothing to review about them.
     if (params.notes)
       done.notes += await options.free(
@@ -350,7 +360,7 @@ export function createZotero(options: {
     read: (params: Read["params"]) =>
       domainAsync(async () => {
         try {
-          return await read(params);
+          return await options.bringing.begin((going) => read(params, going));
         } catch (failure) {
           if (!(failure instanceof Unreachable)) throw failure;
           throw failure.why === "closed"

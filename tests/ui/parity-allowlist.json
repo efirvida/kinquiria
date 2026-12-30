@@ -2808,7 +2808,7 @@
   },
   {
     "screen": "library complete done",
-    "item": "fold \"Open these yourself\" in page {} icons=[]",
+    "item": "fold \"Open these yourself\" in page {\"expanded\":true} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The list of full texts the person opens is drawn when a site asks for a sign-in or a robot check. The sources of the parity project ask for none; library-complete.spec.ts reaches it."
@@ -3648,14 +3648,14 @@
   },
   {
     "screen": "notebook running",
-    "item": "fold \"Plots\" in complementary \"Dock\" > region \"Results of the kernel\" {} icons=[]",
+    "item": "fold \"Plots\" in complementary \"Dock\" > region \"Results of the kernel\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "What the cells have given so far is data: the running notebook of the tests has a failed cell and no plot yet."
   },
   {
     "screen": "notebook running",
-    "item": "fold \"Details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, waiting\" {} icons=[]",
+    "item": "fold \"Details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, waiting\" {\"expanded\":false} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "What the cells have given so far is data: the running notebook of the tests has a failed cell and no plot yet."
@@ -3837,7 +3837,7 @@
   },
   {
     "screen": "environments no-pixi",
-    "item": "fold \"Details\" in complementary \"Dock\" > region \"Suggestions\" {} icons=[]",
+    "item": "fold \"Details\" in complementary \"Dock\" > region \"Suggestions\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "What a package would change is worked out by pixi, and in this state it is not on the computer: there is nothing to fold."
@@ -9906,7 +9906,7 @@
   },
   {
     "screen": "keyword review",
-    "item": "fold \"References\" in complementary \"Dock\" {} icons=[]",
+    "item": "fold \"References\" in complementary \"Dock\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The agent was not asked about the pair that is open in the tests, so there are no answers of it to show, nor works that have both words."
@@ -9983,14 +9983,14 @@
   },
   {
     "screen": "migration plan",
-    "item": "fold \"Divided between two libraries\" in region \"Step\" {} icons=[]",
+    "item": "fold \"Divided between two libraries\" in region \"Step\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "These parts are drawn when a term or a keyword is in them, and the vocabulary of the tests has none divided between two libraries."
   },
   {
     "screen": "migration plan",
-    "item": "fold \"Keywords of the themes\" in region \"Step\" {} icons=[]",
+    "item": "fold \"Keywords of the themes\" in region \"Step\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "These parts are drawn when a term or a keyword is in them, and the vocabulary of the tests has none divided between two libraries."
@@ -11544,7 +11544,7 @@
   },
   {
     "screen": "reader no text",
-    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
@@ -11558,7 +11558,7 @@
   },
   {
     "screen": "reader scan ask",
-    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
@@ -11572,7 +11572,7 @@
   },
   {
     "screen": "reader scan reading",
-    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
@@ -11586,7 +11586,7 @@
   },
   {
     "screen": "reader scan failed",
-    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
@@ -11600,7 +11600,7 @@
   },
   {
     "screen": "reader scan read",
-    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
@@ -11614,7 +11614,7 @@
   },
   {
     "screen": "reader replaced",
-    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
@@ -16199,7 +16199,7 @@
   },
   {
     "screen": "Settings notifications",
-    "item": "fold \"Try it\" in main \"Settings\" {} icons=[]",
+    "item": "fold \"Try it\" in main \"Settings\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "A message on the desktop can be tried only in the desktop app, so the page in a browser does not draw this part."
@@ -16220,7 +16220,7 @@
   },
   {
     "screen": "Settings notifications advanced",
-    "item": "fold \"Try it\" in main \"Settings\" {} icons=[]",
+    "item": "fold \"Try it\" in main \"Settings\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "A message on the desktop can be tried only in the desktop app, so the page in a browser does not draw this part."
@@ -16717,21 +16717,21 @@
   },
   {
     "screen": "agent about-grounded",
-    "item": "fold \"Which model did what\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[]",
+    "item": "fold \"Which model did what\" in main \"Agent session\" > region \"Grounded research session\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The conversations of the tests are played back and no model works in them, so there is none to name; agent.test.ts of the server covers what it says."
   },
   {
     "screen": "agent about-literature",
-    "item": "fold \"Which model did what\" in main \"Agent session\" > region \"Literature search\" {} icons=[]",
+    "item": "fold \"Which model did what\" in main \"Agent session\" > region \"Literature search\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The conversations of the tests are played back and no model works in them, so there is none to name; agent.test.ts of the server covers what it says."
   },
   {
     "screen": "agent about-forgetful",
-    "item": "fold \"Which model did what\" in main \"Agent session\" > region \"Literature search\" {} icons=[]",
+    "item": "fold \"Which model did what\" in main \"Agent session\" > region \"Literature search\" {\"expanded\":false} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The conversations of the tests are played back and no model works in them, so there is none to name; agent.test.ts of the server covers what it says."
@@ -16808,7 +16808,7 @@
   },
   {
     "screen": "keyword review blocked",
-    "item": "fold \"How the agent checked\" in complementary \"Dock\" {} icons=[]",
+    "item": "fold \"How the agent checked\" in complementary \"Dock\" {\"expanded\":false} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "Who suggested it is data: in the tests the agent did, and in the mockup it came from the spelling."

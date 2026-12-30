@@ -107,6 +107,8 @@ export function noteFile(
 export interface HeldNote {
   readonly reference: Reference;
   readonly body: string;
+  /** The name of its file, when it is a note of this project. */
+  readonly name?: string;
 }
 
 /**
@@ -118,10 +120,10 @@ export function listNotes(projectDir: string, libraries: readonly NoteLibrary[] 
   const add = (note: HeldNote) => {
     if (!held.has(note.reference.id)) held.set(note.reference.id, note);
   };
-  for (const { file } of noteFiles(projectDir, libraries)) {
+  for (const { name, file } of noteFiles(projectDir, libraries)) {
     try {
       const parsed = parseNote(readFileSync(file, "utf8"));
-      if ("note" in parsed) add(parsed.note);
+      if ("note" in parsed) add({ ...parsed.note, name });
     } catch {
       /* unreadable: not a reference */
     }

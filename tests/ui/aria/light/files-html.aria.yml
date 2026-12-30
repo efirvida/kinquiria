@@ -526,7 +526,7 @@
     - definition: /today, \d+:\d+/
     - term: Empty cells
     - definition: 4, shown as NA
-    - group: Where is this used? 3 places
+    - group: Used in 3 places
     - group: Columns 4 of 7 described
     - checkbox "Keep as it came Save your changes first, or undo them." [disabled]
     - text: Keep as it came Save your changes first, or undo them.

@@ -48,13 +48,26 @@ const inFolder = async (run: (dir: string) => Promise<void>) => {
 
 test("a library of EndNote waits for review with its keywords and PDFs, from its folder and from one file", () =>
   inFolder((dir) =>
-    withHarness(async ({ call }) => {
+    withHarness(async ({ call, raw }) => {
       const library = await makeEndnote(dir, "Thesis", ITEMS);
       await writeFile(join(dir, "secret.pdf"), PDF);
       const before = (await call("imports.list", {})).documents.length;
       const bytes = await readFile(join(dir, "Thesis.Data", "sdb", "sdb.eni"));
       const found = { name: "Thesis", references: 3, pdfs: 2, pdfsAway: 0, notes: 1 };
       assert.deepEqual(await call("library.endnote.look", { path: library }), found);
+      // One that is stopped says how many were left, and another cannot begin meanwhile.
+      const asked = { path: library, libraryId: "thesis", pdfs: true, notes: true };
+      const going = call("library.endnote.read", asked);
+      assert.equal((await raw("library.endnote.read", asked)).ok, false);
+      await call("library.bringing.stop", {});
+      assert.deepEqual(await going, {
+        documents: 0,
+        alreadyInInbox: 0,
+        pdfs: 0,
+        withoutPdf: [],
+        notes: 0,
+        left: 3,
+      });
       const read = await call("library.endnote.read", {
         path: library,
         libraryId: "thesis",

@@ -25,7 +25,7 @@ test("with the network off the dialog counts what is missing, asks nothing and l
   await dialog(page).getByRole("button", { name: "Close" }).last().click();
   await expect(dialog(page)).toBeHidden();
   // One library, and one that cannot be written.
-  const tree = page.getByRole("tree", { name: "Libraries and collections" });
+  const tree = page.getByRole("tree", { name: "Libraries" });
   await tree.getByRole("treeitem", { name: /^Lab shared/ }).click();
   await openComplete(page);
   await expect(dialog(page)).toContainText("Lab shared is read-only: nothing is added to it here.");

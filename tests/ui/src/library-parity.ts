@@ -330,7 +330,7 @@ const LIBRARY: Record<string, State> = {
   },
   menu: {
     hash: "#library-menu",
-    drive: (page) => page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem").nth(1).click({ button: "right" }),
+    drive: (page) => page.getByRole("tree", { name: "Libraries" }).getByRole("treeitem").nth(1).click({ button: "right" }),
   },
   export: { hash: "#export", drive: (page) => page.getByRole("toolbar").getByRole("button", { name: "More", exact: true }).click() },
   "reading list": {
@@ -415,6 +415,16 @@ const LIBRARY: Record<string, State> = {
       app.zotero.items = app.zotero.items.map((item) => ({ ...item, version: 2 }));
       await fromZotero(page);
       await expect(page.getByRole("dialog").getByRole("radio", { name: /New or changed/ })).toBeVisible();
+    },
+  },
+  "zotero reading": {
+    hash: "#zotero-reading",
+    async drive(page, app) {
+      zoteroOf(app);
+      await answerWith(page, (method) => (method === "library.zotero.read" ? new Promise(() => undefined) : undefined));
+      await fromZotero(page);
+      await page.getByRole("dialog").getByRole("button", { name: "Read 2 references" }).click();
+      await expect(page.getByRole("dialog").getByRole("progressbar")).toBeVisible();
     },
   },
   "zotero closed": {

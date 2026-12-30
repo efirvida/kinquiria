@@ -8,7 +8,7 @@ const rows = (page: Page) => grid(page).locator("tbody").getByRole("row");
 const selected = (page: Page) => grid(page).getByRole("row", { selected: true });
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock" });
 const heading = (page: Page, n: number) => dock(page).getByRole("heading", { name: `${n} references selected`, exact: true });
-const thesis = (page: Page) => page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem", { name: /^thesis/i }).first().click();
+const thesis = (page: Page) => page.getByRole("tree", { name: "Libraries" }).getByRole("treeitem", { name: /^thesis/i }).first().click();
 
 test("Ctrl, Shift, the arrows and Ctrl+A select as in a list of files", async ({ page, app }) => {
   await openApp(page, app, "#/library");

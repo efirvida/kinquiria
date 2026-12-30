@@ -1413,6 +1413,7 @@ test("every method's real response and every emitted event pass the protocol val
         const endnote = await makeEndnote(fixture.projectDir, "Contract", [
           { fields: { title: "Read from EndNote", year: "2011" } },
         ]);
+        await exercise("library.bringing.stop", {});
         await exercise("library.endnote.look", { path: endnote });
         await exercise("library.endnote.read", {
           path: endnote,

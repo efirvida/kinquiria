@@ -201,7 +201,7 @@ export function LibrarySwitcher({
           <div className="section-label">
             <Trans>Libraries</Trans>
           </div>
-          <Tree label={t`Libraries and collections`}>
+          <Tree label={t`Libraries`}>
             <TreeRow selected={showSelection && selected === null} onPick={() => onSelect(null)}>
               <Twisty open={undefined} />
               <Icon name="library" />

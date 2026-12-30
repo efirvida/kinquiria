@@ -1046,7 +1046,7 @@ export function FilesShell({
             ) : dockTab === "notes" ? (
               live?.notes?.panel
             ) : dockTab === "details" ? (
-              <FileDetails document={doc} viewer={viewer} live={live} />
+              <FileDetails document={doc} viewer={viewer} live={live} leaveFor={leaveFor} />
             ) : (
               <div className="dock-scroll">
                 {dockTab === "versions" ? live?.versions?.panel : review?.panel}

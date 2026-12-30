@@ -21,12 +21,14 @@ export type ImportReport = Pick<Read, "documents" | "alreadyInInbox"> & {
   readonly notes?: number;
   /** The references of another program whose PDF could not be copied. */
   readonly withoutPdf?: readonly string[];
+  /** How many were not read, because the person stopped it. */
+  readonly left?: number;
 };
 
 export interface BibImport {
   start(): void;
   /** Something else brought documents: they are shown with what it says of them. */
-  arrived(report: ImportReport): void;
+  arrived(report: ImportReport, aside?: boolean): void;
   /** What the last file brought, or why it could not be read. */
   readonly report: ImportReport | undefined;
   readonly error: string | undefined;
@@ -62,10 +64,10 @@ export function useBibImport(path: readonly Location[]): BibImport {
     }
     go("imports");
   };
-  const arrived = (brought: ImportReport) => {
+  const arrived = (brought: ImportReport, aside = false) => {
     dismiss();
     setReport(brought);
-    go("imports");
+    if (!aside) go("imports");
   };
   return { start: () => void start(), arrived, report, error, dismiss };
 }

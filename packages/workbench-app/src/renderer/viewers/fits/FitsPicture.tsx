@@ -4,9 +4,12 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { messageOf } from "../../bridge/refusal";
 import { Failure } from "../../ui/Failure";
 import type { MenuRow } from "../../ui/Menu";
-import { floats } from "../shared/numbers";
+import { Opening } from "../../ui/Opening";
+import { DrawnTools } from "../shared/DrawnTools";
+import { doubles, floats } from "../shared/numbers";
 import { PlaceField } from "../shared/PlaceField";
 import { pictureOf } from "../shared/picture-of";
+import { saveView, useCtrlKeys, useWheel, wheelNear } from "../shared/useDrawn";
 import type { ViewerProps } from "../types";
 import type { Part } from "./FitsViewer";
 import { COLOURS, CURVES, type Curve, lit, TINTS, type Tint } from "./light";
@@ -20,14 +23,14 @@ interface Layer {
   readonly step: number;
   readonly width: number;
   readonly height: number;
-  readonly values: Float32Array;
+  readonly values: Float32Array | Float64Array;
 }
-const layerOf = ({ box, step, width, height, values }: Said): Layer => ({
+const layerOf = ({ box, step, width, height, values, exact }: Said): Layer => ({
   box,
   step,
   width,
   height,
-  values: floats(values),
+  values: exact === true ? doubles(values) : floats(values),
 });
 
 const middle = (size: Size): Size => ({ width: size.width / 2, height: size.height / 2 });
@@ -36,8 +39,9 @@ const NEAR = 1.25;
 /** What is on screen is asked for when it rests this long. */
 const REST_MS = 120;
 
-/** A number as it is said under the picture: the figures a decimal number of 32 bits has. */
-const short = (value: number): string => String(Number(value.toPrecision(7)));
+/** A number as it is said: with the figures that one of its kind has, which are 7 for a decimal number of 32 bits. */
+const short = (value: number, type: string | undefined): string =>
+  String(Number(value.toPrecision(/^(?:float32|u?int(?:8|16))$/.test(type ?? "") ? 7 : 15)));
 
 /** The number under a point, in the layer that has it finest. */
 function numberAt(layers: readonly (Layer | undefined)[], x: number, y: number) {
@@ -55,10 +59,12 @@ function numberAt(layers: readonly (Layer | undefined)[], x: number, y: number) 
 function LimitField({
   label,
   value,
+  type,
   onSet,
 }: {
   label: string;
   value: number;
+  type: string | undefined;
   onSet(value: number): void;
 }) {
   const [text, setText] = useState<string>();
@@ -73,7 +79,7 @@ function LimitField({
       type="text"
       inputMode="decimal"
       aria-label={label}
-      value={text ?? short(value)}
+      value={text ?? short(value, type)}
       style={{ width: 88 }}
       onChange={(event) => setText(event.target.value)}
       onBlur={done}
@@ -170,7 +176,11 @@ export function FitsPicture({
     const [, places] = JSON.parse(key) as [string, number[]];
     const timer = setTimeout(() => {
       host.request("fits.picture", { path, part: index, most: 2048, at: places, box: part_ }).then(
-        (answer) => current && setNear({ of: key, layer: layerOf(answer) }),
+        (answer) => {
+          if (!current) return;
+          setProblem(undefined);
+          setNear({ of: key, layer: layerOf(answer) });
+        },
         (error: unknown) => current && setProblem(messageOf(error)),
       );
     }, REST_MS);
@@ -233,19 +243,10 @@ export function FitsPicture({
     screen !== undefined &&
     screen.width > 0 &&
     setView((now) => by(now ?? whole(picture, screen), screen));
-  // The wheel is listened to here: React's own cannot keep the page from moving.
-  useEffect(() => {
-    const element = canvas.current;
-    if (element === null) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const by = NEAR ** (-Math.sign(event.deltaY) * Math.min(3, Math.abs(event.deltaY) / 100));
-      const place = { width: event.offsetX, height: event.offsetY };
-      change.current?.((now, size) => brought(now, by, place, { width, height }, size));
-    };
-    element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
-  }, [width, height]);
+  useWheel(canvas, ({ deltaY, offsetX, offsetY }) => {
+    const place = { width: offsetX, height: offsetY };
+    change.current?.((now, size) => brought(now, wheelNear(NEAR, deltaY), place, picture, size));
+  });
   const fit = useCallback(() => setView(undefined), []);
   const real = useCallback(
     () =>
@@ -254,33 +255,18 @@ export function FitsPicture({
       ),
     [width, height],
   );
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!event.ctrlKey || event.altKey || event.shiftKey || !host.isCurrent()) return;
-      if (event.key !== "0" && event.key !== "1") return;
-      event.preventDefault();
-      if (event.key === "0") fit();
-      else real();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [host, fit, real]);
+  useCtrlKeys(host, { 0: fit, 1: real });
 
   const save = async () => {
     if (canvas.current === null) return;
     const colours = COLOURS[tint];
     const png = pictureOf(canvas.current, {
       name: `${file}, ${name}`,
-      from: short(low),
-      to: short(high),
+      from: short(low, part.type),
+      to: short(high, part.type),
       colours,
     });
-    try {
-      const { path: beside } = await host.request("files.picture", { path, png });
-      host.openAt(beside, 1);
-    } catch (error) {
-      setProblem(messageOf(error));
-    }
+    setProblem(await saveView(host, path, png));
   };
   const latest = useRef(save);
   latest.current = save;
@@ -293,9 +279,9 @@ export function FitsPicture({
       menu: [
         { label: t`Fit to the window`, keys: "Ctrl+0", run: fit },
         { label: t`Real size`, keys: "Ctrl+1", run: real },
-        { label: t`Light nearly all the numbers`, run: () => setOwn(undefined) },
+        { label: t`Scale: 99.5 %`, run: () => setOwn(undefined) },
         {
-          label: t`Light from the least to the greatest`,
+          label: t`Scale: min–max`,
           run: () =>
             least !== undefined && greatest !== undefined && setOwn({ low: least, high: greatest }),
         },
@@ -327,8 +313,16 @@ export function FitsPicture({
   };
   const onPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const { movementX, movementY } = event;
-    if (event.buttons !== 0 && event.currentTarget.hasPointerCapture(event.pointerId))
-      change.current?.((now) => moved(now, movementX, movementY, picture));
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      // As in the programs for these pictures: the second button changes the light, across which numbers and down how many.
+      if (event.buttons & 2) {
+        const wide = high - low;
+        const middle = (low + high) / 2 - (movementX / (screen?.width || 1)) * wide;
+        const half = (wide / 2) * 1.01 ** movementY;
+        if (half > 0) setOwn({ low: middle - half, high: middle + half });
+      } else if (event.buttons !== 0)
+        change.current?.((now) => moved(now, movementX, movementY, picture));
+    }
     const { offsetX, offsetY } = event.nativeEvent;
     setPointer({ width: offsetX, height: offsetY });
   };
@@ -346,7 +340,7 @@ export function FitsPicture({
       parts.push(
         Number.isNaN(found.value)
           ? t`no number`
-          : `${found.step > 1 ? "≈ " : ""}${short(found.value)}`,
+          : `${found.step > 1 ? "≈ " : ""}${short(found.value, part.type)}`,
       );
     // The middle of the first number is at 1, and its corner at 0.5.
     if (part.sky !== undefined)
@@ -378,9 +372,16 @@ export function FitsPicture({
           onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
           onPointerMove={onPointerMove}
           onPointerLeave={() => setPointer(undefined)}
+          onContextMenu={(event) => event.preventDefault()}
           onDoubleClick={fit}
           onKeyDown={onKeyDown}
         />
+        {layer === undefined && problem === undefined && (
+          <div className="drawn-wait">
+            <Opening path={name} />
+          </div>
+        )}
+        <DrawnTools onFit={fit} onSave={() => void save()} />
         {place !== "" && <p className="drawn-under tnum">{place}</p>}
       </div>
       {problem !== undefined && <Failure>{problem}</Failure>}
@@ -402,7 +403,7 @@ export function FitsPicture({
             </span>
           );
         })}
-        <label htmlFor={`${id}-light`}>{t`Brightness`}</label>
+        <label htmlFor={`${id}-light`}>{t`Scale`}</label>
         <select
           className="select"
           id={`${id}-light`}
@@ -420,6 +421,7 @@ export function FitsPicture({
             <LimitField
               label={t`Darkest`}
               value={low}
+              type={part.type}
               onSet={(value) => value < high && setOwn({ low: value, high })}
             />
             <i
@@ -429,6 +431,7 @@ export function FitsPicture({
             <LimitField
               label={t`Brightest`}
               value={high}
+              type={part.type}
               onSet={(value) => value > low && setOwn({ low, high: value })}
             />
           </>

@@ -41,7 +41,7 @@ function table(curve: Curve, tint: Tint): Uint32Array {
 
 /** The picture, its first row at the top: the file has it at the bottom. Where there is no number nothing is drawn. */
 export function lit(
-  { width, height, values }: { width: number; height: number; values: Float32Array },
+  { width, height, values }: { width: number; height: number; values: Float32Array | Float64Array },
   { low, high, curve, tint }: { low: number; high: number; curve: Curve; tint: Tint },
 ): Uint8ClampedArray<ArrayBuffer> {
   const colours = table(curve, tint);

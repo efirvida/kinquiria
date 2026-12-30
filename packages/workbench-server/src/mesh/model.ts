@@ -216,7 +216,7 @@ export function joinMeshes(pieces: readonly Mesh[]): Mesh {
   if (first === undefined) throw new MeshTrouble("empty");
   if (rest.length === 0) return first;
   const total = pieces.reduce((n, { points }) => n + points.length, 0);
-  const points = new Float64Array(counted(total));
+  const points = new Float64Array(counted(total / 3) * 3);
   const parts: { cells: Cells; from: number }[] = [];
   let at = 0;
   for (const piece of pieces) {

@@ -67,10 +67,10 @@ const WORK: readonly {
     about: msg`Search, and decide what is relevant.`,
   },
   {
-    href: HREF.import,
+    href: HREF.library,
     icon: "file-down",
     name: msg`Import references`,
-    about: msg`A .bib file, a Zotero export or a folder of PDFs.`,
+    about: msg`From Zotero, EndNote, a .bib file or a folder of PDFs.`,
   },
   {
     href: HREF.reader,

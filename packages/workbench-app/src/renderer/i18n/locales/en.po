@@ -1762,6 +1762,10 @@ msgid "{articles, plural, one {{day}. There is also # article of your library, c
 msgstr "{articles, plural, one {{day}. There is also # article of your library, counted apart.} other {{day}. There are also # articles of your library, counted apart.}}"
 
 #: src/renderer/views/settings/Voice.tsx
+msgid "{articles, plural, one {Learned from # article of {journal}} other {Learned from # articles of {journal}}}"
+msgstr "{articles, plural, one {Learned from # article of {journal}} other {Learned from # articles of {journal}}}"
+
+#: src/renderer/views/settings/Voice.tsx
 msgid "{articles, plural, one {Learned from # article of your library} other {Learned from # articles of your library}}"
 msgstr "{articles, plural, one {Learned from # article of your library} other {Learned from # articles of your library}}"
 
@@ -2285,6 +2289,10 @@ msgstr "{done, plural, one {# reference confirmed} other {# references confirmed
 msgid "{done} of {0} done"
 msgstr "{done} of {0} done"
 
+#: src/renderer/views/library/Bringing.tsx
+msgid "{done} of {total, plural, one {# reference} other {# references}}"
+msgstr "{done} of {total, plural, one {# reference} other {# references}}"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{done} of {total}"
 msgstr "{done} of {total}"
@@ -2668,6 +2676,10 @@ msgstr "{left, plural, one {# concern to answer} other {# concerns to answer}}"
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{left, plural, one {# reference without a theme} other {# references without a theme}}"
 msgstr "{left, plural, one {# reference without a theme} other {# references without a theme}}"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{left, plural, one {You stopped it: # was not read.} other {You stopped it: # were not read.}}"
+msgstr "{left, plural, one {You stopped it: # was not read.} other {You stopped it: # were not read.}}"
 
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "{left} of {places} without an answer. They will be sent as not answered."
@@ -4892,10 +4904,6 @@ msgstr "8 hours"
 msgid "A .bib file or a folder of PDFs"
 msgstr "A .bib file or a folder of PDFs"
 
-#: src/renderer/views/startup/Start.tsx
-msgid "A .bib file, a Zotero export or a folder of PDFs."
-msgstr "A .bib file, a Zotero export or a folder of PDFs."
-
 #: src/renderer/i18n/server-sentences.ts
 msgid "a {format} file cannot be written as text"
 msgstr "a {format} file cannot be written as text"
@@ -6929,6 +6937,10 @@ msgid "Another library is being exported or opened. Wait until it ends."
 msgstr "Another library is being exported or opened. Wait until it ends."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Another library is being read. Wait for it, or stop it."
+msgstr "Another library is being read. Wait for it, or stop it."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Another library took its name meanwhile. Open it again."
 msgstr "Another library took its name meanwhile. Open it again."
 
@@ -7826,10 +7838,6 @@ msgstr "Brackets as tall as what they hold"
 #: src/renderer/viewers/fits/FitsPicture.tsx
 msgid "Brightest"
 msgstr "Brightest"
-
-#: src/renderer/viewers/fits/FitsPicture.tsx
-msgid "Brightness"
-msgstr "Brightness"
 
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 msgid "Bring back"
@@ -8988,6 +8996,7 @@ msgstr "claims"
 #: src/renderer/views/files/check/CheckDetails.tsx
 #: src/renderer/views/files/check/words.ts
 #: src/renderer/views/files/menus.ts
+#: src/renderer/views/files/UsedIn.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
@@ -11168,8 +11177,8 @@ msgid "Each project is opened to other programs by itself. Choose <0>This projec
 msgstr "Each project is opened to other programs by itself. Choose <0>This project</0> to do it."
 
 #: src/renderer/views/library/ZoteroImport.tsx
-msgid "Each reference has the theme of its collection"
-msgstr "Each reference has the theme of its collection"
+msgid "Each reference has the theme of its collection. They are in Library › Themes"
+msgstr "Each reference has the theme of its collection. They are in Library › Themes"
 
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "Each section, with every figure and table on a slide of its own"
@@ -12392,7 +12401,6 @@ msgstr "Find the points"
 
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
-#: src/renderer/viewers/shared/fileMenu.ts
 msgid "Find where it is used"
 msgstr "Find where it is used"
 
@@ -12503,6 +12511,7 @@ msgstr "Fit to content (0)"
 #: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/shared/DrawnTools.tsx
 msgid "Fit to the window"
 msgstr "Fit to the window"
 
@@ -13052,6 +13061,10 @@ msgstr "From year"
 #: src/renderer/views/discover/Start.tsx
 msgid "from your works"
 msgstr "from your works"
+
+#: src/renderer/views/startup/Start.tsx
+msgid "From Zotero, EndNote, a .bib file or a folder of PDFs."
+msgstr "From Zotero, EndNote, a .bib file or a folder of PDFs."
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Full"
@@ -13781,9 +13794,18 @@ msgstr "How the charts count"
 msgid "How the list was made"
 msgstr "How the list was made"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/settings/Voice.tsx
 msgid "How the texts are written"
 msgstr "How the texts are written"
+
+#: src/renderer/views/settings/sections.ts
+msgid "How the texts are written: style, voice, journal"
+msgstr "How the texts are written: style, voice, journal"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "How the texts are written…"
+msgstr "How the texts are written…"
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "How thoroughly"
@@ -15579,6 +15601,10 @@ msgstr "Its folder keeps its own name."
 msgid "Its graphics cards in each node."
 msgstr "Its graphics cards in each node."
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
+msgid "Its header gives it in a way that is not read here, so it is not said under the pointer."
+msgstr "Its header gives it in a way that is not read here, so it is not said under the pointer."
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Its journal published an expression of concern."
 msgstr "Its journal published an expression of concern."
@@ -16455,10 +16481,6 @@ msgstr "Letters with accents in the PDF"
 msgid "Libraries"
 msgstr "Libraries"
 
-#: src/renderer/views/library/LibrarySwitcher.tsx
-msgid "Libraries and collections"
-msgstr "Libraries and collections"
-
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Libraries not in this project"
 msgstr "Libraries not in this project"
@@ -16624,14 +16646,6 @@ msgstr "Light"
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Light background"
 msgstr "Light background"
-
-#: src/renderer/viewers/fits/FitsPicture.tsx
-msgid "Light from the least to the greatest"
-msgstr "Light from the least to the greatest"
-
-#: src/renderer/viewers/fits/FitsPicture.tsx
-msgid "Light nearly all the numbers"
-msgstr "Light nearly all the numbers"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Limit"
@@ -20093,6 +20107,10 @@ msgstr "Not told apart: look at this place"
 msgid "not used"
 msgstr "not used"
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Not used yet. Start the other program and ask it about this project, with the project open here."
+msgstr "Not used yet. Start the other program and ask it about this project, with the project open here."
+
 #. placeholder {0}: rule.problem
 #: src/renderer/views/settings/Library.tsx
 msgid "Not used: {0}"
@@ -20283,6 +20301,7 @@ msgstr "notes"
 #: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/menus.ts
+#: src/renderer/views/files/UsedIn.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/RetractionReview.tsx
@@ -22271,6 +22290,10 @@ msgstr "Place each one at the corner where it is all there is, and say how much 
 msgid "Place in {name}"
 msgstr "Place in {name}"
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
+msgid "Place in the sky"
+msgstr "Place in the sky"
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Place in the text and kind of file"
 msgstr "Place in the text and kind of file"
@@ -23056,6 +23079,10 @@ msgctxt "what is to read and what was read"
 msgid "Reading"
 msgstr "Reading"
 
+#: src/renderer/views/library/Bringing.tsx
+msgid "Reading {name}…"
+msgstr "Reading {name}…"
+
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Reading its text…"
 msgstr "Reading its text…"
@@ -23086,9 +23113,7 @@ msgid "Reading the search index…"
 msgstr "Reading the search index…"
 
 #: src/renderer/ui/AskPicture.tsx
-#: src/renderer/views/library/EndnoteImport.tsx
 #: src/renderer/views/library/HowCited.tsx
-#: src/renderer/views/library/ZoteroImport.tsx
 msgid "Reading…"
 msgstr "Reading…"
 
@@ -24113,6 +24138,10 @@ msgstr "Rows and columns"
 msgid "Rules change. These were taken on {0} from: {1}."
 msgstr "Rules change. These were taken on {0} from: {1}."
 
+#: src/renderer/shell/palette-commands.ts
+msgid "rules description libraries"
+msgstr "rules description libraries"
+
 #: src/renderer/views/settings/Project.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Rules for the agent"
@@ -24682,6 +24711,7 @@ msgstr "Save this view"
 
 #: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/shared/DrawnTools.tsx
 msgid "Save this view as a picture"
 msgstr "Save this view as a picture"
 
@@ -24795,8 +24825,17 @@ msgid "says that it has a Creative Commons licence: look at its terms"
 msgstr "says that it has a Creative Commons licence: look at its terms"
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
+#: src/renderer/viewers/fits/FitsPicture.tsx
 msgid "Scale"
 msgstr "Scale"
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Scale: 99.5 %"
+msgstr "Scale: 99.5 %"
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Scale: min–max"
+msgstr "Scale: min–max"
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "science and statistics"
@@ -26563,6 +26602,7 @@ msgstr "Still open"
 #: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
+#: src/renderer/views/library/Bringing.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/reader/ScanNotice.tsx
@@ -26721,6 +26761,10 @@ msgstr "Study plan to show"
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Style of the references, with BibTeX"
 msgstr "Style of the references, with BibTeX"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "style voice journal manner learn"
+msgstr "style voice journal manner learn"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Subject"
@@ -28963,8 +29007,8 @@ msgid "The memory in each node, as 16G."
 msgstr "The memory in each node, as 16G."
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "The mesh is too large to be drawn here."
-msgstr "The mesh is too large to be drawn here."
+msgid "The mesh is too large to be drawn here. Open it in the application of your system."
+msgstr "The mesh is too large to be drawn here. Open it in the application of your system."
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The method was reviewed"
@@ -30671,8 +30715,8 @@ msgid "They read, and leave notes and changes as suggestions, which wait for you
 msgstr "They read, and leave notes and changes as suggestions, which wait for you here."
 
 #: src/renderer/views/settings/Outside.tsx
-msgid "They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first."
-msgstr "They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first."
+msgid "They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first, so keep the project open."
+msgstr "They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first, so keep the project open."
 
 #: src/renderer/views/settings/Library.tsx
 msgid "They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files."
@@ -30948,9 +30992,7 @@ msgstr "This file"
 msgid "This file cannot be read."
 msgstr "This file cannot be read."
 
-#: src/renderer/viewers/fits/FitsViewer.tsx
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
-#: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/shared/CannotShow.tsx
 msgid "This file cannot be shown"
 msgstr "This file cannot be shown"
 
@@ -32455,6 +32497,8 @@ msgstr "Used"
 msgid "Used for"
 msgstr "Used for"
 
+#: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/files/UsedIn.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -33420,11 +33464,6 @@ msgstr "When…"
 msgid "Where did you look?"
 msgstr "Where did you look?"
 
-#: src/renderer/viewers/manuscript/Details.tsx
-#: src/renderer/views/files/UsedIn.tsx
-msgid "Where is this used?"
-msgstr "Where is this used?"
-
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 msgid "Where it comes from is written down with it: the computer, the folder and what was run."
 msgstr "Where it comes from is written down with it: the computer, the folder and what was run."
@@ -33824,6 +33863,7 @@ msgstr "Words, figures, sections and statements"
 msgid "Work"
 msgstr "Work"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/settings/Outside.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Work from another program"
@@ -34348,6 +34388,10 @@ msgstr "You can begin from works you have, or build a search yourself."
 msgid "You can change all this later in <0>Settings</0>."
 msgstr "You can change all this later in <0>Settings</0>."
 
+#: src/renderer/views/library/Bringing.tsx
+msgid "You can close this: it goes on. If you stop it, what was read stays."
+msgstr "You can close this: it goes on. If you stop it, what was read stays."
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "You can close this. It goes on, and For you shows how far it is."
 msgstr "You can close this. It goes on, and For you shows how far it is."
@@ -34824,6 +34868,10 @@ msgstr "Your text is still here and is not saved."
 #: src/renderer/views/settings/VoiceTexts.tsx
 msgid "Your texts"
 msgstr "Your texts"
+
+#: src/renderer/views/settings/VoiceTexts.tsx
+msgid "Your texts are left out, to write in the manner of this journal."
+msgstr "Your texts are left out, to write in the manner of this journal."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Your vocabulary"

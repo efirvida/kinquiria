@@ -6,6 +6,7 @@ import { messageOf } from "../../bridge/refusal";
 import { Icon } from "../../ui/Icon";
 import { Opening } from "../../ui/Opening";
 import { formatBytes } from "../../ui/paths";
+import { CannotShow } from "../shared/CannotShow";
 import { lookMenu } from "../shared/fileMenu";
 import { TablePage } from "../shared/TablePage";
 import { useContribution } from "../shared/useContribution";
@@ -94,13 +95,7 @@ export default function Hdf5Viewer({ document, host }: ViewerProps) {
   }
   useContribution(host, { size, facts, menu: lookMenu(host) }, JSON.stringify([size, facts]));
 
-  if (tree?.of === file && tree.problem !== undefined)
-    return (
-      <div className="fx-empty">
-        <h2>{t`This file cannot be shown`}</h2>
-        <p>{tree.problem}</p>
-      </div>
-    );
+  if (tree?.of === file && tree.problem !== undefined) return <CannotShow why={tree.problem} />;
 
   if (tree?.of !== file) return <Opening path={path} />;
 

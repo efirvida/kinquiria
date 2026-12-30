@@ -6,8 +6,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { createFitsService } from "./fits.js";
 
 const FIXTURES =
@@ -32,9 +33,9 @@ const { sky, ...files } = JSON.parse(readFileSync(join(FIXTURES, "truth.json"), 
   readonly Truth[]
 > & { sky: readonly (readonly number[])[] };
 
-const floats = (text: string): Float32Array => {
-  const bytes = Buffer.from(text, "base64");
-  return new Float32Array(Uint8Array.from(bytes).buffer);
+const floats = (text: string, exact?: true): Float32Array | Float64Array => {
+  const { buffer } = Uint8Array.from(Buffer.from(text, "base64"));
+  return exact ? new Float64Array(buffer) : new Float32Array(buffer);
 };
 const near = (one: number, other: number): boolean =>
   Object.is(one, other) || Math.abs(one - other) <= 2e-6 * Math.max(1e-30, Math.abs(other));
@@ -84,7 +85,7 @@ for (const [path, truths] of Object.entries(files)) {
           continue;
         }
         const [height = 1, width = 1] = truth.shape.slice(-2);
-        const planes = new Map<number, Float32Array>();
+        const planes = new Map<number, Float32Array | Float64Array>();
         for (const [n, value] of (truth.some ?? []).entries()) {
           const at = n * truth.step;
           const plane = Math.floor(at / (width * height));
@@ -98,7 +99,7 @@ for (const [path, truths] of Object.entries(files)) {
               return place;
             });
             const seen = await fits.picture({ path, part, most: 2048, at: places.reverse() });
-            values = floats(seen.values);
+            values = floats(seen.values, seen.exact);
             planes.set(plane, values);
             if (held.length === 0) {
               assert.ok(near(seen.range?.min as number, truth.min), `${where}: least`);
@@ -185,4 +186,43 @@ test("what cannot be read is refused in words, and nothing of it is guessed", as
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("a whole number of a picture is read to its last figure, and a file that is packed is read as the plain one", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "kq-fits-"));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  const mine = createFitsService({ projectDir: dir });
+  const card = (text: string) => text.padEnd(80);
+  const header = [
+    "SIMPLE  =                    T",
+    "BITPIX  =                   32",
+    "NAXIS   =                    2",
+    "NAXIS1  =                    2",
+    "NAXIS2  =                    2",
+    "CTYPE1  = 'RA---SIN'",
+    "CTYPE2  = 'DEC--SIN'",
+    "END",
+  ];
+  const numbers = Buffer.alloc(2880);
+  [12345678, -7, 16777217, 0].forEach((value, n) => {
+    numbers.writeInt32BE(value, n * 4);
+  });
+  const whole = Buffer.concat([
+    Buffer.from(header.map(card).join("").padEnd(2880), "latin1"),
+    numbers,
+  ]);
+  writeFileSync(join(dir, "whole.fits"), whole);
+  writeFileSync(join(dir, "whole.fits.gz"), gzipSync(whole));
+  for (const path of ["whole.fits", "whole.fits.gz", "whole.fits.gz"]) {
+    const { values, exact } = await mine.picture({ path, part: 0, most: 100 });
+    assert.deepEqual([...floats(values, exact)], [12345678, -7, 16777217, 0], path);
+  }
+  // Its place in the sky is written in a way that is not read, and that is said.
+  const [part] = (await mine.open({ path: "whole.fits" })).parts;
+  assert.deepEqual([part?.sky, part?.skyNotRead], [undefined, true]);
+  // One that is written again is read again.
+  whole.writeInt32BE(5, 2880);
+  writeFileSync(join(dir, "whole.fits.gz"), gzipSync(whole));
+  const again = await mine.picture({ path: "whole.fits.gz", part: 0, most: 100 });
+  assert.equal(floats(again.values, again.exact)[0], 5);
 });

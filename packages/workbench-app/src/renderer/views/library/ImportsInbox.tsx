@@ -639,7 +639,7 @@ function ImportNotice({ bib }: { bib: BibImport }) {
   if (report === undefined) return null;
   const added = report.documents - report.alreadyInInbox;
   const known = report.alreadyInInbox;
-  const { problems = [], withoutPdf = [], pdfs = 0, notes = 0 } = report;
+  const { problems = [], withoutPdf = [], pdfs = 0, notes = 0, left = 0 } = report;
   return (
     <div className="rm-notice" id="imported" role="status">
       <Icon name="check-circle" />
@@ -647,6 +647,8 @@ function ImportNotice({ bib }: { bib: BibImport }) {
         <p>
           <b>{report.name}:</b>{" "}
           {t`${plural(added, { one: "# entry added to this list.", other: "# entries added to this list." })}`}
+          {left > 0 &&
+            ` ${t`${plural(left, { one: "You stopped it: # was not read.", other: "You stopped it: # were not read." })}`}`}
           {known > 0 &&
             ` ${t`${plural(known, { one: "# was already here.", other: "# were already here." })}`}`}
           {known > 0 &&

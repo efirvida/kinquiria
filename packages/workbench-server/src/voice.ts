@@ -505,6 +505,7 @@ export function createVoice(options: VoiceOptions) {
       field: from(fieldCounts, LEAST_FIELD_TEXTS),
       texts,
       truncated,
+      ...(params.journal !== undefined && { journal: params.journal }),
     };
     const after = { ...record, own, leftOut, learned };
     write(after);

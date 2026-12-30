@@ -145,7 +145,7 @@ function ClaimDetails({
           <summary>
             <Icon name="chevron-right" size="sm" className="twisty" />
             <span className="label">
-              <Trans>Where is this used?</Trans>
+              <Trans>Used in</Trans>
             </span>
             <span className="meta">
               <Plural value={uses.length} one="# place" other="# places" />

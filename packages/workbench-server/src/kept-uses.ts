@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { lstat, readFile, unlink } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
 import { isKeptFile, LEGACY_LAYOUT, layoutPath, layoutRelative } from "@kinquiria/core";
-import { decodeText } from "@kinquiria/formats";
+import { decodeText, graphicFolders, maskHidden } from "@kinquiria/formats";
 import { type HeldNote, workspacePath } from "@kinquiria/harness";
 import { refusal } from "./errors.js";
 import { sha256OfFile } from "./file-io.js";
@@ -46,22 +46,39 @@ const BARE = /\.(tex|bib|pdf|png|jpe?g|eps)$/i;
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** How a text names a file: by its place in the project, or as it is seen from its own folder and from those above it. */
-function namesFrom(folder: string, path: string): string {
+function namesFrom(folder: string, path: string, looks: readonly string[]): string {
   const near = new Set([posix.relative(folder, path)]);
+  // The folders where its manuscript looks for figures.
+  for (const place of looks)
+    if (path.startsWith(`${place}/`)) near.add(path.slice(place.length + 1));
   for (let above = folder; above !== "."; above = posix.dirname(above))
     if (path.startsWith(`${above}/`)) near.add(path.slice(above.length + 1));
   return `(?:(?:\\.{1,2}/)*${escaped(path)}|(?:\\./)?(?:${[...near].map(escaped).join("|")}))`;
 }
 
 /** Whether a text in that folder names the file: a longer path that only ends like it is another file. */
-function namesFile(text: string, folder: string, path: string, kind: Use["kind"]): boolean {
+function namesFile(
+  text: string,
+  folder: string,
+  path: string,
+  kind: Use["kind"],
+  looks: readonly string[] = [],
+): boolean {
   const bare = kind === "manuscript" ? path.replace(BARE, "") : path;
   // Most texts name nothing like it, and that is seen without an expression.
   if (!text.includes(basename(bare))) return false;
-  if (new RegExp(`(?<![\\w./\\\\-])${namesFrom(folder, path)}(?![\\w-]|\\.\\w)`).test(text))
+  if (new RegExp(`(?<![\\w./\\\\-])${namesFrom(folder, path, looks)}(?![\\w-]|\\.\\w)`).test(text))
     return true;
-  return bare !== path && new RegExp(`[{,]\\s*${namesFrom(folder, bare)}\\s*[,}]`).test(text);
+  return (
+    bare !== path && new RegExp(`[{,]\\s*${namesFrom(folder, bare, looks)}\\s*[,}]`).test(text)
+  );
 }
+
+const noteUse = ({ name, reference }: HeldNote): Use => ({
+  kind: "note",
+  name: reference.title ?? reference.id,
+  ...(name !== undefined && { path: layoutRelative("notes", name) }),
+});
 
 const answer = (found: readonly Use[], complete: boolean): Methods["files.uses"]["result"] => ({
   // Each once, as it was found first.
@@ -77,10 +94,11 @@ export function createKeptUses(options: KeptUsesOptions) {
 
   /** The files of the project whose text names something. */
   async function filesNaming(
-    names: (text: string, folder: string, kind: Use["kind"]) => boolean,
+    names: (text: string, folder: string, kind: Use["kind"], looks: readonly string[]) => boolean,
     except?: string,
   ): Promise<{ readonly found: Use[]; readonly complete: boolean }> {
-    const found: Use[] = [];
+    const read: { use: Use; path: string; target: string; text?: string }[] = [];
+    const looks: string[] = [];
     let complete = true;
     for await (const one of projectFiles(projectDir)) {
       if (one === undefined) {
@@ -100,10 +118,22 @@ export function createKeptUses(options: KeptUsesOptions) {
         (bytes) => decodeText(bytes)?.text,
         () => undefined,
       );
-      if (text === undefined || !names(text, posix.dirname(one.path), kind)) continue;
+      if (text === undefined) continue;
+      const use: Use = { kind, name: one.path, path: one.path };
+      const folder = posix.dirname(one.path);
+      if (kind === "manuscript") {
+        // Where the figures are looked for is said in one file and holds for its chapters: they are asked when all are read.
+        for (const place of graphicFolders(maskHidden(text)))
+          looks.push(posix.join(folder, place).replace(/\/$/, ""));
+        read.push({ use, path: folder, target, text });
+      } else if (names(text, folder, kind, [])) read.push({ use, path: folder, target });
+    }
+    const found: Use[] = [];
+    for (const { use, path, target, text } of read) {
+      if (text !== undefined && !names(text, path, use.kind, looks)) continue;
       // What the build writes comes from the text that is said already.
-      if (await isGenerated(projectDir, one.path, target)) continue;
-      found.push({ kind, name: one.path, path: one.path });
+      if (await isGenerated(projectDir, use.name, target)) continue;
+      found.push(use);
     }
     return { found, complete };
   }
@@ -138,8 +168,13 @@ export function createKeptUses(options: KeptUsesOptions) {
       if (ids.has(id)) for (const claim of claims) found.push({ kind: "claim", name: claim });
     for (const note of notes)
       if (about.includes(note) || names.test(`${JSON.stringify(note.reference)}\n${note.body}`))
-        found.push({ kind: "note", name: note.reference.title ?? note.reference.id });
-    const files = await filesNaming((text) => names.test(text));
+        found.push(noteUse(note));
+    const kept = `${layoutRelative("keptOutputs")}/${file}`;
+    const files = await filesNaming(
+      (text, folder, kind, looks) =>
+        names.test(text) ||
+        (kind === "manuscript" && looks.length > 0 && namesFile(text, folder, kept, kind, looks)),
+    );
     return answer([...found, ...files.found], files.complete);
   }
 
@@ -180,11 +215,10 @@ export function createKeptUses(options: KeptUsesOptions) {
           name: titles.get(file) ?? name,
           path: layoutRelative("keptOutputs", file),
         });
-    for (const { reference, body } of notes)
-      if (namesFile(body, layoutRelative("notes"), path, "note"))
-        found.push({ kind: "note", name: reference.title ?? reference.id });
+    for (const note of notes)
+      if (namesFile(note.body, layoutRelative("notes"), path, "note")) found.push(noteUse(note));
     const named = await filesNaming(
-      (text, folder, kind) => namesFile(text, folder, path, kind),
+      (text, folder, kind, looks) => namesFile(text, folder, path, kind, looks),
       path,
     );
     return answer([...found, ...named.found], named.complete);

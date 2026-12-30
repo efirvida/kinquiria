@@ -28,7 +28,7 @@
       <div class="panel-body">
         <div class="panel-section">
           <div class="section-label">Libraries</div>
-          <ul class="tree" role="tree" aria-label="Libraries and collections">
+          <ul class="tree" role="tree" aria-label="Libraries">
             <li class="tree-row" role="treeitem" aria-level="1" aria-selected="true" tabindex="0" data-scope="all" data-total="1296"><span class="twisty-gap"></span><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">All libraries</span><span class="trail"><span class="badge-count">1,296</span></span></li>
             <li class="tree-row" role="treeitem" aria-level="1" aria-expanded="false" aria-selected="false" tabindex="-1" data-scope="thesis" data-total="214"><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i" aria-hidden="true"><use href="#i-library"/></svg><span class="label">thesis</span><span class="trail"><span class="badge-count">214</span></span></li>
             <!-- Example document kinds, using Bibliometrics' classification and labels. Only present kinds appear.

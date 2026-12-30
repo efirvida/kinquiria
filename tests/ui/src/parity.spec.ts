@@ -106,18 +106,23 @@ const NO_MODEL = [
   "environments", "reader", "reader selection", "reader figure", "reader extract equation",
 ] as const;
 /** The screens of work that goes on, which ends on its own while the page is compared; and of the check of a manuscript, where opening a part closes the others. */
-const AS_FOUND = /(^check .*|running|installing|adding|asking|new-colab|building|building-first|writing-checking|scan reading|citing reading)$/;
+const AS_FOUND = /(^check .*|running|installing|adding|asking|new-colab|building|building-first|writing-checking|scan reading|citing reading|zotero reading)$/;
 /** Opens every fold, and those that were inside: what a closed one has is compared too. */
+/** Opens every fold, so that what is in it is compared too; which of them were closed is part of the page, and is kept. */
 async function openFolds(page: Page): Promise<void> {
-  for (let depth = 0; depth < 4; depth++) {
+  for (let depth = 0; depth < 6; depth++) {
     const opened = await page.evaluate(() => {
       const closed = [...document.querySelectorAll<HTMLDetailsElement>("details:not([open])")].filter((fold) => fold.checkVisibility());
-      for (const fold of closed) fold.open = true;
+      for (const fold of closed) {
+        fold.dataset.parityShut = "";
+        fold.open = true;
+      }
       return closed.length;
     });
     if (opened === 0) return;
     await page.waitForLoadState("networkidle");
   }
+  throw new Error("There are folds in folds that were not opened");
 }
 
 /** What the server says of an agent that never had a model. */

@@ -9,7 +9,7 @@ test("the panel has its sections in one order on every Library page, and each sa
   for (const route of ["", "/bibliometrics", "/manage", "/import", "/imports", "/keywords"]) {
     await openApp(page, app, `#/library${route}`);
     await expect(side(page).locator(".panel-section:not([hidden]) > .section-label"), route).toHaveText([/^Libraries/, /^Vocabulary/, /^Imports/, /^Discover/, /^Saved searches/]);
-    const tree = side(page).getByRole("tree", { name: "Libraries and collections", exact: true });
+    const tree = side(page).getByRole("tree", { name: "Libraries", exact: true });
     for (const name of [/^All libraries/, /^Thesis/, /^Lab shared/]) await expect(tree.getByRole("treeitem", { name })).toBeVisible();
   }
 });
@@ -59,11 +59,11 @@ test("Themes shows the theme count, never the version, and Keywords shows its co
 
 test("a library row opens References with that library, from another Library page", async ({ page, app }) => {
   await openApp(page, app, "#/library/keywords");
-  const tree = side(page).getByRole("tree", { name: "Libraries and collections", exact: true });
+  const tree = side(page).getByRole("tree", { name: "Libraries", exact: true });
   const row = tree.getByRole("treeitem", { level: 1 }).nth(1);
   const name = (await row.locator(".label").textContent())?.trim();
   await row.click();
   await expect(page).toHaveURL(/#\/library$/);
   await expect(page.getByRole("grid", { name: `References in ${name}`, exact: true })).toBeVisible();
-  await expect(side(page).getByRole("tree", { name: "Libraries and collections", exact: true }).getByRole("treeitem", { name: new RegExp(name ?? "") })).toHaveAttribute("aria-selected", "true");
+  await expect(side(page).getByRole("tree", { name: "Libraries", exact: true }).getByRole("treeitem", { name: new RegExp(name ?? "") })).toHaveAttribute("aria-selected", "true");
 });

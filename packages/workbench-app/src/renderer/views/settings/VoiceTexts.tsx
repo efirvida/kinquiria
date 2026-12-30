@@ -22,6 +22,8 @@ export interface Learning {
   readonly own: readonly string[];
   /** Ids of the articles that are not counted. */
   readonly leaveOut: readonly string[];
+  /** The name of the journal that was chosen. */
+  readonly journal?: string | undefined;
 }
 
 /** The most texts of the person's own that are read, and the most references of one answer. */
@@ -99,9 +101,17 @@ export function VoiceTexts({
   /** What was left out the last time does not leave out the articles of a journal that is chosen now. */
   const only = (key: string) => {
     setJournal(key);
-    if (key === "") return;
     const its = texts.sources.filter(({ venue }) => journalKey(venue) === key);
-    setChosen((all) => new Set([...all, ...its.map(({ qualifiedRef }) => qualifiedRef)]));
+    const mine = own.map(({ path }) => path);
+    // The person's own texts count first: with them the manner would be theirs, and not that of the journal.
+    setChosen((all) =>
+      key === ""
+        ? new Set([...all, ...mine.filter((path) => texts.chosen.has(path))])
+        : new Set([
+            ...[...all].filter((id) => !mine.includes(id)),
+            ...its.map(({ qualifiedRef }) => qualifiedRef),
+          ]),
+    );
   };
   const add = (path: string) => {
     setPicking(false);
@@ -181,11 +191,15 @@ export function VoiceTexts({
                 ))}
               </select>
             )}
-            {journal !== "" && ownChosen > 0 && (
+            {journal !== "" && own.length > 0 && (
               <p className="meta">
-                <Trans>
-                  Yours count first: leave them out to write in the manner of this journal.
-                </Trans>
+                {ownChosen > 0 ? (
+                  <Trans>
+                    Yours count first: leave them out to write in the manner of this journal.
+                  </Trans>
+                ) : (
+                  <Trans>Your texts are left out, to write in the manner of this journal.</Trans>
+                )}
               </p>
             )}
             {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the group as a div */}
@@ -226,6 +240,7 @@ export function VoiceTexts({
                   leaveOut: texts.sources
                     .filter((one) => !sources.includes(one) || !chosen.has(one.qualifiedRef))
                     .map(({ qualifiedRef }) => qualifiedRef),
+                  journal: journals.find(({ key }) => key === journal)?.name,
                 }),
               )
             }

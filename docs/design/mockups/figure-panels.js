@@ -86,6 +86,6 @@
   };
   Files.side($('.sidepanel')); Files.tabs($('#tabs')); Files.dock($('.dock'), 'figure');
   Files.reveal('figures/life-and-fracture.kqfigure', 'columns');
-  popup($('#more'), () => [Files.openIn('kqfigure'), { label: 'Open as', sub: [{ label: 'Figure', radio: true, checked: true }, { label: 'Text', radio: true, checked: false }] }, '-', { label: 'Copy path', key: 'Ctrl+Alt+C' }, { label: 'Show in the file manager' }, '-', askAgent(['Describe it', 'Find where it is used'])], 'More for this file');
+  popup($('#more'), () => [Files.openIn('kqfigure'), { label: 'Open as', sub: [{ label: 'Figure', radio: true, checked: true }, { label: 'Text', radio: true, checked: false }] }, '-', { label: 'Copy path', key: 'Ctrl+Alt+C' }, { label: 'Show in the file manager' }, '-', askAgent(['Describe it'])], 'More for this file');
   Files.states(S, () => { $$('.fx-ask').forEach((d) => d.remove()); Files.closeMenu(false); });
 })();

@@ -13,6 +13,7 @@ import { domainAsync, InvalidParams, refusal } from "./errors.js";
 import { errno } from "./file-io.js";
 import type { Methods } from "./methods.js";
 import { confineToProject } from "./project-path.js";
+import { pageStart, shortest } from "./table-page.js";
 
 /** The most groups, tables and links one answer names. */
 export const HDF5_MAX_ENTRIES = 5000;
@@ -165,18 +166,6 @@ function valuesOf(metadata: Metadata): Values | undefined {
   }
 }
 
-/** A number as it is written with the fewest digits that read back the same: a float32 is not given float64's tail. */
-function numberText(value: number, bytes: number): string {
-  if (bytes >= 8 || !Number.isFinite(value)) return String(value);
-  const half = (Math as { f16round?: (x: number) => number }).f16round;
-  const [round, most] = bytes <= 2 && half !== undefined ? [half, 5] : [Math.fround, 9];
-  for (let digits = 1; digits <= most; digits++) {
-    const short = Number(value.toPrecision(digits));
-    if (round(short) === round(value)) return String(short);
-  }
-  return String(value);
-}
-
 const cut = (text: string): string =>
   text.length > MAX_CELL_CHARS ? `${text.slice(0, MAX_CELL_CHARS)}…` : text;
 
@@ -188,7 +177,7 @@ function cellText(value: unknown, metadata: Metadata | undefined): string {
       const name = Object.entries(metadata.enum_type.members).find(([, at]) => at === value)?.[0];
       if (name !== undefined) return cut(name);
     }
-    return numberText(value, metadata?.type === CLASS.float ? metadata.size : 8);
+    return shortest(value, metadata?.type === CLASS.float ? metadata.size : 8);
   }
   if (typeof value === "bigint" || typeof value === "boolean") return String(value);
   if (typeof value === "string") return cut(value);
@@ -422,10 +411,8 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
       if (rowBytes > MAX_WINDOW_BYTES)
         throw refusal("rejected", "One row of {dataset} is too large to be shown.", { dataset });
       const mostRows = Math.min(wantRows, Math.max(1, Math.floor(MAX_WINDOW_BYTES / rowBytes)));
-      const start = (from: number, most: number, total: number): number =>
-        from < total ? from : Math.max(0, total - most);
-      const fromRow = start(wantFromRow, mostRows, totalRows);
-      const fromColumn = start(wantFromColumn, wantColumns, totalColumns);
+      const fromRow = pageStart(wantFromRow, mostRows, totalRows);
+      const fromColumn = pageStart(wantFromColumn, wantColumns, totalColumns);
       const rows = Math.min(mostRows, totalRows - fromRow);
       const columns = Math.min(wantColumns, totalColumns - fromColumn);
       const fields = members.slice(fromColumn, fromColumn + columns);

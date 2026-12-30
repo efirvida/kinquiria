@@ -8,6 +8,7 @@ import {
   type CallToolResult,
   Client,
   type OAuthClientProvider,
+  OAuthError,
   SdkError,
   SdkErrorCode,
   SdkHttpError,
@@ -56,6 +57,18 @@ export class NeedsSignIn extends Error {}
 
 const silentLog = { debug() {}, info() {}, warn() {}, error() {} };
 
+/** A program may repeat what it was started with, in an answer or in a failure: no key of the person goes on. */
+async function hiding({ key, variables = {}, account }: Access): Promise<(text: string) => string> {
+  const tokens = await account?.tokens();
+  const hidden = [
+    key,
+    ...Object.values(variables),
+    tokens?.access_token,
+    tokens?.refresh_token,
+  ].filter((one) => one !== undefined && one.length >= 8) as string[];
+  return (text) => hidden.reduce((left, secret) => left.replaceAll(secret, "…"), text);
+}
+
 /** The transport of an address: the one that began the sign-in is the one that ends it. */
 export const webTransport = (url: URL, { key, account }: Access): StreamableHTTPClientTransport =>
   new StreamableHTTPClientTransport(url, {
@@ -68,7 +81,10 @@ export const webTransport = (url: URL, { key, account }: Access): StreamableHTTP
 
 /** It does not know who asks. */
 const unknown = (error: unknown): boolean =>
-  error instanceof UnauthorizedError || (error instanceof SdkHttpError && error.status === 401);
+  error instanceof UnauthorizedError ||
+  // What it gave is not renewed any more: the person took it back, or it is too old.
+  error instanceof OAuthError ||
+  (error instanceof SdkHttpError && error.status === 401);
 
 /** Why it did not answer, for the person. */
 function inWords(error: unknown, target: ConnectorTarget, said: string, hasKey: boolean): Error {
@@ -132,11 +148,27 @@ function answerOf({ content, structuredContent }: CallToolResult): Answer {
   return { text: text.join("\n\n"), notShown };
 }
 
+/** What was asked for, or a failure as soon as nobody waits for it. */
+export async function unlessOver<T>(work: Promise<T>, over: AbortSignal | undefined): Promise<T> {
+  if (over === undefined) return work;
+  let stop: () => void = () => undefined;
+  const stopped = new Promise<never>((_, reject) => {
+    stop = () => reject(over.reason);
+    if (over.aborted) stop();
+    else over.addEventListener("abort", stop, { once: true });
+  });
+  // Whichever of them comes second has nobody to tell.
+  work.catch(() => undefined);
+  return Promise.race([work, stopped]).finally(() => over.removeEventListener("abort", stop));
+}
+
 export async function connect(
   target: ConnectorTarget,
   access: Access,
   version: string,
   gone: () => void = () => undefined,
+  /** Nobody waits for it any more: it is not started, or ended while it begins. */
+  over?: AbortSignal,
 ): Promise<Connection> {
   let said = "";
   const transport =
@@ -159,13 +191,16 @@ export async function connect(
     { name: "kinquiria", version },
     { versionNegotiation: { mode: "auto", probe: { timeoutMs: PROBE_MS } }, logger: silentLog },
   );
-  const failed = (error: unknown): Error =>
+  const failed = async (error: unknown): Promise<Error> =>
     unknown(error) && access.key === undefined
       ? new NeedsSignIn()
-      : inWords(error, target, said, access.key !== undefined);
-  try {
+      : inWords(error, target, (await hiding(access))(said), access.key !== undefined);
+  const begin = async () => {
     await client.connect(transport, { timeout: START_MS });
-    const { tools } = await client.listTools(undefined, { timeout: START_MS });
+    return client.listTools(undefined, { timeout: START_MS });
+  };
+  try {
+    const { tools } = await unlessOver(begin(), over);
     client.onclose = gone;
     return {
       tools: tools.slice(0, MOST_TOOLS).map(({ name, title, description = "", inputSchema }) => ({
@@ -180,6 +215,8 @@ export async function connect(
             { name, arguments: { ...given } },
             {
               timeout: CALL_MS,
+              // It says how it goes only to who listens, and then it has all the time it needs.
+              onprogress: () => undefined,
               resetTimeoutOnProgress: true,
               ...(signal === undefined ? {} : { signal }),
             },
@@ -189,20 +226,23 @@ export async function connect(
           const lost =
             error instanceof SdkError &&
             [SdkErrorCode.ConnectionClosed, SdkErrorCode.NotConnected].includes(error.code);
-          if (error instanceof UnauthorizedError || error instanceof SdkHttpError || lost)
-            throw failed(error);
+          if (unknown(error) || error instanceof SdkHttpError || lost) throw await failed(error);
           // What it says of what was sent is for who sent it.
-          throw new Error(error instanceof Error ? error.message : String(error));
+          const why = error instanceof Error ? error.message : String(error);
+          throw new Error((await hiding(access))(why));
         }
+        const hide = await hiding(access);
         const answer = answerOf(result);
+        const text = hide(answer.text);
         if (result.isError === true)
-          throw new Error(answer.text.slice(0, 4_000) || "The tool failed and did not say why.");
-        return answer;
+          throw new Error(text.slice(0, 4_000) || "The tool failed and did not say why.");
+        return { text, notShown: answer.notShown.map(hide) };
       },
       close: () => client.close(),
     };
   } catch (error) {
     await client.close().catch(() => undefined);
-    throw failed(error);
+    await transport.close().catch(() => undefined);
+    throw await failed(error);
   }
 }

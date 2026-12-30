@@ -7,6 +7,7 @@ import { Icon } from "../../ui/Icon";
 import type { MenuRow } from "../../ui/Menu";
 import { Opening } from "../../ui/Opening";
 import { baseName, formatBytes } from "../../ui/paths";
+import { CannotShow } from "../shared/CannotShow";
 import { lookMenu } from "../shared/fileMenu";
 import { TablePage } from "../shared/TablePage";
 import { useContribution } from "../shared/useContribution";
@@ -69,6 +70,11 @@ export default function FitsViewer({ document, host }: ViewerProps) {
   const facts: (readonly [string, string])[] = [];
   if (part !== undefined) {
     if (part.type !== undefined) facts.push([t`Numbers`, part.type]);
+    if (part.skyNotRead === true)
+      facts.push([
+        t`Place in the sky`,
+        t`Its header gives it in a way that is not read here, so it is not said under the pointer.`,
+      ]);
     for (const card of part.cards) facts.push([card.name, card.value]);
     const more = part.moreCards;
     if (more > 0) facts.push([t`Header`, t`${plural(more, { one: "# more", other: "# more" })}`]);
@@ -80,13 +86,7 @@ export default function FitsViewer({ document, host }: ViewerProps) {
     JSON.stringify([size, facts, picture, rows?.key]),
   );
 
-  if (here?.problem !== undefined)
-    return (
-      <div className="fx-empty">
-        <h2>{t`This file cannot be shown`}</h2>
-        <p>{here.problem}</p>
-      </div>
-    );
+  if (here?.problem !== undefined) return <CannotShow why={here.problem} />;
   if (here === undefined || part === undefined) return <Opening path={path} />;
 
   const of = JSON.stringify([file, index]);

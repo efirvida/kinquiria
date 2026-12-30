@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join, posix } from "node:path";
-import { bodyOf, maskHidden, scanLatex, withoutComments } from "@kinquiria/formats";
+import { bodyOf, graphicFolders, maskHidden, scanLatex, withoutComments } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
 import { GENERATED_MARK } from "./bibliography.js";
 import { GENERATED_FOLDER, importedIn } from "./citations-scan.js";
@@ -122,8 +122,7 @@ export async function flatten(options: {
     );
     let visible = maskHidden(text);
     if (chain.length === 0) {
-      const places = /\\graphicspath\s*\{((?:\s*\{[^{}]*\})*)\s*\}/.exec(visible)?.[1] ?? "";
-      folders = ["", ...[...places.matchAll(/\{([^{}]*)\}/g)].map((one) => (one[1] ?? "").trim())];
+      folders = ["", ...graphicFolders(visible)];
       const listed = /\\includeonly\s*\{([^{}]*)\}/.exec(visible)?.[1];
       if (listed !== undefined) only = new Set(listed.split(",").map((one) => one.trim()));
       const end = /\\end\s*\{document\}/.exec(visible);

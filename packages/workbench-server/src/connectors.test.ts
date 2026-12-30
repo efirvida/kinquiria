@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -108,7 +108,10 @@ test("a program of this computer is tried, kept, used and removed", async () => 
     // It starts outside the project, with no key of the application, and a secret that it repeats does not go on.
     assert.ok(answer.text.includes(`cwd=${homedir()}`));
     assert.match(answer.text, /token=… other=none/);
-    await assert.rejects(port.call(row.id, "fail", {}, undefined), /The name is missing/);
+    await assert.rejects(
+      port.call(row.id, "fail", {}, undefined),
+      /^Error: The name is missing\. cwd=.* token=… other=none$/,
+    );
     assert.deepEqual(await port.call(row.id, "picture", {}, undefined), {
       text: "",
       notShown: ["image (image/png)"],
@@ -186,6 +189,10 @@ test("an address with an account opens its page, and is added when the person fi
       assert.ok(port && row);
       assert.match((await port.call(row.id, "find_material", {}, undefined)).text, /Epoxy/);
       assert.notEqual(kept(dir), before);
+      // One that cannot be renewed says what to do, there and in the list, also when it was open.
+      site.revoke();
+      await assert.rejects(port.call(row.id, "find_material", {}, undefined), /sign in again/);
+      assert.match(list(connectors)[0]?.problem ?? "", /sign in again/);
     });
   } finally {
     await site.close();
@@ -222,6 +229,23 @@ test("one that stops answering says so in the list, and works again when it is b
     },
     { idleMs: 1 },
   );
+});
+
+test("one that is slow to start is not waited for when the application closes, nor when the person stops", async () => {
+  await withConnectors(async ({ connectors, dir }) => {
+    const target = connectorProgram(dir);
+    await connectors.handlers["connectors.add"]({ name: "Slow", target });
+    writeFileSync(join(dir, "materials program.mjs"), "setTimeout(() => undefined, 60_000);");
+    const id = list(connectors)[0]?.id ?? "";
+    const stopped = new AbortController();
+    const call = connectors.port()?.call(id, "fail", {}, stopped.signal);
+    stopped.abort(new Error("stopped"));
+    await assert.rejects(call as Promise<unknown>, /stopped/);
+    const began = Date.now();
+    await connectors.close();
+    assert.ok(Date.now() - began < 5_000);
+    assert.equal(list(connectors)[0]?.problem, undefined);
+  });
 });
 
 test("the agent sees the tools, asks before using one, and is told where the answer comes from", async () => {

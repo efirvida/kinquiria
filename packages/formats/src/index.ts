@@ -197,6 +197,7 @@ export {
 export {
   candidatesOf,
   delimiterOf,
+  extensionOf,
   FORMAT_IDS,
   type FormatId,
   formatOf,
@@ -234,6 +235,7 @@ export {
   GRAMMAR_ENVIRONMENTS,
   type GrammarCommandAction,
 } from "./latex-grammar.js";
+export { graphicFolders } from "./latex-graphics.js";
 export {
   INVARIANT_KINDS,
   type InvariantChange,

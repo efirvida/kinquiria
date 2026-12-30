@@ -293,6 +293,8 @@ export const moreRows = (
     editor: TextEditorHandle | null;
     exportPdf?: (() => void) | undefined;
     fromRecords(): void;
+    /** The style, the voice and the journal that the agent follows. */
+    manner(): void;
     suggesting: boolean;
     suggest(on: boolean): void;
     bar: boolean;
@@ -330,6 +332,7 @@ export const moreRows = (
     { label: i18n._(msg`Name this version…`), run: act.nameVersion },
     "-",
     { label: i18n._(msg`Methods from the records…`), run: act.fromRecords },
+    { label: i18n._(msg`How the texts are written…`), run: act.manner },
     ...host.openAs,
     "-",
     {

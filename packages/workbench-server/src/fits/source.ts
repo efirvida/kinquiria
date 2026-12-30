@@ -17,6 +17,37 @@ export class FitsTrouble extends Error {
 /** The most a packed file may hold. */
 const MOST_UNPACKED = 500 * 1024 * 1024;
 const unpack = promisify(gunzip);
+/** The last one that was unpacked: a page of a table, or a step nearer, is asked of the same file a moment later. */
+let last:
+  | { readonly of: string; readonly whole: Promise<Buffer>; forget: NodeJS.Timeout }
+  | undefined;
+const KEPT_MS = 60_000;
+
+/** The whole file, unpacked once for all who ask for it while it is the same. */
+function unpacked(file: FileHandle, of: string, size: number): Promise<Buffer> {
+  if (last?.of === of) {
+    last.forget.refresh();
+    return last.whole;
+  }
+  clearTimeout(last?.forget);
+  const whole = fill(file, 0, size).then((bytes) =>
+    unpack(bytes, { maxOutputLength: MOST_UNPACKED }).catch((error: NodeJS.ErrnoException) => {
+      throw new FitsTrouble(error.code === "ERR_BUFFER_TOO_LARGE" ? "large" : "short");
+    }),
+  );
+  const mine = {
+    of,
+    whole,
+    forget: setTimeout(() => {
+      if (last === mine) last = undefined;
+    }, KEPT_MS).unref(),
+  };
+  last = mine;
+  whole.catch(() => {
+    if (last === mine) last = undefined;
+  });
+  return whole;
+}
 
 export interface FitsSource {
   readonly size: number;
@@ -41,20 +72,18 @@ export async function withSource<T>(
 ): Promise<T> {
   const file = await open(path, "r");
   try {
-    const { size } = await file.stat();
+    const { size, mtimeMs, ino } = await file.stat();
     const head = size < 2 ? Buffer.alloc(2) : await fill(file, 0, 2);
     if (head[0] !== 0x1f || head[1] !== 0x8b)
       return await work({ size, read: (at, length) => fill(file, at, length) });
     if (size > MOST_UNPACKED) throw new FitsTrouble("large");
-    const whole = await unpack(await fill(file, 0, size), { maxOutputLength: MOST_UNPACKED }).catch(
-      (error: NodeJS.ErrnoException) => {
-        throw new FitsTrouble(error.code === "ERR_BUFFER_TOO_LARGE" ? "large" : "short");
-      },
-    );
+    const whole = await unpacked(file, `${path}\0${size}\0${mtimeMs}\0${ino}`, size);
     return await work({
       size: whole.length,
       read: async (at, length) => {
         if (at + length > whole.length) throw new FitsTrouble("short");
+        // It is at hand: the others are let through, as they are while a disk is read.
+        await new Promise(setImmediate);
         return whole.subarray(at, at + length);
       },
     });

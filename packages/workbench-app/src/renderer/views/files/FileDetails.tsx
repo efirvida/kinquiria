@@ -13,11 +13,14 @@ export function FileDetails({
   document,
   viewer,
   live,
+  leaveFor,
 }: {
   document: DocumentHandle | undefined;
   viewer: ViewerDefinition | undefined;
   /** What the open viewer knows better than the server (the rows as they are now, the length of a video). */
   live: LiveContributions | undefined;
+  /** Goes to another place, asking first. */
+  leaveFor(place: string, go: () => void): void;
 }) {
   const { t } = useLingui();
   if (document === undefined || viewer === undefined)
@@ -65,7 +68,7 @@ export function FileDetails({
         <>
           <p className="fx-title">{baseName(document.path)}</p>
           {list}
-          <UsedIn key={`used ${document.path}`} path={document.path} />
+          <UsedIn key={`used ${document.path}`} path={document.path} leaveFor={leaveFor} />
           {live?.columns !== undefined && (
             <Columns key={document.path} path={document.path} names={live.columns} />
           )}

@@ -5,6 +5,12 @@ import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { isReadOnly, isWritable, type Location, nameOf } from "./types";
 
+/** The library that the person chose last, here or for an import: what comes next is most often for the same one. */
+let lastChosen: string | undefined;
+export const chooseLibrary = (id: string): void => {
+  lastChosen = id;
+};
+
 /**
  * Choosing the library something goes to: one library, by a person. A read-only or missing one is drawn disabled, with
  * the reason. The dialog of Documents to review and that of a search's results.
@@ -32,7 +38,9 @@ export function LibraryChoice({
   const [picked, setPicked] = useState<string | undefined>(() => {
     const open = path.filter(isWritable);
     // With one library there is nothing to choose.
-    return open.length === 1 ? open[0]?.id : open.find(({ id }) => id === start)?.id;
+    return open.length === 1
+      ? open[0]?.id
+      : open.find(({ id }) => id === (start ?? lastChosen))?.id;
   });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<number>();

@@ -374,6 +374,8 @@ export const FILES_METHODS = {
               place: array(num()),
               matrix: array(num()),
             }),
+            /** The header says where in the sky it is in a way that is not read. */
+            skyNotRead: lit(true),
           },
         ),
       ),
@@ -401,7 +403,8 @@ export const FILES_METHODS = {
     ),
     result: object(
       { width: int(), height: int(), step: int(), box: pictureBox, values: str() },
-      { range: object({ min: num(), max: num(), low: num(), high: num() }) },
+      // `exact`: the values are of 64 bits, and not of 32.
+      { range: object({ min: num(), max: num(), low: num(), high: num() }), exact: lit(true) },
     ),
   },
   /** The view that a viewer draws of a file, a PNG in base 64, as a picture beside it, under the first name that is free. */

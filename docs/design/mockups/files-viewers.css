@@ -72,6 +72,8 @@
 .mesh-axes { position: absolute; left: var(--s-3); bottom: var(--s-3); width: 64px; height: 64px; pointer-events: none; overflow: visible; }
 .mesh-axes path { fill: none; stroke: var(--ink-muted); stroke-width: 2; stroke-linecap: round; } .mesh-axes text { font: 500 11px var(--font-sans); fill: var(--ink-muted); text-anchor: middle; dominant-baseline: middle; }
 .drawn-foot { flex-wrap: wrap; min-height: 48px; padding: var(--s-2) var(--s-3); border-top: 1px solid var(--border); background: var(--surface); } .drawn-foot .select { width: auto; max-width: 240px; } .drawn-foot input[type="range"] { width: 104px; accent-color: var(--primary); } .drawn-at { min-width: 40px; } .drawn-foot label, .drawn-foot .tnum { white-space: nowrap; }
+.drawn-tools { position: absolute; right: var(--s-2); top: var(--s-2); display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); cursor: default; }
+.drawn-wait { position: absolute; inset: 0; display: flex; pointer-events: none; }
 /* What is under the pointer, in a corner of the picture: under it, it would move the picture when it comes. */
 .drawn-under { position: absolute; left: var(--s-2); bottom: var(--s-2); margin: 0; padding: 2px var(--s-2); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--text-sm); pointer-events: none; }
 .drawn-ramp { margin: 0 6px; vertical-align: middle; }

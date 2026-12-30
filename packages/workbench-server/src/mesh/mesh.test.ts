@@ -188,6 +188,10 @@ test("a shape of too many triangles keeps its form with fewer, and only the poin
   assert.equal(less.positions.length / 3, new Set(less.triangles).size);
   assert.equal(less.cells.length, less.triangles.length / 3);
   assert.ok(Math.abs(area(less) - 1) < 0.05);
+  // A point that is not a number takes with it only what it is a corner of.
+  const holed = { ...whole, positions: whole.positions.slice() };
+  holed.positions[0] = Number.NaN;
+  assert.ok(Math.abs(area(thinned(holed, 5000)) - 1) < 0.05);
 });
 
 const dir = mkdtempSync(join(tmpdir(), "kq-mesh-"));

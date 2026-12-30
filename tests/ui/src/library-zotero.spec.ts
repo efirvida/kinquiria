@@ -2,6 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { fixturePdf } from "../../../packages/workbench-server/dist/fixture.js";
+import { answerWith, holdEvents, tellPage } from "./answer.ts";
 import { openApp, test, watch } from "./library-app.ts";
 import { fromZotero, zoteroOf } from "./library-parity.ts";
 
@@ -46,4 +47,37 @@ test("Zotero that is closed is said in words, and is asked again", async ({ page
   await dialog.getByRole("button", { name: "Try again" }).click();
   await dialog.getByRole("combobox", { name: "What to read" }).selectOption({ label: "\u2003Thesis (1)" });
   await expect(dialog.getByRole("button", { name: "Read 1 reference" })).toBeEnabled();
+});
+
+test("a long reading says how far it is, can be stopped, and goes on when its window is closed", async ({ page, app }) => {
+  zoteroOf(app);
+  let stopped = 0;
+  const answers: ((value: unknown) => void)[] = [];
+  await holdEvents(page);
+  await openApp(page, app, "#/library");
+  await answerWith(page, (method) => {
+    if (method === "library.bringing.stop") {
+      stopped++;
+      return {};
+    }
+    return method === "library.zotero.read" ? new Promise((resolve) => answers.push(resolve)) : undefined;
+  });
+  const dialog = page.getByRole("dialog", { name: "Import from Zotero" });
+  await fromZotero(page);
+  await dialog.getByRole("button", { name: "Read 2 references" }).click();
+  await tellPage(page, "library.bringing", { done: 1, total: 2 });
+  await expect(dialog.getByRole("status")).toHaveText("1 of 2 references");
+  await dialog.getByRole("button", { name: "Stop" }).click();
+  await expect.poll(() => stopped).toBe(1);
+  answers.shift()!({ documents: 1, alreadyInInbox: 0, pdfs: 0, withoutPdf: [], notes: 0, left: 1 });
+  await expect(page.locator("#imported")).toContainText("You stopped it: 1 was not read.");
+
+  await openApp(page, app, "#/library");
+  await fromZotero(page);
+  await dialog.getByRole("button", { name: "Read 2 references" }).click();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
+  answers.shift()!({ documents: 2, alreadyInInbox: 1, pdfs: 0, withoutPdf: [], notes: 0 });
+  await page.waitForTimeout(200);
+  await expect(page).toHaveURL(/#\/library$/);
 });

@@ -65,7 +65,7 @@ export function Outside() {
     "": t`Nothing in this project is given to another program.`,
     reads: t`They search your library, and read your notes, claims, manuscript and analyses. They change nothing.`,
     suggests: t`They read, and leave notes and changes as suggestions, which wait for you here.`,
-    works: t`They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first.`,
+    works: t`They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first, so keep the project open.`,
   };
   const how: Record<Program, ReactNode> = {
     claude: <Trans>Paste this in a terminal, in the folder where you work with Claude Code.</Trans>,
@@ -177,13 +177,20 @@ export function Outside() {
                 </div>
               </div>
             )}
-            {mine.does !== undefined && mine.last !== undefined && (
+            {mine.does !== undefined && (
               <div className="set-row">
                 <p className="meta">
-                  <Trans>
-                    {last} used it {ago}. What it does is in the page Agent, in a conversation with
-                    its name.
-                  </Trans>
+                  {mine.last === undefined ? (
+                    <Trans>
+                      Not used yet. Start the other program and ask it about this project, with the
+                      project open here.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      {last} used it {ago}. What it does is in the page Agent, in a conversation
+                      with its name.
+                    </Trans>
+                  )}
                 </p>
               </div>
             )}

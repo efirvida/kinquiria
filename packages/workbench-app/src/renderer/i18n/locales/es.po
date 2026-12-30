@@ -1762,6 +1762,10 @@ msgid "{articles, plural, one {{day}. There is also # article of your library, c
 msgstr "{articles, plural, one {{day}. También hay # artículo de tu biblioteca, contado aparte.} other {{day}. También hay # artículos de tu biblioteca, contados aparte.}}"
 
 #: src/renderer/views/settings/Voice.tsx
+msgid "{articles, plural, one {Learned from # article of {journal}} other {Learned from # articles of {journal}}}"
+msgstr "{articles, plural, one {Aprendido de # artículo de {journal}} other {Aprendido de # artículos de {journal}}}"
+
+#: src/renderer/views/settings/Voice.tsx
 msgid "{articles, plural, one {Learned from # article of your library} other {Learned from # articles of your library}}"
 msgstr "{articles, plural, one {Aprendido de # artículo de tu biblioteca} other {Aprendido de # artículos de tu biblioteca}}"
 
@@ -2285,6 +2289,10 @@ msgstr "{done, plural, one {# referencia confirmada} other {# referencias confir
 msgid "{done} of {0} done"
 msgstr "{done} de {0} hechas"
 
+#: src/renderer/views/library/Bringing.tsx
+msgid "{done} of {total, plural, one {# reference} other {# references}}"
+msgstr "{done} de {total, plural, one {# referencia} other {# referencias}}"
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{done} of {total}"
 msgstr "{done} de {total}"
@@ -2668,6 +2676,10 @@ msgstr "{left, plural, one {# objeción por responder} other {# objeciones por r
 #: src/renderer/views/library/theme-parts.tsx
 msgid "{left, plural, one {# reference without a theme} other {# references without a theme}}"
 msgstr "{left, plural, one {# referencia sin tema} other {# referencias sin tema}}"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{left, plural, one {You stopped it: # was not read.} other {You stopped it: # were not read.}}"
+msgstr "{left, plural, one {La detuviste: # no se leyó.} other {La detuviste: # no se leyeron.}}"
 
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "{left} of {places} without an answer. They will be sent as not answered."
@@ -4892,10 +4904,6 @@ msgstr "8 horas"
 msgid "A .bib file or a folder of PDFs"
 msgstr "Un archivo .bib o una carpeta de PDF"
 
-#: src/renderer/views/startup/Start.tsx
-msgid "A .bib file, a Zotero export or a folder of PDFs."
-msgstr "Un archivo .bib, una exportación de Zotero o una carpeta de PDF."
-
 #: src/renderer/i18n/server-sentences.ts
 msgid "a {format} file cannot be written as text"
 msgstr "Un archivo {format} no se puede escribir como texto"
@@ -6929,6 +6937,10 @@ msgid "Another library is being exported or opened. Wait until it ends."
 msgstr "Se está exportando o abriendo otra biblioteca. Espera a que termine."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Another library is being read. Wait for it, or stop it."
+msgstr "Se está leyendo otra biblioteca. Espera a que termine o detenla."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Another library took its name meanwhile. Open it again."
 msgstr "Otra biblioteca tomó su nombre mientras tanto. Vuelve a abrirla."
 
@@ -7826,10 +7838,6 @@ msgstr "Paréntesis tan altos como lo que encierran"
 #: src/renderer/viewers/fits/FitsPicture.tsx
 msgid "Brightest"
 msgstr "Lo más claro"
-
-#: src/renderer/viewers/fits/FitsPicture.tsx
-msgid "Brightness"
-msgstr "Brillo"
 
 #: src/renderer/viewers/manuscript/ComparedText.tsx
 msgid "Bring back"
@@ -8988,6 +8996,7 @@ msgstr "afirmaciones"
 #: src/renderer/views/files/check/CheckDetails.tsx
 #: src/renderer/views/files/check/words.ts
 #: src/renderer/views/files/menus.ts
+#: src/renderer/views/files/UsedIn.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 #: src/renderer/views/ledger/LedgerShell.tsx
@@ -11168,8 +11177,8 @@ msgid "Each project is opened to other programs by itself. Choose <0>This projec
 msgstr "Cada proyecto se abre a otros programas por separado. Elige <0>Este proyecto</0> para hacerlo."
 
 #: src/renderer/views/library/ZoteroImport.tsx
-msgid "Each reference has the theme of its collection"
-msgstr "Cada referencia tiene el tema de su colección"
+msgid "Each reference has the theme of its collection. They are in Library › Themes"
+msgstr "Cada referencia tiene el tema de su colección. Están en Biblioteca › Temas"
 
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "Each section, with every figure and table on a slide of its own"
@@ -12392,7 +12401,6 @@ msgstr "Buscar los puntos"
 
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
-#: src/renderer/viewers/shared/fileMenu.ts
 msgid "Find where it is used"
 msgstr "Buscar dónde se usa"
 
@@ -12503,6 +12511,7 @@ msgstr "Ajustar al contenido (0)"
 #: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/shared/DrawnTools.tsx
 msgid "Fit to the window"
 msgstr "Ajustar a la ventana"
 
@@ -13052,6 +13061,10 @@ msgstr "Desde el año"
 #: src/renderer/views/discover/Start.tsx
 msgid "from your works"
 msgstr "desde tus obras"
+
+#: src/renderer/views/startup/Start.tsx
+msgid "From Zotero, EndNote, a .bib file or a folder of PDFs."
+msgstr "De Zotero, EndNote, un archivo .bib o una carpeta de PDF."
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Full"
@@ -13781,9 +13794,18 @@ msgstr "Cómo cuentan los gráficos"
 msgid "How the list was made"
 msgstr "Cómo se hizo la lista"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/settings/Voice.tsx
 msgid "How the texts are written"
 msgstr "Cómo se escriben los textos"
+
+#: src/renderer/views/settings/sections.ts
+msgid "How the texts are written: style, voice, journal"
+msgstr "Cómo se escriben los textos: estilo, voz, revista"
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "How the texts are written…"
+msgstr "Cómo se escriben los textos…"
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "How thoroughly"
@@ -15579,6 +15601,10 @@ msgstr "Su carpeta conserva su propio nombre."
 msgid "Its graphics cards in each node."
 msgstr "Sus tarjetas gráficas por nodo."
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
+msgid "Its header gives it in a way that is not read here, so it is not said under the pointer."
+msgstr "Su cabecera lo da de una forma que aquí no se lee, así que no se dice bajo el puntero."
+
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Its journal published an expression of concern."
 msgstr "Su revista publicó una expresión de preocupación."
@@ -16455,10 +16481,6 @@ msgstr "Letras con acentos en el PDF"
 msgid "Libraries"
 msgstr "Bibliotecas"
 
-#: src/renderer/views/library/LibrarySwitcher.tsx
-msgid "Libraries and collections"
-msgstr "Bibliotecas y colecciones"
-
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Libraries not in this project"
 msgstr "Bibliotecas fuera de este proyecto"
@@ -16624,14 +16646,6 @@ msgstr "Claro"
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Light background"
 msgstr "Fondo claro"
-
-#: src/renderer/viewers/fits/FitsPicture.tsx
-msgid "Light from the least to the greatest"
-msgstr "Iluminar del menor al mayor"
-
-#: src/renderer/viewers/fits/FitsPicture.tsx
-msgid "Light nearly all the numbers"
-msgstr "Iluminar casi todos los números"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Limit"
@@ -20093,6 +20107,10 @@ msgstr "No se distingue: mira este lugar"
 msgid "not used"
 msgstr "no se usa"
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Not used yet. Start the other program and ask it about this project, with the project open here."
+msgstr "Aún no se ha usado. Abre el otro programa y pregúntale por este proyecto, con el proyecto abierto aquí."
+
 #. placeholder {0}: rule.problem
 #: src/renderer/views/settings/Library.tsx
 msgid "Not used: {0}"
@@ -20283,6 +20301,7 @@ msgstr "notas"
 #: src/renderer/views/agent/useMentions.ts
 #: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/menus.ts
+#: src/renderer/views/files/UsedIn.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 #: src/renderer/views/library/RetractionReview.tsx
@@ -22271,6 +22290,10 @@ msgstr "Pon cada uno en la esquina donde es todo lo que hay, y di cuánto es: 10
 msgid "Place in {name}"
 msgstr "Posición en {name}"
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
+msgid "Place in the sky"
+msgstr "Lugar en el cielo"
+
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Place in the text and kind of file"
 msgstr "Posición en el texto y tipo de archivo"
@@ -23056,6 +23079,10 @@ msgctxt "what is to read and what was read"
 msgid "Reading"
 msgstr "Lectura"
 
+#: src/renderer/views/library/Bringing.tsx
+msgid "Reading {name}…"
+msgstr "Leyendo {name}…"
+
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Reading its text…"
 msgstr "Leyendo su texto…"
@@ -23086,9 +23113,7 @@ msgid "Reading the search index…"
 msgstr "Leyendo el índice de búsqueda…"
 
 #: src/renderer/ui/AskPicture.tsx
-#: src/renderer/views/library/EndnoteImport.tsx
 #: src/renderer/views/library/HowCited.tsx
-#: src/renderer/views/library/ZoteroImport.tsx
 msgid "Reading…"
 msgstr "Leyendo…"
 
@@ -24113,6 +24138,10 @@ msgstr "Filas y columnas"
 msgid "Rules change. These were taken on {0} from: {1}."
 msgstr "Las reglas cambian. Estas se consultaron el {0} en: {1}."
 
+#: src/renderer/shell/palette-commands.ts
+msgid "rules description libraries"
+msgstr "reglas descripción bibliotecas"
+
 #: src/renderer/views/settings/Project.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Rules for the agent"
@@ -24682,6 +24711,7 @@ msgstr "Guardar esta vista"
 
 #: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/shared/DrawnTools.tsx
 msgid "Save this view as a picture"
 msgstr "Guardar esta vista como imagen"
 
@@ -24795,8 +24825,17 @@ msgid "says that it has a Creative Commons licence: look at its terms"
 msgstr "dice que tiene una licencia Creative Commons: mira sus condiciones"
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
+#: src/renderer/viewers/fits/FitsPicture.tsx
 msgid "Scale"
 msgstr "Escala"
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Scale: 99.5 %"
+msgstr "Escala: 99,5 %"
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Scale: min–max"
+msgstr "Escala: mín.–máx."
 
 #: src/renderer/views/environments/EnvironmentForm.tsx
 msgid "science and statistics"
@@ -26563,6 +26602,7 @@ msgstr "Aún abiertas"
 #: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/analysis/KeptResults.tsx
 #: src/renderer/views/analysis/KernelDialog.tsx
+#: src/renderer/views/library/Bringing.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 #: src/renderer/views/library/FolderImport.tsx
 #: src/renderer/views/reader/ScanNotice.tsx
@@ -26721,6 +26761,10 @@ msgstr "Plan del estudio que mostrar"
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Style of the references, with BibTeX"
 msgstr "Estilo de las referencias, con BibTeX"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "style voice journal manner learn"
+msgstr "estilo voz revista manera aprender"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Subject"
@@ -28963,8 +29007,8 @@ msgid "The memory in each node, as 16G."
 msgstr "La memoria por nodo, como 16G."
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "The mesh is too large to be drawn here."
-msgstr "La malla es demasiado grande para dibujarla aquí."
+msgid "The mesh is too large to be drawn here. Open it in the application of your system."
+msgstr "La malla es demasiado grande para dibujarla aquí. Ábrela en la aplicación de tu sistema."
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The method was reviewed"
@@ -30671,8 +30715,8 @@ msgid "They read, and leave notes and changes as suggestions, which wait for you
 msgstr "Leen, y dejan notas y cambios como sugerencias, que te esperan aquí."
 
 #: src/renderer/views/settings/Outside.tsx
-msgid "They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first."
-msgstr "Leen, sugieren, cambian cuadernos y scripts, y los ejecutan. Cada cambio y cada ejecución te pregunta antes aquí."
+msgid "They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first, so keep the project open."
+msgstr "Leen, sugieren, cambian cuadernos y scripts, y los ejecutan. Cada cambio y cada ejecución te pregunta aquí antes, así que ten el proyecto abierto."
 
 #: src/renderer/views/settings/Library.tsx
 msgid "They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files."
@@ -30948,9 +30992,7 @@ msgstr "Este archivo"
 msgid "This file cannot be read."
 msgstr "Este archivo no se puede leer."
 
-#: src/renderer/viewers/fits/FitsViewer.tsx
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
-#: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/shared/CannotShow.tsx
 msgid "This file cannot be shown"
 msgstr "Este archivo no se puede mostrar"
 
@@ -32455,6 +32497,8 @@ msgstr "Usó"
 msgid "Used for"
 msgstr "Se usa para"
 
+#: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/files/UsedIn.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -33420,11 +33464,6 @@ msgstr "Cuando…"
 msgid "Where did you look?"
 msgstr "¿Dónde buscaste?"
 
-#: src/renderer/viewers/manuscript/Details.tsx
-#: src/renderer/views/files/UsedIn.tsx
-msgid "Where is this used?"
-msgstr "¿Dónde se usa?"
-
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 msgid "Where it comes from is written down with it: the computer, the folder and what was run."
 msgstr "Con ello se anota de dónde viene: el ordenador, la carpeta y lo que se ejecutó."
@@ -33824,6 +33863,7 @@ msgstr "Palabras, figuras, secciones y declaraciones"
 msgid "Work"
 msgstr "Obra"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/settings/Outside.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Work from another program"
@@ -34348,6 +34388,10 @@ msgstr "Puedes empezar por trabajos que ya tienes o construir tú la búsqueda."
 msgid "You can change all this later in <0>Settings</0>."
 msgstr "Puedes cambiar todo esto más tarde en <0>Ajustes</0>."
 
+#: src/renderer/views/library/Bringing.tsx
+msgid "You can close this: it goes on. If you stop it, what was read stays."
+msgstr "Puedes cerrar esto: sigue adelante. Si la detienes, lo leído se conserva."
+
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "You can close this. It goes on, and For you shows how far it is."
 msgstr "Puedes cerrar esto. Sigue solo, y Para ti muestra por dónde va."
@@ -34824,6 +34868,10 @@ msgstr "Tu texto sigue aquí y no está guardado."
 #: src/renderer/views/settings/VoiceTexts.tsx
 msgid "Your texts"
 msgstr "Tus textos"
+
+#: src/renderer/views/settings/VoiceTexts.tsx
+msgid "Your texts are left out, to write in the manner of this journal."
+msgstr "Tus textos se dejan fuera, para escribir a la manera de esta revista."
 
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "Your vocabulary"

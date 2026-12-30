@@ -125,6 +125,11 @@ test("what uses a file: the texts that name it from where they are, what was kep
     assert.deepEqual(await names("paper/figures/setup.pdf"), [
       "manuscript paper/sections/results.tex",
     ]);
+    // Where a manuscript looks for its figures holds for its chapters too.
+    put("book/main.tex", "\\graphicspath{{img/}{plots/}}\\input{one}");
+    put("book/one.tex", "\\includegraphics{rig}");
+    put("book/plots/rig.pdf", "");
+    assert.deepEqual(await names("book/plots/rig.pdf"), ["manuscript book/one.tex"]);
     await assert.rejects(service.usesOfFile({ path: "none.csv" }), /not found/);
   } finally {
     rmSync(dir, { recursive: true, force: true });

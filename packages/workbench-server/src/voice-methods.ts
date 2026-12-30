@@ -66,14 +66,17 @@ const view = object(
     /** The text of the manuscript that was asked for, when it has one: it takes the place of the project's there. */
     manuscript: object({ path: nonEmpty(), text: str(), sections }),
     /** What the last learning counted: the person's own texts weigh before the field's (decision 1). */
-    learned: object({
-      at: nonEmpty(),
-      own: learnedFrom,
-      field: learnedFrom,
-      texts: array(learnedText),
-      /** There were more sources than are read at once. */
-      truncated: bool(),
-    }),
+    learned: object(
+      {
+        at: nonEmpty(),
+        own: learnedFrom,
+        field: learnedFrom,
+        texts: array(learnedText),
+        /** There were more sources than are read at once. */
+        truncated: bool(),
+      },
+      { journal: nonEmpty() },
+    ),
   },
 );
 /** A sentence of the application with `{names}` where its values go: the page writes it in the person's language. */
@@ -85,10 +88,13 @@ export const VOICE_METHODS = {
   /**
    * Counts the manner of the full texts of the project's libraries and of the person's own texts (`own`: project paths of
    * LaTeX, Markdown or plain text files). `leaveOut`: ids of sources that are not counted. Each list, when absent, is the
-   * one of the last time. No model is called and no text leaves the computer. It does not change the page.
+   * one of the last time. `journal`: the name of the one whose articles are left, to be said. No model is called and no text leaves the computer. It does not change the page.
    */
   "voice.learn": {
-    params: object({}, { own: array(nonEmpty()), leaveOut: array(nonEmpty()) }),
+    params: object(
+      {},
+      { own: array(nonEmpty()), leaveOut: array(nonEmpty()), journal: nonEmpty() },
+    ),
     result: view,
   },
   /** How many words of prose one of the person's own texts has: what it would be counted with. Nothing is kept. */

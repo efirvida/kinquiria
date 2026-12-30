@@ -13,6 +13,7 @@ import {
   type Connection,
   connect,
   NeedsSignIn,
+  unlessOver,
   webTransport,
 } from "./connector-client.js";
 import { type Account, accountHolder, waitForBrowser } from "./connector-sign-in.js";
@@ -45,10 +46,20 @@ export interface ConnectorsOptions {
   readonly idleMs?: number;
 }
 
+/** One that is started, or starting. */
+interface Open {
+  readonly connection: Promise<Connection>;
+  /** Ends one that has not finished starting. */
+  readonly over: AbortController;
+  /** How many calls wait for their answer. */
+  using: number;
+  idle?: NodeJS.Timeout;
+}
+
 export function createConnectors(options: ConnectorsOptions) {
   const { emit, secretsPath } = options;
   const path = join(options.configDir, "connectors.json");
-  const open = new Map<string, { connection: Promise<Connection>; idle?: NodeJS.Timeout }>();
+  const open = new Map<string, Open>();
   let signing: { cancel(): void } | undefined;
 
   const all = (): Kept[] => {
@@ -102,11 +113,11 @@ export function createConnectors(options: ConnectorsOptions) {
           }),
         }),
   });
-  const reach = (target: string, access: Access, gone?: () => void) => {
+  const reach = (target: string, access: Access, gone?: () => void, over?: AbortSignal) => {
     const to = targetOf(target);
     if (to.where === "web" && !onThisComputer(target) && !options.online())
       throw refusal("offline", "There is no network, and this connector is on the web.");
-    return connect(to, access, VERSION, gone);
+    return connect(to, access, VERSION, gone, over);
   };
 
   const drop = (id: string) => {
@@ -114,17 +125,55 @@ export function createConnectors(options: ConnectorsOptions) {
     if (one === undefined) return;
     open.delete(id);
     clearTimeout(one.idle);
+    // One that is still starting, which may take minutes, is not waited for.
+    one.over.abort();
     void one.connection.then((connection) => connection.close()).catch(() => undefined);
   };
-  const connected = async (id: string): Promise<Connection> => {
+  /** Why it cannot be used, for who asked and in the list of the person. */
+  const failedWith = (id: string, error: unknown): unknown => {
+    const told =
+      error instanceof NeedsSignIn
+        ? refusal(
+            "rejected",
+            "It asks you to sign in again: choose Test in its menu, in Settings, Library and sources.",
+          )
+        : error;
+    if (told instanceof MethodError)
+      heard(id, {
+        tools: all().find((one) => one.id === id)?.tools ?? [],
+        problem: told.message,
+      });
+    return told;
+  };
+  /** It is closed when nobody has used it for a while. */
+  const rest = (id: string, mine: Open): void => {
+    clearTimeout(mine.idle);
+    mine.idle = setTimeout(() => {
+      if (open.get(id) !== mine) return;
+      if (mine.using > 0) rest(id, mine);
+      else drop(id);
+    }, options.idleMs ?? IDLE_MS);
+    mine.idle.unref();
+  };
+  const connected = async (
+    id: string,
+  ): Promise<{ readonly connection: Connection; readonly mine: Open }> => {
     const { target } = find(id);
     let one = open.get(id);
     if (one === undefined) {
-      const mine: { connection: Promise<Connection>; idle?: NodeJS.Timeout } = {
+      const over = new AbortController();
+      const mine: Open = {
+        over,
+        using: 0,
         connection: Promise.resolve().then(() =>
-          reach(target, accessOf(id, secrets()[id] ?? {}), () => {
-            if (open.get(id) === mine) open.delete(id);
-          }),
+          reach(
+            target,
+            accessOf(id, secrets()[id] ?? {}),
+            () => {
+              if (open.get(id) === mine) open.delete(id);
+            },
+            over.signal,
+          ),
         ),
       };
       one = mine;
@@ -135,27 +184,11 @@ export function createConnectors(options: ConnectorsOptions) {
     try {
       const connection = await mine.connection;
       heard(id, { tools: connection.tools.map(({ name }) => name) });
-      clearTimeout(mine.idle);
-      mine.idle = setTimeout(() => {
-        if (open.get(id) === mine) drop(id);
-      }, options.idleMs ?? IDLE_MS);
-      mine.idle.unref();
-      return connection;
+      rest(id, mine);
+      return { connection, mine };
     } catch (error) {
       if (open.get(id) === mine) open.delete(id);
-      const told =
-        error instanceof NeedsSignIn
-          ? refusal(
-              "rejected",
-              "It asks you to sign in again: choose Test in its menu, in Settings, Library and sources.",
-            )
-          : error;
-      if (told instanceof MethodError)
-        heard(id, {
-          tools: all().find((one) => one.id === id)?.tools ?? [],
-          problem: told.message,
-        });
-      throw told;
+      throw mine.over.signal.aborted ? error : failedWith(id, error);
     }
   };
 
@@ -248,7 +281,7 @@ export function createConnectors(options: ConnectorsOptions) {
       Promise.all(
         all().map(async ({ id, name }) => {
           try {
-            const { tools } = await connected(id);
+            const { tools } = (await unlessOver(connected(id), signal)).connection;
             return { id, name, tools: tools.map(({ name, about }) => ({ name, about })) };
           } catch (error) {
             signal?.throwIfAborted();
@@ -259,22 +292,25 @@ export function createConnectors(options: ConnectorsOptions) {
     async tool(connector, tool) {
       const kept = all().find(({ id }) => id === connector);
       if (kept === undefined) return undefined;
-      const found = (await connected(connector)).tools.find(({ name }) => name === tool);
+      const found = (await connected(connector)).connection.tools.find(({ name }) => name === tool);
       return found === undefined
         ? undefined
         : { name: kept.name, about: found.about, takes: found.takes };
     },
     async call(connector, tool, given, signal) {
-      const answer = await (await connected(connector)).call(tool, given, signal);
-      // A program may repeat what it was started with: no key of the person goes to a model.
-      const { key, variables = {}, account } = secrets()[connector] ?? {};
-      const hidden = [key, ...Object.values(variables), account?.tokens?.access_token].filter(
-        (one) => one !== undefined && one.length >= 8,
-      ) as string[];
-      return {
-        ...answer,
-        text: hidden.reduce((text, secret) => text.replaceAll(secret, "…"), answer.text),
-      };
+      const { connection, mine } = await unlessOver(connected(connector), signal);
+      mine.using++;
+      try {
+        return await connection.call(tool, given, signal);
+      } catch (error) {
+        // What the tool says of its own failure is for who asked; any other is of the connection, which is not used again.
+        if (!(error instanceof NeedsSignIn || error instanceof MethodError)) throw error;
+        if (open.get(connector) === mine) drop(connector);
+        throw failedWith(connector, error);
+      } finally {
+        mine.using--;
+        if (open.get(connector) === mine) rest(connector, mine);
+      }
     },
   };
 

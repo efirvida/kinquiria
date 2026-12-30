@@ -23,7 +23,7 @@ function answer(method, params, extra) {
     const { name, arguments: given } = params;
     if (name === "find_material") return { content: [{ type: "text", text: "Epoxy: E = 3.1 GPa. Asked: " + JSON.stringify(given) + extra }] };
     if (name === "picture") return { content: [{ type: "image", mimeType: "image/png", data: "AA==" }] };
-    return { isError: true, content: [{ type: "text", text: "The name is missing." }] };
+    return { isError: true, content: [{ type: "text", text: "The name is missing." + extra }] };
   }
 }
 `;
@@ -60,6 +60,7 @@ const bodyOf = async (request: IncomingMessage) => {
 export async function serveConnector(lets: "anyone" | "key" | "account" = "anyone") {
   const KEY = "the-key-of-the-person";
   let token = `token-${randomUUID()}`;
+  let renew = "renew-1";
   const codes = new Map<string, string>();
   const seen: string[] = [];
   const server = createServer(async (request, response) => {
@@ -105,14 +106,14 @@ export async function serveConnector(lets: "anyone" | "key" | "account" = "anyon
           .digest("base64url");
         const good =
           form.get("grant_type") === "refresh_token"
-            ? form.get("refresh_token") === "renew-1"
+            ? form.get("refresh_token") === renew
             : codes.get(form.get("code") ?? "") === proof;
         return good
           ? json(200, {
               access_token: token,
               token_type: "Bearer",
               expires_in: 3600,
-              refresh_token: "renew-1",
+              refresh_token: renew,
             })
           : json(400, { error: "invalid_grant" });
       }
@@ -148,6 +149,11 @@ export async function serveConnector(lets: "anyone" | "key" | "account" = "anyon
     /** What it gave stops working: it has to be renewed. */
     expire() {
       token = `token-${randomUUID()}`;
+    },
+    /** The person took back what they allowed: it cannot be renewed. */
+    revoke() {
+      token = `token-${randomUUID()}`;
+      renew = `renew-${randomUUID()}`;
     },
     close: () =>
       new Promise<void>((resolve) => {

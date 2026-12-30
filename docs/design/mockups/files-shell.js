@@ -18,6 +18,7 @@
      Files.states({ name: fn })     states of a page by #address; the first one is the default. */
 (() => {
   const ICONS = {
+    maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
     'hand': '<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
     'text-cursor': '<path d="M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1"/><path d="M7 22h1a4 4 0 0 0 4-4v-1"/><path d="M7 2h1a4 4 0 0 1 4 4v1"/>',
     'highlighter': '<path d="M14.5 5.5l4 4-7.5 7.5H7v-4z"/><path d="M12.5 7.5l4 4M4 20.5h9"/>',
@@ -473,7 +474,7 @@
   /* The data as it came: in the details of a file that nobody writes here. On, it is read-only, here and on disk. */
   const WRITTEN = /\.(tex|bib|md|ipynb|canvas|kqfigure|kqchart|py|r|jl|m|sh)$/i;
   const AS_CAME = 'For original data. It cannot be changed here, and a script cannot write on it. You work on a copy.';
-  const used = (places = []) => `<details class="ref-fold"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Where is this used?</span>${places.length ? `<span class="meta">${places.length} place${places.length > 1 ? 's' : ''}</span>` : ''}</summary>${places.length ? `<ul class="fx-checks">${places.map(([i, words]) => `<li>${icon(i)}${words}</li>`).join('')}</ul>` : '<p class="meta">Nothing in the project names it.</p>'}</details>`;
+  const used = (places = []) => `<details class="ref-fold"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Used in</span>${places.length ? `<span class="meta">${places.length} place${places.length > 1 ? 's' : ''}</span>` : ''}</summary>${places.length ? `<ul class="fx-checks">${places.map(([i, words]) => `<li>${icon(i)}<button class="cite" type="button">${words}</button></li>`).join('')}</ul>` : '<p class="meta">Nothing in the project names it.</p>'}</details>`;
   const original = (name) => (WRITTEN.test(name) ? '' : `<label class="choice fx-original"><input type="checkbox"><span><b>Keep as it came</b><span class="meta">${AS_CAME}</span></span></label>`);
   /* Not while the file has changes that are not saved. */
   const originalWaits = (on) => { const box = $('.fx-original'); if (!box) return; $('input', box).disabled = on; $('.meta', box).textContent = on ? 'Save your changes first, or undo them.' : AS_CAME; };

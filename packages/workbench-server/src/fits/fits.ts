@@ -4,13 +4,15 @@
  */
 import { domainAsync, InvalidParams, refusal } from "../errors.js";
 import { errno } from "../file-io.js";
+import { damaged } from "../file-trouble.js";
 import type { Methods } from "../methods.js";
 import { confineToProject } from "../project-path.js";
+import { pageStart, shortest } from "../table-page.js";
 import { type CardValue, numberOf, type Part, partsOf } from "./header.js";
 import { type Box, seenOf } from "./image.js";
-import { skyOf } from "./sky.js";
+import { hasPlace, skyOf } from "./sky.js";
 import { type FitsSource, FitsTrouble, withSource } from "./source.js";
-import { cellsOf, columnsOf, shortest } from "./table.js";
+import { cellsOf, columnsOf } from "./table.js";
 
 const MOST_CARDS = 200;
 const MOST_CELLS = 5000;
@@ -24,19 +26,15 @@ type Picture = Methods["fits.picture"]["result"];
 
 function troubled({ reason, what }: FitsTrouble): Error {
   switch (reason) {
-    case "short":
-      return refusal(
-        "rejected",
-        "The file ends before what it says it has. It may be cut, or still being written.",
-      );
     case "kind":
       return refusal("rejected", "This file has something that cannot be shown here: {what}.", {
         what,
       });
     case "large":
       return refusal("rejected", "This file is too large to be shown here.");
+    case "short":
     case "not":
-      return refusal("rejected", "The file is not what its name says, or it is damaged.");
+      return damaged(reason);
   }
 }
 
@@ -61,6 +59,9 @@ function typeOf({ header, bitpix }: Part): string {
   const signed = bitpix === 8 ? zero === -128 : zero !== 2 ** (bitpix - 1);
   return `${signed ? "int" : "uint"}${bitpix}`;
 }
+
+/** Its numbers are whole and are kept multiplied, or moved by one that is not whole. */
+const wide = (part: Part): boolean => part.bitpix > 0 && typeOf(part) === "float64";
 
 export function createFitsService({ projectDir }: { readonly projectDir: string }) {
   const reading = <T>(path: string, work: (source: FitsSource) => Promise<T>): Promise<T> =>
@@ -116,6 +117,7 @@ export function createFitsService({ projectDir }: { readonly projectDir: string 
                 .slice(0, MOST_CARDS)
                 .map(([key, value]) => ({ name: key, value: said(value) })),
               moreCards: Math.max(0, cards.length - MOST_CARDS),
+              ...(sky === undefined && hasPlace(header) && { skyNotRead: true }),
               ...(sky !== undefined && {
                 sky: {
                   ...sky,
@@ -144,10 +146,8 @@ export function createFitsService({ projectDir }: { readonly projectDir: string 
           throw refusal("rejected", "This part of the file has no numbers.");
         const { shape } = part;
         const page = (totalRows: number, totalColumns: number) => {
-          const start = (from: number, most: number, total: number) =>
-            from < total ? from : Math.max(0, total - most);
-          const fromRow = start(askedRow, wantRows, totalRows);
-          const fromColumn = start(askedColumn, wantColumns, totalColumns);
+          const fromRow = pageStart(askedRow, wantRows, totalRows);
+          const fromColumn = pageStart(askedColumn, wantColumns, totalColumns);
           return {
             fromRow,
             fromColumn,
@@ -193,7 +193,7 @@ export function createFitsService({ projectDir }: { readonly projectDir: string 
           columns: Array.from({ length: at.columns }, (_, n) => String(at.fromColumn + n + 1)),
           rows: Array.from({ length: at.rows }, (_, row) =>
             Array.from({ length: at.columns }, (_, column) =>
-              shortest(values[row * at.columns + column] as number, single),
+              shortest(values[row * at.columns + column] as number, single ? 4 : 8),
             ),
           ),
         };
@@ -231,7 +231,10 @@ export function createFitsService({ projectDir }: { readonly projectDir: string 
         return {
           ...seen,
           box,
-          values: Buffer.from(Float32Array.from(values).buffer).toString("base64"),
+          // Only a number that stands for itself is read to its last figure.
+          ...(seen.step === 1 && (part.bitpix === -64 || part.bitpix >= 32 || wide(part))
+            ? { exact: true, values: Buffer.from(values.buffer).toString("base64") }
+            : { values: Buffer.from(Float32Array.from(values).buffer).toString("base64") }),
           ...(range !== undefined && { range }),
         };
       }),

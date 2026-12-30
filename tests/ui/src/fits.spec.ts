@@ -62,12 +62,30 @@ test("the picture is lit, moved and brought near, and says what is under the poi
   await page.keyboard.press("ArrowRight");
   await expect(under(page)).not.toHaveText(before!);
   await page.mouse.move(0, 0);
+  await viewer(page).getByRole("button", { name: "Fit to the window" }).click();
+  await page.mouse.move(0, 0);
+  expect(await seen(page)).toBe(first);
+  await sky(page).focus();
+  await page.keyboard.press("+");
   await page.keyboard.press("Control+0");
   expect(await seen(page)).toBe(first);
 
-  await foot(page).getByLabel("Brightness").selectOption("Logarithm");
+  // The second button changes the light, and moves nothing.
+  const [darkest, brightest] = [foot(page).getByLabel("Darkest"), foot(page).getByLabel("Brightest")];
+  const light = [await darkest.inputValue(), await brightest.inputValue()];
+  await page.mouse.move(box.x + 200, box.y + 200);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(box.x + 260, box.y + 230, { steps: 4 });
+  await page.mouse.up({ button: "right" });
+  expect([await darkest.inputValue(), await brightest.inputValue()]).not.toEqual(light);
+  await page.mouse.move(0, 0);
+  await more(page, "More for this file");
+  await choose(page, "Scale: 99.5 %");
+  expect(await seen(page)).toBe(first);
+
+  await foot(page).getByLabel("Scale").selectOption("Logarithm");
   expect(await seen(page)).not.toBe(first);
-  await foot(page).getByLabel("Brightness").selectOption("Linear");
+  await foot(page).getByLabel("Scale").selectOption("Linear");
   await foot(page).getByLabel("Colours").selectOption("Viridis");
   expect(await seen(page)).not.toBe(first);
   await foot(page).getByLabel("Colours").selectOption("Greys");
@@ -80,7 +98,7 @@ test("the picture is lit, moved and brought near, and says what is under the poi
   await dark.press("Enter");
   expect(await seen(page)).not.toBe(first);
   await more(page, "More for this file");
-  await choose(page, "Light nearly all the numbers");
+  await choose(page, "Scale: 99.5 %");
   await expect(dark).toHaveValue(said);
   expect(await seen(page)).toBe(first);
 

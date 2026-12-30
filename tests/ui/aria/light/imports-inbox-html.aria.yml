@@ -27,7 +27,7 @@
   - heading "Library" [level=2]
   - button "Add to the library"
   - text: Libraries
-  - tree "Libraries and collections":
+  - tree "Libraries":
     - treeitem /All libraries \d+,\d+/ [level=1]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
@@ -162,6 +162,7 @@
         - definition: papers/fatigue/ruiz2020-cohesive.pdf
         - term: Imported
         - definition: /\d+-\d+-\d+ \d+:\d+/
+        - definition: "1 note · 2 marks on the PDF · Themes: Thesis › Creep, Methods"
         - button "Edit metadata…"
 - contentinfo "Status bar":
   - button "2 running"

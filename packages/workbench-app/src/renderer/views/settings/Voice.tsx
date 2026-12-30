@@ -71,8 +71,12 @@ export function Voice() {
   const choose = () => {
     if (!busy) void run(async () => setChoosing(await voiceTexts(bridge, learned)));
   };
-  const learn = async ({ own, leaveOut }: Learning) => {
-    const counted = await bridge.request("voice.learn", { own: [...own], leaveOut: [...leaveOut] });
+  const learn = async ({ own, leaveOut, journal }: Learning) => {
+    const counted = await bridge.request("voice.learn", {
+      own: [...own],
+      leaveOut: [...leaveOut],
+      ...(journal !== undefined && { journal }),
+    });
     const draft = await bridge.request("voice.draft", {});
     // The text there was is kept by the server as an earlier version.
     const after =
@@ -80,6 +84,7 @@ export function Voice() {
         ? counted
         : await bridge.request("voice.save", {
             ...textsOf(draft, sayHere),
+            ...about,
             base: counted.version,
           });
     setAnswered(after);
@@ -112,12 +117,19 @@ export function Voice() {
     if (learned === undefined) return { note: canLearn };
     if (few) return tooFew;
     const day = shortDay(new Date(learned.at));
+    const { journal } = learned;
     if (!learned.own.enough)
       return {
-        title: plural(articles, {
-          one: "Learned from # article of your library",
-          other: "Learned from # articles of your library",
-        }),
+        title:
+          journal !== undefined
+            ? plural(articles, {
+                one: `Learned from # article of ${journal}`,
+                other: `Learned from # articles of ${journal}`,
+              })
+            : plural(articles, {
+                one: "Learned from # article of your library",
+                other: "Learned from # articles of your library",
+              }),
         note: t`${day}.`,
       };
     return {
@@ -233,9 +245,10 @@ export function Voice() {
           }
           below={<Say bad>{problem}</Say>}
         >
+          {learnButton}
           {held === undefined ? (
             <button
-              className="btn btn-sm"
+              className="btn btn-ghost btn-sm"
               type="button"
               aria-busy={busy}
               onClick={() => setOwn({ text: view.text, sections: view.sections }, view.version)}

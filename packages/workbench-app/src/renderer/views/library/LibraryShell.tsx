@@ -525,9 +525,9 @@ export function LibraryShell() {
         <ImportFrom
           path={path}
           libraryId={scopeLocation?.id ?? null}
-          onRead={(report) => {
-            setDialog(undefined);
-            bib.arrived(report);
+          onRead={(report, aside) => {
+            if (!aside) setDialog(undefined);
+            bib.arrived(report, aside);
           }}
           onClose={() => setDialog(undefined)}
         />

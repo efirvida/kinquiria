@@ -18,16 +18,22 @@ const place = object(
 );
 
 /** What an import of another program brought to Documents to review. */
-const brought = object({
-  /** The references read, and how many of them were waiting already. */
-  documents: int(),
-  alreadyInInbox: int(),
-  pdfs: int(),
-  /** The titles of those whose PDF could not be copied. */
-  withoutPdf: array(str()),
-  /** The notes and marks of the person that were not here: they go with their references. */
-  notes: int(),
-});
+const brought = object(
+  {
+    /** The references read, and how many of them were waiting already. */
+    documents: int(),
+    alreadyInInbox: int(),
+    pdfs: int(),
+    /** The titles of those whose PDF could not be copied. */
+    withoutPdf: array(str()),
+    /** The notes and marks of the person that were not here: they go with their references. */
+    notes: int(),
+  },
+  {
+    /** How many were not read, because the person stopped it. */
+    left: int(),
+  },
+);
 
 export const ZOTERO_METHODS = {
   /** What Zotero has now. `closed`: nothing answers; `forbidden`: Zotero is open and does not let other programs read it. */
@@ -73,4 +79,11 @@ export const ZOTERO_METHODS = {
     params: object({ path: nonEmpty(), libraryId: nonEmpty(), pdfs: bool(), notes: bool() }),
     result: brought,
   },
+  /** Stops the reading of Zotero or of EndNote that goes on: it answers with what it brought until then. */
+  "library.bringing.stop": { params: object({}), result: object({}) },
+} as const;
+
+export const ZOTERO_EVENTS = {
+  /** How many references of another program have been read, and how many there are. */
+  "library.bringing": object({ done: int(), total: int() }),
 } as const;

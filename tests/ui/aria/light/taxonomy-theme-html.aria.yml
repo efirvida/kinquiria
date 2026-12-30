@@ -27,7 +27,7 @@
   - heading "Library" [level=2]
   - button "Add to the library"
   - text: Libraries
-  - tree "Libraries and collections":
+  - tree "Libraries":
     - treeitem /All libraries \d+,\d+/ [level=1]
     - treeitem /thesis \d+/ [level=1]
     - treeitem /Lab shared \d+,\d+/ [level=1]
@@ -120,5 +120,6 @@
           - button "constant amplitude 9"
         - listitem:
           - button "thermal cycling 4"
+    - group: Notes 1
 - contentinfo "Status bar":
   - button "2 running"

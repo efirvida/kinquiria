@@ -2,14 +2,15 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
-import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { useRequest } from "../../bridge/bridge";
 import { Choice } from "../../ui/Choice";
 import { dateText } from "../../ui/day";
 import { Icon } from "../../ui/Icon";
+import { type OnRead, useBringing } from "./Bringing";
+import { chooseLibrary } from "./LibraryChoice";
 import { LibraryDialog } from "./LibraryDialog";
 import { LibrarySelect } from "./ReferenceEditor";
 import { isWritable, type Location } from "./types";
-import type { ImportReport } from "./useBibImport";
 
 type Places = Methods["library.zotero.places"]["result"];
 type Place = Extract<Places, { state: "ready" }>["places"][number];
@@ -24,11 +25,10 @@ export function ZoteroImport({
   path: readonly Location[];
   /** The library on screen, offered first. */
   libraryId: string | null;
-  onRead(report: ImportReport): void;
+  onRead: OnRead;
   onClose(): void;
 }) {
   const { t } = useLingui();
-  const bridge = useBridge();
   const places = useRequest("library.zotero.places", {});
   const writable = path.filter(isWritable);
   const [to, setTo] = useState(
@@ -39,8 +39,8 @@ export function ZoteroImport({
   const [pdfs, setPdfs] = useState(true);
   const [notes, setNotes] = useState(true);
   const [collections, setCollections] = useState(true);
-  const [reading, setReading] = useState(false);
-  const [error, setError] = useState<string>();
+  const bringing = useBringing("Zotero", { onRead, onClose });
+  const { reading, error } = bringing;
 
   const found = places.data?.state === "ready" ? places.data.places : [];
   const place = found.find(({ id }) => id === chosen) ?? found[0];
@@ -51,22 +51,17 @@ export function ZoteroImport({
   const hasCollections = found.some(({ id }) => id.startsWith(`${library}/collections/`));
   const read = async () => {
     if (place === undefined || to === undefined) return;
-    setReading(true);
-    setError(undefined);
-    try {
-      const brought = await bridge.request("library.zotero.read", {
+    chooseLibrary(to);
+    await bringing.begin((bridge) =>
+      bridge.request("library.zotero.read", {
         libraryId: to,
         place: place.id,
         what: changed === undefined ? "all" : "changed",
         pdfs,
         notes,
         collections: collections && hasCollections,
-      });
-      onRead({ name: "Zotero", ...brought });
-    } catch (failure) {
-      setError(messageOf(failure));
-      setReading(false);
-    }
+      }),
+    );
   };
   const nameOf = ({ name, depth, references }: Place) =>
     `${"\u2003".repeat(depth)}${name || t`My Library`} (${references})`;
@@ -99,38 +94,42 @@ export function ZoteroImport({
           <Trans>What is read waits in Documents to review. Zotero is not changed.</Trans>
         ) : undefined
       }
-      onClose={onClose}
+      onClose={reading ? bringing.close : onClose}
       actions={
-        <>
-          <button className="btn" type="button" onClick={onClose}>
-            <Trans>Cancel</Trans>
-          </button>
-          {unreachable !== undefined ? (
-            <button
-              className="btn btn-primary"
-              type="button"
-              disabled={places.loading}
-              onClick={places.reload}
-            >
-              <Trans>Try again</Trans>
+        reading ? (
+          bringing.stop
+        ) : (
+          <>
+            <button className="btn" type="button" onClick={onClose}>
+              <Trans>Cancel</Trans>
             </button>
-          ) : (
-            <button
-              className="btn btn-primary"
-              type="button"
-              disabled={reading || count === 0 || to === undefined}
-              onClick={() => void read()}
-            >
-              {reading
-                ? t`Reading…`
-                : t`${plural(count, { one: "Read # reference", other: "Read # references" })}`}
-            </button>
-          )}
-        </>
+            {unreachable !== undefined ? (
+              <button
+                className="btn btn-primary"
+                type="button"
+                disabled={places.loading}
+                onClick={places.reload}
+              >
+                <Trans>Try again</Trans>
+              </button>
+            ) : (
+              <button
+                className="btn btn-primary"
+                type="button"
+                disabled={count === 0 || to === undefined}
+                onClick={() => void read()}
+              >
+                {t`${plural(count, { one: "Read # reference", other: "Read # references" })}`}
+              </button>
+            )}
+          </>
+        )
       }
     >
       {unreachable ??
-        (place === undefined ? (
+        (reading ? (
+          bringing.progress
+        ) : place === undefined ? (
           <p className="meta" role="status">
             <Trans>Asking Zotero…</Trans>
           </p>
@@ -198,7 +197,9 @@ export function ZoteroImport({
                   onChange={setCollections}
                   label={<Trans>Make themes of the collections</Trans>}
                 >
-                  <Trans>Each reference has the theme of its collection</Trans>
+                  <Trans>
+                    Each reference has the theme of its collection. They are in Library › Themes
+                  </Trans>
                 </Choice>
               )}
             </div>

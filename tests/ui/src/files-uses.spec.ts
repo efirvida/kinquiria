@@ -7,6 +7,7 @@ test("the details of a file say where it is used, once a person asks", async ({ 
   put("data/a.csv", "x,y\n1,2\n"); put("code/fit.py", "read('../data/a.csv')\n");
   await openApp(page, app, "#/files");
   await page.getByRole("treeitem", { name: /^data/ }).click(); await page.getByRole("treeitem", { name: /^a\.csv/ }).click();
-  await page.locator("summary", { hasText: "Where is this used?" }).click();
-  await expect(page.getByRole("complementary", { name: "Dock" })).toContainText("code/fit.py");
+  await page.locator("summary", { hasText: "Used in" }).click();
+  await page.getByRole("complementary", { name: "Dock" }).getByRole("button", { name: "code/fit.py" }).click();
+  await expect(page.getByRole("tab", { name: /^fit\.py/ })).toHaveAttribute("aria-selected", "true");
 });

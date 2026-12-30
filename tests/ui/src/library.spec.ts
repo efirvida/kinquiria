@@ -276,7 +276,7 @@ test("Add a reference: when no source knows it, or the network is off, it is typ
 
 test("choosing a library in the switcher filters the table", async ({ page, app }) => {
   await openApp(page, app);
-  const switcher = page.getByRole("tree", { name: "Libraries and collections" });
+  const switcher = page.getByRole("tree", { name: "Libraries" });
   const grid = page.getByRole("grid", { name: /^References in/ });
   const allLibraries = switcher.getByRole("treeitem", { name: /^All libraries/ });
   const labShared = switcher.getByRole("treeitem", { name: /Lab shared/ });

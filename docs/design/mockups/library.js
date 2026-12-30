@@ -12,6 +12,7 @@
      #complete, #complete-running, #complete-waiting, #complete-done, #complete-cancelled, #complete-offline
                                   Complete this library. The older names #get-full-texts… and #enrich-library… open the same.
      #add-reference, #add-found, #add-known, #add-nothing         Add a reference, and the three answers
+     #zotero, #zotero-again, #zotero-reading, #zotero-closed, #zotero-forbidden
      #endnote, #endnote-ready, #endnote-away, #endnote-old        Import from EndNote: before the file, what it has, its PDFs not beside it, a library of an older version
      #many, #many-menu            three references selected, and their right-click
      #many-delete                 deleting them
@@ -511,13 +512,14 @@
     const field = (id, label, options) => '<div class="lb-field"><label for="' + id + '">' + label + '</label><select class="select" id="' + id + '">' + options.map(option => '<option>' + option + '</option>').join('') + '</select></div>';
     const body = {
       closed: says('Zotero does not answer. Open it and try again.'),
-      forbidden: says('Zotero does not let other programs read it.', 'In Zotero: Settings › Advanced › Allow other applications on this computer to communicate with Zotero.')
+      forbidden: says('Zotero does not let other programs read it.', 'In Zotero: Settings › Advanced › Allow other applications on this computer to communicate with Zotero.'),
+      reading: '<p role="status">80 of 214 references</p><span class="progress" role="progressbar" aria-label="Reading Zotero…" aria-valuemin="0" aria-valuemax="214" aria-valuenow="80"><span style="width:37%"></span></span><p class="meta">You can close this: it goes on. If you stop it, what was read stays.</p>'
     }[state] || field('zt-place', 'What to read', ['My Library (214)', '\u2003Thesis (86)', '\u2003\u2003Creep (12)', 'Joints group (40)']) + field('zt-to', 'Add to', ['thesis', 'Review 2024']) +
-      '<div class="choices">' + (again ? choice('radio', 'zt-what', true, 'New or changed', '8 since 12 October') + choice('radio', 'zt-what', false, 'Everything', '214 references') : '') + choice('checkbox', 'zt-pdfs', true, 'Copy the PDFs', 'They stay in Zotero too') + choice('checkbox', 'zt-notes', true, 'Copy the notes and the marks on the PDFs', 'They are yours to change here') + choice('checkbox', 'zt-themes', true, 'Make themes of the collections', 'Each reference has the theme of its collection') + '</div>';
+      '<div class="choices">' + (again ? choice('radio', 'zt-what', true, 'New or changed', '8 since 12 October') + choice('radio', 'zt-what', false, 'Everything', '214 references') : '') + choice('checkbox', 'zt-pdfs', true, 'Copy the PDFs', 'They stay in Zotero too') + choice('checkbox', 'zt-notes', true, 'Copy the notes and the marks on the PDFs', 'They are yours to change here') + choice('checkbox', 'zt-themes', true, 'Make themes of the collections', 'Each reference has the theme of its collection. They are in Library › Themes') + '</div>';
     const d = dialog('zotero', {
       title: 'Import from Zotero', icon: 'book-open', body,
       note: state === 'closed' || state === 'forbidden' ? '' : 'What is read waits in Documents to review. Zotero is not changed.',
-      actions: [{ label: 'Cancel' }, state === 'closed' || state === 'forbidden' ? { label: 'Try again', primary: true, act: () => { setTimeout(zotero); } } : { label: again ? 'Read 8 references' : 'Read 214 references', primary: true, act: () => { location.href = 'imports-inbox.html#from-zotero'; } }]
+      actions: state === 'reading' ? [{ label: 'Stop' }] : [{ label: 'Cancel' }, state === 'closed' || state === 'forbidden' ? { label: 'Try again', primary: true, act: () => { setTimeout(zotero); } } : { label: again ? 'Read 8 references' : 'Read 214 references', primary: true, act: () => { location.href = 'imports-inbox.html#from-zotero'; } }]
     });
     d.openFrom($('lib-add'));
   }

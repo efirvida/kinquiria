@@ -34,7 +34,7 @@ test.describe("Discover journeys", () => {
     await expect(found(page).nth(0)).toContainText("In your library", { timeout: 20_000 });
 
     // The Library lists it, with the title of the work.
-    await page.getByRole("tree", { name: "Libraries and collections" }).getByRole("treeitem", { name: /Fatigue literature/ }).click();
+    await page.getByRole("tree", { name: "Libraries" }).getByRole("treeitem", { name: /Fatigue literature/ }).click();
     await expect(page.getByRole("grid", { name: /^References in/ })).toContainText("Cohesive-zone calibration under spectrum loading in joints");
     // The library lives in the shared home, outside the project, and its id was made from its name.
     await page.getByRole("grid", { name: /^References in/ }).getByRole("row").nth(1).click();
