@@ -10,7 +10,7 @@ import { depositTools } from "@kinquiria/harness";
 import { installFakeLean } from "../test-fixtures/install-fake-lean.mjs";
 import { checkCrate } from "./crate-check.js";
 import { isOrcid } from "./deposit-methods.js";
-import { readSupport } from "./deposit-references.js";
+import { isLicensed, readSupport } from "./deposit-references.js";
 import { availabilityOf, contributionsOf } from "./deposit-words.js";
 import { crateMetadata } from "./ro-crate.js";
 import { checkProofs, errorOf, markPassage, withHarness } from "./test-support.js";
@@ -574,3 +574,18 @@ test(
       assert.doesNotMatch(text, /open_one/);
     }),
 );
+
+test("an article is licensed when it says so of itself, and not when it speaks of another work", () => {
+  for (const said of [
+    "This is an open-access article distributed under the terms of the Creative Commons Attribution\nLicense",
+    "published under a Creative Commons Attribution License (CC BY 4.0)",
+    "This work is licensed under a Creative Commons Attribution-NonCommercial 4.0 License",
+  ])
+    assert.equal(isLicensed(said), true, said);
+  for (const said of [
+    "Figure 2, adapted from Lee (2019), CC BY 4.0",
+    "© 2022 by the authors. Licensee MDPI, Basel, Switzerland.",
+    "The Creative Commons licences are compared in Table 1.",
+  ])
+    assert.equal(isLicensed(said), false, said);
+});

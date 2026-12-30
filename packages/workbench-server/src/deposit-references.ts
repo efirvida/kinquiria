@@ -2,10 +2,10 @@
  * What a work rests on, for its package (ADR-0112 decision 5): the references that its manuscripts, its accepted claims and
  * the maps that go with it name, and those claims with the passages they quote. The rest of the library is not of this work.
  */
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describeSource, LibraryCatalog } from "@kinquiria/library";
+import { ASSET_MEDIA_TYPE, describeSource, LibraryCatalog } from "@kinquiria/library";
 import { citedWork } from "@kinquiria/writing";
 import type { Citable } from "./bibliography.js";
 import { type KeyMap, resolveKey } from "./citation-keys.js";
@@ -13,7 +13,7 @@ import { collectCitations } from "./citations-scan.js";
 import type { DepositWords } from "./deposit-words.js";
 import type { AcceptedClaim } from "./ledger-service.js";
 import type { ProjectScanner } from "./project-scan.js";
-import { newestPdf } from "./reader.js";
+import { assetFile, newestPdf } from "./reader.js";
 import type { ReferenceIndex } from "./reference-index.js";
 
 export interface UsedReference {
@@ -25,12 +25,16 @@ export interface UsedReference {
   readonly authors: readonly string[];
   readonly year?: string;
   readonly doi?: string;
-  /** Its article, when the library has it. `open`: somebody says that it can be read by anyone. */
+  /**
+   * Its article, when the library has it. `open`: somebody says that it can be read by anyone. `licensed`: the article itself says
+   * that it has a Creative Commons licence.
+   */
   readonly pdf?: {
     readonly file: string;
     readonly bytes: number;
     readonly stamp: string;
     readonly open: boolean;
+    readonly licensed: () => boolean;
   };
 }
 /** What the claim rests on, in the order in which it was put. `key`: a reference; the others are results of the person. */
@@ -78,6 +82,24 @@ async function citedIn(
     }
   }
   return cited;
+}
+
+/** How an article says it of itself. A figure "adapted under CC BY" is of another work, and is not this. */
+const LICENSED =
+  /(?:distributed|published|licen[sc]ed|available)\s+under\s+(?:the\s+terms\s+(?:and\s+conditions\s+)?of\s+)?(?:the\s+|an?\s+)?Creative\s+Commons/i;
+export const isLicensed = (text: string): boolean => LICENSED.test(text);
+/** The words of its text, however the line of a column cut them. */
+function saysItIsFree(root: string, catalog: LibraryCatalog, sourceId: string): boolean {
+  return catalog
+    .assetsOf(sourceId)
+    .filter(({ mediaType }) => mediaType === ASSET_MEDIA_TYPE.text)
+    .some(({ byteHash }) => {
+      try {
+        return isLicensed(readFileSync(assetFile(root, byteHash), "utf8"));
+      } catch {
+        return false;
+      }
+    });
 }
 
 /** `maps`: the ones that go in the package. A map that stays out does not say what is on it. */
@@ -141,6 +163,7 @@ export async function readSupport(
                   stamp: `${info.size}-${info.mtimeMs}`,
                   open:
                     describeSource(catalog.state.descriptors, sourceId).openAccess.value === true,
+                  licensed: () => saysItIsFree(libraryRoot, catalog, sourceId),
                 },
               }),
         },

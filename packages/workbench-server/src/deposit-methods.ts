@@ -37,9 +37,10 @@ export const CODE_LICENCES = ["MIT", "BSD-3-Clause", "Apache-2.0", "GPL-3.0-or-l
 export const DEPOSIT_WAYS = ["open", "request", "closed"] as const;
 /**
  * What to look at in a file before it is public: e-mail addresses, a folder of this computer, something like a password. Of an
- * article of the library: that anybody can read it (`open`), or that nobody says so (`theirs`).
+ * article of the library: that it says it has a Creative Commons licence (`licensed`), that anybody can read it (`open`), or that
+ * nobody says so (`theirs`).
  */
-export const FILE_SAYS = ["mail", "folder", "key", "open", "theirs"] as const;
+export const FILE_SAYS = ["mail", "folder", "key", "licensed", "open", "theirs"] as const;
 export const STATEMENTS = ["availability", "contributions"] as const;
 
 /** An ORCID as it is written, with its check digit right (ISO 7064 MOD 11-2). */

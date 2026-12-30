@@ -32,6 +32,7 @@ import {
   readSupport,
   type Support,
   type SupportOptions,
+  type UsedReference,
 } from "./deposit-references.js";
 import {
   availabilityOf,
@@ -244,6 +245,16 @@ export function createDeposit(options: DepositOptions) {
     return says;
   }
 
+  /** What an article says of itself is worth more than what a catalogue says of it. */
+  function ofArticle(path: string, pdf: NonNullable<UsedReference["pdf"]>): Says {
+    const before = seen.get(path);
+    // The text of an article can come after the article.
+    if (before?.stamp === pdf.stamp && before.says.includes("licensed")) return "licensed";
+    if (!pdf.licensed()) return pdf.open ? "open" : "theirs";
+    seen.set(path, { stamp: pdf.stamp, says: ["licensed"] });
+    return "licensed";
+  }
+
   async function walk(): Promise<{
     files: { path: string; bytes: number; stamp: string }[];
     truncated: boolean;
@@ -387,7 +398,7 @@ export function createDeposit(options: DepositOptions) {
           path,
           title,
           bytes: pdf.bytes,
-          says: [pdf.open ? "open" : "theirs"],
+          says: [ofArticle(path, pdf)],
           // It is somebody else's: it never goes in silence.
           goes: kept.files[path] ?? false,
         },

@@ -11,7 +11,7 @@
     ['Kept results', true, '5 files, 210 KB', []],
     ['Environment', true, 'fatigue-fe, with the exact versions', null],
     ['Study plan', true, 'fixed on 3 November 2026', null],
-    ['References', true, '14 references, 32 passages', [['Fatigue life of bonded composite joints under spectrum loading', '2 MB', false, 'belongs to who published it'], ['Load sequence effects in adhesive joints', '1 MB', false, 'anybody can read it: look at its licence']]],
+    ['References', true, '14 references, 32 passages', [['Fatigue life of bonded composite joints under spectrum loading', '2 MB', false, 'belongs to who published it'], ['Load sequence effects in adhesive joints', '1 MB', false, 'anybody can read it: look at its licence'], ['Moisture and the fatigue of bonded joints', '1 MB', false, 'says that it has a Creative Commons licence: look at its terms']]],
     ['Manuscript', false, '6 files, 1 MB', []],
     ['Other files', false, '3 files, 5 MB', []],
   ];

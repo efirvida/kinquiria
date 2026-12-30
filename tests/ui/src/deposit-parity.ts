@@ -8,7 +8,7 @@ const today = (): string => {
   day.setHours(11, 52, 0, 0);
   return day.toISOString();
 };
-type Says = "mail" | "folder" | "key" | "open" | "theirs";
+type Says = "mail" | "folder" | "key" | "licensed" | "open" | "theirs";
 const file = (path: string, bytes: number, goes = true, ...says: Says[]) => ({ path, bytes, goes, says });
 const some = (count: number, bytes: number, name: string) => Array.from({ length: count }, (_, n) => file(`${name}-${n + 1}`, Math.round(bytes / count)));
 
@@ -27,6 +27,7 @@ const PARTS = [
     files: [
       { ...file("references/articles/okonkwo2019.pdf", 2_100_000, false, "theirs"), title: "Fatigue life of bonded composite joints under spectrum loading" },
       { ...file("references/articles/tanaka2021.pdf", 1_400_000, false, "open"), title: "Load sequence effects in adhesive joints" },
+      { ...file("references/articles/lind2022.pdf", 1_200_000, false, "licensed"), title: "Moisture and the fatigue of bonded joints" },
     ],
   },
   { id: "manuscript", goes: false, files: some(6, 1_200_000, "section") },

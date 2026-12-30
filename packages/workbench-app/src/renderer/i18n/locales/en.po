@@ -23985,6 +23985,10 @@ msgstr "Says it is still not known"
 msgid "Says it solves it"
 msgstr "Says it solves it"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "says that it has a Creative Commons licence: look at its terms"
+msgstr "says that it has a Creative Commons licence: look at its terms"
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Scale"
 msgstr "Scale"

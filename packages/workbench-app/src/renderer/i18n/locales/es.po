@@ -23985,6 +23985,10 @@ msgstr "Dice que sigue sin saberse"
 msgid "Says it solves it"
 msgstr "Dice que lo resuelve"
 
+#: src/renderer/views/analysis/Deposit.tsx
+msgid "says that it has a Creative Commons licence: look at its terms"
+msgstr "dice que tiene una licencia Creative Commons: mira sus condiciones"
+
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Scale"
 msgstr "Escala"

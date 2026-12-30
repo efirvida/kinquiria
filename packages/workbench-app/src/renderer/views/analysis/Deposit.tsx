@@ -81,6 +81,7 @@ const SAYS: Record<PartFile["says"][number], ReturnType<typeof msg>> = {
   mail: msg`has e-mail addresses`,
   folder: msg`has a path that exists only on your computer`,
   key: msg`has something like a password`,
+  licensed: msg`says that it has a Creative Commons licence: look at its terms`,
   open: msg`anybody can read it: look at its licence`,
   theirs: msg`belongs to who published it`,
 };
