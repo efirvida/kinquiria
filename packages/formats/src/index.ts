@@ -320,7 +320,12 @@ export {
   UNIT,
 } from "./pdf-matrix.js";
 export { textOfGlyph } from "./pdf-sign.js";
-export { type PrintedTable, tableOfPrinted } from "./pdf-table.js";
+export {
+  joinedTable,
+  type PrintedTable,
+  type TableSpan,
+  tableOfPrinted,
+} from "./pdf-table.js";
 export {
   type DrawnPage,
   joinLines,

@@ -109,6 +109,9 @@
 .rd-x .table .r input { text-align: right; }
 .rd-x .table th { height: 32px; padding: 0 4px; }
 .rd-x .table th input { font-weight: 600; }
+.rd-x .pdf-page + h3 { margin-top: var(--s-4); }
+.rd-x .table th[colspan] { border-bottom: 1px solid var(--border-strong); }
+.rd-x .table th[colspan] input { text-align: center; }
 .rd-x .textarea { field-sizing: content; min-height: 76px; max-height: 30vh; }
 .rd-x-table { max-height: 52vh; overflow: auto; }
 .rd-x .table input:hover { border-color: var(--border-strong); }

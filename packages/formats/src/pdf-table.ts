@@ -6,12 +6,21 @@
  */
 import type { PrintedRule, PrintedText } from "./pdf-math.js";
 
+/** A cell that covers others: they are after it in its row, or under it, and are empty. */
+export interface TableSpan {
+  readonly row: number;
+  readonly column: number;
+  readonly rows: number;
+  readonly columns: number;
+}
+
 export interface PrintedTable {
   /** "Table 2. Mean life …", when the box has it over the cells or under them. */
   readonly caption?: string;
   /** Rows of cells, all with as many: the first `headRows` are the heads. */
   readonly rows: readonly (readonly string[])[];
   readonly headRows: number;
+  readonly spans?: readonly TableSpan[];
 }
 
 interface Line {
@@ -110,6 +119,82 @@ function columnsOf(
 const isNumber = (text: string) =>
   /^[<>≤≥~≈±+\-−–]?\s*[\d.,]*\d/.test(text) && !/[A-Za-z]{3}/.test(text);
 
+type Column = { readonly x: number; readonly right: number };
+const shared = (one: Column, other: Column) =>
+  Math.min(one.right, other.right) - Math.max(one.x, other.x);
+const stretchOf = ({ x, width }: PrintedRule): Column => ({ x, right: x + width });
+
+/**
+ * The columns a head over a group covers: those of the short line drawn under it, or with none, those its words are over. A single
+ * column is no group.
+ */
+function coveredBy(
+  piece: Piece,
+  line: Line,
+  columns: readonly Column[],
+  short: readonly PrintedRule[],
+  others: readonly Piece[],
+): { readonly first: number; readonly count: number } | undefined {
+  const middle = (piece.x + piece.right) / 2;
+  const under = short.find(
+    ({ x, width, y }) =>
+      y > line.y - 1 && y < line.y + line.size * 1.2 && middle > x && middle < x + width,
+  );
+  if (under !== undefined) {
+    const over = columns.flatMap((column, at) =>
+      shared(stretchOf(under), column) > (column.right - column.x) / 2 ? [at] : [],
+    );
+    const [first] = over;
+    return first === undefined || over.length < 2 ? undefined : { first, count: over.length };
+  }
+  // The words are often narrower than what they cover, and stand at its middle.
+  const held = columns.flatMap((column, at) =>
+    shared(piece, column) > line.size * 0.3 ? [at] : [],
+  );
+  const taken = (column: Column) =>
+    others.some((other) => other !== piece && shared(other, column) > 0);
+  let [first, last] = [held[0] ?? 0, held.at(-1) ?? -1];
+  while (last > first) {
+    const [left, right] = [columns[first] as Column, columns[last] as Column];
+    const off = middle - (left.x + right.right) / 2;
+    if (Math.abs(off) < line.size * 0.6) return { first, count: last - first + 1 };
+    const next = columns[off > 0 ? last + 1 : first - 1];
+    if (next === undefined || taken(next)) return undefined;
+    if (off > 0) last++;
+    else first--;
+  }
+  return undefined;
+}
+
+/**
+ * The lines without those that stand between two rows: the name of several rows, printed at their middle, goes to the row over it.
+ * `at` has the rows each of these names was found in, by its column.
+ */
+function namesOfRows(lines: readonly Line[], cells: readonly (readonly string[])[]) {
+  const gaps = lines.slice(1).map(({ y }, at) => y - (lines[at] as Line).y);
+  const usual = Math.max(0, ...gaps);
+  const kept: { y: number; cells: string[]; names: number[] }[] = [];
+  lines.forEach((line, at) => {
+    const own = cells[at] ?? [];
+    const before = kept.at(-1);
+    const after = cells[at + 1];
+    const filled = own.flatMap((text, column) => (text === "" ? [] : [column]));
+    const between =
+      before !== undefined &&
+      after !== undefined &&
+      (gaps[at - 1] ?? usual) < usual * 0.75 &&
+      (gaps[at] ?? usual) < usual * 0.75 &&
+      filled.every((column) => before.cells[column] === "" && after[column] === "");
+    if (!between) kept.push({ y: line.y, cells: [...own], names: [] });
+    else
+      for (const column of filled) {
+        before.cells[column] = own[column] ?? "";
+        before.names.push(column);
+      }
+  });
+  return kept;
+}
+
 /** The table in a box, or nothing when what is there has no columns. */
 export function tableOfPrinted(
   texts: readonly PrintedText[],
@@ -149,15 +234,33 @@ export function tableOfPrinted(
   const columns = columnsOf(rows, size * 0.2);
   if (columns.length < 2) return undefined;
 
-  const cells = rows.map((row) => {
+  const short = rules.filter(({ width }) => width <= wide * 0.8);
+  // The heads are over the first line inside the table; without lines, over the first row with numbers.
+  const inside = across
+    .filter((y) => y > head + size * 0.8 && y < foot - size * 0.8)
+    .sort((a, b) => a - b);
+  const under = inside[0];
+  const groups: { y: number; first: number; count: number }[] = [];
+  const placed = rows.map((row, line) => {
     const made = columns.map(() => "");
+    const { y } = lines[line] as Line;
     for (const piece of row) {
+      // Among the rows, only a line that says one thing goes over the columns: a long value is of its own.
+      const mayCover = row.length === 1 || (under === undefined ? line === 0 : y < under + 1);
+      const over = mayCover
+        ? coveredBy(piece, lines[line] as Line, columns, short, row)
+        : undefined;
+      if (over !== undefined) {
+        made[over.first] = [made[over.first], piece.text].filter(Boolean).join(" ");
+        groups.push({ y, ...over });
+        continue;
+      }
       let best = 0;
       let most = Number.NEGATIVE_INFINITY;
       columns.forEach((column, at) => {
-        const shared = Math.min(piece.right, column.right) - Math.max(piece.x, column.x);
-        if (shared > most) {
-          most = shared;
+        const common = shared(piece, column);
+        if (common > most) {
+          most = common;
           best = at;
         }
       });
@@ -166,17 +269,82 @@ export function tableOfPrinted(
     return made;
   });
 
-  // The heads are over the first line inside the table; without lines, over the first row with numbers.
-  const inside = across
-    .filter((y) => y > head + size * 0.8 && y < foot - size * 0.8)
-    .sort((a, b) => a - b);
-  const under = inside[0];
-  let headRows = under === undefined ? -1 : lines.filter(({ y }) => y < under + 1).length;
+  const kept = namesOfRows(lines, placed);
+  const cells = kept.map((row) => row.cells);
+  let headRows = under === undefined ? -1 : kept.filter(({ y }) => y < under + 1).length;
   if (headRows <= 0 || headRows >= cells.length) {
     const first = cells.findIndex((row) => row.slice(1).some(isNumber));
     headRows = first <= 0 ? 1 : first;
   }
   if (cells.length === 1) headRows = 0;
   const caption = said.join(" ").replace(/\s+/g, " ").trim();
-  return { ...(caption === "" ? {} : { caption }), rows: cells, headRows };
+  const spans: TableSpan[] = groups.flatMap(({ y, first, count }) => {
+    const row = kept.findIndex((one) => one.y === y);
+    const alone = cells[row]?.slice(first + 1, first + count).every((text) => text === "");
+    return row < 0 || !alone ? [] : [{ row, column: first, rows: 1, columns: count }];
+  });
+  kept.forEach(({ names }, row) => {
+    for (const column of names) spans.push({ row, column, rows: 2, columns: 1 });
+  });
+  // Between two lines of the page, the only name in the first column is the name of all those rows.
+  const first = columns[0] as Column;
+  const parts = rules
+    .filter((rule) => shared(stretchOf(rule), first) > (first.right - first.x) / 2)
+    .map(({ y }) => y)
+    .filter((y) => under !== undefined && y > under - 1 && y < foot - size * 0.8);
+  if (parts.length > 1)
+    [...parts, Number.POSITIVE_INFINITY].forEach((until, at) => {
+      const from = at === 0 ? undefined : parts[at - 1];
+      if (from === undefined) return;
+      const own = kept.flatMap(({ y }, row) => (y > from && y < until + 1 ? [row] : []));
+      const named = own.filter((row) => cells[row]?.[0] !== "");
+      const [top, name] = [own[0], named[0]];
+      if (top === undefined || name === undefined || own.length < 2 || named.length !== 1) return;
+      const text = cells[name]?.[0] ?? "";
+      const known = spans.findIndex((one) => one.row === name && one.column === 0);
+      if (known >= 0) {
+        if ((spans[known]?.columns ?? 1) > 1) return;
+        spans.splice(known, 1);
+      }
+      (cells[name] as string[])[0] = "";
+      (cells[top] as string[])[0] = text;
+      spans.push({ row: top, column: 0, rows: own.length, columns: 1 });
+    });
+  return {
+    ...(caption === "" ? {} : { caption }),
+    rows: cells,
+    headRows,
+    ...(spans.length === 0
+      ? {}
+      : { spans: spans.sort((a, b) => a.row - b.row || a.column - b.column) }),
+  };
+}
+
+const GOES_ON = /^\(?\s*(?:cont(?:inued|inúa|inua|inuação|inuación|inuacao|\.)|suite)/iu;
+const plain = (row: readonly string[]) => row.join("\u0000").replace(/\s+/g, "").toLowerCase();
+
+/**
+ * A table with what follows of it on the next page: its heads, when they are printed again, are not rows. Nothing when it has not as
+ * many columns.
+ */
+export function joinedTable(table: PrintedTable, next: PrintedTable): PrintedTable | undefined {
+  if (table.rows[0]?.length !== next.rows[0]?.length) return undefined;
+  const last = table.rows.at(-1)?.filter((text) => text !== "") ?? [];
+  const notes = last.length === 1 && GOES_ON.test(last[0] ?? "") ? 1 : 0;
+  const own = table.rows.slice(0, table.rows.length - notes);
+  const heads = table.rows.slice(0, table.headRows);
+  const again =
+    heads.length > 0 && heads.every((row, at) => plain(row) === plain(next.rows[at] ?? []));
+  const without = again ? heads.length : 0;
+  const spans = [
+    ...(table.spans ?? []).filter(({ row }) => row < own.length),
+    ...(next.spans ?? []).flatMap((span) =>
+      span.row < without ? [] : [{ ...span, row: span.row - without + own.length }],
+    ),
+  ];
+  return {
+    ...table,
+    rows: [...own, ...next.rows.slice(without)],
+    ...(spans.length === 0 ? {} : { spans }),
+  };
 }

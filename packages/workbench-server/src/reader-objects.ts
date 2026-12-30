@@ -232,15 +232,42 @@ function drawingOver(
   return whole;
 }
 
+/** The lines of words over a table that are its heads end this near to it, in points. */
+const HEADS_REACH = 20;
+/** The part of a page that its running head is in. */
+const RUNNING_HEAD = 0.12;
+
+/** A table with the heads over it, when nothing but the running head of its page is before it. */
+function openingTable(
+  table: BlockRegion,
+  page: { readonly height?: number | undefined },
+  blocks: readonly LayoutBlock[],
+): BlockRegion | undefined {
+  const over = blocks
+    .filter(({ kind }) => kind !== "table")
+    .flatMap(({ regions }) => regions)
+    .filter(({ y, height }) => y < table.y && y + height <= table.y + HEADS_REACH)
+    .sort((a, b) => b.y - a.y);
+  let whole = table;
+  for (const region of over) {
+    if (across(region, table) && whole.y - (region.y + region.height) <= HEADS_REACH)
+      whole = around(region, whole);
+    else if (region.y > (page.height ?? 0) * RUNNING_HEAD) return undefined;
+  }
+  return whole;
+}
+
 /**
  * The figure and table boxes of a layout, and its larger pictures that have no caption. Pure.
  *
  * A table with no caption near it is not one: the local engine sees tables in equations and in lines of text, and a box
- * there would stand between the person and the words. A caption over the box is taken into it, since the engine leaves
+ * there would stand between the person and the words. The one that opens a page after another table is what follows of it. A caption over the box is taken into it, since the engine leaves
  * out the head of the table. Pictures under one caption are one figure.
  */
 export function objectsOfLayout(layout: PdfLayout): ReaderObject[] {
   const out: ReaderObject[] = [];
+  /** The pages with a table: one without a caption that opens the next page is what follows of it. */
+  const withTable = new Set<number>();
   for (const page of layout.pages) {
     const blocks = page.blocks as readonly LayoutBlock[];
     const captions = blocks.flatMap((block): Captioned[] => {
@@ -251,7 +278,9 @@ export function objectsOfLayout(layout: PdfLayout): ReaderObject[] {
       if (block.kind === "figure" || block.kind === "table") return [];
       return [{ text, region, kind: /^t/i.test(named) ? "table" : "figure" }];
     });
+    if (captions.some(({ kind }) => kind === "table")) withTable.add(page.page);
     const figures = new Map<string, BlockRegion>();
+    let opening: BlockRegion | undefined;
     for (const block of blocks) {
       if (block.kind === "table")
         for (const region of block.regions) {
@@ -271,6 +300,12 @@ export function objectsOfLayout(layout: PdfLayout): ReaderObject[] {
             .sort((a, b) => b.region.y - a.region.y)[0];
           if (over !== undefined)
             out.push(...boxes("table", [around(over.region, region)], captionOf(over.text)));
+          else if (withTable.has(page.page - 1)) {
+            const whole = openingTable(region, page, blocks);
+            // The engine can see one table in several parts.
+            if (whole !== undefined)
+              opening = opening === undefined ? whole : around(opening, whole);
+          }
         }
       if (block.kind !== "figure") continue;
       for (const region of block.regions) {
@@ -290,6 +325,10 @@ export function objectsOfLayout(layout: PdfLayout): ReaderObject[] {
         const before = figures.get(caption);
         figures.set(caption, before === undefined ? region : around(before, region));
       }
+    }
+    if (opening !== undefined) {
+      out.push(...boxes("table", [opening], undefined));
+      withTable.add(page.page);
     }
     const drawings = (layout.drawings ?? []).filter(
       (region) =>

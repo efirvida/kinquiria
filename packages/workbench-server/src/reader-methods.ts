@@ -9,7 +9,14 @@ import { array, bool, int, lit, nonEmpty, num, object, oneOf, str } from "./sche
 const where = { qualifiedRef: nonEmpty(), path: nonEmpty(), byteHash: nonEmpty() };
 
 /** The cells of a table, every row with as many; the first `headRows` are the heads. */
-const printedTable = object({ rows: array(array(str())), headRows: int() }, { caption: str() });
+const printedTable = object(
+  { rows: array(array(str())), headRows: int() },
+  {
+    caption: str(),
+    /** The cells that cover others, which are empty. */
+    spans: array(object({ row: int(), column: int(), rows: int(), columns: int() })),
+  },
+);
 const readAs = oneOf(["table", "equation"] as const);
 
 /**

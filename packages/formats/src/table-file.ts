@@ -3,10 +3,12 @@
  * corrected and the CSV that is made of them. The CSV writes numbers as programs read them; how they are printed is here.
  */
 import { csvCell } from "./csv.js";
+import type { TableSpan } from "./pdf-table.js";
 import {
   isFields,
   isNumber,
   maybe,
+  numbers,
   type PrintedSource,
   sourceProblem,
   words,
@@ -27,6 +29,13 @@ export interface TableFile {
     readonly row: number;
     readonly column: number;
     readonly value: string;
+  }[];
+  /** The cells that cover others, as they are printed. */
+  readonly spans?: readonly TableSpan[];
+  /** Where it goes on: the box of each page after the one of `source`. */
+  readonly more?: readonly {
+    readonly page: number;
+    readonly box: readonly [x: number, y: number, width: number, height: number];
   }[];
   /** The model that read them, when the text of the document could not be read. */
   readonly by?: string;
@@ -71,7 +80,57 @@ export function tableProblem(value: unknown): string | undefined {
     )
   )
     return "changed: expected cells of the table";
+  if (!maybe(value.spans, (spans) => areSpans(spans, printed as string[][])))
+    return "spans: expected cells that cover empty ones";
+  if (
+    !maybe(
+      value.more,
+      (more) =>
+        Array.isArray(more) &&
+        more.every((one) => isFields(one) && isNumber(one.page) && numbers(one.box, 4)),
+    )
+  )
+    return "more: expected a box on each page";
   return undefined;
+}
+
+/** Whether each span is inside the table, covers more than itself, and what it covers is empty and of no other. */
+function areSpans(spans: unknown, printed: readonly (readonly string[])[]): boolean {
+  if (!Array.isArray(spans)) return false;
+  const taken = new Set<string>();
+  return spans.every((span) => {
+    if (!isFields(span)) return false;
+    const sides = [span.row, span.column, span.rows, span.columns];
+    if (!sides.every((side) => Number.isInteger(side) && (side as number) >= 0)) return false;
+    const [row, column, rows, columns] = sides as [number, number, number, number];
+    if (row + rows > printed.length || column + columns > (printed[0]?.length ?? 0)) return false;
+    if (rows * columns < 2) return false;
+    for (let down = 0; down < rows; down++)
+      for (let across = 0; across < columns; across++) {
+        const at = `${row + down}.${column + across}`;
+        if (taken.has(at)) return false;
+        taken.add(at);
+        if (down + across > 0 && printed[row + down]?.[column + across] !== "") return false;
+      }
+    return true;
+  });
+}
+
+/** The cells with the words of each group in every column of it, and the name of several rows in each: what a CSV can say. */
+function spreadCells(file: TableFile): string[][] {
+  const cells = tableCells(file);
+  for (const { row, column, rows, columns } of file.spans ?? []) {
+    const text = cells[row]?.[column] ?? "";
+    // A line of words among the rows is said once: it is no value of the columns.
+    const across = row < file.headRows ? columns : 1;
+    for (let down = 0; down < rows; down++)
+      for (let along = 0; along < across; along++) {
+        const own = cells[row + down];
+        // A head over several rows is one head.
+        if (own !== undefined && (down === 0 || row >= file.headRows)) own[column + along] = text;
+      }
+  }
+  return cells;
 }
 
 /** The cells with what a person changed. */
@@ -138,7 +197,7 @@ export function plainNumber(text: string, comma: Comma): string {
 
 /** The table as a CSV: one line of heads, the rows of a head over several joined, and the numbers as programs read them. */
 export function tableCsv(file: TableFile): string {
-  const cells = tableCells(file);
+  const cells = spreadCells(file);
   const comma = commaOf(cells.flat());
   const heads = cells.slice(0, file.headRows);
   const rows = cells.slice(file.headRows).map((row) => row.map((text) => plainNumber(text, comma)));

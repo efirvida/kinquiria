@@ -6,6 +6,7 @@ import { expect, type Page } from "@playwright/test";
 import { pdfWithSigns } from "../../../packages/harness/dist/pdf-signs-test-support.js";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { dock, more, noteCount, notes, notesOnDisk, PDF, pageText, pdfDrawn, place, select, tool, wordsAt, zoom } from "./reader-app.ts";
+import { longTable } from "./reader-parity.ts";
 
 /**
  * The PDF reader (ADR-0056, docs/design/mockups/reader.html): open a PDF over the bridge, its text layer, zoom,
@@ -1093,4 +1094,23 @@ test("reader: a passage over a sign that the PDF names wrongly and over the end 
     await page.getByRole("searchbox", { name: "Find in this document" }).fill(words);
     await expect(page.getByRole("status").filter({ hasText: "1 of 1" })).toBeVisible();
   }
+});
+
+test("reader: a table with a head over several columns goes on with the next page, and is kept with both", async ({ page, app }) => {
+  await start(page, app);
+  await longTable(page);
+  const dialog = page.getByRole("dialog", { name: "Table 2" });
+  await expect(dialog.getByRole("columnheader").filter({ has: page.getByRole("textbox", { name: "Head, columns 2 to 3" }) })).toHaveAttribute("colspan", "2");
+  // Enter goes down its own column, also under a head that covers two.
+  await dialog.getByRole("textbox", { name: "Head, columns 2 to 3" }).press("Enter");
+  await expect(dialog.getByRole("textbox", { name: "Head, column 2" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Add the rows of page 2" }).click();
+  await expect(dialog.getByRole("row")).toHaveCount(5);
+  await expect(dialog.getByRole("heading", { name: "On the page · p. 2" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Save as CSV" }).click();
+  await expect(dialog).toHaveCount(0);
+  const folder = join(app.fixture.projectDir, "data/tables");
+  const read = (end: string) => readFileSync(join(folder, readdirSync(folder).find((name) => name.endsWith(end))!), "utf8");
+  expect(read(".csv").split("\n")).toEqual(["Adhesive,Life Mean (cycles),Life Ratio", "Baseline,167700,1.00", "Toughened T1,231400,1.38", "Toughened T2,198900,1.19", ""]);
+  expect(JSON.parse(read(".table.json"))).toMatchObject({ spans: [{ row: 0, column: 1, rows: 1, columns: 2 }], more: [{ page: 2 }] });
 });

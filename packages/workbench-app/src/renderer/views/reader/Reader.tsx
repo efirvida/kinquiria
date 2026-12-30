@@ -130,6 +130,28 @@ function useFound(pdf: OpenedPdf | undefined): Found | undefined {
   return found;
 }
 
+/** What a caption says when its table began on another page. */
+const CONTINUED = /[([]\s*(?:cont|suite)/iu;
+
+/** Where a table goes on after a page: the first table of the next one, when it has no name of its own or has the same. */
+function goesOn(
+  objects: readonly DetectedObject[],
+  page: number,
+  name: string,
+): Pending["rects"][number] | undefined {
+  const [first] = objects
+    .filter((item) => item.kind === "table" && item.page === page + 1)
+    .sort((a, b) => a.y - b.y);
+  if (first === undefined) return undefined;
+  const { caption } = first;
+  const same =
+    caption?.toLowerCase().startsWith(name.toLowerCase()) &&
+    // "Table 2" is neither "Table 21" nor "Table 2.1".
+    !/^\.?\d/.test(caption.slice(name.length));
+  if (caption !== undefined && !same && !CONTINUED.test(caption)) return undefined;
+  return [first.x, first.y, first.width, first.height];
+}
+
 /** Where a link asks to open the PDF: its page, the words to show there, and the address, so that the same link asks again. */
 export interface AskedPlace {
   readonly page: number | undefined;
@@ -771,24 +793,25 @@ export function Reader({
     const box = boxOn(made.page, rect);
     if (rect === undefined || box === undefined) return null;
     const name = nameOn(made.page, made.rects);
+    const pictureOf = (on: number, part: Pending["rects"][number]) => (
+      <FigurePicture doc={pdf.doc} page={on} rect={part} name={name} drawnFor={EXTRACTED_FOR} />
+    );
     const shared = {
       box,
       name,
-      picture: (
-        <FigurePicture
-          doc={pdf.doc}
-          page={made.page}
-          rect={rect}
-          name={name}
-          drawnFor={EXTRACTED_FOR}
-        />
-      ),
+      picture: pictureOf(made.page, rect),
       onClose: () => setExtracting(undefined),
     };
     return as === "equation" ? (
       <EquationDialog {...shared} />
     ) : (
-      <TableDialog {...shared} work={title} source={sourceOf(name, made.page, rect)} />
+      <TableDialog
+        {...shared}
+        work={title}
+        source={sourceOf(name, made.page, rect)}
+        nextOf={(on) => goesOn(content?.objects ?? NONE, on, name)}
+        pictureOf={pictureOf}
+      />
     );
   };
   /** What a box can be read as: what was found there says it, and for an area of the page the person does. */

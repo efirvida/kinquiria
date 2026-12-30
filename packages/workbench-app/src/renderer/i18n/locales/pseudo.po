@@ -6414,6 +6414,10 @@ msgstr ""
 msgid "Add the report to a manuscript"
 msgstr ""
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Add the rows of page {nextPage}"
+msgstr ""
+
 #. placeholder {0}: field.label
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Add the selected text to {0}"
@@ -13876,6 +13880,11 @@ msgstr ""
 #. placeholder {0}: column + 1
 #: src/renderer/views/reader/Printed.tsx
 msgid "Head, column {0}"
+msgstr ""
+
+#. placeholder {0}: column + 1
+#: src/renderer/views/reader/Printed.tsx
+msgid "Head, columns {0} to {last}"
 msgstr ""
 
 #: src/renderer/viewers/fits/FitsViewer.tsx
@@ -30669,6 +30678,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the table has no rows yet"
+msgstr ""
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "The table on page {nextPage} has other columns, so its rows were not added."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

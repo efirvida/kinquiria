@@ -89,6 +89,38 @@ test("a table without a caption near it is not a table: an equation or a paragra
   );
 });
 
+test("a table without a caption that opens the page after another table is what follows of it, in one box", () => {
+  const page = (number: number, blocks: unknown[]) => ({
+    page: number,
+    width: 600,
+    height: 800,
+    blocks,
+  });
+  const first = [
+    words("Table 1 Life", region(1, 40, 600, 90, 10)),
+    block("table", [region(1, 40, 620, 300, 100)], ""),
+  ];
+  const next = (extra: unknown[]) => [
+    words("A running head", region(2, 40, 40, 200, 10), "paragraph"),
+    ...extra,
+    words("Batch Life", region(2, 40, 120, 300, 10), "paragraph"),
+    block("table", [region(2, 40, 136, 300, 60)], ""),
+    block("table", [region(2, 40, 136, 300, 90)], ""),
+  ];
+  const found = (pages: unknown[]) =>
+    objectsOfLayout(layout({ pages: pages as never, images: [] })).filter((one) => one.page === 2);
+  assert.deepEqual(found([page(1, first), page(2, next([]))]), [
+    { page: 2, kind: "table", x: 40, y: 120, width: 300, height: 106 },
+  ]);
+  // After a paragraph, or after a page without a table, it is not.
+  const text = words("The scatter is larger.", region(2, 40, 100, 300, 12), "paragraph");
+  assert.deepEqual(
+    found([page(1, first), page(2, next([{ ...text, regions: [region(2, 400, 100, 150, 12)] }]))]),
+    [],
+  );
+  assert.deepEqual(found([page(1, []), page(2, next([]))]), []);
+});
+
 test("a table whose caption is over its head takes it in", () => {
   const found = objectsOfLayout(
     onePage([

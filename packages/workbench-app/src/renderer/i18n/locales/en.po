@@ -6414,6 +6414,10 @@ msgstr "Add the packages"
 msgid "Add the report to a manuscript"
 msgstr "Add the report to a manuscript"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Add the rows of page {nextPage}"
+msgstr "Add the rows of page {nextPage}"
+
 #. placeholder {0}: field.label
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Add the selected text to {0}"
@@ -13877,6 +13881,11 @@ msgstr "Head and foot of the pages"
 #: src/renderer/views/reader/Printed.tsx
 msgid "Head, column {0}"
 msgstr "Head, column {0}"
+
+#. placeholder {0}: column + 1
+#: src/renderer/views/reader/Printed.tsx
+msgid "Head, columns {0} to {last}"
+msgstr "Head, columns {0} to {last}"
 
 #: src/renderer/viewers/fits/FitsViewer.tsx
 msgid "Header"
@@ -30670,6 +30679,10 @@ msgstr "the table has {rows} rows, and {most} is the most a page takes: it is no
 #: src/renderer/i18n/server-sentences.ts
 msgid "the table has no rows yet"
 msgstr "the table has no rows yet"
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "The table on page {nextPage} has other columns, so its rows were not added."
+msgstr "The table on page {nextPage} has other columns, so its rows were not added."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the target is the same library; a copy goes into another library"

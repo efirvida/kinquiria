@@ -6414,6 +6414,10 @@ msgstr "Añadir los paquetes"
 msgid "Add the report to a manuscript"
 msgstr "Añadir el informe a un manuscrito"
 
+#: src/renderer/views/reader/Printed.tsx
+msgid "Add the rows of page {nextPage}"
+msgstr "Añadir las filas de la página {nextPage}"
+
 #. placeholder {0}: field.label
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Add the selected text to {0}"
@@ -13877,6 +13881,11 @@ msgstr "Encabezado y pie de las páginas"
 #: src/renderer/views/reader/Printed.tsx
 msgid "Head, column {0}"
 msgstr "Cabecera, columna {0}"
+
+#. placeholder {0}: column + 1
+#: src/renderer/views/reader/Printed.tsx
+msgid "Head, columns {0} to {last}"
+msgstr "Cabecera, columnas {0} a {last}"
 
 #: src/renderer/viewers/fits/FitsViewer.tsx
 msgid "Header"
@@ -30670,6 +30679,10 @@ msgstr "La tabla tiene {rows} filas y en una página caben {most} como máximo: 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the table has no rows yet"
 msgstr "la tabla todavía no tiene filas"
+
+#: src/renderer/views/reader/Printed.tsx
+msgid "The table on page {nextPage} has other columns, so its rows were not added."
+msgstr "La tabla de la página {nextPage} tiene otras columnas, así que sus filas no se añadieron."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the target is the same library; a copy goes into another library"

@@ -1,9 +1,9 @@
-import { isFormula, type PrintedSource, type TableFile } from "@kinquiria/formats";
+import { isFormula, joinedTable, type PrintedSource, type TableFile } from "@kinquiria/formats";
 import type { Rect } from "@kinquiria/library/annotations";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
+import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { drawFigure } from "../../pdf/figure-picture";
 import { URGENCY } from "../../pdf/page-work";
@@ -105,10 +105,13 @@ function AskToRead({
 function Beside({
   page,
   picture,
+  more = [],
   children,
 }: {
   page: number;
   picture: ReactNode;
+  /** The pages it goes on in. */
+  more?: readonly { readonly page: number; readonly picture: ReactNode }[];
   children: ReactNode;
 }) {
   const { t } = useLingui();
@@ -119,6 +122,14 @@ function Beside({
           <Trans>On the page · p. {page}</Trans>
         </h3>
         {picture}
+        {more.map(({ page, picture }) => (
+          <Fragment key={page}>
+            <h3>
+              <Trans>On the page · p. {page}</Trans>
+            </h3>
+            {picture}
+          </Fragment>
+        ))}
       </section>
       <section aria-label={t`What was read`}>
         <h3>
@@ -298,6 +309,8 @@ export function TableDialog({
   work,
   source,
   picture,
+  nextOf,
+  pictureOf,
   onClose,
 }: {
   box: PrintedBox;
@@ -306,6 +319,9 @@ export function TableDialog({
   work: string;
   source: PrintedSource;
   picture: ReactNode;
+  /** Where it goes on, on the page after the one it is on. */
+  nextOf(page: number): Rect | undefined;
+  pictureOf(page: number, rect: Rect): ReactNode;
   onClose(): void;
 }) {
   const { t } = useLingui();
@@ -315,11 +331,39 @@ export function TableDialog({
   const [by, setBy] = useState<string>();
   const [changed, setChanged] = useState<TableFile["changed"]>([]);
   const [failure, setFailure] = useState<string>();
+  const [more, setMore] = useState<readonly { page: number; box: Rect }[]>([]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the box does not change while the dialog is open.
   useEffect(() => {
     read(box, "table").then(setPrinted, (error) => setFailure(messageOf(error)));
   }, []);
   const table = printed?.table;
+  const nextPage = (more.at(-1)?.page ?? box.page) + 1;
+  const next = by === undefined ? nextOf(nextPage - 1) : undefined;
+  const goOn = async (rect: Rect) => {
+    setFailure(undefined);
+    try {
+      const { table: rest } = await read({ ...box, page: nextPage, rect }, "table");
+      const joined =
+        table === undefined || rest === undefined ? undefined : joinedTable(table, rest);
+      if (joined === undefined)
+        setFailure(t`The table on page ${nextPage} has other columns, so its rows were not added.`);
+      else {
+        setPrinted({ table: joined });
+        setChanged((known) => known.filter(({ row }) => joined.rows[row] !== undefined));
+        setMore((known) => [...known, { page: nextPage, box: rect }]);
+      }
+    } catch (error) {
+      setFailure(messageOf(error));
+    }
+  };
+  const spanAt = (row: number, column: number) =>
+    table?.spans?.find(
+      (one) =>
+        row >= one.row &&
+        row < one.row + one.rows &&
+        column >= one.column &&
+        column < one.column + one.columns,
+    );
   const change = (row: number, column: number, value: string) =>
     setChanged((known) => {
       const others = known.filter((one) => one.row !== row || one.column !== column);
@@ -332,7 +376,13 @@ export function TableDialog({
     const cell = event.currentTarget.closest("td, th") as HTMLTableCellElement | null;
     const rows = [...(cell?.closest("table")?.rows ?? [])];
     const at = rows.indexOf(cell?.parentElement as HTMLTableRowElement);
-    rows[at + 1]?.cells[cell?.cellIndex ?? 0]?.querySelector("input")?.focus();
+    // A cell can cover others: the one under it is the next of its column.
+    const column = cell?.dataset.column ?? "0";
+    rows
+      .slice(at + 1)
+      .flatMap((row) => [...row.cells].filter((one) => one.dataset.column === column))[0]
+      ?.querySelector("input")
+      ?.focus();
   };
   const body = table?.rows.slice(table.headRows) ?? [];
   const isRight = (column: number) => {
@@ -343,6 +393,9 @@ export function TableDialog({
     // biome-ignore lint/suspicious/noArrayIndexKey: the rows and the columns of a printed table do not move.
     <tr key={row}>
       {cells.map((value, column) => {
+        const span = spanAt(row, column);
+        if (span !== undefined && (span.row !== row || span.column !== column)) return null;
+        const last = column + (span?.columns ?? 1);
         const own = changed.find((one) => one.row === row && one.column === column);
         const Cell = isHead ? "th" : "td";
         const look = [isRight(column) && "r", own && "is-doubt"].filter(Boolean).join(" ");
@@ -350,6 +403,9 @@ export function TableDialog({
           <Cell
             // biome-ignore lint/suspicious/noArrayIndexKey: as above.
             key={column}
+            data-column={column}
+            {...(span !== undefined && span.columns > 1 ? { colSpan: span.columns } : {})}
+            {...(span !== undefined && span.rows > 1 ? { rowSpan: span.rows } : {})}
             {...(isHead ? { scope: "col" } : {})}
             {...(look === "" ? {} : { className: look })}
           >
@@ -358,7 +414,9 @@ export function TableDialog({
               title={own === undefined ? undefined : t`Printed: ${value}`}
               aria-label={
                 isHead
-                  ? t`Head, column ${column + 1}`
+                  ? last > column + 1
+                    ? t`Head, columns ${column + 1} to ${last}`
+                    : t`Head, column ${column + 1}`
                   : column === 0
                     ? t`Row name`
                     : t`${cells[0]}, column ${column + 1}`
@@ -380,6 +438,8 @@ export function TableDialog({
       headRows: table.headRows,
       printed: table.rows,
       changed,
+      ...(table.spans === undefined ? {} : { spans: table.spans }),
+      ...(more.length === 0 ? {} : { more }),
       ...(by === undefined ? {} : { by }),
     };
     const { path } = await bridge.request("tables.create", {
@@ -395,7 +455,11 @@ export function TableDialog({
       {...(table === undefined ? {} : { action: t`Save as CSV`, act: save })}
       onClose={onClose}
     >
-      <Beside page={box.page} picture={picture}>
+      <Beside
+        page={box.page}
+        picture={picture}
+        more={more.map((one) => ({ page: one.page, picture: pictureOf(one.page, one.box) }))}
+      >
         {table !== undefined && (
           <div className="rd-x-table">
             <table className="table">
@@ -404,6 +468,14 @@ export function TableDialog({
               </thead>
               <tbody>{body.map((cells, row) => line(cells, row + table.headRows, false))}</tbody>
             </table>
+          </div>
+        )}
+        {table !== undefined && next !== undefined && (
+          <div className="rd-x-ask">
+            <button className="btn btn-sm" type="button" onClick={() => void goOn(next)}>
+              <Icon name="plus" />
+              <Trans>Add the rows of page {nextPage}</Trans>
+            </button>
           </div>
         )}
         {failure !== undefined && (

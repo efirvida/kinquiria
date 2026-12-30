@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { PrintedText } from "./pdf-math.js";
-import { tableOfPrinted } from "./pdf-table.js";
+import { joinedTable, tableOfPrinted } from "./pdf-table.js";
+import { type TableFile, tableCsv, tableProblem } from "./table-file.js";
 
 /** Words that begin at a place, a sign each, as the page prints them. */
 const words = (text: string, x: number, y: number, size = 10): PrintedText[] =>
@@ -63,5 +64,73 @@ describe("tableOfPrinted", () => {
     );
     assert.equal(tableOfPrinted(text, []), undefined);
     assert.equal(tableOfPrinted([], []), undefined);
+  });
+
+  it("records a head over several columns by the line under it, and the CSV has it in each", () => {
+    const table = tableOfPrinted(
+      [
+        ...words("Life", 280, 130),
+        ...row(["Adhesive", "Mean", "Spread"], 146),
+        ...row(["Baseline", "167 700", "1.00"], 166),
+        ...row(["Toughened", "231 400", "1.38"], 180),
+      ],
+      [rule(118), rule(134, 220, 130), rule(152), rule(186)],
+    );
+    assert.deepEqual(table?.rows[0], ["", "Life", ""]);
+    assert.equal(table?.headRows, 2);
+    assert.deepEqual(table?.spans, [{ row: 0, column: 1, rows: 1, columns: 2 }]);
+    const file: TableFile = {
+      version: 1,
+      source: { name: "Table 1", work: "" },
+      headRows: 2,
+      printed: table?.rows ?? [],
+      spans: table?.spans ?? [],
+      changed: [],
+    };
+    assert.equal(tableProblem(file), undefined);
+    assert.equal(tableCsv(file).split("\n")[0], "Adhesive,Life Mean,Life Spread");
+    const over = { ...file, spans: [{ row: 1, column: 0, rows: 1, columns: 2 }] };
+    assert.match(tableProblem(over) ?? "", /^spans/);
+  });
+
+  it("gives the name of several rows to all of them, at their middle or beside one", () => {
+    const rows = (named: string) => [
+      ...row(["Batch", "Life", "Ratio"], 130),
+      ...row([named, "10", "1.0"], 150),
+      ...row(["", "20", "1.1"], 164),
+      ...row(["", "30", "1.2"], 184),
+      ...row(["B2", "40", "1.3"], 198),
+      ...row(["", "50", "1.4"], 212),
+    ];
+    const drawn = [rule(118), rule(136), rule(169), rule(218)];
+    const between = tableOfPrinted([...rows(""), ...words("B1", 100, 157)], drawn);
+    assert.deepEqual(
+      between?.rows.map(([name]) => name),
+      ["Batch", "B1", "", "B2", "", ""],
+    );
+    assert.deepEqual(between?.spans, [
+      { row: 1, column: 0, rows: 2, columns: 1 },
+      { row: 3, column: 0, rows: 3, columns: 1 },
+    ]);
+    assert.deepEqual(tableOfPrinted(rows("B1"), drawn)?.spans, between?.spans);
+    // With no line between them, an empty place is an empty place.
+    assert.equal(tableOfPrinted(rows("B1"), [rule(118), rule(136), rule(218)])?.spans, undefined);
+  });
+
+  it("goes on with the rows of the next page, without the heads printed again", () => {
+    const heads = [["Adhesive", "Life"]];
+    const first = { headRows: 1, rows: [...heads, ["A", "1"], ["Continued on next page", ""]] };
+    const next = { headRows: 1, rows: [...heads, ["B", "2"]] };
+    assert.deepEqual(joinedTable(first, next)?.rows, [...heads, ["A", "1"], ["B", "2"]]);
+    // Heads that are not printed again are rows.
+    const bare = {
+      headRows: 1,
+      rows: [
+        ["B", "2"],
+        ["C", "3"],
+      ],
+    };
+    assert.deepEqual(joinedTable(first, bare)?.rows.length, 4);
+    assert.equal(joinedTable(first, { headRows: 0, rows: [["B", "2", "3"]] }), undefined);
   });
 });
