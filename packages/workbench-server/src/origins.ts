@@ -120,3 +120,50 @@ export function citedIn(item: ReadItem, answers: string): boolean {
     ).test(answers)
   );
 }
+
+/** What only lists what there is, by its title: who reads the list has not read what it names. */
+const LISTS: ReadonlySet<string> = new Set([
+  "library_sources",
+  "library_candidates",
+  "workspace_search",
+  "workspace_neighbors",
+]);
+/** How much of what the calls returned is kept to look for a name in: the last of it. */
+const MAX_HEARD = 2_000_000;
+
+/** What the session was given, with what this call returned: a name that is there was not said from memory. */
+export function hearing(heard: string, tool: string, result: unknown): string {
+  if (LISTS.has(tool)) return heard;
+  return `${heard}\n${JSON.stringify(result) ?? ""}`.slice(-MAX_HEARD);
+}
+
+/** At most these are named under an answer. */
+const MAX_NAMED = 5;
+
+/**
+ * The mark of an answer that names sources of the project nobody gave the agent to read (ADR-0014, amendment of
+ * 2026-12-10). A source is let pass when the agent read it, or its name was in what it was given: by the person, or by a
+ * tool that says more than a list of titles.
+ */
+export function namedUnread(
+  answer: { readonly text: string; readonly origins?: readonly Origin[] | undefined },
+  known: readonly { readonly id: string; readonly label: string }[],
+  given: { readonly read: readonly string[]; readonly heard: string },
+): Origin | undefined {
+  const said = (answer.origins ?? []).map(({ name }) => name ?? "").join("\n");
+  const names = known
+    .map(({ id, label }): ReadItem => ({ id, label, kind: "source" }))
+    .filter(
+      (one) =>
+        citedIn(one, answer.text) &&
+        !given.read.includes(one.label) &&
+        !given.read.includes(one.id) &&
+        !citedIn(one, said) &&
+        !citedIn(one, given.heard),
+    )
+    .map(({ label }) => label);
+  const once = [...new Set(names)];
+  if (once.length === 0) return undefined;
+  const name = once.slice(0, MAX_NAMED).join(", ") + (once.length > MAX_NAMED ? "…" : "");
+  return { at: answer.text.trimEnd().length, from: "unread", name };
+}

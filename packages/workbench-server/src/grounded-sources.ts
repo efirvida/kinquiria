@@ -13,7 +13,13 @@ import {
   readProject,
   sourceTextHolds,
 } from "@kinquiria/harness";
-import { LibraryCatalog, readLibraryManifest, sourceViews } from "@kinquiria/library";
+import {
+  LibraryCatalog,
+  readLibraryManifest,
+  type SourceView,
+  sourceViews,
+} from "@kinquiria/library";
+import { familyName } from "./cite-name.js";
 
 export interface GroundedLibraryInfo {
   readonly id: string;
@@ -32,12 +38,20 @@ export interface GroundedSources {
   readonly workspace: string;
   /** A source as people name it, "Okonkwo 2019", by the folder of its library. */
   sourceName?(libraryRoot: string, sourceId: string): string | undefined;
+  /** Every source of the project's libraries, as people name them. */
+  sourceNames?(): readonly { readonly id: string; readonly label: string }[];
   /** The text asset hash the library holds now for each source (absent: the source has none). */
   textAssets(libraryId: string, sourceIds: readonly string[]): Promise<Map<string, string>>;
   /** Whether the text the library holds now for a source, after its PDF was replaced, still has this passage. */
   sourceHolds(libraryId: string, sourceId: string, text: string): Promise<boolean>;
   /** Whether the note file still holds this text. */
   noteHolds(notePath: string, text: string): boolean;
+}
+
+/** As it is cited, by the family name and the year. */
+function nameOf(view: SourceView): string {
+  const family = familyName(view.firstAuthor ?? "");
+  return family === "" || view.year === undefined ? view.title : `${family} ${view.year}`;
 }
 
 export function createGroundedSources(options: {
@@ -54,13 +68,13 @@ export function createGroundedSources(options: {
       const view = sourceViews(LibraryCatalog.open(scope.root), scope.id).find(
         (one) => one.sourceId === sourceId,
       );
-      if (view === undefined) return undefined;
-      // "Okonkwo, A.": the family name is what is cited.
-      const family = view.firstAuthor?.split(",")[0]?.trim();
-      return family === undefined || family === "" || view.year === undefined
-        ? view.title
-        : `${family} ${view.year}`;
+      return view === undefined ? undefined : nameOf(view);
     },
+    sourceNames: () =>
+      options
+        .scopes()
+        .flatMap((scope) => sourceViews(LibraryCatalog.open(scope.root), scope.id))
+        .map((view) => ({ id: view.sourceId, label: nameOf(view) })),
     libraries: () =>
       options.scopes().map((scope) => {
         const views = sourceViews(LibraryCatalog.open(scope.root), scope.id);

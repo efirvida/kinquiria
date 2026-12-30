@@ -278,6 +278,26 @@ test.describe("where an answer comes from", () => {
   });
 });
 
+test.describe("an answer that names sources of the library", () => {
+  const call = (id: string, name: string, details: object): Steps => [event({ type: "tool_start", id, name, input: { libraryRoot: "libs/thesis" } }), event({ type: "tool_end", id, name, result: { content: [{ type: "text", text: "Done." }], details }, isError: false })];
+  test.use({
+    agent: script(
+      ...begin,
+      ...call("t1", "library_sources", { sources: [{ id: "S-0001" }, { id: "S-0002" }] }),
+      ...call("t2", "library_read", { hits: [{ sourceId: "S-0001" }] }),
+      said("Lovelace et al. 2019 measured it, and Hopper (2020) did not."),
+      end,
+    ),
+  });
+
+  test("the application says which one was not read, although the agent did not", async ({ page, app }) => {
+    await start(page, app);
+    await expect(convo(page)).toContainText("Named but not read: Hopper 2020");
+    await expect(convo(page).getByText("Named but not read")).toHaveCount(1);
+    await expect(convo(page)).not.toContainText("read: Lovelace");
+  });
+});
+
 test.describe("files that go with a message", () => {
   test.use({ agent: script(...begin, said("Read."), end) });
 

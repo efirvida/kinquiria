@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { citedIn, databasesOf, readBy, readOrigins } from "./origins.js";
+import { citedIn, databasesOf, hearing, namedUnread, readBy, readOrigins } from "./origins.js";
 
 test("the marks of an answer become where its statements come from, checked against what was asked", () => {
   const raw =
@@ -54,4 +54,34 @@ test("what was read is told from what the answer names", () => {
     ),
     ["semanticscholar"],
   );
+});
+
+test("an answer that names a source nobody gave the agent to read says so", () => {
+  const known = [
+    { id: "S-0001", label: "Okonkwo 2019" },
+    { id: "S-0002", label: "Haverkamp 2018" },
+    { id: "S-0003", label: "Reyes 2021" },
+  ];
+  const text =
+    "Okonkwo et al. (2019) measured it, Haverkamp 2018 did not, and Reyes (2021) doubts it.\n";
+  const nothing = { read: [], heard: "" };
+  assert.deepEqual(namedUnread({ text }, known, nothing), {
+    at: text.length - 1,
+    from: "unread",
+    name: "Okonkwo 2019, Haverkamp 2018, Reyes 2021",
+  });
+  // Read, told by the person or a tool, or said already by the agent itself.
+  const heard = hearing("Compare it with Reyes 2021.", "review_read", {
+    details: { sourceId: "S-0009" },
+  });
+  const origins = [{ at: 3, from: "unread" as const, name: "Haverkamp et al. 2018" }];
+  assert.equal(namedUnread({ text, origins }, known, { read: ["Okonkwo 2019"], heard }), undefined);
+  assert.equal(namedUnread({ text: "Nothing is named." }, known, nothing), undefined);
+  // A list of titles is no reading; any other tool is.
+  assert.equal(hearing("", "library_sources", { id: "S-0001" }), "");
+  assert.match(hearing("", "library_how_cited", { id: "S-0001" }), /S-0001/);
+  const many = Array.from({ length: 7 }, (_, n) => ({ id: `S-${n}`, label: `Name${n} 2001` }));
+  const named = namedUnread({ text: many.map(({ label }) => label).join(", ") }, many, nothing);
+  assert.equal(named?.name?.split(", ").length, 5);
+  assert.ok(named?.name?.endsWith("…"));
 });

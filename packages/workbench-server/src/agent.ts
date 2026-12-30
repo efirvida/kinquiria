@@ -68,7 +68,15 @@ import type {
   WorkKind,
 } from "./methods.js";
 import type { Always } from "./notebook-permissions.js";
-import { citedIn, databasesOf, type ReadItem, readBy, readOrigins } from "./origins.js";
+import {
+  citedIn,
+  databasesOf,
+  hearing,
+  namedUnread,
+  type ReadItem,
+  readBy,
+  readOrigins,
+} from "./origins.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import { WORK_LABELS } from "./routing.js";
 import { type WorkStep, workDone, workOf } from "./work-trace.js";
@@ -108,6 +116,8 @@ interface Session {
   /** What the agent was given to read, and the databases it asked (origins.ts). */
   read: ReadItem[];
   asked: Set<string>;
+  /** What it was given since it was opened, as text: a source named there was not named from memory. Not kept on disk. */
+  heard: string;
   failure: string | undefined;
   /** Read back from disk: the agent has no memory of it until the next prompt hands it the conversation. */
   restored?: boolean;
@@ -323,6 +333,7 @@ export function createAgentService(options: {
     used: [...(saved.used ?? [])],
     read: [...(saved.read ?? [])],
     asked: new Set(saved.asked),
+    heard: "",
     failure: undefined,
     restored: true,
     piFile: saved.piSession,
@@ -509,11 +520,44 @@ export function createAgentService(options: {
    * The end of a turn. What was still running when it ended (the person stopped it) did not finish. In a grounded
    * session: the citations, the gaps, and whether it was grounded at all.
    */
+  /** Says under each answer of the turn which sources of the project it names and were not read. */
+  const markUnread = (session: Session): void => {
+    if (session.grounded) return;
+    const asked = session.items.findLastIndex(({ kind }) => kind === "user_text");
+    const answers = session.items
+      .slice(asked + 1)
+      .filter((item) => item.kind === "agent_text")
+      .filter(({ text }) => text.trim() !== "");
+    if (answers.length === 0) return;
+    const known = sources?.sourceNames?.() ?? [];
+    // What was said before in this conversation had its mark there, if it needed one.
+    const before = session.items
+      .slice(0, asked + 1)
+      .flatMap((item) =>
+        item.kind === "agent_text" || item.kind === "user_text" ? [item.text] : [],
+      );
+    const heard = `${before.join("\n")}\n${session.heard}`;
+    const read = [
+      ...session.read.flatMap(({ id, label }) => [id, label]),
+      ...session.registry.all().map(({ label }) => label),
+    ];
+    for (const item of answers) {
+      const mark = namedUnread(item, known, { read, heard });
+      if (mark === undefined) continue;
+      put(session, { ...item, origins: [...(item.origins ?? []), mark] });
+      read.push(
+        ...known
+          .filter((one) => citedIn({ ...one, kind: "source" }, item.text))
+          .map(({ label }) => label),
+      );
+    }
+  };
   const finishTurn = (session: Session): void => {
     // Work handed over ends by itself: it can go on after the turn.
     for (const item of [...session.items])
       if (item.kind === "tool" && item.state === "running")
         put(session, { ...item, state: "error" });
+    markUnread(session);
     const turn = session.turn;
     const id = session.turnItemId;
     session.turn = undefined;
@@ -702,6 +746,7 @@ export function createAgentService(options: {
             for (const hit of searchOutcome(event.result)?.hits ?? []) session.registry.add(hit);
           for (const database of databasesOf(event.name, input, event.result))
             session.asked.add(database);
+          session.heard = hearing(session.heard, event.name, event.result);
           for (const one of readBy(event.name, input, event.result, (root, id) =>
             sources?.sourceName?.(root, id),
           ))
@@ -993,6 +1038,7 @@ export function createAgentService(options: {
         used: [],
         read: [],
         asked: new Set(),
+        heard: "",
         failure: undefined,
         ...(scope === undefined ? {} : { grounded: scope }),
         registry: new HitRegistry(),
@@ -1093,6 +1139,7 @@ export function createAgentService(options: {
       };
       session.places.set(said, place);
       for (const one of read ?? []) keepRead(session, one);
+      session.heard += `\n${text}`;
       session.busy = true;
       setState(session, "working");
       const run = (driver: PiDriver, sent: string) => {
