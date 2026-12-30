@@ -89,10 +89,12 @@ export function openInRow(path: string, act: FileActions): MenuRow {
 
 /** The viewers a file can open with, by its name: the file of a tab may already be read as text. */
 export const viewersOf = (path: string, read?: DocumentRead) =>
-  choicesFor({ path, format: formatOf(path) }).map((viewer) => ({
-    id: viewer.id,
-    label: viewer.label({ path, read: read ?? ({ path } as DocumentRead) }),
-  }));
+  choicesFor({ path, format: formatOf(path), ...(read !== undefined && { read }) }).map(
+    (viewer) => ({
+      id: viewer.id,
+      label: viewer.label({ path, read: read ?? ({ path } as DocumentRead) }),
+    }),
+  );
 
 /** The viewer a file opens with now, or would open with. */
 export const viewerNow = (path: string, act: Pick<FileActions, "viewerOf">): string =>

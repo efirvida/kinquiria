@@ -6,6 +6,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, TINY_PNG } from "./library-app.ts";
+import { clamp, specimen } from "./mesh-fixture.ts";
 import { samplePdf } from "./manuscript-build-fake.ts";
 
 /** The first rows of files.html as files-table.js has them (columns: coupon_id … temp_c); an empty cell is shown as NA. */
@@ -388,6 +389,18 @@ const changedOutside = (page: Page) =>
   page.getByRole("alert").filter({ hasText: "The file changed outside the application" }).waitFor({ timeout: 15_000 });
 const openMedia = (path: string) => async (page: Page) => {
   await openFiles(page, path, "data/coupons.csv", path);
+};
+/** One of the two meshes, drawn: its colours come after its form. */
+const openMesh = (name: string) => async (page: Page) => {
+  await openMedia(`data/${name}`)(page);
+  await page.getByRole("main", { name: "File viewer" }).getByRole("img", { name: `${name} in 3D` }).waitFor();
+  if (name === "specimen.vtu") await page.locator(".mesh-ramp").waitFor();
+  await page.waitForTimeout(300);
+};
+const meshes = async (_: Page, app: LibraryApp) => {
+  const data = join(app.fixture.projectDir, "data");
+  writeFileSync(join(data, "specimen.vtu"), specimen());
+  writeFileSync(join(data, "clamp.stl"), clamp());
 };
 export const more = (page: Page, name: string) => button(page, name).click();
 const agentTab = (page: Page) => page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: "Agent" }).click();
@@ -835,6 +848,25 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
       await page.mouse.move(0, 0);
     },
     { prepare: async (_, app) => writeFile(join(app.fixture.projectDir, "data/strain-field.h5"), await strainField("axes")) },
+  ),
+  media("mesh", openMesh("specimen.vtu"), { prepare: meshes }),
+  media(
+    "mesh-cut",
+    async (page) => {
+      await openMesh("specimen.vtu")(page);
+      await page.getByLabel("Cutting plane").selectOption("Across x");
+      await page.waitForTimeout(500);
+    },
+    { prepare: meshes },
+  ),
+  media("mesh-plain", openMesh("clamp.stl"), { prepare: meshes }),
+  media(
+    "menu-mesh",
+    async (page) => {
+      await openMesh("specimen.vtu")(page);
+      await more(page, "More for this file");
+    },
+    { prepare: meshes },
   ),
   media("binary", openMedia("data/frame-log.bin")),
   media("menu-more", async (page) => {

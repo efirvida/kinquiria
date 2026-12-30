@@ -26,6 +26,7 @@ test("every format id of the MVP exists", () => {
       "pdf",
       "media",
       "hdf5",
+      "mesh",
       "binary",
     ],
   );
@@ -46,6 +47,8 @@ test("the extension decides the format, case-insensitively", () => {
     ["clip.wav", "media"],
     ["run.h5", "hdf5"],
     ["run.HDF5", "hdf5"],
+    ["blade.STL", "mesh"],
+    ["case_500.vtu", "mesh"],
     ["bundle.zip", "binary"],
     ["table.parquet", "binary"],
     ["script.py", "text"],
@@ -77,6 +80,11 @@ test("an .h5 is HDF5 when its bytes start as one, at 0 or after a block of the u
   assert.equal(formatOf("run.h5", after), "hdf5");
   assert.equal(formatOf("run.h5", Buffer.from("not one, whatever its name")), "binary");
   assert.equal(formatOf("run.h5", Buffer.alloc(0)), "binary");
+});
+
+test("an .obj with the bytes of a compiler is no mesh", () => {
+  assert.equal(formatOf("wing.obj", Buffer.from("v 0 0 0\n")), "mesh");
+  assert.equal(formatOf("main.obj", Buffer.from([0x64, 0x86, 0, 0, 1])), "binary");
 });
 
 test("a text format whose bytes are binary is binary", () => {
@@ -114,6 +122,6 @@ test("validation per format: text formats need UTF-8, JSON formats need a valid 
   assert.match(validateContent("canvas", "{not json", validators)[0] ?? "", /JSON/);
   assert.match(validateContent("ipynb", "{}", {})[0] ?? "", /validator/);
   assert.match(validateContent("text", "a\0b", validators)[0] ?? "", /NUL/);
-  for (const format of ["image", "pdf", "media", "hdf5", "binary"] as const)
+  for (const format of ["image", "pdf", "media", "hdf5", "mesh", "binary"] as const)
     assert.match(validateContent(format, "x", validators)[0] ?? "", /text/);
 });

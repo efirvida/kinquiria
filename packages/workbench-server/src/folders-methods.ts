@@ -97,6 +97,9 @@ export const SEEN_THERE = [
   "hdf5.tree",
   "hdf5.window",
   "hdf5.attributes",
+  "mesh.open",
+  "mesh.values",
+  "mesh.cut",
 ] as const;
 
 const OF_PYTHON = [

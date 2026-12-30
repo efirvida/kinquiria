@@ -9,6 +9,7 @@ import {
   int,
   lit,
   nonEmpty,
+  num,
   object,
   oneOf,
   record,
@@ -32,6 +33,15 @@ export const fileEntry = object(
   { path: nonEmpty(), name: nonEmpty(), kind: oneOf(["file", "dir"]) },
   { size: int(), status: oneOf(["modified", "new"]), generated: lit(true) },
 );
+
+/**
+ * What is drawn of a mesh, as lists of numbers in base 64 with the least byte first: `positions`, x, y and z of each point from
+ * the middle of the box of the mesh (32-bit decimals); `triangles` and `lines`, the points of each (32-bit whole numbers); `edges`,
+ * a byte for each triangle that says which of its sides are sides of a face of the mesh (1, 2 and 4).
+ */
+const meshShape = object({ positions: str(), triangles: str(), edges: str(), lines: str() });
+/** Which numbers of the file: `component` is absent for the size of a vector, and for a field of one number. */
+const meshField = object({ name: str(), on: oneOf(["points", "cells"]) }, { component: int() });
 
 const fileContent = tagged("kind", {
   text: object({ kind: lit("text"), text: str(), truncated: bool() }),
@@ -141,6 +151,8 @@ export const documentRead = variants("format", {
   media: object({ ...documentBase, facts: object({}) }, documentOptional),
   /** An HDF5 file: what it holds is asked of `hdf5.tree`, never read with the file. */
   hdf5: object({ ...documentBase, facts: object({}) }, documentOptional),
+  /** A mesh, with the numbers it has on its points or cells: `mesh.open` reads it. `text`: it is written as text. */
+  mesh: object({ ...documentBase, facts: object({ text: bool() }) }, documentOptional),
   binary: object({ ...documentBase, facts: object({}) }, documentOptional),
 });
 
@@ -289,6 +301,46 @@ export const FILES_METHODS = {
       ),
       more: int(),
     }),
+  },
+  /**
+   * A mesh of the project (ADR-0060 §10): what it has, and its outside to be drawn. `less`: it has more triangles than can be
+   * drawn well, and its shape has less detail. `solid`: it has cells with volume, that `mesh.cut` can cut.
+   */
+  "mesh.open": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      facts: object({
+        points: int(),
+        cells: int(),
+        low: array(num()),
+        high: array(num()),
+        solid: bool(),
+        less: bool(),
+        fields: array(object({ name: str(), on: oneOf(["points", "cells"]), components: int() })),
+      }),
+      shape: meshShape,
+    }),
+  },
+  /**
+   * The numbers of a field on the outside of a mesh, as 32-bit decimals in base 64: one for each point of its shape, or, when
+   * they are of the cells, one for each triangle and then for each line. `range`, of the whole mesh; absent with no number.
+   */
+  "mesh.values": {
+    params: object({ path: nonEmpty(), field: meshField }),
+    result: object({ values: str() }, { range: object({ min: num(), max: num() }) }),
+  },
+  /** What the plane at `at` of an axis, in the numbers of the file, cuts of the cells with volume, and a field on it. */
+  "mesh.cut": {
+    params: object(
+      { path: nonEmpty(), axis: oneOf(["x", "y", "z"]), at: num() },
+      { field: meshField },
+    ),
+    result: object({ shape: meshShape }, { values: str() }),
+  },
+  /** The view of a mesh, a PNG in base 64, as a picture beside its file, under the first name that is free. */
+  "mesh.picture": {
+    params: object({ path: nonEmpty(), png: nonEmpty() }),
+    result: object({ path: nonEmpty() }),
   },
   /** A text file as the last snapshot of the project has it; no `text` when it is not in one, or is not text. */
   "files.snapshot": { params: object({ path: nonEmpty() }), result: object({}, { text: str() }) },

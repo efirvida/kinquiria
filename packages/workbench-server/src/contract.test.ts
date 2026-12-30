@@ -88,6 +88,20 @@ test("session run summaries accept only complete integer counts, and remain opti
 });
 
 /** The protocol of a systematic review, and a review taken through everything a person and the agent do to it. */
+/** A mesh of one box, with a number on each of its points. */
+const BOX = `# vtk DataFile Version 3.0
+box
+ASCII
+DATASET STRUCTURED_POINTS
+DIMENSIONS 2 2 2
+ORIGIN 0 0 0
+SPACING 1 1 1
+POINT_DATA 8
+SCALARS height float
+LOOKUP_TABLE default
+0 0 0 0 1 1 1 1
+`;
+
 const REVIEW: Methods["systematic.create"]["params"]["protocol"] = {
   question: "Does refinement help?",
   criteria: [
@@ -844,6 +858,14 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("hdf5.window", { path: "run.h5", dataset: "run/strain", rows: 2 });
         await exercise("hdf5.attributes", { path: "run.h5", dataset: "run/strain" });
         await exercise("files.read2", { path: "run.h5" });
+        await writeFile(join(root, "box.vtk"), BOX);
+        await exercise("files.read2", { path: "box.vtk" });
+        await exercise("mesh.open", { path: "box.vtk" });
+        const height = { name: "height", on: "points" };
+        await exercise("mesh.values", { path: "box.vtk", field: height });
+        await exercise("mesh.cut", { path: "box.vtk", axis: "z", at: 0.5, field: height });
+        const png = "iVBORw0KGgo=";
+        await exercise("mesh.picture", { path: "box.vtk", png });
         const crate = {
           "@graph": [
             { "@id": "ro-crate-metadata.json", about: { "@id": "./" } },

@@ -23,6 +23,7 @@ export const FORMAT_IDS = [
   "pdf",
   "media",
   "hdf5",
+  "mesh",
   "binary",
 ] as const;
 export type FormatId = (typeof FORMAT_IDS)[number];
@@ -84,6 +85,17 @@ const BY_EXTENSION: ReadonlyMap<string, Known> = new Map([
     ".parquet": "application/vnd.apache.parquet",
     ".npy": "application/x-npy",
   }),
+  ...kinds("mesh", {
+    ".stl": "model/stl",
+    ".obj": "model/obj",
+    ".ply": "model/ply",
+    ".vtk": "model/vnd.vtk",
+    ".vtu": "model/vnd.vtk",
+    ".vtp": "model/vnd.vtk",
+    ".vts": "model/vnd.vtk",
+    ".vtr": "model/vnd.vtk",
+    ".vti": "model/vnd.vtk",
+  }),
   ...kinds("hdf5", { ".h5": "application/x-hdf5", ".hdf5": "application/x-hdf5" }),
   ...kinds("text", {
     ".txt": "text/plain",
@@ -135,6 +147,9 @@ export function formatOf(path: string, head?: Uint8Array): FormatId {
         : (known?.format ?? "text");
   if (head !== undefined && isTextFormat(format) && sniff(head) === "binary") return "binary";
   if (head !== undefined && format === "hdf5" && !startsHdf5(head)) return "binary";
+  // A compiler gives its results the ending that a mesh has: those are bytes, and a mesh in OBJ is text.
+  if (head !== undefined && extensionOf(path) === ".obj" && sniff(head) === "binary")
+    return "binary";
   return format;
 }
 

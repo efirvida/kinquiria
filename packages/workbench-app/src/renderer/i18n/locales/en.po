@@ -1821,6 +1821,10 @@ msgstr "{cards, plural, one {# card} other {# cards}}"
 msgid "{cell} of {name}"
 msgstr "{cell} of {name}"
 
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "{cells, plural, one {# cell} other {{count} cells}}"
+msgstr "{cells, plural, one {# cell} other {{count} cells}}"
+
 #: src/renderer/viewers/index.ts
 msgid "{cells, plural, one {# cell} other {# cells}}"
 msgstr "{cells, plural, one {# cell} other {# cells}}"
@@ -3062,6 +3066,10 @@ msgstr "{name} has no terminal."
 msgid "{name} has not answered since {since}"
 msgstr "{name} has not answered since {since}"
 
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "{name} in 3D. The arrow keys turn it, + and − bring it near and far."
+msgstr "{name} in 3D. The arrow keys turn it, + and − bring it near and far."
+
 #. placeholder {0}: made.path
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} is in {0}, {weight}."
@@ -3206,6 +3214,10 @@ msgstr "{name}, lines {from} to {to}"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "{name}, map"
 msgstr "{name}, map"
+
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "{name}, of the cells"
+msgstr "{name}, of the cells"
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 #: src/renderer/views/ledger/ProblemDialogs.tsx
@@ -3868,6 +3880,10 @@ msgstr "{running} running. Show the list"
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "{said} Nothing was saved."
 msgstr "{said} Nothing was saved."
+
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "{said}, size"
+msgstr "{said}, size"
 
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "{same, plural, one {# is as it was.} other {# are as they were.}}"
@@ -5713,6 +5729,10 @@ msgstr "Acronyms and terms"
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Across"
 msgstr "Across"
+
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "Across {one}"
+msgstr "Across {one}"
 
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Action"
@@ -7773,6 +7793,7 @@ msgid "Both records"
 msgstr "Both records"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 msgid "Box"
 msgstr "Box"
 
@@ -9262,6 +9283,7 @@ msgstr "collections"
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/notes/NoteForm.tsx
 #: src/renderer/views/reader/Reader.tsx
@@ -10171,6 +10193,10 @@ msgstr "Cut"
 msgid "Cut, copy"
 msgstr "Cut, copy"
 
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "Cutting plane"
+msgstr "Cutting plane"
+
 #: src/renderer/ui/ThemeMenu.tsx
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Dark"
@@ -10479,6 +10505,7 @@ msgstr "Description"
 msgid "Description of the project"
 msgstr "Description of the project"
 
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Detail"
 msgstr "Detail"
@@ -11044,6 +11071,10 @@ msgstr "Drawings made with commands"
 #: src/renderer/viewers/chart-data/Drawn.tsx
 msgid "Drawn by hand. It can stay as it is, or be tightened to the line under it."
 msgstr "Drawn by hand. It can stay as it is, or be tightened to the line under it."
+
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "Drawn with fewer triangles than it has"
+msgstr "Drawn with fewer triangles than it has"
 
 #: src/renderer/views/startup/Start.tsx
 msgid "Drop PDFs, data or a .bib file here"
@@ -12443,6 +12474,7 @@ msgid "Fit to content (0)"
 msgstr "Fit to content (0)"
 
 #: src/renderer/viewers/image/ImageViewer.tsx
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 msgid "Fit to the window"
 msgstr "Fit to the window"
 
@@ -14801,6 +14833,10 @@ msgstr "It has no rules and no checklist in it."
 msgid "It has no title."
 msgstr "It has no title."
 
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "It has too many cells to draw their sides."
+msgstr "It has too many cells to draw their sides."
+
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "It identifies the exact versions of every package"
@@ -16883,6 +16919,10 @@ msgstr "Look"
 msgid "Look again"
 msgstr "Look again"
 
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "Look along {one}"
+msgstr "Look along {one}"
+
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Look at it here"
@@ -17651,6 +17691,10 @@ msgstr "Merged"
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Merged. <0>Split them again</0>"
 msgstr "Merged. <0>Split them again</0>"
+
+#: src/renderer/viewers/index.ts
+msgid "Mesh in 3D"
+msgstr "Mesh in 3D"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "message in the window"
@@ -19431,6 +19475,7 @@ msgstr "none"
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -20660,6 +20705,7 @@ msgid "Numbered list"
 msgstr "Numbered list"
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 #: src/renderer/views/files/check/words.ts
 msgid "Numbers"
 msgstr "Numbers"
@@ -22266,6 +22312,7 @@ msgstr "Pointed at by {0}."
 
 #: src/renderer/viewers/chart-data/words.ts
 #: src/renderer/viewers/csv/ChartSide.tsx
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Points"
 msgstr "Points"
@@ -24565,6 +24612,10 @@ msgstr "Save this search"
 msgid "Save this view"
 msgstr "Save this view"
 
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "Save this view as a picture"
+msgstr "Save this view as a picture"
+
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
 msgid "Save this view…"
 msgstr "Save this view…"
@@ -25923,6 +25974,10 @@ msgstr "Show variants"
 #: src/renderer/views/settings/sections.ts
 msgid "Side bar"
 msgstr "Side bar"
+
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "Sides of the cells"
+msgstr "Sides of the cells"
 
 #: src/renderer/views/computers/SignIn.tsx
 msgid "Sign in"
@@ -28324,6 +28379,10 @@ msgstr "The file could not be written"
 msgid "The file does not say which package it describes. It can be opened as text."
 msgstr "The file does not say which package it describes. It can be opened as text."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file ends before what it says it has. It may be cut, or still being written."
+msgstr "The file ends before what it says it has. It may be cut, or still being written."
+
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "The file holds more than is named here."
 msgstr "The file holds more than is named here."
@@ -28343,6 +28402,10 @@ msgstr "The file is not the one expected, so it was deleted."
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "The file is not valid JSON. It can be opened as text."
 msgstr "The file is not valid JSON. It can be opened as text."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The file is not what its name says, or it is damaged."
+msgstr "The file is not what its name says, or it is damaged."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the file is too large"
@@ -28558,6 +28621,10 @@ msgstr "The full text is here. No text could be read from it: it may be a scan."
 #: src/renderer/i18n/server-sentences.ts
 msgid "The grammar file of this project is not valid."
 msgstr "The grammar file of this project is not valid."
+
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "The graphics of this computer cannot draw in 3D here."
+msgstr "The graphics of this computer cannot draw in 3D here."
 
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "The groups are worked out each time you open the graph, so they can change"
@@ -28823,6 +28890,10 @@ msgstr "The memory for each core, as 4G."
 #: src/renderer/i18n/server-sentences.ts
 msgid "The memory in each node, as 16G."
 msgstr "The memory in each node, as 16G."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The mesh is too large to be drawn here."
+msgstr "The mesh is too large to be drawn here."
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The method was reviewed"
@@ -30358,6 +30429,10 @@ msgstr "There is nothing here yet. You can still type it in the search."
 msgid "There is nothing of it there any more, and it is not known how it ended."
 msgstr "There is nothing of it there any more, and it is not known how it ended."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is nothing to draw in this file."
+msgstr "There is nothing to draw in this file."
+
 #: src/renderer/views/notebook/menus.ts
 msgid "There is nothing to keep, or it is kept already"
 msgstr "There is nothing to keep, or it is kept already"
@@ -30803,6 +30878,7 @@ msgid "This file cannot be read."
 msgstr "This file cannot be read."
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 msgid "This file cannot be shown"
 msgstr "This file cannot be shown"
 
@@ -30829,6 +30905,10 @@ msgstr "This file has no viewer"
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "This file has not run yet."
 msgstr "This file has not run yet."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file has something that cannot be drawn here: {what}."
+msgstr "This file has something that cannot be drawn here: {what}."
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "This file holds no tables."
@@ -33250,6 +33330,10 @@ msgstr "Where is this used?"
 #: src/renderer/views/analysis/far/CopyToProject.tsx
 msgid "Where it comes from is written down with it: the computer, the folder and what was run."
 msgstr "Where it comes from is written down with it: the computer, the folder and what was run."
+
+#: src/renderer/viewers/mesh/MeshViewer.tsx
+msgid "Where it is cut"
+msgstr "Where it is cut"
 
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Where it is from"

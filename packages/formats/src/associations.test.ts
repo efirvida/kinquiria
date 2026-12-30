@@ -123,11 +123,14 @@ test("an association to a text viewer is ignored for bytes that are binary, and 
 
 test("an association with an unknown viewer id keeps the format of the extension (a plugin viewer)", () => {
   const result = choose({
-    path: "m.vtk",
+    path: "m.gcode",
     head: "x",
-    associations: [{ glob: "*.vtk", viewer: "mesh" }],
+    associations: [{ glob: "*.gcode", viewer: "toolpath" }],
   });
-  assert.deepEqual([result.viewer, result.from, result.format], ["mesh", "association", "text"]);
+  assert.deepEqual(
+    [result.viewer, result.from, result.format],
+    ["toolpath", "association", "text"],
+  );
 });
 
 test("a broken glob among the associations is reported and the rest still apply", () => {

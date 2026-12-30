@@ -286,17 +286,17 @@ Built from `files-new.html` (+ `files-new.css`), **a draft mockup** made from `f
 - After creating, the new file opens in its viewer (text for an extension no viewer knows); a new folder, and the folders on the way to it, open and the new one is selected. Choosing a folder in the tree now selects its row.
 - The folder's context menu gains `New file…` and `New folder…`, which context-menus.html already lists.
 
-### 10. Proposed, not decided: the 3D scientific viewer
+### 10. The viewer of meshes (decided and built 2026-12-30)
 
-`.vtk`, `.vtu`, `.stl` and similar need a `mesh` viewer. It is the natural first plugin viewer. It needs its own study:
+It was proposed here as the first viewer of a plugin. It is built in, as the one of HDF5 is: nothing is installed, and its code is loaded with the first mesh that is opened.
 
-- readers (vtk.js for VTK legacy and XML; STL is simple),
-- field colouring and cut planes,
-- large meshes (memory, level of detail, streaming through `files.stream`),
-- WebGL in the Electron renderer,
-- opening notebook outputs in the same viewer.
-
-Until then these files follow §3.4.
+- **What it reads.** STL, OBJ and PLY; and of VTK the first format (`.vtk`) and the XML ones (`.vtu`, `.vtp`, `.vts`, `.vtr`, `.vti`), as text or bytes, in either order of bytes, plain or packed with zlib or LZ4, in one or several pieces, with cells of any number of faces, which OpenFOAM writes. What is not read is named in the refusal; a file that is cut is never drawn by halves.
+- **Our own readers, on the server.** `mesh/` reads a file on a thread and sends the page only its outside: of a volume of 2.7 million cells, 235,000 triangles, in about four seconds. vtk.js was not taken: it reads the whole file in the page, it is some megabytes, and a file of another computer (ADR-0108) could not use the same way. The readers were compared with VTK 9.7 itself on 702 files that it wrote, of 17 kinds of mesh, in points, cells, area of the outside, area of a cut and ranges: 700 are the same, and the other two are texts of six figures, whose rounding is the difference.
+- **What is seen.** The mesh coloured by any of its numbers (of a vector, its size and its parts) in viridis; the sides of its cells, which fade when the cells are of a few pixels, since they would darken the colours; and a plane across an axis that shows the inside. It is drawn with no perspective, so lengths can be compared.
+- **More than 600,000 triangles** are drawn with less detail, and the Details say so. The most that is read is 500 MB.
+- **The habits of programs for meshes** (ADR-0109): the first button turns, the middle one moves, the second brings near, and so does the wheel.
+- **For a paper:** *Save this view as a picture* writes a PNG on white with its scale of colours beside the file.
+- **Left:** a series of times (`.pvd`), arrows and lines of flow, and the range of the colours by hand. ParaView does them, and the file opens there from the same menu.
 
 ### 11. MVP viewers
 

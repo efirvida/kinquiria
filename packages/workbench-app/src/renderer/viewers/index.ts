@@ -66,7 +66,18 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     // The text viewer also opens what has a better viewer, for a person who chooses it: any of them is text on disk.
     id: "text",
     label: () => i18n._(msg`Text`),
-    formats: ["text", "latex", "csv", "ipynb", "canvas", "chart", "figure", "crate", "image"],
+    formats: [
+      "text",
+      "latex",
+      "csv",
+      "ipynb",
+      "canvas",
+      "chart",
+      "figure",
+      "crate",
+      "image",
+      "mesh",
+    ],
     priority: 1,
     scrolls: true,
     describe: (document) => ({
@@ -245,6 +256,19 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     load: () => import("./media/MediaViewer"),
   },
   {
+    // A mesh, with the numbers it has on it (ADR-0060 §10): the server reads it and sends what is seen.
+    id: "mesh",
+    label: () => i18n._(msg`Mesh in 3D`),
+    formats: ["mesh"],
+    priority: 10,
+    scrolls: false,
+    describe: ({ read, path }) => ({
+      kind: extension(path).toUpperCase(),
+      size: formatBytes(read.bytes),
+    }),
+    load: () => import("./mesh/MeshViewer"),
+  },
+  {
     // The tables of an HDF5 file (ADR-0060 §10): the server reads it where it is.
     id: "hdf5",
     label: () => i18n._(msg`Tables`),
@@ -267,7 +291,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     // What is known of any file, for a person who does not want its content drawn.
     id: "facts",
     label: () => i18n._(msg`Facts about the file`),
-    formats: ["text", "markdown", "image", "pdf", "media", "hdf5", "binary"],
+    formats: ["text", "markdown", "image", "pdf", "media", "hdf5", "mesh", "binary"],
     priority: 0,
     scrolls: false,
     describe: ({ read, path }) => ({
@@ -293,10 +317,17 @@ export function viewerFor(format: FormatId, preferred?: string): ViewerDefinitio
   return chosen;
 }
 
-/** What "Open as" offers for a file: an image is text only when it is an SVG. */
-export const choicesFor = (document: Pick<DocumentHandle, "path" | "format">) =>
-  viewersFor(document.format).filter(
-    (viewer) =>
-      document.format !== "image" ||
-      viewer.id !== (document.path.toLowerCase().endsWith(".svg") ? "facts" : "text"),
-  );
+/** What "Open as" offers for a file: an image is text only when it is an SVG, and a mesh when it is written as text. */
+export const choicesFor = ({
+  format,
+  path,
+  read,
+}: Pick<DocumentHandle, "path" | "format"> & Partial<Pick<DocumentHandle, "read">>) =>
+  viewersFor(format).filter((viewer) => {
+    if (format === "image")
+      return viewer.id !== (path.toLowerCase().endsWith(".svg") ? "facts" : "text");
+    // It is known once the file was read, and one that is open as text is of text.
+    if (format === "mesh" && viewer.id === "text")
+      return read?.format === "mesh" ? read.facts.text : read?.format === "text";
+    return true;
+  });

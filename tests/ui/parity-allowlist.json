@@ -2787,13 +2787,6 @@
   },
   {
     "screen": "library complete done",
-    "item": "list \"\" in page {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The list of full texts the person opens is drawn when a site asks for a sign-in or a robot check. The sources of the parity project ask for none; library-complete.spec.ts reaches it."
-  },
-  {
-    "screen": "library complete done",
     "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
@@ -2812,6 +2805,13 @@
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library complete done",
+    "item": "fold \"Open these yourself\" in page {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The list of full texts the person opens is drawn when a site asks for a sign-in or a robot check. The sources of the parity project ask for none; library-complete.spec.ts reaches it."
   },
   {
     "screen": "library complete",
@@ -3645,6 +3645,20 @@
     "kind": "extra",
     "adr": "docs/decisions/0064-the-notebook-keeps-everything-a-jupyter-user-relies-on.md#decision",
     "reason": "The mockup keeps the name the cell had at rest; the application says in the name of the cell that it waits."
+  },
+  {
+    "screen": "notebook running",
+    "item": "fold \"Plots\" in complementary \"Dock\" > region \"Results of the kernel\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "What the cells have given so far is data: the running notebook of the tests has a failed cell and no plot yet."
+  },
+  {
+    "screen": "notebook running",
+    "item": "fold \"Details\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, waiting\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "What the cells have given so far is data: the running notebook of the tests has a failed cell and no plot yet."
   },
   {
     "screen": "environments",
@@ -11123,6 +11137,20 @@
     "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
   },
   {
+    "screen": "discover build text",
+    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
+    "screen": "discover build text",
+    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
     "screen": "discover build words",
     "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
@@ -11137,11 +11165,39 @@
     "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
   },
   {
+    "screen": "discover build term",
+    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
+    "screen": "discover build term",
+    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
     "screen": "discover build suggestions",
     "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build suggestions",
+    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
+    "screen": "discover build suggestions",
+    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
   },
   {
     "screen": "discover build ticked",
@@ -11151,11 +11207,39 @@
     "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
   },
   {
+    "screen": "discover build ticked",
+    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
+    "screen": "discover build ticked",
+    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
     "screen": "discover build theme",
     "item": "button \"Hide dock\" in complementary \"Your vocabulary\" {} icons=[\"i-panel-right\"]",
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build theme",
+    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
+    "screen": "discover build theme",
+    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
   },
   {
     "screen": "discover build words",
@@ -11170,6 +11254,20 @@
     "kind": "extra",
     "adr": "docs/decisions/0074-discover-is-one-box-and-one-list.md#decision-2",
     "reason": "The words of a preferred term are data: the vocabulary keeps them in alphabetical order, and the fixture of the mockup writes them in another."
+  },
+  {
+    "screen": "discover build words",
+    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
+    "screen": "discover build words",
+    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
   },
   {
     "screen": "reader",
@@ -11459,11 +11557,25 @@
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
   },
   {
+    "screen": "reader scan ask",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
+  },
+  {
     "screen": "reader scan reading",
     "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan reading",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
   },
   {
     "screen": "reader scan failed",
@@ -11473,11 +11585,25 @@
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
   },
   {
+    "screen": "reader scan failed",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
+  },
+  {
     "screen": "reader scan read",
     "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader scan read",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
   },
   {
     "screen": "reader replaced",
@@ -15155,6 +15281,132 @@
     "reason": "The browser build has no system to hand the file to; the row says that only the desktop application can."
   },
   {
+    "screen": "files media mesh",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files media mesh",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files media mesh",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files media mesh",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files media mesh-cut",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files media mesh-cut",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files media mesh-cut",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files media mesh-cut",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files media mesh-plain",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files media mesh-plain",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files media mesh-plain",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files media mesh-plain",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files media menu-mesh",
+    "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
+    "reason": "The status bar shows what runs, and nothing runs in the test project."
+  },
+  {
+    "screen": "files media menu-mesh",
+    "item": "menuitem \"Show in the file manager\" in menu \"More for this file\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
+    "reason": "The browser build has no system to hand the file to; the row says that only the desktop application can."
+  },
+  {
+    "screen": "files media menu-mesh",
+    "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Side panel (resizable, 240–320 px)."
+  },
+  {
+    "screen": "files media menu-mesh",
+    "item": "separator \"Dock width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/design/identity.md#workbench-layout",
+    "reason": "Owner-approved splitter: Workbench layout specifies Dock (resizable)."
+  },
+  {
+    "screen": "files media menu-mesh",
+    "item": "button \"Hide dock\" in complementary \"Dock\" {} icons=[\"i-panel-right\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
+    "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "files media menu-mesh",
+    "item": "menuitem \"Show in the file manager\" in menu \"More for this file\" {\"disabled\":true} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0060-project-files-open-in-one-viewer-per-type-and-are-editable.md#u6-media-binary-files-and-open-in-system-application",
+    "reason": "The browser build has no system to hand the file to; the row says that only the desktop application can."
+  },
+  {
     "screen": "files manuscript comment-me",
     "item": "tab \"results.tex Unsaved changes\" in main \"File viewer\" > tablist \"Open files\" {\"selected\":false} icons=[]",
     "kind": "missing",
@@ -15848,6 +16100,13 @@
     "reason": "The tests run without a desktop bridge, and only the application sends notifications to the desktop; there this is drawn."
   },
   {
+    "screen": "Settings notifications",
+    "item": "fold \"Try it\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "A message on the desktop can be tried only in the desktop app, so the page in a browser does not draw this part."
+  },
+  {
     "screen": "Settings notifications advanced",
     "item": "combobox \"Kind to try\" in main \"Settings\" {\"expanded\":false} icons=[]",
     "kind": "missing",
@@ -15860,6 +16119,13 @@
     "kind": "missing",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "The tests run without a desktop bridge, and only the application sends notifications to the desktop; there this is drawn."
+  },
+  {
+    "screen": "Settings notifications advanced",
+    "item": "fold \"Try it\" in main \"Settings\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "A message on the desktop can be tried only in the desktop app, so the page in a browser does not draw this part."
   },
   {
     "screen": "library citing",
@@ -16427,5 +16693,26 @@
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "reviewer-panel answer with no model",
+    "item": "ordering in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\": [\"link \\\"Set up a model\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"list \\\"What each one says\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Answer each one apart\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Minor concerns\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Checked before anyone gave an opinion\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"list \\\"Checks\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"The five reports\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Fatigue of adhesives\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Experimental method\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Statistics of life data\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Numerical modelling\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"A neighbouring field: polymers\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Details\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "Which concern is open first, and the places a check names, are data: the review of the tests has others than the mockup."
+  },
+  {
+    "screen": "reviewer-panel answer with no model",
+    "item": "ordering in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\": [\"link \\\"Set up a model\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"list \\\"What each one says\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Answer each one apart\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Minor concerns\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Checked before anyone gave an opinion\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"list \\\"Checks\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"The five reports\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Fatigue of adhesives\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Experimental method\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Statistics of life data\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Numerical modelling\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"A neighbouring field: polymers\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Details\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "Which concern is open first, and the places a check names, are data: the review of the tests has others than the mockup."
+  },
+  {
+    "screen": "keyword review blocked",
+    "item": "fold \"How the agent checked\" in complementary \"Dock\" {} icons=[]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "Who suggested it is data: in the tests the agent did, and in the mockup it came from the spelling."
   }
 ]

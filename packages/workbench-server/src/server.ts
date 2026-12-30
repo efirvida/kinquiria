@@ -111,6 +111,7 @@ import { createMapService } from "./map.js";
 import { createMapSuggestions } from "./map-suggestions.js";
 import { createMemoryService } from "./memory.js";
 import { mentionReader, tellMentions } from "./mentions.js";
+import { createMeshService } from "./mesh/mesh.js";
 import type { PROJECT_METHODS } from "./methods/project.js";
 import {
   createNotebookService,
@@ -1037,6 +1038,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
   });
 
   const hdf5 = createHdf5Service({ projectDir: options.projectDir });
+  const mesh = createMeshService({ projectDir: options.projectDir });
   const files = createFilesService({
     projectDir: options.projectDir,
     ...(options.watch === undefined ? {} : { watch: options.watch }),
@@ -1981,6 +1983,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "hdf5.tree": (params) => hdf5.tree(params),
     "hdf5.window": (params) => hdf5.window(params),
     "hdf5.attributes": (params) => hdf5.attributes(params),
+    "mesh.open": (params) => mesh.open(params),
+    "mesh.values": (params) => mesh.values(params),
+    "mesh.cut": (params) => mesh.cut(params),
+    "mesh.picture": (params) => mesh.picture(params),
     "files.rows": (params) => documents.rows(params),
     "files.copy": (params) => documents.copy(params),
     "files.write": (params) => documents.write(params),
@@ -2444,6 +2450,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
       notebook.close();
       await lab.close();
       ledger.close();
+      mesh.close();
       await files.close();
       await reader.close();
       await imports.close();

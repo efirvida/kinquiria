@@ -45,6 +45,7 @@ import {
   parseCsv,
   parseFigure,
   SNIFF_BYTES,
+  sniff,
   sniffDelimiter,
   type TextEncoding,
   titleOf,
@@ -395,18 +396,20 @@ export function createDocumentService(options: DocumentServiceOptions) {
       const bytes = stat.size;
       // The project's association, else its main manuscript, else the extension, else the bytes (S5).
       const settings = readViewerSettings(options.projectDir);
+      const head = await readHead(target, Math.min(bytes, SNIFF_BYTES));
       const chosen = chooseViewer({
         path: rel,
-        head: await readHead(target, Math.min(bytes, SNIFF_BYTES)),
+        head,
         associations: settings.associations,
         ...(settings.manuscriptMain === undefined
           ? {}
           : { manuscriptMain: settings.manuscriptMain }),
       });
-      // As text: what a table, a notebook, a map or an SVG is written with. The bytes still decide whether it is text.
+      const meshOfText = chosen.format === "mesh" && sniff(head) === "text";
+      // As text: what a table, a notebook, a map, an SVG or a mesh is written with. The bytes still decide whether it is text.
       let format: FormatId =
         params.as === "text" &&
-        (isTextFormat(chosen.format) || extname(rel).toLowerCase() === ".svg")
+        (isTextFormat(chosen.format) || meshOfText || extname(rel).toLowerCase() === ".svg")
           ? "text"
           : chosen.format;
       const mediaType = mediaTypeOf(rel);
@@ -439,9 +442,9 @@ export function createDocumentService(options: DocumentServiceOptions) {
           revision,
           ...came(revision),
         };
-        return format === "pdf"
-          ? { format, ...base, facts: { byteHash: revision } }
-          : { format, ...base, facts: {} };
+        if (format === "pdf") return { format, ...base, facts: { byteHash: revision } };
+        if (format === "mesh") return { format, ...base, facts: { text: meshOfText } };
+        return { format, ...base, facts: {} };
       }
 
       // A text format is read whole when it fits what is offered, or when its facts need the whole file.
