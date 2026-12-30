@@ -239,7 +239,8 @@ function failedState(result: Extract<Result, { state: "failed" }>): BuildState {
     lacks === undefined
       ? result.errors.length
       : lacks.files.length + (lacks.program === undefined ? 0 : 1);
-  const problems = stopped + unresolvedCount(result.unresolved);
+  // A build that stops leaves every citation without its number: that is what came of it, and no other problem.
+  const problems = stopped > 0 ? stopped : unresolvedCount(result.unresolved);
   const tool = result.tool === undefined ? "" : toolName(result.tool);
   const time = seconds(result.durationMs ?? 0);
   return {

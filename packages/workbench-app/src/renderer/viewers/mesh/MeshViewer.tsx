@@ -10,9 +10,9 @@ import { baseName, formatBytes } from "../../ui/paths";
 import { CannotShow } from "../shared/CannotShow";
 import { DrawnTools } from "../shared/DrawnTools";
 import { lookMenu } from "../shared/fileMenu";
+import { Limits } from "../shared/Limits";
 import { floats } from "../shared/numbers";
 import { pictureOf } from "../shared/picture-of";
-import { RampKey } from "../shared/RampKey";
 import { useContribution } from "../shared/useContribution";
 import { saveView, useCtrlKeys, useWheel, wheelNear } from "../shared/useDrawn";
 import type { ViewerProps } from "../types";
@@ -54,6 +54,9 @@ function short(value: number, locale: string): string {
     : value.toLocaleString(locale, { maximumSignificantDigits: 4 });
 }
 
+/** The same number where it can be changed: as it is typed, with no separators. */
+const plain = (value: number): string => String(Number(value.toPrecision(5)));
+
 /** A mesh (files-media.html #mesh, #mesh-cut, #mesh-plain): it is turned, coloured by its numbers, and cut across an axis. */
 export default function MeshViewer({ document, host }: ViewerProps) {
   const { t, i18n } = useLingui();
@@ -67,6 +70,8 @@ export default function MeshViewer({ document, host }: ViewerProps) {
   const [camera, setCamera] = useState<Camera>();
   const [chosen, setChosen] = useState<string>();
   const [range, setRange] = useState<{ of: string; range?: Range }>();
+  /** The numbers of the first and the last colour that the person wrote: two runs are compared with the same ones. */
+  const [own, setOwn] = useState<{ of: string | undefined; range: Range }>();
   const [sides, setSides] = useState(true);
   const [cut, setCut] = useState<{ axis: Axis; at: number }>();
   const [cannot, setCannot] = useState(false);
@@ -231,7 +236,8 @@ export default function MeshViewer({ document, host }: ViewerProps) {
     };
   }, [host, path, shape, solid, axis, at, field]);
 
-  const known = range?.of === asked ? range.range : undefined;
+  const found = range?.of === asked ? range.range : undefined;
+  const known = found !== undefined && own?.of === choice?.key ? own?.range : found;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `cutDrawn` says that there is something new to draw.
   useEffect(() => {
     if (camera === undefined) return;
@@ -319,12 +325,15 @@ export default function MeshViewer({ document, host }: ViewerProps) {
                   ? { reason: t`It has too many cells to draw their sides.` }
                   : { run: () => setSides((now) => !now) }),
               },
+              ...(found === undefined
+                ? []
+                : [{ label: t`Scale: min–max`, run: () => setOwn(undefined) }]),
               "-",
               { label: t`Save this view as a picture`, icon: "image", run: () => void save() },
             ],
       ),
     },
-    JSON.stringify([said, rows, ready, cannot, sides]),
+    JSON.stringify([said, rows, ready, cannot, sides, found === undefined]),
   );
 
   if (here?.problem !== undefined) return <CannotShow why={here.problem} />;
@@ -417,7 +426,12 @@ export default function MeshViewer({ document, host }: ViewerProps) {
               <option value="">{t`None`}</option>
             </select>
             {known !== undefined && (
-              <RampKey from={short(known.min, i18n.locale)} to={short(known.max, i18n.locale)} />
+              <Limits
+                low={known.min}
+                high={known.max}
+                write={plain}
+                onSet={(min, max) => setOwn({ of: choice?.key, range: { min, max } })}
+              />
             )}
           </>
         )}

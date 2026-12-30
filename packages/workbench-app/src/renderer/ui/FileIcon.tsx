@@ -41,6 +41,8 @@ const KINDS: Table = [
   [/\.(txt|rst)$/i, "document"],
   [/\.log$/i, "log"],
   [/\.(docx?|odt)$/i, "word"],
+  [/\.(fits?|fts|fz|fits\.gz)$/i, "image"],
+  [/\.(stl|obj|ply|vtk|vt[upsri]|pdb|ent|pdbqt|pqr|m?cif|mmcif|sdf|mol2?|xyz|gro)$/i, "3d"],
   [/\.(zip|gz|tar|tgz|xz|7z)$/i, "zip"],
   [/\.(h5|hdf5|nc|parquet|db|sqlite)$/i, "database"],
 ];

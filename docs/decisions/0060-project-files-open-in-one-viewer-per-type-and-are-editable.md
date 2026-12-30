@@ -296,8 +296,9 @@ It was proposed here as the first viewer of a plugin. It is built in, as the one
 - **What is seen.** The mesh coloured by any of its numbers (of a vector, its size and its parts) in viridis; the sides of its cells, which fade when the cells are of a few pixels, since they would darken the colours; and a plane across an axis that shows the inside. It is drawn with no perspective, so lengths can be compared.
 - **More than 600,000 triangles** are drawn with less detail, and the Details say so. The most that is read is 500 MB.
 - **The habits of programs for meshes** (ADR-0109): the first button turns, the middle one moves, the second brings near, and so does the wheel.
+- **The range of the colours by hand** (2026-12-30): the numbers of the first and the last colour are written under the drawing, as in the viewer of FITS, so that two runs are compared with the same colours. They stay when the file is written again.
 - **For a paper:** *Save this view as a picture* writes a PNG on white with its scale of colours beside the file.
-- **Left:** a series of times (`.pvd`), arrows and lines of flow, and the range of the colours by hand. ParaView does them, and the file opens there from the same menu.
+- **Left:** a series of times (`.pvd`), and arrows and lines of flow. ParaView does them, and the file opens there from the same menu.
 
 ### 11. MVP viewers
 

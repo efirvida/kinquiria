@@ -36,7 +36,8 @@ test("a mesh is turned, coloured by any of its numbers, and cut to see inside", 
   seeded(app);
   await openApp(page, app, "#/files");
   await openFiles(page, "data/specimen.vtu");
-  await expect(foot(page).locator(".tnum").first()).toHaveText("0.024338");
+  const [least, greatest] = ["Darkest", "Brightest"].map((name) => foot(page).getByRole("textbox", { name }));
+  await expect(least!).toHaveValue("0.0243");
   const dock = page.getByRole("complementary", { name: "Dock" });
   await expect(dock).toContainText("720 cells");
   await expect(dock).toContainText("120 × 25 × 13.99");
@@ -44,17 +45,31 @@ test("a mesh is turned, coloured by any of its numbers, and cut to see inside", 
   const first = await seen(page);
 
   await foot(page).getByLabel("Colour").selectOption("Shear stress, MPa");
-  await expect(foot(page).locator(".tnum").first()).toHaveText("-66");
+  await expect(least!).toHaveValue("-6");
+  await expect(greatest!).toHaveValue("6");
   const shear = await seen(page);
   expect(shear).not.toBe(first);
   await foot(page).getByLabel("Colour").selectOption("U, size");
-  await expect(foot(page).locator(".tnum").first()).toHaveText("0.00091");
+  await expect(least!).toHaveValue("0.0009");
+  await expect(greatest!).toHaveValue("1");
   await foot(page).getByLabel("Colour").selectOption("None");
   await expect(foot(page).locator(".drawn-ramp")).toHaveCount(0);
   const bare = await seen(page);
   await foot(page).getByLabel("Colour").selectOption("Peel stress, MPa");
   expect(await seen(page)).toBe(first);
   expect(bare).not.toBe(first);
+  // The same colours for the same numbers in two runs: the limits are written by hand, and one that cannot be is left out.
+  const all = await greatest!.inputValue();
+  await greatest!.fill("20");
+  await greatest!.press("Enter");
+  expect(await seen(page)).not.toBe(first);
+  await least!.fill("90");
+  await least!.press("Enter");
+  await expect(least!).toHaveValue("0.0243");
+  await more(page, "More for this file");
+  await choose(page, "Scale: min–max");
+  await expect(greatest!).toHaveValue(all);
+  expect(await seen(page)).toBe(first);
 
   await drawn(page).focus();
   await page.keyboard.press("ArrowRight");

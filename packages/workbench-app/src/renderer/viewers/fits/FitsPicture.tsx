@@ -6,6 +6,7 @@ import { Failure } from "../../ui/Failure";
 import type { MenuRow } from "../../ui/Menu";
 import { Opening } from "../../ui/Opening";
 import { DrawnTools } from "../shared/DrawnTools";
+import { Limits } from "../shared/Limits";
 import { doubles, floats } from "../shared/numbers";
 import { PlaceField } from "../shared/PlaceField";
 import { pictureOf } from "../shared/picture-of";
@@ -53,39 +54,6 @@ function numberAt(layers: readonly (Layer | undefined)[], x: number, y: number) 
     return { value: values[Math.floor(up / step) * width + Math.floor(left / step)], step };
   }
   return undefined;
-}
-
-/** A number the person writes; it is taken when they are done with it. One that is not a number is left out. */
-function LimitField({
-  label,
-  value,
-  type,
-  onSet,
-}: {
-  label: string;
-  value: number;
-  type: string | undefined;
-  onSet(value: number): void;
-}) {
-  const [text, setText] = useState<string>();
-  const done = () => {
-    const number = Number(text?.replace(",", "."));
-    setText(undefined);
-    if (text?.trim() && Number.isFinite(number)) onSet(number);
-  };
-  return (
-    <input
-      className="input tnum"
-      type="text"
-      inputMode="decimal"
-      aria-label={label}
-      value={text ?? short(value, type)}
-      style={{ width: 88 }}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={done}
-      onKeyDown={(event) => event.key === "Enter" && done()}
-    />
-  );
 }
 
 /** A picture of a FITS file: moved and brought near, with its numbers made light, and what is under the pointer. */
@@ -417,24 +385,13 @@ export function FitsPicture({
           ))}
         </select>
         {range !== undefined && (
-          <>
-            <LimitField
-              label={t`Darkest`}
-              value={low}
-              type={part.type}
-              onSet={(value) => value < high && setOwn({ low: value, high })}
-            />
-            <i
-              className="ch-ramp drawn-ramp"
-              style={{ backgroundImage: `linear-gradient(to right, ${COLOURS[tint].join(", ")})` }}
-            />
-            <LimitField
-              label={t`Brightest`}
-              value={high}
-              type={part.type}
-              onSet={(value) => value > low && setOwn({ low, high: value })}
-            />
-          </>
+          <Limits
+            low={low}
+            high={high}
+            write={(value) => short(value, part.type)}
+            colours={COLOURS[tint]}
+            onSet={(from, to) => setOwn({ low: from, high: to })}
+          />
         )}
         <label htmlFor={`${id}-tint`}>{t`Colours`}</label>
         <select
