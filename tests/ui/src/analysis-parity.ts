@@ -401,6 +401,8 @@ export async function driveEnvironments(page: Page, app: LibraryApp, state: stri
   await expect(main.getByRole("textbox", { name: "Name" })).toBeVisible();
   if (state === "offline") await page.evaluate(() => { Object.defineProperty(navigator, "onLine", { get: () => false }); window.dispatchEvent(new Event("offline")); });
   if (state === "no-pixi") await expect(main.getByRole("heading", { name: "One more download, the first time" })).toBeVisible();
+  // The suggestions are read by themselves; once pixi is slow they would come after the picture.
+  if (state === "installing") await expect(page.getByRole("region", { name: "Suggestions" }).locator("summary", { hasText: "Details" })).toHaveCount(2);
   if (state === "installing") app.pixi.delayMs = 60_000;
   if (state === "failed") app.pixi.failAdd = "Cannot solve the request because of: No candidates were found for scipy 9.*.";
   if (state === "installing" || state === "failed") {
