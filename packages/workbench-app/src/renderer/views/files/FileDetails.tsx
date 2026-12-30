@@ -5,6 +5,7 @@ import type { DocumentHandle, LiveContributions, ViewerDefinition } from "../../
 import { Columns } from "./Columns";
 import { KeepAsItCame } from "./Original";
 import { baseName } from "./types";
+import { UsedIn } from "./UsedIn";
 import { changedAt } from "./when";
 
 /** The Details tab of the dock: the facts of the open file. */
@@ -64,6 +65,7 @@ export function FileDetails({
         <>
           <p className="fx-title">{baseName(document.path)}</p>
           {list}
+          <UsedIn key={`used ${document.path}`} path={document.path} />
           {live?.columns !== undefined && (
             <Columns key={document.path} path={document.path} names={live.columns} />
           )}

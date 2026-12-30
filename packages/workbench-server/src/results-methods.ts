@@ -1,6 +1,32 @@
 /** The kept figures and tables as they are drawn where something names them. Browser-safe: no Node import. */
 import { array, bool, int, lit, nonEmpty, object, oneOf, str } from "./schema.js";
 
+/** What names a file of the project, or rests on it. `path`: the file it is in, when it is one. */
+const uses = object(
+  {
+    uses: array(
+      object(
+        {
+          /** `kept_figure`, `kept_table`: a result that was kept from an analysis that read the file. */
+          kind: oneOf([
+            "claim",
+            "note",
+            "manuscript",
+            "map",
+            "figure",
+            "notebook",
+            "file",
+            "kept_figure",
+            "kept_table",
+          ] as const),
+          name: nonEmpty(),
+        },
+        { path: nonEmpty() },
+      ),
+    ),
+  },
+  { incomplete: lit(true) },
+);
 const kept = object({ id: nonEmpty(), title: nonEmpty(), path: nonEmpty(), keptAt: str() });
 
 export const RESULTS_METHODS = {
@@ -10,28 +36,15 @@ export const RESULTS_METHODS = {
    */
   "results.uses": {
     params: object({ path: nonEmpty() }),
-    result: object(
-      {
-        uses: array(
-          object(
-            {
-              kind: oneOf([
-                "claim",
-                "note",
-                "manuscript",
-                "map",
-                "figure",
-                "notebook",
-                "file",
-              ] as const),
-              name: nonEmpty(),
-            },
-            { path: nonEmpty() },
-          ),
-        ),
-      },
-      { incomplete: lit(true) },
-    ),
+    result: uses,
+  },
+  /**
+   * The same of any file of the project: what names it by its place, seen from where it says so, the results that were kept
+   * from an analysis that read it, and the claims that rest on those.
+   */
+  "files.uses": {
+    params: object({ path: nonEmpty() }),
+    result: uses,
   },
   /** Deletes a kept figure or table, and its record, at the revision the person saw; refused while something names it. */
   "results.delete": {

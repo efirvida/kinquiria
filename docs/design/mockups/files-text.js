@@ -17,7 +17,7 @@
     const doc = $('#doc'), page = `<div class="md-page"><div role="textbox" aria-multiline="true" aria-label="protocol.md as a page" tabindex="0">${PAGE}</div></div>`;
     doc.className = `md-split${key === 'md' && mode === 'split' ? '' : ' is-one'}`; doc.innerHTML = key !== 'md' || mode === 'source' ? editor(f, lock) : mode === 'page' ? page : editor(f) + page;
     $('#sb-pos').textContent = lock ? 'Read only · Plain text' : `Ln ${f[3]}, Col 38 · ${f[4]}`;
-    $('#details').innerHTML = `<p class="fx-title">${f[1]}</p><dl class="fx-facts"><dt>Place</dt><dd>${f[0]}/${f[1]}</dd><dt>Size</dt><dd>${f[5]}</dd><dt>Text</dt><dd>UTF-8, LF</dd><dt>Changed</dt><dd>today, 09:38</dd></dl>${Files.original(f[1])}`; Files.originalWaits(key === 'notes');
+    $('#details').innerHTML = `<p class="fx-title">${f[1]}</p><dl class="fx-facts"><dt>Place</dt><dd>${f[0]}/${f[1]}</dd><dt>Size</dt><dd>${f[5]}</dd><dt>Text</dt><dd>UTF-8, LF</dd><dt>Changed</dt><dd>today, 09:38</dd></dl>${Files.used()}${Files.original(f[1])}`; Files.originalWaits(key === 'notes');
     $('.fx-about .trunc').textContent = f[1];
     Files.reveal(`${f[0]}/${f[1]}`, 'file-text');
   }

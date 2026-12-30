@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
+import { keepView } from "./ledger-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
@@ -76,6 +77,7 @@ export const STUDY_PLAN_SCREENS: readonly PlaceScreen[] = Object.entries(STATES)
     await state.seed(app);
   },
   async open(page) {
+    await keepView(page);
     await openPlan(page);
     await state.drive?.(page);
   },

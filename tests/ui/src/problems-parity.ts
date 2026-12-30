@@ -1,5 +1,7 @@
 import { proposeProblemInLibrary } from "../../../packages/harness/dist/index.js";
 import { expect, type Page } from "@playwright/test";
+import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
+import { keepView } from "./ledger-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
@@ -119,8 +121,10 @@ export const PROBLEM_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).ma
   async seed(app) {
     await nameWorks(app, state.works ?? AT_REST);
     if (state.empty !== true) await seedProblems(app);
+    await seedLedger(app.fixture.thesisRoot, new Date());
   },
   async open(page) {
+    await keepView(page);
     await openProblems(page, state.part);
     if (state.problem !== null) await selectProblem(page, state.problem ?? "P-001");
     await state.drive?.(page);

@@ -216,7 +216,7 @@
 
   /* ---------- Dock ---------- */
   $('#details').innerHTML = `<p class="fx-title">coupons.csv</p><dl class="fx-facts"><dt>Place</dt><dd>data/coupons.csv</dd><dt>Size</dt><dd>48 rows, 7 columns, 2.9 kB</dd><dt>Text</dt><dd>UTF-8, comma, LF</dd><dt>Changed</dt><dd>today, 09:40</dd><dt>Empty cells</dt><dd>4, shown as NA</dd></dl>
-    <details class="ref-fold"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Where is this used?</span><span class="meta">3 places</span></summary><ul class="fx-checks"><li>${icon('notebook')}fatigue-sn-fit.ipynb, cell 1</li><li>${icon('list-checks')}Claim C-004</li><li>${icon('image')}Figure: Cycles to failure by batch</li></ul></details><details class="ref-fold" id="fx-columns"></details>${Files.original('coupons.csv')}`;
+    ${Files.used([['notebook', 'fatigue-sn-fit.ipynb'], ['list-checks', 'Claim C-004'], ['image', 'Figure: Cycles to failure by batch']])}<details class="ref-fold" id="fx-columns"></details>${Files.original('coupons.csv')}`;
   drawColumns();
   Files.dock($('.dock'), 'details');
 

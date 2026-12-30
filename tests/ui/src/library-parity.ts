@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
@@ -136,6 +136,7 @@ export async function acceptRetraction(app: LibraryApp, sourceId: string): Promi
 async function reviewRetraction(page: Page, app: LibraryApp): Promise<void> {
   await reportRetraction(app);
   // An edit makes the page read the library again.
+  await noteOn(app, "thesis:S-0003", "Overload cases only");
   await app.call("library.source.edit", { qualifiedRef: "thesis:S-0003", fields: { container: "Int. J. Fatigue" } });
   const reported = grid(page).getByRole("row", { name: /Retraction reported/ });
   await reported.click();
@@ -469,6 +470,7 @@ const LIBRARY: Record<string, State> = {
         actor: { id: "app:test" },
         ts: "2026-12-20T09:00:00.000Z",
       });
+      await noteOn(app, "thesis:S-0003", "Overload cases only");
       await app.call("library.source.edit", { qualifiedRef: "thesis:S-0003", fields: { container: "Int. J. Fatigue" } });
       await grid(page).getByRole("row", { name: /Expression of concern/ }).click();
       await expect(dock(page).getByRole("link", { name: "Read the notice" })).toBeVisible();
@@ -525,7 +527,7 @@ const LIBRARY: Record<string, State> = {
     async drive(page, app) {
       // One with no file and a short abstract, as the mockup's.
       const { qualifiedRef, otherRef } = await secondRecord(app, "Immersed boundary methods");
-      await app.call("library.source.edit", { qualifiedRef, fields: { abstract: "Eleven boundary methods are compared by how they treat a moving wall.", doi: "10.5555/immersed.1" } });
+      await app.call("library.source.edit", { qualifiedRef, fields: { abstract: "Eleven boundary methods are compared by how they treat a moving wall.", doi: "10.5555/immersed.1", keywords: ["environmental ageing", "test standard"] } });
       const [libraryId, sourceId] = qualifiedRef.split(":");
       await app.call("library.enrich", { libraryId, sourceId });
       await app.call("library.merge", { qualifiedRef, otherRef, keep: [] });
@@ -942,7 +944,7 @@ export async function startWithSources(sources: Sources): Promise<LibraryApp> {
         const query = new URL(url).searchParams.get("query.bibliographic");
         if (query !== null) return byTitle(query);
         if (url.includes("api.openalex.org") && url.includes("cited_by_count"))
-          return { status: 200, headers: {}, body: JSON.stringify({ results: [{ doi: `https://doi.org/${SEEDED}`, cited_by_count: 41 }] }) };
+          return { status: 200, headers: {}, body: JSON.stringify({ results: [{ id: "https://openalex.org/W2912345678", doi: `https://doi.org/${SEEDED}`, cited_by_count: 41 }] }) };
         const doi = /^https:\/\/api\.crossref\.org\/works\/([^?]+)/.exec(url)?.[1];
         // The reference that is open was completed before.
         const known = sources === "answer" || (doi !== undefined && decodeURIComponent(doi) === SEEDED);
@@ -979,9 +981,38 @@ export async function seedReference(app: LibraryApp): Promise<void> {
       title: "Reduced order models for parametric flows",
       doi: SEEDED,
       abstract: ABSTRACT,
+      keywords: ["fatigue", "adhesive joints", "stiffness degradation", "spectrum loading", "glass fibre"],
     },
   });
   await app.call("library.enrich", { libraryId, sourceId });
+  await seedUses(app, qualifiedRef);
+}
+/** A note that a person wrote on the first page of its PDF. */
+async function noteOn(app: LibraryApp, qualifiedRef: string, text: string): Promise<void> {
+  const { byteHash } = (await app.call("reader.open", { qualifiedRef })) as { byteHash: string };
+  const selectors = [
+    { type: "FragmentSelector", conformsTo: "http://tools.ietf.org/rfc/rfc3778", value: "page=1" },
+    { type: "TextQuoteSelector", exact: "stiffness", prefix: "", suffix: "" },
+  ];
+  await app.call("references.create", { from: "pdf", kind: "note", qualifiedRef, text, anchor: { asset: byteHash, page: 1, rects: [[60, 700, 120, 12]], selectors } });
+}
+/** What the folds of its Details have in the mockup: notes, a theme, a map and a manuscript. */
+async function seedUses(app: LibraryApp, qualifiedRef: string): Promise<void> {
+  await noteOn(app, qualifiedRef, "Stiffness loss is fitted per load block, not per cycle");
+  const [libraryId] = qualifiedRef.split(":");
+  const { themeId } = (await app.call("taxonomy.theme.save", {
+    libraryId,
+    theme: { label: "Bonded joints", definition: "Joints made with an adhesive." },
+  })) as { themeId: string };
+  await app.call("taxonomy.assign.add", { ref: qualifiedRef, themeId });
+  const { key } = (await app.call("library.source.citation", { qualifiedRef })) as { key: string };
+  const { projectDir } = app.fixture;
+  writeFileSync(join(projectDir, "main.tex"), `\\documentclass{article}\\begin{document}See~\\cite{${key}}.\\end{document}\n`);
+  mkdirSync(join(projectDir, "maps"), { recursive: true });
+  writeFileSync(
+    join(projectDir, "maps", "Fatigue models.canvas"),
+    JSON.stringify({ nodes: [{ id: "n1", type: "text", text: `[[ref:${qualifiedRef}]]`, x: 0, y: 0, width: 220, height: 90 }], edges: [] }),
+  );
 }
 
 /** The page as its mockup draws it at rest: something is selected, and its Details are open. */

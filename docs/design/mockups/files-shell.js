@@ -12,6 +12,7 @@
      Files.say(text)                what an action of the mockup would have done, in the status bar.
      Files.field({...})             the one field a name is typed in: `at` a row of the tree, or over it for what is no file (set by Files.side).
      Files.compare(main, {...})     another text beside the open one: what differs, in place of the viewer.
+     Files.used([[icon, words]])  in the details of a file: what names it, or rests on it.
      Files.original(name, on)      in the details of a data file: it is kept as it came.
      Files.split(main, {...})       a second file beside the open one.
      Files.states({ name: fn })     states of a page by #address; the first one is the default. */
@@ -472,6 +473,7 @@
   /* The data as it came: in the details of a file that nobody writes here. On, it is read-only, here and on disk. */
   const WRITTEN = /\.(tex|bib|md|ipynb|canvas|kqfigure|kqchart|py|r|jl|m|sh)$/i;
   const AS_CAME = 'For original data. It cannot be changed here, and a script cannot write on it. You work on a copy.';
+  const used = (places = []) => `<details class="ref-fold"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Where is this used?</span>${places.length ? `<span class="meta">${places.length} place${places.length > 1 ? 's' : ''}</span>` : ''}</summary>${places.length ? `<ul class="fx-checks">${places.map(([i, words]) => `<li>${icon(i)}${words}</li>`).join('')}</ul>` : '<p class="meta">Nothing in the project names it.</p>'}</details>`;
   const original = (name) => (WRITTEN.test(name) ? '' : `<label class="choice fx-original"><input type="checkbox"><span><b>Keep as it came</b><span class="meta">${AS_CAME}</span></span></label>`);
   /* Not while the file has changes that are not saved. */
   const originalWaits = (on) => { const box = $('.fx-original'); if (!box) return; $('input', box).disabled = on; $('.meta', box).textContent = on ? 'Save your changes first, or undo them.' : AS_CAME; };
@@ -517,5 +519,5 @@
     if (document.readyState === 'complete') run(); else addEventListener('load', run);
   }
 
-  window.Files = { split, icon, el, esc, chrome, side, tabs, dock, compare, original, originalWaits, popup, context, contextAt, ask, leave, say, states, openIn, openAs, askAgent, closeMenu };
+  window.Files = { split, icon, el, esc, chrome, side, tabs, dock, compare, used, original, originalWaits, popup, context, contextAt, ask, leave, say, states, openIn, openAs, askAgent, closeMenu };
 })();

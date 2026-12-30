@@ -549,6 +549,7 @@ msgstr ""
 
 #. placeholder {0}: uses.length
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/files/UsedIn.tsx
 msgid "{0, plural, one {# place} other {# places}}"
 msgstr ""
 
@@ -8917,8 +8918,8 @@ msgstr ""
 msgid "Claim {id}, {words}"
 msgstr ""
 
-#: src/renderer/views/files/KeptAsk.tsx
-msgid "Claim {used}"
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Claim {name}"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -11972,6 +11973,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Figure, placed where it fits"
+msgstr ""
+
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Figure: {name}"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
@@ -17029,6 +17034,7 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 #: src/renderer/views/files/check/CheckPage.tsx
+#: src/renderer/views/files/UsedIn.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Looking…"
@@ -20104,8 +20110,8 @@ msgstr ""
 msgid "note, not cited"
 msgstr ""
 
-#: src/renderer/views/files/KeptAsk.tsx
-msgid "Note: {used}"
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Note: {name}"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
@@ -20328,6 +20334,10 @@ msgstr ""
 
 #: src/renderer/views/map/nodes.tsx
 msgid "Nothing in the project has this name."
+msgstr ""
+
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Nothing in the project names it."
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
@@ -26936,6 +26946,10 @@ msgstr ""
 msgid "Table, placed where it fits"
 msgstr ""
 
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Table: {name}"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Table…"
 msgstr ""
@@ -29290,6 +29304,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The project has a file with the name of one of the package: {name}."
+msgstr ""
+
+#: src/renderer/views/files/UsedIn.tsx
+msgid "The project has more than what was looked at."
 msgstr ""
 
 #: src/renderer/views/agent/NewSessionMenu.tsx
@@ -33225,6 +33243,7 @@ msgid "Where did you look?"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/files/UsedIn.tsx
 msgid "Where is this used?"
 msgstr ""
 

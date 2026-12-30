@@ -191,7 +191,8 @@
       + '<div class="menu-anchor kt-more-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="th-more" aria-haspopup="menu" aria-expanded="false" aria-controls="th-menu" aria-label="More about this theme" title="More">' + icon('more') + '</button><div class="menu" id="th-menu" role="menu" aria-label="More about this theme" hidden><a class="menu-item" role="menuitem" href="taxonomy.html#history">' + icon('history') + 'History…</a></div></div></div>'
       + '<h2 class="ref-title" id="th-view-title">' + esc(theme.name) + '</h2><p class="kt-line"><span>' + plural(theme.confirmed, 'reference') + '</span><span>' + theme.proposed + ' to confirm</span><a href="problems.html">' + plural(theme.problems, 'open problem') + '</a><span class="kt-line-in">' + icon('pin') + 'In this project</span></p>'
       + '<p class="ref-line">' + esc(theme.definition) + '</p><div class="ref-actions"><button class="btn" type="button" id="th-edit-open" aria-haspopup="dialog">' + icon('pencil') + 'Edit…</button></div></section>'
-      + fold('Keywords', theme.includes.length + ' and ' + theme.excludes.length + ' excluded', words(theme.includes, 'Includes') + words(theme.excludes, 'Excludes'), { open: true }) + '</div>';
+      + fold('Keywords', theme.includes.length + ' and ' + theme.excludes.length + ' excluded', words(theme.includes, 'Includes') + words(theme.excludes, 'Excludes'), { open: true })
+      + fold('Notes', '1', '<ul class="kt-list"><li><a class="wikilink-text" href="notes.html">Spectrum loading hypotheses</a></li></ul>') + '</div>';
     menu('th-more'); $('#th-edit-open').onclick = () => ThemeParts.edit(theme, renamed);
   }
   const renamed = () => { $('#tp-title').textContent = theme.name; details(); };

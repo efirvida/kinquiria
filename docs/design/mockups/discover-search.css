@@ -90,3 +90,4 @@ button.qb-join { border: 1px solid var(--border-strong); border-radius: var(--ra
 .vd-foot .meta { flex: 1 0 100%; }
 .qb-text .ref-fold { border-top: 0; }
 .qb-text #qb-say { margin-top: var(--s-2); }
+.authors-detail { margin: var(--s-2) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }

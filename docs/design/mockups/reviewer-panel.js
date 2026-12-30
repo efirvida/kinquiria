@@ -32,6 +32,7 @@
     <ul class="rp-list" aria-label="Checks">${EVIDENCE.map(([dot, what, how]) => `<li><span class="dot ${dot}"></span><span class="grow">${what}<span class="meta">${how}</span></span><span>${dot === 's-supported' ? 'Passed' : 'Failed'}</span></li>`).join('')}</ul></details>`;
   const REPORT = '<p><b>What is claimed.</b> A stepped overlap lengthens the life of the joint by 30 % under a block spectrum.</p><p><b>Can the design answer it?</b> Partly. Geometry and resin lot change at the same time.</p><p><b>Does the analysis support it?</b> The fit is sound and can be repeated.</p><p><b>Other explanations.</b> The resin; heating during the test.</p>';
   const reports = `<details class="ref-fold"><summary>${small('chevron-right')}<span class="label">The five reports</span><span class="meta">complete, one by one</span></summary>${PANEL.map(([name]) => `<details class="ref-fold rp-report"><summary>${small('chevron-right')}<span class="label">${name}</span></summary><div class="rp-text">${REPORT}</div></details>`).join('')}</details>`;
+  const minor = `<details class="ref-fold"><summary>${small('chevron-right')}<span class="label">Minor concerns</span><span class="meta">5, no answer needed</span></summary><ul class="rp-list">${MINOR.map((m) => `<li><span class="grow">${m}</span></li>`).join('')}</ul></details>`;
   const about = `<details class="ref-fold"><summary>${small('chevron-right')}<span class="label">Details</span><span class="meta">models, versions, cost</span></summary><dl class="ab-dl"><dt>Subject</dt><dd>C-004, version 4, and its section of <code>results.tex</code>, frozen today at 10:02</dd><dt>Read by</dt><dd>${PANEL.map((p) => `${p[0]}: ${p[2]}`).join('<br>')}</dd><dt>Saw</dt><dd>The subject, its data, its code and 9 sources. Not the agent's reasons, and not the other reports.</dd><dt>Cost so far</dt><dd>about $6.10</dd></dl></details>`;
   const shared = `<p class="callout is-tight">${icon('info')}<span>Five reviewers from 2 families of models. They can share the same mistakes: when they agree it is not proof.</span></p>`;
 
@@ -64,7 +65,7 @@
           <div class="msg-actions"><button class="btn btn-sm" type="button" data-draft>${icon('sparkle')}Draft an answer</button><button class="btn btn-sm" type="button" data-limit>It is a limitation</button>${c.said ? '<button class="btn btn-ghost btn-sm" type="button">Answer each one apart</button>' : ''}</div></div>
       </details>`).join('')}</div>
     <div class="msg-actions rp-end"><button class="btn btn-primary" type="button" id="rp-send">Send the answers</button><span class="meta" id="rp-left" role="status"></span></div>
-    <details class="ref-fold"><summary>${small('chevron-right')}<span class="label">Minor concerns</span><span class="meta">5, no answer needed</span></summary><ul class="rp-list">${MINOR.map((m) => `<li><span class="grow">${m}</span></li>`).join('')}</ul></details>
+    ${minor}
     ${evidence(false)}${reports}${about}
 `;
   const DRAFTS = ['', '', 'The two highest blocks were left out because the clamp slipped. The text now says so and gives both figures: a factor of 2 without them and 3.4 with them.', 'Temperature was not recorded. We add it as a limitation and run three joints at 3 Hz.'];
@@ -97,7 +98,7 @@
       <h2 class="note-title" id="rp-record">Record the review on C-004?</h2><p class="note-body">Every report is kept as its own check, also where they disagree. The open concern stays on the claim until it is settled.</p>
       <div class="card-actions"><button class="btn btn-primary" type="button" data-said="Recorded on <a class='cite' href='ledger.html'>C-004</a>, with 1 concern open">Accept</button><button class="btn" type="button" data-said="Rejected. The review stays in this session.">Reject</button></div></section></div>
     <div class="msg-actions"><button class="btn btn-sm" type="button">${icon('refresh')}Review again what is open…</button></div>
-    ${evidence(false)}${reports}${about}`;
+    ${minor}${evidence(false)}${reports}${about}`;
   const record = AgentUI.flow($('[data-flow="panel"]'));
 
   const VIEWS = { new: ['Have it reviewed', 'Nothing starts until you say so.'], running: ['Reviewer panel', 'C-004 · 2 of 5 reports ready'], answer: ['Reviewer panel', 'C-004 · Waiting for your answers'], outcome: ['Reviewer panel', 'C-004 · Finished today, 11:20'] };

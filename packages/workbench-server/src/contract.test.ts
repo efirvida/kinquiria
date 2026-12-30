@@ -924,6 +924,7 @@ test("every method's real response and every emitted event pass the protocol val
         });
         const alonePath = layoutRelative("keptOutputs", alone.file);
         assert.deepEqual(await exercise("results.uses", { path: alonePath }), { uses: [] });
+        assert.deepEqual(await exercise("files.uses", { path: alonePath }), { uses: [] });
         await exercise("results.delete", { path: alonePath, revision: alone.hash });
         const number = { result: kept.reference, row: 0, column: 2, decimals: 0 };
         await exercise("manuscript.value.look", number);

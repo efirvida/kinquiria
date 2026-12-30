@@ -21,7 +21,13 @@ export function changeByHand(app: LibraryApp): void {
   writeFileSync(file, readFileSync(file, "utf8").replace("no significant", "a small"));
 }
 /** The mockup keeps one view of the claims of the scarf repair: a person filters and saves it. */
-async function keepView(page: Page): Promise<void> {
+/** The comments that C-011 has in the mockup: one open, one answered and one closed. */
+async function comment(app: LibraryApp): Promise<void> {
+  for (const text of ["Which joints are these?", "Say how many load levels it covers.", "Say which spectrum it is."]) await app.call("ledger.claim.comment", { id: "C-011", text });
+  const { comments } = (await app.call("ledger.claim", { id: "C-011" })) as { comments: { id: string }[] };
+  for (const [at, status] of [[1, "answered"], [2, "answered"], [2, "closed"]] as const) await app.call("ledger.claim.comment.mark", { id: "C-011", comment: comments[at]?.id, status });
+}
+export async function keepView(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Filters" }).click();
   await page.getByRole("combobox", { name: "Applies to" }).selectOption("Scarf repair");
   await page.keyboard.press("Escape");
@@ -243,11 +249,6 @@ const STATES: Record<string, State> = {
   },
   comments: {
     claim: "C-011",
-    async seed(app) {
-      for (const text of ["Which joints are these?", "Say how many load levels it covers.", "Say which spectrum it is."]) await app.call("ledger.claim.comment", { id: "C-011", text });
-      const { comments } = (await app.call("ledger.claim", { id: "C-011" })) as { comments: { id: string }[] };
-      for (const [at, status] of [[1, "answered"], [2, "answered"], [2, "closed"]] as const) await app.call("ledger.claim.comment.mark", { id: "C-011", comment: comments[at]?.id, status });
-    },
     drive: (page) => page.locator("summary", { hasText: "Comments" }).click(),
   },
   // The menus and the Agent tab have no address in the mockup: the same button is pressed in both.
@@ -275,6 +276,7 @@ export const LEDGER_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map
   route: "#/ledger",
   async seed(app) {
     if (state.empty !== true) await seedLedger(app.fixture.thesisRoot, new Date(), state.claims);
+    if (state.claim === "C-011") await comment(app);
     await state.seed?.(app);
   },
   async open(page) {

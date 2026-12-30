@@ -2625,6 +2625,27 @@
     "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
   },
   {
+    "screen": "library",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
     "screen": "library manager",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
@@ -2772,6 +2793,27 @@
     "reason": "The list of full texts the person opens is drawn when a site asks for a sign-in or a robot check. The sources of the parity project ask for none; library-complete.spec.ts reaches it."
   },
   {
+    "screen": "library complete done",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library complete done",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library complete done",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
     "screen": "library complete",
     "item": "checkbox \"Missing details # references lack an author, a venue or an abstract\" in page {\"checked\":\"true\"} icons=[]",
     "kind": "missing",
@@ -2786,95 +2828,25 @@
     "reason": "What a pass can complete is what no source has answered for (library.enrichments.preview); the server does not count the references that lack one field, so the line says what it counts."
   },
   {
-    "screen": "library excluded",
-    "item": "button \"More for this reference\" in complementary \"Dock\" {\"expanded\":false} icons=[\"i-more\"]",
+    "screen": "library complete",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
     "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
   },
   {
-    "screen": "library excluded",
-    "item": "region \"<reference title>\" in complementary \"Dock\" {} icons=[]",
+    "screen": "library complete",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
     "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
   },
   {
-    "screen": "library excluded",
-    "item": "heading \"<reference title>\" in complementary \"Dock\" > region \"<reference title>\" {\"level\":2} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "list \"Authors\" in complementary \"Dock\" > region \"<reference title>\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "link \"Open PDF\" in complementary \"Dock\" > region \"<reference title>\" {} icons=[\"i-book-open\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "button \"Ask the agent\" in complementary \"Dock\" > region \"<reference title>\" {} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "region \"Abstract\" in complementary \"Dock\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "heading \"Abstract\" in complementary \"Dock\" > region \"Abstract\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "button \"Show more\" in complementary \"Dock\" > region \"Abstract\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "region \"Reading\" in complementary \"Dock\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "heading \"Reading\" in complementary \"Dock\" > region \"Reading\" {\"level\":3} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "button \"To read\" in complementary \"Dock\" > region \"Reading\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
-  },
-  {
-    "screen": "library excluded",
-    "item": "button \"Read\" in complementary \"Dock\" > region \"Reading\" {\"pressed\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0058-excluding-and-discarding-documents.md#decision",
-    "reason": "ADR-0058: an excluded reference is not in the library any more, so the dock shows the notice with Undo and not its record. The mockup keeps its sample behind the notice."
+    "screen": "library complete",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
   },
   {
     "screen": "library manager add",
@@ -3848,6 +3820,13 @@
     "kind": "extra",
     "adr": "docs/decisions/0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md#decision",
     "reason": "The mockup goes to another of its pages with a link; here it closes the form, which is a button."
+  },
+  {
+    "screen": "environments no-pixi",
+    "item": "fold \"Details\" in complementary \"Dock\" > region \"Suggestions\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "What a package would change is worked out by pixi, and in this state it is not on the computer: there is nothing to fold."
   },
   {
     "screen": "notebook",
@@ -9912,6 +9891,34 @@
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
   },
   {
+    "screen": "keyword review",
+    "item": "fold \"References\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The agent was not asked about the pair that is open in the tests, so there are no answers of it to show, nor works that have both words."
+  },
+  {
+    "screen": "keyword review",
+    "item": "table \"\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The agent was not asked about the pair that is open in the tests, so there are no answers of it to show, nor works that have both words."
+  },
+  {
+    "screen": "keyword review",
+    "item": "columnheader \"First word\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The agent was not asked about the pair that is open in the tests, so there are no answers of it to show, nor works that have both words."
+  },
+  {
+    "screen": "keyword review",
+    "item": "columnheader \"Answer\" in complementary \"Dock\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The agent was not asked about the pair that is open in the tests, so there are no answers of it to show, nor works that have both words."
+  },
+  {
     "screen": "keywords empty",
     "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
@@ -9959,6 +9966,20 @@
     "kind": "extra",
     "adr": "docs/decisions/0038-vocabulary-belongs-to-the-library-projects-select.md#decision",
     "reason": "vocabulary-migration.html draws the dialog over a page without its toolbar; the page at rest is keywords.html#old-project, which has it, and the dialog lies over that page."
+  },
+  {
+    "screen": "migration plan",
+    "item": "fold \"Divided between two libraries\" in region \"Step\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "These parts are drawn when a term or a keyword is in them, and the vocabulary of the tests has none divided between two libraries."
+  },
+  {
+    "screen": "migration plan",
+    "item": "fold \"Keywords of the themes\" in region \"Step\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "These parts are drawn when a term or a keyword is in them, and the vocabulary of the tests has none divided between two libraries."
   },
   {
     "screen": "vocabulary map",
@@ -10934,6 +10955,34 @@
     "reason": "Sample data: the concern of the test project points at a passage of its claim."
   },
   {
+    "screen": "reviewer-panel answer",
+    "item": "link \"sections/methods.tex, line #\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "Which concern is open first, and the places a check names, are data: the review of the tests has others than the mockup."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "link \"sections/results.tex, line #\" in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "Which concern is open first, and the places a check names, are data: the review of the tests has others than the mockup."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "ordering in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\": [\"list \\\"What each one says\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Draft an answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[\\\"i-sparkle\\\"]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Answer each one apart\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Draft an answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[\\\"i-sparkle\\\"]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Draft an answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[\\\"i-sparkle\\\"]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Draft an answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[\\\"i-sparkle\\\"]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Send the answers\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Minor concerns\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Checked before anyone gave an opinion\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"list \\\"Checks\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"The five reports\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Fatigue of adhesives\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Experimental method\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Statistics of life data\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Numerical modelling\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"A neighbouring field: polymers\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Details\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "Which concern is open first, and the places a check names, are data: the review of the tests has others than the mockup."
+  },
+  {
+    "screen": "reviewer-panel answer",
+    "item": "ordering in main \"Reviewer panel\" > region \"Reviewer panel\" > region \"Review\": [\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Draft an answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[\\\"i-sparkle\\\"]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"list \\\"What each one says\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Draft an answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[\\\"i-sparkle\\\"]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Answer each one apart\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Draft an answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[\\\"i-sparkle\\\"]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"textbox \\\"Your answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Draft an answer\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[\\\"i-sparkle\\\"]\",\"button \\\"It is a limitation\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"button \\\"Send the answers\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Minor concerns\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Checked before anyone gave an opinion\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"list \\\"Checks\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"The five reports\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Fatigue of adhesives\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Experimental method\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Statistics of life data\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Numerical modelling\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"A neighbouring field: polymers\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\",\"fold \\\"Details\\\" in main \\\"Reviewer panel\\\" > region \\\"Reviewer panel\\\" > region \\\"Review\\\" {} icons=[]\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "Which concern is open first, and the places a check names, are data: the review of the tests has others than the mockup."
+  },
+  {
     "screen": "reviewer-panel running",
     "item": "separator \"Side panel width. Arrows resize, Enter hides or shows.\" in page {} icons=[]",
     "kind": "extra",
@@ -11051,6 +11100,20 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Decision 24: the dock keeps a hide button at its top; the mockup draws the dock open and no button to hide it."
+  },
+  {
+    "screen": "discover build",
+    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
+    "screen": "discover build",
+    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
   },
   {
     "screen": "discover build text",
@@ -11382,6 +11445,13 @@
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
   },
   {
+    "screen": "reader no text",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
+  },
+  {
     "screen": "reader scan ask",
     "item": "heading \"okonkwo-#\" in main \"Reader\" {\"level\":1} icons=[]",
     "kind": "extra",
@@ -11415,6 +11485,13 @@
     "kind": "extra",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
     "reason": "The state is drawn with a PDF of the project, which is called by its file's name; the mockup's is the PDF of a reference."
+  },
+  {
+    "screen": "reader replaced",
+    "item": "fold \"From other projects\" in complementary \"Dock\" > region \"Notes on this source\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The notes of other projects are drawn when there are some, and this work has none in the tests; the reader at rest has them."
   },
   {
     "screen": "notes",
@@ -12248,6 +12325,27 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#process-architecture",
     "reason": "The gate runs the renderer in a browser, which cannot show a file in the file manager: the button is unavailable there, with the reason in words. In the desktop app it is the mockup's."
+  },
+  {
+    "screen": "library menu",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library menu",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library menu",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
   },
   {
     "screen": "check check",
@@ -15762,5 +15860,572 @@
     "kind": "missing",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "The tests run without a desktop bridge, and only the application sends notifications to the desktop; there this is drawn."
+  },
+  {
+    "screen": "library citing",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing read",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing read",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing read",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing cut",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing cut",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing cut",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing none",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing none",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing none",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing nobody",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing nobody",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing nobody",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing failed",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing failed",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing failed",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing no answer",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing no answer",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing no answer",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing unknown",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing unknown",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing unknown",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing stale",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing stale",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing stale",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing no doi",
+    "item": "button \"Attach a file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing no doi",
+    "item": "button \"Attach a file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing offline",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing offline",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing offline",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing offline read",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library citing offline read",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library citing offline read",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library filters",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library filters",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library filters",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library export",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library export",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library export",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library add",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library add",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library add",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library add found",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library add found",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library add found",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library add nothing",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library add nothing",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library add nothing",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library endnote",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library endnote ready",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library endnote away",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library endnote old",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library concern",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library concern",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library history",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library history",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library history",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library merge",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library merge",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library merge",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library edit",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library edit",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library edit",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library delete",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "library delete",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library delete",
+    "item": "button \"Replace file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library split",
+    "item": "button \"Attach a file…\" in complementary \"Dock\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "library split",
+    "item": "button \"Attach a file…\" in complementary \"Dock\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "agent about-grounded",
+    "item": "fold \"Which model did what\" in main \"Agent session\" > region \"Grounded research session\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The conversations of the tests are played back and no model works in them, so there is none to name; agent.test.ts of the server covers what it says."
+  },
+  {
+    "screen": "agent about-literature",
+    "item": "fold \"Which model did what\" in main \"Agent session\" > region \"Literature search\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The conversations of the tests are played back and no model works in them, so there is none to name; agent.test.ts of the server covers what it says."
+  },
+  {
+    "screen": "agent about-forgetful",
+    "item": "fold \"Which model did what\" in main \"Agent session\" > region \"Literature search\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The conversations of the tests are played back and no model works in them, so there is none to name; agent.test.ts of the server covers what it says."
+  },
+  {
+    "screen": "taxonomy empty",
+    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
+    "screen": "taxonomy empty",
+    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+  },
+  {
+    "screen": "reader details",
+    "item": "button \"Fatigue models\" in complementary \"Dock\" > region \"Reference\" {} icons=[\"i-network\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The maps a work is in and the files it has are data: the project of the tests has others than the mockup."
+  },
+  {
+    "screen": "reader details",
+    "item": "button \"Copy OpenAlex id\" in complementary \"Dock\" > region \"Reference\" {} icons=[\"i-copy\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The number of OpenAlex is drawn when a service gave it; the stand-in for the services completes this reference with Crossref only."
+  },
+  {
+    "screen": "reader details",
+    "item": "button \"Replace file…\" in complementary \"Dock\" > region \"Reference\" {} icons=[\"i-upload\"]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
+  },
+  {
+    "screen": "reader details",
+    "item": "button \"fatigue\" in complementary \"Dock\" > region \"Reference\" {} icons=[\"i-network\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The maps a work is in and the files it has are data: the project of the tests has others than the mockup."
+  },
+  {
+    "screen": "reader details",
+    "item": "link \"PDF #\" in complementary \"Dock\" > region \"Reference\" {} icons=[\"i-paperclip\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The maps a work is in and the files it has are data: the project of the tests has others than the mockup."
+  },
+  {
+    "screen": "reader details",
+    "item": "button \"Replace file…\" in complementary \"Dock\" > region \"Reference\" {\"disabled\":true} icons=[\"i-upload\"]",
+    "kind": "extra",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The page in a browser cannot open the system's file chooser: the button is drawn unavailable, with the reason; the desktop app has it."
   }
 ]

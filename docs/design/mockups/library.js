@@ -40,10 +40,10 @@
     castellanos: { full: 'Rafael Castellanos, Ines Brandt', cited: 5, doi: '10.5555/cmame.2024.310', abstract: 'A surrogate model replaces the finite element solution while a damage law is fitted to full-field displacements. The fit needs forty times fewer solutions than direct optimisation, with the same error on two benchmark joints.', keywords: ['damage law', 'surrogate model'] },
     duarte: { full: 'Sofia Duarte, Kenji Nakamura', cited: 12, doi: '10.5555/efm.2023.118', abstract: 'Life distributions of scarf repairs are estimated from as few as six coupons per stress level. A hierarchical model shares information between levels and gives wider, better calibrated intervals than separate fits.', keywords: ['fatigue', 'scarf repair'], used: '1 claim' },
     lindqvist: { full: 'Lindqvist, A.', cited: null, lacks: true, keywords: [] },
-    whitfield: { full: 'Lena Whitfield, Tomas Haverkamp', cited: 87, doi: '10.1016/j.ijfatigue.2021.106123', abstract: 'A cohesive-zone law is calibrated for mixed-mode fatigue delamination from three coupon geometries. One set of parameters predicts crack growth within a factor of two in every mode ratio that was tested.', keywords: ['cohesive zone', 'delamination', 'fatigue'], used: '4 claims, 1 manuscript' },
+    whitfield: { full: 'Lena Whitfield, Tomas Haverkamp', cited: 87, doi: '10.1016/j.ijfatigue.2021.106123', abstract: 'A cohesive-zone law is calibrated for mixed-mode fatigue delamination from three coupon geometries. One set of parameters predicts crack growth within a factor of two in every mode ratio that was tested.', keywords: ['cohesive zone', 'delamination', 'fatigue'], used: '1 claim' },
     nakamura: { full: 'Kenji Nakamura, Elena Moreau', cited: 58, doi: '10.5555/fead.2020.055', abstract: 'Explicit fatigue simulations with cohesive elements depend on the element length unless the length of the process zone is resolved by at least five elements. A correction for coarser meshes is proposed.', keywords: ['cohesive zone', 'mesh'] },
     okonkwo: {},
-    haverkamp: { full: 'Tomas Haverkamp, Sofia Duarte', cited: 96, doi: '10.5555/ffe.2018.204', abstract: 'Rainflow counting and cycle blocks are compared on 64 variable-amplitude joint tests. Cycle blocks predict shorter lives in every spectrum with rare overloads.', keywords: ['fatigue', 'spectrum loading'], used: '2 claims, 1 manuscript', retraction: 'reported' },
+    haverkamp: { full: 'Tomas Haverkamp, Sofia Duarte', cited: 96, doi: '10.5555/ffe.2018.204', abstract: 'Rainflow counting and cycle blocks are compared on 64 variable-amplitude joint tests. Cycle blocks predict shorter lives in every spectrum with rare overloads.', keywords: ['fatigue', 'spectrum loading'], used: '1 claim', retraction: 'reported' },
     moreau: { full: 'Elena Moreau', cited: 211, doi: '10.5555/jast.2017.009', abstract: 'Eleven test standards for bonded joints are compared by how they treat humidity and temperature. Only two prescribe ageing before fatigue loading.', keywords: ['environmental ageing', 'test standard'], merged: true }
   };
   const KIND = { article: 'Journal article', book: 'Book', preprint: 'Preprint' };
@@ -183,13 +183,13 @@
       ReadingMark.html(row.dataset.reading) +
       '<section class="ref-sec" aria-labelledby="other-abs"><h3 class="ref-label" id="other-abs">Abstract</h3>' + (ref.abstract ? '<p class="abstract">' + esc(ref.abstract) + '</p>' : '<p class="muted">Not known yet.</p>') + '</section>' +
       fold('Notes', id0(row) ? '1' : '0', (id0(row) ? '<ul class="note-list"><li class="note-row">' + icon('pencil') + '<span class="loc">p. 6 · Table 2</span><span class="text">Overload cases only</span></li></ul>' : '<p class="muted">No notes on this work.</p>') + '<button class="btn btn-sm" type="button">' + icon('plus') + 'New note</button>') +
-      fold('Keywords', String(ref.keywords.length), ref.keywords.length ? '<ul class="keywords">' + ref.keywords.map(word => '<li><span class="chip">' + esc(word) + '</span></li>').join('') + '</ul>' : '<p class="muted">None known.</p>') +
-      fold('Themes', '0', '<p class="muted">In no theme.</p><button class="btn btn-sm" type="button">' + icon('plus') + 'Add to a theme' + icon('chevron-down', 'i-sm') + '</button>') +
-      fold('Used in', ref.used || 'nothing yet', ref.used ? '<p class="ref-line">' + ref.used + '. <a href="ledger.html">Open the claims</a></p>' : '<p class="muted">No claim, map or manuscript uses it.</p>') +
+      fold('Keywords', String(ref.keywords.length), ref.keywords.length ? '<ul class="keywords kw-pick" aria-label="Keywords">' + ref.keywords.map(word => '<li><button class="chip" type="button" aria-pressed="false" title="Choose for the project’s keywords">' + icon('plus') + esc(word) + '</button></li>').join('') + '</ul><div class="kw-foot"><button class="btn btn-sm btn-primary" type="button" disabled>Add to project keywords</button></div>' : '<p class="muted">None known.</p>') +
+      fold('Themes', '0', '<p class="muted">In no theme.</p><button class="btn btn-sm" type="button" aria-expanded="false">' + icon('plus') + 'Add to a theme' + icon('chevron-down', 'i-sm') + '</button>') +
+      fold('Used in', ref.used || 'nothing yet', ref.used ? '<dl class="ref-dl is-wide"><dt>Claims · 1</dt><dd><button class="claim-chip" type="button" aria-label="Claim C-011, 3 of 4 checks done, 2 inconclusive" title="3 of 4 checks done, 2 inconclusive">C-011</button></dd></dl>' : '<p class="muted">No claim, map or manuscript uses it.</p>') +
       fold('How it is cited', ...citing(ref.doi ? 'ask' : 'no-doi')).replace('<details', '<details data-citing') +
-      fold('Details', 'identifiers, file, checks', '<dl class="ref-dl"><dt>Library</dt><dd>' + (readOnly(row) ? 'Lab shared <span class="muted">· read-only</span>' : 'thesis') + '</dd><dt>DOI</dt><dd>' + (ref.doi ? '<span class="id">' + ref.doi + '</span>' : 'None known') + '</dd>' +
+      fold('Details', 'identifiers, file, checks', '<dl class="ref-dl"><dt>Library</dt><dd>' + (readOnly(row) ? 'Lab shared <span class="muted">· read-only</span>' : 'thesis') + '</dd><dt>DOI</dt><dd>' + (ref.doi ? '<span class="id">' + ref.doi + '</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy DOI" title="Copy DOI">' + icon('copy') + '</button>' : 'None known') + '</dd>' +
         '<dt>Retraction</dt><dd>' + (ref.lacks ? 'Not checked' : ref.retraction && row.dataset.retraction !== 'concern' ? 'Reported by Crossref' : 'None reported') + (ref.lacks ? '' : ' <span class="muted">· Crossref, 2026-12-20</span>') + '</dd>' + (row.dataset.retraction === 'concern' ? '<dt>Corrections</dt><dd><a href="https://doi.org/10.5555/notice.1">2025-03-04</a></dd>' : '') + '<dt>Enriched</dt><dd>' + (ref.lacks ? 'No' : '2026-10-24 <span class="muted">· Crossref, OpenAlex</span>') + '</dd>' +
-        (ref.merged ? '<dt>Records</dt><dd>2 joined <span class="muted">· by you, 2026-05-08</span></dd>' : '') + '<dt>File</dt><dd>' + (hasText ? 'PDF attached' : 'No PDF attached') + '</dd></dl>' + (hasText || readOnly(row) ? '' : '<div class="ref-block-actions"><button class="btn btn-sm" type="button">' + icon('upload') + 'Attach a file…</button></div>'));
+        (ref.merged ? '<dt>Records</dt><dd>2 joined <span class="muted">· by you, 2026-05-08</span></dd>' : '') + '<dt>File</dt><dd>' + (hasText ? 'PDF attached' : 'No PDF attached') + '</dd></dl>' + (readOnly(row) ? '' : '<div class="ref-block-actions"><button class="btn btn-sm" type="button" aria-haspopup="dialog">' + icon('pencil') + 'Edit metadata…</button><button class="btn btn-ghost btn-sm" type="button">' + icon('upload') + (hasText ? 'Replace file…' : 'Attach a file…') + '</button></div>'));
   }
   document.addEventListener('reading-marked', event => { selected.dataset.reading = event.detail; });
   /* How other works cite the reference: a sentence of theirs, and what the source says the citation is for. */
@@ -341,6 +341,11 @@
   });
 
   /* ---------- exclude and delete (ADR-0058, remove-dialogs.js) ---------- */
+  /* What left the library has no details here until it is back. */
+  new MutationObserver(() => {
+    const away = !!$('ref-notice').querySelector('.rm-undo');
+    [...$('ref-body').children].forEach(part => { if (part.id !== 'ref-notice') part.style.display = away ? 'none' : ''; });
+  }).observe($('ref-notice'), { childList: true, subtree: true });
   const exclude = dependants => RemoveDialogs.exclude($('ref-notice'), { library: 'thesis', dependants });
   const remove = () => RemoveDialogs.confirm({
     kind: 'delete', title: cell(selected, 'title'), library: 'thesis', from: $('ref-more'),
@@ -525,6 +530,7 @@
     const waiting = hash === 'empty-waiting', empty = waiting || hash === 'empty';
     $('empty-waiting').hidden = $('empty-review').hidden = !waiting; $('empty-start').hidden = waiting; $('empty-add').classList.toggle('btn-primary', !waiting);
     document.querySelector('.table-scroll').hidden = empty; document.querySelector('.toolbar').hidden = empty; $('lib-empty').hidden = !empty;
+    if (empty && !waiting) document.querySelector('.tree-row[href="imports-inbox.html"] .trail')?.replaceChildren();
     if (empty || hash === 'none') return select(null);
     const start = { retraction: 'haverkamp', concern: 'haverkamp', retracted: 'haverkamp', doi: 'lindqvist', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', 'citing-no-doi': 'lindqvist', split: 'moreau' }[hash];
     if (hash === 'concern') {
@@ -558,8 +564,8 @@
     if (hash === 'history') historyDialog();
     if (hash === 'merge') mergeDialog();
     if (hash === 'split') splitDialog();
-    if (hash === 'excluded' || hash === 'exclude-refused') exclude();
-    if (hash === 'excluded-dependants') exclude(RemoveDialogs.SAMPLE_DEPENDANTS);
+    if (hash === 'exclude-refused') exclude();
+    if (hash === 'excluded' || hash === 'excluded-dependants') exclude(RemoveDialogs.SAMPLE_DEPENDANTS);
     if (hash === 'delete' || hash === 'delete-refused') { remove(); if (hash === 'delete-refused') $('rm-confirm').click(); }
   }
   /* The keywords of the shown reference: chosen one by one, then added to the project together. */

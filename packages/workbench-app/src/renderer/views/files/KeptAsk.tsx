@@ -3,20 +3,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { Ask } from "../../ui/Ask";
-import { Icon, type IconName } from "../../ui/Icon";
 import { useTrash } from "../../ui/useTrash";
-
-type Use = Methods["results.uses"]["result"]["uses"][number];
-
-const ICONS: Record<Use["kind"], IconName> = {
-  claim: "list-checks",
-  note: "note",
-  manuscript: "file-text",
-  map: "map",
-  figure: "image",
-  notebook: "notebook",
-  file: "file-text",
-};
+import { Uses } from "./UsedIn";
 
 /** Before a kept result is deleted (files.html#kept-delete): while something names it, what does is said and nothing is deleted. */
 export function KeptAsk({
@@ -49,8 +37,6 @@ export function KeptAsk({
     };
   }, [bridge, path]);
   const name = path.slice(path.lastIndexOf("/") + 1);
-  const said = ({ kind, name: used }: Use) =>
-    kind === "claim" ? t`Claim ${used}` : kind === "note" ? t`Note: ${used}` : used;
 
   if (data !== undefined && data.uses.length > 0)
     return (
@@ -60,14 +46,7 @@ export function KeptAsk({
         onCancel={onClose}
         actions={[{ label: t`Close`, focus: true, run: onClose }]}
       >
-        <ul className="fx-checks">
-          {data.uses.map((use) => (
-            <li key={`${use.kind} ${use.name}`}>
-              <Icon name={ICONS[use.kind]} />
-              {said(use)}
-            </li>
-          ))}
-        </ul>
+        <Uses uses={data.uses} />
       </Ask>
     );
 

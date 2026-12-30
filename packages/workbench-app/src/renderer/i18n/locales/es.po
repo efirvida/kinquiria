@@ -549,6 +549,7 @@ msgstr "{0, plural, one {# PDF} other {# PDF}}"
 
 #. placeholder {0}: uses.length
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/files/UsedIn.tsx
 msgid "{0, plural, one {# place} other {# places}}"
 msgstr "{0, plural, one {# lugar} other {# lugares}}"
 
@@ -8917,9 +8918,9 @@ msgstr "Afirmación {id}"
 msgid "Claim {id}, {words}"
 msgstr "Afirmación {id}, {words}"
 
-#: src/renderer/views/files/KeptAsk.tsx
-msgid "Claim {used}"
-msgstr "Afirmación {used}"
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Claim {name}"
+msgstr "Afirmación {name}"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Claim options"
@@ -11973,6 +11974,10 @@ msgstr "Figura, sin paneles"
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Figure, placed where it fits"
 msgstr "Figura, colocada donde cabe"
+
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Figure: {name}"
+msgstr "Figura: {name}"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Figure…"
@@ -17029,6 +17034,7 @@ msgstr "Buscando en tus fuentes"
 
 #: src/renderer/i18n/server-sentences.ts
 #: src/renderer/views/files/check/CheckPage.tsx
+#: src/renderer/views/files/UsedIn.tsx
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "Looking…"
@@ -20104,9 +20110,9 @@ msgstr "nota, citada"
 msgid "note, not cited"
 msgstr "nota, no citada"
 
-#: src/renderer/views/files/KeptAsk.tsx
-msgid "Note: {used}"
-msgstr "Nota: {used}"
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Note: {name}"
+msgstr "Nota: {name}"
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
 #: src/renderer/views/reader/Reader.tsx
@@ -20329,6 +20335,10 @@ msgstr "No se cambió nada en la carpeta."
 #: src/renderer/views/map/nodes.tsx
 msgid "Nothing in the project has this name."
 msgstr "Nada en el proyecto tiene este nombre."
+
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Nothing in the project names it."
+msgstr "Nada en el proyecto lo nombra."
 
 #: src/renderer/views/files/check/words.ts
 msgid "Nothing in the project says what they should be."
@@ -26936,6 +26946,10 @@ msgstr "Tabla, {title}"
 msgid "Table, placed where it fits"
 msgstr "Tabla, colocada donde cabe"
 
+#: src/renderer/views/files/UsedIn.tsx
+msgid "Table: {name}"
+msgstr "Tabla: {name}"
+
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Table…"
 msgstr "Tabla…"
@@ -29291,6 +29305,10 @@ msgstr "La carpeta del proyecto no se puede cambiar"
 #: src/renderer/i18n/server-sentences.ts
 msgid "The project has a file with the name of one of the package: {name}."
 msgstr "El proyecto tiene un archivo con el nombre de uno del paquete: {name}."
+
+#: src/renderer/views/files/UsedIn.tsx
+msgid "The project has more than what was looked at."
+msgstr "El proyecto tiene más de lo que se ha mirado."
 
 #: src/renderer/views/agent/NewSessionMenu.tsx
 #: src/renderer/views/agent/SessionView.tsx
@@ -33225,6 +33243,7 @@ msgid "Where did you look?"
 msgstr "¿Dónde buscaste?"
 
 #: src/renderer/viewers/manuscript/Details.tsx
+#: src/renderer/views/files/UsedIn.tsx
 msgid "Where is this used?"
 msgstr "¿Dónde se usa?"
 

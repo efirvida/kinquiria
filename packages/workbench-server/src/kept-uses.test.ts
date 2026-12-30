@@ -70,3 +70,63 @@ test("a kept result is deleted only when no claim, note or file of the project n
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("what uses a file: the texts that name it from where they are, what was kept from it, and the claims on that", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "kq-uses-"));
+  try {
+    const put = (path: string, text: string) => {
+      mkdirSync(join(dir, path, ".."), { recursive: true });
+      writeFileSync(join(dir, path), text);
+    };
+    const claims: { id: string; claims: string[] }[] = [];
+    const service = createKeptUses({
+      projectDir: dir,
+      notes: () => listNotes(dir),
+      claims: async () => claims,
+      deleted: () => undefined,
+    });
+    const names = async (path: string) =>
+      (await service.usesOfFile({ path })).uses.map(({ kind, name }) => `${kind} ${name}`);
+    put("data/coupons.csv", "a\n1\n");
+    // Other files that are called the same, or whose name only begins or ends like it.
+    put(
+      "no.py",
+      'read("old/data/coupons.csv"); read("data/coupons.csv.bak"); read("mydata/coupons.csv")',
+    );
+    put("analysis/no.py", 'read("../coupons.csv")');
+    assert.deepEqual(await names("data/coupons.csv"), []);
+
+    put("root.py", 'read("data/coupons.csv")');
+    put("analysis/fit.ipynb", '{"source": ["read(\\"../data/coupons.csv\\")"]}');
+    put("data/clean.R", 'read.csv("coupons.csv")');
+    const record = await keepFile(dir, {
+      kept: { extension: "png", mime: "image/png", kind: "figure", bytes: Buffer.from("x") },
+      name: "Cycles by batch",
+      source: { notebook: "analysis/fit.ipynb", cellIndex: 2, output: 0 },
+      now: new Date(Date.UTC(2026, 0, 1)),
+      data: [{ path: "data/coupons.csv" }],
+    });
+    claims.push({ id: keptId(record), claims: ["C-004"] });
+    assert.deepEqual((await names("data/coupons.csv")).sort(), [
+      "claim C-004",
+      "file data/clean.R",
+      "file root.py",
+      "kept_figure cycles-by-batch",
+      "notebook analysis/fit.ipynb",
+    ]);
+
+    // A manuscript names its parts from its own folder, and without their ending.
+    put("paper/main.tex", "\\input{sections/results}\\bibliography{a,refs}");
+    put("paper/sections/results.tex", "\\includegraphics{figures/setup}");
+    put("paper/refs.bib", "");
+    put("paper/figures/setup.pdf", "");
+    assert.deepEqual(await names("paper/sections/results.tex"), ["manuscript paper/main.tex"]);
+    assert.deepEqual(await names("paper/refs.bib"), ["manuscript paper/main.tex"]);
+    assert.deepEqual(await names("paper/figures/setup.pdf"), [
+      "manuscript paper/sections/results.tex",
+    ]);
+    await assert.rejects(service.usesOfFile({ path: "none.csv" }), /not found/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

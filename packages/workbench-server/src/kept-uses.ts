@@ -1,11 +1,11 @@
 /**
- * Who uses a kept figure or table, and taking one away (ADR-0067 decision 6): it is deleted from the application alone, and
+ * Who uses a file of the project; and taking a kept figure or table away (ADR-0067 decision 6): it is deleted from the application alone, and
  * only when nothing in the project names it. What names it is said, so the person can go there first.
  */
 
 import { existsSync } from "node:fs";
 import { lstat, readFile, unlink } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, join, posix } from "node:path";
 import { isKeptFile, LEGACY_LAYOUT, layoutPath, layoutRelative } from "@kinquiria/core";
 import { decodeText } from "@kinquiria/formats";
 import { type HeldNote, workspacePath } from "@kinquiria/harness";
@@ -40,11 +40,73 @@ export interface KeptUsesOptions {
   readonly discard?: Discard;
 }
 
+/** A manuscript names these without their ending. */
+const BARE = /\.(tex|bib|pdf|png|jpe?g|eps)$/i;
+
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** How a text names a file: by its place in the project, or as it is seen from its own folder and from those above it. */
+function namesFrom(folder: string, path: string): string {
+  const near = new Set([posix.relative(folder, path)]);
+  for (let above = folder; above !== "."; above = posix.dirname(above))
+    if (path.startsWith(`${above}/`)) near.add(path.slice(above.length + 1));
+  return `(?:(?:\\.{1,2}/)*${escaped(path)}|(?:\\./)?(?:${[...near].map(escaped).join("|")}))`;
+}
+
+/** Whether a text in that folder names the file: a longer path that only ends like it is another file. */
+function namesFile(text: string, folder: string, path: string, kind: Use["kind"]): boolean {
+  const bare = kind === "manuscript" ? path.replace(BARE, "") : path;
+  // Most texts name nothing like it, and that is seen without an expression.
+  if (!text.includes(basename(bare))) return false;
+  if (new RegExp(`(?<![\\w./\\\\-])${namesFrom(folder, path)}(?![\\w-]|\\.\\w)`).test(text))
+    return true;
+  return bare !== path && new RegExp(`[{,]\\s*${namesFrom(folder, bare)}\\s*[,}]`).test(text);
+}
+
+const answer = (found: readonly Use[], complete: boolean): Methods["files.uses"]["result"] => ({
+  // Each once, as it was found first.
+  uses: found.filter(
+    (use, at) => found.findIndex(({ kind, name }) => kind === use.kind && name === use.name) === at,
+  ),
+  ...(complete ? {} : { incomplete: true }),
+});
 
 export function createKeptUses(options: KeptUsesOptions) {
   const { projectDir } = options;
   const discard = options.discard ?? discardTo(undefined);
+
+  /** The files of the project whose text names something. */
+  async function filesNaming(
+    names: (text: string, folder: string, kind: Use["kind"]) => boolean,
+    except?: string,
+  ): Promise<{ readonly found: Use[]; readonly complete: boolean }> {
+    const found: Use[] = [];
+    let complete = true;
+    for await (const one of projectFiles(projectDir)) {
+      if (one === undefined) {
+        complete = false;
+        break;
+      }
+      const kind = KINDS.find(([end]) => end.test(one.name))?.[1];
+      if (kind === undefined || one.path === except) continue;
+      const target = join(projectDir, one.path);
+      const stat = await lstat(target).catch(() => undefined);
+      if (stat === undefined) continue;
+      if (stat.size > MAX_BYTES) {
+        if (kind !== "file") complete = false;
+        continue;
+      }
+      const text = await readFile(target).then(
+        (bytes) => decodeText(bytes)?.text,
+        () => undefined,
+      );
+      if (text === undefined || !names(text, posix.dirname(one.path), kind)) continue;
+      // What the build writes comes from the text that is said already.
+      if (await isGenerated(projectDir, one.path, target)) continue;
+      found.push({ kind, name: one.path, path: one.path });
+    }
+    return { found, complete };
+  }
 
   async function uses({
     path,
@@ -77,42 +139,60 @@ export function createKeptUses(options: KeptUsesOptions) {
     for (const note of notes)
       if (about.includes(note) || names.test(`${JSON.stringify(note.reference)}\n${note.body}`))
         found.push({ kind: "note", name: note.reference.title ?? note.reference.id });
-    let complete = true;
-    for await (const one of projectFiles(projectDir)) {
-      if (one === undefined) {
-        complete = false;
-        break;
-      }
-      const kind = KINDS.find(([end]) => end.test(one.name))?.[1];
-      if (kind === undefined) continue;
-      const target = join(projectDir, one.path);
-      const stat = await lstat(target).catch(() => undefined);
-      if (stat === undefined) continue;
-      if (stat.size > MAX_BYTES) {
-        if (kind !== "file") complete = false;
-        continue;
-      }
-      const text = await readFile(target).then(
-        (bytes) => decodeText(bytes)?.text,
-        () => undefined,
-      );
-      if (text === undefined || !names.test(text)) continue;
-      // What the build writes comes from the text that is said already.
-      if (await isGenerated(projectDir, one.path, target)) continue;
-      found.push({ kind, name: one.path, path: one.path });
-    }
-    const said = new Set<string>();
-    return {
-      uses: found.filter(({ kind, name }) => {
-        const key = `${kind}\n${name}`;
-        return !said.has(key) && said.add(key);
-      }),
-      ...(complete ? {} : { incomplete: true as const }),
-    };
+    const files = await filesNaming((text) => names.test(text));
+    return answer([...found, ...files.found], files.complete);
+  }
+
+  /** Any file of the project. */
+  async function usesOfFile({
+    path,
+  }: Methods["files.uses"]["params"]): Promise<Methods["files.uses"]["result"]> {
+    if (isKeptFile(path)) return uses({ path });
+    if (!(await lstat(workspacePath(projectDir, path)).catch(() => undefined))?.isFile())
+      throw refusal("not_found", "not found");
+    const made = listArtifacts(projectDir).filter(({ data }) =>
+      data?.some((read) => read.path === path),
+    );
+    const files = new Set(made.map(({ file }) => file));
+    const notes = options.notes();
+    const about = notes.flatMap(({ reference }) =>
+      (reference.type === "figure" || reference.type === "table") &&
+      files.has(basename(reference.anchor.artifact))
+        ? [reference]
+        : [],
+    );
+    const ids = new Set([...made.map(keptId), ...about.map(({ id }) => id)]);
+    // The title that a person gave it, when it has one.
+    const titles = new Map(
+      about.map(({ title, anchor }) => [
+        "artifact" in anchor ? basename(anchor.artifact) : "",
+        title,
+      ]),
+    );
+    const found: Use[] = [];
+    if (ids.size > 0)
+      for (const { id, claims } of await options.claims())
+        if (ids.has(id)) for (const claim of claims) found.push({ kind: "claim", name: claim });
+    for (const { name, kind, file } of made)
+      if (kind !== "text")
+        found.push({
+          kind: kind === "table" ? "kept_table" : "kept_figure",
+          name: titles.get(file) ?? name,
+          path: layoutRelative("keptOutputs", file),
+        });
+    for (const { reference, body } of notes)
+      if (namesFile(body, layoutRelative("notes"), path, "note"))
+        found.push({ kind: "note", name: reference.title ?? reference.id });
+    const named = await filesNaming(
+      (text, folder, kind) => namesFile(text, folder, path, kind),
+      path,
+    );
+    return answer([...found, ...named.found], named.complete);
   }
 
   return {
     uses,
+    usesOfFile,
     async delete({
       path,
       revision,

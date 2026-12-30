@@ -105,6 +105,8 @@ const NO_MODEL = [
   "check not-run", "check write-list", "check list", "notes", "notes note", "map", "map note", "notebook", "notebook agent", "notebook menu-cell", "script agent",
   "environments", "reader", "reader selection", "reader figure", "reader extract equation",
 ] as const;
+/** The screens of work that goes on, which ends on its own while the page is compared; and of the check of a manuscript, where opening a part closes the others. */
+const AS_FOUND = /(^check .*|running|installing|adding|asking|new-colab|building|building-first|writing-checking|scan reading)$/;
 /** Opens every fold, and those that were inside: what a closed one has is compared too. */
 async function openFolds(page: Page): Promise<void> {
   for (let depth = 0; depth < 4; depth++) {
@@ -312,8 +314,8 @@ for (const pair of [...screens, ...withoutModel]) {
         await page.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-app-${info.project.name}.png`) });
         await mockup.screenshot({ path: join(process.env.PARITY_SHOTS, `${slug}-mockup-${info.project.name}.png`) });
       }
-      // After the pictures, which show the screen as it is found.
-      for (const side of [mockup, page]) await openFolds(side);
+      // After the pictures, which show the screen as it is found. What is only for a moment would be gone by then.
+      if (!AS_FOUND.test(pair.screen)) for (const side of [mockup, page]) await openFolds(side);
       const infoResult = await app.call("app.info", {}) as { projectName: string };
       const mock = await inventory(mockup, infoResult.projectName);
       const actual = await inventory(page, infoResult.projectName, { ...allMockupSymbols(), ...mock.symbols });

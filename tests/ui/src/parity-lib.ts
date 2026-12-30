@@ -43,7 +43,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       `${shape.localName}:${[...shape.attributes].filter((a) => !["style", "class", "fill", "stroke", "stroke-width", "data-parity-id"].includes(a.name)).map((a) => `${a.name}=${a.value}`).sort().join(";")}`).join("|");
     const dictionary = { ...known };
     for (const symbol of document.querySelectorAll("symbol[id]")) dictionary[signature(symbol)] = symbol.id;
-    const metadata: Record<string, { excluded: boolean; datum: boolean; icons: string[]; order: number; title: string }> = {};
+    const metadata: Record<string, { excluded: boolean; datum: boolean; icons: string[]; order: number; title: string; fold?: string }> = {};
     let index = 0;
     const visit = (scope: Document | ShadowRoot) => {
       for (const el of scope.querySelectorAll("*")) {
@@ -71,12 +71,16 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
         const hitFile = el.matches(".fx-hit-file") || (el.matches("ul") && el.closest(".fx-search") !== null);
         // The keywords or references a picker offers, and the ones picked, are records (keyword-picker.js).
         const picked = el.closest(".kt-pick, .kt-picked .tag");
+        // A fold is compared by its title. How long the list in it is, and whether there is one, is data.
+        const fold = el.matches("summary") ? el.querySelector(":scope > .label")?.textContent?.trim() : undefined;
+        const inFold = el.closest("details") !== null && ((el.matches("ul, ol") && !el.matches("[aria-label], [aria-labelledby]")) || (el.matches("button") && /^Show all\b/.test(el.textContent?.trim() ?? "")));
         const datum = el.matches(".ref-title") || el.matches('[aria-labelledby="ref-title"], [aria-labelledby="other-title"], [aria-labelledby="km-title"]');
         const control = el.matches('button, a, input, select, textarea, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]');
         metadata[id] = {
           order: Number(id),
           title: el.getAttribute("title") ?? "",
-          excluded: Boolean(hitFile || dataRow || inRecords || used || choice || graphNode || longList || picked),
+          ...(fold === undefined ? {} : { fold }),
+          excluded: Boolean(hitFile || dataRow || inRecords || used || choice || graphNode || longList || picked || inFold),
           datum,
           icons: (control ? [...el.querySelectorAll("svg")].filter((svg) => svg.getClientRects().length && getComputedStyle(svg).visibility !== "hidden") : []).map((svg) => {
             const use = svg.querySelector("use");
@@ -105,15 +109,15 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
     const { nodes } = await session.send("Accessibility.getFullAXTree");
     const byId = new Map(nodes.map((node) => [node.nodeId, node]));
     const landmarks = new Set(["banner", "navigation", "complementary", "main", "contentinfo", "region"]);
-    const roles = new Set([...landmarks, "tablist", "tab", "button", "link", "menu", "menuitem", "menuitemradio", "menuitemcheckbox", "heading", "textbox", "combobox", "checkbox", "radio", "switch", "searchbox", "slider", "table", "grid", "tree", "list", "listbox", "columnheader", "separator"]);
+    const roles = new Set([...landmarks, "tablist", "tab", "button", "link", "menu", "menuitem", "menuitemradio", "menuitemcheckbox", "heading", "textbox", "combobox", "checkbox", "radio", "switch", "searchbox", "slider", "table", "grid", "tree", "list", "listbox", "columnheader", "separator", "fold"]);
     const orders = new Map<string, number>();
     const items: Item[] = [];
     // CDP emits breadth-first AX nodes. Compare DOM order, not tree transport order.
     nodes.sort((a, b) => Number(ids.get(a.backendDOMNodeId ?? -1) ?? Infinity) - Number(ids.get(b.backendDOMNodeId ?? -1) ?? Infinity));
     for (const node of nodes) {
-      const role = node.role?.value as string;
-      if (node.ignored || !roles.has(role) || (role === "region" && !node.name?.value)) continue;
       const meta = dom.metadata[ids.get(node.backendDOMNodeId ?? -1) ?? ""];
+      const role = meta?.fold === undefined ? (node.role?.value as string) : "fold";
+      if (node.ignored || !roles.has(role) || (role === "region" && !node.name?.value)) continue;
       if (meta?.excluded) continue;
       const path: string[] = [];
       let parent = byId.get(node.parentId ?? "");
@@ -137,7 +141,7 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       // A status-bar item is live data (a count, a digest, the library's name): the item is compared
       // by its role, its icon and its place, not by its text.
       const statusItem = region.startsWith("contentinfo") && (role === "button" || role === "link");
-      items.push({ role, name: statusItem ? "<status item>" : meta?.datum ? "<reference title>" : normalize(String(node.name?.value ?? ""), projectName), region, states, icons: meta?.icons ?? [], order, unavailableReason });
+      items.push({ role, name: statusItem ? "<status item>" : meta?.datum ? "<reference title>" : normalize(meta?.fold ?? String(node.name?.value ?? ""), projectName), region, states: role === "fold" ? {} : states, icons: meta?.icons ?? [], order, unavailableReason });
     }
     return { items, symbols: dom.symbols };
   } finally { await session.detach(); }

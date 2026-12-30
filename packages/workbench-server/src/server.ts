@@ -2279,6 +2279,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "notebook.keepOutput": (params) => keptOne(notebook.keepOutput(params)),
     "notebook.artifacts": (params) => notebook.artifacts(params),
     "results.uses": (params) => domainAsync(() => keptUses.uses(params)),
+    "files.uses": (params) => domainAsync(() => keptUses.usesOfFile(params)),
     "results.delete": (params) => domainAsync(() => keptUses.delete(params)),
     "results.card": (params) => domainAsync(() => resultCard(options.projectDir, params)),
     "references.create": (params) =>
