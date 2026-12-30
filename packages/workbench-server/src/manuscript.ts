@@ -55,6 +55,7 @@ import {
   pdfBeside,
   writeFolder,
 } from "./flat-manuscript.js";
+import { isDocument } from "./folder-look.js";
 import { createFileKeeper } from "./keep-file.js";
 import { citeResolvers, passageNames } from "./kq-cite.js";
 import { figureResolvers } from "./kq-figures.js";
@@ -115,6 +116,10 @@ const MAX_ROOTS_TRIED = 24;
 const MAX_SYNC_BYTES = 256 * 1024 * 1024;
 /** The preamble is where `\title` is; reading further for a list row would be wasted work. */
 const TITLE_SCAN_BYTES = 64 * 1024;
+
+/** The manuscript of the project: the one named in it, else the first that LaTeX builds, else the first file. */
+const paperOf = ({ files, main }: Methods["manuscript.list"]["result"]): string | undefined =>
+  main ?? (files.find((file) => file.document) ?? files[0])?.path;
 
 type Failed = Extract<Methods["manuscript.build"]["result"], { status: "failed" }>;
 
@@ -336,6 +341,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         files.push({
           path,
           ...(title === undefined ? {} : { title }),
+          ...(isDocument(bytes.toString("latin1")) ? { document: true as const } : {}),
           bytes: bytes.length,
           revision: revisionOf(bytes),
         });
@@ -499,8 +505,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           .filter((row) => says(`${row.title} ${row.from} ${row.text}`)),
       };
     if ((type === "slides" || type === "poster") && file === undefined) {
-      const { files, main } = await list();
-      const paper = main ?? files[0]?.path;
+      const paper = paperOf(await list());
       if (paper === undefined || options.talk === undefined)
         throw refusal("not_found", "the project has no manuscript");
       const { path: id, text } = await options.talk({ path: paper, kind: type });
@@ -509,8 +514,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       };
     }
     if (type === "methods" && file === undefined) {
-      const { files, main } = await list();
-      const paper = main ?? files[0]?.path;
+      const paper = paperOf(await list());
       if (paper === undefined) throw refusal("not_found", "the project has no manuscript");
       return { rows: (await options.fromRecords?.(paper)) ?? [] };
     }
@@ -520,8 +524,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         ? undefined
         : type;
     const rows = insertable(await references({ type: kept?.type ?? listed ?? "table" }));
-    const { files, main } = await list();
-    const paper = main ?? files[0]?.path;
+    const paper = paperOf(await list());
     const defined =
       paper === undefined ||
       (await definitionsState(options.projectDir, confine(paper).target)).inputs;

@@ -392,7 +392,7 @@ export const test = base.extend<{
   ltex: [undefined, { option: true }],
   engram: [undefined, { option: true }],
   clock: [undefined, { option: true }],
-  app: async ({ agent, kernel, python, environments, tectonic, ltex, engram, clock }, use, info) => {
+  app: async ({ page, agent, kernel, python, environments, tectonic, ltex, engram, clock }, use, info) => {
     const app = await startLibraryApp({
       pluginProvider: /^(parity Settings|Models with providers)/.test(info.title),
       settingsParity: /^parity (Settings|reviewer-panel)/.test(info.title) || /^parity (agent|notebook grounded)/.test(info.title) || info.title.startsWith("Models with providers"),
@@ -417,6 +417,8 @@ export const test = base.extend<{
     try {
       await use(app);
     } finally {
+      // A call that a test answers can still be on its way: with no server it would fail a test that has passed.
+      await page.unrouteAll({ behavior: "ignoreErrors" });
       await app.close();
     }
   },

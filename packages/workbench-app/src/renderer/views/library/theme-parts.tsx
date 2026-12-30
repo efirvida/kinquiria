@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import type { BuildTerm } from "../../route";
+import { isoDay } from "../../ui/day";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { ShowMore } from "../../ui/ShowMore";
@@ -15,7 +16,6 @@ import { type AssignmentRow, authorYear, whyHere } from "./taxonomy-editor";
 import {
   askThemes,
   type Change,
-  dayOf,
   historyLine,
   type TaxonomyView,
   type ThemeView,
@@ -570,7 +570,7 @@ export function ChangeList({
           <li
             key={[change.ts, change.kind, change.themeId, ...(change.sourceRefs ?? [])].join("\n")}
           >
-            <time title={change.by.replace(/^human:/, "")}>{dayOf(change.ts)}</time>
+            <time title={change.by.replace(/^human:/, "")}>{isoDay(change.ts)}</time>
             <span>
               {named && (
                 <>

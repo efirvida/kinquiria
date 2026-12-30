@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { readerHref } from "../../pdf/target";
 import { HREF } from "../../route";
+import { isoDay } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Icon, type IconName } from "../../ui/Icon";
 import { Menu, type MenuPoint, type MenuRow } from "../../ui/Menu";
@@ -158,7 +159,7 @@ function WorkPanel({
       {one.outcome === "exclude" ? (
         <p className="meta">{named(one.criterion)}</p>
       ) : (
-        !words && <p className="meta">{one.ts.slice(0, 10)}</p>
+        !words && <p className="meta">{isoDay(one.ts)}</p>
       )}
       {words && one.quote !== undefined && (
         <blockquote className="rv-quote">{one.quote}</blockquote>
@@ -187,7 +188,7 @@ function WorkPanel({
   const suggestedReason = textOf(suggested?.criterion);
   const suggestedWhere = suggested === undefined ? undefined : where(suggested);
   const excludedWhere = excluded?.said === undefined ? undefined : where(excluded.said);
-  const date = (row.settled ?? excluded?.said)?.ts.slice(0, 10) ?? "";
+  const date = isoDay((row.settled ?? excluded?.said)?.ts ?? "");
   const version = excluded?.said?.version;
   return (
     <>

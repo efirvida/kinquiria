@@ -2,6 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { csvOf, saveFile } from "../../ui/chart-export";
+import { isoDay } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { MenuButton } from "../../ui/Menu";
@@ -85,7 +86,7 @@ function Toolbar({
             row.citation?.count ?? "",
             row.citation === null
               ? ""
-              : `${providerName(row.citation.provider)}, ${row.citation.asOf.slice(0, 10)}`,
+              : `${providerName(row.citation.provider)}, ${isoDay(row.citation.asOf)}`,
           ]),
         }),
         "text/csv",

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { answerWith, holdEvents, tellPage } from "./answer.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { launchStartup, startupPage } from "./startup-electron.ts";
 
@@ -51,6 +52,27 @@ test.describe("a download that ends", () => {
     await expect(page.getByRole("contentinfo", { name: "Status bar" })).not.toContainText("running");
     await bell(page).click();
     await expect(page.getByRole("dialog", { name: "For you" })).toContainText("Installing LTeX+");
+    await expect(message(page)).toHaveCount(0);
+  });
+
+  test("what had ended when the project was opened is no news, however late the rest of it is known", async ({ page, app }) => {
+    const title = "What does the literature say of adhesives?";
+    let known = false;
+    const session = { id: "session-1", kind: "research", title, state: "idle", createdAt: "2026-12-17T10:00:00.000Z" };
+    await answerWith(page, (method) => {
+      if (method === "work.ended") return { ended: [{ key: "session session-1", kind: "session", id: "session-1", at: NOON.getTime(), failed: false }], began: {} };
+      if (method === "agent.status") return ({ available: known, setUp: known });
+      if (method === "agent.sessions") return { sessions: [session] };
+      return undefined;
+    });
+    await holdEvents(page);
+    await openApp(page, app);
+    await expect(bell(page)).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    known = true;
+    await tellPage(page, "providers.changed", {});
+    await bell(page).click();
+    await expect(page.getByRole("dialog", { name: "For you" })).toContainText(title);
     await expect(message(page)).toHaveCount(0);
   });
 

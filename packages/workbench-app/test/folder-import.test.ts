@@ -6,7 +6,7 @@ import {
   type ImportedFile,
   identification,
 } from "../src/renderer/views/library/folder-import.ts";
-import { when, whoIs } from "../src/renderer/views/library/library-import.ts";
+import { whoIs } from "../src/renderer/views/library/library-import.ts";
 import type { InboxRow } from "../src/renderer/views/library/types.ts";
 
 const library = { importedTo: "thesis", name: (id: string) => `the library ${id}` };
@@ -74,9 +74,7 @@ test("a typed value is a DOI when it looks like one, and a title otherwise", () 
   assert.ok("wrong" in identification("  "));
 });
 
-test("the person at this workbench is called you, anyone else by name; a time reads as the mockups write it", () => {
+test("the person at this workbench is called you, anyone else by name", () => {
   assert.equal(whoIs("app:workbench"), "you");
   assert.equal(whoIs("Ada Lovelace"), "Ada Lovelace");
-  assert.equal(when("2026-10-31T11:04:00Z"), "2026-10-31 11:04");
-  assert.equal(when("not a time"), "not a time");
 });

@@ -4,10 +4,11 @@ import { useEvent, useRequest } from "../../bridge/bridge";
 import type { OpenedPdf } from "../../pdf/pdf";
 import { inboxIdOf, type ReaderTarget } from "../../pdf/target";
 import { goReference } from "../../route";
+import { isoMinute } from "../../ui/day";
 import { Icon } from "../../ui/Icon";
 import { AddToLibrary, DiscardDialog, type ResultLine, ResultText } from "../library/AddToLibrary";
 import { WhereItIs } from "../library/ImportsInbox";
-import { fromOf, kindOf, promotedRef, whenOf } from "../library/library-import";
+import { fromOf, kindOf, promotedRef } from "../library/library-import";
 import type { DetailActions } from "../library/ReferenceDetail";
 import { ReferenceBody } from "../library/ReferenceDock";
 import { ReferenceEditor } from "../library/ReferenceEditor";
@@ -50,7 +51,7 @@ function WaitingDocument({ row, path }: { row: InboxRow; path: readonly Location
           <Trans>Imported</Trans>
         </dt>
         <dd>
-          <span className="meta">{whenOf(row.importedAt)}</span>
+          <span className="meta">{isoMinute(row.importedAt)}</span>
         </dd>
       </dl>
       {row.state === "waiting" && (
@@ -86,7 +87,7 @@ function useWaitingDocument(id: string | undefined) {
         ? undefined
         : ({
             tone: "added",
-            text: t`Added to ${path.find((entry) => entry.id === row.promotedTo?.libraryId)?.name ?? row.promotedTo.libraryId} as ${promotedRef(row.promotedTo.libraryId, row.promotedTo.sourceId)}. Recorded by you · ${whenOf(row.promotedTo.ts)}.`,
+            text: t`Added to ${path.find((entry) => entry.id === row.promotedTo?.libraryId)?.name ?? row.promotedTo.libraryId} as ${promotedRef(row.promotedTo.libraryId, row.promotedTo.sourceId)}. Recorded by you · ${isoMinute(row.promotedTo.ts)}.`,
           } satisfies ResultLine);
   return {
     row,

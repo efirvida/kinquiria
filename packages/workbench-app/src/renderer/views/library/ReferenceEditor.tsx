@@ -4,6 +4,7 @@ import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } 
 import { createPortal } from "react-dom";
 import { messageOf, refusalOf, useBridge, useRequest } from "../../bridge/bridge";
 import { goReference, HREF } from "../../route";
+import { isoMinute } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
@@ -37,7 +38,6 @@ import {
   kindOf,
   provenanceOf,
   typeOptions,
-  whenOf,
 } from "./library-import";
 import { type InboxRow, type Location, nameOf, type SourceDetail } from "./types";
 import { useVocabulary } from "./useVocabulary";
@@ -710,7 +710,7 @@ export function ReferenceEditor({
   const { t } = useLingui();
   const bridge = useBridge();
   const [initial] = useState(() => formValues(row));
-  const at = whenOf(row.importedAt);
+  const at = isoMinute(row.importedAt);
   const source = fromOf(row);
   return (
     <DraftEditor

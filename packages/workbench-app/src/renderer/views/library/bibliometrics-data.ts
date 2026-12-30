@@ -1,6 +1,7 @@
 import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
+import { isoDay } from "../../ui/day.ts";
 
 export type ProjectSummary = Methods["project.bibliometrics"]["result"];
 export type ProjectSelection = Methods["project.bibliometrics"]["params"];
@@ -78,7 +79,7 @@ export function projectSelectionParams(filters: Filters): ProjectSelection {
 /** When the counts were read: one date, or the first and the last. */
 export function countedOn(range: ProjectSummary["citations"]["dateRange"]): string {
   if (range === null) return "";
-  const [from, to] = [range.from.slice(0, 10), range.to.slice(0, 10)];
+  const [from, to] = [isoDay(range.from), isoDay(range.to)];
   return from === to ? from : `${from} – ${to}`;
 }
 

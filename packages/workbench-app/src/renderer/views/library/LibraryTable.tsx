@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { readerHref } from "../../pdf/target";
+import { isoDay } from "../../ui/day";
 import { Menu, type MenuRow } from "../../ui/Menu";
 import { RetractionMark } from "../../ui/RetractionMark";
 import { rowTo } from "../../ui/roving";
@@ -202,7 +203,7 @@ export function LibraryTable({
       case "files":
         return row.attachments.length === 0 ? "—" : row.attachments.length;
       case "added":
-        return row.added?.slice(0, 10) ?? "—";
+        return row.added === undefined ? "—" : isoDay(row.added);
     }
   };
   const heading = (by: SortKey, right?: boolean) => (

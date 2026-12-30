@@ -36,10 +36,12 @@ test("list returns the .tex files with title, size and a sha256 revision", () =>
     assert.deepEqual(files[0], {
       path: "manuscript/main.tex",
       title: "Fatigue life of bonded joints",
+      document: true,
       bytes: Buffer.byteLength(text),
       revision: revisionOf(text),
     });
     assert.equal(files[1]?.title, undefined);
+    assert.equal(files[1]?.document, undefined, "a part of a manuscript is not one");
   }));
 
 test("read returns the text, its revision and the outline", () =>

@@ -253,11 +253,12 @@ export const takeImportAsked = (): { folder: string } | undefined => {
   return asked;
 };
 
-/** The file the Manuscripts entry opens in Files: the project's main manuscript, else the first `.tex` file. */
+/** The file the Manuscripts entry opens in Files: the project's main manuscript, else the first that LaTeX builds, else the first `.tex`. */
 export const mainManuscript = (list: {
-  files: readonly { path: string }[];
+  files: readonly { path: string; document?: true | undefined }[];
   main?: string | undefined;
-}): string | undefined => list.main ?? list.files[0]?.path;
+}): string | undefined =>
+  list.main ?? (list.files.find((file) => file.document) ?? list.files[0])?.path;
 
 /**
  * The file another view asks Files to open (the Manuscripts entry opens the project's main manuscript). Like the import

@@ -4,6 +4,7 @@ import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
 import { listOf } from "../../i18n/list";
 import { resultsHref } from "../../route";
+import { isoDay } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
@@ -404,7 +405,7 @@ function ProtocolText({ review, onEdit }: { review: Review; onEdit(): void }) {
       <Fold label={t`Versions`} end={<span className="meta">{versions.length}</span>}>
         <ul className="rv-list is-fields">
           {versions.map(({ version, ts, by, you, decisions }) => {
-            const date = ts.slice(0, 10);
+            const date = isoDay(ts);
             return (
               <li key={version}>
                 <span>{t`Version ${version}`}</span>

@@ -127,9 +127,9 @@ function PickManuscript({ onPick, onClose }: { onPick(path: string): void; onClo
   const [query, setQuery] = useState("");
   const { data, loading, error } = useRequest("manuscript.list", {});
   const words = query.trim().toLowerCase();
-  // A part of a manuscript has no title: the manuscripts are first.
+  // The manuscripts are first, and then their parts.
   const rows = [...(data?.files ?? [])]
-    .sort((a, b) => Number(b.title !== undefined) - Number(a.title !== undefined))
+    .sort((a, b) => Number(b.document === true) - Number(a.document === true))
     .map(({ path, title }) => ({ key: path, name: title ?? baseName(path), meta: path }))
     .filter(({ name, meta }) => `${name} ${meta}`.toLowerCase().includes(words));
   return (

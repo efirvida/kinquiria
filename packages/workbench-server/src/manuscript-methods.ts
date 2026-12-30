@@ -258,7 +258,13 @@ export const MANUSCRIPT_METHODS = {
     params: empty,
     result: object(
       {
-        files: array(object({ path: nonEmpty(), bytes: int(), revision }, { title: str() })),
+        files: // `document`: LaTeX builds it; the others are parts of one.
+          array(
+            object(
+              { path: nonEmpty(), bytes: int(), revision },
+              { title: str(), document: lit(true) },
+            ),
+          ),
       },
       // `main`: `locations.manuscript` of project.yaml, when it names a file inside the project.
       // `truncated`: more manuscripts exist than were listed (the scan is bounded).

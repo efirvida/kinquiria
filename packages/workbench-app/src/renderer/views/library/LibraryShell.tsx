@@ -13,6 +13,7 @@ import {
   useRoute,
 } from "../../route";
 import { useLooking } from "../../shell/looking";
+import { isoDay } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { useDockDefault } from "../../ui/panels";
@@ -478,7 +479,7 @@ export function LibraryShell() {
                   key={looked.qualifiedRef}
                   work={{ ...match, sameTitle: true }}
                   by={match.by}
-                  when={match.asOf.slice(0, 10)}
+                  when={isoDay(match.asOf)}
                   readOnly={actions.readOnly(looked.qualifiedRef)}
                   onAnswer={(doi) => decideDoi(looked.qualifiedRef, doi !== undefined)}
                 />

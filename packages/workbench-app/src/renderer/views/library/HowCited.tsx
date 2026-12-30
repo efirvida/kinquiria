@@ -2,6 +2,7 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { isoDay } from "../../ui/day";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { ShowMore } from "../../ui/ShowMore";
@@ -130,7 +131,7 @@ function Coverage({ read }: { read: Read }) {
   const { t, i18n } = useLingui();
   const all = i18n.number(read.citations);
   const some = i18n.number(read.works.length);
-  const from = `${PROVIDER}, ${read.asOf.slice(0, 10)}`;
+  const from = `${PROVIDER}, ${isoDay(read.asOf)}`;
   return (
     <p className="meta">
       {read.citations === 0

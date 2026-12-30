@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { type BuildTerm, goBuild, HREF } from "../../route";
 import { copyText } from "../../ui/clipboard";
+import { isoDay } from "../../ui/day";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -489,7 +490,7 @@ export function KeywordDetails({
               <ul className="hist" id="kd-hist-rows">
                 {history.map((event) => (
                   <li key={`${event.ts}\n${event.text}`}>
-                    <time>{event.ts.slice(0, 10)}</time>
+                    <time>{isoDay(event.ts)}</time>
                     <span>{event.text}</span>
                   </li>
                 ))}

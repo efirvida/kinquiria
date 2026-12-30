@@ -57,6 +57,8 @@ export interface ForYou {
   earlier: ForYouItem[];
   /** Everything that ended lately, also before this window was opened. */
   ended: ForYouItem[];
+  /** What had ended when that list was first read, by key. */
+  before: ReadonlySet<string>;
   /** Whether everything has been read once: what is there then is no news. */
   ready: boolean;
   /** What waits for the person: the number on the bell. */
@@ -129,6 +131,7 @@ const latest = (times: readonly string[]): number | undefined => {
   const known = times.map((time) => Date.parse(time)).filter((time) => !Number.isNaN(time));
   return known.length === 0 ? undefined : Math.max(...known);
 };
+const NOTHING: ReadonlySet<string> = new Set();
 const live = (task: Task) => task.state === "running" || task.state === "queued";
 
 /** Everything that waits for the person, everything that runs, and what ended lately. */
@@ -145,6 +148,9 @@ export function useForYou(): ForYou {
   useEvent("task.updated", tasks.reload);
   const work = useRequest("work.ended", {});
   useEvent("work.ended.changed", work.reload);
+  const [before, setBefore] = useState<ReadonlySet<string>>(NOTHING);
+  if (before === NOTHING && work.data !== undefined)
+    setBefore(new Set(work.data.ended.map(({ key }) => key)));
   const began = (id: string) => work.data?.began[id];
   const suggestions = useRequest("manuscript.proposals", {});
   useEvent("manuscript.changed", suggestions.reload);
@@ -605,6 +611,7 @@ export function useForYou(): ForYou {
     run,
     earlier: ended.filter(listed),
     ended,
+    before,
     ready,
     waiting,
     running: run.length,

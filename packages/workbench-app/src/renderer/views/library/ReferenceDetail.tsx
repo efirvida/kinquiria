@@ -9,6 +9,7 @@ import type { Annotation } from "../../pdf/types";
 import { goClaim, goFile, goReference } from "../../route";
 import { AgentButton } from "../../ui/AgentModel";
 import { ClaimChip } from "../../ui/ClaimChip";
+import { isoDay } from "../../ui/day";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { kindLabel } from "./bibliometrics-data";
@@ -26,7 +27,6 @@ const identifier = (metadata: Metadata, scheme: string) =>
   metadata.identifiers.find((id) => id.scheme === scheme)?.value;
 export const doiOf = (detail: Detail | undefined) =>
   detail === undefined ? undefined : identifier(detail.metadata, "doi");
-const day = (timestamp: string) => timestamp.slice(0, 10);
 
 /** What can be done with the reference on show, and what is being done to it. */
 export interface DetailActions {
@@ -84,7 +84,7 @@ export function ReferenceDetail({
       </span>
       {metadata.added !== undefined && !inReader && (
         <span className="meta" id="ref-added">
-          {t`Added ${day(metadata.added)}`}
+          {t`Added ${isoDay(metadata.added)}`}
         </span>
       )}
       {menu}
@@ -244,7 +244,7 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
     retraction?.mark === "retracted" ? { qualifiedRef: detail.qualifiedRef } : null,
   );
   if (retraction?.mark === "retracted") {
-    const on = day(retraction.decision?.at ?? "");
+    const on = isoDay(retraction.decision?.at ?? "");
     const claims = resting.data?.claims.length ?? 0;
     return (
       <div className="lb-state is-bad">
@@ -632,7 +632,7 @@ function Facts({
   const from = (sources: readonly string[], at: string) => (
     <span className="muted">
       · {sources.map(providerName).join(", ")}
-      {at !== "" && `, ${day(at)}`}
+      {at !== "" && `, ${isoDay(at)}`}
     </span>
   );
   return (
@@ -741,7 +741,7 @@ function Facts({
           <span id="ref-enriched">
             {enrichment.status === "enriched" ? (
               <>
-                {day(enrichment.at ?? "")}{" "}
+                {isoDay(enrichment.at ?? "")}{" "}
                 {enrichment.provider !== undefined && from([enrichment.provider], "")}
               </>
             ) : (
@@ -754,7 +754,7 @@ function Facts({
             <dt>{t`Records`}</dt>
             <dd>
               {t`${joined.records} joined`}{" "}
-              <span className="muted">{t`· by you, ${joined.at.slice(0, 10)}`}</span>
+              <span className="muted">{t`· by you, ${isoDay(joined.at)}`}</span>
             </dd>
           </>
         )}

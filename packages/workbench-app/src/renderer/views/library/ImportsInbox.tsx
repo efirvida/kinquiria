@@ -5,6 +5,7 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { refusedAs } from "../../bridge/refusal";
 import { readerHref } from "../../pdf/target";
 import { goImport, goReference, HREF, onImportLink } from "../../route";
+import { isoDay, isoMinute } from "../../ui/day";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { rowTo } from "../../ui/roving";
@@ -33,7 +34,6 @@ import {
   readiness,
   readyAtOnce,
   stateOf,
-  whenOf,
   worksFound,
 } from "./library-import";
 import { inboxReaderTarget } from "./library-remove";
@@ -549,9 +549,7 @@ export function ImportsMain({
                       >
                         {origin === undefined ? fileName(row.source) : nameIn(origin.libraryId)}
                       </span>
-                      <span className="cell-meta">
-                        {(origin?.ts ?? row.importedAt).slice(0, 10)}
-                      </span>
+                      <span className="cell-meta">{isoDay(origin?.ts ?? row.importedAt)}</span>
                     </td>
                     <td>
                       {row.state === "waiting" && (
@@ -839,7 +837,7 @@ export function InboxSummary({
             <span className="id">{fromOf(row)}</span>
           </dd>
           <dt>{t`Imported`}</dt>
-          <dd>{whenOf(row.importedAt)}</dd>
+          <dd>{isoMinute(row.importedAt)}</dd>
         </dl>
         {footer !== undefined && <div className="ref-block-actions">{footer}</div>}
       </section>

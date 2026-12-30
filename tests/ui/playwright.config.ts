@@ -25,6 +25,8 @@ export default defineConfig({
     browserName: "chromium",
     viewport: { width: 1440, height: 900 },
     contextOptions: { reducedMotion: "reduce" },
+    // The application writes the hours of the clock of the computer: the same one in every place these tests run.
+    timezoneId: "UTC",
     serviceWorkers: "block",
     screenshot: "off",
     // What happened in a test that failed is kept where nobody can look at it again (the machine of GitHub).

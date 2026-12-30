@@ -158,7 +158,7 @@ async function holdsOf(backend: ProjectBackend): Promise<Holds | undefined> {
         ]);
         return {
           references: libraries.path.reduce((sum, library) => sum + (library.sourceCount ?? 0), 0),
-          manuscripts: manuscripts.files.length,
+          manuscripts: manuscripts.files.filter(({ document }) => document).length,
           notebooks: notebooks.notebooks.length,
         };
       })(),

@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { goReference, HREF } from "../../route";
+import { isoDay } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -129,8 +130,8 @@ export function CompleteLibrary({
     count === 0
       ? ""
       : `; ${t`${plural(count, { one: "# cannot be looked up", other: "# cannot be looked up" })}`}`;
-  const lastChecked = unchecked.data?.last?.slice(0, 10);
-  const lastCounted = counted.data?.last?.slice(0, 10);
+  const lastChecked = unchecked.data?.last && isoDay(unchecked.data.last);
+  const lastCounted = counted.data?.last && isoDay(counted.data.last);
   const ready: Record<Work, string | undefined> = {
     details:
       missingDetails.data === undefined

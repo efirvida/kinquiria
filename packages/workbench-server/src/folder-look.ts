@@ -56,18 +56,23 @@ async function filesOf(root: string): Promise<{ tex: string[]; bib: string[]; pd
 const depth = (root: string, path: string) => slashed(relative(root, path)).split("/").length;
 
 /**
- * The documents that LaTeX builds, those nearest to the top: they have `\begin{document}`, which a chapter has not, and their
- * class may be in a file of settings. A picture or a chapter that is built alone is not one of them.
+ * Whether LaTeX builds a file: it has `\begin{document}`, which a chapter has not. A picture or a chapter that can be built
+ * alone is not a document of the person.
  */
+export function isDocument(text: string): boolean {
+  if (!text.includes("{document}")) return false;
+  const seen = maskHidden(text);
+  const [, own] = /\\documentclass\s*(?:\[[^\]]*\])?\s*\{([^{}]*)\}/.exec(seen) ?? [];
+  return /\\begin\s*\{document\}/.test(seen) && own !== "standalone" && own !== "subfiles";
+}
+
+/** The documents that LaTeX builds, those nearest to the top. Their class may be in a file of settings. */
 async function documentsOf(root: string, tex: readonly string[]): Promise<string[]> {
   const found: string[] = [];
   for (const path of tex) {
     if (found[0] !== undefined && depth(root, path) > depth(root, found[0])) break;
     if (((await stat(path).catch(() => undefined))?.size ?? 0) > MAX_TEX_BYTES) continue;
-    const text = maskHidden(await readFile(path, "latin1").catch(() => ""));
-    const [, own] = /\\documentclass\s*(?:\[[^\]]*\])?\s*\{([^{}]*)\}/.exec(text) ?? [];
-    if (/\\begin\s*\{document\}/.test(text) && own !== "standalone" && own !== "subfiles")
-      found.push(path);
+    if (isDocument(await readFile(path, "latin1").catch(() => ""))) found.push(path);
     if (found.length === MAX_COMPARED) break;
   }
   return found;

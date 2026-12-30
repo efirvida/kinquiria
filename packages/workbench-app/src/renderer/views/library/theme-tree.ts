@@ -81,7 +81,6 @@ export function formsOf(theme: ThemeView, side: "includes" | "excludes"): Includ
 /** The recorded approver without its kind prefix. */
 export const nameOfPerson = (by: string) =>
   by.startsWith("human:") ? by.slice("human:".length) : by;
-export const dayOf = (ts: string) => ts.slice(0, 10);
 
 /** A keyword's label where the taxonomy knows it, else the entry itself. */
 function labelOfEntry(themes: readonly ThemeView[], entry: string): string {

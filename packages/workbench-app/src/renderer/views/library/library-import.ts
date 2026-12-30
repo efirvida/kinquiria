@@ -65,14 +65,6 @@ export const joinedTogether = (documents: readonly InboxRow[]): readonly InboxRo
       state === "waiting" && heldBy?.scheme === "doi" && heldBy.lacksPdf === true,
   );
 
-/** A time as the mockup writes it: `2026-10-25 10:12`, in UTC, so every reader sees the same line. */
-export function whenOf(iso: string): string {
-  return iso.slice(0, 16).replace("T", " ");
-}
-
-/** The same for a time that may not be one: such a text is kept as it is. */
-export const when = (ts: string): string => (Number.isNaN(Date.parse(ts)) ? ts : whenOf(ts));
-
 /** The workbench itself acts as `app:workbench`; any other actor is named as it is recorded. */
 export const whoIs = (actor: string): string =>
   actor === "app:workbench" ? i18n._(msg`you`) : actor;

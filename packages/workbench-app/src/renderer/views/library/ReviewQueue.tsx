@@ -4,6 +4,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { AgentButton, NeedsModel } from "../../ui/AgentModel";
+import { isoDay } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -132,7 +133,7 @@ function Facts({ item }: { item: QueueItem }) {
 function StateLine({ item }: { item: QueueItem }) {
   const { t } = useLingui();
   if (item.state === "waiting") return null;
-  const day = item.decidedTs?.slice(0, 10);
+  const day = item.decidedTs && isoDay(item.decidedTs);
   const who = item.decidedBy?.replace(/^human:/, "");
   return (
     <span

@@ -2,8 +2,8 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { isoDay, isoMinute } from "../../ui/day";
 import { LibraryDialog } from "./LibraryDialog";
-import { when } from "./library-import";
 import { ActNotice } from "./RemoveReference";
 import { providerName } from "./types";
 import { useFieldLabels } from "./useFieldLabels";
@@ -67,7 +67,7 @@ export function ReferenceHistory({
     })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   const metadata = detail.data?.metadata;
-  const day = metadata?.added?.slice(0, 10);
+  const day = metadata?.added && isoDay(metadata.added);
   const file = metadata?.importedFrom;
 
   const putBack = async (entry: Entry) => {
@@ -125,7 +125,7 @@ export function ReferenceHistory({
                   <td>{after ?? t`none`}</td>
                   <td>
                     {/^(human:|app:)/.test(actor) ? t`You` : actor}
-                    <span className="cell-meta">{when(at)}</span>
+                    <span className="cell-meta">{isoMinute(at)}</span>
                   </td>
                   <td>
                     {!readOnly && before !== undefined && back !== undefined && (

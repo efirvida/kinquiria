@@ -680,7 +680,12 @@ test("the list of recent projects says when each was last open and what it held 
         };
       }
       case "manuscript.list":
-        return { files: [{ path: "a.tex", bytes: 1, revision: "sha256:0" }] };
+        return {
+          files: [
+            { path: "a.tex", document: true, bytes: 1, revision: "sha256:0" },
+            { path: "chapters/one.tex", bytes: 1, revision: "sha256:1" },
+          ],
+        };
       case "notebook.list":
         return { notebooks: [] };
       default:

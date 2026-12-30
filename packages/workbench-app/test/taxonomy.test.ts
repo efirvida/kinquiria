@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  dayOf,
   foldRows,
   formsOf,
   historyLine,
@@ -89,9 +88,8 @@ test("Includes come from the server's resolved forms, else from the raw entries"
   );
 });
 
-test("a person is shown by name, a day by its date", () => {
+test("a person is shown by name", () => {
   assert.equal(nameOfPerson("human:efirvida"), "efirvida");
-  assert.equal(dayOf("2026-10-20T11:00:00.000Z"), "2026-10-20");
 });
 
 test("the history: added under its parent, changed by what it gained and lost, moved, renamed, deleted", () => {

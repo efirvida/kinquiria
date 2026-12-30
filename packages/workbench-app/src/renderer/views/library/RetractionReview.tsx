@@ -3,6 +3,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useId, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { goClaim, goFile, HREF } from "../../route";
+import { isoDay } from "../../ui/day";
 import { Icon } from "../../ui/Icon";
 import { useNotes } from "./ReferenceDetail";
 import { providerName, type SourceDetail } from "./types";
@@ -72,7 +73,7 @@ export function RetractionReview({
       <div className="proposal-head">
         <Icon name="alert" />
         <span className="label">{t`Mark as retracted?`}</span>
-        <span className="when">{retraction.asOf.slice(0, 10)}</span>
+        <span className="when">{isoDay(retraction.asOf)}</span>
       </div>
       <p className="lb-prop-text">
         {on === undefined

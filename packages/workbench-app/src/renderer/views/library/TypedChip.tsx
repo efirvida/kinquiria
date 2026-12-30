@@ -1,7 +1,8 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import { isoDay } from "../../ui/day";
 import { Icon } from "../../ui/Icon";
-import { when, whoIs } from "./library-import";
+import { whoIs } from "./library-import";
 import type { SourceDetail } from "./types";
 
 /** What a person typed over a reference's data, and was never looked up (the server's `typed`). */
@@ -36,7 +37,7 @@ export function TypedChip({ typed, icon = false }: { typed: Typed; icon?: boolea
 /** The line under the fields of a reference that carries the mark (`p.note-caption`). */
 export function TypedCaption({ typed }: { typed: Typed }) {
   const { t } = useLingui();
-  const date = when(typed.ts).slice(0, 10);
+  const date = isoDay(typed.ts);
   return (
     <p className="note-caption">
       {t`Typed by ${whoIs(typed.actor)} on ${date}.`} {t(NOT_LOOKED_UP)}

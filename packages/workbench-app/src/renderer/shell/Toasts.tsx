@@ -121,7 +121,7 @@ export function Toasts({ list }: { list: ForYou }) {
   ];
   const latest = useRef(news);
   latest.current = news;
-  const { ready } = list;
+  const { ready, before } = list;
   const keys = news.map(({ key, kind }) => `${kind} ${key}`).join("\n");
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new key is the news; the items are read from `latest`.
   useEffect(() => {
@@ -130,7 +130,9 @@ export function Toasts({ list }: { list: ForYou }) {
     // What was there when the project was opened is no news.
     const known = said.current;
     said.current = new Set([...(known ?? []), ...latest.current.map(id)]);
-    const fresh = known && latest.current.filter((notice) => !known.has(id(notice)));
+    // Nor is what had ended by then, also when it is known late: the sessions come when the agent is connected.
+    const fresh =
+      known && latest.current.filter((notice) => !known.has(id(notice)) && !before.has(notice.key));
     if (fresh && fresh.length > 0) void tell(fresh).catch(() => {});
     // An answered question leaves with its message.
     const now = new Set(latest.current.map(id));
@@ -138,7 +140,7 @@ export function Toasts({ list }: { list: ForYou }) {
       const left = all.filter((one) => one.kind !== "needs_you" || now.has(id(one)));
       return left.length === all.length ? all : left;
     });
-  }, [ready, keys, tell]);
+  }, [ready, before, keys, tell]);
 
   // Who goes to the page a message is about has read it.
   useEffect(() => {

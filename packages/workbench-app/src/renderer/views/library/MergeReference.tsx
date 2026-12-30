@@ -3,6 +3,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { messageOf, useBridge, useRequest } from "../../bridge/bridge";
+import { isoDay } from "../../ui/day";
 import { Icon } from "../../ui/Icon";
 import { kindLabel } from "./bibliometrics-data";
 import { LibraryDialog } from "./LibraryDialog";
@@ -220,7 +221,7 @@ export function SplitDialog({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string>();
   const error = failed ?? preview.error;
-  const day = preview.data?.at.slice(0, 10) ?? "";
+  const day = isoDay(preview.data?.at ?? "");
   const split = async () => {
     setBusy(true);
     setFailed(undefined);

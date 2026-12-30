@@ -16,7 +16,6 @@ import {
   readyAtOnce,
   stateOf,
   typeOptions,
-  whenOf,
 } from "../src/renderer/views/library/library-import.ts";
 
 /** One row as imports.list returns it (the fields the screen reads). */
@@ -73,10 +72,6 @@ test("authors read as the mockup writes them: one, two, or the first with et al.
   assert.equal(authorsText(["Lindqvist, A."]), "Lindqvist, A.");
   assert.equal(authorsText(["Adler, K.", "Brandt, M."]), "Adler, K. and Brandt, M.");
   assert.equal(authorsText(["Ruiz, J.", "Perez, A.", "Lee, K."]), "Ruiz, J. et al.");
-});
-
-test("the time reads as year-month-day hour:minute in UTC, so every reader sees the same line", () => {
-  assert.equal(whenOf("2026-10-25T10:12:00.000Z"), "2026-10-25 10:12");
 });
 
 test("a document with a title reads its authors, year and venue; a missing venue is said", () => {
