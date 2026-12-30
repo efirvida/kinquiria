@@ -27,6 +27,25 @@ test("a part is written where it is brought in, and its own parts in it", async 
   assert.deepEqual(made.missing, []);
 });
 
+test("what the package import brings in has its own files beside it", async () => {
+  const made = await flat({
+    "paper/main.tex": doc("\\import{parts/one/}{index}\n\\includegraphics{plot.pdf}"),
+    "paper/parts/one/index.tex":
+      "One.\n\\input{more}\n\\subimport{deep/}{end}\n\\includegraphics{plot.pdf}\n",
+    "paper/parts/one/more.tex": "More.\n",
+    "paper/parts/one/deep/end.tex": "\\input{last}\n",
+    "paper/parts/one/deep/last.tex": "Last.\n",
+    "paper/parts/one/plot.pdf": "of the part",
+    "paper/plot.pdf": "of the paper",
+  });
+  assert.deepEqual(made.missing, []);
+  assert.doesNotMatch(made.tex, /import/);
+  assert.match(
+    made.tex,
+    /One\.\s+More\.\s+Last\.\s+\\includegraphics\{(plot(?:-2)?\.pdf)\}\s+\\includegraphics\{(?!\1)plot(?:-2)?\.pdf\}/,
+  );
+});
+
 test("a subfile gives its body, and one left out by includeonly gives its page break", async () => {
   const made = await flat({
     "paper/main.tex": doc("\\subfile{s}\n\\include{a}\n\\include{b}", "\\includeonly{b}\n"),

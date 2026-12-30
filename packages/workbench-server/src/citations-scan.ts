@@ -39,6 +39,20 @@ const MAX_BYTES = 8 * 1024 * 1024;
 const IMPORTED =
   /\\(import|subimport|inputfrom|includefrom|subinputfrom|subincludefrom)\*?\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g;
 
+/** What the package `import` brings in, by its place in `visible`; `inside` is counted from the folder of the text itself. */
+export const importedIn = (visible: string) =>
+  [...visible.matchAll(IMPORTED)].map((match) => {
+    const [whole, command = "", place = "", name = ""] = match;
+    return {
+      name: name.trim(),
+      place: place.trim(),
+      inside: command.startsWith("sub"),
+      include: command.includes("include"),
+      start: match.index,
+      end: match.index + whole.length,
+    };
+  });
+
 /** The files a text brings in, in order: `from` is the folder that those of the package `import` have for theirs. */
 function broughtIn(
   text: string,
@@ -47,14 +61,11 @@ function broughtIn(
   here: string,
 ) {
   const visible = maskHidden(text);
-  const imported = [...visible.matchAll(IMPORTED)].map((match) => {
-    const [, command = "", place = "", name = ""] = match;
-    return {
-      name: name.trim(),
-      line: visible.slice(0, match.index).split("\n").length,
-      from: resolve(command.startsWith("sub") ? here : folder, place.trim()),
-    };
-  });
+  const imported = importedIn(visible).map(({ name, place, inside: within, start }) => ({
+    name,
+    line: visible.slice(0, start).split("\n").length,
+    from: resolve(within ? here : folder, place),
+  }));
   return [
     ...found.inputs.map(({ name, line }) => ({ name, line, from: undefined })),
     ...imported,

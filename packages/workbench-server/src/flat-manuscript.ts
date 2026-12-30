@@ -9,7 +9,7 @@ import { basename, dirname, extname, join, posix } from "node:path";
 import { bodyOf, maskHidden, scanLatex, withoutComments } from "@kinquiria/formats";
 import { workspacePath } from "@kinquiria/harness";
 import { GENERATED_MARK } from "./bibliography.js";
-import { GENERATED_FOLDER } from "./citations-scan.js";
+import { GENERATED_FOLDER, importedIn } from "./citations-scan.js";
 import { refusal } from "./errors.js";
 import { DEFINITIONS_FILE, type PreprocessOutcome, useKey } from "./kq-preprocess.js";
 
@@ -87,9 +87,14 @@ export async function flatten(options: {
   let folders = [""];
   let only: ReadonlySet<string> | undefined;
 
-  const find = async (name: string, endings: readonly string[]): Promise<string | undefined> => {
+  /** `here` is the folder of what the package `import` brought in: its files are looked for there first. */
+  const find = async (
+    name: string,
+    endings: readonly string[],
+    here: string,
+  ): Promise<string | undefined> => {
     if (name === "" || /[\\#]/.test(name)) return undefined;
-    for (const before of folders)
+    for (const before of here === "" ? folders : [here, ...folders])
       for (const end of ["", ...endings]) {
         const path = at(posix.join(before, name) + end);
         if ((end !== "" || extname(name) !== "") && (await isThere(path))) return path;
@@ -97,7 +102,7 @@ export async function flatten(options: {
     return undefined;
   };
 
-  async function flat(path: string, chain: readonly string[]): Promise<string> {
+  async function flat(path: string, chain: readonly string[], here = ""): Promise<string> {
     if (chain.includes(path) || chain.length > MAX_DEPTH)
       throw refusal("rejected", "“{path}” brings itself in", { path });
     const ours = path.startsWith(`${at(GENERATED_FOLDER)}/`);
@@ -129,8 +134,16 @@ export async function flatten(options: {
     }
     const edits: Edit[] = [];
     const found = scanLatex(text);
-    for (const { command, name, start, end } of found.inputs) {
-      const file = await find(name, [".tex"]);
+    const imported = importedIn(visible).map(({ place, inside, include, ...one }) => ({
+      ...one,
+      command: include ? "include" : "input",
+      from: posix.join(inside ? here : "", place),
+    }));
+    for (const { command, name, start, end, from } of [
+      ...found.inputs.map((one) => ({ ...one, from: here })),
+      ...imported,
+    ]) {
+      const file = await find(name, [".tex"], from);
       const lineEnd = /^[ \t]*(?:\n|$)/.exec(text.slice(end));
       if (`${name.replace(/^\.\//, "").replace(/\.tex$/, "")}.tex` === DEFINITIONS_FILE) {
         const line = text.lastIndexOf("\n", start - 1) + 1;
@@ -150,7 +163,7 @@ export async function flatten(options: {
         missing.add(name);
         continue;
       }
-      let brought = await flat(file, [...chain, path]);
+      let brought = await flat(file, [...chain, path], from);
       if (command === "subfile" && /\\begin\s*\{document\}/.test(maskHidden(brought))) {
         const body = bodyOf(maskHidden(brought));
         brought = brought.slice(body.from, body.to);
@@ -179,7 +192,7 @@ export async function flatten(options: {
     }
     for (const match of visible.matchAll(PRINTED)) {
       const [whole, , raw = ""] = match;
-      const file = await find(raw.trim(), PICTURES);
+      const file = await find(raw.trim(), PICTURES, here);
       if (file === undefined) {
         missing.add(raw.trim());
         continue;
