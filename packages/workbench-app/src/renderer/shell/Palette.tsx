@@ -2,7 +2,8 @@ import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../bridge/bridge";
-import { go, goAsk, goFile, goReference } from "../route";
+import { readerHref } from "../pdf/target";
+import { go, goAsk, goFile, goNotebook, goReference } from "../route";
 import { useAgentConnected, useAgentModel, useHasModel } from "../ui/AgentModel";
 import type { EditorCommand } from "../ui/editor-commands";
 import { menuCommands, runThere } from "../ui/menu-commands";
@@ -10,7 +11,9 @@ import { keysNow } from "../ui/own-keys";
 import { plainWords } from "../ui/plain-words.ts";
 import { nameOf } from "../views/library/types";
 import { commandsOfTheApplication } from "./palette-commands";
+import type { Recent } from "./recent";
 import { chooseSession } from "./useForYou";
+import { useRecents } from "./useRecents";
 
 interface Hit {
   key: string;
@@ -116,12 +119,18 @@ function useMatches(query: string): Found {
 export function Palette({
   first,
   editor,
+  project,
+  inFront,
   onClose,
 }: {
   /** What is in the box when it opens. */
   first: string;
   /** What the editor that had the keyboard can do. */
   editor: readonly EditorCommand[];
+  /** What this computer remembers of the project goes by this. */
+  project: string | undefined;
+  /** What the page behind the box shows, which is not offered. */
+  inFront: Recent | undefined;
   onClose(): void;
 }) {
   const { t } = useLingui();
@@ -138,6 +147,7 @@ export function Palette({
   const sessions = useRequest("agent.sessions", {});
   const libraries = useRequest("library.libraries", {});
   const found = useMatches(only ? "" : query);
+  const recents = useRecents(project, inFront, 5);
 
   const why = agent.state === "blocked" ? agent.why : undefined;
   // The menus of the place that was on screen when the box opened, which stays behind it.
@@ -186,9 +196,26 @@ export function Palette({
         },
         ...both,
       ];
-    const project: Hit[] = [];
-    if (query !== "") project.push(...found.hits);
-    project.push(
+    const inProject: Hit[] = [];
+    if (query !== "") inProject.push(...found.hits);
+    else
+      inProject.push(
+        ...recents.map(({ kind, id, name }) => ({
+          key: `recent ${kind} ${id}`,
+          name,
+          kind: {
+            file: t`File`,
+            reference: t`Reference`,
+            analysis: id.endsWith(".ipynb") ? t`Notebook` : t`Script`,
+          }[kind],
+          run: () => {
+            if (kind === "file") goFile(id);
+            else if (kind === "analysis") goNotebook(id);
+            else window.location.hash = readerHref({ ref: id });
+          },
+        })),
+      );
+    inProject.push(
       ...(sessions.data?.sessions ?? [])
         .filter((session) => query === "" || includes(session.title, query))
         .slice(0, query === "" ? 3 : LIMIT)
@@ -203,10 +230,10 @@ export function Palette({
         })),
     );
     return [
-      { name: query === "" ? t`Recent` : t`In this project`, hits: project },
+      { name: query === "" ? t`Recent` : t`In this project`, hits: inProject },
       ...(query === "" ? [{ ...ofAll, hits: shownCommands.slice(0, FIRST) }] : both),
     ];
-  }, [all, commands, editor, here, found.hits, only, query, sessions.data, t]);
+  }, [all, commands, editor, here, found.hits, only, query, recents, sessions.data, t]);
 
   // What was typed is also a question, whatever was found; a command is not.
   const groups = [...foundGroups];

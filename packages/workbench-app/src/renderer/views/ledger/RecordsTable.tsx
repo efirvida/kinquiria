@@ -1,8 +1,32 @@
 import { useLingui } from "@lingui/react/macro";
+import { Fragment } from "react";
 import { readerHref } from "../../pdf/target";
+import { goClaim, HREF } from "../../route";
 import type { Outcome } from "../../ui/claim-words";
 import { Icon } from "../../ui/Icon";
 import type { RecordKind, Records, SourceRecord } from "./ledger-model";
+
+/** The claims, each of which opens. */
+function ClaimsCell({ claims }: { claims: readonly string[] }) {
+  return (
+    <td title={claims.join(", ")}>
+      {claims.map((claim, at) => (
+        <Fragment key={claim}>
+          {at > 0 && ", "}
+          <a
+            href={HREF.ledger}
+            onClick={(event) => {
+              event.preventDefault();
+              goClaim(claim);
+            }}
+          >
+            {claim}
+          </a>
+        </Fragment>
+      ))}
+    </td>
+  );
+}
 
 /** The sources, the runs or the results that claims rest on, each with its claims. */
 export function RecordsTable({
@@ -42,7 +66,7 @@ export function RecordsTable({
               <td>
                 <a href={readerHref({ ref: source.ref })}>{source.name}</a>
               </td>
-              <td title={source.claims.join(", ")}>{source.claims.join(", ")}</td>
+              <ClaimsCell claims={source.claims} />
               <td>
                 {source.retracted === undefined ? (
                   <button
@@ -65,7 +89,7 @@ export function RecordsTable({
           records.runs.map((run) => (
             <tr key={run.id}>
               <td>{run.name}</td>
-              <td title={run.claims.join(", ")}>{run.claims.join(", ")}</td>
+              <ClaimsCell claims={run.claims} />
               <td>{repeated[run.repeated ?? "not_run"]}</td>
             </tr>
           ))}
@@ -73,7 +97,7 @@ export function RecordsTable({
           records.results.map((result) => (
             <tr key={result.id}>
               <td>{result.name}</td>
-              <td title={result.claims.join(", ")}>{result.claims.join(", ")}</td>
+              <ClaimsCell claims={result.claims} />
               <td>{result.madeBy}</td>
             </tr>
           ))}

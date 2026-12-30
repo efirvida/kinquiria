@@ -90,3 +90,49 @@ export const renamed = (layout: Layout, from: string, to: string): Layout => ({
     ...followRename(group.tabs, group.active, from, to),
   })),
 });
+
+/** The layout with only these tabs; a group left with none goes away while there is another. */
+export function onlyThese(layout: Layout, stays: (tab: string) => boolean): Layout {
+  const groups = layout.groups
+    .map(({ id, tabs, active }) => {
+      const left = tabs.filter(stays);
+      return {
+        id,
+        tabs: left,
+        active: active !== undefined && left.includes(active) ? active : left[0],
+      };
+    })
+    .filter(({ tabs }) => tabs.length > 0);
+  const [first] = groups;
+  if (first === undefined) return { ...ONE_GROUP, down: layout.down };
+  return {
+    ...layout,
+    groups,
+    current: groups.some(({ id }) => id === layout.current) ? layout.current : first.id,
+  };
+}
+
+/** What storage holds, read defensively: anything but one or two groups of paths is nothing. */
+export function readLayout(value: unknown): Layout | undefined {
+  const { groups, current, down } = (value ?? {}) as Partial<Record<keyof Layout, unknown>>;
+  if (!Array.isArray(groups) || groups.length < 1 || groups.length > 2) return undefined;
+  const read = groups.flatMap((group: Partial<Group> | null) =>
+    (group?.id === "one" || group?.id === "two") && Array.isArray(group.tabs)
+      ? [
+          {
+            id: group.id,
+            tabs: [...new Set(group.tabs.filter((tab) => typeof tab === "string"))],
+            active: typeof group.active === "string" ? group.active : undefined,
+          },
+        ]
+      : [],
+  );
+  if (read.length !== groups.length || (read.length === 2 && read[0]?.id === read[1]?.id))
+    return undefined;
+  const layout = {
+    groups: read,
+    current: current === "two" ? ("two" as const) : ("one" as const),
+    down: down === true,
+  };
+  return onlyThese(layout, () => true);
+}

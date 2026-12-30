@@ -8,8 +8,10 @@ import {
   groupOf,
   type Layout,
   ONE_GROUP,
+  onlyThese,
   opened,
   openIn,
+  readLayout,
   renamed,
 } from "../src/renderer/views/files/file-groups.ts";
 
@@ -76,5 +78,26 @@ describe("two files side by side", () => {
 
   it("a rename reaches both", () => {
     assert.deepEqual(drawn(renamed(aside(open("d/a"), "d/b"), "d", "e")), ["[e/a]", ">[e/b]"]);
+  });
+});
+
+describe("the tabs of the last time", () => {
+  const two = aside(open("a", "b"), "c");
+  it("come back as they were, in their groups", () => {
+    assert.deepEqual(readLayout(JSON.parse(JSON.stringify(two))), two);
+  });
+  it("come back without the files that are gone; a group left with none goes away", () => {
+    assert.deepEqual(drawn(onlyThese(two, (tab) => tab !== "b")), ["[a]", ">[c]"]);
+    assert.deepEqual(drawn(onlyThese(two, (tab) => tab !== "c")), [">a [b]"]);
+    assert.deepEqual(
+      onlyThese(two, () => false),
+      ONE_GROUP,
+    );
+  });
+  it("are nothing when what is kept is not a layout", () => {
+    for (const kept of [null, "x", {}, { groups: [] }, { groups: [{ id: "three", tabs: [] }] }])
+      assert.equal(readLayout(kept), undefined);
+    const group = { id: "one", tabs: ["a", 3, "a"], active: "gone" };
+    assert.deepEqual(drawn(readLayout({ groups: [group], current: "two" }) as Layout), [">[a]"]);
   });
 });

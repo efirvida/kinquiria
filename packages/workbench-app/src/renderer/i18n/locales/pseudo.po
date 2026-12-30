@@ -20322,6 +20322,7 @@ msgstr ""
 msgid "Note…"
 msgstr ""
 
+#: src/renderer/shell/Palette.tsx
 #: src/renderer/viewers/index.ts
 #: src/renderer/views/notebook/NotebookShell.tsx
 msgid "Notebook"
@@ -24943,6 +24944,7 @@ msgstr ""
 msgid "Screening"
 msgstr ""
 
+#: src/renderer/shell/Palette.tsx
 #: src/renderer/views/analysis/far/FarScript.tsx
 #: src/renderer/views/computers/FarJob.tsx
 #: src/renderer/views/scripts/ScriptShell.tsx

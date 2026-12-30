@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KernelInfo } from "../../outputs/types";
+import { remember, remembered } from "../../ui/project-memory";
 import type { DocumentStore } from "../files/documents";
 import { type NotebookSession, useNotebooks } from "../notebook/useNotebookSession";
 import { type ScriptSession, useScripts } from "../scripts/useScripts";
 import { type DocumentKind, kindOf } from "./kinds";
-import { inOrder, neighbour, readTabs, restorable, TABS_KEY } from "./tabs";
+import { inOrder, neighbour, readTabs, restorable, TABS } from "./tabs";
 
 /** The Analysis place: its scripts and its notebooks, and the tabs both are in. */
 export interface AnalysisSession {
@@ -30,9 +31,13 @@ export interface AnalysisSession {
 /**
  * What is open in Analysis, kept above the view for as long as the workbench: leaving it keeps the tabs, the unsaved text and what runs.
  * `enabled` is whether the place has been shown once: nothing is read before that. `documents` are the buffers of Files, which the
- * scripts use too.
+ * scripts use too. `project` is what its tabs are remembered by.
  */
-export function useAnalysis(enabled: boolean, documents: DocumentStore): AnalysisSession {
+export function useAnalysis(
+  enabled: boolean,
+  documents: DocumentStore,
+  project: string | undefined,
+): AnalysisSession {
   const asking = useRef(false);
   const notebook = useNotebooks(enabled, asking);
   const scripts = useScripts(enabled, documents);
@@ -80,10 +85,10 @@ export function useAnalysis(enabled: boolean, documents: DocumentStore): Analysi
   const notebooksKnown = doc.files.data !== undefined || doc.files.error !== undefined;
   const scriptsKnown = scriptList.data !== undefined || scriptList.error !== undefined;
   useEffect(() => {
-    if (started || !enabled || !notebooksKnown || !scriptsKnown) return;
+    if (started || !enabled || project === undefined || !notebooksKnown || !scriptsKnown) return;
     const notebooks = doc.files.data ?? [];
     const files = scriptList.data?.scripts ?? [];
-    const kept = localStorage.getItem(TABS_KEY);
+    const kept = remembered(project, TABS);
     const saved = readTabs(kept);
     const back = restorable(
       saved,
@@ -99,12 +104,21 @@ export function useAnalysis(enabled: boolean, documents: DocumentStore): Analysi
     }
     for (const path of wanted.current.splice(0)) show(path);
     setStarted(true);
-  }, [started, enabled, notebooksKnown, scriptsKnown, doc.files.data, scriptList.data, show]);
+  }, [
+    started,
+    enabled,
+    project,
+    notebooksKnown,
+    scriptsKnown,
+    doc.files.data,
+    scriptList.data,
+    show,
+  ]);
   const tabList = JSON.stringify({ tabs, ...(active === undefined ? {} : { active }) });
   useEffect(() => {
     // Nothing is written before the first restore, or an empty list would erase what is kept.
-    if (started) localStorage.setItem(TABS_KEY, tabList);
-  }, [started, tabList]);
+    if (started && project !== undefined) remember(project, TABS, JSON.parse(tabList));
+  }, [started, project, tabList]);
   const open = useCallback(
     (path: string) => {
       if (started) show(path);

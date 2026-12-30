@@ -151,6 +151,13 @@ test("a draft is accepted, checked, changed and its source retracted, each with 
   await retract.getByRole("textbox").fill("Notice of 2026-11-02");
   await retract.getByRole("button", { name: "Mark as retracted" }).click();
   await expect(rows(page).filter({ hasText: "C-019" })).toContainText("Rests on a retracted source");
+
+  // From a source to a claim that rests on it.
+  await page.locator("summary", { hasText: "What claims rest on" }).click();
+  await page.getByRole("treeitem", { name: /^Sources/ }).click();
+  await page.getByRole("table", { name: "Sources claims rest on" }).getByRole("row", { name: /Moreau/ }).getByRole("link", { name: "C-019" }).click();
+  await expect(rows(page).filter({ hasText: "C-019" })).toHaveAttribute("aria-selected", "true");
+  await expect(dock(page)).toContainText("C-019");
 });
 
 test("a claim changed outside the application is said, seen, and kept or brought back", async ({ page, app }) => {

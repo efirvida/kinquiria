@@ -4,21 +4,17 @@ export interface SavedTabs {
   active?: string;
 }
 
-export const TABS_KEY = "kinquiria.notebook.tabs";
+/** What the project remembers them as. */
+export const TABS = "analysis.tabs";
 
 /** What storage holds, read defensively: anything but a list of paths is nothing. */
-export function readTabs(raw: string | null): SavedTabs {
-  try {
-    const value: unknown = raw === null ? undefined : JSON.parse(raw);
-    if (typeof value !== "object" || value === null) return { tabs: [] };
-    const { tabs, active } = value as { tabs?: unknown; active?: unknown };
-    const list = Array.isArray(tabs)
-      ? tabs.filter((path): path is string => typeof path === "string")
-      : [];
-    return { tabs: list, ...(typeof active === "string" ? { active } : {}) };
-  } catch {
-    return { tabs: [] };
-  }
+export function readTabs(value: unknown): SavedTabs {
+  if (typeof value !== "object" || value === null) return { tabs: [] };
+  const { tabs, active } = value as { tabs?: unknown; active?: unknown };
+  const list = Array.isArray(tabs)
+    ? tabs.filter((path): path is string => typeof path === "string")
+    : [];
+  return { tabs: list, ...(typeof active === "string" ? { active } : {}) };
 }
 
 /** The saved tabs that still exist, in their order, with the shown one last so that it ends shown. */

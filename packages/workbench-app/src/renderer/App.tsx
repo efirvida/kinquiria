@@ -29,8 +29,10 @@ import { Bell, ForYouList } from "./shell/ForYou";
 import { Help } from "./shell/HelpDialog";
 import { useTellAgent } from "./shell/looking";
 import { Palette, usePaletteKey } from "./shell/Palette";
+import type { Recent } from "./shell/recent";
 import { Toasts } from "./shell/Toasts";
 import { useForYou } from "./shell/useForYou";
+import { useNoteRecent } from "./shell/useRecents";
 import { ActivityBar } from "./ui/ActivityBar";
 import { AgentModelProvider } from "./ui/AgentModel";
 import { type EditorCommand, editorCommands } from "./ui/editor-commands";
@@ -47,7 +49,9 @@ import { useAnalysis } from "./views/analysis/useAnalysis";
 import { useJobsAsk } from "./views/analysis/useJobsAsk";
 import { ComputersShell } from "./views/computers/ComputersShell";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
+import { checkedBy } from "./views/files/check/check-tab";
 import { FilesShell, type Leaving } from "./views/files/FilesShell";
+import { groupOf } from "./views/files/file-groups";
 import { useCloseAsk } from "./views/files/useCloseAsk";
 import { useFilesSession } from "./views/files/useFilesSession";
 import { LedgerShell } from "./views/ledger/LedgerShell";
@@ -174,15 +178,17 @@ function Workbench({
                         ? "ledger"
                         : "library";
   useTellAgent(view);
+  // What this computer remembers of the project goes by its folder; in a browser, by its name.
+  const memory = project?.path ?? about?.projectName;
   // The open files outlive the Files view: leaving it for another activity keeps them.
-  const filesSession = useFilesSession();
+  const filesSession = useFilesSession(memory);
   // So does the open map: leaving Maps keeps it, and the guards see its unsaved edits.
   const seen = useRef({ map: false, notebook: false });
   seen.current.map ||= view === "map" || view === "notes";
   seen.current.notebook ||= view === "notebook";
   const mapSession = useMapSession(seen.current.map, view === "map");
   const noteSession = useNotes(seen.current.map);
-  const analysis = useAnalysis(seen.current.notebook, filesSession.documents);
+  const analysis = useAnalysis(seen.current.notebook, filesSession.documents, memory);
   // Where Analysis is, and what is open in the folders of other computers.
   const far = useFarFolders(seen.current.notebook);
   // A note or a card of a map asks for the notebook it was made in.
@@ -239,6 +245,16 @@ function Workbench({
   // A new search has the page to itself; building one has the vocabulary beside it (discover-search.html#start).
   const discovering = discoverPlace(useHash())?.page;
   const reading = useReaderTarget();
+  const file = groupOf(filesSession.layout).active;
+  const inFront: Recent | undefined =
+    view === "files" && file !== undefined && checkedBy(file) === undefined
+      ? { kind: "file", id: file }
+      : route === "notebook" && far.session === undefined && analysis.active !== undefined
+        ? { kind: "analysis", id: analysis.active }
+        : route === "reader" && reading !== undefined && "ref" in reading
+          ? { kind: "reference", id: reading.ref }
+          : undefined;
+  useNoteRecent(memory, inFront);
   const noDock =
     // The reader with no PDF has nothing to say beside it.
     (route === "reader" && reading === undefined) ||
@@ -347,6 +363,8 @@ function Workbench({
           key={searching}
           first={searching}
           editor={editor}
+          project={memory}
+          inFront={inFront}
           onClose={() => {
             setSearching(undefined);
             opener.current?.focus();
