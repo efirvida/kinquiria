@@ -14,7 +14,7 @@ type ReadFile = { readonly record: unknown } | { readonly problem: string };
 type Stamps = ReadonlyMap<string, string>;
 /** A folder as it looks on disk. */
 interface Look {
-  /** When a file last came to it or left it. */
+  /** When a file last came to it or left it; `undefined` when that was too short ago to tell the next one from it. */
   readonly at: string | undefined;
   readonly stamps: Stamps;
 }
@@ -30,6 +30,17 @@ export interface RecordFolder extends Look {
 function stampOf(path: string): string | undefined {
   const stat = statSync(path, { bigint: true, throwIfNoEntry: false });
   return stat === undefined ? undefined : `${stat.size}:${stat.mtimeNs}`;
+}
+
+/** The time of a folder moves in steps: of some milliseconds in Windows, of up to a second or two in some disks. */
+const STEP_MS = 2_000;
+
+/** When a file last came to a folder or left it, once another one would give another time. */
+function settledAt(folder: string): string | undefined {
+  const stat = statSync(folder, { bigint: true, throwIfNoEntry: false });
+  return stat === undefined || Date.now() - Number(stat.mtimeMs) < STEP_MS
+    ? undefined
+    : String(stat.mtimeNs);
 }
 
 /** The names of the record files of a folder. */
@@ -114,7 +125,7 @@ export function stampFolders(
     directories.map((directory) => {
       const folder = join(root, directory);
       const known = before?.get(directory);
-      const at = stampOf(folder);
+      const at = settledAt(folder);
       if (known === undefined || changed === undefined)
         return [directory, { at, stamps: stampAll(folder) }];
       const told = changed.get(directory) ?? [];
@@ -125,7 +136,11 @@ export function stampFolders(
           stamps: restamp(
             folder,
             known.stamps,
-            new Set(at === known.at ? told : [...told, ...cameOrLeft(known.stamps, folder)]),
+            new Set(
+              at !== undefined && at === known.at
+                ? told
+                : [...told, ...cameOrLeft(known.stamps, folder)],
+            ),
           ),
         },
       ];

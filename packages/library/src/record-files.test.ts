@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -11,6 +11,8 @@ function withLibrary(
   run: (tools: {
     write(path: string, value: unknown): void;
     remove(path: string): void;
+    /** Gives a folder this time. */
+    stand(path: string, at: Date): void;
     read(
       before?: ReadonlyMap<string, RecordFolder>,
       paths?: readonly string[],
@@ -26,6 +28,7 @@ function withLibrary(
     run({
       write: (path, value) => writeFileSync(join(root, path), JSON.stringify(value)),
       remove: (path) => rmSync(join(root, path)),
+      stand: (path, at) => utimesSync(join(root, path), at, at),
       read: (before, paths) =>
         new Map(
           [...stamps(before, paths)].map(([directory, now]) => [
@@ -62,6 +65,17 @@ test("with the paths that changed only those files are read, and the result is t
     assert.deepEqual(sources, read().get("library/sources")?.records);
     assert.equal(sources[0], before.get("library/sources")?.records[0], "the same record, kept");
     assert.equal(after.get("library/authors")?.records, before.get("library/authors")?.records);
+  }));
+
+test("a file that came in the same step of the clock as the last look is seen", () =>
+  withLibrary(({ write, moved, read, stand }) => {
+    write("library/sources/S-0001.json", { id: "S-0001" });
+    const now = new Date();
+    stand("library/sources", now);
+    const before = read();
+    write("library/sources/S-0002.json", { id: "S-0002" });
+    stand("library/sources", now);
+    assert.equal(moved(before, []), true);
   }));
 
 test("a file that came or left with no word of it is seen", () =>
