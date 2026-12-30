@@ -60,8 +60,13 @@ test("what a LaTeX lacks is installed by who keeps that LaTeX: the system, or Te
   const tex = { path: "/usr/bin/pdflatex" };
   assert.equal(
     installTexFiles(debian, tex, ["spanish.ldf", "brazil.ldf", "polish.ldf"]),
-    "sudo apt install texlive-lang-spanish texlive-lang-portuguese texlive-lang-european",
+    "sudo apt install texlive-lang-spanish texlive-lang-portuguese texlive-lang-polish",
   );
+  assert.equal(
+    installTexFiles(debian, tex, ["danish.ldf", "russian.ldf"]),
+    "sudo apt install texlive-lang-european texlive-lang-cyrillic",
+  );
+  assert.equal(installTexFiles(debian, tex, ["espanol.ldf"]), undefined, "a name written wrong");
   assert.match(installTexFiles(debian, tex, ["x.tfm"]) ?? "", / texlive-fonts-extra$/);
 });
 

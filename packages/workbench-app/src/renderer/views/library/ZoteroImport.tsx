@@ -49,16 +49,13 @@ export function ZoteroImport({
     setReading(true);
     setError(undefined);
     try {
-      const { documents, alreadyInInbox, withoutPdf } = await bridge.request(
-        "library.zotero.read",
-        {
-          libraryId: to,
-          place: place.id,
-          what: changed === undefined ? "all" : "changed",
-          pdfs,
-        },
-      );
-      onRead({ name: "Zotero", documents, alreadyInInbox, withoutPdf });
+      const brought = await bridge.request("library.zotero.read", {
+        libraryId: to,
+        place: place.id,
+        what: changed === undefined ? "all" : "changed",
+        pdfs,
+      });
+      onRead({ name: "Zotero", ...brought });
     } catch (failure) {
       setError(messageOf(failure));
       setReading(false);

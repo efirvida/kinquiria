@@ -3516,6 +3516,10 @@ msgstr "{path} was not changed: {reason}"
 msgid "{path}, line {line}"
 msgstr "{path}, line {line}"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{pdfs, plural, one {# PDF was added.} other {# PDFs were added.}}"
+msgstr "{pdfs, plural, one {# PDF was added.} other {# PDFs were added.}}"
+
 #: src/renderer/shell/useForYou.ts
 msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
 msgstr "{pending, plural, one {# keyword to review} other {# keywords to review}}"
@@ -3677,6 +3681,10 @@ msgstr "{ref} is not a source of library {library}."
 #: src/renderer/i18n/server-sentences.ts
 msgid "{ref} is not in a library of this project"
 msgstr "{ref} is not in a library of this project"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{reference} has a PDF already"
+msgstr "{reference} has a PDF already"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{reference} takes no PDF from this document"
@@ -6155,6 +6163,10 @@ msgstr "Adding a reference to your library"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Adding it back to {library} restores its edits, keywords and notes."
 msgstr "Adding it back to {library} restores its edits, keywords and notes."
+
+#: src/renderer/views/library/LibraryChoice.tsx
+msgid "Adding… {done} so far"
+msgstr "Adding… {done} so far"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Adding… {joined} so far"
@@ -18418,6 +18430,10 @@ msgstr "No library here can be changed"
 msgid "No library of this project can be added to: add or create one in Libraries"
 msgstr "No library of this project can be added to: add or create one in Libraries"
 
+#: src/renderer/views/startup/Begin.tsx
+msgid "No library of this project can be changed."
+msgstr "No library of this project can be changed."
+
 #: src/renderer/views/computers/words.ts
 msgid "no limit"
 msgstr "no limit"
@@ -28406,6 +28422,10 @@ msgstr "The package to deposit"
 msgid "The package was not added"
 msgstr "The package was not added"
 
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "The packages of this document are loaded in another file. The line goes there."
+msgstr "The packages of this document are loaded in another file. The line goes there."
+
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "The parent must be one of the themes."
 msgstr "The parent must be one of the themes."
@@ -28776,6 +28796,10 @@ msgstr "The reference leaves the library for good, and its PDF copy is removed."
 #: src/renderer/views/library/library-remove.ts
 msgid "The references leave the library for good, and their PDF copies are removed."
 msgstr "The references leave the library for good, and their PDF copies are removed."
+
+#: src/renderer/views/startup/Begin.tsx
+msgid "The references of {name} could not be brought"
+msgstr "The references of {name} could not be brought"
 
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "The references of other works"
@@ -30115,7 +30139,6 @@ msgid "This file holds no tables."
 msgstr "This file holds no tables."
 
 #: src/renderer/viewers/manuscript/definitions.tsx
-#: src/renderer/viewers/manuscript/LacksNotice.tsx
 msgid "This file is a part and has no preamble. The line goes into the main file."
 msgstr "This file is a part and has no preamble. The line goes into the main file."
 

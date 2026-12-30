@@ -325,3 +325,31 @@ test("Shift takes a range of documents, and Delete discards them all", async ({ 
   await expect(rows).toHaveCount(2);
   await expect(page.locator("#discard-result")).toContainText("Discarded 3 documents.");
 });
+
+test("many are added in groups, with how many there are so far, and Cancel leaves the rest waiting", async ({ page, app }) => {
+  const words = ["creep", "wear", "sliding", "fatigue", "impact"];
+  const entries = Array.from({ length: 45 }, (_, n) => `@article{k${n}, title={On ${words[n % 5]} number ${n} of ${words[(n * 3) % 5]}}, author={Writer${n}, A.}, year={${1960 + n}}, doi={10.5555/many.${n}}}`);
+  await writeFile(join(app.fixture.projectDir, "many.bib"), entries.join("\n"));
+  await app.call("library.importFile", { path: "many.bib", libraryId: "thesis" });
+  // The second group waits for the test.
+  let groups = 0;
+  let go = () => {};
+  const held = new Promise<void>((resolve) => {
+    go = resolve;
+  });
+  await page.route("**/rpc", async (route) => {
+    if (route.request().postDataJSON().method === "imports.promoteMany" && ++groups === 2) await held;
+    await route.fallback();
+  });
+  await openApp(page, app, "#/library/imports");
+  await page.getByRole("button", { name: "Add the 45 ready to a library…" }).click();
+  await chooser(page).getByRole("radio", { name: /^Thesis/ }).check();
+  await chooser(page).getByRole("button", { name: "Add to library", exact: true }).click();
+  await expect(chooser(page).getByRole("button", { name: "Adding… 20 so far" })).toBeVisible();
+  await chooser(page).getByRole("button", { name: "Cancel" }).click();
+  go();
+  await expect(chooser(page)).toBeHidden();
+  await expect(page.getByText("40 documents added to Thesis.")).toBeVisible();
+  await expect(show(page, "All")).toHaveText("All 5");
+  expect(groups).toBe(2);
+});

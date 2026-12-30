@@ -1,4 +1,4 @@
-import { hasDocument } from "@kinquiria/formats";
+import { definitionsPlace } from "@kinquiria/formats";
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
@@ -131,11 +131,11 @@ export function LacksNotice({
         <button
           className="btn btn-sm"
           type="button"
-          {...(hasDocument(text)
+          {...(definitionsPlace(text) !== undefined
             ? { onClick: () => onAdd(packages) }
             : {
                 "aria-disabled": true,
-                title: t`This file is a part and has no preamble. The line goes into the main file.`,
+                title: t`The packages of this document are loaded in another file. The line goes there.`,
               })}
         >
           {packages.length === 1 ? t`Add the package` : t`Add the packages`}

@@ -22,7 +22,8 @@ export function LibraryChoice({
   start?: string | undefined;
   /** What is added, and what comes of it. */
   note: ReactNode;
-  onAdd(libraryId: string): Promise<void>;
+  /** `said` tells how many are done, when they are many. */
+  onAdd(libraryId: string, said: (done: number) => void): Promise<void>;
   onCancel(): void;
   /** What will be added, when it is listed. */
   children?: ReactNode;
@@ -34,6 +35,7 @@ export function LibraryChoice({
     return open.length === 1 ? open[0]?.id : open.find(({ id }) => id === start)?.id;
   });
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<number>();
   return createPortal(
     <Modal
       id="add-lib"
@@ -80,11 +82,14 @@ export function LibraryChoice({
           onClick={() => {
             if (picked === undefined) return;
             setBusy(true);
-            void onAdd(picked).finally(() => setBusy(false));
+            void onAdd(picked, setDone).finally(() => {
+              setBusy(false);
+              setDone(undefined);
+            });
           }}
         >
           <Icon name="library" />
-          <Trans>Add to library</Trans>
+          {done === undefined ? <Trans>Add to library</Trans> : t`Adding… ${done} so far`}
         </button>
       </div>
     </Modal>,

@@ -90,6 +90,13 @@ export async function manuscriptOverview(options: {
       (one) =>
         `${one.kind}${one.number === undefined ? "" : ` ${one.number}`}: ${flat(one.caption ?? "no caption")} (${at(one)})`,
     ),
+    notChecked: [
+      ...(others ? ["referencesWithoutLabel: it uses labels of another document"] : []),
+      ...(lacks.unasked ? ["packagesNotInstalled: no LaTeX was found on this computer"] : []),
+      ...(lacks.unasked || lacks.files.length > 0
+        ? ["commandsWithoutPackage: it is known when all its packages are installed"]
+        : []),
+    ],
     citations: new Set(cited.map(({ name }) => name)).size,
     problems: {
       citationsWithoutEntry: byName(cited.filter(({ name }) => unknown.has(name))),

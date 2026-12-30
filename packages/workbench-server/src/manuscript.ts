@@ -1236,7 +1236,8 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
       const { found } = await routeFor(await readTex(target), {});
       const inProject = (path: string) => join(options.projectDir, path);
       const looked = found === undefined ? undefined : await shelf(target, files.map(inProject));
-      if (found === undefined || looked === undefined) return { files: [], notLoaded: [] };
+      if (found === undefined || looked === undefined)
+        return { files: [], notLoaded: [], unasked: true };
       const placeIn = (path: string) => slashed(relative(options.projectDir, path));
       // One that an installed package asks for may be only for a case of its own: it is said when it stops a build.
       const lacked =

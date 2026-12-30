@@ -93,11 +93,12 @@ export interface InboxDocument {
   /** Set when the document is a library source a person excluded; promoting it into that library restores the source. */
   readonly excludedFrom?: InboxExclusion;
   /** A PDF's bytes, held in this folder's blob store (`storeAsset`). Absent for a bibliography entry. */
-  readonly asset?: {
-    readonly byteHash: string;
-    readonly bytes: number;
-    readonly mediaType: AssetMediaType;
-  };
+  readonly asset?: InboxAsset;
+}
+export interface InboxAsset {
+  readonly byteHash: string;
+  readonly bytes: number;
+  readonly mediaType: AssetMediaType;
 }
 
 /** What a document has in common with a reference it was held back for (ADR-0005). */
@@ -184,6 +185,8 @@ type InboxEvent =
       readonly by: string;
       readonly ts: string;
     }
+  /** The PDF of a document that was read without it. */
+  | { readonly op: "asset"; readonly id: string; readonly asset: InboxAsset }
   | { readonly op: "settle"; readonly id: string; readonly settled: InboxSettlement }
   /** A waiting document removed for good. The line stays: the log keeps the fact. */
   | { readonly op: "discard"; readonly id: string; readonly by: string; readonly ts: string };
@@ -252,6 +255,7 @@ function foldEvents(workspace: string): { records: InboxRecord[]; allIds: string
       record.questions = [];
     } else if (event.op === "question") record.questions = event.questions;
     else if (event.op === "apart") record.apart.push(event.qualifiedRef);
+    else if (event.op === "asset") record.document = { ...record.document, asset: event.asset };
     else record.promotion = event.promotion;
   }
   return { records: [...records.values()], allIds };
@@ -347,10 +351,27 @@ export function recordInboxDocuments(
   drafts: readonly InboxDraft[],
   by: string,
   ts: string,
-): { documentIds: string[]; documents: InboxDocument[]; created: number; existing: number } {
+): {
+  documentIds: string[];
+  documents: InboxDocument[];
+  created: number;
+  existing: number;
+  /** How many of them have now a PDF that was not held before. */
+  pdfs: number;
+  /** Those that are in a library already and came without a PDF, by the place of their draft: it is for the library. */
+  promoted: { draft: number; promotion: InboxPromotion }[];
+} {
+  const promotions = new Map<string, InboxPromotion>();
   const held = new Map<string, InboxDocument>(
-    inboxRecords(workspace).map((record) => [record.document.key, record.document]),
+    inboxRecords(workspace).map((record) => {
+      if (record.promotion !== undefined) promotions.set(record.document.key, record.promotion);
+      return [record.document.key, record.document];
+    }),
   );
+  const assetOf = (bytes: Uint8Array): InboxAsset => {
+    const stored = storeAsset(inboxRoot(workspace), bytes);
+    return { byteHash: stored.byteHash, bytes: stored.bytes, mediaType: ASSET_MEDIA_TYPE.pdf };
+  };
   // A discarded document's id is never given again: the log keeps naming it.
   let highest = foldEvents(workspace).allIds.reduce((max, id) => {
     const match = /^D-(\d+)$/.exec(id);
@@ -361,20 +382,34 @@ export function recordInboxDocuments(
   const documents: InboxDocument[] = [];
   let created = 0;
   let existing = 0;
-  for (const draft of drafts) {
+  let pdfs = 0;
+  const promoted: { draft: number; promotion: InboxPromotion }[] = [];
+  for (const [at, draft] of drafts.entries()) {
     const key = keyOf(draft);
     const previous = held.get(key);
     if (previous !== undefined) {
-      documentIds.push(previous.id);
-      documents.push(previous);
+      let now = previous;
+      if (draft.bytes !== undefined && previous.asset === undefined) {
+        const promotion = promotions.get(key);
+        if (promotion !== undefined) promoted.push({ draft: at, promotion });
+        else {
+          const asset = assetOf(draft.bytes);
+          lines.push(JSON.stringify({ op: "asset", id: previous.id, asset } satisfies InboxEvent));
+          now = { ...previous, asset };
+          held.set(key, now);
+          pdfs++;
+        }
+      }
+      documentIds.push(now.id);
+      documents.push(now);
       existing++;
       continue;
     }
     highest++;
     const id = `D-${String(highest).padStart(4, "0")}`;
     // The bytes are stored before the event that names them, so an event never points at nothing.
-    const stored =
-      draft.bytes === undefined ? undefined : storeAsset(inboxRoot(workspace), draft.bytes);
+    const asset = draft.bytes === undefined ? undefined : assetOf(draft.bytes);
+    if (asset !== undefined) pdfs++;
     const { outcome, identifiedBy } = inboxOutcome(
       draft.format,
       draft.entry.fields,
@@ -398,15 +433,7 @@ export function recordInboxDocuments(
       ...(identifiedBy === undefined ? {} : { identifiedBy }),
       importedAt: ts,
       importedBy: by,
-      ...(stored === undefined
-        ? {}
-        : {
-            asset: {
-              byteHash: stored.byteHash,
-              bytes: stored.bytes,
-              mediaType: ASSET_MEDIA_TYPE.pdf,
-            },
-          }),
+      ...(asset === undefined ? {} : { asset }),
     };
     held.set(key, document);
     documentIds.push(id);
@@ -415,7 +442,7 @@ export function recordInboxDocuments(
     created++;
   }
   if (lines.length > 0) append(workspace, lines);
-  return { documentIds, documents, created, existing };
+  return { documentIds, documents, created, existing, pdfs, promoted };
 }
 
 /** A person's edit of a waiting document. The caller has validated the values. */

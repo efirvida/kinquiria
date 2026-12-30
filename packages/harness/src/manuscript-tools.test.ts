@@ -17,6 +17,7 @@ const OVERVIEW: ManuscriptOverview = {
   sections: Array.from({ length: 230 }, (_, n) => `${n + 1} Part (main.tex:${n + 1})`),
   floats: [],
   citations: 0,
+  notChecked: ["packagesNotInstalled: no LaTeX was found on this computer"],
   problems: {
     citationsWithoutEntry: [],
     referencesWithoutLabel: [],
@@ -64,6 +65,11 @@ test("a long manuscript at a glance says how many of its parts are not listed", 
   assert.equal(seen.partsNotListed, 30);
   assert.deepEqual(seen.problems, {}, "only what there is");
   assert.match(String(seen.checked), /do not look for it again/);
+  assert.deepEqual(
+    seen.notChecked,
+    OVERVIEW.notChecked,
+    "what is not known is not said to be right",
+  );
 });
 
 test("what the text can have comes with the text that puts it in, and with the line the manuscript lacks", async () => {

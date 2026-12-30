@@ -3,8 +3,9 @@
  * `packages/harness`; the only logic of its own is presentation (rows, details, what differs).
  * The project directory is the harness workspace, so a library root outside it is not usable.
  */
-import { inboxRecords } from "@kinquiria/library";
+import { type InboxRecord, inboxRecords } from "@kinquiria/library";
 import { MethodError } from "./errors.js";
+import { inTurn } from "./in-turn.js";
 import type { LibraryServiceOptions } from "./library-common.js";
 import { createLibraryExchange } from "./library-exchange.js";
 import { createLibraryInbox } from "./library-inbox.js";
@@ -64,30 +65,54 @@ export function createLibraryService(given: LibraryServiceOptions) {
   const removal = createLibraryRemoval(options, shelves);
   const inbox = createLibraryInbox(options, shelves, removal);
   const sources = createLibrarySources(options, shelves);
+  /** The documents that an addition of several read at its start. */
+  const snapshots = new Set<Map<string, InboxRecord>>();
+  const turn = inTurn();
+  /** What changes a document waits for what is being done with another, and no addition goes on with what it was before. */
+  const alone = <T>(id: string, work: () => T | Promise<T>): Promise<T> =>
+    turn(async () => {
+      try {
+        return await work();
+      } finally {
+        for (const records of snapshots) records.delete(id);
+      }
+    });
+  const one =
+    <P extends { readonly id: string }, T>(work: (params: P) => T | Promise<T>) =>
+    (params: P) =>
+      alone(params.id, () => work(params));
   return {
     ...sources.methods,
     ...shelves.methods,
     ...inbox.methods,
     ...removal.methods,
+    importsUpdate: one(inbox.methods.importsUpdate),
+    importsSettle: one(inbox.methods.importsSettle),
+    importsKeepApart: one(inbox.methods.importsKeepApart),
+    importsPromote: one((params: Methods["imports.promote"]["params"]) =>
+      inbox.methods.importsPromote(params),
+    ),
+    importsDiscard: one(removal.methods.importsDiscard),
     importsPromoteMany({ ids, libraryId }: Methods["imports.promoteMany"]["params"]) {
-      const read = {
-        location: shelves.writable(libraryId),
-        records: new Map(
-          inboxRecords(options.projectDir).map((record) => [record.document.id, record]),
-        ),
-      };
-      return quiet.each([...new Set(ids)], (id) =>
-        inbox.methods.importsPromote({ id, libraryId }, read),
+      const location = shelves.writable(libraryId);
+      const records = new Map(
+        inboxRecords(options.projectDir).map((record) => [record.document.id, record]),
       );
+      snapshots.add(records);
+      return quiet
+        .each([...new Set(ids)], (id) =>
+          alone(id, () => inbox.methods.importsPromote({ id, libraryId }, { location, records })),
+        )
+        .finally(() => snapshots.delete(records));
     },
     importsJoinMany({ ids }: Methods["imports.joinMany"]["params"]) {
       const rows = new Map(inbox.methods.importsList().documents.map((row) => [row.id, row]));
       return quiet.each([...new Set(ids)], (id) =>
-        inbox.methods.joinToReference(id, rows.get(id)?.heldBy),
+        alone(id, () => inbox.methods.joinToReference(id, rows.get(id)?.heldBy)),
       );
     },
     importsDiscardMany({ ids }: Methods["imports.discardMany"]["params"]) {
-      return quiet.each(ids, (id) => removal.methods.importsDiscard({ id }));
+      return quiet.each(ids, (id) => alone(id, () => removal.methods.importsDiscard({ id })));
     },
     /** A whole library as a file. */
     file: createLibraryExchange(options, shelves),

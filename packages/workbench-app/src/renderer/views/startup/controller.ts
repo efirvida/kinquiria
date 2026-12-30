@@ -48,6 +48,8 @@ export function createStartup(bridge: WorkbenchBridge) {
   let epoch = 0;
   let started: Promise<void> | undefined;
   let operation: (() => Promise<Session>) | undefined;
+  /** What is done in the project once it is open; with "Try again" too. */
+  let after: (() => void) | undefined;
   /** The card the operation shows while it runs: opening a project, or migrating it. */
   let running: "loading" | "migrating" = "loading";
   const update = (change: Partial<StartupState>) => {
@@ -92,6 +94,12 @@ export function createStartup(bridge: WorkbenchBridge) {
       update({ stages: [...state.stages.filter((s) => s.stage !== data.stage.stage), data.stage] });
     }
   });
+  /** Another project is asked for: nothing of the one asked for before goes with it. */
+  const begins = (change: Pick<StartupState, "target"> & { first?: string | undefined }) => {
+    after = undefined;
+    running = "loading";
+    update({ first: undefined, ...change });
+  };
   async function run() {
     if (!operation) return;
     const version = ++epoch;
@@ -108,6 +116,9 @@ export function createStartup(bridge: WorkbenchBridge) {
       if (version !== epoch) return;
       adopt(session);
       update({ view: "closed", error: session.error ?? undefined });
+      const next = after;
+      after = undefined;
+      if (session.active !== null) next?.();
     } catch (e) {
       if (version !== epoch) return;
       // An earlier project is not an error: the person is told what migrating it does, and decides.
@@ -172,15 +183,13 @@ export function createStartup(bridge: WorkbenchBridge) {
       update({ view, error: undefined });
     },
     async open(project: Project) {
-      update({ target: project, first: undefined });
-      running = "loading";
+      begins({ target: project });
       operation = () => bridge.request("project.open", { path: project.path });
       await run();
     },
     /** A copy of the example, in a folder of its own inside the one they chose. Whether it opened. */
     async openExample(parent: string): Promise<boolean> {
-      update({ target: { path: parent, name: "Metabolic scaling" } });
-      running = "loading";
+      begins({ target: { path: parent, name: "Metabolic scaling" } });
       operation = () => bridge.request("project.openExample", { parent });
       await run();
       return state.view === "closed" && state.session?.active !== null;
@@ -188,25 +197,23 @@ export function createStartup(bridge: WorkbenchBridge) {
     /** A copy to review: it becomes a project in a folder of its own. */
     async openReview(file: string) {
       const name = (file.split(/[\\/]/).at(-1) ?? file).replace(/\.kqreview$/i, "");
-      update({ target: { path: file.replace(/\.kqreview$/i, ""), name } });
-      running = "loading";
+      begins({ target: { path: file.replace(/\.kqreview$/i, ""), name } });
       operation = () => bridge.request("project.openReview", { file });
       await run();
     },
-    /** Confirmed: the folder becomes a project where it is, and opens. Whether it did. */
-    async begin(): Promise<boolean> {
+    /** Confirmed: the folder becomes a project where it is, and opens; `then` is done in it once it is open. */
+    async begin(then?: () => void): Promise<void> {
       const { look } = state;
-      if (!look) return false;
+      if (!look) return;
       const { path, name, manuscript } = look;
-      update({ target: { path, name }, first: manuscript });
-      running = "loading";
+      begins({ target: { path, name }, first: manuscript });
+      after = then;
       operation = () =>
         bridge.request("project.begin", {
           path,
           ...(manuscript === undefined ? {} : { manuscript }),
         });
       await run();
-      return state.view === "closed" && state.session?.active?.path === path;
     },
     /** Confirmed: migrate the earlier project, then open it. */
     async migrate() {
@@ -217,8 +224,7 @@ export function createStartup(bridge: WorkbenchBridge) {
       await run();
     },
     async create(parent: string, name: string) {
-      update({ target: { path: `${parent.replace(/[\\/]$/, "")}/${name}`, name } });
-      running = "loading";
+      begins({ target: { path: `${parent.replace(/[\\/]$/, "")}/${name}`, name } });
       operation = () => bridge.request("project.create", { parent, name });
       await run();
     },

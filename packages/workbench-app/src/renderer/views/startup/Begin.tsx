@@ -1,6 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { useBridge } from "../../bridge/bridge";
+import { messageOf, useBridge } from "../../bridge/bridge";
+import { HREF } from "../../route";
+import { say } from "../../shell/say";
 import { Choice } from "../../ui/Choice";
 import { isWritable } from "../library/types";
 import type { FolderLook } from "./controller";
@@ -24,17 +26,26 @@ export function Begin({ look, controller }: { look: FolderLook; controller: Star
   const bridge = useBridge();
   const { manuscript, bibliographies, pdfs } = look;
   const [references, setReferences] = useState(true);
-  const begin = async () => {
-    if (!(await controller.begin())) return;
-    if (!references || bibliographies.length === 0) return;
-    const { path: libraries } = await bridge.request("library.libraries", {});
-    const library = libraries.find(isWritable);
-    if (library === undefined) return;
-    for (const { path } of bibliographies)
-      await bridge.request("library.importFile", {
-        path: `${look.path}/${path}`,
-        libraryId: library.id,
+  const bring = async () => {
+    const failed = (name: string, reason: string) =>
+      say({
+        title: t`The references of ${name} could not be brought`,
+        meta: reason,
+        href: HREF.imports,
       });
+    const names = bibliographies.map(({ path }) => path).join(", ");
+    try {
+      const { path: libraries } = await bridge.request("library.libraries", {});
+      const library = libraries.find(isWritable);
+      if (library === undefined)
+        return failed(names, t`No library of this project can be changed.`);
+      for (const { path } of bibliographies)
+        await bridge
+          .request("library.importFile", { path: `${look.path}/${path}`, libraryId: library.id })
+          .catch((error: unknown) => failed(path, messageOf(error)));
+    } catch (error) {
+      failed(names, messageOf(error));
+    }
   };
   return (
     <form
@@ -42,7 +53,9 @@ export function Begin({ look, controller }: { look: FolderLook; controller: Star
       id="begin"
       onSubmit={(event) => {
         event.preventDefault();
-        void begin();
+        void controller.begin(
+          references && bibliographies.length > 0 ? () => void bring() : undefined,
+        );
       }}
     >
       <p>

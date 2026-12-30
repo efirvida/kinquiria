@@ -3516,6 +3516,10 @@ msgstr "{path} no se cambió: {reason}"
 msgid "{path}, line {line}"
 msgstr "{path}, línea {line}"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{pdfs, plural, one {# PDF was added.} other {# PDFs were added.}}"
+msgstr "{pdfs, plural, one {Se añadió # PDF.} other {Se añadieron # PDF.}}"
+
 #: src/renderer/shell/useForYou.ts
 msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
 msgstr "{pending, plural, one {# palabra clave por revisar} other {# palabras clave por revisar}}"
@@ -3677,6 +3681,10 @@ msgstr "{ref} no es una fuente de la biblioteca {library}."
 #: src/renderer/i18n/server-sentences.ts
 msgid "{ref} is not in a library of this project"
 msgstr "{ref} no está en ninguna biblioteca de este proyecto"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{reference} has a PDF already"
+msgstr "{reference} ya tiene un PDF"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{reference} takes no PDF from this document"
@@ -6155,6 +6163,10 @@ msgstr "Añadir una referencia a tu biblioteca"
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Adding it back to {library} restores its edits, keywords and notes."
 msgstr "Si la vuelves a añadir a {library}, recupera sus cambios, palabras clave y notas."
+
+#: src/renderer/views/library/LibraryChoice.tsx
+msgid "Adding… {done} so far"
+msgstr "Añadiendo… {done} hasta ahora"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Adding… {joined} so far"
@@ -18418,6 +18430,10 @@ msgstr "Aquí no hay ninguna biblioteca que se pueda cambiar"
 msgid "No library of this project can be added to: add or create one in Libraries"
 msgstr "No se puede añadir nada a ninguna biblioteca de este proyecto: añade o crea una en Bibliotecas"
 
+#: src/renderer/views/startup/Begin.tsx
+msgid "No library of this project can be changed."
+msgstr "Ninguna biblioteca de este proyecto se puede modificar."
+
 #: src/renderer/views/computers/words.ts
 msgid "no limit"
 msgstr "sin límite"
@@ -28406,6 +28422,10 @@ msgstr "El paquete para depositar"
 msgid "The package was not added"
 msgstr "El paquete no se añadió"
 
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "The packages of this document are loaded in another file. The line goes there."
+msgstr "Los paquetes de este documento se cargan en otro archivo. La línea va ahí."
+
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "The parent must be one of the themes."
 msgstr "El tema de arriba tiene que ser uno de los temas."
@@ -28776,6 +28796,10 @@ msgstr "La referencia sale de la biblioteca para siempre, y se borra su copia de
 #: src/renderer/views/library/library-remove.ts
 msgid "The references leave the library for good, and their PDF copies are removed."
 msgstr "Las referencias salen de la biblioteca para siempre y se eliminan sus copias en PDF."
+
+#: src/renderer/views/startup/Begin.tsx
+msgid "The references of {name} could not be brought"
+msgstr "No se pudieron traer las referencias de {name}"
 
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "The references of other works"
@@ -30115,7 +30139,6 @@ msgid "This file holds no tables."
 msgstr "Este archivo no tiene tablas."
 
 #: src/renderer/viewers/manuscript/definitions.tsx
-#: src/renderer/viewers/manuscript/LacksNotice.tsx
 msgid "This file is a part and has no preamble. The line goes into the main file."
 msgstr "Este archivo es una parte y no tiene preámbulo. La línea va en el archivo principal."
 

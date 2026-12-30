@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { HttpClient } from "@kinquiria/discovery";
 import { loadCatalogState } from "@kinquiria/library";
 import { fixturePdf } from "./fixture.js";
-import { errorOf, NOW, withHarness } from "./test-support.js";
+import { errorOf, type Harness, NOW, withHarness } from "./test-support.js";
 
 /*
  * The documents to review (S14): a PDF or a bibliography file lands in the inbox with the metadata
@@ -600,4 +600,68 @@ test("the PDF of a reference that has none goes to it, and the document no longe
     const { results } = await call("imports.joinMany", { ids: [id] });
     assert.equal(results[0]?.refused?.code, "not_found");
     assert.equal((await raw("imports.joinMany", { ids: [] })).ok, true);
+  }));
+
+/** Three works that wait for review, each with nothing in common with the others. */
+async function threeWaiting({ call, fixture }: Harness): Promise<readonly string[]> {
+  await writeFile(
+    join(fixture.projectDir, "three.bib"),
+    ["Creep of joints", "Wear of bearings", "Sliding of plates"]
+      .map(
+        (title, n) =>
+          `@article{k${n}, title = {${title}}, author = {Name${n}, A.}, year = {200${n}}}`,
+      )
+      .join("\n"),
+  );
+  return (await call("library.importFile", { path: "three.bib", libraryId: "thesis" })).documentIds;
+}
+
+test("what the person changes while several are added is what the library gets", () =>
+  withHarness(async (h) => {
+    const ids = await threeWaiting(h);
+    const [, second = "", third = ""] = ids;
+    const all = h.call("imports.promoteMany", { ids, libraryId: "thesis" });
+    const edited = h.call("imports.update", { id: third, fields: { title: "Corrected by hand" } });
+    const gone = h.call("imports.discard", { id: second });
+    const { results } = await all;
+    await Promise.all([edited, gone]);
+    const rows = (await h.call("imports.list", {})).documents;
+    const third2 = rows.find(({ id }) => id === third);
+    assert.equal(third2?.state, "promoted");
+    assert.equal(
+      rows.some(({ id }) => id === second),
+      false,
+    );
+    assert.equal(results.find(({ id }) => id === second)?.refused?.code, "not_found");
+    const { sourceId = "" } = third2?.promotedTo ?? {};
+    const { metadata } = await h.call("library.source", { qualifiedRef: `thesis:${sourceId}` });
+    assert.equal(metadata.title, "Corrected by hand");
+  }));
+
+test("of two PDFs of one work, a reference takes the first, and the other goes on waiting", () =>
+  withHarness(async ({ call, fixture }) => {
+    const doi = "10.5555/joined.2024.8";
+    const write = (name: string, text: string) => writeFile(join(fixture.projectDir, name), text);
+    await write(
+      "one.bib",
+      `@article{one, title={A joined work}, author={Doe, J.}, year={2024}, doi={${doi}}}`,
+    );
+    const importId = async (path: string) =>
+      (await call("library.importFile", { path, libraryId: "thesis" })).documentIds?.[0] as string;
+    const { sourceId } = await call("imports.promote", {
+      id: await importId("one.bib"),
+      libraryId: "thesis",
+    });
+    const ids: string[] = [];
+    for (const name of ["article.pdf", "supplement.pdf"]) {
+      await writeFile(join(fixture.projectDir, name), fixturePdf(`${name} doi: ${doi}`));
+      ids.push(await importId(name));
+    }
+    const { results } = await call("imports.joinMany", { ids });
+    assert.deepEqual(
+      results.map(({ refused }) => refused?.code),
+      [undefined, "rejected"],
+    );
+    const { files } = await call("library.source", { qualifiedRef: `thesis:${sourceId}` });
+    assert.equal(files.length, 1);
   }));

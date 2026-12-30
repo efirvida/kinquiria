@@ -228,6 +228,21 @@ test("a refs.bib that only mentions the mark later is still foreign", () =>
   }));
 
 test(
+  "a refs.bib that the person wrote is their list: what it holds is not missing, and nothing is said of it",
+  { skip: process.platform === "win32" && "the stand-in program is a script of the shell" },
+  () =>
+    withBuild(async (h) => {
+      writeFileSync(REFS(h), "@article{smith2019, title = {Mine}}\n");
+      writeFileSync(MAIN(h), "\\cite{smith2019}\\cite{ghost}\n\\bibliography{refs}\n");
+      const result = await h.call("manuscript.build", { path: h.fixture.manuscript });
+      assert.deepEqual(
+        "unresolvedCitations" in result && result.unresolvedCitations?.map(({ key }) => key),
+        ["ghost"],
+      );
+    }),
+);
+
+test(
   "a manuscript that cites nothing gets no refs.bib, and one already generated is brought up to date",
   { skip: process.platform === "win32" && "the stand-in program is a script of the shell" },
   () =>

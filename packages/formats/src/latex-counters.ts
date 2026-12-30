@@ -4,6 +4,7 @@
  * what the document, its packages and its class change with `\numberwithin` and the like. A class that prints them in another
  * way is not known here.
  */
+import { maskDefinitions } from "./latex-definitions.js";
 import { maskHidden } from "./latex-macros.js";
 
 /** From here on the chapters have no number, have one, are letters from A, or are numbers again. */
@@ -22,7 +23,13 @@ const TURNS: readonly (readonly [Turn, RegExp])[] = [
 
 /** Where the numbering of the chapters changes, in order, by line (from 1). */
 export function turnsOf(text: string): { readonly turn: Turn; readonly line: number }[] {
-  const visible = maskHidden(text);
+  // What a definition or the preamble names is not done there.
+  const seen = maskDefinitions(maskHidden(text)).replace(
+    /\\let\s*\\[A-Za-z@]+\s*=?\s*\\[A-Za-z@]+/g,
+    (all) => all.replace(/[^\n]/g, " "),
+  );
+  const begins = /\\begin\s*\{document\}/.exec(seen)?.index ?? 0;
+  const visible = seen.slice(0, begins).replace(/[^\n]/g, " ") + seen.slice(begins);
   return TURNS.flatMap(([turn, expression]) =>
     [...visible.matchAll(expression)].map(({ index }) => ({ turn, at: index })),
   )

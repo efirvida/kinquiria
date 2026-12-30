@@ -67,3 +67,15 @@ test("an article of the IEEE has its own numbers, and an appendix after the back
   thesis.turn("letters");
   assert.equal(thesis.heading(1), "A");
 });
+
+test("an appendix command that is defined, kept under another name or named in the preamble begins none", () => {
+  const document = (preamble: string) =>
+    `\\documentclass{article}\n${preamble}\n\\begin{document}\n\\section{One}\n\\appendix\n`;
+  for (const preamble of [
+    "\\let\\oldappendix\\appendix",
+    "\\renewcommand{\\appendix}{\\par\\appendix}",
+    "\\AtEndDocument{\\backmatter}",
+  ])
+    assert.deepEqual(turnsOf(document(preamble)), [{ turn: "letters", line: 5 }], preamble);
+  assert.deepEqual(turnsOf("\\let\\old=\\frontmatter\n\\appendix"), [{ turn: "letters", line: 2 }]);
+});

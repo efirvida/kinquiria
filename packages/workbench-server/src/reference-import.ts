@@ -8,7 +8,12 @@ const AT_ONCE = 20;
 export type Hold = (
   libraryId: string,
   drafts: readonly InboxDraft[],
-) => { documentIds: readonly string[]; existing: number };
+) => Promise<{
+  documentIds: readonly string[];
+  existing: number;
+  /** How many PDFs are held, or in a library, that were not before. */
+  pdfs: number;
+}>;
 
 export interface Brought {
   /** The references read, and how many of them were waiting already. */
@@ -48,8 +53,8 @@ export async function bringReferences<Item>(options: {
       const [entry] = ingested.entries;
       if (entry === undefined) return [];
       const bytes = files.get(item);
-      if (bytes !== undefined) done.pdfs++;
-      else if (files.has(item)) done.withoutPdf.push(entry.fields.title ?? source);
+      if (bytes === undefined && files.has(item))
+        done.withoutPdf.push(entry.fields.title ?? source);
       return [
         {
           format: "csl-json",
@@ -62,9 +67,10 @@ export async function bringReferences<Item>(options: {
         },
       ];
     });
-    const held = options.hold(libraryId, drafts);
+    const held = await options.hold(libraryId, drafts);
     done.documents += held.documentIds.length;
     done.alreadyInInbox += held.existing;
+    done.pdfs += held.pdfs;
   }
   return done;
 }

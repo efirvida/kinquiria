@@ -1,5 +1,6 @@
 /** The commands that a document defines for itself: what is in them is not in the document until they are used. */
 import { balanced } from "./latex-braces.js";
+import { maskHidden } from "./latex-macros.js";
 
 export interface Definition {
   /** Without its backslash. */
@@ -15,7 +16,9 @@ export interface Definition {
 const DEFINES =
   /\\(?:((?:new|renew|provide)command|DeclareRobustCommand)\*?\s*(?:\{\s*\\([A-Za-z@]+)\s*\}|\\([A-Za-z@]+))\s*(?:\[\d\]\s*)?(\[[^\]]*\]\s*)?|(?:New|Renew|Provide|Declare)DocumentCommand\s*(?:\{\s*\\([A-Za-z@]+)\s*\}|\\([A-Za-z@]+))\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}\s*|[gex]?def\s*\\([A-Za-z@]+)[^{}\n]*|(?:re)?newenvironment\*?\s*\{([^{}]*)\}\s*(?:\[\d\]\s*)?(?:\[[^\]]*\]\s*)?)(?=\{)/g;
 
-export function definitionsOf(text: string): Definition[] {
+export function definitionsOf(source: string): Definition[] {
+  // One in a comment defines nothing, and its open brace would reach the end of the file.
+  const text = maskHidden(source);
   const found: Definition[] = [];
   let past = 0;
   for (const match of text.matchAll(DEFINES)) {

@@ -65,3 +65,10 @@ test("the title is read across lines, without comments, with line breaks as spac
   assert.equal(titleOf("no title here"), undefined);
   assert.equal(titleOf("\\title{   }"), undefined);
 });
+
+test("a definition in a comment, with its brace open, hides nothing of what follows", () => {
+  const titles = outlineOf(
+    "\\section{A}\n% \\newcommand{\\foo}{\n\\section{B}\n\\newcommand{\\bar}{\\section{no}}\n\\section{C}",
+  ).map(({ title }) => title);
+  assert.deepEqual(titles, ["A", "B", "C"]);
+});

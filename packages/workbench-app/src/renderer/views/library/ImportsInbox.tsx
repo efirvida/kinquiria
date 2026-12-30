@@ -70,7 +70,7 @@ export interface InboxState {
   readonly discarded: string | undefined;
   setDiscarded(title: string): void;
   readonly results: Readonly<Record<string, ResultLine>>;
-  say(results: Readonly<Record<string, ResultLine>>): void;
+  say(results: Readonly<Record<string, ResultLine | undefined>>): void;
   /** What the last addition of several said: those added leave the list. */
   readonly added: string | undefined;
   setAdded(text: string | undefined): void;
@@ -150,7 +150,15 @@ export function useImportsInbox(): InboxState {
     added,
     setAdded,
     results,
-    say: (said) => setResults((previous) => ({ ...previous, ...said })),
+    // Nothing to say of a document takes away what was said of it before.
+    say: (said) =>
+      setResults((previous) =>
+        Object.fromEntries(
+          Object.entries({ ...previous, ...said }).flatMap(([id, line]) =>
+            line === undefined ? [] : [[id, line] as const],
+          ),
+        ),
+      ),
   };
 }
 
@@ -629,7 +637,7 @@ function ImportNotice({ bib }: { bib: BibImport }) {
   if (report === undefined) return null;
   const added = report.documents - report.alreadyInInbox;
   const known = report.alreadyInInbox;
-  const { problems = [], withoutPdf = [] } = report;
+  const { problems = [], withoutPdf = [], pdfs = 0 } = report;
   return (
     <div className="rm-notice" id="imported" role="status">
       <Icon name="check-circle" />
@@ -639,6 +647,9 @@ function ImportNotice({ bib }: { bib: BibImport }) {
           {t`${plural(added, { one: "# entry added to this list.", other: "# entries added to this list." })}`}
           {known > 0 &&
             ` ${t`${plural(known, { one: "# was already here.", other: "# were already here." })}`}`}
+          {known > 0 &&
+            pdfs > 0 &&
+            ` ${t`${plural(pdfs, { one: "# PDF was added.", other: "# PDFs were added." })}`}`}
         </p>
         {withoutPdf.length > 0 && (
           <details className="lb-more">
@@ -717,14 +728,18 @@ export function InboxDialogs({ inbox, path }: { inbox: InboxState; path: readonl
       onDone={(results, library) => {
         const lines = Object.entries(results);
         const added = lines.filter(([, line]) => line.tone === "added").length;
-        const several = lines.length > 1;
+        const several = ids.length > 1;
         inbox.setAdded(
           several && added > 0
             ? t`${plural(added, { one: `# document added to ${library}.`, other: `# documents added to ${library}.` })}`
             : undefined,
         );
         inbox.say(
-          several ? Object.fromEntries(lines.filter(([, line]) => line.tone !== "added")) : results,
+          several
+            ? Object.fromEntries(
+                lines.map(([id, line]) => [id, line.tone === "added" ? undefined : line]),
+              )
+            : results,
         );
         inbox.close();
         inbox.reload();

@@ -3516,6 +3516,10 @@ msgstr ""
 msgid "{path}, line {line}"
 msgstr ""
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{pdfs, plural, one {# PDF was added.} other {# PDFs were added.}}"
+msgstr ""
+
 #: src/renderer/shell/useForYou.ts
 msgid "{pending, plural, one {# keyword to review} other {# keywords to review}}"
 msgstr ""
@@ -3676,6 +3680,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{ref} is not in a library of this project"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{reference} has a PDF already"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -6154,6 +6162,10 @@ msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Adding it back to {library} restores its edits, keywords and notes."
+msgstr ""
+
+#: src/renderer/views/library/LibraryChoice.tsx
+msgid "Adding… {done} so far"
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -18418,6 +18430,10 @@ msgstr ""
 msgid "No library of this project can be added to: add or create one in Libraries"
 msgstr ""
 
+#: src/renderer/views/startup/Begin.tsx
+msgid "No library of this project can be changed."
+msgstr ""
+
 #: src/renderer/views/computers/words.ts
 msgid "no limit"
 msgstr ""
@@ -28406,6 +28422,10 @@ msgstr ""
 msgid "The package was not added"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "The packages of this document are loaded in another file. The line goes there."
+msgstr ""
+
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "The parent must be one of the themes."
 msgstr ""
@@ -28775,6 +28795,10 @@ msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
 msgid "The references leave the library for good, and their PDF copies are removed."
+msgstr ""
+
+#: src/renderer/views/startup/Begin.tsx
+msgid "The references of {name} could not be brought"
 msgstr ""
 
 #: src/renderer/views/systematic/AddWorks.tsx
@@ -30115,7 +30139,6 @@ msgid "This file holds no tables."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/definitions.tsx
-#: src/renderer/viewers/manuscript/LacksNotice.tsx
 msgid "This file is a part and has no preamble. The line goes into the main file."
 msgstr ""
 

@@ -43,11 +43,12 @@ export function EndnoteImport({
     setReading(true);
     setError(undefined);
     try {
-      const { documents, alreadyInInbox, withoutPdf } = await bridge.request(
-        "library.endnote.read",
-        { path: file, libraryId: to, pdfs: copies && (found?.pdfs ?? 0) > 0 },
-      );
-      onRead({ name: "EndNote", documents, alreadyInInbox, withoutPdf });
+      const brought = await bridge.request("library.endnote.read", {
+        path: file,
+        libraryId: to,
+        pdfs: copies && (found?.pdfs ?? 0) > 0,
+      });
+      onRead({ name: "EndNote", ...brought });
     } catch (failure) {
       setError(messageOf(failure));
       setReading(false);

@@ -98,6 +98,19 @@ test("a new project is an empty folder with only .kinquiria; recent opens it; an
     await expect(page.getByText("2 documents wait in Documents to review.")).toBeVisible();
     await page.getByRole("link", { name: "Review documents" }).click();
     await expect(page.getByText("B book")).toBeVisible();
+
+    // Its references cannot be brought: a message says it, and the next project opens in its files, not in the document of this one.
+    const lost = join(dir, "lost");
+    await mkdir(lost);
+    await writeFile(join(lost, "lost.bib"), "@book{a,\n title = {A book}\n}\n");
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await chooseNativeFolder(app, lost);
+    await page.getByRole("dialog").getByRole("button", { name: "Open project…", exact: true }).click();
+    await expect(begin).toBeVisible();
+    await rm(join(lost, "lost.bib"));
+    await begin.getByRole("button", { name: "Start project", exact: true }).click();
+    await expect(page.locator(".toast")).toContainText("The references of lost.bib could not be brought");
+    await captureWindow(app, join(shots, `lost-${theme}.png`));
   } finally {
     await app?.close();
     await rm(dir, { recursive: true, force: true });

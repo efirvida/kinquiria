@@ -152,3 +152,41 @@ test("a project main opens on its own shows its progress, then the workspace, ne
   assert.equal(f.controller.getSnapshot().view, "closed");
   assert.equal(f.controller.getSnapshot().session?.active?.name, "project");
 });
+
+test("what a project begun in a folder brings is brought after a second try too, and the next project opens as itself", async () => {
+  const f = fixture();
+  await f.controller.start();
+  const look = {
+    path: "/work",
+    name: "work",
+    manuscript: "thesis.tex",
+    bibliographies: [],
+    pdfs: 0,
+  };
+  const step = () => new Promise((done) => setTimeout(done));
+  const opening = f.controller.open({ path: "/work", name: "work" });
+  f.fail(Object.assign(new Error("no"), { code: "not_project" }));
+  await step();
+  f.finish(look as never);
+  await opening;
+  assert.equal(f.controller.getSnapshot().view, "begin");
+
+  let brought = 0;
+  const begun = f.controller.begin(() => {
+    brought++;
+  });
+  f.fail(new Error("the disk is full"));
+  await begun;
+  assert.equal(brought, 0);
+  const again = f.controller.retry();
+  f.finish(session("work"));
+  await again;
+  assert.equal(brought, 1);
+  assert.equal(f.controller.getSnapshot().first, "thesis.tex");
+
+  const other = f.controller.create("/", "other");
+  f.finish(session("other"));
+  await other;
+  assert.equal(f.controller.getSnapshot().first, undefined);
+  assert.equal(brought, 1);
+});

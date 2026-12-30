@@ -68,32 +68,43 @@ const FONTS = {
   arch: "texlive-fontsextra",
   tlmgr: "collection-fontsextra",
 } as const;
-/** The languages of babel that have a collection to themselves; the others are in the one of Europe. */
-const LANGUAGES: Readonly<Record<string, string>> = {
-  spanish: "spanish",
-  galician: "spanish",
-  catalan: "spanish",
-  portuguese: "portuguese",
-  brazil: "portuguese",
-  brazilian: "portuguese",
-  french: "french",
-  german: "german",
-  ngerman: "german",
+/** The collection of each language file of babel, as TeX Live groups them (read from its packages, 2026-12-30). */
+const LANGUAGE_FILES: Readonly<Record<string, string>> = {
+  cyrillic: "belarusian bulgarian russian serbian serbianc ukrainian",
+  czechslovak: "czech slovak",
+  european:
+    "albanian bosnian breton croatian danish dutch estonian finnish friulan hungarian magyar icelandic irish kurmanji latin latvian lithuanian macedonian norsk nynorsk norwegian occitan piedmontese romanian romansh samin scottish slovene slovenian swedish turkish welsh",
+  french: "basque french",
+  german: "austrian german germanb naustrian ngerman nswissgerman swissgerman",
+  greek: "greek",
   italian: "italian",
+  japanese: "japanese",
+  other:
+    "azerbaijani esperanto georgian hebrew indonesian bahasai interlingua lsorbian usorbian malay bahasam thai vietnamese",
+  polish: "polish",
+  portuguese: "brazil brazilian portuges portuguese",
+  spanish: "catalan galician spanish",
 };
+const LANGUAGES: ReadonlyMap<string, string> = new Map(
+  Object.entries(LANGUAGE_FILES).flatMap(([collection, names]) =>
+    names.split(" ").map((name) => [`${name}.ldf`, collection] as const),
+  ),
+);
 type Manager = keyof typeof COLLECTIONS;
 const PREFIX = { debian: "texlive-lang-", arch: "texlive-lang", tlmgr: "collection-lang" } as const;
 
-/** The collections where these files are looked for: nothing on a computer says which one a file is in. */
-function collectionsFor(manager: Manager, files: readonly string[]): string {
-  const languages = files.flatMap((file) =>
-    file.endsWith(".ldf") ? [LANGUAGES[file.slice(0, -4)] ?? "european"] : [],
-  );
-  const others = languages.length < files.length;
-  return [
+/**
+ * The collections where these files are looked for: nothing on a computer says which one a file is in. A language that babel
+ * does not have is a name written wrong, and nothing installs it.
+ */
+function collectionsFor(manager: Manager, files: readonly string[]): string | undefined {
+  const languages = files.flatMap((file) => LANGUAGES.get(file) ?? []);
+  const others = files.some((file) => !file.endsWith(".ldf"));
+  const all = [
     ...(others ? [COLLECTIONS[manager], FONTS[manager]] : []),
     ...[...new Set(languages)].map((language) => `${PREFIX[manager]}${language}`),
-  ].join(" ");
+  ];
+  return all.length === 0 ? undefined : all.join(" ");
 }
 
 /** A whole LaTeX, with latexmk and Biber. */
@@ -172,19 +183,23 @@ export function installTexFiles(
   tex: OwnTex,
   files: readonly string[],
 ): string | undefined {
-  if (byTlmgr(system, tex)) return tlmgr(system, collectionsFor("tlmgr", files));
+  const named = (manager: Manager, command: (collections: string) => string) => {
+    const collections = collectionsFor(manager, files);
+    return collections === undefined ? undefined : command(collections);
+  };
+  if (byTlmgr(system, tex)) return named("tlmgr", (names) => tlmgr(system, names));
   switch (system.family) {
     case "fedora": {
-      const named = files.filter((file) => PLAIN.test(file));
-      return named.length === 0
+      const plain = files.filter((file) => PLAIN.test(file));
+      return plain.length === 0
         ? undefined
         : // One that no package holds must not stop the others from being installed.
-          `sudo dnf install ${named.length > 1 ? "--setopt=strict=0 " : ""}${named.map((file) => `'tex(${file})'`).join(" ")}`;
+          `sudo dnf install ${plain.length > 1 ? "--setopt=strict=0 " : ""}${plain.map((file) => `'tex(${file})'`).join(" ")}`;
     }
     case "debian":
-      return `sudo apt install ${collectionsFor("debian", files)}`;
+      return named("debian", (names) => `sudo apt install ${names}`);
     case "arch":
-      return `sudo pacman -S ${collectionsFor("arch", files)}`;
+      return named("arch", (names) => `sudo pacman -S ${names}`);
     default:
       return undefined;
   }

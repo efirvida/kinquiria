@@ -305,7 +305,9 @@ export async function endnotePdfs(
       const path = join(folder, reference.pdf ?? "");
       const found = await stat(path).catch(() => undefined);
       const bytes =
-        found?.isFile() && found.size <= MAX_ASSET_BYTES ? await readFile(path) : undefined;
+        found?.isFile() && found.size <= MAX_ASSET_BYTES
+          ? await readFile(path).catch(() => undefined)
+          : undefined;
       copied.set(reference, bytes !== undefined && isPdf(bytes) ? bytes : undefined);
     }
     return copied;

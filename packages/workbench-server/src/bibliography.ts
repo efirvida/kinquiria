@@ -117,7 +117,8 @@ export async function writeBibliography(options: {
   const isOurs = (name: string) => name.replace(/^\.\//, "") === "refs.bib";
   const named = found.bibliographies.some(isOurs);
   const others = await keysOfOthers(dirname(options.manuscript), [
-    ...found.bibliographies.filter((name) => !isOurs(name)),
+    // One with that name that the person wrote is theirs, as any other.
+    ...found.bibliographies.filter((name) => foreign || !isOurs(name)),
     ...found.inputs,
     basename(options.manuscript),
   ]);
@@ -167,7 +168,7 @@ export async function writeBibliography(options: {
     return { unresolved, notes };
   if (requests.length > 0 && !named && found.bibliographies.length > 0) notes.push(UNNAMED);
   if (foreign) {
-    notes.push(BLOCKED);
+    if (requests.length > 0 || unresolved.length > 0) notes.push(BLOCKED);
     return { unresolved, notes };
   }
   const { bib } = generateKeyedBib(requests);

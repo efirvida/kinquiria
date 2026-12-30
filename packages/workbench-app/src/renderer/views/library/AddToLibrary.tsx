@@ -1,5 +1,7 @@
+import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useRef } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { refusedAs } from "../../bridge/refusal";
 import { HREF } from "../../route";
@@ -98,6 +100,8 @@ export function DiscardDialog({
   );
 }
 
+const ADDED_AT_ONCE = 20;
+
 /**
  * Add to a library: a person's choice, one library, for one document or for all the ready ones. A read-only or missing
  * library is drawn disabled, with the reason. What came of each document is told apart, since one can be refused.
@@ -120,14 +124,33 @@ export function AddToLibrary({
   const back = rows.length === 1 && first !== undefined ? exclusionOf(first)?.libraryId : undefined;
   const nameIn = libraryNameIn(path);
 
-  const add = async (libraryId: string) => {
+  const adding = useRef(false);
+  const stopped = useRef(false);
+  const add = async (libraryId: string, said: (done: number) => void) => {
+    adding.current = true;
     const name = nameIn(libraryId);
     const results: Record<string, ResultLine> = {};
-    const answer = await bridge.request("imports.promoteMany", {
-      ids: rows.map(({ id }) => id),
-      libraryId,
-    });
-    for (const { id, refused } of answer.results)
+    const ids = rows.map(({ id }) => id);
+    const answered: Methods["imports.promoteMany"]["result"]["results"][number][] = [];
+    try {
+      // In groups: each PDF is read, and who waits sees how far it is and can stop.
+      for (let at = 0; at < ids.length && !stopped.current; at += ADDED_AT_ONCE) {
+        if (ids.length > ADDED_AT_ONCE) said(at);
+        const { results: some } = await bridge.request("imports.promoteMany", {
+          ids: ids.slice(at, at + ADDED_AT_ONCE),
+          libraryId,
+        });
+        answered.push(...some);
+      }
+    } catch (failure) {
+      // Those already added are told as such, and the others with the reason.
+      const message = messageOf(failure);
+      for (const id of ids.slice(answered.length))
+        results[id] = { tone: "refused", text: t`Not added: ${message}` };
+    } finally {
+      adding.current = false;
+    }
+    for (const { id, refused } of answered)
       if (refused === undefined) results[id] = { tone: "added", text: t`Added to ${name}.` };
       else {
         const message = messageOf(refusedAs(refused));
@@ -158,7 +181,11 @@ export function AddToLibrary({
       path={path}
       start={back}
       onAdd={add}
-      onCancel={onCancel}
+      onCancel={() => {
+        // What was added stays, and is told; the rest is not begun.
+        if (adding.current) stopped.current = true;
+        else onCancel();
+      }}
       note={
         count === 1 ? (
           <Trans>

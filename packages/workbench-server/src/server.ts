@@ -320,9 +320,9 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     projectDir: options.projectDir,
     env,
     now,
-    hold: library.holdDocuments,
+    hold: library.holdWithPdfs,
   });
-  const endnote = createEndnote({ hold: library.holdDocuments });
+  const endnote = createEndnote({ hold: library.holdWithPdfs });
   const imports = createImportTasks({
     projectDir: options.projectDir,
     now,

@@ -23,6 +23,8 @@ export interface ManuscriptOverview {
   readonly floats: readonly string[];
   /** How many works it cites. */
   readonly citations: number;
+  /** The problems that could not be looked for, with the reason: that there is none of them is not known. */
+  readonly notChecked: readonly string[];
   readonly problems: {
     readonly citationsWithoutEntry: readonly Placed[];
     readonly referencesWithoutLabel: readonly Placed[];
@@ -103,7 +105,7 @@ const MOST_ROWS = 40;
 const MOST_LINES = 400;
 const MOST_PARTS = 200;
 const CHECKED =
-  "Every citation key was looked up in the .bib files and the libraries, and every reference among the labels, in all these files. What is not under problems is right: do not look for it again, answer from this.";
+  "All these files were looked at for: citationsWithoutEntry, referencesWithoutLabel, labelsWrittenTwice, packagesNotInstalled, commandsWithoutPackage. One that is neither under problems nor under notChecked has none: do not look for it again, answer from this.";
 
 export const MANUSCRIPT_REFUSAL =
   "A manuscript is not written directly: the person decides each change. Use manuscript_suggest for every passage you would change.";
@@ -165,7 +167,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
       name: "manuscript_overview",
       label: "See a manuscript whole",
       description:
-        "A whole manuscript at a glance, from any of its files: its sections, figures and tables with the number LaTeX gives them, each with its file and line, how many works it cites, and what does not add up: citation keys that no library and no .bib of it has, references to labels that do not exist, labels written twice, packages this computer does not have and commands whose package is not loaded. The program looked at every file for these, so an empty list means that there is none, and you do not have to check it by hand. It does not judge what the text says: read the part with manuscript_read.",
+        "A whole manuscript at a glance, from any of its files: its sections, figures and tables with the number LaTeX gives them, each with its file and line, how many works it cites, and what does not add up: citation keys that no library and no .bib of it has, references to labels that do not exist, labels written twice, packages this computer does not have and commands whose package is not loaded. The program looked at every file for these, so you do not have to check them by hand; notChecked says what it could not know. It does not judge what the text says: read the part with manuscript_read.",
       parameters: {
         type: "object",
         properties: { path },
@@ -173,12 +175,15 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
         additionalProperties: false,
       },
       execute: async (params) => {
-        const { sections, floats, problems, ...rest } = await port.overview(String(params.path));
+        const { sections, floats, problems, notChecked, ...rest } = await port.overview(
+          String(params.path),
+        );
         const more =
           Math.max(0, sections.length - MOST_PARTS) + Math.max(0, floats.length - MOST_PARTS);
         return toolResult({
           ...rest,
           checked: CHECKED,
+          ...(notChecked.length > 0 ? { notChecked } : {}),
           problems: Object.fromEntries(
             Object.entries(problems).filter(([, all]) => all.length > 0),
           ),

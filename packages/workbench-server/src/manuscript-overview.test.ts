@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -56,6 +56,16 @@ test("a manuscript at a glance: its parts with their places, and what does not a
     assert.deepEqual(labelsWrittenTwice, [
       { name: "twice", at: ["parts/one.tex:1", "parts/one.tex:3"] },
     ]);
+    // With the labels of another document, and with no LaTeX to ask, it says what it does not know.
+    assert.equal(
+      found.notChecked.some((one) => one.startsWith("referencesWithoutLabel")),
+      false,
+    );
+    const main = await readFile(join(projectDir, "main.tex"), "utf8");
+    await writeFile(join(projectDir, "main.tex"), `\\externaldocument{other}\n${main}`);
+    const beside = await port.overview("main.tex");
+    assert.deepEqual(beside.problems.referencesWithoutLabel, []);
+    assert.ok(beside.notChecked.some((one) => one.startsWith("referencesWithoutLabel")));
     // The entries of its bibliography are read as the text is.
     assert.match((await port.read("refs.bib")).text, /@book\{known2020/);
     await assert.rejects(port.read("notes.md"), /not a \.tex file/);

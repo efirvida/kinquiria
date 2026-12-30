@@ -78,8 +78,38 @@ test("a library of EndNote waits for review with its keywords and PDFs, from its
         libraryId: "thesis",
         pdfs: true,
       });
-      assert.equal(again.pdfs, 1);
+      assert.equal(again.pdfs, 0, "the PDF is here already");
       assert.equal(again.alreadyInInbox >= 1, true);
+    }),
+  ));
+
+test("a PDF that was away when its reference was read goes to it when the library is read again", () =>
+  inFolder((dir) =>
+    withHarness(async ({ call }) => {
+      const two = [ITEMS[0], { ...ITEMS[0], fields: { title: "Wear of bearings", year: "2011" } }];
+      const library = await makeEndnote(dir, "Thesis", two as EndnoteItem[]);
+      const [there, away] = [join(dir, "Thesis.Data", "PDF"), join(dir, "elsewhere")];
+      await rename(there, away);
+      const read = { path: library, libraryId: "thesis", pdfs: true };
+      assert.equal((await call("library.endnote.read", read)).pdfs, 0);
+      const rows = async () =>
+        (await call("imports.list", {})).documents.filter(({ source }) =>
+          source.startsWith("EndNote"),
+        );
+      const [waits, added] = await rows();
+      assert.ok(waits && added);
+      const { sourceId } = await call("imports.promote", { id: added.id, libraryId: "thesis" });
+      await rename(away, there);
+      const again = await call("library.endnote.read", read);
+      assert.deepEqual([again.alreadyInInbox, again.pdfs], [2, 2]);
+      assert.equal((await rows())[0]?.hasPdf, true, "the one that waits");
+      const detail = await call("library.source", { qualifiedRef: `thesis:${sourceId}` });
+      assert.equal(
+        detail.files.filter(({ kind }) => kind === "PDF").length,
+        1,
+        "the one in a library",
+      );
+      assert.equal((await call("library.endnote.read", read)).pdfs, 0, "once");
     }),
   ));
 

@@ -210,7 +210,7 @@ export function createLibraryInbox(
   function holdDocuments(libraryId: string, drafts: readonly InboxDraft[]) {
     writable(libraryId);
     const held = recordInboxDocuments(workspace, drafts, IMPORT_ACTOR, options.now().toISOString());
-    announceDocuments(libraryId, held.documentIds.length - held.existing);
+    announceDocuments(libraryId, held.created + held.pdfs);
     return held;
   }
 
@@ -276,6 +276,29 @@ export function createLibraryInbox(
         alreadyInInbox: review.review.existing,
       };
     });
+  }
+
+  /** The same, for those that may bring the PDF that was missing when they were read before. */
+  async function holdWithPdfs(libraryId: string, drafts: readonly InboxDraft[]) {
+    const held = holdDocuments(libraryId, drafts);
+    let { pdfs } = held;
+    for (const { draft, promotion } of held.promoted) {
+      const { bytes, source } = drafts[draft] ?? {};
+      const location = pathState().path.find(({ id }) => id === promotion.libraryId);
+      if (bytes === undefined || location === undefined || !usable(location)) continue;
+      if (!lacksPdfIn()(qualifyRef(promotion.libraryId, promotion.sourceId))) continue;
+      const problem = await attachPromotedPdf({
+        root: location.root,
+        sourceId: promotion.sourceId,
+        bytes,
+        retrievedFrom: source ?? "",
+        ts: options.now().toISOString(),
+      });
+      if (problem !== undefined) continue;
+      pdfs++;
+      options.changed(promotion.libraryId);
+    }
+    return { ...held, pdfs };
   }
 
   /** Every DOI and ISBN of the project's libraries, with the references that have it, in the order of the libraries. */
@@ -384,7 +407,7 @@ export function createLibraryInbox(
       },
 
       /** Keeps entries read elsewhere as documents to review for a library that takes them (S14). */
-      holdDocuments,
+      holdWithPdfs,
 
       /** The documents to review, one row each, waiting or promoted (S14). */
       importsList(): Methods["imports.list"]["result"] {
@@ -729,6 +752,11 @@ export function createLibraryInbox(
             });
           const { libraryId, sourceId } = parseQualifiedRef(held.qualifiedRef);
           const { root } = writable(libraryId);
+          // Another document of the same work may have brought its own since the list was read.
+          if (!lacksPdfIn()(held.qualifiedRef))
+            throw refusal("rejected", "{reference} has a PDF already", {
+              reference: held.qualifiedRef,
+            });
           const ts = options.now().toISOString();
           const problem = await attachPromotedPdf({
             root,

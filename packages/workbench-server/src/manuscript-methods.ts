@@ -678,7 +678,8 @@ export const MANUSCRIPT_METHODS = {
           object({ name: nonEmpty(), package: nonEmpty(), path: nonEmpty(), line: int() }),
         ),
       },
-      { command: nonEmpty() },
+      // `unasked`: no LaTeX could be asked, so nothing is known.
+      { command: nonEmpty(), unasked: lit(true) },
     ),
   },
   // The manuscript a file belongs to: `root` is the main manuscript of the project when `path` is a part it brings in (a file

@@ -7,6 +7,7 @@ import { PRODUCT_NAME } from "../product";
 import { Icon } from "../ui/Icon";
 import { channelsOf, type NoticeKind } from "./announce";
 import { isOnScreen } from "./on-screen";
+import { listen } from "./say";
 import type { ForYou, ForYouItem } from "./useForYou";
 
 /** How long a message stays when nothing went wrong and nothing waits. */
@@ -141,6 +142,18 @@ export function Toasts({ list }: { list: ForYou }) {
       return left.length === all.length ? all : left;
     });
   }, [ready, before, keys, tell]);
+
+  // What the person asked for and failed is said whatever they chose for notices: nothing else says it.
+  useEffect(
+    () =>
+      listen((said) =>
+        setShown((all) => [
+          ...all.slice(-2),
+          { ...said, key: said.title, kind: "failed", stays: true, agent: false, icon: "alert" },
+        ]),
+      ),
+    [],
+  );
 
   // Who goes to the page a message is about has read it.
   useEffect(() => {
