@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-26
 **Status:** Accepted (2026-12-10, acceptance review; layers 1 to 3 built, 2026-12-24). History: Proposed (no spike run)
-**Implementation (2026-12-10):** layer 1 is built (phase M8, commits 1466f5e and 1b0476b): LTeX+ fetched after a confirmation, run offline as one process per project server, findings, the menu, quick fixes, the status item and the project's dictionary (`packages/workbench-server/src/managed-tool.ts`, `grammar-store.ts`); licences in ADR-0069. Layers 2 and 3 and the invariant check of decision 2 are not built; the editor says "Suggesting mode is not built".
+**Implementation (2026-12-10):** layer 1 is built (phase M8, commits 1466f5e and 1b0476b): LTeX+ fetched after a confirmation, run offline as one process per project server, findings, the menu, quick fixes, the status item and the project's dictionary (`packages/workbench-server/src/managed-tool.ts`, `grammar-store.ts`); licences in ADR-0069. Layers 2 and 3, the check of decision 2 and suggesting were built later (see the amendments). The measurement of decision 9 needs people.
 **Supersedes:** —
 **Related:** [ADR-0006](0006-structural-locators.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md) decision 5; [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0021](0021-measuring-our-own-recall-and-extraction.md)
 

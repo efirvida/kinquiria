@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-02
 **Status:** Accepted (2026-11-25, the maintainer asked to close the notebook ADRs; built and verified). History: Proposed, amended (2026-11-24: built by ADR-0061; was: mockup only, nothing in the app builds these elements yet)
-**Implementation:** `docs/design/mockups/notebook-first-use.html` (a state of `notebook.html`) and its page-only rules in `docs/design/mockups/notebook.css` (scoped to `.first-env`). Parity rows in `tests/ui/parity-allowlist.json` are **pending**: the app build fails on this branch for unrelated work in progress (78 errors in `views/library/*`), so the parity gate cannot run.
+**Implementation:** `docs/design/mockups/notebook-first-use.html` (a state of `notebook.html`) and its page-only rules in `docs/design/mockups/notebook.css` (scoped to `.first-env`). Its screens are in the parity gate.
 **Supersedes:** —
 **Related:** [ADR-0048](0048-person-creates-the-environment-on-first-use.md) (the person creates the environment on first use, from packages they choose; licensing); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (the same rule for unbuilt notebook elements); [ADR-0042](0042-execution-environment-and-isolation-provenance.md) (environment-only posture); [the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification) (nothing invented, nothing omitted).
 

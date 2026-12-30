@@ -107,3 +107,7 @@ What was built on that page, and the numbers the decisions left to state:
 ## Amendment 2026-12-25: the columns of the chart are in the dock
 
 The maintainer: *"las opciones de graficar en el csv deberia tener un panel en el panel derecho y no ocupar espacio bajo el arbol de archivos"*. The selectors of decision 12 are no longer in the side panel, under the tree. While the chart is shown, the dock has a tab **Chart** between Agent and Details, which opens with the chart and goes away with it. What each type takes (decision 13) does not change.
+
+## The chart is our own (2026-12-30)
+
+Decision 14 named ECharts. The Chart mode is drawn by a component of the application, in SVG, with the tokens of the design: it does what the mode asks, it is exported as it is seen, and it adds no library. ECharts comes back only with a kind of chart that this one cannot draw.

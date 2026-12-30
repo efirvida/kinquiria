@@ -135,3 +135,7 @@ A kept result says which code, files and versions made it. It did not say whethe
 - **The interface** is `analysis-results.html`, a page of Analysis.
 
 Not covered: a notebook that asks the person for input fails there; an analysis run from outside the application has no record of its files, so what it needs is not found out.
+
+## No list of the runs of a notebook (2026-12-30)
+
+Each output says its run, when it was and what it read and wrote, and what goes on is in the jobs ([ADR-0053](0053-kernel-lifecycle-and-long-runs-are-configurable.md)). A list of every past run would be long, of cells that were changed since, and nobody could go back to one of them. What a person wants to keep is kept as an artifact, with its run.

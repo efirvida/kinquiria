@@ -74,7 +74,7 @@ Issue #191 supplies the demonstrated demand and **supersedes the single-library-
 - Qualification is `<libraryId>:<sourceId>`, split at the first colon. The same DOI remains two records; existing ids, evidence locators and files are not rewritten or migrated.
 - Five lazy harness tools: READ `library_list_libraries` (`workspace`, `registry`) and `library_search_across` (`workspace`, `registry`, `projectDir`, `query`, optional `limit` 1–100 and `match` any/all); WRITE `library_create` (`workspace`, `libraryRoot`, `id`, `name`), `library_register` (`workspace`, `libraryRoot`, `registry`), `library_rename` (`workspace`, `libraryRoot`, `name`). All paths, including registry-supplied roots, are workspace-confined and symlinks refused. Creation/registration are additive without confirmation; rename uses the existing person-confirmation gate. Write results identify `agent:harness`; manifest/registry metadata has no new audit ledger.
 
-Copying sources, sharing/access control, a single index over the path, id/locator migration, and all UI remain open. The behaviour above is covered by tests that use no network; it was not observed in live use when this was written.
+(Note of 2026-12-30: since then the interface of the libraries was built.) Copying sources, sharing/access control, a single index over the path, id/locator migration, and all UI remain open. The behaviour above is covered by tests that use no network; it was not observed in live use when this was written.
 
 ## Options considered
 

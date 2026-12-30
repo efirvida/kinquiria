@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Accepted design intent (records what the first design of the architecture had settled: two loops and one bridge; issue #17)
-**Implementation (2026-10-25):** gentle-pi runs as a separate Pi process in a code-subject repository (`packages/harness/src/delegation/code.ts`, ADR-0012 decision 7). This was observed live twice on 2026-10-25, on a trivial task: the process ended with code 0, wrote the code and a handoff file, and the parent read both; a repository that is also the research workspace was refused. Not built: putting gentle's review receipt into a ledger `Run`.
+**Implementation (2026-10-25):** gentle-pi runs as a separate Pi process in a code-subject repository (`packages/harness/src/delegation/code.ts`, ADR-0012 decision 7). This was observed live twice on 2026-10-25, on a trivial task: the process ended with code 0, wrote the code and a handoff file, and the parent read both; a repository that is also the research workspace was refused. The code sessions were given up later, and the receipt of their review with them ([ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md)).
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0013](0013-desktop-workbench.md) decision 17
 

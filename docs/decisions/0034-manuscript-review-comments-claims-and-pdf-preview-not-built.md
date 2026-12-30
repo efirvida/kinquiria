@@ -49,7 +49,7 @@ Consequences say the screen passes with exactly the allowances of decision 3. In
 
 **Accepted.** Comments, tracked changes and ghost proposals were listed as waiting by ADR-0066 and are now built before the release.
 
-**Decided by the maintainer (2026-12-10):** `manuscript.html` is retired; the specification of the manuscript is `files-manuscript.html` and its state pages. Decision 3's allowances for Reply, Resolve and Re-anchor go with the retired page: the app draws what `files-manuscript.html` draws. To do: remove `manuscript.html`, its styles and its tests in one unit, after checking that nothing it draws is missing from `files-manuscript.html`; what is missing is asked of the maintainer, not dropped.
+**Decided by the maintainer (2026-12-10):** `manuscript.html` is retired; the specification of the manuscript is `files-manuscript.html` and its state pages. Decision 3's allowances for Reply, Resolve and Re-anchor go with the retired page: the app draws what `files-manuscript.html` draws. Done: `manuscript.html`, its styles and its tests were removed in one unit, after checking that nothing it draws is missing from `files-manuscript.html`; what is missing is asked of the maintainer, not dropped.
 
 **To build:** the anchored sidecar for comments (shared with ADR-0022 layer 2), then Suggesting as a real mode. Until then the mode stays a disabled label that says it is not built.
 

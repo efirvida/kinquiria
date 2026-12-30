@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-26
 **Status:** Accepted (intent, 2026-12-10, acceptance review; built in part). History: Proposed (no spike run)
-**Implementation:** decisions 1 and 4, for searches written by hand, measured on three published reviews on 2026-12-25 (figures under "Measured on 2026-12-25"). Searches made by the agent were measured on the three reviews on 2026-12-27. Not built: extraction (decision 2), model cost (decision 3), three reviews of the maintainer's field (decision 7).
+**Implementation:** decisions 1 and 4, for searches written by hand, measured on three published reviews on 2026-12-25 (figures under "Measured on 2026-12-25"). Searches made by the agent were measured on the three reviews on 2026-12-27. Extraction was built later with the systematic reviews ([ADR-0019](0019-systematic-review-as-ledger-records.md)); its accuracy needs people. The cost (decision 4) is given up: what a call costs is set by the provider and changes, so a number kept here would be wrong soon; the model and the effort of each measurement are written with it. Not done: three reviews of the maintainer's field (decision 7).
 **Supersedes:** —
 **Related:** [ADR-0007](0007-grounded-retrieval.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0018](0018-semantic-retrieval-accelerator.md); [ADR-0019](0019-systematic-review-as-ledger-records.md); epic #162
 

@@ -296,3 +296,7 @@ This closes the point left open under "A high-contrast **interface**".
 - A file that is indented keeps its own indentation, and what is chosen for one file (Alt+Z, *Indentation*) wins over the setting.
 - Keys like those of VS Code, Vim or Emacs. Vim is `monaco-vim` (MIT), read only when it is chosen; its line, with the mode, a search and a command, is under the text. The keys of Emacs are of the application, on the commands of the editor. The cells of a notebook keep Jupyter's (ADR-0064), and Ctrl with a letter is the editor's while it has the keyboard.
 - A person can change the keys of a command. The application is written with the original ones; `ui/own-keys.ts` hears the keyboard first and turns the new keys into the original ones. Menus, tips, the palette and Help show the new ones. Commands of different places with the same keys change together. Ctrl+A, C, V, X and Z are the same in every program and are not in the list.
+
+## The diff gutter (2026-12-30)
+
+The shapes of decision 4 are given up. What changed between two versions of a file is shown in the text, as added and removed words that differ by a line under them or through them and not only by colour ([ADR-0086](0086-the-application-keeps-the-versions-and-a-manuscript-is-shared-as-a-file.md)); there is no gutter to draw a shape in.

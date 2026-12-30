@@ -497,3 +497,7 @@ The page of a Markdown file is written in, as in a word processor: words, headin
 - **The gate** ran on 361 real Markdown files (this repository and the packages it uses; 15 000 blocks): none changed when it was not touched, and of 1 867 changes of one word none was lost and 8 touched more than one line (a title with a line under it, whose line grows with it). `markdown-page.test.ts` keeps the cases, with fixtures for the head of a file, links by name, formulas, tables and notes at the foot. The owner's own project was not used: tests never touch the owner's files.
 - **The keys are those that people know** (ADR-0109): Ctrl+B, Ctrl+I, Ctrl+K for a link, Ctrl+Alt+1 to 3 for headings, Ctrl+Shift+7, 8 and 9 for lists, Tab for the next cell. The palette, which also has Ctrl+K, leaves that key to a text of Markdown and to the keys of Emacs; it is still on Ctrl+P. Tab leaves the page, except in a list, in a table and in code.
 - **Not there:** find in the page (it is in Source), and pictures that are pasted or dropped.
+
+## Viewers of others (2026-12-30)
+
+The second part of section 9, a viewer that comes as a package with a manifest, is given up for now, for the reasons told in [ADR-0013](0013-desktop-workbench.md). The viewers of the domains are in the application.
