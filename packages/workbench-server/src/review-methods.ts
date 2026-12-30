@@ -109,23 +109,26 @@ const frozen = object(
     only: array(nonEmpty()),
   },
 );
-const evidence = object({
-  id: nonEmpty(),
-  kind: oneOf([
-    "quotation",
-    "locator",
-    "execution",
-    "reproduction",
-    "value",
-    "citation",
-    "known_case",
-    "units",
-    "typed_numbers",
-  ] as const),
-  what: nonEmpty(),
-  how: nonEmpty(),
-  outcome: oneOf(["passed", "failed", "not_checked"] as const),
-});
+const evidence = object(
+  {
+    id: nonEmpty(),
+    kind: oneOf([
+      "quotation",
+      "locator",
+      "execution",
+      "reproduction",
+      "value",
+      "citation",
+      "known_case",
+      "units",
+      "typed_numbers",
+    ] as const),
+    what: nonEmpty(),
+    how: nonEmpty(),
+    outcome: oneOf(["passed", "failed", "not_checked"] as const),
+  },
+  { said: object({ what: sentence, how: array(sentence) }) },
+);
 
 /** What one reviewer or judge of a step has done: `state` is `waiting` for a place, a person or a restart. */
 const part = object(

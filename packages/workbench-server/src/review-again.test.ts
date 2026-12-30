@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Evidence } from "@kinquiria/core";
+import { type Evidence, sayIt } from "@kinquiria/core";
 import type { Again, RunAgain } from "./results-check.js";
 import { comparesByItself, RUN_AGAIN, withRuns } from "./review-again.js";
-import { numberFacts } from "./review-freeze.js";
+import { numberFacts } from "./review-facts.js";
 
 const run = (results: readonly Again[], more: Partial<RunAgain> = {}): RunAgain => ({
   path: "fit.py",
@@ -14,7 +14,7 @@ const run = (results: readonly Again[], more: Partial<RunAgain> = {}): RunAgain 
   ...more,
 });
 const before: Evidence[] = [
-  { id: "e1", kind: "reproduction", what: RUN_AGAIN, how: "later", outcome: "not_checked" },
+  { id: "e1", kind: "reproduction", what: sayIt(RUN_AGAIN), how: "later", outcome: "not_checked" },
   { id: "e2", kind: "units", what: "The units agree", how: "x", outcome: "not_checked" },
 ];
 const said = (one: RunAgain, reason?: string) =>
@@ -44,7 +44,7 @@ test("a table that is another fails with by how much, and a picture alone does n
     run([{ ...table, outcome: "different", values: 40, changed: 3, most: 0.021 }]),
   );
   assert.equal(moved?.outcome, "failed");
-  assert.match(moved?.how ?? "", /Lives: 3 of 40 values are others, by 2\.1 % at most/);
+  assert.match(moved?.how ?? "", /Lives: 3 of 40 values are others, by 2.1 % at most/);
   // A line with other words, as a date, is no other number.
   assert.equal(
     said(run([{ name: "cell 1", type: "text", outcome: "different" }]))?.outcome,
@@ -56,10 +56,10 @@ test("a table that is another fails with by how much, and a picture alone does n
 test("what did not run is not checked, with the reason", () => {
   assert.match(said(run([], { state: "stopped" }))?.how ?? "", /not ended after 30 minutes/);
   assert.match(said(run([], { revision: "sha256:2" }))?.how ?? "", /changed after/);
-  assert.equal(said(run([]), "No Python here.")?.how, "No Python here.");
+  assert.equal(said(run([]), "No Python here.")?.how, "It could not be run: No Python here.");
   const failed = said(run([], { state: "failed", error: "NameError: x", cell: 3 }));
   assert.equal(failed?.outcome, "failed");
-  assert.match(failed?.how ?? "", /in cell 3: NameError: x/);
+  assert.match(failed?.how ?? "", /in cell 3\. The error: NameError: x/);
 });
 
 test("code that compares nothing is not a known case that came out", () => {

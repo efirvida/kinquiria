@@ -1,6 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode } from "react";
 import { listOf } from "../../../i18n/list";
+import { saySentence } from "../../../i18n/server-said";
 import { goClaim, goFile, HREF } from "../../../route";
 import { dollars } from "../../../ui/amounts";
 import { Fold } from "../../../ui/Fold";
@@ -121,8 +122,14 @@ export function EvidenceFold({ round, opened }: { round: Round | undefined; open
           <li key={one.id}>
             <span className={`dot ${words[one.outcome][0]}`} />
             <span className="grow">
-              {one.what}
-              <span className="meta">{one.how}</span>
+              {one.said === undefined
+                ? one.what
+                : saySentence(one.said.what.text, one.said.what.values)}
+              <span className="meta">
+                {one.said === undefined
+                  ? one.how
+                  : one.said.how.map(({ text, values }) => saySentence(text, values)).join(" ")}
+              </span>
             </span>
             <span>{words[one.outcome][1]}</span>
           </li>

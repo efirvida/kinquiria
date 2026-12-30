@@ -2671,6 +2671,10 @@ msgid "{id} may be a work that {libraryId} has: {why}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{id} points at the place it says"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{id} was added as {sourceId}, but its PDF could not be attached: {problem}"
 msgstr ""
 
@@ -3175,6 +3179,10 @@ msgid "{name} did not answer."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{name} did not come out."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{name} does not answer."
 msgstr ""
 
@@ -3229,6 +3237,10 @@ msgstr ""
 #: src/renderer/viewers/mesh/MeshViewer.tsx
 #: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "{name} in 3D. The arrow keys turn it, + and − bring it near and far."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name} is another."
 msgstr ""
 
 #. placeholder {0}: made.path
@@ -3446,6 +3458,14 @@ msgstr ""
 #. placeholder {0}: has(one)
 #: src/renderer/views/computers/QueueFields.tsx
 msgid "{name}: {0}, up to {most}. Only if your plan has it."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name}: {changed} of {values} values are others, by {most} % at most."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{name}: {changed} of {values} values are others."
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -3687,6 +3707,10 @@ msgstr ""
 msgid "{panels, plural, one {# panel} other {# panels}}"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{part} of {whole} is {again} %, and the text says {written} %."
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "{partial} partial"
 msgstr ""
@@ -3717,6 +3741,14 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} cannot be read whole as a text."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} changed after the reviewers' copy was made, so what ran is not what they read."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} had not ended after {minutes} minutes."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -3752,6 +3784,10 @@ msgid "{path} is not a text."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{path} is not in the project now."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{path} is not in the project."
 msgstr ""
 
@@ -3767,12 +3803,32 @@ msgstr ""
 msgid "{path} reads {reads}, and it does not go in."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} repeats a case whose result is known, and it comes out"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} runs to its end"
+msgstr ""
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "{path} was changed since, so it stays as it is."
 msgstr ""
 
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "{path} was not changed: {reason}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} was run again, whole and in a clean session, and ended with an error in cell {cell}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} was run again, whole and in a clean session, and ended with an error."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{path} was run again, whole and in a clean session, in {seconds} s."
 msgstr ""
 
 #: src/renderer/views/files/check/CheckDetails.tsx
@@ -4422,6 +4478,10 @@ msgstr ""
 
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "{uses, plural, one {used in # place} other {used in # places}}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{value} is in {unit}, and the text says {said}."
 msgstr ""
 
 #: src/renderer/views/library/BibliometricsCharts.tsx
@@ -5392,6 +5452,10 @@ msgstr ""
 #. placeholder {1}: v("n")
 #: src/renderer/views/files/check/words.ts
 msgid "A mean of {0} is not possible with n = {1}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A mean of {mean} is not possible with n = {n} if the answers are whole numbers."
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -13319,6 +13383,10 @@ msgstr ""
 msgid "Found in the sources"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Found in the text that the library holds."
+msgstr ""
+
 #: src/renderer/views/startup/Begin.tsx
 msgid "Found in this folder"
 msgstr ""
@@ -14568,6 +14636,10 @@ msgstr ""
 msgid "In manuscripts and Markdown. Alt+Z changes it in the file you are in, also in code."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "In no claim and no kept table, so nothing says where they come from: {count} numbers of the text."
+msgstr ""
+
 #: src/renderer/views/discover/VocabularyDock.tsx
 msgid "In no theme"
 msgstr ""
@@ -15232,6 +15304,10 @@ msgstr ""
 msgid "It could not be read again, so this is what was read before."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It could not be run: {reason}"
+msgstr ""
+
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "It could not run {at}. {problem}"
 msgstr ""
@@ -15605,6 +15681,10 @@ msgid "It is read on this computer. Numbers, formulas and tables can come out wr
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "It is run again in a copy of the project, before anyone reads."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "It is running. Stop it first."
 msgstr ""
 
@@ -15664,6 +15744,10 @@ msgstr ""
 msgid "It is written when you say why."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It keeps no numbers to compare."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "It keeps the whole manuscript as it is now: {all}. It is never thinned out."
 msgstr ""
@@ -15711,6 +15795,10 @@ msgstr ""
 msgid "It passes"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It printed: “{text}”"
+msgstr ""
+
 #: src/renderer/views/agent/SessionView.tsx
 msgid "It ran at {at} and found {found} works. The same search again will probably find the same, and it uses the model once more."
 msgstr ""
@@ -15725,6 +15813,10 @@ msgstr ""
 
 #: src/renderer/views/computers/words.ts
 msgid "It ran out of memory after {took}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It ran to its end, and its code compares nothing: it has no assertion that could fail."
 msgstr ""
 
 #: src/renderer/views/analysis/Jobs.tsx
@@ -15987,12 +16079,20 @@ msgstr ""
 msgid "It was not opened: it was stopped."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "It was not run."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/SignDialog.tsx
 msgid "It was not saved"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 msgid "It was not suggested"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "It was run in {seconds} s and ended without an error. What it compares, and how near it has to be, is in its code."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
@@ -19387,6 +19487,10 @@ msgstr ""
 msgid "no ambiguous file {id}"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "No analysis of the project made what it rests on, so nothing was run."
+msgstr ""
+
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "no answer to what you wrote"
 msgstr ""
@@ -19401,6 +19505,14 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "no cell at index {cellIndex}: the notebook has {count} cells"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "No cell shows an error, but nothing says that the cells were run in order from clean."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "No check of the place is recorded for this version."
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -19705,6 +19817,10 @@ msgstr ""
 
 #: src/renderer/viewers/fits/FitsPicture.tsx
 msgid "no number"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "No number of the text comes from a kept table that gives its unit."
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -20469,6 +20585,10 @@ msgstr ""
 msgid "Not checked: {0}."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Not compared by their numbers, and not identical: {names}."
+msgstr ""
+
 #: src/renderer/views/files/useSeveral.ts
 #: src/renderer/views/startup/Start.tsx
 msgid "Not copied: {names}. What cannot be read stays out."
@@ -20523,6 +20643,14 @@ msgstr ""
 
 #: src/renderer/views/library/library-import.ts
 msgid "Not found in the sources"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Not found in the text that the library holds, which an older version read from the PDF: it may have other signs than the page."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Not found in the text that the library holds."
 msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
@@ -21441,6 +21569,26 @@ msgstr ""
 msgid "Numbers of the lines, for the reviewers"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Numbers of the text and of the figures"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Numbers of the text to ask about"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Numbers that have in the text the unit their table gives: {count}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Numbers typed by hand agree with the results"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Numbers typed by hand that nothing in the project stands for"
+msgstr ""
+
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Numbers, references and claims are checked all the same"
 msgstr ""
@@ -21796,6 +21944,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Only Python runs in the session. folders_run runs {path} there."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only Python scripts and notebooks are run again."
 msgstr ""
 
 #: src/renderer/views/files/SearchFiles.tsx
@@ -22530,6 +22682,10 @@ msgstr ""
 
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "outside the package"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "P-values and percentages done again, and the ones their statistics and counts give: {count}."
 msgstr ""
 
 #. placeholder {0}: item.anchor.page
@@ -23936,6 +24092,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Record what you checked…"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Recorded in the ledger by {by}: {reason}"
 msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
@@ -28489,6 +28649,18 @@ msgid "The abstract says {0}, the methods say {1}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The abstract says {abstract}, and Figure {number} says {other}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The abstract says {abstract}, and Table {number} says {other}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The abstract says {abstract}, and the methods say {other}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "The address has to begin with https://."
 msgstr ""
 
@@ -28893,12 +29065,20 @@ msgstr ""
 msgid "The application, by comparing the text"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The arithmetic of the text is right"
+msgstr ""
+
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "The article page"
 msgstr ""
 
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "The author is another."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The author named no script or notebook that repeats a case whose result is known."
 msgstr ""
 
 #: src/renderer/views/library/Keywords.tsx
@@ -28951,6 +29131,14 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "The build took too long and was stopped before it made a PDF."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The calculation gives the known result of a known case"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The calculation gives the same result when it is run again"
 msgstr ""
 
 #: src/renderer/views/agent/permission-words.ts
@@ -29073,6 +29261,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The claim is not in a ledger of the project now."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The claim rests on no result that an analysis of the project made, and no reproduction is recorded for this version."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -29314,6 +29506,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/EquationProof.tsx
 msgid "The equation is not the one that was compared with the theorem"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The error: {error}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -29766,6 +29962,10 @@ msgstr ""
 msgid "The keys of JupyterLab. Those of one letter work when you are not writing in a cell: press Esc first."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The keys of the citations, looked up in the library."
+msgstr ""
+
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "The kind of these works is not known."
 msgstr ""
@@ -29834,6 +30034,10 @@ msgstr ""
 msgid "The ledger refused the checks: {problems}"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The ledger's check of the place: {reason}"
+msgstr ""
+
 #: src/renderer/views/library/bibliometrics-data.ts
 msgid "The libraries of the project changed during the export. Try again."
 msgstr ""
@@ -29860,6 +30064,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The library has no reference {id}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The library holds no full text to look in."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -30218,6 +30426,10 @@ msgstr ""
 msgid "The parts of Table {0} add up to {1} %"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The parts of Table {table} add up to {total} %."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The passage is in its source"
 msgstr ""
@@ -30228,6 +30440,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "The passage supports it"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The passage: “{quote}”"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -30252,6 +30468,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "the PDF"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The PDF cannot print it: {reason}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -30505,6 +30725,14 @@ msgstr ""
 msgid "the project is too large for an interactive dashboard"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The project's record of runs: this version, whole, in a clean session, did not end well on {day}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The project's record of runs: this version, whole, in a clean session, ended well on {day}."
+msgstr ""
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 #: src/renderer/views/settings/Providers.tsx
 msgid "The provider did not answer."
@@ -30569,6 +30797,10 @@ msgstr ""
 
 #: src/renderer/views/computers/words.ts
 msgid "The queue says: {reason}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The quotation of {id} is in {work}"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -30757,6 +30989,14 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "The same reviewers see the open concerns, what changed since and your new answers."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The same: {names}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The saved result of these cells is an error: {cells}."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -31022,6 +31262,10 @@ msgstr ""
 msgid "The text says p {0}; the test gives {1}"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The text says p {reported}, and the statistic gives {again}."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 msgid "The text was changed and these words are no longer in it."
 msgstr ""
@@ -31097,6 +31341,14 @@ msgstr ""
 msgid "The two texts say the same."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The units agree"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The units agree with those of the tables"
+msgstr ""
+
 #. placeholder {0}: v("value")
 #: src/renderer/views/files/check/words.ts
 msgid "The value {0} comes from data that changed"
@@ -31110,6 +31362,10 @@ msgstr ""
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
 msgid "The value {0} is not in an accepted claim"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The value {name} is in the ledger"
 msgstr ""
 
 #: src/renderer/views/settings/Notebooks.tsx
@@ -31741,8 +31997,16 @@ msgstr ""
 msgid "They are not between quotation marks."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "They are not in a library of the project; the manuscript's own list may hold them."
+msgstr ""
+
 #: src/renderer/views/analysis/useJobsAsk.tsx
 msgid "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "They are written from the ledger, at their admitted version."
 msgstr ""
 
 #: src/renderer/views/library/ZoteroImport.tsx
@@ -32781,7 +33045,15 @@ msgid "This version has a name now"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "This version has not been run whole in a clean session, so nothing says that it runs."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "This version is not kept any more."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This version was run whole in a clean session, in {seconds} s."
 msgstr ""
 
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -33319,6 +33591,10 @@ msgstr ""
 msgid "Unit of the time"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Units are compared between the text of a manuscript and the tables that the project keeps; this is not a manuscript."
+msgstr ""
+
 #: src/renderer/views/settings/Usage.tsx
 msgctxt "cost"
 msgid "unknown"
@@ -33680,8 +33956,16 @@ msgstr ""
 msgid "Values"
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Values in the text that are the ones of the ledger: {count}"
+msgstr ""
+
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "Values of each included work"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Values of the claims, or of the tables that the project keeps: {count}."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/CitePopup.tsx
@@ -33980,6 +34264,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/LabelPeek.tsx
 msgid "What {name} names"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "What a figure shows is not read, so it was not compared with the text."
 msgstr ""
 
 #: src/renderer/views/settings/Library.tsx
@@ -35096,6 +35384,14 @@ msgstr ""
 
 #: src/renderer/views/discover/found.ts
 msgid "Works cited by those stating {problem}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Works cited that are in the project's library: {count}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Works cited that nobody looked up: {keys}"
 msgstr ""
 
 #: src/renderer/views/agent/SuggestedWorks.tsx

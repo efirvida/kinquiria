@@ -82,6 +82,18 @@ test.describe("a claim is reviewed by a panel", () => {
     expect(kept.before?.runs).toEqual(["analysis/coupons.ipynb", path]);
   });
 
+  test("the checks made before anyone reads are said in the person's language", async ({ page, app }) => {
+    await seedReviewers(app);
+    await app.call("settings.set", { scope: "user", key: "appearance.language", value: "es" });
+    const { id } = await app.call("reviews.create", { subject: { kind: "claim", id: "C-004" }, level: "second_look" }) as { id: string };
+    await app.call("reviews.start", { id });
+    await openApp(page, app, `#/agent/review/${id}`);
+    await expect(page.getByText("Comprobado antes de que nadie opinara")).toBeVisible();
+    const checks = page.getByRole("list", { name: "Comprobaciones" });
+    await expect(checks).toContainText("No está en el texto que tiene la biblioteca.");
+    await expect(checks).not.toContainText(/The (calculation|author|units|quotation)/);
+  });
+
   test("a review that is cancelled before it starts leaves nothing", async ({ page, app }) => {
     await seedReviewers(app);
     await openApp(page, app, "#/agent");

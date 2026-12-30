@@ -115,6 +115,8 @@ export interface Evidence {
   readonly what: string;
   readonly how: string;
   readonly outcome: "passed" | "failed" | "not_checked";
+  /** The sentences of `what` and `how`, for a page to say them in the person's language; a review of before has none. */
+  readonly said?: { readonly what: Sentence; readonly how: readonly Sentence[] };
 }
 
 /** What one reviewer or judge gave, or that it is missing and why. It is never filled in by anyone else. */

@@ -2,10 +2,9 @@
  * What running the calculations again says, as evidence of a review (ADR-0079 decision 5.2). They run in a copy of the
  * project; what they give is compared with what was kept, with what a notebook shows and with the files that they write.
  */
-import type { Evidence } from "@kinquiria/core";
+import { type Evidence, type Sentence, sayIt } from "@kinquiria/core";
 import type { Again, RunAgain } from "./results-check.js";
-
-type Fact = Omit<Evidence, "id">;
+import { asEvidence, type Fact, factSays, numbered } from "./review-facts.js";
 
 /** What a review asks to be run: the calculation it is about, or those that made the results it rests on. */
 export interface ToRun {
@@ -15,73 +14,102 @@ export interface ToRun {
   readonly knownCase?: string;
 }
 
-export const RUN_AGAIN = "The calculation gives the same result when it is run again";
-export const runsToItsEnd = (path: string): string => `${path} runs to its end`;
-export const knownCaseOf = (path: string): string =>
-  `${path} repeats a case whose result is known, and it comes out`;
+export const RUN_AGAIN = factSays("The calculation gives the same result when it is run again");
+export const runsToItsEnd = (path: string) => factSays("{path} runs to its end", { path });
+export const knownCaseOf = (path: string) =>
+  factSays("{path} repeats a case whose result is known, and it comes out", { path });
 
 /** Characters of what a script printed that a reviewer reads. */
 const MOST_PRINTED = 1500;
+const MOST_NAMED = 5;
 const seconds = (run: RunAgain): string =>
-  run.seconds < 10 ? `${run.seconds.toFixed(1)} s` : `${Math.round(run.seconds)} s`;
-const percent = (share: number): string => `${Number((share * 100).toPrecision(2))} %`;
-const nameList = (all: readonly string[]): string =>
-  `${all.slice(0, 5).join(", ")}${all.length > 5 ? ` and ${all.length - 5} more` : ""}`;
+  run.seconds < 10 ? run.seconds.toFixed(1) : `${Math.round(run.seconds)}`;
+const names = (list: readonly Again[]): string => {
+  const all = [...new Set(list.map(({ name }) => name))];
+  return `${all.slice(0, MOST_NAMED).join(", ")}${all.length > MOST_NAMED ? ` (+${all.length - MOST_NAMED})` : ""}`;
+};
 
-const howOther = ({ name, outcome, changed, values, most }: Again): string =>
+const howOther = ({ name, outcome, changed, values, most }: Again): Sentence =>
   outcome === "absent"
-    ? `${name} did not come out`
+    ? factSays("{name} did not come out.", { name })
     : changed === undefined || values === undefined
-      ? `${name} is another`
-      : `${name}: ${changed} of ${values} values are others${most === undefined ? "" : `, by ${percent(most)} at most`}`;
+      ? factSays("{name} is another.", { name })
+      : most === undefined
+        ? factSays("{name}: {changed} of {values} values are others.", { name, changed, values })
+        : factSays("{name}: {changed} of {values} values are others, by {most} % at most.", {
+            name,
+            changed,
+            values,
+            most: Number((most * 100).toPrecision(2)),
+          });
 
 /** Why a run says nothing, or nothing when it does. */
-function silent(run: RunAgain, minutes: number): string | undefined {
-  if (run.state === "missing") return `${run.path} is not in the project now.`;
-  if (run.state === "stopped") return `${run.path} had not ended after ${minutes} minutes.`;
+function silent(run: RunAgain, minutes: number): Sentence | undefined {
+  const { path } = run;
+  if (run.state === "missing") return factSays("{path} is not in the project now.", { path });
+  if (run.state === "stopped")
+    return factSays("{path} had not ended after {minutes} minutes.", { path, minutes });
   return undefined;
 }
-const failure = (run: RunAgain): string =>
-  `${run.path} was run again, whole and in a clean session, and ended with an error${run.cell === undefined ? "" : ` in cell ${run.cell}`}: ${run.error ?? "it did not end"}`;
+const failure = ({ path, cell, error }: RunAgain): readonly Sentence[] => [
+  cell === undefined
+    ? factSays("{path} was run again, whole and in a clean session, and ended with an error.", {
+        path,
+      })
+    : factSays(
+        "{path} was run again, whole and in a clean session, and ended with an error in cell {cell}.",
+        { path, cell },
+      ),
+  ...(error === undefined ? [] : [factSays("The error: {error}", { error })]),
+];
 
 /** Whether the results of one run are those there were. A picture or a line of text that is another proves nothing alone. */
 function same(run: RunAgain): Fact {
-  const what = RUN_AGAIN;
-  const kind = "reproduction" as const;
-  if (run.state === "failed") return { kind, what, how: failure(run), outcome: "failed" };
-  const ran = `${run.path} was run again, whole and in a clean session, in ${seconds(run)}`;
+  const base = { kind: "reproduction" as const, what: RUN_AGAIN };
+  if (run.state === "failed") return { ...base, how: failure(run), outcome: "failed" };
+  const ran = factSays("{path} was run again, whole and in a clean session, in {seconds} s.", {
+    path: run.path,
+    seconds: seconds(run),
+  });
   const equal = run.results.filter(({ outcome }) => outcome === "same");
   const others = run.results.filter(({ outcome }) => outcome !== "same");
   const wrong = others.filter(
     ({ type, outcome, changed }) =>
       type === "table" || (type === "text" ? changed !== undefined : outcome === "absent"),
   );
-  const names = (list: readonly Again[]) => nameList([...new Set(list.map(({ name }) => name))]);
-  const said = equal.length === 0 ? "" : ` The same: ${names(equal)}.`;
+  const alike = equal.length === 0 ? [] : [factSays("The same: {names}.", { names: names(equal) })];
   if (wrong.length > 0)
     return {
-      kind,
-      what,
-      how: `${ran}. Not the same: ${wrong.slice(0, 5).map(howOther).join("; ")}.${said}`,
+      ...base,
+      how: [ran, ...wrong.slice(0, MOST_NAMED).map(howOther), ...alike],
       outcome: "failed",
     };
   const drawn =
     others.length === 0
-      ? ""
-      : ` Not compared by their numbers, and not identical: ${names(others)}.`;
+      ? []
+      : [
+          factSays("Not compared by their numbers, and not identical: {names}.", {
+            names: names(others),
+          }),
+        ];
+  if (equal.length > 0) return { ...base, how: [ran, ...alike, ...drawn], outcome: "passed" };
   const text = run.printed ?? "";
-  const printed =
-    text === ""
-      ? ""
-      : ` It printed: “${text.slice(0, MOST_PRINTED)}${text.length > MOST_PRINTED ? "…" : ""}”`;
-  return equal.length === 0
-    ? {
-        kind,
-        what,
-        how: `${ran}, and it keeps no numbers to compare.${drawn}${printed}`,
-        outcome: "not_checked",
-      }
-    : { kind, what, how: `${ran}.${said}${drawn}`, outcome: "passed" };
+  return {
+    ...base,
+    how: [
+      ran,
+      factSays("It keeps no numbers to compare."),
+      ...drawn,
+      ...(text === ""
+        ? []
+        : [
+            factSays("It printed: “{text}”", {
+              text: `${text.slice(0, MOST_PRINTED)}${text.length > MOST_PRINTED ? "…" : ""}`,
+            }),
+          ]),
+    ],
+    outcome: "not_checked",
+  };
 }
 
 export interface RanAgain {
@@ -105,9 +133,16 @@ export function withRuns(
   const other = (run: RunAgain) => {
     const read = ran.frozen.get(run.path);
     return read !== undefined && run.revision !== undefined && read !== run.revision
-      ? `${run.path} changed after the reviewers' copy was made, so what ran is not what they read.`
+      ? factSays(
+          "{path} changed after the reviewers' copy was made, so what ran is not what they read.",
+          { path: run.path },
+        )
       : undefined;
   };
+  const why =
+    ran.reason === undefined
+      ? undefined
+      : factSays("It could not be run: {reason}", { reason: ran.reason });
   const facts: Fact[] = [];
   for (const run of own) {
     const no = silent(run, ran.minutes) ?? other(run);
@@ -122,7 +157,9 @@ export function withRuns(
         what: runsToItsEnd(run.path),
         how:
           run.state === "ok"
-            ? `This version was run whole in a clean session, in ${seconds(run)}.`
+            ? factSays("This version was run whole in a clean session, in {seconds} s.", {
+                seconds: seconds(run),
+              })
             : failure(run),
         outcome: run.state === "ok" ? "passed" : "failed",
       });
@@ -131,22 +168,27 @@ export function withRuns(
     facts.push({
       kind: "reproduction",
       what: RUN_AGAIN,
-      how: ran.reason ?? "No analysis of the project made what it rests on, so nothing was run.",
+      how: why ?? factSays("No analysis of the project made what it rests on, so nothing was run."),
       outcome: "not_checked",
     });
   if (asked.knownCase !== undefined) {
-    const no = known === undefined ? ran.reason : (silent(known, ran.minutes) ?? other(known));
+    const no = known === undefined ? why : (silent(known, ran.minutes) ?? other(known));
     facts.push({
       kind: "known_case",
       what: knownCaseOf(asked.knownCase),
       how:
         known === undefined || no !== undefined
-          ? (no ?? "It was not run.")
+          ? (no ?? factSays("It was not run."))
           : known.state === "failed"
             ? failure(known)
             : ran.compares
-              ? `It was run in ${seconds(known)} and ended without an error. What it compares, and how near it has to be, is in its code.`
-              : "It ran to its end, and its code compares nothing: it has no assertion that could fail.",
+              ? factSays(
+                  "It was run in {seconds} s and ended without an error. What it compares, and how near it has to be, is in its code.",
+                  { seconds: seconds(known) },
+                )
+              : factSays(
+                  "It ran to its end, and its code compares nothing: it has no assertion that could fail.",
+                ),
       outcome:
         known === undefined || no !== undefined
           ? "not_checked"
@@ -163,16 +205,10 @@ export function withRuns(
       !facts.some(
         ({ kind, what }) =>
           kind === one.kind &&
-          (kind === "execution" ? what === one.what : one.outcome === "not_checked"),
+          (kind === "execution" ? sayIt(what) === one.what : one.outcome === "not_checked"),
       ),
   );
-  return [...facts, ...left].map(({ kind, what, how, outcome }, index) => ({
-    id: `e${index + 1}`,
-    kind,
-    what,
-    how,
-    outcome,
-  }));
+  return numbered([...facts.map(asEvidence), ...left]);
 }
 const isAsked = (asked: ToRun, path: string): boolean => asked.analyses.includes(path);
 

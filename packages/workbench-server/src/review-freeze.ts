@@ -25,6 +25,14 @@ import type { Notebook } from "./ipynb.js";
 import { listValues } from "./kq-values.js";
 import type { Methods } from "./methods.js";
 import { knownCaseOf, RUN_AGAIN, runsToItsEnd, type ToRun } from "./review-again.js";
+import {
+  asEvidence,
+  type Fact,
+  factSays,
+  type NumberFinding,
+  numbered,
+  numberFacts,
+} from "./review-facts.js";
 import type { ScriptRunRecord } from "./scripts.js";
 
 /** Characters: about 50,000 tokens for the work, 75,000 with its data, code and sources. */
@@ -52,12 +60,6 @@ export interface FreezeOptions {
     readonly labels: ReadonlyMap<string, string>;
   };
 }
-/** A finding on the numbers of a manuscript, with the words of the text it speaks of. */
-interface NumberFinding {
-  readonly kind: string;
-  readonly values: Readonly<Record<string, string>>;
-  readonly passages: readonly { readonly quote: string }[];
-}
 export interface Frozen {
   readonly title: string;
   /** Without `file`: the caller keeps the texts. */
@@ -75,7 +77,6 @@ interface Part extends Omit<FrozenItem, "id" | "given" | "file"> {
   /** An older reader made the text, so words that are on the page may not be found in it. */
   readonly older?: boolean;
 }
-type Fact = Omit<Evidence, "id">;
 
 const hash = (text: string): string => revisionOf(Buffer.from(text, "utf8"));
 const joined = (text: unknown): string =>
@@ -101,96 +102,7 @@ function notebookText(notebook: Notebook): string {
     .join("\n\n");
 }
 
-const TO_RUN = "It is run again in a copy of the project, before anyone reads.";
-
-/** Arithmetic that is wrong whatever the author meant; the others are questions, and are given as not settled. */
-const WRONG = new Set(["test_differs", "percent_differs", "parts_differ"]);
-const ASKED: Readonly<Record<string, (values: Readonly<Record<string, string>>) => string>> = {
-  test_differs: ({ reported, again }) =>
-    `the text says p ${reported}, and the statistic gives ${again}`,
-  percent_differs: ({ part, whole, again, written }) =>
-    `${part} of ${whole} is ${again} %, and the text says ${written} %`,
-  parts_differ: ({ table, total }) => `the parts of Table ${table} add up to ${total} %`,
-  mean_impossible: ({ mean, n }) =>
-    `a mean of ${mean} is not possible with n = ${n} if the answers are whole numbers`,
-  sizes_differ: ({ abstract, place, number, other }) =>
-    `the abstract says ${abstract}, and ${place === "table" ? `Table ${number}` : place === "figure" ? `Figure ${number}` : "the methods"} ${place === "table" || place === "figure" ? "says" : "say"} ${other}`,
-};
-const MOST_SAID = 8;
-const withWords = (said: string, one: NumberFinding): string =>
-  one.passages[0] === undefined ? said : `${said} (“${one.passages[0].quote.slice(0, 200)}”)`;
-
-/** What the numbers of a manuscript say: those done again, those typed by hand, and the units beside them. */
-export function numberFacts(found: readonly NumberFinding[]): Fact[] {
-  const count = (kind: string) => Number(found.find((one) => one.kind === kind)?.values["n"] ?? 0);
-  const facts: Fact[] = [];
-  const typed = (what: string, how: string, outcome: Fact["outcome"]) =>
-    facts.push({ kind: "typed_numbers", what, how, outcome });
-  const asked = (wrong: boolean) =>
-    found.flatMap((one) => {
-      const words = ASKED[one.kind];
-      return words === undefined || WRONG.has(one.kind) !== wrong
-        ? []
-        : [withWords(words(one.values), one)];
-    });
-  const [bad, open] = [asked(true), asked(false)];
-  if (bad.length > 0)
-    typed("The arithmetic of the text", `${bad.slice(0, MOST_SAID).join("; ")}.`, "failed");
-  const again = count("tests_agree") + count("percents_agree");
-  if (again > 0)
-    typed(
-      "The arithmetic of the text",
-      `${again} p-values and percentages were done again and are the ones their statistics and counts give.`,
-      "passed",
-    );
-  if (open.length > 0)
-    typed(
-      "Numbers of the text to ask about",
-      `${open.slice(0, MOST_SAID).join("; ")}.`,
-      "not_checked",
-    );
-  const same = count("typed_same");
-  if (same > 0)
-    typed(
-      "Numbers typed by hand agree with the results",
-      `${same} are values of the claims or of the tables that the project keeps.`,
-      "passed",
-    );
-  const alone = count("typed_unlinked");
-  if (alone > 0)
-    typed(
-      "Numbers typed by hand that nothing in the project stands for",
-      `${alone} numbers of the text are in no claim and no kept table, so nothing says where they come from.`,
-      "not_checked",
-    );
-  const figures = count("figures_unread");
-  if (figures > 0)
-    typed(
-      "Numbers of the text and of the figures",
-      "What a figure shows is not read, so it was not compared with the text.",
-      "not_checked",
-    );
-  const units = found.filter((one) => one.kind === "unit_differs");
-  const unit = (how: string, outcome: Fact["outcome"]) =>
-    facts.push({ kind: "units", what: "The units agree with those of the tables", how, outcome });
-  if (units.length > 0)
-    unit(
-      `${units
-        .slice(0, MOST_SAID)
-        .map((one) =>
-          withWords(
-            `${one.values["value"]} is in ${one.values["unit"]}, and the text says ${one.values["said"]}`,
-            one,
-          ),
-        )
-        .join("; ")}.`,
-      "failed",
-    );
-  else if (count("units_same") > 0)
-    unit(`${count("units_same")} numbers have in the text the unit their table gives.`, "passed");
-  else unit("No number of the text comes from a kept table that gives its unit.", "not_checked");
-  return facts;
-}
+const TO_RUN = factSays("It is run again in a copy of the project, before anyone reads.");
 
 export async function freezeSubject(
   options: FreezeOptions,
@@ -301,8 +213,18 @@ export async function freezeSubject(
       kind: "execution",
       what: runsToItsEnd(path),
       how: !same
-        ? "This version has not been run whole in a clean session, so nothing says that it runs."
-        : `The project's record of runs: this version, whole, in a clean session, on ${run.at.slice(0, 10)} (${run.status}).`,
+        ? factSays(
+            "This version has not been run whole in a clean session, so nothing says that it runs.",
+          )
+        : run.status === "ok"
+          ? factSays(
+              "The project's record of runs: this version, whole, in a clean session, ended well on {day}.",
+              { day: run.at.slice(0, 10) },
+            )
+          : factSays(
+              "The project's record of runs: this version, whole, in a clean session, did not end well on {day}.",
+              { day: run.at.slice(0, 10) },
+            ),
       outcome:
         !same || run.status === "cancelled"
           ? "not_checked"
@@ -364,25 +286,30 @@ export async function freezeSubject(
         const there = source.text !== undefined && countQuoteMatches(source.text, line.quote) > 0;
         facts.push({
           kind: "quotation",
-          what: `The quotation of ${line.id} is in ${line.target.title ?? line.target.id}`,
+          what: factSays("The quotation of {id} is in {work}", {
+            id: line.id,
+            work: line.target.title ?? line.target.id,
+          }),
           how: there
-            ? "Found in the text that the library holds."
+            ? factSays("Found in the text that the library holds.")
             : whole
-              ? "Not found in the text that the library holds."
+              ? factSays("Not found in the text that the library holds.")
               : source.older
-                ? "Not found in the text that the library holds, which an older version read from the PDF: it may have other signs than the page."
-                : "The library holds no full text to look in.",
+                ? factSays(
+                    "Not found in the text that the library holds, which an older version read from the PDF: it may have other signs than the page.",
+                  )
+                : factSays("The library holds no full text to look in."),
           outcome: there ? "passed" : whole ? "failed" : "not_checked",
         });
       }
       const { outcome, reason } = line.validity;
       facts.push({
         kind: "locator",
-        what: `${line.id} points at the place it says`,
+        what: factSays("{id} points at the place it says", { id: line.id }),
         how:
           outcome === "not_run"
-            ? "No check of the place is recorded for this version."
-            : `The ledger's check of the place: ${reason ?? outcome}`,
+            ? factSays("No check of the place is recorded for this version.")
+            : factSays("The ledger's check of the place: {reason}", { reason: reason ?? outcome }),
         outcome: outcome === "pass" ? "passed" : outcome === "fail" ? "failed" : "not_checked",
       });
     }
@@ -398,8 +325,13 @@ export async function freezeSubject(
         reproduced === undefined
           ? kept.size > 0
             ? TO_RUN
-            : "The claim rests on no result that an analysis of the project made, and no reproduction is recorded for this version."
-          : `Recorded in the ledger by ${reproduced.by}: ${reproduced.reason}`,
+            : factSays(
+                "The claim rests on no result that an analysis of the project made, and no reproduction is recorded for this version.",
+              )
+          : factSays("Recorded in the ledger by {by}: {reason}", {
+              by: reproduced.by,
+              reason: reproduced.reason ?? reproduced.outcome,
+            }),
       outcome:
         reproduced?.outcome === "pass"
           ? "passed"
@@ -424,15 +356,21 @@ export async function freezeSubject(
     if (cited.size > 0)
       facts.push({
         kind: "citation",
-        what: `${cited.size} of the works cited are in the project's library`,
-        how: "The keys of the citations, looked up in the library.",
+        what: factSays("Works cited that are in the project's library: {count}", {
+          count: cited.size,
+        }),
+        how: factSays("The keys of the citations, looked up in the library."),
         outcome: "passed",
       });
     if (missing.length > 0)
       facts.push({
         kind: "citation",
-        what: `Works cited that nobody looked up: ${[...new Set(missing)].slice(0, 20).join(", ")}`,
-        how: "They are not in a library of the project; the manuscript's own list may hold them.",
+        what: factSays("Works cited that nobody looked up: {keys}", {
+          keys: [...new Set(missing)].slice(0, 20).join(", "),
+        }),
+        how: factSays(
+          "They are not in a library of the project; the manuscript's own list may hold them.",
+        ),
         outcome: "not_checked",
       });
     const names = new Set(
@@ -454,15 +392,19 @@ export async function freezeSubject(
       if (names.size > bad.length)
         facts.push({
           kind: "value",
-          what: `${names.size - bad.length} values in the text are the ones of the ledger`,
-          how: "They are written from the ledger, at their admitted version.",
+          what: factSays("Values in the text that are the ones of the ledger: {count}", {
+            count: names.size - bad.length,
+          }),
+          how: factSays("They are written from the ledger, at their admitted version."),
           outcome: "passed",
         });
       for (const name of bad)
         facts.push({
           kind: "value",
-          what: `The value ${name} is in the ledger`,
-          how: values.get(name)?.reason ?? "The ledger has no such value.",
+          what: factSays("The value {name} is in the ledger", { name }),
+          how: factSays("The PDF cannot print it: {reason}", {
+            reason: values.get(name)?.reason ?? "not admitted",
+          }),
           outcome: "failed",
         });
     }
@@ -496,8 +438,12 @@ export async function freezeSubject(
           what: runsToItsEnd(own.title),
           how:
             broken.length > 0
-              ? `The saved result of ${broken.length === 1 ? "cell" : "cells"} ${broken.join(", ")} is an error.`
-              : "No cell shows an error, but nothing says that the cells were run in order from clean.",
+              ? factSays("The saved result of these cells is an error: {cells}.", {
+                  cells: broken.join(", "),
+                })
+              : factSays(
+                  "No cell shows an error, but nothing says that the cells were run in order from clean.",
+                ),
           outcome: broken.length > 0 ? "failed" : "not_checked",
         });
       }
@@ -509,7 +455,7 @@ export async function freezeSubject(
       facts.push({
         kind: "reproduction",
         what: RUN_AGAIN,
-        how: runs ? TO_RUN : "Only Python scripts and notebooks are run again.",
+        how: runs ? TO_RUN : factSays("Only Python scripts and notebooks are run again."),
         outcome: "not_checked",
       });
     }
@@ -535,8 +481,10 @@ export async function freezeSubject(
       knownCase === undefined
         ? {
             kind: "known_case",
-            what: "The calculation gives the known result of a known case",
-            how: "The author named no script or notebook that repeats a case whose result is known.",
+            what: factSays("The calculation gives the known result of a known case"),
+            how: factSays(
+              "The author named no script or notebook that repeats a case whose result is known.",
+            ),
             outcome: "not_checked",
           }
         : {
@@ -549,8 +497,10 @@ export async function freezeSubject(
   if (subject.kind !== "manuscript")
     facts.push({
       kind: "units",
-      what: "The units agree",
-      how: "Units are compared between the text of a manuscript and the tables that the project keeps; this is not a manuscript.",
+      what: factSays("The units agree"),
+      how: factSays(
+        "Units are compared between the text of a manuscript and the tables that the project keeps; this is not a manuscript.",
+      ),
       outcome: "not_checked",
     });
 
@@ -615,7 +565,7 @@ export async function freezeSubject(
     title,
     items,
     texts,
-    evidence: facts.map((fact, index) => ({ id: `e${index + 1}`, ...fact })),
+    evidence: numbered(facts.map(asEvidence)),
     toRun: {
       analyses,
       kept: [...kept],
