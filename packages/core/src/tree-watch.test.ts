@@ -10,8 +10,11 @@ test("a folder is trusted until something changes under it", async () => {
   try {
     const mark = treeMark(dir);
     assert.equal(unchanged(mark), true);
-    writeFileSync(join(dir, "a.json"), "{}");
-    await new Promise((done) => setTimeout(done, 300)); // the watcher's event arrives on a later turn
+    // The event arrives on a later turn, and macOS begins to watch a moment after it is asked: what is written then is not told.
+    for (let tries = 0; tries < 20 && unchanged(mark); tries++) {
+      writeFileSync(join(dir, "a.json"), "{}");
+      await new Promise((done) => setTimeout(done, 100));
+    }
     assert.equal(unchanged(mark), false);
   } finally {
     stopWatching();
