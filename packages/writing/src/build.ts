@@ -10,7 +10,7 @@ import { extname, join } from "node:path";
 import { contentHash } from "@kinquiria/core/content-hash";
 import type { FileLedger } from "@kinquiria/ledger";
 import { generateBib } from "./bib.js";
-import { type NoteOf, renderReferences } from "./references.js";
+import { type NoteOf, type PrintedPage, renderReferences } from "./references.js";
 import { type RenderProblem, type RenderResult, renderManuscript } from "./writing.js";
 
 export interface BuildOptions {
@@ -19,7 +19,11 @@ export interface BuildOptions {
   /** Where artifact `file` paths resolve from. Defaults to the ledger root. */
   readonly artifactRoot?: string;
   /** The project whose references `{{cite:R-xxxxxxxx}}` names (ADR-0063). Absent, such a citation is a problem. */
-  readonly references?: { readonly projectDir: string; readonly noteOf: NoteOf };
+  readonly references?: {
+    readonly projectDir: string;
+    readonly noteOf: NoteOf;
+    readonly printedPage?: PrintedPage;
+  };
 }
 
 export interface BuildResult {

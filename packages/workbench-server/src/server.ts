@@ -138,6 +138,7 @@ import { createSigner } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
 import { pictureBeside } from "./picture-beside.js";
 import { createPrinted } from "./printed.js";
+import { createPrintedPages } from "./printed-pages.js";
 import { createProblemSearch } from "./problems.js";
 import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
 import { createProjectPreparation } from "./project-preparation.js";
@@ -737,6 +738,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     translates: () =>
       settings.get({ scope: "project" }).values["manuscript.translate"]?.value !== false,
     citable: () => library.citable(),
+    printedPageOf: createPrintedPages({
+      folder: join(dataDir, "cache", "pdf"),
+      target: library.importTarget,
+      pagesOf: (qualifiedRef) => library.source({ qualifiedRef }).metadata.pages,
+    }),
     sources: () => library.sources({}).rows,
     libraries: () => library.scopes(),
     ledgerRoots: () => library.ledgerRoots(),

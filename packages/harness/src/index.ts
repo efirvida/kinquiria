@@ -260,6 +260,7 @@ export { extractPdfReferences } from "./pdf-references.js";
 export { loadPdfjs } from "./pdfjs.js";
 export { readPdfPages, readPdfWithPdfjs } from "./pdfjs-page-text.js";
 export { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
+export { firstPageOf, printedPages } from "./printed-page.js";
 export * from "./problem-proposals.js";
 export type {
   DeriveOptions,

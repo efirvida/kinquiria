@@ -350,3 +350,13 @@ function decide(observation: LocatorObservation): Omit<LocatorDecision, "quoteMa
       };
   }
 }
+
+/** The place in the PDF of the page that a locator is of, from 1; nothing for a locator of something else. */
+export function pdfPageOf(selectors: readonly Selector[]): number | undefined {
+  for (const one of selectors) {
+    if (one.type !== "FragmentSelector" || one.conformsTo !== FRAGMENT_SPEC.pdf) continue;
+    const page = /(?:^|&)page=([1-9]\d*)(?:&|$)/.exec(one.value)?.[1];
+    if (page !== undefined) return Number(page);
+  }
+  return undefined;
+}

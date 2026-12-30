@@ -2,33 +2,22 @@
  * Source passages (ADR-0068 decision 5; M4f of Phase M). `\kqcite[note]{R-…}` names a `source-passage` reference of a
  * library source and expands to `\cite[note]{key}`, with the citation name the project gave the source
  * (`citation-keys.ts`), so that the source lands in the generated `refs.bib` like any `\cite`. The note is the macro's
- * optional argument; without one it is `p.~N`, N being the `page=` of the locator's PDF fragment.
+ * optional argument; without one it is `p.~N`, N being the number that the page prints of itself (`printed-pages.ts`).
  *
- * N is the page's index in the PDF file (ADR-0006), which is not the number printed on the page (ADR-0068, open question
- * 4): it is printed as it is and the person overrides it with the optional argument. A locator with no PDF page (a text
- * line, a CSV row) cites the source with no note. The quote of the locator is not printed.
+ * The locator has the place of the page in the PDF (ADR-0006), which is another number. It is the one printed only when the
+ * PDF does not say what its pages print; a page that has no number of the work, as the cover of a repository, is cited with
+ * no note. So is a locator with no PDF page (a text line, a CSV row). The person overrides it with the optional argument. The
+ * quote of the locator is not printed.
  *
  * A passage of a project file has no citation name: the mark, as the record says, and nothing more.
  */
-import { FRAGMENT_SPEC, isReferenceId, type Reference } from "@kinquiria/core";
+import { isReferenceId, pdfPageOf, type Reference } from "@kinquiria/core";
 import type { Citable } from "./bibliography.js";
 import { collectCitations } from "./citations-scan.js";
 import type { Resolution, Resolvers } from "./kq-preprocess.js";
 import type { ReferenceIndex } from "./reference-index.js";
 
 type Passage = Reference & { type: "source-passage" };
-
-/** The PDF page of a passage: `page=N` in a PDF `FragmentSelector` of its locator. */
-export function pdfPage(reference: Passage): number | undefined {
-  for (const selector of reference.anchor.locator.selectors) {
-    if (selector.type !== "FragmentSelector" || selector.conformsTo !== FRAGMENT_SPEC.pdf) continue;
-    for (const part of selector.value.split("&")) {
-      const page = /^page=([1-9]\d*)$/.exec(part)?.[1];
-      if (page !== undefined) return Number(page);
-    }
-  }
-  return undefined;
-}
 
 /** A name every BibTeX and BibLaTeX tool takes, and TeX takes inside a macro body unharmed. */
 const SAFE_NAME = /^[A-Za-z0-9_:.+/-]+$/;
@@ -66,14 +55,21 @@ export function sourceName(
   return { ok: true, name };
 }
 
-export function citeResolvers(citable: () => Citable): Resolvers {
+/** What the page of a passage prints as its number: `null` for none of the work, and nothing when it is not known. */
+export type PrintedPageOf = (reference: Passage) => Promise<string | null | undefined>;
+
+export function citeResolvers(
+  citable: () => Citable,
+  printedPageOf: PrintedPageOf = async () => undefined,
+): Resolvers {
   return {
     async cite(reference: Passage, id: string): Promise<Resolution> {
       const found = passageName(reference, citable());
       if (!found.ok) return found;
       const name = found.name;
-      const page = pdfPage(reference);
-      const locator = page === undefined ? "" : `p.~${page}`;
+      const page = pdfPageOf(reference.anchor.locator.selectors);
+      const printed = page === undefined ? null : await printedPageOf(reference);
+      const locator = printed === null ? "" : `p.~${printed ?? page}`;
       return {
         ok: true,
         comment: `${id}: ${reference.anchor.target.source}${page === undefined ? "" : `, PDF page ${page}`}`,

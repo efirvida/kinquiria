@@ -7,13 +7,13 @@
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
-import type { Reference } from "@kinquiria/core";
+import { pdfPageOf, type Reference } from "@kinquiria/core";
 import { inputsDefinitions, parseFigure, writeInsertion, writeMacro } from "@kinquiria/formats";
 import { listNotes, type NoteLibrary, workspacePath } from "@kinquiria/harness";
 import type { Citable } from "./bibliography.js";
 import { type Collected, collectCitations, GENERATED_FOLDER } from "./citations-scan.js";
 import { recordOf } from "./kq-artifacts.js";
-import { passageName, pdfPage } from "./kq-cite.js";
+import { passageName } from "./kq-cite.js";
 import { checkFigure } from "./kq-figures.js";
 import { noteBody, wordsPrinted } from "./kq-notes.js";
 import { checkTable } from "./kq-tables.js";
@@ -244,7 +244,7 @@ export function passageChoices(
             reason: "the source of the passage is not in the project's libraries",
           } as const)
         : passageName(reference, citable);
-    const page = pdfPage(reference);
+    const page = pdfPageOf(reference.anchor.locator.selectors);
     out.push({
       id: reference.id,
       ...(quote?.type === "TextQuoteSelector" ? { quote: quote.exact } : {}),

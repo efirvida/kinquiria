@@ -9,10 +9,13 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { isReferenceId, pdfPageOf } from "@kinquiria/core";
 import { buildHandoff, renderHandoffMarkdown } from "@kinquiria/ledger";
+import { assetPath, LibraryCatalog } from "@kinquiria/library";
 import { buildManuscript } from "@kinquiria/writing";
 import { referenceNotes } from "./note-files.js";
 import { workspacePath } from "./pdf.js";
+import { firstPageOf, printedPages } from "./printed-page.js";
 import { openLedger } from "./write-tools.js";
 
 export const HANDOFF_TEXT_LIMIT = 30_000;
@@ -56,6 +59,33 @@ export interface ManuscriptRequest {
   readonly artifactRoot?: string;
 }
 
+/** What the pages of the passages that a template cites print as their numbers, by the id of the passage. */
+async function printedInTemplate(
+  template: string,
+  noteOf: ReturnType<typeof referenceNotes>,
+  library: string,
+): Promise<ReadonlyMap<string, string | null>> {
+  const said = new Map<string, string | null>();
+  const { versions } = LibraryCatalog.open(library).state;
+  for (const [, id = ""] of template.matchAll(/\{\{cite:\s*([^{}]+?)\s*\}\}/g)) {
+    const reference = isReferenceId(id) ? noteOf(id)?.reference : undefined;
+    if (reference?.type !== "source-passage" || said.has(id)) continue;
+    const { target, locator } = reference.anchor;
+    const page = pdfPageOf(locator.selectors);
+    const source = target.source?.split(":").pop();
+    if (page === undefined || source === undefined) continue;
+    try {
+      const work = versions.find((one) => one.sourceId === source && one.pages !== undefined);
+      const bytes = readFileSync(assetPath(library, locator.assetId));
+      const found = (await printedPages(bytes, [page], firstPageOf(work?.pages))).get(page);
+      if (found !== undefined) said.set(id, found);
+    } catch {
+      // The PDF is not here, or it cannot be read: the place of the page is said.
+    }
+  }
+  return said;
+}
+
 export async function buildRecordManuscript(request: ManuscriptRequest): Promise<{
   ok: boolean;
   problems: readonly { placeholder: string; code: string; detail: string }[];
@@ -74,11 +104,19 @@ export async function buildRecordManuscript(request: ManuscriptRequest): Promise
       : workspacePath(request.workspace, request.artifactRoot);
   if (statSync(templateFile).size > TEMPLATE_LIMIT) throw new Error("template is too large");
   const projectDir = workspacePath(request.workspace, ".");
-  const built = await buildManuscript(ledger, readFileSync(templateFile, "utf8"), {
+  const template = readFileSync(templateFile, "utf8");
+  const noteOf = referenceNotes(
+    projectDir,
+    library === undefined ? [] : [{ id: "", root: library }],
+  );
+  const printed =
+    library === undefined ? undefined : await printedInTemplate(template, noteOf, library);
+  const built = await buildManuscript(ledger, template, {
     outDir,
     references: {
       projectDir,
-      noteOf: referenceNotes(projectDir, library === undefined ? [] : [{ id: "", root: library }]),
+      noteOf,
+      ...(printed === undefined ? {} : { printedPage: ({ id }) => printed.get(id) }),
     },
     ...(library === undefined ? {} : { libraryRoot: library }),
     ...(artifacts === undefined ? {} : { artifactRoot: artifacts }),

@@ -337,6 +337,7 @@ export {
   type TextOperations,
   wordsPrinted,
 } from "./pdf-text.js";
+export { NEAR, type PageEdges, printedPage, toRoman } from "./printed-page.js";
 export { type Passage, type PassagePlace, passagesIn } from "./printed-passage.js";
 export type { PrintedSource } from "./printed-source.js";
 export {

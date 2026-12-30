@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import { FRAGMENT_SPEC, isReferenceId, printedOf, type Reference } from "@kinquiria/core";
+import { isReferenceId, pdfPageOf, printedOf, type Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import type { RenderProblem } from "./writing.js";
 
@@ -51,13 +51,16 @@ function asQuoted(quote: string, code: boolean): string {
   return [fence, ...lines, fence].map((line) => `> ${line}`.trimEnd()).join("\n");
 }
 
-function pageOf(reference: Extract<Reference, { type: "source-passage" }>): string {
-  for (const one of reference.anchor.locator.selectors) {
-    if (one.type !== "FragmentSelector" || one.conformsTo !== FRAGMENT_SPEC.pdf) continue;
-    const page = /(?:^|&)page=([1-9]\d*)(?:&|$)/.exec(one.value)?.[1];
-    if (page !== undefined) return `, p. ${page}`;
-  }
-  return "";
+type Passage = Extract<Reference, { type: "source-passage" }>;
+/** What the page of a passage prints as its number: `null` for none of the work, and nothing when it is not known. */
+export type PrintedPage = (reference: Passage) => string | null | undefined;
+
+function pageOf(reference: Passage, printedPage: PrintedPage | undefined): string {
+  const printed = printedPage?.(reference);
+  if (printed === null) return "";
+  if (printed !== undefined) return `, p. ${printed}`;
+  const page = pdfPageOf(reference.anchor.locator.selectors);
+  return page === undefined ? "" : `, p. ${page}`;
 }
 
 export function renderReferences(
@@ -65,6 +68,7 @@ export function renderReferences(
   options: {
     readonly projectDir: string;
     readonly noteOf: NoteOf;
+    readonly printedPage?: PrintedPage;
     table(csv: string, caption: string | undefined): string;
   },
 ): { readonly text: string; readonly problems: RenderProblem[]; readonly files: KeptFile[] } {
@@ -84,7 +88,7 @@ export function renderReferences(
       case "source-passage": {
         const { source } = reference.anchor.target;
         if (source === undefined) break;
-        return `{{cite:${source.split(":").pop()}${pageOf(reference)}}}`;
+        return `{{cite:${source.split(":").pop()}${pageOf(reference, options.printedPage)}}}`;
       }
       case "figure":
       case "table": {

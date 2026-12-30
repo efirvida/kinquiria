@@ -57,7 +57,7 @@ import {
 } from "./flat-manuscript.js";
 import { isDocument } from "./folder-look.js";
 import { createFileKeeper } from "./keep-file.js";
-import { citeResolvers, passageNames } from "./kq-cite.js";
+import { citeResolvers, type PrintedPageOf, passageNames } from "./kq-cite.js";
 import { figureResolvers } from "./kq-figures.js";
 import { type PreprocessOutcome, preprocessReferences } from "./kq-preprocess.js";
 import {
@@ -179,6 +179,8 @@ export interface ManuscriptServiceOptions {
    * (M2 of Phase M); without it the build writes no bibliography.
    */
   readonly citable?: () => Citable;
+  /** What the page of a passage prints as its number. */
+  readonly printedPageOf?: PrintedPageOf;
   /**
    * The folders of the project's libraries that may hold a ledger, in path order (ADR-0016: a library keeps its own).
    * `\kqvalue` is resolved against them (M4e of Phase M); without it no value resolves.
@@ -773,7 +775,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
         ...figureResolvers(options.projectDir, dirname(target)),
         ...tableResolvers(options.projectDir, dirname(target)),
         ...valueResolvers(options.ledgerRoots ?? (() => [])),
-        ...(citable === undefined ? {} : citeResolvers(citable)),
+        ...(citable === undefined ? {} : citeResolvers(citable, options.printedPageOf)),
       },
     }).catch((error: unknown) => ({
       unresolved: [],
