@@ -25,6 +25,9 @@ interface ContentsRow {
   readonly trail: number | undefined;
 }
 
+/** The group of what was found with no caption near. */
+const UNNAMED = "unnamed";
+
 type Raw = { title: string; dest: unknown; items: Raw[] };
 
 const targetOf = async (doc: PDFDocumentProxy, dest: unknown): Promise<unknown[] | undefined> => {
@@ -111,7 +114,7 @@ export function ReaderContents({
 }) {
   const { t } = useLingui();
   const [bookmarks, setBookmarks] = useState<readonly ContentsRow[]>();
-  // What a person closed: every group starts open.
+  // What a person closed or opened: every group starts open, but for what has no caption.
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
   /** The row the person went to: it is where they are while its page is. */
   const [went, setWent] = useState<{ id: string; page: number }>();
@@ -150,8 +153,11 @@ export function ReaderContents({
   const sections = bare ? headings : bookmarks;
   const nodes = useMemo<readonly ContentsRow[]>(() => {
     const { figures, tables } = objectGroups([
-      // What has no caption is most often a logo or a part of a figure: it is on its page, and not in the contents.
       (found?.objects ?? []).filter(({ caption }) => caption !== undefined),
+    ]);
+    // Most often a logo or a part of a figure: said, and out of the way until it is opened.
+    const uncaptioned = objectGroups([
+      (found?.objects ?? []).filter(({ caption }) => caption === undefined),
     ]);
     const group = (
       id: string,
@@ -178,10 +184,14 @@ export function ReaderContents({
       ...(sections ?? []),
       ...group("figures", t`Figures`, "image", figures),
       ...group("tables", t`Tables`, "table", tables),
+      ...group(UNNAMED, t`Without a caption`, "image", [
+        ...uncaptioned.figures,
+        ...uncaptioned.tables,
+      ]),
     ];
   }, [sections, found, nameOf, t]);
 
-  const isOpen = (id: string) => !turned.has(id);
+  const isOpen = (id: string) => turned.has(id) === (id === UNNAMED);
   const shown = nodes.filter((node, index) => {
     let level = node.level;
     for (let i = index - 1; i >= 0 && level > 0; i--) {

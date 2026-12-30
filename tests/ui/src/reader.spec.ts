@@ -878,8 +878,14 @@ test("reader: the contents stand beside the pages when there is room, and take t
   await expect(contents.getByRole("treeitem", { name: /Life under spectrum/ })).toHaveAttribute("aria-level", "2");
   await page.screenshot({ path: info.outputPath("reader-contents.png") });
 
-  // The table without a caption is on its page, and not here.
+  // The table without a caption is counted apart, out of the way until it is asked for.
   await expect(contents.getByRole("treeitem", { name: "Table", exact: false })).toHaveText([/^Tables/, /^Table 2/]);
+  const unnamed = contents.getByRole("treeitem", { name: /^Without a caption/ });
+  await expect(unnamed).toHaveText(/1$/);
+  await expect(unnamed).toHaveAttribute("aria-expanded", "false");
+  await unnamed.click();
+  await contents.getByRole("treeitem", { name: /^Table\s*1$/ }).click();
+  await expect(figureBar(page, "Table")).toBeVisible();
   await contents.getByRole("treeitem", { name: /Table 2/ }).click();
   await expect(figureBar(page, "Table 2")).toBeVisible();
   await expect(figureBar(page, "Table 2").getByRole("button", { name: "Extract table…" })).toBeFocused();

@@ -34535,6 +34535,10 @@ msgstr ""
 msgid "With your Google account"
 msgstr ""
 
+#: src/renderer/views/reader/ReaderContents.tsx
+msgid "Without a caption"
+msgstr ""
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Without asking"
 msgstr ""

@@ -34535,6 +34535,10 @@ msgstr "Con las de los temas que contiene"
 msgid "With your Google account"
 msgstr "Con tu cuenta de Google"
 
+#: src/renderer/views/reader/ReaderContents.tsx
+msgid "Without a caption"
+msgstr "Sin leyenda"
+
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Without asking"
 msgstr "Sin preguntar"
