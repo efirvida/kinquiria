@@ -1157,6 +1157,16 @@ msgstr ""
 msgid "{0} has no passage that supports it"
 msgstr ""
 
+#. placeholder {0}: v("id")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} is in the abstract and no panel reviewed it"
+msgstr ""
+
+#. placeholder {0}: v("id")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} is in the conclusions and no panel reviewed it"
+msgstr ""
+
 #. placeholder {0}: retracting.name
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "{0} is marked as retracted."
@@ -13777,6 +13787,7 @@ msgstr ""
 msgid "Have it reviewed"
 msgstr ""
 
+#: src/renderer/views/files/check/CheckDetails.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Have it reviewed…"
@@ -30376,6 +30387,10 @@ msgstr ""
 msgid "The same affiliation: {affiliation}."
 msgstr ""
 
+#: src/renderer/views/library/review-queue.ts
+msgid "The same author number in OpenAlex."
+msgstr ""
+
 #: src/renderer/views/library/folder-import.ts
 msgid "The same file is in {name}"
 msgstr ""
@@ -35272,6 +35287,10 @@ msgstr ""
 
 #: src/renderer/views/library/library-import.ts
 msgid "You rejected the match"
+msgstr ""
+
+#: src/renderer/views/files/check/words.ts
+msgid "You see how many calls a review takes before it starts."
 msgstr ""
 
 #: src/renderer/views/analysis/KeptResults.tsx

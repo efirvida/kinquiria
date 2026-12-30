@@ -58,6 +58,8 @@ export interface IngestedFields extends DescriptorFields {
 /** What a provider says about one author of a work, beside the name. */
 export interface AuthorDetail {
   readonly orcid?: string;
+  /** The number OpenAlex gives the author (A…). It joins and splits people by itself, so it is only a hint (ADR-0011). */
+  readonly openalex?: string;
   readonly affiliations?: readonly {
     readonly name: string;
     readonly ror?: string;

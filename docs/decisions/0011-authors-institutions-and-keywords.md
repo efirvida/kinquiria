@@ -36,6 +36,7 @@ ADR-0005 already fixes two rules this ADR keeps: the same name never implies the
 ### Authors and institutions
 
 5. **Resolution by layers.** (a) ORCID, validated, when present. (b) A provider's author identifier (for example OpenAlex), stored as an asserted alias with origin. (c) Similarity of name, coauthors and affiliation, which only **proposes** a merge. A merge of people is never made on name alone, and conflicting identifiers stay unresolved.
+   *Note 2026-12-30.* (b) is built for OpenAlex. Its number is kept apart from the names of the person (`providerIds`), because it is not a name. OpenAlex joins and splits people by itself, so the number only proposes a merge, and only when the names agree and no ORCID says otherwise.
 6. **ORCID lookup is an enrichment (ADR-0010).** The public record supplies name variants and employments for an ORCID already known. It is not used to *find* an author by name and accept the first hit.
 7. **Affiliations belong to the authorship, not the person.** Each `AuthorshipRecord` (a person on one version) carries the affiliation as printed and, when resolved, an institution identifier, with a date. People change institutions; storing it on the person would rewrite the past.
 8. **Institutions use ROR identifiers** when a resolution exists, with country and type taken from the ROR record as assertions with provenance. An unresolved affiliation string is kept as is and counted as unresolved.

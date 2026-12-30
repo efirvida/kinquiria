@@ -458,6 +458,7 @@ export const LIBRARY_METHODS = {
             references: int(),
             coauthors: array(str()),
             sameOrcid: bool(),
+            sameOpenAlex: bool(),
             state: oneOf(["pending", "accepted", "rejected"]),
           },
           { affiliation: str(), decidedBy: str(), decidedTs: str() },

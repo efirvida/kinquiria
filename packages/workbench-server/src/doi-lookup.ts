@@ -75,13 +75,14 @@ function providerFields(
   if (Object.keys(fields).length === 0) return undefined;
   const { authors = [], authorDetails = [] } = entry.fields;
   const people = authors.flatMap((name, index): EnrichedPerson[] => {
-    const { orcid, affiliations = [] } = authorDetails[index] ?? {};
-    if (orcid === undefined && affiliations.length === 0) return [];
+    const { orcid, openalex, affiliations = [] } = authorDetails[index] ?? {};
+    if (orcid === undefined && openalex === undefined && affiliations.length === 0) return [];
     return [
       {
         position: index + 1,
         name,
         ...(orcid === undefined ? {} : { orcid }),
+        ...(openalex === undefined ? {} : { openalex }),
         ...(affiliations.length === 0
           ? {}
           : { affiliations: affiliations.map(({ name: text, ...rest }) => ({ text, ...rest })) }),

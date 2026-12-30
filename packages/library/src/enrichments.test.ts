@@ -210,6 +210,7 @@ test("the ORCID and the affiliations of the author it names are filled where the
         position: 1,
         name: "Ada Lovelace",
         orcid: "https://orcid.org/0000-0002-1825-0097",
+        openalex: "A5001",
         affiliations: [{ text: "Analytical Institute" }],
       },
       { position: 2, name: "Nobody Here", orcid: "0000-0001-5109-3700" },
@@ -220,6 +221,10 @@ test("the ORCID and the affiliations of the author it names are filled where the
     assert.deepEqual(
       state.authors.map(({ orcids }) => orcids.map(({ value, origin }) => [value, origin])),
       [[["0000-0002-1825-0097", "enrichment:EN-0001"]]],
+    );
+    assert.deepEqual(
+      state.authors[0]?.providerIds?.map(({ value, origin }) => [value, origin]),
+      [["A5001", "enrichment:EN-0001"]],
     );
     assert.deepEqual(state.authorships[0]?.affiliations, [{ text: "Analytical Institute" }]);
     assert.equal((await applyEnrichment(root, draft)).status, "unchanged");

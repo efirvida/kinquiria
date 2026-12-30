@@ -53,6 +53,8 @@ export interface EnrichedPerson {
   readonly name: string;
   /** Normal, and its check digit is right. */
   readonly orcid?: string;
+  /** The number OpenAlex gives the author. */
+  readonly openalex?: string;
   readonly affiliations?: readonly Affiliation[];
 }
 
@@ -112,6 +114,8 @@ export function validateEnrichmentRecord(
         normalizeIdentifier("orcid", person.orcid)?.value !== person.orcid
       )
         problems.push({ path: `${at}.orcid`, message: "is not an ORCID" });
+      else if (person.openalex !== undefined && !/^A\d+$/.test(person.openalex))
+        problems.push({ path: `${at}.openalex`, message: "is not an author of OpenAlex" });
       else if (
         !(person.affiliations ?? []).every(
           (one: Partial<Affiliation> | null) => typeof one?.text === "string" && one.text !== "",
@@ -221,7 +225,17 @@ export function foldPeople<S extends Pick<CatalogState, "versions" | "authors" |
     );
     for (const person of people)
       for (const { authorship, author } of find(person)) {
-        const now = authors.get(author.id) ?? author;
+        let now = authors.get(author.id) ?? author;
+        const origin = `enrichment:${id}`;
+        if (person.openalex !== undefined && now.providerIds === undefined) {
+          now = {
+            ...now,
+            providerIds: [
+              { scheme: "openalex", value: person.openalex, origin, validationStatus: "declared" },
+            ],
+          };
+          authors.set(author.id, now);
+        }
         if (person.orcid !== undefined && now.orcids.length === 0)
           authors.set(author.id, {
             ...now,
@@ -229,7 +243,7 @@ export function foldPeople<S extends Pick<CatalogState, "versions" | "authors" |
               {
                 scheme: "orcid",
                 value: person.orcid,
-                origin: `enrichment:${id}`,
+                origin,
                 validationStatus: "normalized",
               },
             ],
@@ -253,7 +267,7 @@ function planPeople(
   offered: readonly EnrichedPerson[],
 ): EnrichedPerson[] {
   const find = signedBy(state, sourceId);
-  return offered.flatMap(({ position, name, orcid: stated, affiliations }) => {
+  return offered.flatMap(({ position, name, orcid: stated, openalex, affiliations }) => {
     const mine = find({ position, name });
     const orcid = stated === undefined ? undefined : normalizeIdentifier("orcid", stated)?.value;
     const lacksOrcid = mine.some(({ author }) => author.orcids.length === 0);
@@ -262,11 +276,14 @@ function planPeople(
       position,
       name,
       ...(orcid !== undefined && lacksOrcid ? { orcid } : {}),
+      ...(openalex !== undefined && mine.some(({ author }) => author.providerIds === undefined)
+        ? { openalex }
+        : {}),
       ...(affiliations !== undefined && affiliations.length > 0 && lacksPlace
         ? { affiliations }
         : {}),
     };
-    return "orcid" in person || "affiliations" in person ? [person] : [];
+    return "orcid" in person || "openalex" in person || "affiliations" in person ? [person] : [];
   });
 }
 

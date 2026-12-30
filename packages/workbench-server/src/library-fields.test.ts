@@ -21,7 +21,11 @@ const OPENALEX = JSON.stringify({
       cited_by_count: 143,
       authorships: [
         {
-          author: { display_name: "Chidi Okonkwo", orcid: "https://orcid.org/0000-0002-1825-0097" },
+          author: {
+            id: "https://openalex.org/A5001",
+            display_name: "Chidi Okonkwo",
+            orcid: "https://orcid.org/0000-0002-1825-0097",
+          },
           institutions: [{ display_name: "University of Westbrook", country_code: "GB" }],
         },
         { author: { display_name: "Jonas Reuter" }, institutions: [] },
@@ -48,6 +52,12 @@ test("library.source and library.sources carry the kind, added date, citations, 
     actor: { id: "test" },
     ts: TS,
   });
+  assert.deepEqual(
+    (loadLibraryState(root).authors ?? []).map(({ providerIds }) =>
+      providerIds?.map((one) => one.value),
+    ),
+    [["A5001"], undefined],
+  );
   const server = createWorkbenchServer({
     projectDir: dir,
     registry: join(dir, "reg.json"),

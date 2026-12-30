@@ -730,6 +730,11 @@ export async function admitImport(input: AdmitImportInput): Promise<AdmissionOut
           wantedOrcid === undefined
             ? []
             : [assertion(BIBLIOGRAPHIC_ID_SCHEME.orcid, wantedOrcid, origin)],
+        ...(detail?.openalex === undefined
+          ? {}
+          : {
+              providerIds: [assertion(BIBLIOGRAPHIC_ID_SCHEME.openalex, detail.openalex, origin)],
+            }),
         aliases: [],
         provenance: { importId: input.importId, origin },
       };

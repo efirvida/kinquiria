@@ -95,7 +95,7 @@ export interface AuthorMergeProposal {
   readonly authorIds: readonly string[];
   /** The names they are printed with, the most common first. */
   readonly names: readonly string[];
-  readonly basis: "orcid" | "name+coauthor";
+  readonly basis: "orcid" | "name+coauthor" | "name+openalex";
   /** The names of the coauthors that two or more of them share. */
   readonly coauthors: readonly string[];
   readonly evidence: readonly string[];
@@ -159,6 +159,9 @@ export function withPeople<
             id,
             orcids: [...held.orcids, ...author.orcids],
             aliases: [...held.aliases, ...author.aliases],
+            ...(held.providerIds === undefined && author.providerIds === undefined
+              ? {}
+              : { providerIds: [...(held.providerIds ?? []), ...(author.providerIds ?? [])] }),
           },
     );
   }
@@ -174,6 +177,7 @@ interface Group {
   readonly ids: string[];
   readonly names: NameParts[];
   readonly orcids: Set<string>;
+  readonly numbers: Set<string>;
   readonly versions: Set<string>;
   /** By name key, the name a coauthor is printed with. */
   readonly coauthors: Map<string, string>;
@@ -183,7 +187,7 @@ interface Group {
 
 /**
  * Which author records may be one person, for a person to say. Records are joined when an ORCID is the same, or when
- * their names agree and a coauthor of the same name signs with both; never when their ORCIDs differ, when both sign one
+ * their names agree and either a coauthor of the same name signs with both or OpenAlex gives both one number; never when their ORCIDs differ, when both sign one
  * work, or when a person said they are different. A coauthor is compared by name because an author without an ORCID has
  * a record of their own in every work.
  */
@@ -217,6 +221,7 @@ export function proposeAuthorMerges(
       ids: [],
       names: [],
       orcids: new Set(),
+      numbers: new Set(),
       versions: new Set(),
       coauthors: new Map(),
       shared: new Map(),
@@ -227,6 +232,7 @@ export function proposeAuthorMerges(
     if (!group.names.some((held) => held.given.join(" ") === name.given.join(" ")))
       group.names.push(name);
     for (const { value } of author.orcids) group.orcids.add(value);
+    for (const { value } of author.providerIds ?? []) group.numbers.add(value);
     for (const version of versionsOf.get(author.id) ?? []) {
       group.versions.add(version);
       for (const other of membersOf.get(version) ?? []) {
@@ -247,7 +253,8 @@ export function proposeAuthorMerges(
     if (a.orcids.size > 0 && b.orcids.size > 0) return undefined; // conflicting ORCIDs rule it out
     if ([...a.versions].some((version) => b.versions.has(version))) return undefined;
     if (!a.names.every((x) => b.names.every((y) => namesAgree(x, y)))) return undefined;
-    return common(a, b).length > 0 ? "name+coauthor" : undefined;
+    if (common(a, b).length > 0) return "name+coauthor";
+    return [...a.numbers].some((value) => b.numbers.has(value)) ? "name+openalex" : undefined;
   };
 
   // Only records that share an ORCID or a name key are compared.
@@ -272,6 +279,7 @@ export function proposeAuthorMerges(
         a.ids.push(...b.ids);
         a.names.push(...b.names);
         for (const value of b.orcids) a.orcids.add(value);
+        for (const value of b.numbers) a.numbers.add(value);
         for (const version of b.versions) a.versions.add(version);
         for (const [key, name] of b.coauthors)
           if (!a.coauthors.has(key)) a.coauthors.set(key, name);
@@ -298,6 +306,7 @@ export function proposeAuthorMerges(
         ...(group.basis === "orcid"
           ? [...group.orcids].sort(byText).map((value) => `shared ORCID ${value}`)
           : [`same name key ${keyOf(authorIds[0] as string)}`]),
+        ...(group.basis === "name+openalex" ? ["same author number in OpenAlex"] : []),
         ...coauthors.map((name) => `shared coauthor ${name}`),
       ],
     });
@@ -314,6 +323,8 @@ export interface PeopleEvidence {
   /** The names of the coauthors that sign with two or more of the records. */
   readonly coauthors: readonly string[];
   readonly sameOrcid: boolean;
+  /** OpenAlex gives two or more of the records one author number. */
+  readonly sameOpenAlex: boolean;
   /** An affiliation that two or more of the records print. */
   readonly affiliation?: string;
 }
@@ -378,6 +389,12 @@ export function peopleEvidence(
     sameOrcid:
       common(records.flatMap(({ id, orcids }) => orcids.map((o) => [o.value, "", id] as const)))
         .length > 0,
+    sameOpenAlex:
+      common(
+        records.flatMap(({ id, providerIds = [] }) =>
+          providerIds.map((one) => [one.value, "", id] as const),
+        ),
+      ).length > 0,
     ...(affiliation === undefined ? {} : { affiliation }),
   };
 }

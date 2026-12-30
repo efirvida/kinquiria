@@ -362,6 +362,8 @@ export interface AuthorRecord {
   readonly givenName?: string;
   /** ORCID assertions only; validated, never inferred from the name. */
   readonly orcids: readonly BibliographicIdAssertion[];
+  /** The numbers a provider gives the person. They propose that two records are one, and never decide it. */
+  readonly providerIds?: readonly BibliographicIdAssertion[];
   readonly aliases: readonly AuthorAlias[];
   readonly provenance: RecordProvenance;
 }
@@ -930,6 +932,11 @@ export function validateAuthorRecord(value: unknown): readonly ValidationProblem
         }
       });
     }
+    if (record.providerIds !== undefined)
+      checkIdAssertions(record.providerIds, "providerIds", problems, {
+        schemes: [BIBLIOGRAPHIC_ID_SCHEME.openalex],
+        schemeMessage: "must be the openalex scheme",
+      });
     if (!Array.isArray(record.aliases)) {
       problems.push({ path: "aliases", message: "must be an array" });
     } else {

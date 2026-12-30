@@ -205,7 +205,13 @@ export function peoplePhrase({ names, references }: PeopleView): string {
 }
 
 /** Why the names may be one person: what the works print, and which of the names has an ORCID. */
-export function peopleReason({ sameOrcid, coauthors, affiliation, names }: PeopleView): string {
+export function peopleReason({
+  sameOrcid,
+  sameOpenAlex,
+  coauthors,
+  affiliation,
+  names,
+}: PeopleView): string {
   if (sameOrcid) return i18n._(msg`Their works give the same ORCID.`);
   const said = [
     names.length === 1 ? i18n._(msg`The same name.`) : i18n._(msg`Same surname and initial.`),
@@ -219,6 +225,7 @@ export function peopleReason({ sameOrcid, coauthors, affiliation, names }: Peopl
       ),
     );
   }
+  if (sameOpenAlex) said.push(i18n._(msg`The same author number in OpenAlex.`));
   if (affiliation !== undefined) said.push(i18n._(msg`The same affiliation: ${{ affiliation }}.`));
   if (names.length > 1 && names.filter(({ orcid }) => orcid).length === 1)
     said.push(i18n._(msg`Only one of them has an ORCID.`));

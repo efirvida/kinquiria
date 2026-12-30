@@ -494,6 +494,10 @@ export function isProviderPage(url: string): boolean {
   return /^https?:\/\/(?:[a-z]+\.)?(?:openalex\.org|semanticscholar\.org)\//i.test(url);
 }
 
+/** The number of an author, without the address it comes as. */
+const openAlexAuthor = (id: string | undefined): string | undefined =>
+  /(?:^|\/)(A\d+)$/i.exec(id ?? "")?.[1]?.toUpperCase();
+
 function openalexEntry(item: unknown, position: number): IngestedEntry {
   const record = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
   const id = asString(record.id);
@@ -521,11 +525,13 @@ function openalexEntry(item: unknown, position: number): IngestedEntry {
           : { name: institution, ...(ror ? { ror } : {}), ...(country ? { country } : {}) };
       })
       .filter((i): i is NonNullable<typeof i> => i !== undefined);
+    const openalex = openAlexAuthor(asString((author as Record<string, unknown>).id));
     authorDetails.push(
-      orcid === undefined && institutions.length === 0
+      orcid === undefined && openalex === undefined && institutions.length === 0
         ? undefined
         : {
             ...(orcid ? { orcid } : {}),
+            ...(openalex ? { openalex } : {}),
             ...(institutions.length > 0 ? { affiliations: institutions } : {}),
           },
     );

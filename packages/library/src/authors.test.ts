@@ -110,6 +110,36 @@ describe("proposeAuthorMerges", () => {
     assert.deepEqual(proposeAuthorMerges(authors, []), []);
   });
 
+  it("proposes records with one number in OpenAlex when their names agree, and never by the number alone", () => {
+    const numbered = (id: string, name: string, number: string, orcids: string[] = []) => ({
+      ...author(id, name, orcids),
+      providerIds: [{ scheme: "openalex" as const, value: number, origin: "test" }],
+    });
+    const [proposal, ...rest] = proposeAuthorMerges(
+      [
+        numbered("A-1", "Wei Zhang", "A5001"),
+        numbered("A-2", "W. Zhang", "A5001"),
+        numbered("A-3", "Wen Zhang", "A5002"),
+        numbered("A-4", "Zhang, Lin", "A5001"),
+      ],
+      [],
+    );
+    assert.deepEqual(proposal?.authorIds, ["A-1", "A-2"]);
+    assert.equal(proposal?.basis, "name+openalex");
+    assert.deepEqual(rest, []);
+    // Another ORCID says more than the number.
+    assert.deepEqual(
+      proposeAuthorMerges(
+        [
+          numbered("A-1", "Wei Zhang", "A5001", ["0000-0002-1825-0097"]),
+          numbered("A-2", "Wei Zhang", "A5001", ["0000-0001-5109-3700"]),
+        ],
+        [],
+      ),
+      [],
+    );
+  });
+
   it("does not propose a name match when the ORCIDs conflict, even with a shared coauthor", () => {
     const authors = [
       author("A-1", "Wei Zhang", ["0000-0002-1825-0097"]),

@@ -231,6 +231,7 @@ test("authors that may be one person are a group of their own, with what the wor
     references: 7,
     coauthors: ["Lena Haverkamp", "Wei Zhang"],
     sameOrcid: false,
+    sameOpenAlex: false,
     state: "pending",
     ...overrides,
   });
@@ -243,6 +244,10 @@ test("authors that may be one person are a group of their own, with what the wor
     "Same surname and initial. 2 co-authors in common: Lena Haverkamp and Wei Zhang. Only one of them has an ORCID.",
   );
   assert.equal(peopleReason(people({ sameOrcid: true })), "Their works give the same ORCID.");
+  assert.equal(
+    peopleReason(people({ sameOpenAlex: true, coauthors: [] })),
+    "Same surname and initial. The same author number in OpenAlex. Only one of them has an ORCID.",
+  );
   const one = people({
     names: [{ name: "Wei Zhang", references: 3, orcid: false }],
     references: 3,

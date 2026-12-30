@@ -107,8 +107,10 @@ export function mergeFieldsWithConflicts(
           });
         }
         const orcid = earlier?.orcid || extra.orcid;
+        const openalex = earlier?.openalex || extra.openalex;
         details.set(key, {
           ...(orcid ? { orcid } : {}),
+          ...(openalex ? { openalex } : {}),
           ...(earlier?.affiliations !== undefined || extra.affiliations !== undefined
             ? { affiliations: [...affiliations.values()] }
             : {}),
