@@ -3,10 +3,31 @@ import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { guardManuscriptCall, type ManuscriptPort, manuscriptTools } from "./manuscript-tools.js";
+import {
+  guardManuscriptCall,
+  type ManuscriptOverview,
+  type ManuscriptPort,
+  manuscriptTools,
+} from "./manuscript-tools.js";
 import { VOICE_RULE } from "./voice.js";
 
+const OVERVIEW: ManuscriptOverview = {
+  main: "main.tex",
+  files: ["main.tex"],
+  sections: Array.from({ length: 230 }, (_, n) => `${n + 1} Part (main.tex:${n + 1})`),
+  floats: [],
+  citations: 0,
+  problems: {
+    citationsWithoutEntry: [],
+    referencesWithoutLabel: [],
+    labelsWrittenTwice: [],
+    packagesNotInstalled: [],
+    commandsWithoutPackage: [],
+  },
+};
+
 const port = (suggest: ManuscriptPort["suggest"]): ManuscriptPort => ({
+  overview: async () => OVERVIEW,
   list: async () => ["main.tex"],
   read: async (path) => ({
     path,
@@ -35,6 +56,14 @@ test("a manuscript is read in parts, with the number of each line", async () => 
   assert.match(String(rest.text), /^401: l401\n[\s\S]*\n500: l500$/);
   assert.equal(rest.next, undefined);
   assert.deepEqual(await call("manuscript_read", {}, never), { manuscripts: ["main.tex"] });
+});
+
+test("a long manuscript at a glance says how many of its parts are not listed", async () => {
+  const seen = await call("manuscript_overview", { path: "main.tex" }, never);
+  assert.equal((seen.sections as unknown[]).length, 200);
+  assert.equal(seen.partsNotListed, 30);
+  assert.deepEqual(seen.problems, {}, "only what there is");
+  assert.match(String(seen.checked), /do not look for it again/);
 });
 
 test("what the text can have comes with the text that puts it in, and with the line the manuscript lacks", async () => {
@@ -82,6 +111,7 @@ test("a suggestion that repeats a source is blocked and comes back with the sour
 
 test("the start of a manuscript is read with the voice it is written in, under its rule", async () => {
   const tools = manuscriptTools({
+    overview: async () => OVERVIEW,
     list: async () => [],
     have: never,
     read: async (path) => ({

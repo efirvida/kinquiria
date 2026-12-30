@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { defaultLocations, layoutPath } from "@kinquiria/core";
 import { writeWhole } from "@kinquiria/core/write-file";
-import type { LibraryPolicy } from "@kinquiria/library";
+import { inboxRecords, type LibraryPolicy } from "@kinquiria/library";
 import { parse, parseDocument, stringify } from "yaml";
 import { RETRIEVAL_ADVICE } from "./delegation/grounding.js";
 import {
@@ -245,6 +245,15 @@ export function checkProject(workspace: string, descriptor: ProjectDescriptor): 
   for (const [name, entry] of Object.entries(descriptor.locations ?? {}))
     missing(`locations.${name}`, entry.path);
   return problems;
+}
+
+/** The documents that were imported and that nobody has put in a library yet. None when their list cannot be read. */
+export function documentsToReview(workspace: string): number {
+  try {
+    return inboxRecords(workspace).filter(({ promotion }) => promotion === undefined).length;
+  } catch {
+    return 0;
+  }
 }
 
 const BRIEF_CHARS = 2000; // about 500 tokens

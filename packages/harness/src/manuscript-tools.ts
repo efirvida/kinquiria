@@ -10,8 +10,36 @@ import type { NotebookExtensionHost, NotebookTool } from "./notebook-tools.js";
 import { toolResult } from "./tool-result.js";
 import { renderVoice, type VoiceText } from "./voice.js";
 
+interface Placed {
+  readonly name: string;
+  /** Each as `file:line`. */
+  readonly at: readonly string[];
+}
+export interface ManuscriptOverview {
+  readonly main: string;
+  readonly language?: string;
+  readonly files: readonly string[];
+  readonly sections: readonly string[];
+  readonly floats: readonly string[];
+  /** How many works it cites. */
+  readonly citations: number;
+  readonly problems: {
+    readonly citationsWithoutEntry: readonly Placed[];
+    readonly referencesWithoutLabel: readonly Placed[];
+    readonly labelsWrittenTwice: readonly Placed[];
+    readonly packagesNotInstalled: readonly string[];
+    readonly commandsWithoutPackage: readonly {
+      readonly name: string;
+      readonly package: string;
+      readonly at: string;
+    }[];
+  };
+}
+
 export interface ManuscriptPort {
   list(): Promise<readonly string[]>;
+  /** The whole manuscript that a file belongs to, at a glance. */
+  overview(path: string): Promise<ManuscriptOverview>;
   /** `voice`: the voice the person saved for this manuscript, or the project's (ADR-0080). */
   read(
     path: string,
@@ -73,6 +101,9 @@ export type HaveType = (typeof HAVE_TYPES)[number];
 const MOST_ROWS = 40;
 
 const MOST_LINES = 400;
+const MOST_PARTS = 200;
+const CHECKED =
+  "Every citation key was looked up in the .bib files and the libraries, and every reference among the labels, in all these files. What is not under problems is right: do not look for it again, answer from this.";
 
 export const MANUSCRIPT_REFUSAL =
   "A manuscript is not written directly: the person decides each change. Use manuscript_suggest for every passage you would change.";
@@ -101,7 +132,7 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
     {
       name: "manuscript_read",
       label: "Read a manuscript",
-      description: `Read a LaTeX file of the project with the number of each line, ${MOST_LINES} lines at most at a time. Without a path, the LaTeX files there are.`,
+      description: `Read a LaTeX file of the project, or its .bib, with the number of each line, ${MOST_LINES} lines at most at a time. Without a path, the LaTeX files there are. To know what a manuscript has and where, or whether its citations and references are right, use manuscript_overview first.`,
       parameters: {
         type: "object",
         properties: {
@@ -127,6 +158,33 @@ export function manuscriptTools(port: ManuscriptPort): readonly NotebookTool[] {
           ...(to < lines.length ? { next: to + 1 } : {}),
           // With the start of the text, once: the manner to write this manuscript in.
           ...(file.voice !== undefined && from === 1 ? { voice: renderVoice(file.voice) } : {}),
+        });
+      },
+    },
+    {
+      name: "manuscript_overview",
+      label: "See a manuscript whole",
+      description:
+        "A whole manuscript at a glance, from any of its files: its sections, figures and tables with the number LaTeX gives them, each with its file and line, how many works it cites, and what does not add up: citation keys that no library and no .bib of it has, references to labels that do not exist, labels written twice, packages this computer does not have and commands whose package is not loaded. The program looked at every file for these, so an empty list means that there is none, and you do not have to check it by hand. It does not judge what the text says: read the part with manuscript_read.",
+      parameters: {
+        type: "object",
+        properties: { path },
+        required: ["path"],
+        additionalProperties: false,
+      },
+      execute: async (params) => {
+        const { sections, floats, problems, ...rest } = await port.overview(String(params.path));
+        const more =
+          Math.max(0, sections.length - MOST_PARTS) + Math.max(0, floats.length - MOST_PARTS);
+        return toolResult({
+          ...rest,
+          checked: CHECKED,
+          problems: Object.fromEntries(
+            Object.entries(problems).filter(([, all]) => all.length > 0),
+          ),
+          sections: sections.slice(0, MOST_PARTS),
+          floats: floats.slice(0, MOST_PARTS),
+          ...(more > 0 ? { partsNotListed: more } : {}),
         });
       },
     },
@@ -299,7 +357,7 @@ export function manuscriptExtension(port: ManuscriptPort): (pi: ManuscriptExtens
       guardManuscriptCall(cwd, event.toolName, event.input ?? {}),
     );
     for (const { name, label, description, parameters, execute } of manuscriptTools(port)) {
-      const readOnly = name === "manuscript_read";
+      const readOnly = name === "manuscript_read" || name === "manuscript_overview";
       pi.registerTool({
         name,
         label,

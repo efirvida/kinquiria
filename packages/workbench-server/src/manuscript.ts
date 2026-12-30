@@ -90,6 +90,7 @@ import {
 } from "./manuscript-build.js";
 import { createManuscriptComments } from "./manuscript-comments.js";
 import { createManuscriptNotes } from "./manuscript-notes.js";
+import { manuscriptOverview } from "./manuscript-overview.js";
 import type { Methods } from "./methods.js";
 import { createSigner, type Signer } from "./person.js";
 import { confineToProject, type ProjectPath } from "./project-path.js";
@@ -557,8 +558,27 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     model: () => string | undefined = () => undefined,
   ): ManuscriptPort => ({
     list: async () => (await list()).files.map((file) => file.path),
+    overview: async (path) => {
+      const { citable } = options;
+      const [whole, lacking] = await Promise.all([structure({ path }), lacks({ path })]);
+      return manuscriptOverview({
+        projectDir: options.projectDir,
+        structure: whole,
+        lacks: lacking,
+        unknown: async (keys) =>
+          citable === undefined
+            ? []
+            : unknownKeys(keys, {
+                projectDir: options.projectDir,
+                manuscript: confine(whole.root).target,
+                citable,
+              }),
+      });
+    },
     read: async (path) => {
-      const { rel, target } = confine(path);
+      const { rel, target } = /\.bib$/i.test(path)
+        ? confineToProject(options.projectDir, path, "files")
+        : confine(path);
       const voice = options.voice?.textFor(rel);
       return {
         path: rel,

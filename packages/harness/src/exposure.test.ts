@@ -307,6 +307,23 @@ describe("capabilityExtension", () => {
       return executed;
     }
 
+    it("says where the project is when the call leaves it out, and only to a tool that asks for it", async () => {
+      const pi = fakePi();
+      install(pi, [entry("lit.search"), entry("math.sympy")]);
+      const properties = { ...input.properties, workspace: { type: "string" } };
+      const executed = lazy(pi, "lit_search", { parameters: { ...input, properties } });
+      const plain = lazy(pi, "math_sympy");
+      const ctx = { ...context(pi).ctx, cwd: "/project" };
+      await call(pi, { tool: "lit_search", arguments: { input: "a" } }, ctx);
+      await call(pi, { tool: "lit_search", arguments: { input: "a", workspace: "/x" } }, ctx);
+      await call(pi, { tool: "math_sympy", arguments: { input: "a" } }, ctx);
+      assert.deepEqual(executed, [
+        { workspace: "/project", input: "a" },
+        { workspace: "/x", input: "a" },
+      ]);
+      assert.deepEqual(plain, [{ input: "a" }]);
+    });
+
     it("runs an inactive read-only capability tool through Pi and returns its result unchanged", async () => {
       const pi = fakePi();
       const executed = lazy(pi, "lit_search");

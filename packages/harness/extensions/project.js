@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { GROUNDING_RULE } from "../dist/delegation/grounding.js";
-import { checkProject, envSetting, deriveProject, describeProject, libraryLanguages, PROJECT_SECTIONS, readProject, renderProjectBrief } from "../dist/index.js";
+import { checkProject, documentsToReview, envSetting, deriveProject, describeProject, libraryLanguages, PROJECT_SECTIONS, readProject, renderProjectBrief } from "../dist/index.js";
 import { instruct, result, tellOnce } from "./_shared.js";
 
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -66,6 +66,8 @@ export default function project(pi) {
         }
       }
       brief = renderProjectBrief(descriptor, derived ? "derived from the folder, no project.yaml" : undefined, languages);
+      const waiting = documentsToReview(workspace);
+      if (waiting > 0) brief += `\nIn Documents to review, in the page Library: ${waiting} imported ${waiting === 1 ? "document waits" : "documents wait"} for the person to put in a library. Until then no tool searches, reads or cites them: when a work or its PDF is not found, tell the person this first.`;
       // Entries that point to nothing are said every turn, not discovered by surprise (ADR-0025 decision 5).
       const problems = checkProject(workspace, descriptor);
       if (problems.length > 0) brief += `\nMissing on disk: ${problems.map((p) => `${p.where} (${p.path})`).join(", ")}. Tell the person.`;

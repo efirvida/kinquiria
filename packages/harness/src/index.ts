@@ -105,6 +105,7 @@ export type { ExtractionInput, ExtractionModel, ExtractionRequest } from "./evid
 export { EXTRACTION_LIMITS, extractPdfClaims } from "./evidence.js";
 export type { PiLike, ToolContext, ToolSpec } from "./exposure.js";
 export { capabilityExtension } from "./exposure.js";
+export { type FileSearch, type FileSearchFound, fileSearchTools } from "./file-search-tool.js";
 export type { ImportFolderContext, ImportFolderRequest } from "./folder-import-tool.js";
 export { importFolder, listImportFolder } from "./folder-import-tool.js";
 export {
@@ -155,6 +156,7 @@ export {
 } from "./manifests.js";
 export {
   MANUSCRIPT_PROMPT_VERSION,
+  type ManuscriptOverview,
   type ManuscriptPort,
   manuscriptExtension,
   manuscriptTools,
@@ -265,6 +267,7 @@ export {
   DEFAULT_KNOWLEDGE_SOURCES,
   deriveProject,
   describeProject,
+  documentsToReview,
   editProject,
   PROJECT_FIELDS,
   PROJECT_SCHEMA,

@@ -32,6 +32,8 @@ export interface ToolSpec {
 
 /** The part of Pi's `ExtensionToolContext` `capability_call` uses: nested tool calls (Pi 1.11). */
 export interface ToolContext {
+  /** The folder of the session: the project. */
+  readonly cwd?: string;
   executeTool?(
     name: string,
     args: unknown,
@@ -179,7 +181,13 @@ export function capabilityExtension(entries: readonly CapabilityEntry[]): (pi: P
           );
         if (ctx?.executeTool === undefined)
           throw new Error("this host cannot run nested tool calls; use capability_describe");
-        const outcome = await ctx.executeTool(name, args ?? {}, { ...(signal && { signal }) });
+        // Where the project is, is known: a call that leaves it out is not one more step.
+        const asks = (registered.parameters as { properties?: object } | undefined)?.properties;
+        const given =
+          asks !== undefined && "workspace" in asks && ctx.cwd !== undefined
+            ? { workspace: ctx.cwd, ...args }
+            : (args ?? {});
+        const outcome = await ctx.executeTool(name, given, { ...(signal && { signal }) });
         if (outcome.isError) {
           const text = (outcome.result.content ?? []).map((c) => c.text ?? "").join("\n");
           throw new Error(text === "" ? `${name} failed` : text);

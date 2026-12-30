@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath, layoutRelative } from "@kinquiria/core";
+import { recordInboxDocuments } from "@kinquiria/library";
 import capabilities from "./capabilities.js";
 import projectExtension from "./project.js";
 
@@ -167,6 +168,22 @@ test("with no workspace the brief message is not sent, and the grounding rule st
     for (let i = 0; i < 3; i++) assert.equal((await all.before_agent_start[0](start(), {})).message.content, GROUNDING_RULE);
   } finally {
     delete process.env.KINQUIRIA_UI_STATE;
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test("the documents that nobody has put in a library are said, since no tool finds them", async () => {
+  const { pi, all } = host();
+  projectExtension(pi);
+  const workspace = mkdtempSync(join(tmpdir(), "project-tool-"));
+  const said = async () => (await all.before_agent_start[1](start(), { cwd: workspace }))?.message?.content ?? "";
+  try {
+    writeDescriptor(workspace, "schema: kinquiria.project/1\nproject:\n  id: p\n  title: P\n");
+    assert.doesNotMatch(await said(), /Documents to review/);
+const draft = (key) => ({ format: "bibtex", source: "refs.bib", libraryId: "p", adapterVersion: "1", payloadHash: key, entry: { position: 0, key, fields: { title: key }, problems: [] } });
+    recordInboxDocuments(workspace, [draft("a"), draft("b")], "person:test", "2026-12-29T12:00:00.000Z");
+    assert.match(await said(), /Documents to review, in the page Library: 2 imported documents wait/);
+  } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
 });

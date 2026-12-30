@@ -46,6 +46,8 @@ test("a number in a key, a comment or a word is not a number of the text", () =>
   assert.deepEqual(changes("as shown \\cite{smith2019}", "as was shown \\cite{smith2019}"), []);
   assert.deepEqual(changes("text % 12 to do\n", "text\n"), []);
   assert.deepEqual(changes("the H2 bond", "the bond"), []);
+  assert.deepEqual(changes("the model", "the 3D model, not a 2-D one"), []);
+  assert.deepEqual(changes("it took 3 d", "it took 4 d").length, 2);
 });
 
 const translated = (from: string | undefined, to: string, before: string, after: string) =>
