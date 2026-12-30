@@ -417,8 +417,9 @@ export const takePendingProof = (): ProofPlace | undefined => {
   pendingProof = undefined;
   return proof;
 };
-/** In the place of a claim: the open problems the agent proposed. */
+/** In the place of a claim: the open problems the agent proposed, or those of a theme (its key follows). */
 export const PROPOSED_PROBLEMS = "proposed";
+export const PROBLEMS_OF = "theme=";
 export const takePendingClaim = (): string | undefined => {
   const id = pendingClaim;
   pendingClaim = undefined;

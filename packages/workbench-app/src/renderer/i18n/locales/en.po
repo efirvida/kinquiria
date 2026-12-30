@@ -3614,6 +3614,10 @@ msgstr "{preferredLabel} is now {0, plural, one {# separate keyword} other {# se
 msgid "{present} present"
 msgstr "{present} present"
 
+#: src/renderer/views/library/Taxonomy.tsx
+msgid "{problems, plural, one {# open problem} other {# open problems}}"
+msgstr "{problems, plural, one {# open problem} other {# open problems}}"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{problems, plural, one {Build failed, # problem} other {Build failed, # problems}}"
 msgstr "{problems, plural, one {Build failed, # problem} other {Build failed, # problems}}"
@@ -16717,6 +16721,11 @@ msgstr "Look for new works every week"
 msgid "Look for open problems"
 msgstr "Look for open problems"
 
+#: src/renderer/views/library/Taxonomy.tsx
+#: src/renderer/views/library/ThemePage.tsx
+msgid "Look for open problems…"
+msgstr "Look for open problems…"
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Look for the passages again"
 msgstr "Look for the passages again"
@@ -21114,6 +21123,7 @@ msgstr "Open problem"
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/ledger/Problems.tsx
+#: src/renderer/views/library/Taxonomy.tsx
 msgid "Open problems"
 msgstr "Open problems"
 
@@ -22454,6 +22464,10 @@ msgstr "Query {which} of {all}."
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Question"
 msgstr "Question"
+
+#: src/renderer/views/library/Taxonomy.tsx
+msgid "Questions its references leave open"
+msgstr "Questions its references leave open"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Questions: {questions}"
@@ -33139,6 +33153,10 @@ msgstr "with keywords the agent suggested"
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "with keywords their authors printed"
 msgstr "with keywords their authors printed"
+
+#: src/renderer/views/library/Taxonomy.tsx
+msgid "With open problems"
+msgstr "With open problems"
 
 #: src/renderer/views/library/NothingToDraw.tsx
 msgid "With references in your libraries, you see here who writes about your subject, when, where and with whom, and what is cited most."

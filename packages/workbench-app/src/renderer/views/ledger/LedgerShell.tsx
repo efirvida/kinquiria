@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import {
+  PROBLEMS_OF,
   PROPOSED_PROBLEMS,
   type ProofPlace,
   takePendingClaim,
@@ -47,11 +48,15 @@ import { RecordsTable } from "./RecordsTable";
 import { StudyPlan } from "./StudyPlan";
 import { type PlanAnswers, planStanding } from "./study-plan-model";
 
+/** The theme whose open problems another view asks for; empty when it asks for something else. */
+const themeOf = (opened: string | undefined): string =>
+  opened?.startsWith(PROBLEMS_OF) === true ? opened.slice(PROBLEMS_OF.length) : "";
+
 /** The list that what another view asks for is in: a claim, an open problem (`P-001`), or what the agent proposed. */
 const listOf = (opened: string | undefined): Shown =>
   opened === PROPOSED_PROBLEMS
     ? { problems: "proposed" }
-    : opened?.startsWith("P-") === true
+    : opened?.startsWith("P-") === true || themeOf(opened) !== ""
       ? { problems: "kept" }
       : { part: "all" };
 
@@ -82,6 +87,7 @@ export function LedgerShell() {
   const [opened] = useState(takePendingClaim);
   const [selected, setSelected] = useState(opened);
   const [problem, setProblem] = useState(opened);
+  const [theme, setTheme] = useState(() => themeOf(opened));
   const known = data?.claims.some(({ id }) => id === selected) === true;
   const detail = useRequest(
     "ledger.claim",
@@ -126,6 +132,7 @@ export function LedgerShell() {
       if (id === undefined) return;
       setSelected(id);
       setProblem(id);
+      setTheme(themeOf(id));
       setFilters(NO_FILTERS);
       setShown(listOf(id));
       setDock("claim");
@@ -283,6 +290,8 @@ export function LedgerShell() {
           failure={problems.error}
           selected={problem}
           onSelect={setProblem}
+          theme={theme}
+          onTheme={setTheme}
           onNew={() => setAsked({ kind: "problem" })}
           onEdit={(edited, adding) => setAsked({ kind: "problem", problem: edited, adding })}
         />

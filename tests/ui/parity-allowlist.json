@@ -10039,34 +10039,6 @@
   },
   {
     "screen": "theme",
-    "item": "button \"Look for open problems…\" in main \"Theme\" {} icons=[\"i-sparkle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
-  },
-  {
-    "screen": "theme",
-    "item": "tab \"Open problems #\" in main \"Theme\" > tablist \"Parts of the theme\" {\"selected\":false} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
-  },
-  {
-    "screen": "theme",
-    "item": "tab \"Details\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-help-circle\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
-  },
-  {
-    "screen": "theme",
-    "item": "tab \"Review\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-inbox\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
-  },
-  {
-    "screen": "theme",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
@@ -10074,59 +10046,10 @@
   },
   {
     "screen": "theme",
-    "item": "tab \"Details\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":true} icons=[\"i-list-tree\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
-  },
-  {
-    "screen": "theme",
-    "item": "region \"Variable-amplitude loading\" in complementary \"Dock\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
-  },
-  {
-    "screen": "theme",
-    "item": "button \"More about this theme\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {\"expanded\":false} icons=[\"i-more\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
-  },
-  {
-    "screen": "theme",
-    "item": "heading \"<reference title>\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {\"level\":2} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
-  },
-  {
-    "screen": "theme",
-    "item": "button \"Edit…\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {} icons=[\"i-pencil\"]",
-    "kind": "extra",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
-  },
-  {
-    "screen": "theme",
-    "item": "heading \"Includes\" in complementary \"Dock\" {\"level\":4} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
-  },
-  {
-    "screen": "theme",
-    "item": "list \"\" in complementary \"Dock\" {} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
-  },
-  {
-    "screen": "theme",
-    "item": "heading \"Excludes\" in complementary \"Dock\" {\"level\":4} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: the dock of this page explains the open problem selected, and there are none yet (ADR-0017). It shows the Details of the theme instead, the same as beside the Taxonomy."
+    "item": "link \"# open problems\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The works of the parity library state no open problem, and a theme with none does not say so. problems.spec.ts covers the link (ADR-0017)."
   },
   {
     "screen": "keywords",
@@ -10137,17 +10060,17 @@
   },
   {
     "screen": "taxonomy",
-    "item": "columnheader \"Open problems\" in main \"Themes\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0017-open-problems-and-their-resolutions.md#decision",
-    "reason": "Not built: open problems of the field have no records and no methods yet (ADR-0017)."
-  },
-  {
-    "screen": "taxonomy",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
     "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
+  },
+  {
+    "screen": "taxonomy",
+    "item": "link \"# open problems\" in complementary \"Dock\" > region \"Variable-amplitude loading\" {} icons=[]",
+    "kind": "missing",
+    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
+    "reason": "The works of the parity library state no open problem, and a theme with none does not say so. problems.spec.ts covers the link (ADR-0017)."
   },
   {
     "screen": "migration",

@@ -62,13 +62,13 @@
         - columnheader "Open problems"
         - columnheader "Project"
     - rowgroup:
-      - row "Fold Fatigue models Fatigue models 4 3 not looked In project Remove Fatigue models from the project":
+      - row "Fold Fatigue models Fatigue models 4 3 In project Remove Fatigue models from the project":
         - cell "Fold Fatigue models Fatigue models":
           - button "Fold Fatigue models" [expanded]
           - text: ""
         - cell "4"
         - cell "3"
-        - cell "not looked"
+        - cell
         - cell "In project Remove Fatigue models from the project":
           - text: ""
           - button "Remove Fatigue models from the project"
@@ -94,13 +94,13 @@
         - cell "In project Remove Cohesive zone models from the project":
           - text: ""
           - button "Remove Cohesive zone models from the project"
-      - row "Fold Loading and spectra Loading and spectra 3 2 not looked Add Loading and spectra to the project":
+      - row "Fold Loading and spectra Loading and spectra 3 2 Add Loading and spectra to the project":
         - cell "Fold Loading and spectra Loading and spectra":
           - button "Fold Loading and spectra" [expanded]
           - text: ""
         - cell "3"
         - cell "2"
-        - cell "not looked"
+        - cell
         - cell "Add Loading and spectra to the project":
           - button "Add Loading and spectra to the project"
       - row /Variable-amplitude loading \d+ 8 6 In project Remove Variable-amplitude loading from the project/ [selected]:
@@ -118,18 +118,18 @@
         - cell "1"
         - cell "Add Environment and ageing to the project":
           - button "Add Environment and ageing to the project"
-      - row "Validation and test methods 9 5 0 Add Validation and test methods to the project":
+      - row "Validation and test methods 9 5 Add Validation and test methods to the project":
         - cell "Validation and test methods"
         - cell "9"
         - cell "5"
-        - cell "0"
+        - cell
         - cell "Add Validation and test methods to the project":
           - button "Add Validation and test methods to the project"
-      - row "Fracture toughness 0 not looked Add Fracture toughness to the project":
+      - row "Fracture toughness 0 Add Fracture toughness to the project":
         - cell "Fracture toughness"
         - cell "0"
         - cell
-        - cell "not looked"
+        - cell
         - cell "Add Fracture toughness to the project":
           - button "Add Fracture toughness to the project"
       - row "Unfold Not in a theme Not in a theme 9 9":
@@ -150,7 +150,11 @@
       - text: Theme in Loading and spectra
       - button "More about this theme"
       - heading "Variable-amplitude loading" [level=2]
-      - paragraph: /\d+ references 8 to confirm 6 open problems In this project/
+      - paragraph:
+        - text: /\d+ references 8 to confirm/
+        - link "6 open problems":
+          - /url: problems.html
+        - text: In this project
       - paragraph: "Fatigue under loads whose amplitude, mean or order changes during the test or in service: block, spectrum and random loading, and the effect of load order on damage."
       - link "Open theme":
         - /url: taxonomy-theme.html

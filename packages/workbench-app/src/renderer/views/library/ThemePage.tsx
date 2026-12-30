@@ -44,7 +44,7 @@ export function ThemePage({
   const theme = view?.themes.find((item) => item.id === themeId && !item.reserved);
   const held = useAssignments(view?.libraryId, theme?.id);
   const [part, setPart] = useState<Part>("references");
-  const [dialog, setDialog] = useState<"edit" | "add">();
+  const [dialog, setDialog] = useState<"edit" | "add" | "look">();
   const back = (
     <a
       className="btn btn-ghost btn-icon btn-sm"
@@ -118,6 +118,12 @@ export function ThemePage({
               label: t`Search literature with it…`,
               icon: "search",
               run: () => goBuild([themeBuildTerm(theme, view.themes, vocabulary)]),
+            },
+            {
+              label: t`Look for open problems…`,
+              icon: "sparkle",
+              agent: true,
+              run: () => setDialog("look"),
             },
             { label: t`Show on the map`, icon: "scatter", run: () => onMap(theme) },
           ]}

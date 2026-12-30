@@ -3,12 +3,13 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
-import { goBuild, themeHref } from "../../route";
+import { goBuild, goClaim, HREF, PROBLEMS_OF, PROPOSED_PROBLEMS, themeHref } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
 import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
+import { LookForProblems } from "../ledger/ProblemDialogs";
 import { KeywordDetails, NotesFold, useCopyLink } from "./KeywordDetails";
 import { type KeywordListRow, rowOfEntry } from "./keyword-group-list";
 import { ProjectCell } from "./ProjectToggle";
@@ -25,6 +26,7 @@ import {
   useAssignments,
   useFixedName,
   useTaxonomyView,
+  useThemeProblems,
   useUndo,
 } from "./theme-parts";
 import {
@@ -40,7 +42,7 @@ import type { Vocabulary } from "./useVocabulary";
 import { type VocabularyScope, VocabularyScopeMenu } from "./VocabularyScope";
 import { EmptyList, useImportVocabulary, useSay } from "./vocabulary-ui";
 
-type ThemeFilter = "due" | "project" | "confirmed" | "keywords";
+type ThemeFilter = "due" | "problems" | "project" | "confirmed" | "keywords";
 type Dialog = "new" | "suggest" | "history" | "help";
 /** The group of the references that no theme has; folded with the themes. */
 const REST = "\u0000rest";
@@ -78,6 +80,7 @@ export function useTaxonomy(
       });
   }, [active, known, readOnly, bridge, libraryId]);
   const { rows, reserved } = treeRows(view?.themes ?? []);
+  const problems = useThemeProblems(view?.libraryId);
   const theme = view?.themes.find((item) => item.id === picked && !item.reserved) ?? rows[0]?.theme;
   const toggle = <T,>(set: ReadonlySet<T>, key: T): ReadonlySet<T> => {
     const next = new Set(set);
@@ -102,6 +105,8 @@ export function useTaxonomy(
     foldAll: () =>
       setFolded(new Set([...rows.filter((row) => row.parent).map((row) => row.theme.id), REST])),
     unfoldAll: () => setFolded(new Set()),
+    /** How many open problems the references of each theme state. */
+    problems,
     filters,
     toggleFilter: (key: ThemeFilter) => setFilters(toggle(filters, key)),
     search,
@@ -136,7 +141,7 @@ export function TaxonomyMain({
   const fixedName = useFixedName();
   const [dialog, setDialog] = useState<Dialog>();
   const body = useRef<HTMLTableSectionElement>(null);
-  const { view, filters, folded, readOnly, theme: selected, keyword } = taxonomy;
+  const { view, filters, folded, problems, readOnly, theme: selected, keyword } = taxonomy;
   const confirmedOnly = filters.has("confirmed");
   const withKeywords = filters.has("keywords");
   const query = normalizeKeyword(taxonomy.search);
@@ -145,6 +150,7 @@ export function TaxonomyMain({
       normalizeKeyword(theme.label).includes(query) ||
       theme.includeForms.some((form) => normalizeKeyword(form.label).includes(query))) &&
     (!filters.has("due") || theme.counts.proposed > 0) &&
+    (!filters.has("problems") || problems.has(theme.id)) &&
     (!filters.has("project") || (theme.inProject !== undefined && inProject(theme.inProject)));
   // A theme above one that matches stays, so that the tree still says where it is.
   const shows = (theme: ThemeView): boolean =>
@@ -153,7 +159,8 @@ export function TaxonomyMain({
     taxonomy.rows.filter((row) => shows(row.theme)),
     folded,
   );
-  const filtering = query !== "" || filters.has("due") || filters.has("project");
+  const filtering =
+    query !== "" || filters.has("due") || filters.has("problems") || filters.has("project");
   const restOpen = !folded.has(REST);
   const summary = view?.summary;
   const number = (count: number) => count.toLocaleString(i18n.locale);
@@ -251,6 +258,7 @@ export function TaxonomyMain({
           label={t`Filters`}
           rows={() => [
             filter("due", t`With references to confirm`),
+            filter("problems", t`With open problems`),
             filter("project", t`In this project`),
             "-",
             filter("confirmed", t`Count confirmed only`),
@@ -351,6 +359,7 @@ export function TaxonomyMain({
               <col />
               <col style={{ width: 100 }} />
               <col style={{ width: 104 }} />
+              <col style={{ width: 124 }} />
               <col style={{ width: 112 }} />
             </colgroup>
             <thead>
@@ -367,6 +376,9 @@ export function TaxonomyMain({
                   title={t`References that match the theme and wait for you`}
                 >
                   <Trans>To confirm</Trans>
+                </th>
+                <th scope="col" className="r" title={t`Questions its references leave open`}>
+                  <Trans>Open problems</Trans>
                 </th>
                 <th scope="col">
                   <Trans>Project</Trans>
@@ -420,6 +432,7 @@ export function TaxonomyMain({
                       <td className="r tnum">
                         {confirmedOnly || theme.counts.proposed === 0 ? "" : theme.counts.proposed}
                       </td>
+                      <td className="r tnum">{problems.get(theme.id)}</td>
                       <td>
                         <ProjectCell item={itemOf(theme, view)} />
                       </td>
@@ -457,6 +470,7 @@ export function TaxonomyMain({
                       {confirmedOnly || outside.proposed === 0 ? "" : outside.proposed}
                     </td>
                     <td />
+                    <td />
                   </tr>
                   {restOpen && (
                     <>
@@ -476,6 +490,7 @@ export function TaxonomyMain({
                               ? ""
                               : theme.counts.proposed}
                           </td>
+                          <td />
                           <td />
                         </tr>
                       ))}
@@ -575,6 +590,7 @@ const RestRow = ({ name, text }: { name: string; text: string }) => (
       </span>
     </td>
     <td />
+    <td />
   </tr>
 );
 
@@ -618,6 +634,7 @@ function KeywordRow({
         </span>
       </td>
       <td className="r tnum">{row?.sourceCount ?? form.sources}</td>
+      <td />
       <td />
       <td>{item !== undefined && <ProjectCell item={item} />}</td>
     </tr>
@@ -728,6 +745,7 @@ export function TaxonomyDetails({
       view={view}
       readOnly={taxonomy.readOnly}
       due={taxonomy.filters.has("due")}
+      problems={taxonomy.problems.get(theme.id) ?? 0}
       vocabulary={vocabulary}
       onKeyword={(entry) => taxonomy.select(theme.id, entry)}
       onMap={onMap}
@@ -741,6 +759,7 @@ function ThemeDetails({
   view,
   readOnly,
   due,
+  problems,
   vocabulary,
   onKeyword,
   onMap,
@@ -750,6 +769,8 @@ function ThemeDetails({
   view: TaxonomyView;
   readOnly: string | undefined;
   due: boolean;
+  /** How many open problems its references state. */
+  problems: number;
   vocabulary: Vocabulary;
   onKeyword(entry: string): void;
   onMap(theme: ThemeView): void;
@@ -760,7 +781,7 @@ function ThemeDetails({
   const { say, fail } = useSay();
   const undo = useUndo(view.libraryId);
   const copyLink = useCopyLink();
-  const [dialog, setDialog] = useState<"edit" | "add" | "delete" | "history">();
+  const [dialog, setDialog] = useState<ThemeDialog>();
   const held = useAssignments(view.libraryId, theme.id);
   const rows = held?.assignments ?? [];
   const parent = view.themes.find((item) => item.id === theme.parentId);
@@ -801,6 +822,12 @@ function ThemeDetails({
       label: t`Search literature with it…`,
       icon: "search",
       run: () => goBuild([themeBuildTerm(theme, view.themes, vocabulary)]),
+    },
+    {
+      label: t`Look for open problems…`,
+      icon: "sparkle",
+      agent: true,
+      run: () => setDialog("look"),
     },
     { label: t`Show on the map`, icon: "scatter", run: () => onMap(theme) },
     ...copyLink(themeRef(view.libraryId, theme.id)),
@@ -873,6 +900,17 @@ function ThemeDetails({
         <p className="kt-line">
           <span>{t`${plural(confirmed, { one: "# reference", other: "# references" })}`}</span>
           {proposed > 0 && <span>{t`${proposed} to confirm`}</span>}
+          {problems > 0 && view.libraryId !== undefined && (
+            <a
+              href={HREF.ledger}
+              onClick={(event) => {
+                event.preventDefault();
+                goClaim(`${PROBLEMS_OF}${view.libraryId}:${theme.id}`);
+              }}
+            >
+              {t`${plural(problems, { one: "# open problem", other: "# open problems" })}`}
+            </a>
+          )}
           <InProject theme={theme} />
         </p>
         <p className="ref-line">{theme.definition}</p>
@@ -970,6 +1008,8 @@ function ThemeDetails({
   );
 }
 
+type ThemeDialog = "edit" | "add" | "delete" | "history" | "look";
+
 /** The dialogs about one theme, for its Details and its page. */
 export function ThemeDialogs({
   dialog,
@@ -979,7 +1019,7 @@ export function ThemeDialogs({
   rows,
   onClose,
 }: {
-  dialog: "edit" | "add" | "delete" | "history" | undefined;
+  dialog: ThemeDialog | undefined;
   theme: ThemeView;
   view: TaxonomyView;
   vocabulary: Vocabulary;
@@ -1011,6 +1051,15 @@ export function ThemeDialogs({
           vocabulary={vocabulary}
           rows={rows}
           onClose={onClose}
+        />
+      );
+    case "look":
+      return (
+        <LookForProblems
+          from={{ libraryId: view.libraryId, themeId: theme.id }}
+          onCancel={onClose}
+          // What it finds waits there, and the page says that it is looking.
+          onDone={() => goClaim(PROPOSED_PROBLEMS)}
         />
       );
     case "delete":

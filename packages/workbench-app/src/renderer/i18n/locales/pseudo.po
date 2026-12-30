@@ -3614,6 +3614,10 @@ msgstr ""
 msgid "{present} present"
 msgstr ""
 
+#: src/renderer/views/library/Taxonomy.tsx
+msgid "{problems, plural, one {# open problem} other {# open problems}}"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{problems, plural, one {Build failed, # problem} other {Build failed, # problems}}"
 msgstr ""
@@ -16717,6 +16721,11 @@ msgstr ""
 msgid "Look for open problems"
 msgstr ""
 
+#: src/renderer/views/library/Taxonomy.tsx
+#: src/renderer/views/library/ThemePage.tsx
+msgid "Look for open problems…"
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Look for the passages again"
 msgstr ""
@@ -21114,6 +21123,7 @@ msgstr ""
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/ledger/Problems.tsx
+#: src/renderer/views/library/Taxonomy.tsx
 msgid "Open problems"
 msgstr ""
 
@@ -22453,6 +22463,10 @@ msgstr ""
 #: src/renderer/viewers/manuscript/commentKinds.ts
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Question"
+msgstr ""
+
+#: src/renderer/views/library/Taxonomy.tsx
+msgid "Questions its references leave open"
 msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
@@ -33138,6 +33152,10 @@ msgstr ""
 
 #: src/renderer/views/library/VocabularyMapPanels.tsx
 msgid "with keywords their authors printed"
+msgstr ""
+
+#: src/renderer/views/library/Taxonomy.tsx
+msgid "With open problems"
 msgstr ""
 
 #: src/renderer/views/library/NothingToDraw.tsx

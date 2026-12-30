@@ -61,6 +61,21 @@ export function useAssignments(libraryId: string | undefined, themeId: string | 
   return request.data?.themeId === themeId ? request.data : undefined;
 }
 
+/** How many open problems the works of each theme of a library state, of those a person kept. */
+export function useThemeProblems(libraryId: string | undefined): ReadonlyMap<string, number> {
+  const request = useRequest("problems.list", libraryId === undefined ? null : {});
+  useEvent("ledger.changed", request.reload);
+  useEvent("taxonomy.changed", request.reload);
+  return useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { proposed, themes } of request.data?.problems ?? [])
+      if (!proposed)
+        for (const theme of themes)
+          if (theme.libraryId === libraryId) counts.set(theme.id, (counts.get(theme.id) ?? 0) + 1);
+    return counts;
+  }, [request.data, libraryId]);
+}
+
 /** Takes back the last changes of the person: every message of these pages offers it. */
 export function useUndo(libraryId: string | undefined) {
   const bridge = useBridge();

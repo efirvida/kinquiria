@@ -405,6 +405,8 @@ export function Problems({
   failure,
   selected,
   onSelect,
+  theme,
+  onTheme: setTheme,
   onNew,
   onEdit,
 }: {
@@ -413,12 +415,14 @@ export function Problems({
   failure: string | undefined;
   selected: string | undefined;
   onSelect(id: string): void;
+  /** The theme whose problems are shown, as `themeKey` names it; empty for all. */
+  theme: string;
+  onTheme(key: string): void;
   onNew(): void;
   onEdit(problem: Problem, adding: boolean): void;
 }) {
   const { t } = useLingui();
   const [text, setText] = useState("");
-  const [theme, setTheme] = useState("");
   const [dock, setDock] = useState<DockTab>("claim");
   const [asking, setAsking] = useState(false);
   const problems = list?.problems ?? [];

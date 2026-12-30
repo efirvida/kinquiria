@@ -110,7 +110,7 @@
         - link "Taxonomy Themes in a tree, with their references, the ones to confirm and their open problems. taxonomy.html":
           - /url: taxonomy.html
       - listitem:
-        - link "A theme Its open problems and what later work did, its references, and what the library lacks. taxonomy-theme.html":
+        - link "A theme Its references, its open problems, and what the library lacks. taxonomy-theme.html":
           - /url: taxonomy-theme.html
       - listitem:
         - link /Discover, proposal One box to search and one list to decide\. Proposed in ADR-\d+; not accepted\. discover-search\.html/:

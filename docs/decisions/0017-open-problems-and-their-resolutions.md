@@ -187,7 +187,7 @@ both links, each with its passage, and they say the same thing. The page reads t
 solves a problem, it names the other kept problems that the same work states ("Leaves open P-003"), and each one leads to it.
 A third record would repeat the two, and could contradict them when one is withdrawn.
 
-A problem has no theme of its own either. The filter by theme shows the problems stated by works of that theme.
+A problem has no theme of its own either. The filter by theme shows the problems stated by works of that theme. The tree of the themes counts them, and Details of a theme leads to them with that filter on; a theme does not draw them a second time.
 
 ## Amendment (2026-12-26): the second reading of what is said to solve or to dispute
 

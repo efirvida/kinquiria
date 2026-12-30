@@ -99,11 +99,23 @@ export function useReadable(theme?: { libraryId: string; themeId: string }) {
 }
 
 /** What the agent reads to look for open problems (problems.html #look). */
-export function LookForProblems({ onDone, onCancel }: { onDone(): void; onCancel(): void }) {
+export function LookForProblems({
+  from,
+  onDone,
+  onCancel,
+}: {
+  /** The theme it is asked from, already chosen. */
+  from?: { readonly libraryId?: string | undefined; readonly themeId: string };
+  onDone(): void;
+  onCancel(): void;
+}) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const taxonomy = useRequest("taxonomy.get", {}).data;
-  const [about, setAbout] = useState("");
+  const taxonomy = useRequest(
+    "taxonomy.get",
+    from?.libraryId === undefined ? {} : { libraryId: from.libraryId },
+  ).data;
+  const [about, setAbout] = useState(from?.themeId ?? "");
   const libraryId = taxonomy?.libraryId;
   const theme = about === "" || libraryId === undefined ? undefined : { libraryId, themeId: about };
   const readable = useReadable(theme);

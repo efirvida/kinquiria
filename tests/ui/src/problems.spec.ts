@@ -132,3 +132,23 @@ test.describe("with an agent", () => {
     expect(seen.errors).toEqual([]);
   });
 });
+
+test("a theme says how many open problems its references state, and leads to them", async ({ page, app }) => {
+  await seedProblems(app);
+  const seen = await watch(page, app.origin);
+  await openApp(page, app, "#/library/taxonomy");
+  const themes = page.getByRole("table", { name: "Themes and their references" });
+  const scarf = themes.getByRole("row", { name: /Scarf repair/ });
+  await expect(scarf.getByRole("cell").nth(3)).toHaveText("1");
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "With open problems" }).click();
+  await page.keyboard.press("Escape");
+  await expect(themes.locator("tbody tr").first()).toBeVisible();
+  await scarf.click();
+  await dock(page).getByRole("link", { name: "1 open problem" }).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("P-003");
+  await expect(page.getByRole("combobox", { name: "Theme" })).toHaveValue(/:/);
+  expect(await serious(page)).toEqual([]);
+  expect(seen.errors).toEqual([]);
+});

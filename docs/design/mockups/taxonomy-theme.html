@@ -138,45 +138,30 @@
         <a class="btn btn-ghost btn-icon btn-sm" href="taxonomy.html" aria-label="Back to the themes" title="Back to the themes"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a>
         <h1 class="trunc" id="tp-title">Variable-amplitude loading</h1><span class="meta trunc">in Loading and spectra</span>
         <span class="grow"></span>
-        <button class="btn btn-sm btn-primary" type="button" id="tp-look" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Look for open problems…</button>
         <div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="tp-more" aria-haspopup="menu" aria-expanded="false" aria-controls="tp-more-menu" aria-label="More about this theme" title="More about this theme"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
           <div class="menu" id="tp-more-menu" role="menu" aria-label="More about this theme" hidden>
-            <button class="menu-item" type="button" role="menuitem" id="tp-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New problem…</button>
             <button class="menu-item" type="button" role="menuitem" id="tp-add"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Add references…</button>
             <button class="menu-item" type="button" role="menuitem" id="tp-edit"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit theme…</button>
             <div class="menu-sep" role="separator"></div>
             <a class="menu-item" role="menuitem" id="tp-search" href="discover-search.html#build=Variable-amplitude%20loading"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Search literature with it…</a>
+            <a class="menu-item" role="menuitem" href="problems.html#look"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg>Look for open problems…</a>
             <a class="menu-item" role="menuitem" href="vocabulary-map.html#theme"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg>Show on the map</a>
           </div></div>
       </div>
       <div class="tabbar" role="tablist" aria-label="Parts of the theme" id="tp-tabs">
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tpt-problems" aria-controls="tp-problems">Open problems<span class="meta tnum" id="tpn-problems">6</span></button><button class="tab" role="tab" aria-selected="false" type="button" id="tpt-references" aria-controls="tp-references">References<span class="meta tnum" id="tpn-references">19</span></button><button class="tab" role="tab" aria-selected="false" type="button" id="tpt-coverage" aria-controls="tp-coverage">Coverage<span class="meta tnum" id="tpn-coverage"></span></button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tpt-references" aria-controls="tp-references">References<span class="meta tnum" id="tpn-references">19</span></button><button class="tab" role="tab" aria-selected="false" type="button" id="tpt-coverage" aria-controls="tp-coverage">Coverage<span class="meta tnum" id="tpn-coverage"></span></button>
       </div>
-      <div class="tp-panel" role="tabpanel" id="tp-problems" aria-labelledby="tpt-problems">
-        <div class="table-scroll">
-          <table class="table pb-table" aria-label="Open problems and what later work did">
-            <colgroup><col><col style="width:46%"></colgroup>
-            <thead><tr><th scope="col">Problem</th><th scope="col"><span class="sr-only">Later work, </span><span class="tl-years" id="tl-years"></span></th></tr></thead>
-            <tbody id="pb-rows"></tbody>
-          </table>
-          <div class="vt-empty" id="pb-empty" hidden><p>Look for the questions its references leave open, and for later work on them.</p><p>You choose how far to look. Nothing is recorded until you accept it.</p></div>
-        </div>
-        <div class="tl-legend" id="tl-legend" aria-label="Marks"></div>
-        <p class="foot-denom" id="pb-denom" role="status"></p>
-      </div>
-      <div class="tp-panel" role="tabpanel" id="tp-references" aria-labelledby="tpt-references" hidden><div class="tp-scroll" id="tp-refs"></div><p class="foot-denom" id="rf-denom" role="status"></p></div>
+      <div class="tp-panel" role="tabpanel" id="tp-references" aria-labelledby="tpt-references"><div class="tp-scroll" id="tp-refs"></div><p class="foot-denom" id="rf-denom" role="status"></p></div>
       <div class="tp-panel" role="tabpanel" id="tp-coverage" aria-labelledby="tpt-coverage" hidden><div class="tp-scroll" id="tp-cov"></div><p class="foot-denom"><span>About this library, not about the field.</span></p></div>
     </main>
 
     <aside class="dock keyword-dock" aria-label="Dock">
       <div class="tabbar" role="tablist" aria-label="Dock panels">
         <button class="tab" data-kind="agent" role="tab" aria-selected="false" type="button" id="tab-agent" aria-controls="panel-agent"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>Agent</button>
-        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-details" aria-controls="panel-details"><svg class="i" aria-hidden="true"><use href="#i-help-circle"/></svg>Details</button>
-        <button class="tab" role="tab" aria-selected="false" type="button" id="tab-review" aria-controls="panel-review"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>Review</button>
+        <button class="tab" role="tab" aria-selected="true" type="button" id="tab-details" aria-controls="panel-details"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Details</button>
       </div>
       <div class="dock-body" role="tabpanel" id="panel-agent" aria-labelledby="tab-agent" hidden></div>
-      <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details"><div id="pb-view"></div></div>
-      <div class="dock-body" role="tabpanel" id="panel-review" aria-labelledby="tab-review" hidden></div>
+      <div class="dock-body" role="tabpanel" id="panel-details" aria-labelledby="tab-details"><div id="th-view"></div></div>
     </aside>
 
   </div>
@@ -191,132 +176,32 @@
 <script src="reference-modal.js"></script>
 <script src="theme-parts.js"></script>
 <script>
-/* Mockup only: one theme and the problems its references leave open (ADR-0017); nothing is saved.
-   A problem never says it is solved: it says what is recorded here, and where it was searched.
-   States: #suggestions (suggested links drawn too, Review open), #look, #new, #merge, #split, #references, #coverage, #empty. */
+/* Mockup only: one theme, with its references and what the library lacks; nothing is saved. The open problems its references
+   state are in Claims (problems.html): the line under its name leads to them. State: #coverage. */
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const {icon, esc, plural, menu, fold, say, dialog} = VocabularyUI, theme = ThemeParts.themes.find(t => t.name === 'Variable-amplitude loading');
-  $('#panel-agent').innerHTML = VocabularyUI.agentPanel({ about: 'the open problems of Variable-amplitude loading', you: 'Which of these problems has the most later work?', agent: 'Whether load order changes the life: five later works, two of them report a solution and one disputes it. I also suggest two more links; they wait in Review.' });
-  /* What a later work does to a problem: mark, label. */
-  const REL = { poses: ['circle', 'Leaves it open'], again: ['circle', 'Says it is still open'], works: ['tri', 'Works on it'], solves: ['square', 'Reports a solution'], disputes: ['cross', 'Disputes a solution'], opens: ['arrow', 'Opens another problem'] };
-  const FROM = 2017, TO = 2025;
-  const W = (rel, cite, quote, extra = {}) => ({ rel, cite, year: Number(cite.slice(-4)), quote, state: 'confirmed', read: 'full text', ...extra });
-  const S = (rel, cite, quote, why, read = 'full text') => W(rel, cite, quote, { state: 'suggested', why, read });
-  let problems = [
-    { title: 'Does the order of the loads change the life of a bonded joint?', works: [
-      W('poses', 'Moreau 2017', 'The influence of block order on bond-line life remains to be established.'),
-      W('again', 'Haverkamp 2018', 'Whether sequence matters for thick bond lines is still an open question.'),
-      W('works', 'Okonkwo 2019', 'High-low and low-high blocks were compared on twelve specimens.'),
-      W('solves', 'Nakamura 2020', 'High-low blocks shortened the life by a factor of 2.1 in every series.'),
-      W('disputes', 'Whitfield 2021', 'We found no sequence effect once the peel stress was controlled.'),
-      W('solves', 'Duarte 2023', 'The effect appears only above a bond-line thickness of 3 mm.'),
-      S('works', 'Castellanos 2024', 'Sequence effects are reviewed for eleven data sets.', 'The review compares data on load order but reports no result of its own.', 'abstract'),
-      S('opens', 'Duarte 2023', 'Why the threshold lies near 3 mm is not explained by the present model.', 'It answers the question for thick bond lines and leaves a new one about the threshold.') ] },
-    { title: 'No damage sum fits both block and random loading', works: [
-      W('poses', 'Okonkwo 2019', 'A single damage sum could not describe both histories.'), W('again', 'Ibrahim 2022', 'Damage sums between 0.3 and 1.7 were needed.'), W('works', 'Duarte 2023', 'We fit a nonlinear rule to the block tests only.'),
-      S('solves', 'Castellanos 2024', 'A stiffness-based rule described block and random tests within a factor of two.', 'It reports one rule for both kinds of loading. The review tests it on published data only.', 'abstract') ] },
-    { title: 'Rainflow counting loses the order of the cycles', works: [
-      W('poses', 'Haverkamp 2018', 'Order information is discarded by the counting itself.'), W('solves', 'Duarte 2023', 'Counting inside a moving window keeps the order within 200 cycles.'),
-      S('works', 'Ibrahim 2022', 'The surrogate takes the unreduced history as input.', 'It avoids counting, so the problem does not arise in its method.') ] },
-    { title: 'Do small cycles below the threshold cause damage?', works: [
-      W('poses', 'Moreau 2017', 'Cycles below the threshold were removed without justification.'), W('works', 'Lindqvist 2022', 'Crack growth was seen at 60 % of the threshold.'),
-      S('again', 'Castellanos 2024', 'The role of small cycles is unresolved in the data we reviewed.', 'It names the same question and gives no answer.', 'abstract') ] },
-    { title: 'How does an overload affect a thick bond line?', works: [W('poses', 'Nakamura 2020', 'Overloads were outside the scope of this study.'), W('works', 'Whitfield 2021', 'One overload of 1.5 delayed the growth in four of six specimens.')] },
-    { title: 'Few residual-strength tests exist after spectrum loading', works: [W('poses', 'Castellanos 2024', 'Only two data sets report the residual strength after a spectrum.')] },
-  ];
-  let current = problems[0], showSuggested = location.hash === '#suggestions', card = null, part = 'problems', showDock;
-  const suggested = p => p.works.filter(w => w.state === 'suggested'), confirmed = p => p.works.filter(w => w.state === 'confirmed'), all = () => problems.flatMap(p => suggested(p).map(w => ({ p, w })));
-  function state(p) {
-    const n = rel => confirmed(p).filter(w => w.rel === rel).length, solves = n('solves');
-    return solves ? plural(solves, 'solution') + ' reported' + (n('disputes') ? ', ' + n('disputes') + ' disputed' : '') : 'No solution recorded in this library';
-  }
-  const mark = (rel, x, y, cls, tip = '') => { const c = ' class="mk t-' + rel + cls + '"', t = tip ? '<title>' + esc(tip) + '</title>' : ''; return { circle: '<circle' + c + ' cx="' + x + '" cy="' + y + '" r="4.500">' + t + '</circle>', tri: '<path' + c + ' d="M' + x + ' ' + (y - 5.5) + 'l5.500 10h-11z">' + t + '</path>', square: '<rect' + c + ' x="' + (x - 4.5) + '" y="' + (y - 4.5) + '" width="9" height="9" rx="1">' + t + '</rect>',
-    cross: '<path' + c + ' d="M' + (x - 4) + ' ' + (y - 4) + 'l8 8M' + (x + 4) + ' ' + (y - 4) + 'l-8 8">' + t + '</path>', arrow: '<path' + c + ' d="M' + (x - 5) + ' ' + y + 'h9M' + x + ' ' + (y - 4.5) + 'l4.500 4.500-4.500 4.500">' + t + '</path>' }[REL[rel][0]]; };
-  const one = (rel, cls = '') => '<svg class="tl" viewBox="0 0 14 14" aria-hidden="true">' + mark(rel, 7, 7, cls) + '</svg>';
-  const at = year => 14 + (year - FROM) * 34;
-  function line(p) {
-    const seen = {}, works = p.works.filter(w => showSuggested || w.state === 'confirmed');
-    return '<svg class="tl" viewBox="0 0 300 26" preserveAspectRatio="xMinYMid meet" role="img" aria-label="' + esc(works.map(w => w.year + ' ' + REL[w.rel][1].toLowerCase()).join(', ')) + '"><path class="axis" d="M' + at(works[0].year) + ' 13H' + at(TO) + '"/>'
-      + works.map(w => { const k = seen[w.year] = (seen[w.year] || 0) + 1; return mark(w.rel, at(w.year) + (k - 1) * 13, 13, w.state === 'suggested' ? ' is-suggested' : '', w.cite + ': ' + REL[w.rel][1] + (w.state === 'suggested' ? ' (suggested)' : '')); }).join('') + '</svg>';
-  }
-  function rows() {
-    const none = !problems.length;
-    $('.pb-table').hidden = none; $('#pb-empty').hidden = !none; $('#tl-legend').hidden = none; $('#tpn-problems').textContent = problems.length;
-    $('#tl-years').innerHTML = '<svg class="tl" viewBox="0 0 300 14" preserveAspectRatio="xMinYMid meet" style="height:14px" aria-hidden="true">' + [2017, 2019, 2021, 2023, 2025].map(y => '<text x="' + at(y) + '" y="11" text-anchor="middle" font-size="11" fill="currentColor">' + y + '</text>').join('') + '</svg>';
-    $('#pb-rows').innerHTML = problems.map((p, i) => '<tr data-i="' + i + '" tabindex="' + (p === current ? 0 : -1) + '" aria-selected="' + (p === current) + '"><td><span class="cell-title pb-title">' + esc(p.title) + '</span><span class="pb-state">' + state(p) + (suggested(p).length ? ' · ' + suggested(p).length + ' suggested' : '') + '</span></td><td>' + line(p) + '</td></tr>').join('');
-    $('#tl-legend').innerHTML = Object.entries(REL).map(([rel, r]) => '<span>' + one(rel) + r[1] + '</span>').join('') + (showSuggested ? '<span>' + one('works', ' is-suggested') + 'Suggested, not checked by you</span>' : '');
-    $('#pb-denom').innerHTML = none ? '<span>Nobody has looked in its <b>19</b> references yet</span>' : '<span><b>' + problems.length + '</b> problems in <b>19</b> references, 12 with full text · later work searched in OpenAlex and Crossref up to 2026-12-01</span>'
-      + (all().length ? '<label class="kt-switch"><button class="switch" type="button" role="switch" aria-checked="' + showSuggested + '" id="pb-suggested"></button>Show suggested links · ' + all().length + '</label>' : '');
-    if ($('#pb-suggested')) $('#pb-suggested').onclick = () => { showSuggested = !showSuggested; draw(); $('#pb-suggested').focus(); };
-  }
-  function details() {
-    const p = part === 'problems' && current, host = $('#pb-view');
-    if (!p) { host.innerHTML = '<div class="vt-empty"><p>Select an open problem to see who left it open and what later work did.</p></div>'; return; }
-    const item = (id, name, label) => '<button class="menu-item" type="button" role="menuitem" id="' + id + '">' + icon(name) + label + '</button>';
-    host.innerHTML = '<div class="dock-scroll ref-scroll"><section class="ref-sec" aria-labelledby="pb-title"><div class="ref-kind"><span class="chip">' + icon('help-circle') + 'Open problem</span><div class="menu-anchor kt-more-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="pb-more" aria-haspopup="menu" aria-expanded="false" aria-controls="pb-more-menu" aria-label="More about this problem" title="More">' + icon('more') + '</button><div class="menu" id="pb-more-menu" role="menu" aria-label="More about this problem" hidden>'
-      + item('pb-merge', 'merge', 'Merge with another problem…') + (confirmed(p).length > 1 ? item('pb-split', 'split', 'Split in two…') : '') + '<a class="menu-item" role="menuitem" href="discover-search.html#start">' + icon('search') + 'Search literature with it…</a></div></div></div>'
-      + '<h2 class="ref-title" id="pb-title">' + esc(p.title) + '</h2><p class="kt-line"><span>Open since ' + p.works[0].year + '</span><span>' + state(p) + '</span></p><div class="ref-actions"><button class="btn" type="button" id="pb-look" aria-haspopup="dialog">' + icon('sparkle', 'i ico-agent') + 'Look for later work…</button></div></section>'
-      + fold('What each work says', p.works.filter(w => showSuggested || w.state === 'confirmed').length, p.works.filter(w => showSuggested || w.state === 'confirmed').map(w => '<article class="work' + (w.state === 'suggested' ? ' is-suggested' : '') + '">' + one(w.rel, w.state === 'suggested' ? ' is-suggested' : '') + '<div><div class="work-head"><b>' + REL[w.rel][1] + '</b><span class="kt-cite">' + w.cite + '</span></div><blockquote class="rq-quote">' + esc(w.quote) + '</blockquote></div></article>').join(''), { open: true })
-      + fold('Where it was searched', '2 places', '<p class="ref-line">In this library: 19 references, 12 with full text and 7 with the abstract only. Outside it: OpenAlex and Crossref, up to 2026-12-01.</p>') + '</div>';
-    menu('pb-more');
-    $('#pb-look').onclick = event => look(event.currentTarget, 'later'); $('#pb-merge').onclick = () => merge($('#pb-more')); if ($('#pb-split')) $('#pb-split').onclick = () => split($('#pb-more'));
-  }
-  function review() {
-    const list = all(), host = $('#panel-review'); $('#tab-review').style.display = list.length ? '' : 'none';
-    if (!list.length) { host.innerHTML = '<div class="vt-empty"><p>Nothing to review.</p></div>'; if (showDock && $('#tab-review').getAttribute('aria-selected') === 'true') showDock('panel-details'); return; }
-    if (!card || !list.some(x => x.w === card.w)) card = list.find(x => x.p === current) || list[0];
-    const { p, w } = card, mine = suggested(p).length;
-    host.innerHTML = '<div class="dock-scroll ref-scroll"><section class="proposal rq-card" aria-labelledby="rv-title"><div class="proposal-head">' + icon('sparkle', 'i ico-agent') + '<span class="label">The agent suggests a link</span><div class="menu-anchor kt-more-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="rv-more" aria-haspopup="menu" aria-expanded="false" aria-controls="rv-more-menu" aria-label="Decide several" title="Decide several">' + icon('more') + '</button><div class="menu" id="rv-more-menu" role="menu" aria-label="Decide several" hidden>'
-      + (mine > 1 ? '<button class="menu-item" type="button" role="menuitem" data-many="accept">' + icon('check') + 'Accept the ' + mine + ' of this problem</button><button class="menu-item" type="button" role="menuitem" data-many="reject">' + icon('x') + 'Reject the ' + mine + ' of this problem</button><div class="menu-sep" role="separator"></div>' : '') + '<button class="menu-item" type="button" role="menuitem" data-many="accept" data-all>' + icon('check') + 'Accept all ' + list.length + '</button><button class="menu-item" type="button" role="menuitem" data-many="reject" data-all>' + icon('x') + 'Reject all ' + list.length + '</button></div></div></div>'
-      + '<h2 class="ref-title" id="rv-title">' + w.cite + ' ' + REL[w.rel][1].charAt(0).toLowerCase() + REL[w.rel][1].slice(1) + '</h2><p class="ref-line">' + esc(p.title) + '</p><blockquote class="rq-quote">' + esc(w.quote) + '<cite>' + w.cite + ', ' + w.read + '</cite></blockquote>'
-      + (w.read === 'abstract' ? '<p class="rq-note is-warn">' + icon('alert') + '<span>The agent read only the abstract.</span></p>' : '')
-      + '<div class="rv-as"><label for="rv-rel">Accept as</label><select class="select" id="rv-rel">' + Object.entries(REL).map(([rel, r]) => '<option value="' + rel + '"' + (rel === w.rel ? ' selected' : '') + '>' + r[1] + '</option>').join('') + '</select></div>'
-      + '<div class="ref-actions"><button class="btn btn-primary" type="button" id="rv-accept">' + icon('check') + 'Accept</button><button class="btn" type="button" id="rv-reject">' + icon('x') + 'Reject</button></div></section>'
-      + fold('Why the agent thinks so', '', '<p class="ref-line">' + esc(w.why) + '</p>') + fold('How often it agrees with you', '41 of 50', '<p class="ref-line">On 50 links you marked yourself (Fatigue set, 2026-11-20), Sonnet 5.5 chose the same as you 41 times. It has not been measured on abstracts only.</p>')
-      + (list.length > 1 ? '<h3 class="field-label">Next</h3>' + list.filter(x => x.w !== w).map(x => '<button class="rv-next" type="button" data-k="' + list.indexOf(x) + '"><span class="trunc">' + esc(x.p.title) + '</span><span class="meta">' + x.w.cite + '</span></button>').join('') : '') + '</div>';
-    menu('rv-more');
-    const pick = x => { card = x; if (x) current = x.p; draw(); };
-    const decide = (some, yes) => {
-      const was = some.map(x => ({ x, rel: x.w.rel, at: x.p.works.indexOf(x.w), works: x.p.works.slice() }));
-      if (some.length === 1 && yes) some[0].w.rel = $('#rv-rel').value;
-      some.forEach(x => { if (yes) x.w.state = 'confirmed'; else x.p.works = x.p.works.filter(k => k !== x.w); });
-      card = null; draw(); const next = $('#rv-accept'); if (next && all().length) next.focus();
-      say((yes ? 'Accepted ' : 'Rejected ') + (some.length === 1 ? some[0].w.cite : plural(some.length, 'link')) + '.', () => { was.reverse().forEach(({ x, rel, works }) => { x.w.state = 'suggested'; x.w.rel = rel; if (!yes) x.p.works = works; }); draw(); });
-    };
-    $('#rv-accept').onclick = () => decide([card], true); $('#rv-reject').onclick = () => decide([card], false);
-    host.querySelectorAll('[data-many]').forEach(b => b.onclick = () => decide(b.hasAttribute('data-all') ? all() : all().filter(x => x.p === p), b.dataset.many === 'accept'));
-    host.querySelectorAll('.rv-next').forEach(b => b.onclick = () => { pick(list[b.dataset.k]); $('#rv-accept').focus(); });
-  }
-  function draw() { rows(); details(); review(); }
+  const {icon, esc, plural, menu, fold, say} = VocabularyUI, theme = ThemeParts.themes.find(t => t.name === 'Variable-amplitude loading');
+  const FROM = 2017;
+  $('#panel-agent').innerHTML = VocabularyUI.agentPanel({ about: 'Variable-amplitude loading', you: 'Which references of this theme still need me?', agent: 'Eight of 19. They have one of its keywords, but nobody has confirmed them. I can explain why each one matches; I cannot confirm them for you.' });
 
-  const field = (id, label, control, help = '') => '<div class="dialog-field"><label class="field-label" for="' + id + '">' + label + '</label>' + control + (help ? '<p class="field-help" id="' + id + '-help">' + help + '</p>' : '') + '</div>', options = list => list.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('');
-  const lookDialog = dialog({ title: 'Look for open problems', ok: 'Start', note: 'What the agent finds waits in Review, each with the sentence it comes from.',
-    body: field('lk-what', 'Look for', '<select class="select" id="lk-what">' + options([['open', 'Problems its references leave open'], ['later', 'Later work on the problems already here'], ['both', 'Both']]) + '</select>')
-      + field('lk-where', 'Where', '<select class="select" id="lk-where">' + options([['library', 'Only this library'], ['1', 'Also works that cite these references'], ['2', 'Also works that cite those works']]) + '</select>')
-      + field('lk-max', 'Read at most', '<input class="input" id="lk-max" type="number" min="1" max="500" value="19" aria-describedby="lk-max-help">', ''),
-    onOpen: (root, what = 'open') => { $('#lk-what').value = what; $('#lk-where').value = what === 'later' ? '1' : 'library'; estimate(); },
-    onOk: () => say('The agent is reading up to ' + $('#lk-max').value + ' works. It stops there, and what it finds waits in Review.') });
-  $('#lk-max').insertAdjacentHTML('afterend', '<p class="field-help" id="lk-max-help"></p>');
-  function estimate() { const n = { library: 19, 1: 60, 2: 200 }[$('#lk-where').value]; $('#lk-max').value = n; $('#lk-max-help').textContent = n === 19 ? 'Works. 12 have the full text; 7 only the abstract.' : 'Works. It stops at this number, even if there are more.'; }
-  $('#lk-where').onchange = estimate;
-  const look = (from, what) => lookDialog(from, what);
-  const newDialog = dialog({ title: 'New problem', ok: 'Add problem', body: field('np-title', 'Problem', '<input class="input" id="np-title" required autocomplete="off">') + field('np-ref', 'Reference that leaves it open', '<select class="select" id="np-ref">' + ThemeParts.refs(theme).slice(0, 8).map(r => '<option>' + r.cite + '</option>').join('') + '</select>') + field('np-quote', 'Its words', '<textarea class="textarea" id="np-quote" rows="3" required></textarea>', 'Copy the sentence from the reference.'),
-    onOpen: root => { root.querySelector('form').reset(); }, onOk: () => { const p = { title: $('#np-title').value, works: [W('poses', $('#np-ref').value, $('#np-quote').value)] }; problems = [...problems, p]; current = p; draw(); say('Problem added.', () => { problems = problems.filter(x => x !== p); current = problems[0]; draw(); }); } });
-  const merge = dialog({ title: 'Merge with another problem', ok: 'Merge', note: ' ', body: field('mg-to', 'Problem', '<select class="select" id="mg-to"></select>') ,
-    onOpen: root => { root.querySelector('.dialog-note').textContent = 'The works of “' + current.title + '” move to the one you choose.'; $('#mg-to').innerHTML = problems.map((p, i) => p === current ? '' : '<option value="' + i + '">' + esc(p.title) + '</option>').join(''); },
-    onOk: () => { const from = current, to = problems[$('#mg-to').value], old = problems.slice(), works = to.works; to.works = [...works, ...from.works].sort((a, b) => a.year - b.year); problems = problems.filter(p => p !== from); current = to; card = null; draw(); say('Merged into “' + esc(to.title) + '”.', () => { problems = old; to.works = works; current = from; draw(); }); } });
-  const split = dialog({ title: 'Split in two', ok: 'Split', note: 'The works you mark go to the new problem.', body: field('sp-title', 'New problem', '<input class="input" id="sp-title" required autocomplete="off">') + '<ul class="dialog-list" id="sp-works"></ul>',
-    onOpen: root => { $('#sp-title').value = ''; $('#sp-works').innerHTML = confirmed(current).map((w, i) => '<li><label class="rf-pick"><input type="checkbox" value="' + i + '"' + (i ? '' : ' disabled') + '> ' + w.cite + '</label><span class="year">' + REL[w.rel][1] + '</span></li>').join('');
-      const ok = root.querySelector('[type="submit"]'), check = () => { ok.disabled = !root.querySelector('input:checked'); }; $('#sp-works').onchange = check; check(); },
-    onOk: root => { const from = current, works = from.works, old = problems.slice(), pick = [...root.querySelectorAll('input:checked')].map(i => confirmed(from)[i.value]), made = { title: $('#sp-title').value, works: pick }; from.works = works.filter(w => !pick.includes(w)); problems = [...problems]; problems.splice(problems.indexOf(from) + 1, 0, made); current = made; draw(); say('Split in two.', () => { from.works = works; problems = old; current = from; draw(); }); } });
+  /* The theme itself, as beside the taxonomy (taxonomy.html); its references are on the page. */
+  function details() {
+    const words = (list, name) => '<h4 class="field-label">' + name + '</h4><ul class="th-kw">' + list.map(k => { const row = VocabularyFixture.entry(k); return '<li><button class="th-kw-open" type="button">' + icon(row.kind === 'term' ? 'layers' : 'tag') + '<span>' + esc(row.name) + '</span><span class="kt-count tnum">' + row.count + '</span></button></li>'; }).join('') + '</ul>';
+    $('#th-view').innerHTML = '<div class="dock-scroll ref-scroll"><section class="ref-sec" aria-labelledby="th-view-title"><div class="ref-kind"><span class="chip">' + icon('list-tree') + 'Theme</span><span class="meta trunc">in ' + esc(theme.parent) + '</span>'
+      + '<div class="menu-anchor kt-more-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="th-more" aria-haspopup="menu" aria-expanded="false" aria-controls="th-menu" aria-label="More about this theme" title="More">' + icon('more') + '</button><div class="menu" id="th-menu" role="menu" aria-label="More about this theme" hidden><a class="menu-item" role="menuitem" href="taxonomy.html#history">' + icon('history') + 'History…</a></div></div></div>'
+      + '<h2 class="ref-title" id="th-view-title">' + esc(theme.name) + '</h2><p class="kt-line"><span>' + plural(theme.confirmed, 'reference') + '</span><span>' + theme.proposed + ' to confirm</span><a href="problems.html">' + plural(theme.problems, 'open problem') + '</a><span class="kt-line-in">' + icon('pin') + 'In this project</span></p>'
+      + '<p class="ref-line">' + esc(theme.definition) + '</p><div class="ref-actions"><button class="btn" type="button" id="th-edit-open" aria-haspopup="dialog">' + icon('pencil') + 'Edit…</button></div></section>'
+      + fold('Keywords', theme.includes.length + ' and ' + theme.excludes.length + ' excluded', words(theme.includes, 'Includes') + words(theme.excludes, 'Excludes'), { open: true }) + '</div>';
+    menu('th-more'); $('#th-edit-open').onclick = () => ThemeParts.edit(theme, renamed);
+  }
+  const renamed = () => { $('#tp-title').textContent = theme.name; details(); };
 
   /* References of the theme: the same list as in Taxonomy. */
   function references() {
     const host = $('#tp-refs');
     host.innerHTML = '<h2 class="cov-h">To confirm</h2><div id="rf-due"></div>' + fold('Confirmed', '<span id="rf-n"></span>', '<div id="rf-ok"></div>');
     const count = () => { $('#rf-n').textContent = theme.confirmed; $('#tpn-references').textContent = theme.confirmed + theme.proposed; $('#rf-denom').innerHTML = '<span><b>' + theme.confirmed + '</b> confirmed · <b>' + theme.proposed + '</b> to confirm · 12 with full text</span>'; };
-    const lists = [['#rf-due', 'proposed'], ['#rf-ok', 'confirmed']].map(([id, st]) => ThemeParts.references($(id), theme, { state: st, onChange: () => { lists.forEach(l => l.paint()); count(); } }));
+    const lists = [['#rf-due', 'proposed'], ['#rf-ok', 'confirmed']].map(([id, st]) => ThemeParts.references($(id), theme, { state: st, onChange: () => { lists.forEach(l => l.paint()); count(); details(); } }));
     count();
   }
   const YEARS = [2, 3, 2, 2, 3, 3, 2, 2, 0];
@@ -329,16 +214,12 @@
     ].map(([ic, a, b, act]) => '<li>' + icon(ic) + '<div class="txt"><b>' + a + '</b><span class="meta">' + b + '</span></div>' + act + '</li>').join('') + '</ul>';
   $('#cov-text').onclick = () => say('Looking for 7 full texts in open access. The ones it finds are added to the references.');
 
-  $('#pb-rows').addEventListener('click', event => { const tr = event.target.closest('tr'); if (!tr) return; current = problems[tr.dataset.i]; card = null; draw(); if (showDock && $('#tab-agent').getAttribute('aria-selected') === 'true') showDock('panel-details'); $('#pb-rows tr[aria-selected="true"]').focus(); });
-  $('#pb-rows').addEventListener('keydown', event => { const tr = event.target.closest('tr'), next = { ArrowDown: tr.nextElementSibling, ArrowUp: tr.previousElementSibling }[event.key]; if (next) { event.preventDefault(); next.click(); } });
   menu('tp-more');
-  $('#tp-look').onclick = event => look(event.currentTarget, 'open'); $('#tp-new').onclick = () => newDialog($('#tp-more')); $('#tp-add').onclick = () => ThemeParts.add(theme, $('#tp-more'), references); $('#tp-edit').onclick = () => ThemeParts.edit(theme, () => { $('#tp-title').textContent = theme.name; });
+  $('#tp-add').onclick = () => ThemeParts.add(theme, $('#tp-more'), () => { references(); details(); }); $('#tp-edit').onclick = () => ThemeParts.edit(theme, renamed);
   const tabs = $$('#tp-tabs [role="tab"]'); SharedUI.tabs(tabs); SharedUI.rovingTabs($('#tp-tabs'));
-  tabs.forEach(t => t.addEventListener('click', () => { part = t.id.slice(4); details(); }));
-  if (location.hash === '#empty') { problems = []; current = null; }
-  showDock = SharedUI.dockTabs();
-  references(); draw();
-  ({ '#suggestions': () => showDock('panel-review'), '#look': () => look($('#tp-look'), 'open'), '#new': () => newDialog($('#tp-more')), '#merge': () => merge($('#pb-more')), '#split': () => split($('#pb-more')), '#references': () => tabs[1].click(), '#coverage': () => tabs[2].click() }[location.hash] || (() => {}))();
+  SharedUI.dockTabs();
+  references(); details();
+  if (location.hash === '#coverage') tabs[1].click();
 })();
 </script>
 </body>

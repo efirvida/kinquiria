@@ -12,7 +12,7 @@
   const {icon, esc, plural, say, dialog} = VocabularyUI, fixture = VocabularyFixture;
   const T = (name, parent, confirmed, proposed, problems, project, cited = '', extra = {}) => ({ name, parent, confirmed, proposed, problems, project, cited, excludes: [], includes: [], log: [['2026-08-20', 'Theme created']], definition: '', ...extra,
     ...(({ definition, includes }) => ({ definition: extra.definition || definition, includes: extra.includes || includes }))(fixture.themes.find(t => t.name === name) || { definition: '', includes: [] }) });
-  /* problems: open problems recorded in the theme; null when nobody has looked for them. */
+  /* problems: open problems that its references state; null when there are none. */
   const themes = [
     T('Fatigue models', null, 4, 3, null, true),
     T('S–N and stress-life', 'Fatigue models', 12, 7, 2, true),

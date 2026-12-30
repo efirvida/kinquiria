@@ -54,7 +54,7 @@ const open = async (page: Page, app: LibraryApp) => {
 test("Taxonomy: one tree with its counts, folded and walked with the keys, its keywords shown when asked for", async ({ page, app }) => {
   await seed(app);
   await open(page, app);
-  await expect(table(page).getByRole("columnheader")).toHaveText(["Theme", "References", "To confirm", "Project"]);
+  await expect(table(page).getByRole("columnheader")).toHaveText(["Theme", "References", "To confirm", "Open problems", "Project"]);
   await row(page, "Loading and spectra").getByRole("button", { name: "Fold Loading and spectra" }).click();
   await expect(row(page, "Variable amplitude")).toHaveCount(0);
   await row(page, "Loading and spectra").getByRole("button", { name: "Unfold Loading and spectra" }).click();
