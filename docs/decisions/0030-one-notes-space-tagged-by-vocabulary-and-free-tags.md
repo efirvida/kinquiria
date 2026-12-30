@@ -3,6 +3,7 @@
 **Date:** 2026-10-27
 **Status:** Accepted (intent, 2026-12-10, acceptance review; decision 10 superseded; decisions 2, 4 to 9, 11 and 12 to build before the first version is released). History: Proposed (design only; the maintainer's description and answers, 2026-10-27)
 **Implementation:** partial: decision 10's project-local vocabulary files are built (see *Implementation (2026-10-28)* at the end); the notes tags and the rest are not. `map.html` already shows tags on a note (`.tag` chips) and the origin legend (Free, Source, Claim, Cell). The Notes view is drawn in `docs/design/mockups/notes.html` (table and graph); the tag model and the vocabulary scope are not built.
+**Note (2026-12-30):** the line above is of 2026-10-28. The scope of a vocabulary is that of [ADR-0038](0038-vocabulary-belongs-to-the-library-projects-select.md): it belongs to the library.
 **Implementation (2026-12-24):** decisions 1 to 9, 11 and 12 are built, with the two changes of 2026-12-10; see *Implementation (2026-12-24)* at the end, which replaces the two lines below where they differ.
 **Implementation (2026-12-10):** notes live in `.kinquiria/notes/` (`packages/core/src/layout.ts`); tags are built as text (`views/notes/NoteTags.tsx`, `packages/workbench-server/src/notes-tags.ts`), not by reference; notes are listed, read and edited in Maps and notes. Not built: the Notes page with table and graph, the proposed state of a tag, promotion.
 **Supersedes:** — (amends where ADR-0011 puts concepts; see decision 10)

@@ -3,6 +3,7 @@
 **Date:** 2026-11-02
 **Status:** Accepted (maintainer's decision; mockup and build not started for the screen itself)
 **Implementation:** decision 3 is built ([ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md)), and so is decision 1: the notebooks and scripts that were open come back, with the one that was shown. Decision 2 is not: a project without a notebook opens none.
+**Note (2026-12-30):** decision 2 is not built and is not wanted as it was written: a project opens in its files, and Analysis is a page with its own beginning ([ADR-0073](0073-analysis-scripts-beside-notebooks.md)), where a notebook is made with one button. Opening one by itself would make a file that nobody asked for.
 **Supersedes:** —
 **Related:** [ADR-0048](0048-person-creates-the-environment-on-first-use.md) (the person creates the environment, with pixi); [ADR-0049](0049-first-use-environment-proposal-not-built.md) (the first-use proposal drawn in `notebook-first-use.html`); [the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification).
 

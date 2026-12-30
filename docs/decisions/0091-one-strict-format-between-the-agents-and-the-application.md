@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-26
 **Status:** Accepted. The maintainer asked for one strict and uniform format in all that passes between the agents and the parts of the system, the answers to the person included, so that malformed or invented output damages nothing and visual widgets can be drawn over the answers. The shape below is open to change once it is used.
-**Implementation:** decisions 1, 2, 4 and 6 built 2026-12-26; decision 3 as amended below; decision 5 not built.
+**Implementation:** decisions 1, 2, 4 and 6 built 2026-12-26; decision 3 as amended below; decision 5 for claims and for what was kept, as the amendment says.
 **Extends:** [ADR-0013](0013-desktop-workbench.md), [ADR-0014](0014-agent-access-to-workspace-knowledge.md)
 
 ## Context

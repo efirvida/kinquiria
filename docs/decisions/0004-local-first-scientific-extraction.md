@@ -4,6 +4,7 @@
 **Status:** Accepted (design intent only; tools and quality untested here)
 **Implementation (2026-10-24):** Partial: Poppler PDF text in `packages/harness/src/pdf.ts` and `packages/harness/src/acquire-tools.ts`; HTML and JATS text in `packages/library/src/text.ts`. Tables, charts and formulas are experiments (M2b, M3), not packages.
 **Amended (2026-12-24):** printed tables and equations are read in the reader; see the amendment at the end. Charts are ADR-0082's.
+**Implementation (2026-12-30):** this replaces the last sentence of the line of 2026-10-24: tables, equations and charts are read in the application. What is left is under *Not built* at the end.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0003](0003-incremental-validation-roadmap.md)
 

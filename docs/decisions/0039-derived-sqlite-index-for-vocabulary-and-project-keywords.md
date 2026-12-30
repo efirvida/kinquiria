@@ -3,6 +3,7 @@
 **Date:** 2026-10-30
 **Status:** Accepted (the maintainer's decision, 2026-10-30: add a derived SQLite index; the files stay the truth)
 **Implementation:** built (unit 3, 2026-10-30). `packages/harness/src/vocabulary-index.ts` (the two kinds of index and `openProjectMembership`), `project-selection.ts` (the selection log), `packages/workbench-server/src/keyword-selection.ts` and the methods `keywords.selection.list` / `.add` / `.remove`. `inProject` is added to the rows of `keywords.provenance`, `vocabulary.concepts.list` and `taxonomy.get`. No place in the project can refer to a keyword, term, theme or taxonomy yet (decision 6), so today the index finds nothing cited; the machinery is tested with a scanner injected by the test.
+**Implementation (2026-12-30):** a saved search is a place that cites, so the index finds what it was made for; the last sentence of the line above is out of date.
 **Related:** [ADR-0038](0038-vocabulary-belongs-to-the-library-projects-select.md) (decisions 4 and 5), [ADR-0005](0005-canonical-bibliographic-ingestion.md) (JSON truth, SQLite only derived), [ADR-0007](0007-grounded-retrieval.md) and [ADR-0018](0018-semantic-retrieval-accelerator.md) (one derived index; `node:sqlite`), [ADR-0027](0027-library-query-port.md) (qualified references; a derived SQLite engine is allowed behind the port), [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md) (vocabulary tags on notes)
 
 ## Context

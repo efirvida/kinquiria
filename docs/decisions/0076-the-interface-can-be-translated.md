@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-23
 **Status:** Accepted in intent (maintainer, 2026-12-23: *"tambien necesitariamos internacionalizacion de la UI"*). The decisions below are the agent's, to review.
-**Implementation:** the interface is in English and Spanish (`packages/workbench-app/src/renderer/i18n/`, `pnpm --filter @kinquiria/workbench-app i18n:extract` and `i18n:check`). Left: the sentences that the server writes.
+**Implementation:** the interface is in English and Spanish (`packages/workbench-app/src/renderer/i18n/`, `pnpm --filter @kinquiria/workbench-app i18n:extract` and `i18n:check`). The sentences that the server writes are translated too (`i18n/server-sentences.ts`).
 **Related:** [ADR-0065](0065-appearance-editor-colour-schemes-and-text-size.md), [ADR-0022](0022-writing-assistance-in-the-manuscript-editor.md) (the language of the manuscript, a different thing), [ADR-0069](0069-licences-of-shipped-dependencies.md)
 
 ## Context

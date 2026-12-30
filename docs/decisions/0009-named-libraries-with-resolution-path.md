@@ -1,8 +1,9 @@
 # ADR-0009 — Scope libraries by name, with a resolution path declared per research
 
 **Date:** 2026-10-23 (records a decision taken earlier, in the first design of the architecture; that date was not recorded)
-**Status:** Accepted (named-library backend implemented; UI and access control remain open)
+**Status:** Accepted, implemented but for access control
 **Implementation:** Backend implemented for issue #191; see [Implementation](#implementation).
+**Implementation (2026-12-30):** the interface is built too: libraries are made, added, ordered, renamed, set to read only and shared as one file (`docs/design/mockups/library-manager.html`). Access control waits for an application with several users.
 **Supersedes:** —
 **Related:** [ARCHITECTURE.md, libraries](../../ARCHITECTURE.md#libraries); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0003](0003-incremental-validation-roadmap.md); issue #16
 
