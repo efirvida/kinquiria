@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
+import { tipNow } from "../../ui/own-keys";
 import { PickFile } from "../../ui/PickFile";
 import { TabPanel } from "../../ui/Tabs";
 import { viewerFor } from "../../viewers";
@@ -173,7 +174,7 @@ export function FileGroup({
                 <button
                   className="btn btn-sm"
                   type="button"
-                  title={t`Save (Ctrl+S)`}
+                  title={tipNow(t`Save (Ctrl+S)`)}
                   disabled={doc?.saving}
                   onClick={() => void doc?.save()}
                 >

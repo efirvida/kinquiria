@@ -280,3 +280,19 @@ The maintainer confirmed that the black editor is their explicit requirement, ma
 ## Amendment of 2026-12-30: a scheme from a file
 
 Settings › Appearance › More colour schemes reads a colour theme of VS Code (`appearance/vscode-theme.ts`). It takes the colours of the editor (`colors`) and, for each role of decision 5, the colour the theme gives to the scope that role has in VS Code (`tokenColors`); what the theme leaves out has the colour VS Code gives. The file is not kept: the colours that were read are, in `appearance.ownSchemes`, at most eight schemes. A theme that is only a pointer to another file, or that colours the window and not the text, is refused in words. The new scheme is chosen at once, and its lowest contrast is shown as that of the others.
+
+## Amendment of 2026-12-30: high contrast of the interface
+
+This closes the point left open under "A high-contrast **interface**".
+
+- Settings › Appearance › Advanced has a switch, *High contrast*, for the whole window in both themes. Until the person chooses, it is what the computer asks for (`prefers-contrast: more`). It is the setting `appearance.contrast` (`system`, `high`, `normal`), personal like the others, and *Reset* puts it back.
+- The page says `data-contrast="high"` and `tokens.css` has the colours: text at least 7:1 on every surface it is drawn on, lines at least 3:1, series of a chart at least 4.5:1. The hue of each role stays. A test measures every pair in the file.
+- The editor keeps its own scheme: it is chosen apart, and two of them have high contrast (decision 4).
+- A window with the forced colours of Windows is drawn by the browser with those, as before.
+
+## Amendment of 2026-12-30: how the editor is drawn, and its keys
+
+- Settings › Writing › Advanced › Editor has the letters (IBM Plex Mono, JetBrains Mono, Fira Code or the computer's), the joined signs, the height of a line, the spaces of a tab, the wrapping, the minimap, spaces and tabs, the cursor and the space after the last line. They are personal settings (`appearance.editor*`) of the one editor, so files, manuscripts, notes and cells have them. A cell has no minimap and ends where its text does.
+- A file that is indented keeps its own indentation, and what is chosen for one file (Alt+Z, *Indentation*) wins over the setting.
+- Keys like those of VS Code, Vim or Emacs. Vim is `monaco-vim` (MIT), read only when it is chosen; its line, with the mode, a search and a command, is under the text. The keys of Emacs are of the application, on the commands of the editor. The cells of a notebook keep Jupyter's (ADR-0064), and Ctrl with a letter is the editor's while it has the keyboard.
+- A person can change the keys of a command. The application is written with the original ones; `ui/own-keys.ts` hears the keyboard first and turns the new keys into the original ones. Menus, tips, the palette and Help show the new ones. Commands of different places with the same keys change together. Ctrl+A, C, V, X and Z are the same in every program and are not in the list.

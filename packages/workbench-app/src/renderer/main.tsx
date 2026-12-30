@@ -8,8 +8,10 @@ import { applyStoredAppearance } from "./appearance/appearance";
 import { i18n } from "./i18n/language";
 import { startLanguage } from "./i18n/start";
 import { createTransport } from "./transport";
+import { hearKeysFirst } from "./ui/own-keys";
 
 applyStoredAppearance();
+hearKeysFirst();
 document.title = PRODUCT_NAME;
 const container = document.getElementById("root");
 if (!container) throw new Error("missing #root");

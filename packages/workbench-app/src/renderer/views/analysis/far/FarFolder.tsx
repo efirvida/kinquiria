@@ -12,6 +12,7 @@ import { Failure } from "../../../ui/Failure";
 import { Icon } from "../../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../../ui/Menu";
 import { type Come, Opening } from "../../../ui/Opening";
+import { tipNow } from "../../../ui/own-keys";
 import { useDockDefault } from "../../../ui/panels";
 import { baseName, dirName, formatBytes } from "../../../ui/paths";
 import { panelId, TabPanel, Tabs } from "../../../ui/Tabs";
@@ -450,7 +451,7 @@ function Page({
     <button
       className="btn btn-sm"
       type="button"
-      title={t`Save (Ctrl+S)`}
+      title={tipNow(t`Save (Ctrl+S)`)}
       disabled={doc.saving}
       onClick={() => void doc.save()}
     >
@@ -644,7 +645,7 @@ function Page({
                   {line !== undefined && (
                     <RunSplit
                       label={t`Run`}
-                      title={t`Run it on ${folder.computer} (F5)`}
+                      title={tipNow(t`Run it on ${folder.computer} (F5)`)}
                       blocked={sendingTo}
                       items={() => [
                         { label: t`Run`, icon: "play", keys: "F5", run: runNow },

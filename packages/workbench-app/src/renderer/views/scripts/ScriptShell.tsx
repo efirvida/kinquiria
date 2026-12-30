@@ -5,6 +5,7 @@ import { useBridge, useRequest } from "../../bridge/bridge";
 import { baseName } from "../../outputs/types";
 import { go, goFile } from "../../route";
 import { Icon } from "../../ui/Icon";
+import { tipNow } from "../../ui/own-keys";
 import { Dock, type DockTab } from "../analysis/Dock";
 import { JobDialog } from "../analysis/JobDialog";
 import { Jobs } from "../analysis/Jobs";
@@ -155,7 +156,7 @@ export function ScriptShell({
         <div className="toolbar" role="toolbar" aria-label={t`Run`}>
           <RunSplit
             label={t`Run`}
-            title={t`Run the file (F5)`}
+            title={tipNow(t`Run the file (F5)`)}
             blocked={blocked}
             items={() => runMenu(actions, blocked, control.blocked)}
             onRun={actions.runFile}

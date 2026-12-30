@@ -11,6 +11,12 @@
 /* The text editor (Monaco) fills the mockup's .ed-scroll and scrolls itself; the page around it does not scroll. */
 .ed-scroll { overflow: hidden; }
 .ed-scroll > .ed-monaco { position: absolute; inset: 0; }
+/* With the keys of Vim: its mode, a search and a command are written under the text. */
+.ed-scroll > .ed-monaco.has-line, .note-editor > .ed-monaco.has-line { bottom: 26px; }
+.ed-line-of-vim { position: absolute; inset: auto 0 0; height: 26px; padding: 0 var(--s-3); border-top: 1px solid var(--border); background: var(--surface); color: var(--ink-muted); font-size: var(--text-xs); line-height: 25px; }
+.ed-line-of-vim > span > span:nth-child(2) { display: none; }
+.ed-line-of-vim input:focus-visible { box-shadow: none; }
+.ed-line-of-vim input { border: 0; background: transparent; color: var(--ink); font: inherit; outline: none; }
 /* The current line is drawn between two rules (files-text.css `.code-line.is-cur .lc`), not boxed. */
 .ed-monaco .monaco-editor .ed-line { background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 1px 0 var(--border), inset 0 -1px 0 var(--border); }
 /* The bold of the bundled font is its 600, which is taller than its 400: it does not move the line it is in. */

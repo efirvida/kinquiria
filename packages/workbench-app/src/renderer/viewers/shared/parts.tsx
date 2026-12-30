@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type ReactNode, useId } from "react";
 import { Icon, type IconName } from "../../ui/Icon";
+import { tipNow } from "../../ui/own-keys";
 
 /** One line said about the step (`cd-line-note`). */
 export function Line({
@@ -45,7 +46,7 @@ export function LookTools({
   );
   return (
     <>
-      {tool("undo", t`Undo`, t`Undo (Ctrl+Z)`, onUndo)}
+      {tool("undo", t`Undo`, tipNow(t`Undo (Ctrl+Z)`), onUndo)}
       {onZoom && (
         <>
           {tool("minus-circle", t`Smaller`, t`Smaller (-)`, () => onZoom(1 / ZOOM))}

@@ -27,6 +27,7 @@ type Route = Omit<Methods["routing.set"]["params"], "scope" | "kind" | "reset">;
 type Data = { values: Record<string, Value>; routing: Record<string, Route> };
 const defaults: Record<string, Value> = {
   "appearance.theme": "system",
+  "appearance.contrast": "system",
   "appearance.interfaceScale": 100,
   "appearance.interfaceLetters": "sans",
   "appearance.editorFontSize": 14,
@@ -37,6 +38,18 @@ const defaults: Record<string, Value> = {
   "appearance.language": "system",
   "appearance.sideNames": false,
   "appearance.pdfPages": "theme",
+  "appearance.editorFont": "plex",
+  "appearance.editorLigatures": false,
+  "appearance.editorLineHeight": "normal",
+  "appearance.editorTabSize": 2,
+  "appearance.editorWrap": true,
+  "appearance.editorMinimap": false,
+  "appearance.editorBlanks": false,
+  "appearance.editorCaret": "line",
+  "appearance.editorBlinking": true,
+  "appearance.editorPastEnd": true,
+  "appearance.editorKeys": "vscode",
+  "appearance.keys": "{}",
   "files.openWithoutAsking": "",
   "startup.guideSeen": false,
   thinkingCeiling: "high",
@@ -105,6 +118,36 @@ const isListOf = (value: unknown, known: readonly string[]): boolean => {
   return ids.every((id) => known.includes(id)) && new Set(ids).size === ids.length;
 };
 
+/** Keys for commands: each a chord such as `Ctrl+Alt+B`, and none given to two of them. */
+const isKeys = (value: unknown): boolean => {
+  if (typeof value !== "string" || value.length > 20_000) return false;
+  try {
+    const read: unknown = JSON.parse(value);
+    if (typeof read !== "object" || read === null || Array.isArray(read)) return false;
+    const chord = /^(?:Ctrl\+)?(?:Alt\+)?(?:Shift\+)?(?:[^\s+]{1,9})$/;
+    const news = Object.values(read);
+    return (
+      Object.keys(read).every((one) => chord.test(one)) &&
+      news.every((one) => typeof one === "string" && chord.test(one)) &&
+      new Set(news).size === news.length
+    );
+  } catch {
+    return false;
+  }
+};
+/** The settings that are one of a few words. */
+const ONE_OF: Readonly<Record<string, readonly string[]>> = {
+  "appearance.theme": ["system", "light", "dark"],
+  "appearance.contrast": ["system", "high", "normal"],
+  "appearance.interfaceLetters": INTERFACE_LETTERS,
+  "appearance.language": INTERFACE_LANGUAGES,
+  "appearance.pdfPages": ["theme", "original"],
+  "appearance.editorFont": ["plex", "jetbrains", "fira", "system"],
+  "appearance.editorLineHeight": ["compact", "normal", "wide"],
+  "appearance.editorCaret": ["line", "block", "underline"],
+  "appearance.editorKeys": ["vscode", "vim", "emacs"],
+};
+
 export function validateSetting(key: string, value: unknown): void {
   if (!SETTING_KEYS.includes(key)) throw new InvalidParams("Unknown non-secret setting.");
   const limit = NOTEBOOK_LIMITS[key];
@@ -121,20 +164,20 @@ export function validateSetting(key: string, value: unknown): void {
     return;
   }
   let valid = false;
-  if (key === "appearance.theme") valid = ["system", "light", "dark"].includes(value as string);
+  const words = ONE_OF[key];
+  if (words !== undefined) valid = words.includes(value as string);
   else if (key === "appearance.interfaceScale") valid = INTERFACE_SCALES.includes(value as never);
-  else if (key === "appearance.interfaceLetters")
-    valid = INTERFACE_LETTERS.includes(value as never);
   else if (key === "appearance.editorFontSize")
     valid = Number.isSafeInteger(value) && (value as number) >= 10 && (value as number) <= 32;
-  else if (key === "appearance.language") valid = INTERFACE_LANGUAGES.includes(value as never);
-  else if (key === "appearance.pdfPages") valid = value === "theme" || value === "original";
+  else if (key === "appearance.editorTabSize")
+    valid = Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= 8;
   else if (key === "appearance.editorScheme")
     valid =
       value === "default" ||
       [...BUILT_IN_SCHEMES, ...CLASSIC_SCHEMES].includes(value as never) ||
       (typeof value === "string" && /^own-[a-z0-9-]{1,40}$/.test(value));
   else if (key === "appearance.installedSchemes") valid = isListOf(value, CLASSIC_SCHEMES);
+  else if (key === "appearance.keys") valid = isKeys(value);
   else if (key === "appearance.ownSchemes") valid = isJsonList(value);
   else if (key === "files.openWithoutAsking") valid = isListOf(value, REMEMBERED_PLACES);
   else if (key === "thinkingCeiling") valid = THINKING_LEVELS.includes(value as never);

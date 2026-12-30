@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { baseName } from "../../../outputs/types";
 import { Icon } from "../../../ui/Icon";
+import { tipNow } from "../../../ui/own-keys";
 import { idleTime, whereText } from "../../notebook/words";
 import { Console } from "../../scripts/Console";
 import { farRunMenu } from "../../scripts/menus";
@@ -81,7 +82,7 @@ export function FarScript({
         <div className="toolbar" role="toolbar" aria-label={t`Run`}>
           <RunSplit
             label={t`Run`}
-            title={t`Run it on ${computer} (F5)`}
+            title={tipNow(t`Run it on ${computer} (F5)`)}
             blocked={program.blocked}
             items={() =>
               farRunMenu(

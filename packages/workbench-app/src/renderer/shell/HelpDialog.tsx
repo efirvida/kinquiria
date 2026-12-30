@@ -9,6 +9,7 @@ import { useAgentModel } from "../ui/AgentModel";
 import { Icon } from "../ui/Icon";
 import { Modal } from "../ui/Modal";
 import { menuCommands } from "../ui/menu-commands";
+import { keysNow } from "../ui/own-keys";
 import { useOnline } from "../ui/useOnline";
 import { guideOf, type KeyGroup, keysOf } from "./help-keys";
 
@@ -20,7 +21,7 @@ function Keys({ keys }: { keys: string }) {
       {keys.split("  ").map((key, at) => (
         <Fragment key={key}>
           {at > 0 && " "}
-          {key === "or" ? t`or` : <kbd>{key}</kbd>}
+          {key === "or" ? t`or` : <kbd>{keysNow(key)}</kbd>}
         </Fragment>
       ))}
     </dd>
@@ -113,7 +114,7 @@ function HelpDialog({ onClose, welcome }: { onClose(): void; welcome: boolean })
       </div>
       <p className="dialog-note">
         <Trans>
-          <kbd>Ctrl+Shift+P</kbd> does any of them by its name, from any place.
+          <kbd>{keysNow("Ctrl+Shift+P")}</kbd> does any of them by its name, from any place.
         </Trans>
       </p>
       <section className="help-keys" tabIndex={0} aria-label={t`Commands and keys`}>

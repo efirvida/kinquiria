@@ -52,6 +52,11 @@ msgstr ""
 msgid "· read-only"
 msgstr ""
 
+#. placeholder {0}: taken.name
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "“{0}” uses them. Change those first, or press others."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "\"{form}\" is already a keyword of this reference"
 msgstr ""
@@ -4437,6 +4442,11 @@ msgstr ""
 msgid "<0>{0}</0> and others are of packages that this document does not load: <1/>."
 msgstr ""
 
+#. placeholder {0}: keysNow("Ctrl+Shift+P")
+#: src/renderer/shell/HelpDialog.tsx
+msgid "<0>{0}</0> does any of them by its name, from any place."
+msgstr ""
+
 #. placeholder {0}: number(summary.confirmedToReserved)
 #. placeholder {1}: number(summary.notClassified)
 #. placeholder {2}: number(summary.notRun)
@@ -4603,10 +4613,6 @@ msgstr ""
 
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "<0>Countries.</0> Where the authors work, not their nationality. The borders of the map (Natural Earth) are only for orientation."
-msgstr ""
-
-#: src/renderer/shell/HelpDialog.tsx
-msgid "<0>Ctrl+Shift+P</0> does any of them by its name, from any place."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -5373,6 +5379,10 @@ msgstr ""
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "A SKOS file (.rdf, .ttl, .nt), or a table (.csv, .tsv) with the name of each subject and, if it has them, its code and its other names."
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "A small view of the whole file, at its right."
 msgstr ""
 
 #: src/renderer/views/notes/NotesFilters.tsx
@@ -7637,6 +7647,18 @@ msgstr ""
 msgid "Blade fatigue study"
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Blinking of the cursor"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Blinks"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Block"
+msgstr ""
+
 #: src/renderer/pdf/HighlightColours.tsx
 msgid "Blue"
 msgstr ""
@@ -7909,6 +7931,7 @@ msgstr ""
 #: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/scripts/dialogs.tsx
 #: src/renderer/views/settings/Disk.tsx
+#: src/renderer/views/settings/KeyboardSettings.tsx
 #: src/renderer/views/settings/Library.tsx
 #: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/models.tsx
@@ -8177,6 +8200,15 @@ msgstr ""
 msgid "Change lines {from} to {to} of {name}?"
 msgstr ""
 
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "Change the keys"
+msgstr ""
+
+#. placeholder {0}: command.name
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "Change the keys of {0}"
+msgstr ""
+
 #: src/renderer/shell/palette-commands.ts
 msgid "Change the language…"
 msgstr ""
@@ -8215,6 +8247,7 @@ msgstr ""
 #: src/renderer/views/computers/QueuedJob.tsx
 #: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/ManagerDialogs.tsx
+#: src/renderer/views/settings/KeyboardSettings.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/systematic/Extraction.tsx
 #: src/renderer/views/systematic/Protocol.tsx
@@ -9317,6 +9350,10 @@ msgstr ""
 msgid "comments co-author"
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Compact"
+msgstr ""
+
 #: src/renderer/views/files/FileGroup.tsx
 #: src/renderer/views/files/FileViewer.tsx
 msgid "Compare"
@@ -9609,6 +9646,10 @@ msgstr ""
 #: src/renderer/views/computers/SignIn.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Continue in the browser"
+msgstr ""
+
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Contrast of the interface"
 msgstr ""
 
 #: src/renderer/views/notes/NoteParts.tsx
@@ -10020,6 +10061,10 @@ msgstr ""
 #: src/renderer/views/library/useManyReferences.tsx
 #: src/renderer/views/library/useReferenceActions.tsx
 msgid "Ctrl C"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Cursor"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
@@ -10589,6 +10634,10 @@ msgstr ""
 msgid "Does not apply…"
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Does not blink"
+msgstr ""
+
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Does the analysis support it?"
 msgstr ""
@@ -11139,6 +11188,7 @@ msgid "Editing"
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
+#: src/renderer/views/settings/EditorSettings.tsx
 msgid "Editor"
 msgstr ""
 
@@ -11154,6 +11204,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Editor font size in pixels"
+msgstr ""
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "Editor, keyboard, what LaTeX provides"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
@@ -12454,6 +12508,10 @@ msgstr ""
 msgid "Following the references of your works"
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Font"
+msgstr ""
+
 #: src/renderer/views/ledger/useRelationNames.ts
 msgid "For"
 msgstr ""
@@ -12476,6 +12534,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "For a computer that is only reached from inside its network."
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "For a file with no indentation yet: another one keeps its own."
 msgstr ""
 
 #: src/renderer/views/settings/Notebooks.tsx
@@ -13793,6 +13855,10 @@ msgstr ""
 msgid "in all projects"
 msgstr ""
 
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "In files, manuscripts and notes. The cells of a notebook have those of Jupyter."
+msgstr ""
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "in for you"
 msgstr ""
@@ -13803,6 +13869,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Memory.tsx
 msgid "In full (optional)"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "In manuscripts and Markdown. Alt+Z changes it in the file you are in, also in code."
 msgstr ""
 
 #: src/renderer/views/discover/VocabularyDock.tsx
@@ -15397,6 +15467,10 @@ msgstr ""
 msgid "Its result is in this conversation."
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Its size is in <0>Appearance</0>."
+msgstr ""
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its sources"
 msgstr ""
@@ -15468,6 +15542,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "Jobs of this script"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Join characters such as != and ->"
 msgstr ""
 
 #: src/renderer/views/discover/Builder.tsx
@@ -15777,8 +15855,20 @@ msgstr ""
 msgid "Key U in the list"
 msgstr ""
 
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "Keyboard"
+msgstr ""
+
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "Keyboard shortcuts"
+msgstr ""
+
 #: src/renderer/views/library/useManyReferences.tsx
 msgid "Keys for the manuscript"
+msgstr ""
+
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "Keys like those of"
 msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
@@ -16375,6 +16465,7 @@ msgstr ""
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/views/map/CardDetails.tsx
 #: src/renderer/views/map/MapCanvas.tsx
+#: src/renderer/views/settings/EditorSettings.tsx
 msgid "Line"
 msgstr ""
 
@@ -16426,6 +16517,10 @@ msgstr ""
 #. placeholder {1}: nameOf(edge.target)
 #: src/renderer/views/map/MapCanvas.tsx
 msgid "Line from {0} to {1}"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Line height"
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
@@ -17700,7 +17795,7 @@ msgid "More colour schemes"
 msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
-msgid "More colour schemes, reset"
+msgid "More colour schemes, high contrast, reset"
 msgstr ""
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
@@ -18526,6 +18621,7 @@ msgid "No claims yet"
 msgstr ""
 
 #: src/renderer/shell/HelpDialog.tsx
+#: src/renderer/views/settings/KeyboardSettings.tsx
 msgid "No command matches."
 msgstr ""
 
@@ -18790,6 +18886,10 @@ msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "No ORCID on record"
+msgstr ""
+
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "No other command of the list uses them."
 msgstr ""
 
 #: src/renderer/views/files/menus.ts
@@ -19363,6 +19463,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "none, nobody looked for it yet"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Normal"
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
@@ -22117,6 +22221,10 @@ msgstr ""
 msgid "preregistration hypothesis protocol"
 msgstr ""
 
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "Press the new keys"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "Press to start it again."
 msgstr ""
@@ -24224,6 +24332,7 @@ msgstr ""
 #: src/renderer/views/library/ThemeEditorModal.tsx
 #: src/renderer/views/notes/NoteDialogs.tsx
 #: src/renderer/views/scripts/dialogs.tsx
+#: src/renderer/views/settings/KeyboardSettings.tsx
 #: src/renderer/views/settings/Library.tsx
 #: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/models.tsx
@@ -24488,12 +24597,21 @@ msgstr ""
 msgid "Scroll long outputs"
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Scroll past the last line"
+msgstr ""
+
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/models.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Search"
+msgstr ""
+
+#. placeholder {0}: all.length
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "Search {0} commands"
 msgstr ""
 
 #. placeholder {0}: all.length
@@ -24532,6 +24650,10 @@ msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Search cancelled"
+msgstr ""
+
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "Search commands"
 msgstr ""
 
 #: src/renderer/views/settings/ComponentLicences.tsx
@@ -25606,6 +25728,10 @@ msgstr ""
 msgid "Show rows where {name}"
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Show spaces and tabs"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/Details.tsx
 msgid "Show the claim"
 msgstr ""
@@ -25624,6 +25750,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Show the last one"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Show the minimap"
 msgstr ""
 
 #: src/renderer/viewers/csv/CsvChart.tsx
@@ -25956,6 +26086,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Space they use…"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "spaces"
 msgstr ""
 
 #: src/renderer/viewers/csv/useCommands.ts
@@ -26315,6 +26449,10 @@ msgstr ""
 msgid "Stresses are always in MPa"
 msgstr ""
 
+#: src/renderer/views/settings/Appearance.tsx
+msgid "Stronger text and lines in the whole window, in both themes."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/CommentCard.tsx
 msgid "Struck out"
 msgstr ""
@@ -26622,6 +26760,10 @@ msgstr ""
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Tab leaves the text"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Tab size"
 msgstr ""
 
 #: src/renderer/pdf/useFigureName.ts
@@ -29375,6 +29517,10 @@ msgstr ""
 msgid "The suggestion is in the text"
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "The system’s"
+msgstr ""
+
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "The tab stays open and your changes are still in it. Nothing was lost."
 msgstr ""
@@ -31581,6 +31727,10 @@ msgstr ""
 msgid "Under the file"
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Underline"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Underlined"
 msgstr ""
@@ -31899,6 +32049,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Use the newer one"
+msgstr ""
+
+#: src/renderer/views/settings/KeyboardSettings.tsx
+msgid "Use the original"
 msgstr ""
 
 #: src/renderer/ui/ChangedOutside.tsx
@@ -32630,10 +32784,6 @@ msgstr ""
 msgid "What its jobs do now is not known. They go on there without this computer."
 msgstr ""
 
-#: src/renderer/views/settings/Writing.tsx
-msgid "What LaTeX provides"
-msgstr ""
-
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "What Lean says"
 msgstr ""
@@ -33111,6 +33261,10 @@ msgstr ""
 msgid "Why, and from where"
 msgstr ""
 
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "Wide"
+msgstr ""
+
 #: src/renderer/viewers/figure-panels/SizesStep.tsx
 msgid "Width"
 msgstr ""
@@ -33149,6 +33303,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "With its words, between quotation marks"
+msgstr ""
+
+#: src/renderer/views/settings/EditorSettings.tsx
+msgid "With JetBrains Mono or Fira Code: IBM Plex Mono does not join them."
 msgstr ""
 
 #: src/renderer/views/library/VocabularyMapPanels.tsx
@@ -33452,6 +33610,7 @@ msgstr ""
 
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
+#: src/renderer/views/settings/EditorSettings.tsx
 msgid "Wrap long lines"
 msgstr ""
 

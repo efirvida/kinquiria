@@ -13,15 +13,25 @@ export const FONT_MIN = 10;
 export const FONT_MAX = 32;
 
 export type PdfPages = "theme" | "original";
-const isPdfPages = (value: unknown): value is PdfPages => value === "theme" || value === "original";
-
 /** The family of letters of the interface: one of the two that come with the application, or the computer's own. */
 export const LETTERS = ["sans", "serif", "system"] as const;
 export type Letters = (typeof LETTERS)[number];
-const isLetters = (value: unknown): value is Letters => LETTERS.includes(value as Letters);
+/** The contrast of the interface: what the computer asks for, until the person chooses. */
+export const CONTRASTS = ["system", "high", "normal"] as const;
+export type Contrast = (typeof CONTRASTS)[number];
+const MORE_CONTRAST = "(prefers-contrast: more)";
+
+/** The letters of the editor: those that come with the application, or the computer's own of one width. */
+export const CODE_FONTS = ["plex", "jetbrains", "fira", "system"] as const;
+/** How high a line is, for the size of its letters. */
+export const LINE_HEIGHTS = { compact: 1.3, normal: 1.5, wide: 1.8 } as const;
+export const CARETS = ["line", "block", "underline"] as const;
+export const TAB_MAX = 8;
+export const KEY_STYLES = ["vscode", "vim", "emacs"] as const;
 
 export interface AppearanceState {
   theme: ThemeMode;
+  contrast: Contrast;
   scale: Scale;
   letters: Letters;
   size: number;
@@ -37,44 +47,150 @@ export interface AppearanceState {
   sideNames: boolean;
   /** What a PDF page is drawn with in a dark theme: the theme's colours, or the document's own (ADR-0071 decision 12). */
   pdfPages: PdfPages;
+  /** The editor of every text (Settings › Manuscript and LaTeX › Editor). */
+  codeFont: (typeof CODE_FONTS)[number];
+  /** Signs such as != drawn as one, where the letters have it. */
+  ligatures: boolean;
+  lineHeight: keyof typeof LINE_HEIGHTS;
+  /** Spaces of a tab in a file that has no indentation yet. */
+  tabSize: number;
+  /** Prose starts wrapped. */
+  wrap: boolean;
+  /** The small picture of the whole text at the right. */
+  minimap: boolean;
+  /** Dots and arrows for spaces and tabs. */
+  blanks: boolean;
+  caret: (typeof CARETS)[number];
+  blinking: boolean;
+  /** The last line can be at the top. */
+  pastEnd: boolean;
+  /** The program whose keys an editor has. */
+  keyStyle: (typeof KEY_STYLES)[number];
+  /** The keys the person gave to a command, by those it was made with (`ui/own-keys.ts`). */
+  keys: Readonly<Record<string, string>>;
 }
-export const DEFAULTS: AppearanceState = {
-  theme: "system",
-  scale: 100,
-  letters: "sans",
-  size: 14,
-  scheme: "default",
-  installed: [],
-  own: [],
-  language: "system",
-  sideNames: false,
-  pdfPages: "theme",
+
+interface Field<Value> {
+  /** Its setting on the server (`settings.set`, user scope). */
+  readonly key: string;
+  /** Where this browser keeps it for the first paint. */
+  readonly mirror: string;
+  readonly start: Value;
+  /** The value that the server or this browser kept, which are not always of the same type; nothing when it is not one. */
+  read(kept: unknown): Value | undefined;
+  /** As the server keeps it; without it, as it is. */
+  write?(value: Value): string;
+}
+const field = <Value>(
+  key: string,
+  mirror: string,
+  start: Value,
+  read: Field<Value>["read"],
+  write?: Field<Value>["write"],
+): Field<Value> => ({
+  key: `appearance.${key}`,
+  mirror: `gs-${mirror}`,
+  start,
+  read,
+  ...(write === undefined ? {} : { write }),
+});
+const among =
+  <Value extends string>(values: readonly Value[]) =>
+  (kept: unknown): Value | undefined =>
+    values.includes(kept as Value) ? (kept as Value) : undefined;
+const yes = (kept: unknown): boolean | undefined =>
+  kept === true || kept === "true" || kept === "on"
+    ? true
+    : kept === false || kept === "false" || kept === "off"
+      ? false
+      : undefined;
+const whole = (least: number, most: number) => (kept: unknown) => {
+  const value = typeof kept === "string" && kept !== "" ? Number(kept) : kept;
+  return Number.isInteger(value) && (value as number) >= least && (value as number) <= most
+    ? (value as number)
+    : undefined;
 };
-/** The settings keys of the four values and the installed list (`settings.set`, user scope). */
-export const KEYS = {
-  theme: "appearance.theme",
-  scale: "appearance.interfaceScale",
-  letters: "appearance.interfaceLetters",
-  size: "appearance.editorFontSize",
-  scheme: "appearance.editorScheme",
-  installed: "appearance.installedSchemes",
-  own: "appearance.ownSchemes",
-  language: "appearance.language",
-  sideNames: "appearance.sideNames",
-  pdfPages: "appearance.pdfPages",
-} as const;
-const MIRROR = {
-  theme: "gs-theme",
-  scale: "gs-interface-scale",
-  letters: "gs-interface-letters",
-  size: "gs-editor-font-size",
-  scheme: "gs-editor-scheme",
-  installed: "gs-installed-schemes",
-  own: "gs-own-schemes",
-  language: "gs-language",
-  sideNames: "gs-rail-names",
-  pdfPages: "gs-pdf-pages",
-} as const;
+const words = (kept: unknown): string | undefined =>
+  typeof kept === "string" && kept !== "" ? kept : undefined;
+
+const FIELDS: { readonly [K in keyof AppearanceState]: Field<AppearanceState[K]> } = {
+  theme: field("theme", "theme", "system", among(THEME_MODES)),
+  contrast: field("contrast", "contrast", "system", among(CONTRASTS)),
+  scale: field("interfaceScale", "interface-scale", 100, (kept) => {
+    const value = Number(kept);
+    return isScale(value) ? value : undefined;
+  }),
+  letters: field("interfaceLetters", "interface-letters", "sans", among(LETTERS)),
+  size: field("editorFontSize", "editor-font-size", 14, whole(FONT_MIN, FONT_MAX)),
+  scheme: field("editorScheme", "editor-scheme", "default", words),
+  installed: field<string[]>(
+    "installedSchemes",
+    "installed-schemes",
+    [],
+    (kept) => (typeof kept === "string" ? kept.split(",").filter(Boolean) : undefined),
+    (value) => value.join(","),
+  ),
+  own: field<Scheme[]>(
+    "ownSchemes",
+    "own-schemes",
+    [],
+    (kept) => (typeof kept === "string" ? ownSchemesOf(kept) : undefined),
+    (value) => JSON.stringify(value),
+  ),
+  language: field<Language>("language", "language", "system", (kept) =>
+    isLanguage(kept) ? kept : undefined,
+  ),
+  sideNames: field("sideNames", "rail-names", false, yes),
+  pdfPages: field<PdfPages>("pdfPages", "pdf-pages", "theme", among(["theme", "original"])),
+  codeFont: field("editorFont", "editor-font", "plex", among(CODE_FONTS)),
+  ligatures: field("editorLigatures", "editor-ligatures", false, yes),
+  lineHeight: field<keyof typeof LINE_HEIGHTS>(
+    "editorLineHeight",
+    "editor-line-height",
+    "normal",
+    among(["compact", "normal", "wide"]),
+  ),
+  tabSize: field("editorTabSize", "editor-tab-size", 2, whole(1, TAB_MAX)),
+  wrap: field("editorWrap", "editor-wrap", true, yes),
+  minimap: field("editorMinimap", "editor-minimap", false, yes),
+  blanks: field("editorBlanks", "editor-blanks", false, yes),
+  caret: field("editorCaret", "editor-caret", "line", among(CARETS)),
+  blinking: field("editorBlinking", "editor-blinking", true, yes),
+  pastEnd: field("editorPastEnd", "editor-past-end", true, yes),
+  keyStyle: field("editorKeys", "editor-keys", "vscode", among(KEY_STYLES)),
+  keys: field<Readonly<Record<string, string>>>(
+    "keys",
+    "keys",
+    {},
+    (kept) => {
+      if (typeof kept !== "string" || kept === "") return undefined;
+      try {
+        const read: unknown = JSON.parse(kept);
+        return typeof read === "object" && read !== null && !Array.isArray(read)
+          ? (read as Record<string, string>)
+          : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+    (value) => JSON.stringify(value),
+  ),
+};
+const NAMES = Object.keys(FIELDS) as (keyof AppearanceState)[];
+/** A state with each of its values asked for; what gives nothing takes the value of `otherwise`. */
+const stateOf = (
+  ask: <K extends keyof AppearanceState>(name: K) => AppearanceState[K] | undefined,
+  otherwise: Readonly<AppearanceState>,
+): AppearanceState =>
+  Object.fromEntries(
+    NAMES.map((name) => [name, ask(name) ?? otherwise[name]]),
+  ) as unknown as AppearanceState;
+const wireOf = <K extends keyof AppearanceState>(name: K, value: AppearanceState[K]) =>
+  FIELDS[name].write?.(value) ?? (value as string | number | boolean);
+
+export const DEFAULTS: Readonly<AppearanceState> = Object.fromEntries(
+  NAMES.map((name) => [name, FIELDS[name].start]),
+) as unknown as AppearanceState;
 
 export const isScale = (value: unknown): value is Scale => SCALES.includes(value as Scale);
 export const clampSize = (value: number): number =>
@@ -87,43 +203,19 @@ function mirrored(key: string): string | null {
     return null;
   }
 }
-function mirror(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Ignored: the setting then lasts for this load, and the server still holds it.
-  }
-}
 function mirrorAll(value: AppearanceState): void {
-  mirror(MIRROR.theme, value.theme);
-  mirror(MIRROR.scale, String(value.scale));
-  mirror(MIRROR.letters, value.letters);
-  mirror(MIRROR.size, String(value.size));
-  mirror(MIRROR.scheme, value.scheme);
-  mirror(MIRROR.installed, value.installed.join(","));
-  mirror(MIRROR.own, JSON.stringify(value.own));
-  mirror(MIRROR.language, value.language);
-  mirror(MIRROR.sideNames, value.sideNames ? "on" : "off");
-  mirror(MIRROR.pdfPages, value.pdfPages);
+  try {
+    for (const name of NAMES)
+      localStorage.setItem(FIELDS[name].mirror, String(wireOf(name, value[name])));
+  } catch {
+    // Ignored: the settings then last for this load, and the server still holds them.
+  }
 }
 
 export function readMirror(): AppearanceState {
-  const scale = Number(mirrored(MIRROR.scale));
-  const letters = mirrored(MIRROR.letters);
-  const size = Number(mirrored(MIRROR.size));
-  const language = mirrored(MIRROR.language);
-  const pdfPages = mirrored(MIRROR.pdfPages);
   return {
+    ...stateOf((name) => FIELDS[name].read(mirrored(FIELDS[name].mirror)), DEFAULTS),
     theme: storedTheme(),
-    scale: isScale(scale) ? scale : DEFAULTS.scale,
-    letters: isLetters(letters) ? letters : DEFAULTS.letters,
-    size: Number.isInteger(size) && size >= FONT_MIN && size <= FONT_MAX ? size : DEFAULTS.size,
-    scheme: mirrored(MIRROR.scheme) || DEFAULTS.scheme,
-    installed: (mirrored(MIRROR.installed) ?? "").split(",").filter(Boolean),
-    own: ownSchemesOf(mirrored(MIRROR.own)),
-    language: isLanguage(language) ? language : DEFAULTS.language,
-    sideNames: mirrored(MIRROR.sideNames) === "on",
-    pdfPages: isPdfPages(pdfPages) ? pdfPages : DEFAULTS.pdfPages,
   };
 }
 
@@ -153,6 +245,18 @@ export function resolvedMode(theme: ThemeMode = state.theme): "light" | "dark" {
   return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
+}
+
+/** Whether the interface is drawn with high contrast. */
+export const highContrast = (contrast: Contrast = state.contrast): boolean =>
+  contrast === "high" ||
+  (contrast === "system" && typeof matchMedia === "function" && matchMedia(MORE_CONTRAST).matches);
+
+/** What `:root[data-contrast="high"]` of tokens.css reads. */
+function applyContrast(contrast: Contrast): void {
+  const root = document.documentElement;
+  if (highContrast(contrast)) root.setAttribute("data-contrast", "high");
+  else root.removeAttribute("data-contrast");
 }
 
 /** The scheme that is on screen now: the stored one, or the default of the mode. */
@@ -189,11 +293,23 @@ export function applyLetters(letters: Letters): void {
     );
 }
 
-/** What `--code-size` and the editors read; the line is the size times 1.5 (decision 3). */
-export function applySize(size: number): void {
+const CODE_FAMILY: Record<AppearanceState["codeFont"], string> = {
+  plex: "",
+  jetbrains: '"JetBrains Mono", "IBM Plex Mono", monospace',
+  fira: '"Fira Code", "IBM Plex Mono", monospace',
+  system: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+};
+/** The height of a line of the editor, in pixels (decision 3). */
+export const codeLine = ({ size, lineHeight }: AppearanceState = state): number =>
+  Math.round(size * LINE_HEIGHTS[lineHeight]);
+/** What `--code-size`, `--code-font` and the editors read. */
+function applyCode(current: AppearanceState): void {
   const root = document.documentElement.style;
-  root.setProperty("--code-size", `${size}px`);
-  root.setProperty("--code-line", `${size * 1.5}px`);
+  root.setProperty("--code-size", `${current.size}px`);
+  root.setProperty("--code-line", `${codeLine(current)}px`);
+  const family = CODE_FAMILY[current.codeFont];
+  if (family === "") root.removeProperty("--code-font");
+  else root.setProperty("--code-font", family);
 }
 
 const OWN = [
@@ -228,7 +344,9 @@ export function applySchemeProperties(current: AppearanceState = state): void {
 export function onRestyled(listener: () => void): () => void {
   window.addEventListener("gs-appearance", listener);
   const theme = new MutationObserver(listener);
-  theme.observe(document.documentElement, { attributeFilter: ["data-theme", "class"] });
+  theme.observe(document.documentElement, {
+    attributeFilter: ["data-theme", "data-contrast", "class"],
+  });
   const system = window.matchMedia("(prefers-color-scheme: dark)");
   system.addEventListener("change", listener);
   return () => {
@@ -241,9 +359,10 @@ export function onRestyled(listener: () => void): () => void {
 /** Puts the state on the page: used at first paint, after the server answers and on every change. */
 export function paint(current: AppearanceState = state): void {
   setTheme(current.theme);
+  applyContrast(current.contrast);
   applyScale(current.scale);
   applyLetters(current.letters);
-  applySize(current.size);
+  applyCode(current);
   document.documentElement.dataset.pages = current.pdfPages;
   applySchemeProperties(current);
 }
@@ -253,10 +372,16 @@ export function applyStoredAppearance(): void {
   state = readMirror();
   paint(state);
   // `system` follows the operating system: the default scheme and the editor follow it too.
-  if (typeof matchMedia === "function")
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-      if (state.theme === "system") applySchemeProperties(state);
-    });
+  if (typeof matchMedia !== "function") return;
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (state.theme === "system") applySchemeProperties(state);
+  });
+  matchMedia(MORE_CONTRAST).addEventListener("change", () => {
+    applyContrast(state.contrast);
+    // What reads the state sees that it is drawn in another way.
+    state = { ...state };
+    emit();
+  });
 }
 
 function emit(): void {
@@ -272,18 +397,10 @@ export function changeAppearance(patch: Partial<AppearanceState>): void {
   mirrorAll(next);
   paint(next);
   emit();
-  for (const key of Object.keys(patch) as (keyof AppearanceState)[]) {
-    if (JSON.stringify(before[key]) === JSON.stringify(next[key])) continue;
-    const value = next[key];
-    changedSince.add(KEYS[key]);
-    persist?.(
-      KEYS[key],
-      key === "own"
-        ? JSON.stringify(value)
-        : Array.isArray(value)
-          ? value.join(",")
-          : (value as string | number | boolean),
-    );
+  for (const name of Object.keys(patch) as (keyof AppearanceState)[]) {
+    if (JSON.stringify(before[name]) === JSON.stringify(next[name])) continue;
+    changedSince.add(FIELDS[name].key);
+    persist?.(FIELDS[name].key, wireOf(name, next[name]));
   }
 }
 
@@ -293,40 +410,22 @@ export const togglePages = (): void =>
 
 /** The server's values arrived: they are the truth, so differences are applied and mirrored and nothing is sent back. */
 export function reconcileAppearance(values: Record<string, { value: unknown } | undefined>): void {
-  const get = (key: string) => (changedSince.has(key) ? undefined : values[key]?.value);
-  const theme = get(KEYS.theme);
-  const scale = get(KEYS.scale);
-  const letters = get(KEYS.letters);
-  const size = get(KEYS.size);
-  const scheme = get(KEYS.scheme);
-  const installed = get(KEYS.installed);
-  const own = get(KEYS.own);
-  const language = get(KEYS.language);
-  const sideNames = get(KEYS.sideNames);
-  const pdfPages = get(KEYS.pdfPages);
+  const told = stateOf(
+    (name) =>
+      changedSince.has(FIELDS[name].key)
+        ? undefined
+        : FIELDS[name].read(values[FIELDS[name].key]?.value),
+    state,
+  );
+  const theme = changedSince.has(FIELDS.theme.key) ? undefined : values[FIELDS.theme.key]?.value;
   // `?theme=` overrides the stored choice for this load only (theme.ts), so the server's does not replace it. A server
   // that still holds the default (`system`) while this browser holds a choice (made before the setting existed) keeps the
   // choice and learns it.
   const asked = /[?&]theme=(system|light|dark)\b/.test(location.search);
   const keepTheme = asked || (theme === "system" && state.theme !== "system");
-  if (theme === "system" && state.theme !== "system" && !asked) persist?.(KEYS.theme, state.theme);
-  const next: AppearanceState = {
-    theme: keepTheme
-      ? state.theme
-      : THEME_MODES.includes(theme as ThemeMode)
-        ? (theme as ThemeMode)
-        : state.theme,
-    scale: isScale(scale) ? scale : state.scale,
-    letters: isLetters(letters) ? letters : state.letters,
-    size: typeof size === "number" ? clampSize(size) : state.size,
-    scheme: typeof scheme === "string" ? scheme : state.scheme,
-    installed:
-      typeof installed === "string" ? installed.split(",").filter(Boolean) : state.installed,
-    own: typeof own === "string" ? ownSchemesOf(own) : state.own,
-    language: isLanguage(language) ? language : state.language,
-    sideNames: typeof sideNames === "boolean" ? sideNames : state.sideNames,
-    pdfPages: isPdfPages(pdfPages) ? pdfPages : state.pdfPages,
-  };
+  if (theme === "system" && state.theme !== "system" && !asked)
+    persist?.(FIELDS.theme.key, state.theme);
+  const next: AppearanceState = { ...told, theme: keepTheme ? state.theme : told.theme };
   if (JSON.stringify(next) === JSON.stringify(state)) return;
   state = next;
   mirrorAll(next);

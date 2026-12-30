@@ -1101,6 +1101,16 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.pdfPages", "original"],
       ["appearance.interfaceLetters", "serif"],
       ["appearance.interfaceLetters", "system"],
+      ["appearance.contrast", "high"],
+      ["appearance.contrast", "normal"],
+      ["appearance.editorFont", "fira"],
+      ["appearance.editorLigatures", true],
+      ["appearance.editorLineHeight", "wide"],
+      ["appearance.editorTabSize", 8],
+      ["appearance.editorCaret", "block"],
+      ["appearance.editorBlinking", false],
+      ["appearance.editorKeys", "vim"],
+      ["appearance.keys", '{"Ctrl+Alt+B":"Ctrl+Shift+B","F2":"F6"}'],
     ];
     for (const [key, value] of good) {
       const set = await call("settings.set", { scope: "user", key, value });
@@ -1126,6 +1136,16 @@ test("appearance settings: defaults, validated values, user scope only", () =>
       ["appearance.sideNames", "yes"],
       ["appearance.pdfPages", "dark"],
       ["appearance.interfaceLetters", "Comic Sans"],
+      ["appearance.contrast", true],
+      ["appearance.editorFont", "Comic Sans"],
+      ["appearance.editorTabSize", 0],
+      ["appearance.editorTabSize", 9],
+      ["appearance.editorWrap", "on"],
+      ["appearance.editorCaret", "beam"],
+      ["appearance.editorKeys", "nano"],
+      ["appearance.keys", "[]"],
+      ["appearance.keys", '{"F2":"press this"}'],
+      ["appearance.keys", '{"F2":"F6","F3":"F6"}'],
     ];
     for (const [key, value] of bad) {
       const refused = await raw("settings.set", { scope: "user", key, value });

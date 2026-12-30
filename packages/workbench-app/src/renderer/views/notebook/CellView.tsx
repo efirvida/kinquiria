@@ -8,6 +8,7 @@ import type { Row, RunInfo } from "../../outputs/types";
 import { Icon } from "../../ui/Icon";
 import { MarkdownText } from "../../ui/Markdown";
 import type { MenuPlace } from "../../ui/Menu";
+import { tipNow } from "../../ui/own-keys";
 import { StdinField } from "../analysis/StdinField";
 import { AgentNote } from "./AgentNote";
 import { CodeEditor, type FocusHandle } from "./CodeEditor";
@@ -435,7 +436,7 @@ export const CellView = memo(function CellView({
                 className="cell-run"
                 type="button"
                 aria-label={t`Run cell`}
-                title={t`Run cell (Ctrl+Enter)`}
+                title={tipNow(t`Run cell (Ctrl+Enter)`)}
                 onClick={() => onRun(row)}
               >
                 <Icon name="play" />

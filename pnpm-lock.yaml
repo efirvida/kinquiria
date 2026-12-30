@@ -144,6 +144,9 @@ importers:
         specifier: workspace:*
         version: link:../workbench-server
     devDependencies:
+      '@fontsource/fira-code':
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/ibm-plex-mono':
         specifier: 5.3.2
         version: 5.3.2
@@ -153,6 +156,9 @@ importers:
       '@fontsource/ibm-plex-serif':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource/jetbrains-mono':
+        specifier: 6.0.0
+        version: 6.0.0
       '@kinquiria/discovery':
         specifier: workspace:*
         version: link:../discovery
@@ -201,6 +207,9 @@ importers:
       monaco-editor:
         specifier: 0.58.0
         version: 0.58.0
+      monaco-vim:
+        specifier: 0.4.4
+        version: 0.4.4(monaco-editor@0.58.0)
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
@@ -623,6 +632,9 @@ packages:
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
 
+  '@fontsource/fira-code@6.0.0':
+    resolution: {integrity: sha512-M+pzb7bq4KASXRbFUkd5wDbDZmgiHwfGIh/+A8GYO+eh36FQ+SYM5rf2pd4m4rvkPYrwZ2jF0wo9TfdG34Kbig==}
+
   '@fontsource/ibm-plex-mono@5.3.2':
     resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
 
@@ -631,6 +643,9 @@ packages:
 
   '@fontsource/ibm-plex-serif@5.3.1':
     resolution: {integrity: sha512-UGev7zFbdSDtfmpi0AVDU4xFxPe1Z6UU5rwBqJzQ7LA5HyZmz7VAFez+AH0Vo7497cgzmXQlW4OCtHmhxyxJPA==}
+
+  '@fontsource/jetbrains-mono@6.0.0':
+    resolution: {integrity: sha512-S4DbTHiYD4Vt6i84EbC9TJPpk2WdanSxkNYrMvNhV0HW/mR3MWftWpsMNe2/7zwutbDrcsRuOfsl5ZSgnE/Olw==}
 
   '@google/genai@3.6.1':
     resolution: {integrity: sha512-DQIkZkl+VoZc+RUSaJ41vRuywjQDpP0t/oUf5/ddQhNW6JsPjVULW2EgHmuJ1mrr6ACtrmUdPlqtNXF1yfKySg==}
@@ -2711,6 +2726,11 @@ packages:
   monaco-editor@0.58.0:
     resolution: {integrity: sha512-Lj5hlfT4zdM5GSG9VxTHslWnwibGBvO6d9Mq/+9zmb1CkTZnib4+uAZUKl1zg+tMHRgY2OGax6hHKZNBtldR1g==}
 
+  monaco-vim@0.4.4:
+    resolution: {integrity: sha512-LNChAb//WEm/W+eyeHG/0+pdVEHotk2hLTN+M3sQZx5E8cAlSWSgqcxpcRuQnxDybSln7pfHF9i63HmbIQvrWw==}
+    peerDependencies:
+      monaco-editor: '*'
+
   moo@0.5.3:
     resolution: {integrity: sha512-m2fmM2dDm7GZQsY7KK2cme8agi+AAljILjQnof7p1ZMDe6dQ4bdnSMx0cPppudoeNv5hEFQirN6u+O4fDE0IWA==}
 
@@ -4122,11 +4142,15 @@ snapshots:
       tslib: 2.8.1
     optional: true
 
+  '@fontsource/fira-code@6.0.0': {}
+
   '@fontsource/ibm-plex-mono@5.3.2': {}
 
   '@fontsource/ibm-plex-sans@5.3.1': {}
 
   '@fontsource/ibm-plex-serif@5.3.1': {}
+
+  '@fontsource/jetbrains-mono@6.0.0': {}
 
   '@google/genai@3.6.1':
     dependencies:
@@ -6278,6 +6302,10 @@ snapshots:
       '@vscode/diff': 0.0.2-145
       dompurify: 3.5.2
       marked: 14.0.0
+
+  monaco-vim@0.4.4(monaco-editor@0.58.0):
+    dependencies:
+      monaco-editor: 0.58.0
 
   moo@0.5.3: {}
 

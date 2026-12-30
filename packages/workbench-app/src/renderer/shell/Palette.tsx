@@ -6,6 +6,7 @@ import { go, goAsk, goFile, goReference } from "../route";
 import { useAgentConnected, useAgentModel, useHasModel } from "../ui/AgentModel";
 import type { EditorCommand } from "../ui/editor-commands";
 import { menuCommands, runThere } from "../ui/menu-commands";
+import { keysNow } from "../ui/own-keys";
 import { plainWords } from "../ui/plain-words.ts";
 import { nameOf } from "../views/library/types";
 import { commandsOfTheApplication } from "./palette-commands";
@@ -329,7 +330,7 @@ export function Palette({
                       >
                         <span className="palette-name">{hit.name}</span>
                         <span className="palette-kind">{hit.kind}</span>
-                        {hit.keys !== undefined && <kbd>{hit.keys}</kbd>}
+                        {hit.keys !== undefined && <kbd>{keysNow(hit.keys)}</kbd>}
                       </div>
                     );
                   })}

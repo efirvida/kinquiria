@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { LanguageDef, LanguageSyntax } from "../languages";
 import { NAMED_LANGUAGES, type NamedPlace, namedPlaces } from "../languages/symbols";
@@ -43,12 +44,20 @@ import "monaco-editor/editor/standalone/browser/quickAccess/standaloneCommandsQu
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoLineQuickAccess";
 import "monaco-editor/editor/standalone/browser/quickAccess/standaloneGotoSymbolQuickAccess";
 import "monaco-editor/features/find/register";
-import { activeScheme, getAppearance, onRestyled } from "../appearance/appearance";
+import {
+  activeScheme,
+  changeAppearance,
+  codeLine,
+  getAppearance,
+  onRestyled,
+  subscribeAppearance,
+} from "../appearance/appearance";
 import { monacoTheme } from "../appearance/schemes";
 import { offerCommands, openCommands } from "./editor-commands";
 import { BesideNumber, BlockBetweenLines } from "./editor-places";
-import { EDITOR_LOOK, editorLook, toggleEditorLook } from "./editorLook";
 import { keepPast, takePast } from "./editorPast";
+import { emacsKeys } from "./emacs-keys";
+import { takeKeysFirst } from "./own-keys";
 
 /**
  * The editor's workers are bundled by Vite and served from this origin (the CSP allows `worker-src 'self'`). Only the
@@ -124,9 +133,19 @@ const forLanguage = (
   wordBasedSuggestions: language.code && (!completes || helped) ? "currentDocument" : "off",
   occurrencesHighlight: language.code ? "singleFile" : "off",
 });
+/** What the person chose for every editor. A cell has no picture of its text and ends where its text does. */
 const lookOptions = (cell: boolean): monaco.editor.IEditorOptions => {
-  const { minimap, blanks } = editorLook();
+  const { size, ligatures, minimap, blanks, caret, blinking, pastEnd, keyStyle } = getAppearance();
   return {
+    fontSize: size,
+    lineHeight: codeLine(),
+    fontFamily: token("--code-font") || token("--font-mono"),
+    fontLigatures: ligatures,
+    // Vim says with it whether the text is being written.
+    ...(keyStyle === "vim" && !cell
+      ? {}
+      : { cursorStyle: caret, cursorBlinking: blinking ? "blink" : "solid" }),
+    scrollBeyondLastLine: pastEnd && !cell,
     minimap: { enabled: minimap && !cell, renderCharacters: false },
     renderWhitespace: blanks ? "all" : "none",
   };
@@ -144,12 +163,6 @@ function applyTheme(): void {
   monaco.editor.defineTheme(THEME, monacoTheme(activeScheme()));
   monaco.editor.setTheme(THEME);
 }
-
-/** The editor font size of the appearance settings, and the line height that goes with it (size × 1.5). */
-const fontOptions = () => ({
-  fontSize: getAppearance().size,
-  lineHeight: getAppearance().size * 1.5,
-});
 
 export interface Place {
   readonly line: number;
@@ -577,10 +590,8 @@ export function TextEditor(props: TextEditorProps) {
     applyTheme();
     const unstyle = onRestyled(() => {
       applyTheme();
-      editor.current?.updateOptions(fontOptions());
+      editor.current?.updateOptions(lookOptions(latest.current.cell === true));
     });
-    const relook = () => editor.current?.updateOptions(lookOptions(latest.current.cell === true));
-    window.addEventListener(EDITOR_LOOK, relook);
     const { path, language } = latest.current;
     void register(language).then(() => {
       if (disposed) return;
@@ -598,16 +609,13 @@ export function TextEditor(props: TextEditorProps) {
       agreed.current = value;
       const cell = latest.current.cell === true;
       const completes = cell || latest.current.complete !== undefined;
-      if (cell)
-        node.style.height = `${Math.max(1, model.getLineCount()) * fontOptions().lineHeight + 20}px`;
+      if (cell) node.style.height = `${Math.max(1, model.getLineCount()) * codeLine() + 20}px`;
       const made = monaco.editor.create(node, {
         model,
         theme: THEME,
         readOnly,
         ariaLabel: label,
         automaticLayout: true,
-        fontFamily: token("--font-mono"),
-        ...fontOptions(),
         lineNumbers: latest.current.numbers === false ? "off" : "on",
         // The empty last line of a file that ends in a newline is a line like the others (the dimmed number fails the contrast rule).
         renderFinalNewline: "on",
@@ -621,7 +629,6 @@ export function TextEditor(props: TextEditorProps) {
         folding: true,
         foldingStrategy: "auto",
         showFoldingControls: "mouseover",
-        scrollBeyondLastLine: false,
         overviewRulerLanes: 0,
         hideCursorInOverviewRuler: true,
         overviewRulerBorder: false,
@@ -826,7 +833,11 @@ export function TextEditor(props: TextEditorProps) {
           ["minimap", t`Show or hide the small picture of the text`],
           ["blanks", t`Show or hide spaces and tabs`],
         ] as const)
-          made.addAction({ id: `look.${name}`, label, run: () => toggleEditorLook(name) });
+          made.addAction({
+            id: `look.${name}`,
+            label,
+            run: () => changeAppearance({ [name]: !getAppearance()[name] }),
+          });
       if (!cell) onChord(monaco.KeyCode.KeyS, () => latest.current.onSave());
       if (latest.current.onContextMenu)
         disposables.push(
@@ -1225,7 +1236,6 @@ export function TextEditor(props: TextEditorProps) {
     return () => {
       disposed = true;
       unstyle();
-      window.removeEventListener(EDITOR_LOOK, relook);
       const place = editor.current?.saveViewState() ?? null;
       for (const disposable of disposables) disposable.dispose();
       editor.current = undefined;
@@ -1303,9 +1313,44 @@ export function TextEditor(props: TextEditorProps) {
     });
   }, [props.language]);
 
+  // The keys of another program. The cells of a notebook have Jupyter's, and a text that is only read has none of its own.
+  const { keyStyle } = useSyncExternalStore(subscribeAppearance, getAppearance);
+  const foreign = made !== undefined && !props.cell && !props.readOnly ? keyStyle : "vscode";
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = host.current;
+    if (!made || !node || foreign === "vscode") return;
+    let gone = false;
+    let leave = () => {};
+    const save = () => latest.current.onSave();
+    if (foreign === "emacs") {
+      leave = takeKeysFirst(node, emacsKeys(made, { save, commands: openCommands }));
+    } else
+      void import("./vim-keys").then(({ vimKeys }) => {
+        if (gone || !line.current) return;
+        const vim = vimKeys(made, line.current, save);
+        const untake = takeKeysFirst(node, vim.take);
+        leave = () => {
+          untake();
+          vim.dispose();
+          made.updateOptions(lookOptions(false));
+        };
+      });
+    return () => {
+      gone = true;
+      leave();
+    };
+  }, [made, foreign]);
+
   return (
     <>
-      <div className={props.cell ? "ed-monaco is-cell" : "ed-monaco"} ref={host} />
+      <div
+        className={
+          props.cell ? "ed-monaco is-cell" : foreign === "vim" ? "ed-monaco has-line" : "ed-monaco"
+        }
+        ref={host}
+      />
+      {foreign === "vim" && <div className="ed-line-of-vim mono" ref={line} />}
       {made &&
         props.blocks?.map(({ id, line, node }) => (
           <BlockBetweenLines key={id} editor={made} after={line}>

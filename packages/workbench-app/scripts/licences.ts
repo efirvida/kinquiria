@@ -130,7 +130,13 @@ export function components(root: string): Plugin {
     resolveId: (id) => (id === NAME ? `\0${NAME}` : undefined),
     load: (id) => (id === `\0${NAME}` ? `export default JSON.parse("${PLACE}");` : undefined),
     generateBundle(_options, bundle) {
-      const bundled = [...this.getModuleIds()]
+      // The letters and pictures that a stylesheet names are files and not modules.
+      const files = Object.values(bundle).flatMap((one) =>
+        one.type === "asset"
+          ? one.originalFileNames.map((name) => join(root, "src", "renderer", name))
+          : [],
+      );
+      const bundled = [...this.getModuleIds(), ...files]
         .map(packageOf)
         .filter((folder) => folder !== undefined);
       const electron = found(root, "electron");

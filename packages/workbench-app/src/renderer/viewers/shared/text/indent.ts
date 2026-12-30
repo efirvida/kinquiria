@@ -1,4 +1,9 @@
-export type Indent = 2 | 4 | "tab";
+/** Spaces, or a tab. */
+export type Indent = number | "tab";
+
+/** The spaces of a tab where the text does not say. Python has four, as everybody writes it, until the person chooses. */
+export const spacesOf = (language: string, chosen: number): number =>
+  language === "python" && chosen === 2 ? 4 : chosen;
 
 /** How a text indents, by its first indented lines: a tab, or the narrowest run of spaces; `none` when no line says. */
 export function indentOf(text: string, none: Indent = 2): Indent {

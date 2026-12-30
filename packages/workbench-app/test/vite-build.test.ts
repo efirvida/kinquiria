@@ -59,4 +59,15 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
     }
   };
   inspect(output);
+  // The letters are files that a stylesheet names: their licence asks for its notice in every copy, and the window takes no
+  // letter that is written inside the stylesheet (CSP font-src 'self').
+  const assets = join(output, "assets");
+  const texts = (part: RegExp) =>
+    readdirSync(assets)
+      .filter((name) => part.test(name))
+      .map((name) => readFileSync(join(assets, name), "utf8"))
+      .join("\n");
+  for (const letters of ["ibm-plex-mono", "ibm-plex-sans", "jetbrains-mono", "fira-code"])
+    assert.ok(texts(/^ComponentLicences-/).includes(`@fontsource/${letters}`), letters);
+  assert.ok(!texts(/\.css$/).includes("data:font"));
 });

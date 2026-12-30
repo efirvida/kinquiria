@@ -5,6 +5,7 @@ import { ColourControl } from "../../pdf/HighlightColours";
 import type { Tool } from "../../pdf/types";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
+import { tipNow } from "../../ui/own-keys";
 
 export const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const;
 
@@ -153,7 +154,7 @@ export function ReaderToolbar({
         type="button"
         id="rd-find"
         aria-label={t`Find in this document`}
-        title={t`Find (Ctrl+F)`}
+        title={tipNow(t`Find (Ctrl+F)`)}
         aria-expanded={findOpen}
         aria-controls="find-bar"
         aria-disabled={scan || undefined}

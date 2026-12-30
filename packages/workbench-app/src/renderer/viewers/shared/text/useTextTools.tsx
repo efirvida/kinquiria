@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { type ReactNode, type RefObject, useEffect, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useState, useSyncExternalStore } from "react";
+import { getAppearance, subscribeAppearance } from "../../../appearance/appearance";
 import { LANGUAGES, type LanguageDef, languageOf, nameOf } from "../../../languages";
 import { Menu, type MenuRow } from "../../../ui/Menu";
 import type { TextEditorHandle } from "../../../ui/TextEditor";
@@ -9,11 +10,11 @@ import { askRow } from "../askRow";
 import { encodingRow } from "../encodingRow";
 import { useContribution } from "../useContribution";
 import { formatRow, runFormatKey } from "./format";
-import { type Indent, indentOf } from "./indent";
+import { type Indent, indentOf, spacesOf } from "./indent";
 
 /** How a text is shown, as the person left it; it lasts while the application is open, and is not written in the file. */
 interface TextView {
-  readonly wrap: boolean;
+  readonly wrap?: boolean;
   readonly language?: string;
   readonly indent?: Indent;
 }
@@ -85,7 +86,10 @@ export function useTextTools({
   const { t } = useLingui();
   const { path } = document;
   const locked = document.text === undefined;
-  const [view, setView] = useState<TextView>(() => views.get(path) ?? { wrap });
+  // Without a choice for this file it is as the person has every editor.
+  const look = useSyncExternalStore(subscribeAppearance, getAppearance);
+  const [view, setView] = useState<TextView>(() => views.get(path) ?? {});
+  const wrapped = view.wrap ?? (wrap && look.wrap);
   const change = (next: Partial<TextView>) => {
     const now = { ...view, ...next };
     views.set(path, now);
@@ -102,7 +106,7 @@ export function useTextTools({
 
   const language =
     LANGUAGES.find((candidate) => candidate.id === view.language) ?? languageOf(path);
-  const indent = view.indent ?? indentOf(text, language.id === "python" ? 4 : 2);
+  const indent = view.indent ?? indentOf(text, spacesOf(language.id, look.tabSize));
   const eol = eolOf(text);
   const markdown = language.id === "markdown";
   const act = editor.current;
@@ -110,8 +114,8 @@ export function useTextTools({
   const wrapRow: MenuRow = {
     label: t`Wrap long lines`,
     keys: "Alt+Z",
-    checked: view.wrap,
-    run: () => change({ wrap: !view.wrap }),
+    checked: wrapped,
+    run: () => change({ wrap: !wrapped }),
   };
   /** Without it the keyboard alone cannot leave the text. */
   const tabRow = (): MenuRow => ({
@@ -250,15 +254,15 @@ export function useTextTools({
   return {
     editorProps: {
       language,
-      wrap: view.wrap,
-      tabSize: indent === 4 ? 4 : 2,
+      wrap: wrapped,
+      tabSize: indent === "tab" ? look.tabSize : indent,
       tabs: indent === "tab",
       handle: editor,
       onContextMenu: setContext,
       onReady: () => setReady(true),
       onKey: (event) => {
         if (event.altKey && !event.ctrlKey && event.key.toLowerCase() === "z") {
-          change({ wrap: !view.wrap });
+          change({ wrap: !wrapped });
           return true;
         }
         return markdown && !locked && editor.current !== null

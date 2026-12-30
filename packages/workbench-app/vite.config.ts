@@ -55,9 +55,13 @@ export default defineConfig({
   },
   // The sentences of the interface: the macros become catalog lookups and the .po files become modules (ADR-0076).
   plugins: [pdfjsData(), components(import.meta.dirname), lingui({ macroTransform: true })],
+  // monaco-vim names the editor by a path of earlier versions of it.
+  resolve: { alias: [{ find: /^monaco-editor\/esm\/vs\//, replacement: "monaco-editor/" }] },
   build: {
     outDir: "../../dist/renderer",
     emptyOutDir: true,
+    // Letters are files of the application (CSP font-src 'self'): a small one is not written inside the stylesheet.
+    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
     // Minifying rewrites \`transparent\` as \`#0000\`; the UI tests check the shipped CSS for hard-coded colours.
     cssMinify: false,
     // The text editor (Monaco) is one lazy chunk of about 3.3 MB (M8b: 3,300,110 bytes with the quick-fix controller, hence 3400) that Vite cannot split without breaking its start order

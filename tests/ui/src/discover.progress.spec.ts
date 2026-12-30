@@ -215,7 +215,7 @@ test.describe("a session of the agent", () => {
         pause,
         { action: "event", event: { type: "tool_end", id: "run1", name: "discover_run", result: { content: [{ type: "text", text: "{}" }] }, isError: false } },
         pause,
-        { action: "event", event: { type: "text", text: "Last line of the conversation." } },
+        { action: "event", event: { type: "text", text: `${Array.from({ length: 40 }, (_, i) => `Work ${i + 1} was read.\n\n`).join("")}Last line of the conversation.` } },
         { action: "event", event: { type: "turn_end" } },
       ],
     } as never,

@@ -60,6 +60,8 @@ export const CLASSIC_SCHEMES = [
 /** ADR-0065 decision 1: personal settings; they have a user value and no project level. */
 export const APPEARANCE_KEYS = [
   "appearance.theme",
+  /** Of the interface: high, normal, or what the computer asks for (ADR-0065). */
+  "appearance.contrast",
   "appearance.interfaceScale",
   "appearance.interfaceLetters",
   "appearance.editorFontSize",
@@ -72,6 +74,20 @@ export const APPEARANCE_KEYS = [
   "appearance.sideNames",
   /** Pages of a PDF in the dark theme: in the theme's colours, or in the document's own (ADR-0071 decision 9). */
   "appearance.pdfPages",
+  // The editor of every text (Settings › Manuscript and LaTeX › Editor).
+  "appearance.editorFont",
+  "appearance.editorLigatures",
+  "appearance.editorLineHeight",
+  "appearance.editorTabSize",
+  "appearance.editorWrap",
+  "appearance.editorMinimap",
+  "appearance.editorBlanks",
+  "appearance.editorCaret",
+  "appearance.editorBlinking",
+  "appearance.editorPastEnd",
+  "appearance.editorKeys",
+  /** The keys the person gave to the commands: a JSON object of the original ones to the new ones. */
+  "appearance.keys",
 ] as const;
 
 /** The languages of the interface; `system` follows the computer. */

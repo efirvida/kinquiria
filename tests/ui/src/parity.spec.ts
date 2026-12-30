@@ -105,6 +105,19 @@ const NO_MODEL = [
   "check not-run", "check write-list", "check list", "notes", "notes note", "map", "map note", "notebook", "notebook agent", "notebook menu-cell", "script agent",
   "environments", "reader", "reader selection", "reader figure", "reader extract equation",
 ] as const;
+/** Opens every fold, and those that were inside: what a closed one has is compared too. */
+async function openFolds(page: Page): Promise<void> {
+  for (let depth = 0; depth < 4; depth++) {
+    const opened = await page.evaluate(() => {
+      const closed = [...document.querySelectorAll<HTMLDetailsElement>("details:not([open])")].filter((fold) => fold.checkVisibility());
+      for (const fold of closed) fold.open = true;
+      return closed.length;
+    });
+    if (opened === 0) return;
+    await page.waitForLoadState("networkidle");
+  }
+}
+
 /** What the server says of an agent that never had a model. */
 async function stubNoModel(page: Page): Promise<void> {
   await page.route("**/rpc", async (route) => {
@@ -287,6 +300,7 @@ for (const pair of [...screens, ...withoutModel]) {
       // A message that comes and goes on its own is not part of these pages; on a slow computer it is still there.
       if (placed !== undefined || pair.screen.startsWith("environments")) await page.addStyleTag({ content: ".workbench > .toasts { display: none; }" });
       await page.evaluate(() => document.fonts.ready);
+      if (process.env.PARITY_FOLDS) for (const side of [mockup, page]) await openFolds(side);
       // PARITY_SHOTS=<dir> saves the app and the mockup for a person to look at side by side.
       if (process.env.PARITY_SHOTS) {
         const slug = titleOf(pair).replaceAll(" ", "-");

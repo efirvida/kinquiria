@@ -20,6 +20,7 @@ import { HREF } from "../../route";
 import { useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton } from "../../ui/Menu";
+import { tipNow } from "../../ui/own-keys";
 import { baseName, dirName } from "../../ui/paths";
 import {
   type EditorMark,
@@ -614,7 +615,9 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             type="button"
             aria-pressed={pdfShown}
             aria-label={t`Show the PDF`}
-            title={pdfShown ? t`Hide the PDF (Ctrl+Alt+V)` : t`Show the PDF (Ctrl+Alt+V)`}
+            title={
+              pdfShown ? tipNow(t`Hide the PDF (Ctrl+Alt+V)`) : tipNow(t`Show the PDF (Ctrl+Alt+V)`)
+            }
             onClick={() => setPdfShown(!pdfShown)}
           >
             <Icon name="panel-right" />

@@ -10,6 +10,8 @@ import { useSetup } from "../../setup/useSetup";
 import { Command } from "../../ui/Command";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
+import { EditorSettings } from "./EditorSettings";
+import { KeyboardSettings } from "./KeyboardSettings";
 import { ENGINES, latexOf, type OwnLatex, ownLatexOf } from "./latex-model";
 import {
   Advanced,
@@ -643,16 +645,14 @@ export function Writing() {
           />
         </div>
       </Block>
-      {latex?.state === "found" && !latex.whole && (
-        <Advanced page="writing" hint={t`What LaTeX provides`}>
-          <Programs latex={latex} />
-        </Advanced>
-      )}
-      {latex?.state === "managed" && shown === "managed" && (
-        <Advanced page="writing" hint={t`LaTeX packages kept by Tectonic`}>
+      <Advanced page="writing" hint={t`Editor, keyboard, what LaTeX provides`}>
+        <EditorSettings />
+        <KeyboardSettings />
+        {latex?.state === "found" && !latex.whole && <Programs latex={latex} />}
+        {latex?.state === "managed" && shown === "managed" && (
           <Cache bytes={latex.cacheBytes} look={look} />
-        </Advanced>
-      )}
+        )}
+      </Advanced>
       {steps && <StepsDialog command={on?.system.latex} onClose={() => setSteps(false)} />}
     </>
   );

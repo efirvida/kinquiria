@@ -18,6 +18,7 @@ import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuPoint, type MenuRow } from "../../ui/Menu";
 import { runThere } from "../../ui/menu-commands";
+import { tipNow } from "../../ui/own-keys";
 import { togglePanel, useDockDefault } from "../../ui/panels";
 import { panelId, type TabSpec, Tabs, tabId } from "../../ui/Tabs";
 import type { Caret } from "../../ui/TextEditor";
@@ -853,7 +854,7 @@ export function FilesShell({
             className="btn btn-ghost btn-icon btn-sm"
             type="button"
             aria-label={t`Search in files`}
-            title={t`Search in files (Ctrl+Shift+F)`}
+            title={tipNow(t`Search in files (Ctrl+Shift+F)`)}
             onClick={searchFiles}
           >
             <Icon name="search" />

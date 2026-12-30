@@ -225,6 +225,23 @@ const PLACES: Partial<Record<Route, () => KeyGroup[]>> = {
   notebook: () => [...notebook(), script()],
 };
 
+/** What a chord does, in one place or in several. */
+export interface KeyedCommand {
+  readonly keys: string;
+  readonly name: string;
+}
+/** The same in every program there is: they stay as they are. */
+const COMMON = new Set(["Ctrl+A", "Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+Z"]);
+/** Every command whose keys can be changed: those with one chord that writes nothing by itself. */
+export function keyedCommands(): KeyedCommand[] {
+  const names = new Map<string, Set<string>>();
+  const groups = [everywhere(), ...Object.values(PLACES).flatMap((groupsOf) => groupsOf())];
+  for (const [what, keys] of groups.flatMap(([, rows]) => rows))
+    if (/^(?:(?:Ctrl|Alt)\+\S+|(?:Shift\+)?F\d+)$/.test(keys) && !COMMON.has(keys))
+      names.set(keys, (names.get(keys) ?? new Set()).add(what.replace(/…$/, "")));
+  return [...names].map(([keys, what]) => ({ keys, name: [...what].join(" · ") }));
+}
+
 /** The keys of the place on screen, and after them those that work in all of them. */
 export const keysOf = (route: Route): KeyGroup[] => [...(PLACES[route]?.() ?? []), everywhere()];
 

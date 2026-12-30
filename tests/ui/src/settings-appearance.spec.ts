@@ -224,3 +224,26 @@ test("the colours of the pages of a PDF are chosen here too", async ({ page, app
   await expect.poll(() => stored(app, "appearance.pdfPages")).toBe("original");
   await expect(page.locator("html")).toHaveAttribute("data-pages", "original");
 });
+
+test("high contrast is for the whole window, in both themes, and is what the computer asks for until the person chooses", async ({ page, app }) => {
+  await page.emulateMedia({ contrast: "more" });
+  await openApp(page, app, "#/settings/appearance");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-contrast", "high");
+  const muted = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ink-muted").trim());
+  const usual = { light: "#5b626a", dark: "#9aa1a8" }[(await page.evaluate(() => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"))) as "light" | "dark"];
+  expect(await muted()).not.toBe(usual);
+  await page.emulateMedia({ contrast: "no-preference" });
+  await expect(html).not.toHaveAttribute("data-contrast");
+  expect(await muted()).toBe(usual);
+
+  await page.locator("details#adv > summary").click();
+  await page.locator("details#contrast > summary").click();
+  const high = page.getByRole("switch", { name: "High contrast" });
+  await expect(high).toHaveAttribute("aria-checked", "false");
+  await high.press("Space");
+  await expect(high).toHaveAttribute("aria-checked", "true");
+  await expect.poll(() => stored(app, "appearance.contrast")).toBe("high");
+  await openApp(page, app, "#/library");
+  await expect(html).toHaveAttribute("data-contrast", "high");
+});

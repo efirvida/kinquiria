@@ -10,6 +10,7 @@ import {
   FONT_MAX,
   FONT_MIN,
   getAppearance,
+  highContrast,
   LETTERS,
   type Letters,
   resolvedMode,
@@ -29,7 +30,7 @@ import {
 import { readTheme } from "../../appearance/vscode-theme";
 import { isLanguage, systemLocale } from "../../i18n/language";
 import { Icon } from "../../ui/Icon";
-import { Advanced, Block, PageHead, Say, Subject } from "./page";
+import { Advanced, Block, PageHead, Row, Say, Subject, Switch } from "./page";
 
 const THEME_LABEL = { system: msg`System`, light: msg`Light`, dark: msg`Dark` } as const;
 const THEME_ICON = { system: "monitor", light: "sun", dark: "moon" } as const;
@@ -767,7 +768,7 @@ export function Appearance() {
         </p>
       </Block>
       <PagesSection state={state} />
-      <Advanced page="appearance" hint={t`More colour schemes, reset`}>
+      <Advanced page="appearance" hint={t`More colour schemes, high contrast, reset`}>
         <Subject
           id="more-schemes"
           label={t`More colour schemes`}
@@ -788,6 +789,21 @@ export function Appearance() {
           </fieldset>
           <SchemeFile own={state.own} />
         </Subject>
+        <Subject id="contrast" label={t`Contrast of the interface`}>
+          <div className="card rows">
+            <Row
+              label={t`High contrast`}
+              labelId="hc-t"
+              note={t`Stronger text and lines in the whole window, in both themes.`}
+            >
+              <Switch
+                checked={highContrast(state.contrast)}
+                labelledBy="hc-t"
+                onChange={(on) => changeAppearance({ contrast: on ? "high" : "normal" })}
+              />
+            </Row>
+          </div>
+        </Subject>
         <Subject id="reset-row" label={t`Go back to the original appearance`}>
           <p className="meta" id="reset-note">
             <Trans>
@@ -803,6 +819,7 @@ export function Appearance() {
               onClick={() =>
                 changeAppearance({
                   theme: DEFAULTS.theme,
+                  contrast: DEFAULTS.contrast,
                   scale: DEFAULTS.scale,
                   letters: DEFAULTS.letters,
                   size: DEFAULTS.size,

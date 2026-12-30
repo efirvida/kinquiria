@@ -235,6 +235,97 @@
   }
 }
 
+/* High contrast (Settings › Appearance; ADR-0065, amendment of 2026-12-30): text at least 7:1 on every surface it is drawn on, lines at
+   least 3:1. The page says data-contrast="high" when the person chose it, or when the computer asks for more contrast. */
+:root[data-contrast="high"] {
+  --border: #8a8781;
+  --border-strong: #6d6a63;
+  --ink: #000000;
+  --ink-muted: #484d54;
+  --ink-faint: #494d52;
+  --primary: #0a5854;
+  --primary-hover: #08423f;
+  --agent: #3c44a0;
+  --agent-hover: #2d3378;
+  --supported: #215837;
+  --refuted: #8b2b24;
+  --inconclusive: #6c4600;
+  --not-run: #4a4e53;
+  --author-1: #83324d;
+  --author-2: #1d5469;
+  --author-3: #3e505e;
+  --author-4: #6d3e63;
+  --author-5: #754026;
+  --author-6: #5a437b;
+  --series-1: #0070ae;
+  --series-2: #af4d00;
+  --series-3: #007959;
+  --series-4: #995480;
+  --series-5: #926000;
+  --series-7: #776c00;
+  --series-8: #666b72;
+}
+
+:root[data-contrast="high"][data-theme="dark"] {
+  --border: #676b6f;
+  --border-strong: #83878b;
+  --ink: #ffffff;
+  --ink-muted: #b2b8bd;
+  --ink-faint: #b4b8bc;
+  --primary: #6cc7c0;
+  --primary-hover: #91d5d0;
+  --agent: #aab0f4;
+  --agent-hover: #bfc4f7;
+  --supported: #7bc698;
+  --refuted: #ec9a92;
+  --inconclusive: #ddad54;
+  --not-run: #aeb3b8;
+  --author-1: #e590ab;
+  --author-2: #6bb4d1;
+  --author-3: #96acbe;
+  --author-4: #d495c8;
+  --author-5: #de9976;
+  --author-6: #b79ddf;
+  --series-1: #3fa0e0;
+  --series-2: #f08a4b;
+  --series-3: #2fc39a;
+  --series-4: #e09ac4;
+  --series-5: #f2b73d;
+  --series-7: #d8cb55;
+  --series-8: #9aa1a8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-contrast="high"]:not([data-theme]) {
+    --border: #676b6f;
+    --border-strong: #83878b;
+    --ink: #ffffff;
+    --ink-muted: #b2b8bd;
+    --ink-faint: #b4b8bc;
+    --primary: #6cc7c0;
+    --primary-hover: #91d5d0;
+    --agent: #aab0f4;
+    --agent-hover: #bfc4f7;
+    --supported: #7bc698;
+    --refuted: #ec9a92;
+    --inconclusive: #ddad54;
+    --not-run: #aeb3b8;
+    --author-1: #e590ab;
+    --author-2: #6bb4d1;
+    --author-3: #96acbe;
+    --author-4: #d495c8;
+    --author-5: #de9976;
+    --author-6: #b79ddf;
+    --series-1: #3fa0e0;
+    --series-2: #f08a4b;
+    --series-3: #2fc39a;
+    --series-4: #e09ac4;
+    --series-5: #f2b73d;
+    --series-7: #d8cb55;
+    --series-8: #9aa1a8;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-fast: 0ms;
