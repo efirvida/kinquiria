@@ -10,7 +10,7 @@ import { LibraryDialog } from "./LibraryDialog";
 import { kindOf } from "./library-import";
 import { likeliest } from "./merge";
 import { ActNotice } from "./RemoveReference";
-import type { SourceDetail } from "./types";
+import type { SourceDetail, SourceRow } from "./types";
 import { useFieldLabels } from "./useFieldLabels";
 
 type Difference = Methods["library.merge.preview"]["result"]["differ"][number];
@@ -26,10 +26,13 @@ const words = (field: Field, value: unknown): string =>
 /** Two references of a library that are one work become one (library.html `#merge`): which one, and what is kept of each. */
 export function MergeDialog({
   detail,
+  chosen,
   onMerged,
   onClose,
 }: {
   detail: SourceDetail;
+  /** The other one, when the person already chose it. */
+  chosen?: SourceRow | undefined;
   onMerged(): void;
   onClose(): void;
 }) {
@@ -47,11 +50,20 @@ export function MergeDialog({
     ...(query.trim() === "" ? {} : { filter: query.trim() }),
   });
   const author = metadata.authors[0];
-  const rows = likeliest(
-    { title: metadata.title, author },
-    (found.data?.rows ?? []).filter((row) => row.qualifiedRef !== qualifiedRef),
-    query.trim() !== "",
-  );
+  const alike = (from: readonly SourceRow[], searched: boolean) =>
+    likeliest({ title: metadata.title, author }, from, searched);
+  const others = (found.data?.rows ?? []).filter((row) => row.qualifiedRef !== qualifiedRef);
+  const searched = query.trim() !== "";
+  const rows =
+    chosen === undefined || searched
+      ? alike(others, searched)
+      : [
+          ...alike([chosen], true),
+          ...alike(
+            others.filter((row) => row.qualifiedRef !== chosen.qualifiedRef),
+            false,
+          ),
+        ];
   const other = rows.find((row) => row.qualifiedRef === picked) ?? rows[0];
   const compared = useRequest(
     "library.merge.preview",

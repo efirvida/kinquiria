@@ -233,7 +233,7 @@
   const {icon, esc, plural, menu, origin, say, dialog} = VocabularyUI;
   const {keywords, terms, termOf, inProjectOf, entries, where, project, cited, normalize} = VocabularyFixture;
   document.getElementById('panel-agent').innerHTML = VocabularyUI.agentPanel({ about: 'the keywords of thesis', you: 'Find other words for “cohesive zone model” in my references.',
-    agent: 'I looked at 38 references and found two words that may mean the same. They are in the <a href="keyword-review.html">review queue</a> for you to accept or reject. I changed nothing.' });
+    agent: 'I looked at 38 references and found two words that may mean the same. They are in <a href="keyword-review.html">Suggested keywords</a> for you to accept or reject. I changed nothing.' });
   let selected = [0], anchor = 0, visible = [], sort = 'count', showVariants = false, bare = location.hash === '#empty' || location.hash === '#old-project';
   const filters = new Set(), search = $('[aria-label="Filter keywords"]');
   /* The list is a sample: the library has 298 more. */

@@ -128,3 +128,12 @@ test("a DOI found by title waits for the person: one is accepted and kept, one i
     await app.close();
   }
 });
+
+test("the check for retractions has its own row in the menu, and asks only for that", async ({ page, app }) => {
+  await openApp(page, app, "#/library");
+  await page.getByRole("toolbar", { name: "Library filters" }).getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Check for retractions…" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("checkbox", { name: /^Retractions/ })).toBeChecked();
+  await expect(dialog.getByRole("checkbox", { checked: true })).toHaveCount(1);
+});

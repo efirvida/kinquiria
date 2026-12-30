@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { goReference, HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { CITE_PREFIX, MarkdownText } from "../../ui/Markdown";
 import { sourceHref } from "./passage-href";
@@ -7,6 +8,26 @@ import { ClaimName, RecordCard } from "./RecordCard";
 import type { AnswerText } from "./types";
 
 type Origin = NonNullable<AnswerText["origins"]>[number];
+
+/** The names of what it did not read; each one that is in the library opens it. */
+function Unread({ origin: { name, sources } }: { origin: Origin }) {
+  return (
+    sources?.map(({ ref, name: one }, at) => (
+      <Fragment key={ref}>
+        {at > 0 && ", "}
+        <a
+          href={HREF.library}
+          onClick={(event) => {
+            event.preventDefault();
+            goReference(ref);
+          }}
+        >
+          {one}
+        </a>
+      </Fragment>
+    )) ?? name
+  );
+}
 
 /** Where the statements above it come from, or what is missing for them (agent.html). */
 function OriginLine({ origin }: { origin: Origin }) {
@@ -35,7 +56,8 @@ function OriginLine({ origin }: { origin: Origin }) {
           </Trans>
         ) : (
           <Trans>
-            <b>Named but not read:</b> {name}
+            <b>The agent did not read:</b> <Unread origin={origin} />. What it says of it may be
+            wrong.
           </Trans>
         )}
       </span>

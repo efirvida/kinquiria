@@ -69,6 +69,7 @@
           if (row.act) row.act();
         });
         item.openSub = () => openSub(item, row, depth);
+        if (row.off) { item.disabled = true; item.title = row.off; }
         box.append(item);
       });
       host.append(card);

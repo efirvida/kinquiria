@@ -58,9 +58,9 @@ test("what was read is told from what the answer names", () => {
 
 test("an answer that names a source nobody gave the agent to read says so", () => {
   const known = [
-    { id: "S-0001", label: "Okonkwo 2019" },
-    { id: "S-0002", label: "Haverkamp 2018" },
-    { id: "S-0003", label: "Reyes 2021" },
+    { id: "S-0001", ref: "thesis:S-0001", label: "Okonkwo 2019" },
+    { id: "S-0002", ref: "thesis:S-0002", label: "Haverkamp 2018" },
+    { id: "S-0003", ref: "thesis:S-0003", label: "Reyes 2021" },
   ];
   const text =
     "Okonkwo et al. (2019) measured it, Haverkamp 2018 did not, and Reyes (2021) doubts it.\n";
@@ -69,6 +69,7 @@ test("an answer that names a source nobody gave the agent to read says so", () =
     at: text.length - 1,
     from: "unread",
     name: "Okonkwo 2019, Haverkamp 2018, Reyes 2021",
+    sources: known.map(({ ref, label }) => ({ ref, name: label })),
   });
   // Read, told by the person or a tool, or said already by the agent itself.
   const heard = hearing("Compare it with Reyes 2021.", "review_read", {
@@ -77,10 +78,26 @@ test("an answer that names a source nobody gave the agent to read says so", () =
   const origins = [{ at: 3, from: "unread" as const, name: "Haverkamp et al. 2018" }];
   assert.equal(namedUnread({ text, origins }, known, { read: ["Okonkwo 2019"], heard }), undefined);
   assert.equal(namedUnread({ text: "Nothing is named." }, known, nothing), undefined);
+  // A name that begins a line of what a tool said, also when that is JSON inside of JSON.
+  for (const said of [
+    "References\nReyes 2021. Joints",
+    JSON.stringify({ text: "1.\n\tReyes 2021" }),
+  ])
+    assert.equal(
+      namedUnread({ text: "Reyes (2021) doubts it." }, known, {
+        read: [],
+        heard: hearing("", "library_read", { said }),
+      }),
+      undefined,
+    );
   // A list of titles is no reading; any other tool is.
   assert.equal(hearing("", "library_sources", { id: "S-0001" }), "");
   assert.match(hearing("", "library_how_cited", { id: "S-0001" }), /S-0001/);
-  const many = Array.from({ length: 7 }, (_, n) => ({ id: `S-${n}`, label: `Name${n} 2001` }));
+  const many = Array.from({ length: 7 }, (_, n) => ({
+    id: `S-${n}`,
+    ref: `thesis:S-${n}`,
+    label: `Name${n} 2001`,
+  }));
   const named = namedUnread({ text: many.map(({ label }) => label).join(", ") }, many, nothing);
   assert.equal(named?.name?.split(", ").length, 5);
   assert.ok(named?.name?.endsWith("…"));

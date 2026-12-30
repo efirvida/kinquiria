@@ -134,7 +134,9 @@ const MAX_HEARD = 2_000_000;
 /** What the session was given, with what this call returned: a name that is there was not said from memory. */
 export function hearing(heard: string, tool: string, result: unknown): string {
   if (LISTS.has(tool)) return heard;
-  return `${heard}\n${JSON.stringify(result) ?? ""}`.slice(-MAX_HEARD);
+  // A line that ends is written `\n` in it, and its letter would be read as part of the name that begins the next one.
+  const said = (JSON.stringify(result) ?? "").replaceAll(/\\+[nrt]/g, " ");
+  return `${heard}\n${said}`.slice(-MAX_HEARD);
 }
 
 /** At most these are named under an answer. */
@@ -147,12 +149,12 @@ const MAX_NAMED = 5;
  */
 export function namedUnread(
   answer: { readonly text: string; readonly origins?: readonly Origin[] | undefined },
-  known: readonly { readonly id: string; readonly label: string }[],
+  known: readonly { readonly id: string; readonly ref: string; readonly label: string }[],
   given: { readonly read: readonly string[]; readonly heard: string },
 ): Origin | undefined {
   const said = (answer.origins ?? []).map(({ name }) => name ?? "").join("\n");
-  const names = known
-    .map(({ id, label }): ReadItem => ({ id, label, kind: "source" }))
+  const unread = known
+    .map(({ id, ref, label }) => ({ id, ref, label, kind: "source" as const }))
     .filter(
       (one) =>
         citedIn(one, answer.text) &&
@@ -160,10 +162,15 @@ export function namedUnread(
         !given.read.includes(one.id) &&
         !citedIn(one, said) &&
         !citedIn(one, given.heard),
-    )
-    .map(({ label }) => label);
-  const once = [...new Set(names)];
+    );
+  // The first that has each name: the text does not say which of two it means.
+  const once = [...new Map(unread.toReversed().map((one) => [one.label, one])).values()].reverse();
   if (once.length === 0) return undefined;
-  const name = once.slice(0, MAX_NAMED).join(", ") + (once.length > MAX_NAMED ? "…" : "");
-  return { at: answer.text.trimEnd().length, from: "unread", name };
+  const shown = once.slice(0, MAX_NAMED);
+  return {
+    at: answer.text.trimEnd().length,
+    from: "unread",
+    name: shown.map(({ label }) => label).join(", ") + (once.length > MAX_NAMED ? "…" : ""),
+    sources: shown.map(({ ref, label }) => ({ ref, name: label })),
+  };
 }

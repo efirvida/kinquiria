@@ -1,17 +1,13 @@
 import type { WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 
 /** Of these files, those that the project still has. When it cannot be known, a file is taken as there. */
-export async function stillThere(
+export const stillThere = (
   bridge: WorkbenchBridge,
   paths: readonly string[],
-): Promise<ReadonlySet<string>> {
-  const there = await Promise.all(
-    paths.map((path) =>
-      bridge.request("files.find", { query: path, limit: 20 }).then(
-        ({ files, truncated }) => truncated || files.some((file) => file.path === path),
-        () => true,
-      ),
-    ),
-  );
-  return new Set(paths.filter((_, at) => there[at]));
-}
+): Promise<ReadonlySet<string>> =>
+  paths.length === 0
+    ? Promise.resolve(new Set())
+    : bridge.request("files.exists", { paths: [...paths] }).then(
+        (found) => new Set(found.paths),
+        () => new Set(paths),
+      );

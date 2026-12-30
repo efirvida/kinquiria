@@ -17,8 +17,8 @@ export const TRUST_MS = 30_000;
 const MAX_WATCHED = 8;
 /** Beyond these, what changed is no longer told by its path: all of it may have. */
 const MAX_CHANGES = 50_000;
-/** What only the writing of a ledger uses. Node keeps a watcher for each folder, and each transaction makes its own here. */
-export const PASSING = /(^|[\\/])ledger[\\/](staging|snapshots|writer\.lock)([\\/]|$)/;
+/** What only the writing of a ledger uses. Node keeps a watcher for each folder, and each transaction makes its own here. By its path from the folder of the ledger. */
+export const PASSING = /^ledger[\\/](staging|snapshots|writer\.lock)([\\/]|$)/;
 
 interface Watched {
   readonly watcher: FSWatcher;
@@ -44,13 +44,18 @@ function placeOf(path: string): string {
 }
 
 export interface TreeMark {
+  /** What was counting then: a folder that is watched anew counts from the beginning. */
+  readonly by: object;
   readonly root: string;
   readonly version: number;
   readonly at: number;
 }
 
-/** The mark of a folder now, starting to watch it if it is not yet. `undefined`: it cannot be watched. */
-export function treeMark(rootPath: string): TreeMark | undefined {
+/**
+ * The mark of a folder now, starting to watch it if it is not yet. `undefined`: it cannot be watched. `since`: only what
+ * changed after that mark is looked at now, so the trust in the rest is not renewed.
+ */
+export function treeMark(rootPath: string, since?: TreeMark): TreeMark | undefined {
   const root = placeOf(rootPath);
   let entry = watched.get(root);
   if (entry === undefined) {
@@ -83,7 +88,7 @@ export function treeMark(rootPath: string): TreeMark | undefined {
       if (oldest !== undefined) forget(oldest);
     }
   }
-  return { root, version: entry.version, at: Date.now() };
+  return { root, by: entry, version: entry.version, at: since?.at ?? Date.now() };
 }
 
 /** True while nothing under the folder changed since the mark and the mark is recent. */
@@ -96,7 +101,7 @@ export const unchanged = (mark: TreeMark | undefined): boolean => changedSince(m
 export function changedSince(mark: TreeMark | undefined): ReadonlySet<string> | undefined {
   if (mark === undefined || Date.now() - mark.at >= TRUST_MS) return undefined;
   const entry = watched.get(mark.root);
-  if (entry === undefined) return undefined;
+  if (entry === undefined || entry !== mark.by) return undefined;
   const count = entry.version - mark.version;
   if (count < 0 || count > entry.changes.length) return undefined;
   // On macOS a folder begins to be watched a moment after it is asked for: one removed in that moment is never told.

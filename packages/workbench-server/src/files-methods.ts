@@ -192,6 +192,11 @@ export const FILES_METHODS = {
       truncated: bool(),
     }),
   },
+  /** Of these paths, the files that are still there. For what a window remembers from another day. */
+  "files.exists": {
+    params: object({ paths: array(nonEmpty()) }),
+    result: object({ paths: array(nonEmpty()) }),
+  },
   "files.read": {
     params: object({ path: nonEmpty() }, { maxBytes: int() }),
     result: fileContent,

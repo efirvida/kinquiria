@@ -202,7 +202,11 @@ const agentItem = tagged("kind", {
       origins: array(
         object(
           { at: int(), from: oneOf(["web", "own", "missing", "unread"] as const) },
-          { name: nonEmpty() },
+          {
+            name: nonEmpty(),
+            /** The references of the library that `name` says, when the application knows them. */
+            sources: array(object({ ref: nonEmpty(), name: nonEmpty() })),
+          },
         ),
       ),
     },

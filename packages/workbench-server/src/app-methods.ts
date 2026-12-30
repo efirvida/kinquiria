@@ -115,6 +115,8 @@ const enrichmentTask = object(
       counts: object({ enriched: int(), nothing_to_add: int(), not_found: int(), failed: int() }),
       current: array(str()),
     }),
+    /** The application began it by itself, for the references that entered: nobody waits for it. */
+    automatic: lit(true),
     error: str(),
     /** It failed because the network is off for this project. */
     offline: lit(true),

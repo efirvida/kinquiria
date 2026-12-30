@@ -230,7 +230,7 @@
       return '<details class="rq-group" data-kind="' + kind + '"' + (folded.has(kind) ? '' : ' open') + '><summary>' + icon('chevron-right', 'i i-sm twisty') + '<h2>' + label + '</h2><span class="meta tnum">' + rows.filter(i => i.state === 'waiting').length + '</span></summary>'
         + rows.map(i => '<article class="rq-row' + (i === current || picked.includes(i) ? ' is-selected' : '') + (i.state === 'waiting' ? '' : ' is-decided') + '" data-id="' + i.id + '" tabindex="' + (i === current ? 0 : -1) + '" aria-labelledby="rq-' + i.id + '"' + (i === current ? ' aria-current="true"' : '') + '>'
           + '<h3 id="rq-' + i.id + '">' + icon(ico) + '<span>' + i.title + '</span></h3><p class="rq-facts">' + byLine(i) + '<span>' + facts(i) + '</span>'
-          + (i.flag ? '<span class="rq-flag is-' + i.flag + '">' + icon(i.flag === 'blocked' ? 'lock' : 'help-circle') + (i.flag === 'blocked' ? 'cannot be accepted' : i.how[0] === 'Cannot tell' ? 'could not tell' : 'not sure') + '</span>' : '') + stateLine(i) + '</p></article>').join('') + '</details>';
+          + flagOf(i) + stateLine(i) + '</p></article>').join('') + '</details>';
     }).join('');
     const none = !items.some(shows);
     $('#rq-list').hidden = none; $('#rq-empty').hidden = !none;
@@ -264,6 +264,7 @@
       + (decided ? '<div class="ref-actions">' + stateLine(i) + '<button class="btn btn-sm" type="button" id="pd-undo">Undo</button></div>'
         : '<div class="ref-actions"><button class="btn btn-primary" type="button" id="pd-accept" title="Key A in the list"' + (i.flag === 'blocked' ? ' disabled aria-describedby="pd-title"' : '') + '>' + icon('check') + 'Accept</button><button class="btn" type="button" id="pd-reject" title="Key R in the list">' + icon('x') + 'Reject</button></div>')
       + '</section>'
+      + (decided ? '' : '<p class="meta" id="pd-hint">Hold Ctrl or Shift and click to select several. In the list, A accepts and R rejects.</p>')
       + (i.does || i.kind === 'same' ? fold('What accepting does', '', '<p class="ref-line">' + (i.does || 'Makes one preferred term with the two words. Your references keep the words their authors printed.') + '</p>') : '')
       + (p ? fold('Why, and from where', plural(p.evidence.length, 'quote'), '<p class="ref-line">' + esc(p.rationale) + '</p>' + p.evidence.map(e => '<blockquote class="rq-quote">' + esc(e.quote) + '<cite>' + esc(fixture.proposalRefs[e.ref]) + ', ' + e.field + '</cite></blockquote>').join('')) : '')
       + (i.n ? fold('References', i.n[2] ? i.n[2] + ' with both' : 'none with both', '<ul class="evid-list">' + ['Mixed-mode fatigue of bonded composite joints|2021', 'Cohesive laws for adhesive layers under spectrum loading|2020', 'Variable amplitude fatigue of thick adhesive bond lines|2023'].map(r => { const [t, y] = r.split('|'); return '<li><span class="trunc">' + t + '</span><span class="year">' + y + '</span></li>'; }).join('') + '</ul>') : '')
@@ -274,18 +275,22 @@
     on('#pd-undo', () => { i.state = 'waiting'; draw(); });
     on('#pd-again', () => say('The agent is reading the abstracts. Its new answer will replace this suggestion.'));
   }
-  /* Several at once: what cannot be accepted is said, and stays. */
+  function flagOf(i) {
+    return i.flag ? '<span class="rq-flag is-' + i.flag + '">' + icon(i.flag === 'blocked' ? 'lock' : 'help-circle') + (i.flag === 'blocked' ? 'cannot be accepted' : i.how[0] === 'Cannot tell' ? 'could not tell' : 'not sure') + '</span>' : '';
+  }
+  /* Several at once: what cannot be accepted is said, and stays; what the agent was not sure of is accepted one by one. */
   function several(host) {
-    const can = picked.filter(i => i.flag !== 'blocked'), left = picked.length - can.length;
+    const can = picked.filter(i => !i.flag), left = picked.filter(i => i.flag === 'blocked').length, unsure = picked.length - can.length - left;
     host.innerHTML = '<div class="dock-scroll ref-scroll"><section class="ref-sec" aria-labelledby="pd-title"><h2 class="ref-title" id="pd-title">' + picked.length + ' suggestions selected</h2>'
       + (left ? '<p class="rq-note is-blocked">' + icon('lock') + '<span>' + left + ' of them cannot be accepted.</span></p>' : '')
-      + '<div class="ref-actions"><button class="btn btn-primary" type="button" id="pd-accept" title="Key A in the list">' + icon('check') + 'Accept ' + can.length + '</button><button class="btn" type="button" id="pd-reject" title="Key R in the list">' + icon('x') + 'Reject ' + picked.length + '</button><button class="btn btn-ghost" type="button" id="pd-clear">Clear selection</button></div>'
-      + '<ul class="kt-list" id="pd-rows">' + picked.map(i => '<li><span class="kt-li-name">' + icon(GROUPS.find(g => g[0] === i.kind)[1]) + '<span>' + i.title + '</span></span></li>').join('') + '</ul></section></div>';
+      + (unsure ? '<p class="rq-note is-warn">' + icon('alert') + '<span>The agent was not sure of ' + unsure + ' of them: accept ' + (unsure === 1 ? 'it on its own' : 'them one by one') + '.</span></p>' : '')
+      + '<div class="ref-actions"><button class="btn btn-primary" type="button" id="pd-accept" title="Key A in the list"' + (can.length ? '' : ' disabled') + '>' + icon('check') + 'Accept ' + can.length + '</button><button class="btn" type="button" id="pd-reject" title="Key R in the list">' + icon('x') + 'Reject ' + picked.length + '</button><button class="btn btn-ghost" type="button" id="pd-clear">Clear selection</button></div>'
+      + '<ul class="kt-list" id="pd-rows">' + picked.map(i => '<li><span class="kt-li-name">' + icon(GROUPS.find(g => g[0] === i.kind)[1]) + '<span>' + i.title + '</span></span>' + flagOf(i) + '</li>').join('') + '</ul></section></div>';
     $('#pd-accept').onclick = () => decideAll('accepted'); $('#pd-reject').onclick = () => decideAll('rejected');
     $('#pd-clear').onclick = () => { picked = []; draw(); };
   }
   function decideAll(state) {
-    const done = picked.filter(i => state !== 'accepted' || i.flag !== 'blocked'); done.forEach(i => { i.state = state; });
+    const done = picked.filter(i => state !== 'accepted' || !i.flag); done.forEach(i => { i.state = state; });
     picked = []; current = items.find(i => i.state === 'waiting') || null; draw(); focusRow();
     say({ accepted: 'Accepted', rejected: 'Rejected' }[state] + ': ' + plural(done.length, 'suggestion'), () => { done.forEach(i => { i.state = 'waiting'; }); picked = done; current = done[0]; draw(); });
   }

@@ -56,7 +56,7 @@ export const SECTIONS: readonly SettingsSection[] = [
     icon: "library",
     found: [
       [msg`Search services and their keys`, "services"],
-      [msg`Complete new references by themselves`, "new-refs"],
+      [msg`Complete new references automatically`, "new-refs"],
       [msg`Contact email`, "contact"],
       [msg`Search index`, "index"],
       [msg`Search by meaning`, "index"],

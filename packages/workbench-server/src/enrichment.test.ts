@@ -241,16 +241,16 @@ test("a new reference is completed by itself, once; those of before, and those e
   );
 });
 
-test("by itself it stops at the first reference when nobody answers", () => {
-  const net = fakeNetwork("down");
+const three = [1, 2, 3]
+  .map((n) => `@article{k${n}, title={Work ${n} of its own}, doi={10.5555/n.${n}}}`)
+  .join("\n");
+
+test("when nobody answers it stops at the first one, writes nothing, rests, and then goes on", () => {
+  let up = false;
+  const nets = { up: fakeNetwork("up"), down: fakeNetwork("down") };
   return withHarness(
     async ({ call, fixture }) => {
-      await writeFile(
-        join(fixture.projectDir, "new.bib"),
-        [1, 2, 3]
-          .map((n) => `@article{k${n}, title={Work ${n} of its own}, doi={10.5555/n.${n}}}`)
-          .join("\n"),
-      );
+      await writeFile(join(fixture.projectDir, "new.bib"), three);
       const { documentIds } = await call("library.importFile", {
         path: "new.bib",
         libraryId: "thesis",
@@ -259,8 +259,54 @@ test("by itself it stops at the first reference when nobody answers", () => {
       const tasks = async () =>
         (await call("tasks.list", {})).tasks.filter(({ kind }) => kind === "enrichment");
       await until(async () => (await tasks()).some(({ state }) => state === "failed"));
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const [only, ...more] = await tasks();
+      assert.equal(more.length, 0, "it rests");
+      assert.equal((only as { automatic?: true }).automatic, true);
+      assert.equal(new Set(nets.down.asked.map((url) => /n\.\d/.exec(url)?.[0])).size, 1);
+      const waiting = async () =>
+        (await call("library.enrichments.preview", { libraryId: "thesis" })).lookable;
+      const before = await waiting();
+      up = true;
+      await until(async () => (await waiting()) === before - 3);
+    },
+    {
+      http: { get: (...asked) => (up ? nets.up : nets.down).client.get(...asked) },
+      completeDelayMs: 10,
+      completeRestMs: 600,
+      now: () => new Date(),
+    },
+  );
+});
+
+test("turning it off stops the one that runs", () => {
+  const net = fakeNetwork("up");
+  let off: (() => Promise<unknown>) | undefined;
+  return withHarness(
+    async ({ call, fixture }) => {
+      off = () => call("settings.set", { scope: "user", key: "library.complete", value: false });
+      await writeFile(join(fixture.projectDir, "new.bib"), three);
+      const { documentIds } = await call("library.importFile", {
+        path: "new.bib",
+        libraryId: "thesis",
+      });
+      await call("imports.promoteMany", { ids: documentIds, libraryId: "thesis" });
+      await until(async () =>
+        (await call("tasks.list", {})).tasks.some(
+          ({ kind, state }) => kind === "enrichment" && state === "done",
+        ),
+      );
       assert.equal(new Set(net.asked.map((url) => /n\.\d/.exec(url)?.[0])).size, 1);
     },
-    { http: net.client, completeDelayMs: 10, now: () => new Date() },
+    {
+      http: {
+        get: async (...asked) => {
+          await off?.();
+          return net.client.get(...asked);
+        },
+      },
+      completeDelayMs: 10,
+      now: () => new Date(),
+    },
   );
 });

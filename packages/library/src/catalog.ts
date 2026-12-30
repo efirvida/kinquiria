@@ -35,6 +35,7 @@ import {
   ENRICHMENT_DIRECTORY,
   type EnrichmentRecord,
   foldEnrichments,
+  foldPeople,
   validateEnrichmentRecord,
 } from "./enrichments.js";
 import {
@@ -278,7 +279,7 @@ export function loadCatalogState(root: string): Loaded {
   if (cached !== undefined && changed?.size === 0) return cached.loaded;
   // The mark and the stamps are taken before reading: a write during the read changes them, so
   // the next call reads again rather than keeping a half-old state.
-  const mark = treeMark(key);
+  const mark = treeMark(key, changed === undefined ? undefined : cached?.mark);
   const stamps = stampFolders(key, RECORD_DIRECTORIES, cached?.folders, changed);
   if (cached !== undefined && unmoved(cached.folders, stamps)) {
     loadedCache.set(key, { ...cached, mark });
@@ -412,7 +413,8 @@ function readCatalogState(
     take<ExclusionRecord>(DIRECTORIES.exclusions, validateExclusionRecord),
   );
   const read = {
-    ...foldSourceEdits(foldEnrichments(state, enrichments), sourceEdits),
+    // Who signs is known once the person's edits are laid: what the databases say of them goes over that.
+    ...foldPeople(foldSourceEdits(foldEnrichments(state, enrichments), sourceEdits), enrichments),
     sourceEdits,
     enrichments,
     exclusions,

@@ -141,6 +141,7 @@
   const said = text => { const at = $('ref-many').hidden ? 'ref-notice' : 'many-notice'; $(at).innerHTML = '<div class="rm-notice" role="status">' + icon('check-circle') + '<div class="rm-notice-text"><p>' + text + '</p></div></div>'; };
   menu($('lib-more'), 'More', () => [
     { label: scope === 'all' ? 'Complete your libraries…' : 'Complete this library…', icon: 'download', act: () => complete('ready') },
+    { label: 'Check for retractions…', icon: 'alert', act: () => complete('ready') },
     { label: 'Export this list', icon: 'download', sub: FORMATS('214 references') },
     { sep: true },
     { label: 'Order by', icon: 'sort', sub: [['title', 'Title'], ['author', 'Author'], ['year', 'Year'], ['cited', 'Cited by'], ['added', 'Date added']].map(([by, label]) => ({ label: label + (by === order.by ? (order.down ? ' ↓' : ' ↑') : ''), act: () => sort(by) })) },
@@ -173,7 +174,7 @@
     const state = row.dataset.doiMatch
       ? '<div class="lb-state"><p>' + icon('help-circle') + '<span><b>A DOI was found by its title.</b> You have not confirmed it yet.</span></p><button class="btn btn-sm" type="button" data-act="review">See if it is this work</button></div>'
       : row.dataset.lacks
-      ? '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Not enriched.</b> ' + (why || 'Only what the file says is known: no source had answered yet.') + '</span></p><button class="btn btn-sm" type="button" data-act="enrich">' + icon('refresh') + 'Try again</button></div>'
+      ? '<div class="lb-state"><p>' + icon('minus-circle') + '<span><b>Details not completed.</b> ' + (why || 'Only what the file says is known: no source has answered yet.') + '</span></p><button class="btn btn-sm" type="button" data-act="enrich">' + (why ? icon('refresh') + 'Try again' : icon('download') + 'Complete this reference') + '</button></div>'
       : row.dataset.retraction === 'reported' ? '<div class="lb-state is-warn"><p>' + icon('alert') + '<span><b>Crossref reports a retraction.</b> You have not decided yet.</span></p><button class="btn btn-sm" type="button" data-act="review">See what rests on it</button></div>'
       : row.dataset.retraction === 'concern' ? '<div class="lb-state is-warn"><p>' + icon('alert') + '<span><b>Its journal published an expression of concern.</b> 2026-12-12.</span></p><a class="btn btn-sm" href="https://doi.org/10.5555/notice.2">Read the notice</a></div>'
       : row.dataset.retraction === 'yes' ? '<div class="lb-state is-bad"><p>' + icon('x-circle') + '<span><b>Retracted.</b> Accepted by you today. 2 claims need their checks again.</span></p></div>' : '';
@@ -189,7 +190,7 @@
       fold('Used in', ref.used || 'nothing yet', ref.used ? '<dl class="ref-dl is-wide"><dt>Claims · 1</dt><dd><button class="claim-chip" type="button" aria-label="Claim C-011, 3 of 4 checks done, 2 inconclusive" title="3 of 4 checks done, 2 inconclusive">C-011</button></dd></dl>' : '<p class="muted">No claim, map or manuscript uses it.</p>') +
       fold('How it is cited', ...citing(ref.doi ? 'ask' : 'no-doi')).replace('<details', '<details data-citing') +
       fold('Details', 'identifiers, file, checks', '<dl class="ref-dl"><dt>Library</dt><dd>' + (readOnly(row) ? 'Lab shared <span class="muted">· read-only</span>' : 'thesis') + '</dd><dt>DOI</dt><dd>' + (ref.doi ? '<span class="id">' + ref.doi + '</span><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Copy DOI" title="Copy DOI">' + icon('copy') + '</button>' : 'None known') + '</dd>' +
-        '<dt>Retraction</dt><dd>' + (ref.lacks ? 'Not checked' : ref.retraction && row.dataset.retraction !== 'concern' ? 'Reported by Crossref' : 'None reported') + (ref.lacks ? '' : ' <span class="muted">· Crossref, 2026-12-20</span>') + '</dd>' + (row.dataset.retraction === 'concern' ? '<dt>Corrections</dt><dd><a href="https://doi.org/10.5555/notice.1">2025-03-04</a></dd>' : '') + '<dt>Enriched</dt><dd>' + (ref.lacks ? 'No' : '2026-10-24 <span class="muted">· Crossref, OpenAlex</span>') + '</dd>' +
+        '<dt>Retraction</dt><dd>' + (ref.lacks ? 'Not checked' : ref.retraction && row.dataset.retraction !== 'concern' ? 'Reported by Crossref' : 'None reported') + (ref.lacks ? '' : ' <span class="muted">· Crossref, 2026-12-20</span>') + '</dd>' + (row.dataset.retraction === 'concern' ? '<dt>Corrections</dt><dd><a href="https://doi.org/10.5555/notice.1">2025-03-04</a></dd>' : '') + '<dt>Details completed</dt><dd>' + (ref.lacks ? 'No' : '2026-10-24 <span class="muted">· Crossref, OpenAlex</span>') + '</dd>' +
         (ref.merged ? '<dt>Records</dt><dd>2 joined <span class="muted">· by you, 2026-05-08</span></dd>' : '') + '<dt>File</dt><dd>' + (hasText ? 'PDF attached' : 'No PDF attached') + '</dd></dl>' + (readOnly(row) ? '' : '<div class="ref-block-actions"><button class="btn btn-sm" type="button" aria-haspopup="dialog">' + icon('pencil') + 'Edit metadata…</button><button class="btn btn-ghost btn-sm" type="button">' + icon('upload') + (hasText ? 'Replace file…' : 'Attach a file…') + '</button></div>'));
   }
   document.addEventListener('reading-marked', event => { selected.dataset.reading = event.detail; });
@@ -301,9 +302,11 @@
     { label: 'Mark as to read', icon: 'bookmark', act: () => said(picked().length + ' references marked as to read.') },
     { label: 'Add to a theme', icon: 'list-tree', sub: themes() },
     { label: 'Copy to another library', icon: 'library', sub: [{ label: 'Lab shared', act: () => said(picked().length + ' references copied to Lab shared.') }] },
+    { label: 'Merge these two…', icon: 'merge', act: mergeDialog, off: picked().length === 2 ? '' : TWO },
     { sep: true },
     { label: 'Delete…', icon: 'trash', key: 'Del', act: removeMany }];
   const removeMany = () => RemoveDialogs.confirm({ kind: 'delete', many: picked().length, title: picked().length + ' references', library: 'thesis', from: $('many-delete'), onConfirm: () => { select(null); return { ok: true }; } });
+  const TWO = 'Select two references of the same library.';
   function many(list) {
     if (list.length < 2) { select(list[0] || selected); return; }
     selected = list[list.length - 1];
@@ -311,11 +314,13 @@
     reviewTab.hidden = true; showTab('panel-reference');
     $('ref-none').hidden = true; $('ref-body').hidden = true; $('ref-many').hidden = false; $('many-notice').innerHTML = '';
     $('many-title').textContent = list.length + ' references selected';
+    $('many-merge').disabled = list.length !== 2; $('many-merge').title = list.length === 2 ? '' : TWO;
     $('many-list').innerHTML = picked().map(row => '<li><span class="cell-title">' + esc(cell(row, 'title')) + '</span><span class="meta">' + esc(cell(row, 'author')) + ' · ' + cell(row, 'year') + '</span></li>').join('');
   }
   [['many-cite', 0], ['many-export', 1], ['many-theme', 3], ['many-copy', 4]].forEach(([id, at]) => menu($(id), manyRows()[at].label, () => manyRows()[at].sub));
   $('many-read').onclick = () => manyRows()[2].act();
   $('many-delete').onclick = removeMany;
+  $('many-merge').onclick = () => mergeDialog();
   menu($('theme-add'), 'Add to a theme', themes);
   rows.forEach(row => {
     row.addEventListener('click', event => {
@@ -444,7 +449,7 @@
         (pct && pct < 100 ? '<span class="progress" role="progressbar" aria-label="' + work.label + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></span><span class="meta tnum lb-of">' + words + '</span>' : '') + '</div>';
     };
     const lead = {
-      ready: 'New references are completed by themselves when they arrive. This asks again for what is still missing. It never goes around a paywall or a robot check.',
+      ready: 'New references with a DOI are completed automatically. This asks for what is still missing. It never goes around a paywall or a robot check.',
       running: 'You can close this. It goes on, and <b>For you</b> shows how far it is.', waiting: 'You can close this. It goes on, and <b>For you</b> shows how far it is.',
       done: 'Finished today at 11:20.', cancelled: 'Stopped. What was found stays; running it again skips it.', offline: ''
     }[state];

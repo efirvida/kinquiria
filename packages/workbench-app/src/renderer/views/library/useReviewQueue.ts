@@ -3,12 +3,8 @@ import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge"
 import { EMPTY_SELECTION, type Modifiers, move, pick, type Selection } from "../../ui/selection";
 import { nextOf, passes, type QueueFilter, type QueueItem, queueItems } from "./review-queue";
 
-/**
- * The suggestions about the vocabulary that wait for the person, and the ones decided. The Library owns it: the side
- * panel shows its count, and the list and the dock share the selection. Only the person's click decides.
- */
-export function useReviewQueue(active: boolean) {
-  const bridge = useBridge();
+/** The suggestions about the vocabulary, of every kind, those that wait and those decided. */
+export function useSuggestions() {
   const pairs = useRequest("vocabulary.proposals.list", {});
   const keywords = useRequest("keywords.infer.list", {});
   const themes = useRequest("taxonomy.themes.list", {});
@@ -25,6 +21,40 @@ export function useReviewQueue(active: boolean) {
   useEvent("keywords.changed", keywords.reload);
   useEvent("taxonomy.changed", themes.reload);
   useEvent("library.changed", people.reload);
+  const items = useMemo(
+    () =>
+      pairs.data === undefined ||
+      keywords.data === undefined ||
+      themes.data === undefined ||
+      people.data === undefined
+        ? undefined
+        : queueItems(
+            pairs.data.proposals,
+            keywords.data.proposals,
+            themes.data.proposals,
+            people.data.proposals,
+            tags.data?.proposals,
+          ),
+    [pairs.data, keywords.data, themes.data, people.data, tags.data],
+  );
+  const all = [pairs, keywords, themes, people, tags];
+  return {
+    items,
+    reload,
+    loading: all.some(({ loading }) => loading),
+    error: all.find(({ error }) => error !== undefined)?.error,
+    /** The library the pairs belong to: the project's destination library. */
+    libraryId: pairs.data?.libraryId,
+  };
+}
+
+/**
+ * What waits for the person of those suggestions. The Library owns it: the side panel shows its count, and the list and the
+ * dock share the selection. Only the person's click decides.
+ */
+export function useReviewQueue(active: boolean) {
+  const bridge = useBridge();
+  const { items, reload, error, libraryId } = useSuggestions();
   const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION);
   const picked = selection.primary;
   const select = useCallback(
@@ -49,22 +79,6 @@ export function useReviewQueue(active: boolean) {
         running.current = false;
       });
   }, [active, bridge]);
-  const items = useMemo(
-    () =>
-      pairs.data === undefined ||
-      keywords.data === undefined ||
-      themes.data === undefined ||
-      people.data === undefined
-        ? undefined
-        : queueItems(
-            pairs.data.proposals,
-            keywords.data.proposals,
-            themes.data.proposals,
-            people.data.proposals,
-            tags.data?.proposals,
-          ),
-    [pairs.data, keywords.data, themes.data, people.data, tags.data],
-  );
   // The one just decided stays in place until the person goes on.
   const shown = useMemo(
     () =>
@@ -101,9 +115,8 @@ export function useReviewQueue(active: boolean) {
         selected: order,
         ...(current === undefined ? {} : { primary: current.id, anchor: current.id }),
       }),
-    error: failure ?? pairs.error ?? keywords.error ?? themes.error ?? people.error ?? tags.error,
-    /** The library the pairs belong to: the project's destination library. */
-    libraryId: pairs.data?.libraryId,
+    error: failure ?? error,
+    libraryId,
     select,
     filters,
     toggle: useCallback((key: QueueFilter) => {

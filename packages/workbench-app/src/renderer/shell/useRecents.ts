@@ -36,15 +36,20 @@ export function useRecents(
     const all = readRecents(remembered(project, WHAT)).filter(
       (one) => now === undefined || !isSame(one, now),
     );
+    const files = stillThere(
+      bridge,
+      all.flatMap(({ kind, id }) => (kind === "reference" ? [] : [id])),
+    );
     const names = all.map(async (one): Promise<readonly NamedRecent[]> => {
       if (one.kind !== "reference")
-        return (await stillThere(bridge, [one.id])).size > 0 ? [{ ...one, name: one.id }] : [];
+        return (await files).has(one.id) ? [{ ...one, name: one.id }] : [];
       const found = await bridge
         .request("library.source", { qualifiedRef: one.id })
         .catch(() => undefined);
       const { authors = [], year, title } = found?.metadata ?? {};
-      const name = authorYear(authors[0], year) || title;
-      return name === undefined ? [] : [{ ...one, name }];
+      // Two works of one author and year are told apart by their titles.
+      const name = [authorYear(authors[0], year), title].filter(Boolean).join(" · ");
+      return name === "" ? [] : [{ ...one, name }];
     });
     void Promise.all(names).then((rows) => {
       if (current) setList(rows.flat().slice(0, most));

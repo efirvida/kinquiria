@@ -345,12 +345,12 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
         <Icon name="minus-circle" />
         <span>
           <b>
-            <Trans>Not enriched.</Trans>
+            <Trans>Details not completed.</Trans>
           </b>{" "}
           {enrichment.reason?.replace(/^./, (first) => first.toUpperCase()) ??
             (fromSearch
               ? t`Only what the search found is known: no source has been asked for the rest.`
-              : t`Only what the file says is known: no source had answered yet.`)}
+              : t`Only what the file says is known: no source has answered yet.`)}
         </span>
       </p>
       {!actions.readOnly(detail.qualifiedRef) && (
@@ -361,8 +361,12 @@ function State({ detail, actions }: { detail: Detail; actions: DetailActions }) 
           disabled={actions.busy !== undefined}
           onClick={() => actions.complete(detail.qualifiedRef)}
         >
-          <Icon name={fromSearch ? "download" : "refresh"} />
-          {fromSearch ? <Trans>Complete this reference</Trans> : <Trans>Try again</Trans>}
+          <Icon name={enrichment.triedAt === undefined ? "download" : "refresh"} />
+          {enrichment.triedAt === undefined ? (
+            <Trans>Complete this reference</Trans>
+          ) : (
+            <Trans>Try again</Trans>
+          )}
         </button>
       )}
     </div>
@@ -736,7 +740,7 @@ function Facts({
             </dd>
           </>
         )}
-        <dt>{t`Enriched`}</dt>
+        <dt>{t`Details completed`}</dt>
         <dd>
           <span id="ref-enriched">
             {enrichment.status === "enriched" ? (

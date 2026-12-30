@@ -158,6 +158,7 @@ export async function withHarness(
     http?: HttpClient;
     /** After how long the new references are completed by themselves; a minute by default, so no test meets it by chance. */
     completeDelayMs?: number;
+    completeRestMs?: number;
     environments?: Parameters<typeof createWorkbenchServer>[0]["environments"];
     browser?: BrowserSession;
     embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
@@ -187,6 +188,7 @@ export async function withHarness(
     ...(options.scanEngine === undefined ? {} : { scanEngine: options.scanEngine }),
     ...(options.http === undefined ? {} : { http: options.http }),
     completeDelayMs: options.completeDelayMs ?? 60_000,
+    ...(options.completeRestMs === undefined ? {} : { completeRestMs: options.completeRestMs }),
     ...(options.environments === undefined ? {} : { environments: options.environments }),
     ...(options.browser === undefined ? {} : { browser: options.browser }),
     ...(options.embedding === undefined ? {} : { embedding: options.embedding }),

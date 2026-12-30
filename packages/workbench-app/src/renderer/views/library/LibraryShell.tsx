@@ -132,10 +132,11 @@ export function LibraryShell() {
   // Nothing waits: Review has nothing to show. It is not left behind, for the next reference may have something.
   const dock = settled && wanted === "review" ? "reference" : wanted;
   const [about, setAbout] = useState<AgentContext>();
-  const [dialog, setDialog] = useState<"add" | "complete" | Program>();
+  const [dialog, setDialog] = useState<"add" | "complete" | "retractions" | Program>();
   const actions = useReferenceActions();
   const many = useManyReferences(
     picked,
+    actions.merge,
     { path: libraries.data?.path ?? [], registered: libraries.data?.registered ?? [] },
     () => {
       setPicked([]);
@@ -237,6 +238,7 @@ export function LibraryShell() {
               if (rows.length > 1) setDock("reference");
             }}
             onComplete={() => setDialog("complete")}
+            onRetractions={() => setDialog("retractions")}
             onAddReference={() => setDialog("add")}
             onImportBib={bib.start}
             onImportFrom={setDialog}
@@ -532,8 +534,9 @@ export function LibraryShell() {
           onClose={() => setDialog(undefined)}
         />
       )}
-      {dialog === "complete" && (
+      {(dialog === "complete" || dialog === "retractions") && (
         <CompleteLibrary
+          only={dialog === "retractions" ? "retractions" : undefined}
           libraryId={scopeLocation?.id ?? null}
           path={path}
           onClose={() => setDialog(undefined)}

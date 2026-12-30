@@ -183,6 +183,18 @@ const PLACES: Partial<Record<Route, () => KeyGroup[]>> = {
       ],
     ],
   ],
+  "review-queue": () => [
+    [
+      t`Suggested keywords`,
+      [
+        [t`Suggestion above, below`, "↑  ↓"],
+        [t`Select more suggestions`, "Shift+↑  Shift+↓"],
+        [t`Select them all`, "Ctrl+A"],
+        [t`Accept`, "A"],
+        [t`Reject`, "R"],
+      ],
+    ],
+  ],
   library: () => [
     [
       t`Library`,

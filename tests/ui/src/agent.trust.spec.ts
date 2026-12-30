@@ -265,7 +265,7 @@ test.describe("where an answer comes from", () => {
     // Scopus was never asked: the statement is not lent an origin.
     await expect(answer).toContainText("It is often 20 to 30 %.General knowledge, not from a source");
     await expect(answer).toContainText("Not found in the project's sources: the fatigue limit");
-    await expect(answer).toContainText("Named but not read: Haverkamp 2018");
+    await expect(answer).toContainText("The agent did not read: Haverkamp 2018. What it says of it may be wrong.");
     await expect(answer).not.toContainText("{{");
     await page.reload();
     await page.getByRole("option").filter({ hasText: "Go on" }).click();
@@ -292,9 +292,12 @@ test.describe("an answer that names sources of the library", () => {
 
   test("the application says which one was not read, although the agent did not", async ({ page, app }) => {
     await start(page, app);
-    await expect(convo(page)).toContainText("Named but not read: Hopper 2020");
-    await expect(convo(page).getByText("Named but not read")).toHaveCount(1);
+    await expect(convo(page)).toContainText("The agent did not read: Hopper 2020. What it says of it may be wrong.");
+    await expect(convo(page).getByText("The agent did not read:")).toHaveCount(1);
     await expect(convo(page)).not.toContainText("read: Lovelace");
+    // Its name opens the reference, which is where it can be read.
+    await convo(page).getByRole("link", { name: "Hopper 2020" }).click();
+    await expect(page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { level: 2 }).first()).toContainText("discontinuous Galerkin");
   });
 });
 

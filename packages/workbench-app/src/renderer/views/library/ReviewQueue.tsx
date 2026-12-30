@@ -2,8 +2,8 @@ import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { plural } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { AgentButton, NeedsModel } from "../../ui/AgentModel";
+import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { AgentButton, NeedsModel, Reason } from "../../ui/AgentModel";
 import { isoDay } from "../../ui/day";
 import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
@@ -213,7 +213,8 @@ export function useDecisions(queue: ReviewQueue) {
     }
   };
 
-  const said = (items: readonly QueueItem[], state: Decision) => {
+  /** `failure`: why it stopped before the rest. */
+  const said = (items: readonly QueueItem[], state: Decision, failure?: unknown) => {
     const [item] = items;
     if (item === undefined) return;
     // The next one that waits, so that a person can go through the list with one key.
@@ -231,6 +232,12 @@ export function useDecisions(queue: ReviewQueue) {
           <Title item={item} />
         ) : (
           <Plural value={items.length} one="# suggestion" other="# suggestions" />
+        )}
+        {failure !== undefined && (
+          <>
+            {". "}
+            <Trans>The rest were not:</Trans> <Reason text={messageOf(failure)} />
+          </>
         )}
       </>,
       () => undo(...items),
@@ -299,8 +306,11 @@ export function useDecisions(queue: ReviewQueue) {
       }
       said(done, state);
     } catch (error) {
-      fail(error);
-      queue.reload();
+      if (done.length > 0) said(done, state, error);
+      else {
+        fail(error);
+        queue.reload();
+      }
     } finally {
       setBusy(false);
     }
@@ -588,21 +598,27 @@ function Row({
         <span>
           <Facts item={item} />
         </span>
-        {item.flag !== undefined && (
-          <span className={`rq-flag ${item.flag === "blocked" ? "is-blocked" : "is-unsure"}`}>
-            <Icon name={item.flag === "blocked" ? "lock" : "help-circle"} />
-            {item.flag === "blocked" ? (
-              <Trans>cannot be accepted</Trans>
-            ) : item.flag === "cannot-tell" ? (
-              <Trans>could not tell</Trans>
-            ) : (
-              <Trans>not sure</Trans>
-            )}
-          </span>
-        )}
+        <Flag item={item} />
         <StateLine item={item} />
       </p>
     </article>
+  );
+}
+
+/** That it needs a second look, or cannot be accepted. */
+function Flag({ item: { flag } }: { item: QueueItem }) {
+  if (flag === undefined) return null;
+  return (
+    <span className={`rq-flag ${flag === "blocked" ? "is-blocked" : "is-unsure"}`}>
+      <Icon name={flag === "blocked" ? "lock" : "help-circle"} />
+      {flag === "blocked" ? (
+        <Trans>cannot be accepted</Trans>
+      ) : flag === "cannot-tell" ? (
+        <Trans>could not tell</Trans>
+      ) : (
+        <Trans>not sure</Trans>
+      )}
+    </span>
   );
 }
 
@@ -661,14 +677,22 @@ function Tags({ label, forms }: { label: string; forms: readonly string[] }) {
   );
 }
 
-/** Those that can be decided so: none of a library that is only read, and to accept, none that cannot be. */
+/**
+ * Those that can be decided so: none of a library that is only read, and to accept, none that cannot be. Those that the agent
+ * was not sure of are accepted one by one, looked at.
+ */
 const decidable = (
   items: readonly QueueItem[],
   state: Decision,
   locked: (item: QueueItem) => string | undefined,
 ): readonly QueueItem[] =>
   items.filter(
-    (item) => locked(item) === undefined && !(state === "accepted" && item.flag === "blocked"),
+    (item) =>
+      locked(item) === undefined &&
+      !(
+        state === "accepted" &&
+        (item.flag === "blocked" || (items.length > 1 && item.flag !== undefined))
+      ),
   );
 
 /** Several suggestions selected together: one decision for all of them, and which they are. */
@@ -687,7 +711,10 @@ function SeveralSuggestions({
   const { several, current } = queue;
   const accepts = decidable(several, "accepted", locked);
   const rejects = decidable(several, "rejected", locked);
-  const left = several.length - accepts.length;
+  const unsure = several.filter(
+    (item) => locked(item) === undefined && item.flag !== undefined && item.flag !== "blocked",
+  ).length;
+  const left = several.length - accepts.length - unsure;
   return (
     <div className="dock-scroll ref-scroll">
       <section className="ref-sec" aria-labelledby="pd-title">
@@ -702,6 +729,18 @@ function SeveralSuggestions({
                 value={left}
                 one="# of them cannot be accepted."
                 other="# of them cannot be accepted."
+              />
+            </span>
+          </p>
+        )}
+        {unsure > 0 && (
+          <p className="rq-note is-warn">
+            <Icon name="alert" />
+            <span>
+              <Plural
+                value={unsure}
+                one="The agent was not sure of # of them: accept it on its own."
+                other="The agent was not sure of # of them: accept them one by one."
               />
             </span>
           </p>
@@ -747,6 +786,7 @@ function SeveralSuggestions({
                   <Title item={item} />
                 </span>
               </span>
+              <Flag item={item} />
             </li>
           ))}
         </ul>
@@ -954,6 +994,13 @@ export function ReviewQueueDetails({
           )}
         </div>
       </section>
+      {waits && (queue.waiting ?? 0) > 1 && (
+        <p className="meta" id="pd-hint">
+          <Trans>
+            Hold Ctrl or Shift and click to select several. In the list, A accepts and R rejects.
+          </Trans>
+        </p>
+      )}
       <Fold label={t`What accepting does`}>
         <p className="ref-line">
           {"pair" in item ? (

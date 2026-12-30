@@ -21,6 +21,8 @@ import { useAgentModel } from "../ui/AgentModel";
 import type { IconName } from "../ui/Icon";
 import { permissionWords } from "../views/agent/permission-words";
 import { isUnderWay, shortOf } from "../views/agent/review/review-model";
+import type { EnrichmentTask } from "../views/library/types";
+import { useSuggestions } from "../views/library/useReviewQueue";
 import type { NoticeKind } from "./announce";
 
 type Ended = Methods["work.ended"]["result"]["ended"][number];
@@ -154,7 +156,7 @@ export function useForYou(): ForYou {
   const suggestions = useRequest("manuscript.proposals", {});
   useEvent("manuscript.changed", suggestions.reload);
   const documents = useRequest("imports.list", {});
-  const keywords = useRequest("vocabulary.proposals.list", {});
+  const suggested = useSuggestions();
   const retractions = useRequest("library.retractions.list", {});
   const claims = useRequest("ledger.waiting", {});
   useEvent("proofs.changed", claims.reload);
@@ -178,10 +180,10 @@ export function useForYou(): ForYou {
   // An import and a decision reach these lists as a library or vocabulary change.
   useEvent("library.changed", () => {
     documents.reload();
-    keywords.reload();
+    suggested.reload();
     retractions.reload();
   });
-  useEvent("vocabulary.changed", keywords.reload);
+  useEvent("vocabulary.changed", suggested.reload);
 
   // Some decisions (a document discarded) send no event: going to another page asks again.
   const route = useRoute();
@@ -190,7 +192,7 @@ export function useForYou(): ForYou {
   const again = useRef<() => void>(undefined);
   again.current = () => {
     documents.reload();
-    keywords.reload();
+    suggested.reload();
     suggestions.reload();
     // A figure or a table that is kept again sends none either.
     claims.reload();
@@ -294,13 +296,13 @@ export function useForYou(): ForYou {
       seenAt: HREF.import,
       since: latest(inbox.map((document) => document.importedAt)),
     });
-  const pending = keywords.data?.counts.pending ?? 0;
+  const pending = suggested.items?.filter((item) => item.state === "waiting").length ?? 0;
   if (pending > 0)
     decide.push({
       key: "keywords",
       agent: true,
       icon: "tag",
-      title: t`${plural(pending, { one: "# keyword to review", other: "# keywords to review" })}`,
+      title: t`${plural(pending, { one: "# suggestion about your keywords", other: "# suggestions about your keywords" })}`,
       href: HREF["review-queue"],
     });
 
@@ -443,7 +445,14 @@ export function useForYou(): ForYou {
       case "full_texts":
         return { title: t`Getting the full texts`, icon: "download", href: HREF.library };
       case "enrichment":
-        return { title: t`Completing the references`, icon: "library", href: HREF.library };
+        return {
+          title:
+            task.automatic === true
+              ? t`Completing the new references`
+              : t`Completing the references`,
+          icon: "library",
+          href: HREF.library,
+        };
       case "retraction_check":
         return { title: t`Checking for retractions`, icon: "library", href: HREF.library };
       case "doi_lookup":
@@ -534,9 +543,29 @@ export function useForYou(): ForYou {
       progress: { label: t`Installing environment ${creating}` },
     });
 
+  /** Nobody asked for it: it is listed, and nobody is called to look. */
+  const completed = (task: EnrichmentTask, { key, at }: Ended): ForYouItem[] => {
+    const failed = task.state === "failed";
+    const count = task.progress?.counts.enriched ?? 0;
+    if (!failed && count === 0) return [];
+    return [
+      {
+        key,
+        agent: false,
+        icon: "library",
+        title: failed ? t`The new references could not be completed` : t`New references completed`,
+        meta: failed
+          ? t`No database answered. It is tried again later by itself.`
+          : t`${plural(count, { one: "# reference", other: "# references" })}`,
+        href: HREF.library,
+        since: at,
+      },
+    ];
+  };
   const endedOf = (one: Ended): ForYouItem[] => {
     if (one.kind === "task") {
       const { task } = one;
+      if (task.kind === "enrichment" && task.automatic === true) return completed(task, one);
       const name = nameOf(task);
       const failed = task.state === "failed";
       const how = failed ? t`Failed` : task.state === "cancelled" ? t`Cancelled` : t`Done`;
@@ -603,7 +632,7 @@ export function useForYou(): ForYou {
   const waiting = ask.length + decide.length;
   const ready =
     agent.state !== "unknown" &&
-    [tasks, work, suggestions, documents, keywords, searches].every(({ loading }) => !loading) &&
+    [tasks, work, suggestions, documents, suggested, searches].every(({ loading }) => !loading) &&
     sessions.data !== undefined;
   return {
     ask,

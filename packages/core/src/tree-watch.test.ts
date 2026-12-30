@@ -86,3 +86,35 @@ test("what changed is told by its path, and nothing is told when it is not known
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("a folder that is watched anew is not taken as unchanged, whatever its count", () => {
+  const dir = mkdtempSync(join(tmpdir(), "gs-tree-watch-"));
+  try {
+    touchTree(dir);
+    const mark = treeMark(dir);
+    stopWatching();
+    treeMark(dir);
+    assert.equal(changedSince(mark), undefined);
+    touchTree(dir, ["a.json"]);
+    assert.equal(changedSince(mark), undefined);
+  } finally {
+    stopWatching();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a look at what changed does not renew the trust in the rest", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const dir = mkdtempSync(join(tmpdir(), "gs-tree-watch-"));
+  try {
+    const full = treeMark(dir);
+    t.mock.timers.tick(20_000);
+    const part = treeMark(dir, full);
+    assert.equal(unchanged(part), true);
+    t.mock.timers.tick(20_000);
+    assert.equal(changedSince(part), undefined);
+  } finally {
+    stopWatching();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

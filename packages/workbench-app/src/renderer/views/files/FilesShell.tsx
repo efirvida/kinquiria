@@ -205,7 +205,14 @@ export function FilesShell({
     useRef<
       Pick<
         HostApi,
-        "openAt" | "insertInto" | "openCheck" | "leaveTo" | "leaveFor" | "search" | "name"
+        | "openAt"
+        | "insertInto"
+        | "openCheck"
+        | "leaveTo"
+        | "leaveFor"
+        | "search"
+        | "name"
+        | "openAsText"
       >
     >(undefined);
   const hosts = useMemo(() => {
@@ -236,6 +243,7 @@ export function FilesShell({
           setDockTab("agent");
           togglePanel("dock", false);
         },
+        openAsText: () => page.current?.openAsText(),
         openPage: (url) => openPage(bridge, url),
         openInSystem:
           native === undefined
@@ -690,6 +698,10 @@ export function FilesShell({
     setGoTo({ path, at: { line }, group: now().current });
 
   page.current = {
+    openAsText: () => {
+      const { active } = groupOf(now());
+      if (active !== undefined) openAs(active, "text");
+    },
     openAt: (path, line) => {
       openPath(path);
       if (line !== undefined) goToLine(path, line);

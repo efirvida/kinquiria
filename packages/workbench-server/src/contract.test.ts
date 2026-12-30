@@ -840,6 +840,7 @@ test("every method's real response and every emitted event pass the protocol val
         await writeFile(join(root, "blob.bin"), Buffer.from([0, 255]));
         await exercise("files.tree", {});
         await exercise("files.find", { query: "table" });
+        await exercise("files.exists", { paths: ["table.csv", "gone.csv"] });
         await exercise("files.search", { query: "x" });
         await exercise("files.read", { path: "table.csv" });
         await exercise("files.read", { path: "plot.png" });

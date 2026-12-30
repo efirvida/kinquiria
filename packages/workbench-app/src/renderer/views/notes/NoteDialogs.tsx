@@ -44,7 +44,7 @@ export function OfferTagDialog({ tag, onClose }: { tag: string; onClose(): void 
     >
       <p>
         <Trans>
-          It goes to the review queue as a new keyword. If it is accepted there, every note with
+          It goes to Suggested keywords as a new keyword. If it is accepted there, every note with
           this tag follows it.
         </Trans>
       </p>

@@ -399,6 +399,8 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
   }
   const SCAN = {
     '#scan-ask': askScan,
+    /* “Extract data from the chart…” from the list of commands, with no figure chosen yet. */
+    '#extract-first': () => { setTool('figure'); notice('Click it on the page, or draw a box around it.', [['Cancel', () => { setTool('select'); notice(''); }]]); },
     '#scan-reading': () => notice('Reading its text… 8 of 17 pages', [['Stop', () => { location.hash = '#no-text'; }]]),
     '#scan-failed': () => notice('The text could not be read. The application cannot reach github.com.', [['Try again…', askScan], ['Mark an area', () => setTool('figure')]]),
     '#scan-read': () => notice('This text was read from the pictures of the pages. Check its numbers and formulas on the page.', [['Read again…', askScan], ['Done', () => notice('')]])

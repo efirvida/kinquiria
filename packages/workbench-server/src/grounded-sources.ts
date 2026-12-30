@@ -15,6 +15,7 @@ import {
 } from "@kinquiria/harness";
 import {
   LibraryCatalog,
+  qualifyRef,
   readLibraryManifest,
   type SourceView,
   sourceViews,
@@ -39,7 +40,7 @@ export interface GroundedSources {
   /** A source as people name it, "Okonkwo 2019", by the folder of its library. */
   sourceName?(libraryRoot: string, sourceId: string): string | undefined;
   /** Every source of the project's libraries, as people name them. */
-  sourceNames?(): readonly { readonly id: string; readonly label: string }[];
+  sourceNames?(): readonly { readonly id: string; readonly ref: string; readonly label: string }[];
   /** The text asset hash the library holds now for each source (absent: the source has none). */
   textAssets(libraryId: string, sourceIds: readonly string[]): Promise<Map<string, string>>;
   /** Whether the text the library holds now for a source, after its PDF was replaced, still has this passage. */
@@ -71,10 +72,13 @@ export function createGroundedSources(options: {
       return view === undefined ? undefined : nameOf(view);
     },
     sourceNames: () =>
-      options
-        .scopes()
-        .flatMap((scope) => sourceViews(LibraryCatalog.open(scope.root), scope.id))
-        .map((view) => ({ id: view.sourceId, label: nameOf(view) })),
+      options.scopes().flatMap((scope) =>
+        sourceViews(LibraryCatalog.open(scope.root), scope.id).map((view) => ({
+          id: view.sourceId,
+          ref: qualifyRef(scope.id, view.sourceId),
+          label: nameOf(view),
+        })),
+      ),
     libraries: () =>
       options.scopes().map((scope) => {
         const views = sourceViews(LibraryCatalog.open(scope.root), scope.id);

@@ -214,6 +214,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   http?: HttpClient;
   /** How long after a change the new references are completed (milliseconds); tests make it short. */
   completeDelayMs?: number;
+  /** How long that rests when no database answered; tests make it short. */
+  completeRestMs?: number;
   /** When the searches that are watched every week are looked at (milliseconds); tests make it short. */
   savedWatch?: { first?: number; every?: number };
   /** The client for full-text lookups: longer waits than Discover's, and a failed request is one location failing. */
@@ -449,6 +451,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
       options.http !== undefined &&
       settings.get({ scope: "project" }).values["library.complete"]?.value === true,
     delayMs: options.completeDelayMs,
+    restMs: options.completeRestMs,
   });
   const people = createPeopleService({
     now,
@@ -1995,6 +1998,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "import.folder.cancel": (params) => imports.cancel(params),
     "files.tree": (params) => files.tree(params),
     "files.find": (params) => files.find(params),
+    "files.exists": (params) => files.exists(params),
     "files.search": (params) => files.search(params),
     "files.snapshot": (params) => files.snapshot(params),
     "files.read": (params) => files.read(params),

@@ -84,6 +84,8 @@ export function commandsOfTheApplication(): Command[] {
       },
     },
     place(t`Open the vocabulary`, library, "keywords", t`keywords tags`),
+    place(t`Suggested keywords`, library, "review-queue", t`review accept suggestions synonyms`),
+    there("library", t`Check for retractions…`, library, t`retracted withdrawn correction`),
     place(t`Open the themes`, library, "taxonomy", t`taxonomy collections classify folders`),
     place(t`Open the vocabulary map`, library, "vocabulary-map", t`network graph keywords`),
     place(

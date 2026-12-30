@@ -69,6 +69,8 @@ interface Said {
   readonly wrong?: boolean | undefined;
   /** The session of the agent this waits for: when it ends, the line says so. */
   readonly task?: string | undefined;
+  /** How many suggestions waited when it was asked. */
+  readonly before?: number | undefined;
 }
 interface Speech {
   readonly said: Said | undefined;
@@ -107,12 +109,15 @@ export function SpeechProvider({
     (text: ReactNode, undo?: () => Promise<unknown>) => setSaid({ text, undo }),
     [],
   );
-  const sayAsked = useCallback((text: ReactNode, task: string) => setSaid({ text, task }), []);
+  const sayAsked = useCallback(
+    (text: ReactNode, task: string) => setSaid({ text, task, before: waiting }),
+    [waiting],
+  );
   useEvent("agent.state", ({ sessionId, state }) => {
     if (sessionId !== said?.task || (state !== "idle" && state !== "error")) return;
     setSaid(
       state === "idle"
-        ? { text: <Finished /> }
+        ? { text: <Finished before={said.before ?? 0} /> }
         : { text: <Trans>The agent could not finish. Its session says why.</Trans>, wrong: true },
     );
   });
@@ -128,15 +133,16 @@ export function SpeechProvider({
   return <SpeechContext.Provider value={value}>{children}</SpeechContext.Provider>;
 }
 
-/** The agent finished: how many suggestions wait, and where. */
-function Finished() {
+/** The agent finished: how many suggestions wait that did not before, and where. */
+function Finished({ before }: { before: number }) {
   const { waiting = 0 } = useSay();
-  return waiting === 0 ? (
-    <Trans>The agent finished. It suggests nothing.</Trans>
+  const fresh = waiting - before;
+  return fresh <= 0 ? (
+    <Trans>The agent finished. It found nothing new.</Trans>
   ) : (
     <Trans>
       The agent finished.{" "}
-      <Plural value={waiting} one="# suggestion waits" other="# suggestions wait" /> in the{" "}
+      <Plural value={fresh} one="# new suggestion waits" other="# new suggestions wait" /> in{" "}
       <QueueLink />.
     </Trans>
   );
@@ -181,7 +187,7 @@ export function SayLine() {
 export function QueueLink() {
   return (
     <a href={HREF["review-queue"]}>
-      <Trans>review queue</Trans>
+      <Trans>Suggested keywords</Trans>
     </a>
   );
 }
@@ -304,7 +310,7 @@ export function SuggestKeywords({
     <VocabularyDialog
       title={t`Suggest missing keywords`}
       ok={t`Start`}
-      note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them.`}
+      note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in Suggested keywords until you accept them.`}
       disabled={(all ? total : without) === 0}
       onClose={onClose}
       onOk={async () => {
@@ -316,7 +322,7 @@ export function SuggestKeywords({
           <>
             <Trans>
               The agent is reading {plural(batch, { one: "# reference", other: "# references" })}.
-              Its suggestions will wait in the <QueueLink />.
+              Its suggestions will wait in <QueueLink />.
             </Trans>{" "}
             {remaining > 0 &&
               t`${plural(remaining, { one: "# more is left for another time.", other: "# more are left for another time." })}`}
@@ -360,7 +366,7 @@ export function useImportVocabulary(
       ? t`No library here can be changed`
       : libraryId == null || libraryId === reviewed.id
         ? undefined
-        : t`The review queue holds the suggestions for ${nameOf(reviewed)} only`;
+        : t`Suggested keywords holds the suggestions for ${nameOf(reviewed)} only`;
   return {
     row: { label: t`Import a vocabulary…`, icon: "book-open", run: () => setOpen(true), reason },
     dialog: open && reviewed !== undefined && (
@@ -390,7 +396,7 @@ function ImportVocabulary({ libraryId, onClose }: { libraryId: string; onClose()
     <VocabularyDialog
       title={t`Import a vocabulary`}
       ok={t`Look for matches`}
-      note={t`A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in the review queue until you accept it.`}
+      note={t`A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in Suggested keywords until you accept it.`}
       disabled={file === undefined}
       onClose={onClose}
       onOk={async () => {
@@ -410,7 +416,7 @@ function ImportVocabulary({ libraryId, onClose }: { libraryId: string; onClose()
           ) : (
             <Trans>
               {read}, {plural(proposed, { one: "# suggestion", other: "# suggestions" })}. They wait
-              in the <QueueLink />.
+              in <QueueLink />.
             </Trans>
           ),
         );

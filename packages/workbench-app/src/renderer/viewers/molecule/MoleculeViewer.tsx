@@ -56,7 +56,8 @@ export default function MoleculeViewer({ document, host }: ViewerProps) {
   const [waterChosen, setWater] = useState<boolean>();
   const [cellChosen, setCell] = useState<boolean>();
   const [over, setOver] = useState<AtomSpec>();
-  const [pressed, setPressed] = useState<AtomSpec>();
+  /** Pressed one after another: two of them say how far they are. */
+  const [pressed, setPressed] = useState<readonly AtomSpec[]>([]);
   const [problem, setProblem] = useState<string>();
   const name = baseName(path);
   const file = JSON.stringify([path, revision]);
@@ -69,7 +70,12 @@ export default function MoleculeViewer({ document, host }: ViewerProps) {
       drawing.current = drawingIn(here, {
         over: setOver,
         // The same one again leaves it.
-        pressed: (atom) => setPressed((before) => (before === atom ? undefined : atom)),
+        pressed: (atom) =>
+          setPressed((before) =>
+            before.includes(atom)
+              ? before.filter((one) => one !== atom)
+              : [...(before.length === 1 ? before : []), atom],
+          ),
       });
     } catch {
       setRead({ of: "", problem: "graphics" });
@@ -97,7 +103,7 @@ export default function MoleculeViewer({ document, host }: ViewerProps) {
         // It is told as one with no atoms: what it says is not what its ending promises.
       }
       setOver(undefined);
-      setPressed(undefined);
+      setPressed([]);
       setAt((now) => Math.min(now, Math.max(0, models.length - 1)));
       setRead({ of: file, ...(models.length === 0 ? { problem: "empty" } : { models }) });
     });
@@ -137,7 +143,7 @@ export default function MoleculeViewer({ document, host }: ViewerProps) {
     };
   }, [structure, at]);
   useEffect(() => {
-    if (structure !== undefined) drawing.current?.mark(pressed === undefined ? [] : [pressed]);
+    if (structure !== undefined) drawing.current?.mark([...pressed]);
   }, [pressed, structure]);
 
   const fit = useCallback(() => drawing.current?.fit(at), [at]);
@@ -268,6 +274,7 @@ export default function MoleculeViewer({ document, host }: ViewerProps) {
       else drawing.current?.turn(right * STEP, down * STEP);
     } else if (event.key === "+" || event.key === "=") drawing.current?.near(NEAR);
     else if (event.key === "-") drawing.current?.near(1 / NEAR);
+    else if (event.key === "Escape" && pressed.length > 0) setPressed([]);
     else return;
     event.preventDefault();
   };
@@ -278,18 +285,24 @@ export default function MoleculeViewer({ document, host }: ViewerProps) {
       ? one
       : t`${one} · chain ${chain}`;
   };
-  const under = over ?? pressed;
-  const farAway = pressed === undefined || over === undefined ? 0 : farFrom(over, pressed);
+  const [first, second = over] = pressed;
+  const farAway = first === undefined || second === undefined ? 0 : farFrom(second, first);
   const distance = farAway.toLocaleString(i18n.locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  const from = pressed === undefined ? "" : words(pressed);
+  const lineUnder = () => {
+    if (first === undefined) return over && words(over);
+    const from = words(first);
+    if (second === undefined) return t`${from} · press another atom to measure`;
+    return farAway > 0 ? t`${words(second)} · ${distance} Å from ${from}` : from;
+  };
+  const under = lineUnder();
 
   return (
     <div className="drawn">
       {cut}
-      {empty && <CannotShow why={t`It has no atoms that can be read. It can be opened as text.`} />}
+      {empty && <CannotShow why={t`It has no atoms that can be read.`} asText={host.openAsText} />}
       <div className="drawn-view" hidden={empty}>
         {/* biome-ignore lint/a11y/noStaticElementInteractions: it is a drawing that is turned with the keys, and its role says so. */}
         <div
@@ -299,6 +312,8 @@ export default function MoleculeViewer({ document, host }: ViewerProps) {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: the keys turn it.
           tabIndex={0}
           aria-label={t`${name} in 3D. The arrow keys turn it, + and − bring it near and far.`}
+          // The library that draws keeps the press to itself, and with it the focus the keys need.
+          onPointerDown={(event) => event.currentTarget.focus({ preventScroll: true })}
           onDoubleClick={fit}
           onKeyDown={onKeyDown}
         />
@@ -308,11 +323,7 @@ export default function MoleculeViewer({ document, host }: ViewerProps) {
           </div>
         )}
         {shown && <DrawnTools onFit={fit} onSave={() => void save()} />}
-        {under !== undefined && (
-          <p className="drawn-under tnum">
-            {farAway > 0 ? t`${words(under)} · ${distance} Å from ${from}` : words(under)}
-          </p>
-        )}
+        {under !== undefined && <p className="drawn-under tnum">{under}</p>}
       </div>
       {problem !== undefined && <Failure>{problem}</Failure>}
       {shown && (
@@ -359,7 +370,7 @@ export default function MoleculeViewer({ document, host }: ViewerProps) {
                   const to = Math.round(event.target.valueAsNumber);
                   if (to >= 1 && to <= models.length) {
                     setOver(undefined);
-                    setPressed(undefined);
+                    setPressed([]);
                     setAt(to - 1);
                   }
                 }}

@@ -185,7 +185,7 @@
       - list "Authors":
         - listitem: Lab Member
       - paragraph: /Lab Reports · \d+ · citations unknown/
-      - paragraph: "Not enriched. Only what the file says is known: no source had answered yet."
+      - paragraph: "Details not completed. Only what the file says is known: no source has answered yet."
     - region "Reading":
       - heading "Reading" [level=3]
       - group "Reading":

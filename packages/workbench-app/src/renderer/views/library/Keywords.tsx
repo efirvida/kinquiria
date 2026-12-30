@@ -466,7 +466,7 @@ function KeywordRow({
             {pending > 0 && (
               <span
                 className="kt-pending"
-                title={t`${plural(pending, { one: "# suggestion waits in the review queue", other: "# suggestions wait in the review queue" })}`}
+                title={t`${plural(pending, { one: "# suggestion waits in Suggested keywords", other: "# suggestions wait in Suggested keywords" })}`}
               >
                 <Icon name="clock" />
                 <Trans>to review</Trans>

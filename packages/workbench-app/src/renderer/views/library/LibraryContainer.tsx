@@ -42,6 +42,7 @@ export function LibraryContainer({
   many,
   onSelect,
   onComplete,
+  onRetractions,
   onAddReference,
   onImportBib,
   onImportFrom,
@@ -59,6 +60,7 @@ export function LibraryContainer({
   /** `rows`: all the ones selected. */
   onSelect(ref: string, rows: readonly SourceRow[]): void;
   onComplete(): void;
+  onRetractions(): void;
   onAddReference(): void;
   onImportBib(): void;
   onImportFrom(program: Program): void;
@@ -260,6 +262,11 @@ export function LibraryContainer({
               label: all ? t`Complete your libraries…` : t`Complete this library…`,
               icon: "download",
               run: onComplete,
+            },
+            {
+              label: t`Check for retractions…`,
+              icon: "alert",
+              run: onRetractions,
             },
             {
               label: t`Export this list`,

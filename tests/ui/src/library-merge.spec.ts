@@ -95,3 +95,21 @@ test("a read-only library offers neither", async ({ page, app }) => {
   await expect(page.getByRole("menuitem", { name: "History…" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /Merge|Split/ })).toHaveCount(0);
 });
+
+test("two references chosen in the list are merged from there, and only two of one library can be", async ({ page, app }) => {
+  await secondRecord(app);
+  await openApp(page, app);
+  const merge = dock(page).getByRole("button", { name: "Merge these two…" });
+  await rows(page).nth(0).click();
+  await rows(page).nth(1).click({ modifiers: ["ControlOrMeta"] });
+  await expect(merge).toBeEnabled();
+  await grid(page).getByRole("row", { name: /^Krylov/ }).click({ modifiers: ["ControlOrMeta"] });
+  await expect(merge).toBeDisabled();
+  await expect(merge).toHaveAttribute("title", "Select two references of the same library.");
+  await grid(page).getByRole("row", { name: /^Krylov/ }).click({ modifiers: ["ControlOrMeta"] });
+  await merge.click();
+  await expect(dialog(page).getByRole("radio", { name: /^Reduced order models/ }).first()).toBeChecked();
+  await dialog(page).getByRole("button", { name: "Merge", exact: true }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(rows(page)).toHaveCount(1);
+});

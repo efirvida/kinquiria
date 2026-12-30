@@ -13,7 +13,7 @@ import type { DetailActions } from "./ReferenceDetail";
 import { AcceptedReferenceEditor, type EditorLayout } from "./ReferenceEditor";
 import { ReferenceHistory } from "./ReferenceHistory";
 import { ActNotice, useRemoveReference } from "./RemoveReference";
-import { isReadOnly, isWritable, nameOf, providerName } from "./types";
+import { isReadOnly, isWritable, nameOf, providerName, type SourceRow } from "./types";
 import { useFieldLabels } from "./useFieldLabels";
 
 type FullText = Methods["library.fullText"]["result"];
@@ -29,6 +29,8 @@ export interface ReferenceActions extends RowActions, Omit<DetailActions, "ask">
   removeItems(ref: string): readonly MenuRow[];
   /** The reference this ref was joined to, when a person said both are one work. */
   partOf(ref: string): string | undefined;
+  /** Opens the merge of two that are already chosen. */
+  merge(ref: string, other: SourceRow): void;
   /** What the last action did to this reference. */
   noticeOf(ref: string | undefined): ReactNode;
   /** Says what was done to a reference somewhere else than here. */
@@ -52,6 +54,8 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
   const [dialog, setDialog] = useState<{
     kind: "edit" | "history" | "merge" | "split";
     ref: string;
+    /** The one it is joined with, when both were chosen before. */
+    other?: SourceRow;
   }>();
   // Which references a person joined, and can split again.
   const merges = useRequest("library.merge.list", {});
@@ -297,6 +301,8 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
     partOf: (ref) => joined.find(({ others }) => others.includes(ref))?.qualifiedRef,
     edit,
     remove,
+    /** Opens the merge of two that are already chosen. */
+    merge: (ref: string, other: SourceRow) => setDialog({ kind: "merge", ref, other }),
     cite: (ref) => cite(ref, "text"),
     copy: (ref, text) => void copy(ref, text),
     complete,
@@ -321,6 +327,7 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
           <JoinDialog
             kind={dialog.kind}
             qualifiedRef={dialog.ref}
+            other={dialog.other}
             onClose={() => setDialog(undefined)}
             onDone={() => {
               const { kind, ref } = dialog;
@@ -357,18 +364,20 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
 function JoinDialog({
   kind,
   qualifiedRef,
+  other,
   onDone,
   onClose,
 }: {
   kind: "merge" | "split";
   qualifiedRef: string;
+  other: SourceRow | undefined;
   onDone(): void;
   onClose(): void;
 }) {
   const detail = useRequest("library.source", { qualifiedRef }).data;
   if (detail === undefined) return null;
   return kind === "merge" ? (
-    <MergeDialog detail={detail} onMerged={onDone} onClose={onClose} />
+    <MergeDialog detail={detail} chosen={other} onMerged={onDone} onClose={onClose} />
   ) : (
     <SplitDialog detail={detail} onSplit={onDone} onClose={onClose} />
   );

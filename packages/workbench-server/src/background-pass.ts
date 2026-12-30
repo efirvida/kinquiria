@@ -97,6 +97,7 @@ export function createPasses<T extends LibraryTask>(options: {
         owner: "app",
         state: "queued",
         libraryId: libraryId ?? "",
+        ...(only === undefined ? {} : { automatic: true }),
       } as T;
       // Answer first, work after: the window waits for this answer to show the dialog.
       const entry = { task, controller: new AbortController(), done: Promise.resolve() };

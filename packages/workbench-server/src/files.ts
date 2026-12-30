@@ -5,7 +5,7 @@
  */
 
 import { execFile } from "node:child_process";
-import { type FSWatcher, watch as fsWatch, realpathSync } from "node:fs";
+import { existsSync, type FSWatcher, watch as fsWatch, realpathSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { promisify } from "node:util";
@@ -24,6 +24,8 @@ const DEFAULT_TEXT_BYTES = 512 * 1024;
 const MAX_TEXT_BYTES = 16 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 /** A larger text is not looked at by Search in files. */
+/** At most these are looked at in one question. */
+const MAX_ASKED = 200;
 const MAX_SEARCH_BYTES = 2 * 1024 * 1024;
 const GIT_TIMEOUT_MS = 10_000;
 
@@ -66,9 +68,18 @@ const isFollowed = (path: string) =>
   path.startsWith(`${layoutRelative("notes")}/`) ||
   path === NOTE_SUGGESTIONS_FILE ||
   isKeptFile(path);
+/** What only the writing of a ledger uses, in a folder of the project that is one. */
+function isOfWriting(root: string, path: string): boolean {
+  const at = path.search(/(?<=^|\/)ledger\//);
+  return (
+    at >= 0 &&
+    PASSING.test(path.slice(at)) &&
+    existsSync(join(root, path.slice(0, at), "ledger/journal"))
+  );
+}
 /** What a watcher need not even look at: what no view follows, and leads to nothing that one does. */
-const isPassedOver = (path: string) =>
-  PASSING.test(path) ||
+const isPassedOver = (root: string, path: string) =>
+  isOfWriting(root, path) ||
   (path.split("/").some(hiddenName) &&
     !isFollowed(path) &&
     !FOLLOWED.some((one) => one === path || one.startsWith(`${path}/`)));
@@ -297,6 +308,22 @@ export function createFilesService(options: FilesServiceOptions) {
     });
   }
 
+  /** Of these paths, those that are there and may be read, whether the tree shows them or not. */
+  async function exists({
+    paths,
+  }: Methods["files.exists"]["params"]): Promise<Methods["files.exists"]["result"]> {
+    const there = await Promise.all(
+      paths.slice(0, MAX_ASKED).map(async (path) => {
+        try {
+          return (await lstat(toRead(path).target)).isFile();
+        } catch {
+          return false;
+        }
+      }),
+    );
+    return { paths: paths.filter((_, at) => there[at]) };
+  }
+
   async function search(
     params: Methods["files.search"]["params"],
   ): Promise<Methods["files.search"]["result"]> {
@@ -428,7 +455,7 @@ export function createFilesService(options: FilesServiceOptions) {
         {
           recursive: true,
           persistent: false,
-          ignore: (path: string) => isPassedOver(slashed(path)),
+          ignore: (path: string) => isPassedOver(root, slashed(path)),
         },
         (_event, filename) => {
           if (filename === null || filename === undefined) return;
@@ -454,6 +481,7 @@ export function createFilesService(options: FilesServiceOptions) {
   return {
     tree,
     find,
+    exists,
     snapshot,
     search,
     read,

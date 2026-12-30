@@ -220,7 +220,7 @@ export function LibraryFilters({
           checked={value.notEnriched}
           onChange={(event) => set({ notEnriched: event.target.checked })}
         />
-        {t`Not enriched`}
+        {t`Details not completed`}
       </label>
       <button
         className="btn btn-sm btn-ghost"

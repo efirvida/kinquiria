@@ -106,6 +106,7 @@
 .rq-meta[hidden] { display: none; }
 .rq-actions { display: flex; align-items: center; gap: 6px; }
 /* What the stability probe found */
+#pd-hint { margin: var(--s-1) 0 var(--s-3); }
 .rq-note {
   display: flex; align-items: flex-start; gap: 6px; padding: 5px var(--s-2); border-radius: var(--radius-control);
   border: 1px solid var(--border-strong); background: var(--sunken); font-size: var(--text-sm); line-height: 1.4; color: var(--ink);
@@ -477,6 +478,9 @@ tr:hover .pc-box .is-on, tr:focus-visible .pc-box .is-on, .pc-box:focus-within .
 .rq-facts > span { display: inline-flex; align-items: center; gap: 4px; }
 .rq-facts .i { width: 13px; height: 13px; }
 .rq-by.is-agent { color: var(--agent); }
+#pd-rows li { align-items: center; }
+#pd-rows .rq-flag { display: inline-flex; flex: none; align-items: center; gap: 3px; font-size: var(--text-sm); }
+#pd-rows .rq-flag .i { width: 13px; height: 13px; }
 .rq-flag.is-unsure { color: var(--inconclusive); }
 .rq-card { padding: var(--s-3); margin-bottom: var(--s-3); }
 .rq-card.is-plain { border-left-color: var(--border-strong); }

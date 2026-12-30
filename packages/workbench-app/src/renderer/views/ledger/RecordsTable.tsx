@@ -1,23 +1,31 @@
 import { useLingui } from "@lingui/react/macro";
 import { Fragment } from "react";
 import { readerHref } from "../../pdf/target";
-import { goClaim, HREF } from "../../route";
+import { HREF } from "../../route";
 import type { Outcome } from "../../ui/claim-words";
 import { Icon } from "../../ui/Icon";
 import type { RecordKind, Records, SourceRecord } from "./ledger-model";
 
+/** The claims that rest on it, and what one says. */
+interface Opening {
+  /** Opens one beside the list, which stays. */
+  onOpen(claim: string): void;
+  statementOf(claim: string): string | undefined;
+}
+
 /** The claims, each of which opens. */
-function ClaimsCell({ claims }: { claims: readonly string[] }) {
+function ClaimsCell({ claims, onOpen, statementOf }: Opening & { claims: readonly string[] }) {
   return (
-    <td title={claims.join(", ")}>
+    <td className="is-wrap">
       {claims.map((claim, at) => (
         <Fragment key={claim}>
           {at > 0 && ", "}
           <a
             href={HREF.ledger}
+            title={statementOf(claim)}
             onClick={(event) => {
               event.preventDefault();
-              goClaim(claim);
+              onOpen(claim);
             }}
           >
             {claim}
@@ -33,7 +41,8 @@ export function RecordsTable({
   kind,
   records,
   onRetract,
-}: {
+  ...opening
+}: Opening & {
   kind: RecordKind;
   records: Records;
   onRetract(source: SourceRecord): void;
@@ -66,7 +75,7 @@ export function RecordsTable({
               <td>
                 <a href={readerHref({ ref: source.ref })}>{source.name}</a>
               </td>
-              <ClaimsCell claims={source.claims} />
+              <ClaimsCell claims={source.claims} {...opening} />
               <td>
                 {source.retracted === undefined ? (
                   <button
@@ -89,7 +98,7 @@ export function RecordsTable({
           records.runs.map((run) => (
             <tr key={run.id}>
               <td>{run.name}</td>
-              <ClaimsCell claims={run.claims} />
+              <ClaimsCell claims={run.claims} {...opening} />
               <td>{repeated[run.repeated ?? "not_run"]}</td>
             </tr>
           ))}
@@ -97,7 +106,7 @@ export function RecordsTable({
           records.results.map((result) => (
             <tr key={result.id}>
               <td>{result.name}</td>
-              <ClaimsCell claims={result.claims} />
+              <ClaimsCell claims={result.claims} {...opening} />
               <td>{result.madeBy}</td>
             </tr>
           ))}

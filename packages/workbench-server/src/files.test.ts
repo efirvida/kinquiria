@@ -478,6 +478,36 @@ test("a burst of writes produces one debounced files.changed with project-relati
     { watch: true },
   ));
 
+test("the writing of a ledger is passed over, and a folder of the person with those names is not", () =>
+  withProject(
+    async ({ dir, changes }) => {
+      for (const folder of ["lib/ledger/journal", "lib/ledger/staging", "data/ledger/staging"])
+        await mkdir(join(dir, folder), { recursive: true });
+      await new Promise((resolve) => setTimeout(resolve, WATCH_DEBOUNCE_MS + 200));
+      changes.length = 0;
+      await writeFile(join(dir, "lib/ledger/staging/a.json"), "1");
+      await writeFile(join(dir, "data/ledger/staging/b.csv"), "2");
+      await new Promise((resolve) => setTimeout(resolve, WATCH_DEBOUNCE_MS + 400));
+      const paths = changes.flat();
+      assert.ok(paths.includes("data/ledger/staging/b.csv"), String(paths));
+      assert.ok(!paths.includes("lib/ledger/staging/a.json"), String(paths));
+    },
+    { watch: true },
+  ));
+
+test("files.exists tells the files that are there, those the tree hides too, and nothing of outside", () =>
+  withProject(async ({ dir, outside, files }) => {
+    await writeFile(join(dir, ".latexmkrc"), "x");
+    await writeFile(join(dir, "a.csv"), "x");
+    await writeFile(join(outside, "b.csv"), "x");
+    assert.deepEqual(
+      await files.exists({
+        paths: [".latexmkrc", "a.csv", "gone.csv", join(outside, "b.csv"), "../b.csv", "."],
+      }),
+      { paths: [".latexmkrc", "a.csv"] },
+    );
+  }));
+
 test("without recursive watch support the service degrades to no events and says so", () =>
   withProject(
     async ({ dir, files, changes }) => {

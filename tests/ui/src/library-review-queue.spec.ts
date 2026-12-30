@@ -204,7 +204,6 @@ test("Suggested keywords: several are chosen with Ctrl, Shift or Ctrl+A, decided
 test.describe("with a model", () => {
   test.use({ agent: { each: [] } });
   test("Suggested keywords: the line that says the agent is reading says when it finished, and how many wait", async ({ page, app }) => {
-    await seedInferred(app);
     await answerWith(page, (method) => (method === "keywords.infer.ask" ? { taskId: "asked", batch: 2, remaining: 0 } : undefined));
     await holdEvents(page);
     await openApp(page, app, "#/library/keywords");
@@ -214,8 +213,10 @@ test.describe("with a model", () => {
     await tellPage(page, "agent.state", { sessionId: "another", state: "idle" });
     await tellPage(page, "agent.state", { sessionId: "asked", state: "working" });
     await expect(page.locator("#vt-say")).toContainText("The agent is reading");
+    await seedInferred(app);
+    await tellPage(page, "keywords.changed", {});
     await tellPage(page, "agent.state", { sessionId: "asked", state: "idle" });
-    await expect(page.locator("#vt-say")).toHaveText(/The agent finished\. 2 suggestions wait in the review queue\./);
+    await expect(page.locator("#vt-say")).toHaveText(/The agent finished\. 2 new suggestions wait in Suggested keywords\./);
   });
 });
 
@@ -247,9 +248,9 @@ test("Suggested keywords: a vocabulary the person chose is matched with the keyw
   await expect(dialog.getByRole("status")).toHaveText("msc.ttl");
   await dialog.getByRole("button", { name: "Look for matches" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator("#vt-say")).toContainText("MSC2020: 2 subjects read, 1 suggestion. They wait in the review queue.");
+  await expect(page.locator("#vt-say")).toContainText("MSC2020: 2 subjects read, 1 suggestion. They wait in Suggested keywords.");
   expect(await concepts(app)).toEqual([]);
-  await page.locator("#vt-say").getByRole("link", { name: "review queue" }).click();
+  await page.locator("#vt-say").getByRole("link", { name: "Suggested keywords" }).click();
 
   const group = main(page).locator("details[data-kind=import]");
   await expect(group.getByRole("heading", { level: 2 })).toHaveText("From an imported vocabulary");

@@ -112,6 +112,29 @@ test("from a figure of a paper to its table: the axes are read from the page, an
   await expect(page.getByRole("tab", { name: /\.ipynb/ })).toBeVisible();
 });
 
+test("in a PDF, the list of commands extracts data: it asks for the figure first, and then opens what was asked for", async ({ page, app }) => {
+  mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
+  writeFileSync(join(app.fixture.projectDir, "papers/chart.pdf"), chartPdf());
+  await openApp(page, app, `#/reader?path=${encodeURIComponent("papers/chart.pdf")}`);
+  await page.locator(".rd-page canvas").first().waitFor();
+  const command = async () => {
+    await page.keyboard.press("Control+Shift+p");
+    await page.getByRole("option", { name: /^Extract data from the chart/ }).click();
+  };
+  await command();
+  await expect(page.locator("#rd-notice")).toContainText("Click it on the page, or draw a box around it.");
+  const sheet = (await page.locator(".rd-page").first().boundingBox())!;
+  const place = (x: number, y: number) => ({ x: sheet.x + (x * sheet.width) / 595, y: sheet.y + ((842 - y) * sheet.height) / 842 });
+  const [from, to] = [place(44, 692), place(504, 380)];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator("#rd-notice")).not.toContainText("Click it on the page");
+  await command();
+  await picture(page).waitFor();
+});
+
 test("a chart on a scanned page, with no text and with grain: its area is marked, two values of each axis are said, and its marks are found", async ({ page, app }) => {
   mkdirSync(join(app.fixture.projectDir, "papers"), { recursive: true });
   writeFileSync(join(app.fixture.projectDir, "papers/scan.pdf"), scannedPdf(chartPicture()));

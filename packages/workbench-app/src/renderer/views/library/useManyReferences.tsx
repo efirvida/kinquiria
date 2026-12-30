@@ -30,6 +30,7 @@ export interface ManyActions {
 /** Everything a person can do with several references at once (library.js `manyRows`). */
 export function useManyReferences(
   many: readonly SourceRow[],
+  merge: (one: string, other: SourceRow) => void,
   libraries: { readonly path: readonly Location[]; readonly registered: readonly Location[] },
   onGone: () => void,
 ): ManyActions {
@@ -37,6 +38,7 @@ export function useManyReferences(
   const bridge = useBridge();
   const [notice, setNotice] = useState<ReactNode>();
   const [deleting, setDeleting] = useState(false);
+  const [one, other] = many;
   const refs = many.map(({ qualifiedRef }) => qualifiedRef);
   const from = [...new Set(many.map(({ libraryId }) => libraryId))];
   const known = [
@@ -181,6 +183,16 @@ export function useManyReferences(
             sub: targets.map((one) => ({ label: nameOf(one), run: () => copyTo(one) })),
           },
         ]),
+    {
+      label: t`Merge these two…`,
+      icon: "merge",
+      reason:
+        kept ??
+        (many.length !== 2 || from.length > 1
+          ? t`Select two references of the same library.`
+          : undefined),
+      run: () => one !== undefined && other !== undefined && merge(one.qualifiedRef, other),
+    },
     "-",
     { label: t`Delete…`, icon: "trash", hint: t`Del`, reason: kept, run: remove },
   ];

@@ -166,7 +166,7 @@ export function foldEnrichments<
   S extends Pick<CatalogState, "sources" | "versions" | "authors" | "authorships">,
 >(state: S, records: readonly EnrichmentRecord[]): S {
   const filled: FieldAssertion[] = records.filter((record) => record.changes.length > 0);
-  return foldPeople(foldSourceEdits(state, filled, "enrichment"), records);
+  return foldSourceEdits(state, filled, "enrichment");
 }
 
 /** The authorships a statement about a person is about: the work's author at that place, by the same name. */
@@ -192,7 +192,7 @@ function signedBy(
 }
 
 /** The ORCIDs and the affiliations laid where the entry has none. */
-function foldPeople<S extends Pick<CatalogState, "versions" | "authors" | "authorships">>(
+export function foldPeople<S extends Pick<CatalogState, "versions" | "authors" | "authorships">>(
   state: S,
   records: readonly EnrichmentRecord[],
 ): S {

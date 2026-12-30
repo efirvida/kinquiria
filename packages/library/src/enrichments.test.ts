@@ -249,3 +249,47 @@ test("at that place another name is another person, and an ORCID with a wrong di
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the ORCID goes to the author as the person corrected the name, and a repeat writes nothing", async () => {
+  const root = await library();
+  try {
+    let now = ["Lovelace, Ada"];
+    const edit = async (to: string[]) => {
+      const { accepted, problems } = await recordSourceEdit(root, {
+        sourceId: "S-0001",
+        actor: person,
+        ts,
+        changes: [{ field: "authors", from: now, to }],
+      });
+      assert.ok(accepted, problems.join());
+      now = to;
+    };
+    await edit(["Ada Lovelase"]);
+    await edit(["Ada Lovelace"]);
+    const people = [
+      {
+        position: 1,
+        name: "Ada Lovelace",
+        orcid: "0000-0002-1825-0097",
+        affiliations: [{ text: "Analytical Institute" }],
+      },
+    ];
+    const draft = { sourceId: "S-0001", actor, ts, answer: { ...answer, people } };
+    assert.equal((await applyEnrichment(root, draft)).people, 1);
+    assert.equal((await applyEnrichment(root, draft)).status, "unchanged");
+    const signed = () => {
+      const { state } = loadCatalogState(root);
+      const [first] = state.authorships;
+      return [
+        state.authors.find(({ id }) => id === first?.authorId)?.orcids[0]?.value,
+        first?.affiliations?.[0]?.text,
+      ];
+    };
+    assert.deepEqual(signed(), ["0000-0002-1825-0097", "Analytical Institute"]);
+    // A list that is changed after keeps what was said of who is still in it.
+    await edit(["Ada Lovelace", "Charles Babbage"]);
+    assert.deepEqual(signed(), ["0000-0002-1825-0097", "Analytical Institute"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

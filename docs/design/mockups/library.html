@@ -141,7 +141,7 @@
         <div class="lb-field"><label for="f-reading">Reading</label><select class="select" id="f-reading"><option value="">Any</option><option value="to_read">To read</option><option value="read">Read</option></select></div>
         <label class="lb-check"><input type="checkbox" id="f-claims">Used in a claim</label>
         <label class="lb-check"><input type="checkbox" id="f-retracted">Retracted, or reported as retracted</label>
-        <label class="lb-check"><input type="checkbox" id="f-lacks">Not enriched</label>
+        <label class="lb-check"><input type="checkbox" id="f-lacks">Details not completed</label>
         <button class="btn btn-sm btn-ghost" type="button" id="f-clear">Clear filters</button>
       </form>
 
@@ -290,6 +290,7 @@
               <button class="btn" type="button" id="many-read"><svg class="i" aria-hidden="true"><use href="#i-bookmark"/></svg>Mark as to read</button>
               <button class="btn" type="button" id="many-theme"><svg class="i" aria-hidden="true"><use href="#i-list-tree"/></svg>Add to a theme<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
               <button class="btn" type="button" id="many-copy"><svg class="i" aria-hidden="true"><use href="#i-library"/></svg>Copy to another library<svg class="i i-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+              <button class="btn" type="button" id="many-merge"><svg class="i" aria-hidden="true"><use href="#i-merge"/></svg>Merge these two…</button>
               <button class="btn" type="button" id="many-delete"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Delete…</button>
             </div>
           </section>
@@ -374,7 +375,7 @@
               <dt>Year</dt><dd>2019 <span class="muted">· OpenAlex says 2018</span></dd>
               <dt>Cited by</dt><dd class="tnum">143 <span class="muted">· OpenAlex, 2026-10-24</span></dd>
               <dt>Retraction</dt><dd>None reported <span class="muted">· Crossref, 2026-12-20</span></dd>
-              <dt>Enriched</dt><dd><span id="ref-enriched">2026-10-24 <span class="muted">· Crossref, OpenAlex</span></span></dd>
+              <dt>Details completed</dt><dd><span id="ref-enriched">2026-10-24 <span class="muted">· Crossref, OpenAlex</span></span></dd>
               <dt>File</dt><dd><span class="ft-chips" id="ft-chips"><span class="chip" id="ft-chip" title="sha256 3f9a1c4e7b20d85a96c1f0e43b7a2d18c5e60f9b1d34a7e8c2b05f6d9e07d21a"><svg class="i" aria-hidden="true"><use href="#i-paperclip"/></svg>PDF attached</span></span><span class="muted">14 pages</span></dd>
             </dl>
             <div class="ref-block-actions"><button class="btn btn-sm" type="button" id="ref-edit" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>Edit metadata…</button><button class="btn btn-ghost btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Replace file…</button></div>

@@ -50,6 +50,7 @@ import { copyCanvas, copyText, type ImageClipboard } from "../../ui/clipboard";
 import { Failure } from "../../ui/Failure";
 import { putInManuscript } from "../../ui/into-manuscript";
 import { Menu, type MenuAction, type MenuPlace, type MenuRow, type MenuRows } from "../../ui/Menu";
+import { useMenuCommands } from "../../ui/menu-commands";
 import type { AgentContext } from "../agent/DockAgent";
 import { ClaimFromDialog } from "../notes/ClaimFromDialog";
 import { MakeNoteDialog } from "../notes/NoteDialogs";
@@ -814,6 +815,20 @@ export function Reader({
     if (kind === "formula") return [rows.equation];
     return kind === undefined ? [rows.chart, rows.table, rows.equation] : [rows.chart];
   };
+  /** What was asked for by its name before the figure was chosen. */
+  const [wanted, setWanted] = useState(false);
+  if (wanted && chosen !== undefined) setWanted(false);
+  useMenuCommands(t`Reader`, () =>
+    chosen === undefined
+      ? [t`Extract data from the chart…`, t`Extract table…`, t`Extract equation…`].map((label) => ({
+          label,
+          run: () => {
+            setWanted(true);
+            setTool("figure");
+          },
+        }))
+      : extractRows(chosen),
+  );
   /** What a figure has besides its bar. */
   const figureRows = (made: Pending): readonly MenuRow[] => [
     {
@@ -1185,6 +1200,21 @@ export function Reader({
         />
       )}
       <div id="rd-notice">
+        {wanted && chosen === undefined && tool === "figure" && (
+          <ReaderNotice
+            actions={[
+              {
+                label: t`Cancel`,
+                act: () => {
+                  setWanted(false);
+                  setTool("select");
+                },
+              },
+            ]}
+          >
+            {t`Click it on the page, or draw a box around it.`}
+          </ReaderNotice>
+        )}
         <RetractedNotice
           qualifiedRef={target !== undefined && "ref" in target ? target.ref : undefined}
           onWhy={() => {

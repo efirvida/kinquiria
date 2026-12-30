@@ -190,6 +190,8 @@ export interface HostApi {
   name(asked: Naming): void;
   /** The files that are open, whichever is on screen. */
   readonly files: OpenDocuments;
+  /** Shows the open file as its text. */
+  openAsText(): void;
   /** Hands the file to the application of the system; `undefined` where there is none to ask (the browser build). */
   readonly openInSystem: (() => void) | undefined;
   /** Opens a page of the web in the person's browser. */

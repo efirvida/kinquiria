@@ -24,7 +24,7 @@ import { useBackgroundPass } from "./useBackgroundPass";
 
 type Yours = NonNullable<FullTextsTask["yours"]>[number];
 const WORKS = ["details", "dois", "texts", "counts", "retractions"] as const;
-type Work = (typeof WORKS)[number];
+export type Work = (typeof WORKS)[number];
 /** The only database that is asked how often a work was cited. */
 const COUNTED_BY = "openalex";
 const CANCEL = {
@@ -45,11 +45,14 @@ const percentOf = (done: number, total: number) =>
 export function CompleteLibrary({
   libraryId,
   path,
+  only,
   onClose,
 }: {
   /** The library shown, or null for all of them. */
   libraryId: string | null;
   path: readonly Location[];
+  /** The one work it is opened for; the others can still be chosen. */
+  only?: Work | undefined;
   onClose(): void;
 }) {
   const { t } = useLingui();
@@ -85,7 +88,9 @@ export function CompleteLibrary({
     for (const preview of [missingDetails, missingDois, missingTexts, counted, unchecked])
       preview.reload();
   });
-  const [chosen, setChosen] = useState<ReadonlySet<Work>>(new Set(WORKS));
+  const [chosen, setChosen] = useState<ReadonlySet<Work>>(
+    new Set(only === undefined ? WORKS : [only]),
+  );
   const [asked, setAsked] = useState(false);
 
   const running = all.some((pass) => pass.running !== undefined);
@@ -318,8 +323,12 @@ export function CompleteLibrary({
     );
   };
 
+  const settings = useRequest("settings.get", { scope: "project" });
   const lead = {
-    ready: t`New references are completed by themselves when they arrive. This asks again for what is still missing. It never goes around a paywall or a robot check.`,
+    ready:
+      settings.data?.values["library.complete"]?.value === false
+        ? t`This asks for what is missing. It never goes around a paywall or a robot check.`
+        : t`New references with a DOI are completed automatically. This asks for what is still missing. It never goes around a paywall or a robot check.`,
     running: t`You can close this. It goes on, and For you shows how far it is.`,
     done: t`Finished.`,
     cancelled: t`Stopped. What was found stays; running it again skips it.`,

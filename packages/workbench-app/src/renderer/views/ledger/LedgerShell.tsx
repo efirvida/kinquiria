@@ -350,6 +350,11 @@ export function LedgerShell() {
               <RecordsTable
                 kind={listed}
                 records={records.data}
+                statementOf={(id) => claims.find((one) => one.id === id)?.text}
+                onOpen={(id) => {
+                  setSelected(id);
+                  setDock("claim");
+                }}
                 onRetract={({ ref }) => setAsked({ kind: "retract", ref })}
               />
             )

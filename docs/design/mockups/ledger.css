@@ -23,6 +23,7 @@
 /* ---------- List ---------- */
 .lg-table .table { font-size: var(--text-md); }
 .lg-table .table td { padding-top: var(--s-2); padding-bottom: var(--s-2); vertical-align: top; }
+.lg-table .lg-other td.is-wrap a { white-space: nowrap; }
 .lg-table .table th:first-child, .lg-table .table td:first-child { padding-left: var(--s-3); }
 .lg-table tbody tr:focus-visible { box-shadow: none; outline: 2px solid var(--primary); outline-offset: -2px; }
 .lg-text { display: block; color: var(--ink); line-height: 1.4; }

@@ -268,7 +268,7 @@ export function KeywordDetails({
       <Trans>
         The agent is reading{" "}
         {plural(documents.length, { one: "# reference", other: "# references" })} of {row.label}.
-        The variants it finds will wait in the <QueueLink />.
+        The variants it finds will wait in <QueueLink />.
       </Trans>,
       outcome.taskId,
     );

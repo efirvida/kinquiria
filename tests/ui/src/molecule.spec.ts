@@ -96,8 +96,17 @@ test("the molecules of one file are gone through, and two atoms say how far they
   }
   expect(atoms.map(([, one]) => one).toSorted()).toEqual(["C 1", "C 4"]);
   await page.mouse.click(atoms[1]![0], box.y + box.height / 2);
+  await page.mouse.move(box.x + 4, box.y + 4);
+  await expect(under(page)).toHaveText(`${atoms[1]![1]} · press another atom to measure`);
   await page.mouse.move(atoms[0]![0], box.y + box.height / 2, { steps: 4 });
   await expect(under(page)).toHaveText(`${atoms[0]![1]} · 2.78 Å from ${atoms[1]![1]}`);
+  // The second one is kept too, and Escape leaves both.
+  await page.mouse.click(atoms[0]![0], box.y + box.height / 2);
+  await page.mouse.move(box.x + 4, box.y + 4);
+  await expect(under(page)).toHaveText(`${atoms[0]![1]} · 2.78 Å from ${atoms[1]![1]}`);
+  await expect(page.locator(".stage-3d")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(under(page)).toHaveCount(0);
 
   await foot(page).getByLabel("Model, of 2").fill("2");
   await page.mouse.move(0, 0);
@@ -107,6 +116,8 @@ test("the molecules of one file are gone through, and two atoms say how far they
   expect(violations).toEqual([]);
 
   await openFiles(page, "data/powder.cif");
-  await expect(viewer(page)).toContainText("It has no atoms that can be read. It can be opened as text.");
+  await expect(viewer(page)).toContainText("It has no atoms that can be read.");
+  await viewer(page).getByRole("button", { name: "Open as text" }).click();
+  await expect(viewer(page).locator(".monaco-editor")).toBeVisible();
   expect(errors.errors).toEqual([]);
 });

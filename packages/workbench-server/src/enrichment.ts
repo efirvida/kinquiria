@@ -44,6 +44,8 @@ export function createEnrichmentService(options: {
   automatic(): boolean;
   /** Quiet time after a change before the new references are asked about. Default 5000 ms. */
   delayMs?: number | undefined;
+  /** How long it rests after a time when nobody answered. Default ten minutes. */
+  restMs?: number | undefined;
 }) {
   const opened = options.now().getTime();
   /** The new references that were asked about by themselves, whatever came of it: only a person asks again. */
@@ -51,6 +53,8 @@ export function createEnrichmentService(options: {
   const waiting = new Set<string>();
   let timer: NodeJS.Timeout | undefined;
   let closed = false;
+  /** Nobody answered: until then it does not ask by itself. */
+  let restsUntil = 0;
   /** The references no enrichment has filled, and which of them can be looked up by their DOI. */
   const pendingOf = (library: Library) => {
     const catalog = LibraryCatalog.open(library.root);
@@ -64,7 +68,12 @@ export function createEnrichmentService(options: {
   };
 
   /** Look one reference up, record the attempt, and say what came of it. */
-  async function enrichOne(library: Library, sourceId: string, http: HttpClient): Promise<Result> {
+  async function enrichOne(
+    library: Library,
+    sourceId: string,
+    http: HttpClient,
+    byItself = false,
+  ): Promise<Result> {
     const source = LibraryCatalog.open(library.root).source(sourceId);
     if (source === undefined)
       throw refusal("not_found", "unknown source: {qualifiedRef}", {
@@ -95,6 +104,15 @@ export function createEnrichmentService(options: {
                     ? "no database knows this DOI"
                     : "the DOI is not valid",
           };
+    // Nobody asked for it: it is no attempt of the reference that nobody was there to answer.
+    if (byItself && lookup?.status === "unreachable")
+      return {
+        status: "failed",
+        filled: [],
+        coverage: asked.map((item) => ({ ...item })),
+        problems: [],
+        reason: answer.reason ?? "",
+      };
     const done = await applyEnrichment(library.root, {
       sourceId,
       actor: ACTOR,
@@ -141,20 +159,30 @@ export function createEnrichmentService(options: {
         progress({ done, total: work.length, counts: { ...counts }, current });
       say([]);
       for (const { library, sourceId } of work) {
-        if (signal.aborted) break;
+        if (signal.aborted || (only !== undefined && !options.automatic())) break;
         say([qualifyRef(library.id, sourceId)]);
-        const { status, reason, coverage } = await enrichOne(library, sourceId, options.http);
+        const { status, reason, coverage } = await enrichOne(
+          library,
+          sourceId,
+          options.http,
+          only !== undefined,
+        );
         counts[status]++;
         done++;
         say([]);
-        // By itself it does not insist when nobody answers: the rest are asked about after the next change.
+        // By itself it does not insist when nobody answers: it rests, and then asks about this one and the rest.
         if (
           only !== undefined &&
+          status === "failed" &&
           coverage.length > 0 &&
           coverage.every(({ outcome }) => outcome === "failed")
         ) {
-          for (const left of work.slice(done))
+          for (const left of work.slice(done - 1)) {
             asked.delete(qualifyRef(left.library.id, left.sourceId));
+            waiting.add(left.library.id);
+          }
+          restsUntil = Date.now() + (options.restMs ?? 10 * 60_000);
+          later();
           return reason;
         }
       }
@@ -199,7 +227,7 @@ export function createEnrichmentService(options: {
   }
   function later(): void {
     clearTimeout(timer);
-    timer = setTimeout(askNew, options.delayMs ?? 5000);
+    timer = setTimeout(askNew, Math.max(options.delayMs ?? 5000, restsUntil - Date.now()));
     timer.unref();
   }
 

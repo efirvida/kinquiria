@@ -156,8 +156,9 @@ test("a draft is accepted, checked, changed and its source retracted, each with 
   await page.locator("summary", { hasText: "What claims rest on" }).click();
   await page.getByRole("treeitem", { name: /^Sources/ }).click();
   await page.getByRole("table", { name: "Sources claims rest on" }).getByRole("row", { name: /Moreau/ }).getByRole("link", { name: "C-019" }).click();
-  await expect(rows(page).filter({ hasText: "C-019" })).toHaveAttribute("aria-selected", "true");
   await expect(dock(page)).toContainText("C-019");
+  // The list it was opened from stays, for the next one.
+  await expect(page.getByRole("table", { name: "Sources claims rest on" })).toBeVisible();
 });
 
 test("a claim changed outside the application is said, seen, and kept or brought back", async ({ page, app }) => {

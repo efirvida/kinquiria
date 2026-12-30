@@ -155,7 +155,7 @@
       + '</div>', actions: [{ label: 'Cancel' }, { label: 'Make notes', kind: 'primary' }] });
   }
   function offerTag(label) {
-    dialog({ title: 'Add “' + esc(label) + '” to the vocabulary?', body: '<p>It goes to the review queue as a new keyword. If it is accepted there, every note with this tag follows it.</p>', actions: [{ label: 'Cancel' }, { label: 'Send to review', kind: 'primary' }] });
+    dialog({ title: 'Add “' + esc(label) + '” to the vocabulary?', body: '<p>It goes to Suggested keywords as a new keyword. If it is accepted there, every note with this tag follows it.</p>', actions: [{ label: 'Cancel' }, { label: 'Send to review', kind: 'primary' }] });
   }
 
   function rows(note, { inMap = false, inReader = false } = {}) {
