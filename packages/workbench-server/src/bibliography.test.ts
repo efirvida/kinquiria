@@ -363,3 +363,21 @@ test("a manuscript with its own .bib is left as it was brought: nothing beside i
     );
     assert.equal(existsSync(REFS(h)), false);
   }));
+
+test("a list of references written by hand, or that BibTeX wrote before, has the keys it is cited by", () =>
+  withBuild(async (h) => {
+    const folder = join(h.fixture.projectDir, "manuscript");
+    await writeFile(
+      MAIN(h),
+      "\\documentclass{article}\\begin{document}\\cite{hand,old,ams,gone}\\begin{thebibliography}{9}\\bibitem[A [1] b]{hand} One.\n%\\bibitem{gone}\n\\end{thebibliography}\\input{old.bbl}\\bib{ams}{article}{title={T}}\\end{document}",
+    );
+    await writeFile(join(folder, "old.bbl"), "\\bibitem{old} Two.\n");
+    rmSync(REFS(h), { force: true });
+    const built = await h.call("manuscript.build", { path: h.fixture.manuscript });
+    if (built.status !== "built") assert.fail(built.status);
+    assert.deepEqual(
+      built.unresolvedCitations?.map(({ key }) => key),
+      ["gone"],
+    );
+    assert.equal(existsSync(REFS(h)), false);
+  }));

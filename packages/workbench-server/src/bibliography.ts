@@ -11,7 +11,7 @@
  * the spelling typed, so that `\cite` finds it; two spellings of one key are written once.
  */
 import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { writeWholeAsync } from "@kinquiria/core/write-file";
 import { generateKeyedBib, type KeyedSource } from "@kinquiria/writing";
 import { type KeyMap, resolveKey } from "./citation-keys.js";
@@ -42,13 +42,20 @@ const BLOCKED =
 const UNNAMED =
   "This manuscript cites sources of your library, and \\bibliography does not name refs, the file where they are written, so they print as a question mark. Add refs to \\bibliography.";
 
-/** The keys that the other bibliographies of the manuscript define: BibTeX stops at a key that is defined twice. */
+/**
+ * The keys that the other bibliographies of the manuscript define: BibTeX stops at a key that is defined twice. A list
+ * written by hand, or by BibTeX before, has them too (`\bibitem`, or `\bib` of amsrefs), in the text or in a file of it.
+ */
 async function keysOfOthers(folder: string, files: readonly string[]): Promise<Set<string>> {
   const keys = new Set<string>();
   for (const file of files) {
     const text = await readFile(join(folder, file), "utf8").catch(() => "");
     for (const [, kind = "", key = ""] of text.matchAll(/@(\w+)\s*[{(]\s*([^,\s{}()]+)\s*,/g))
       if (!/^(string|comment|preamble)$/i.test(kind)) keys.add(key.toLowerCase());
+    for (const [, key = ""] of text
+      .replace(/(?<!\\)%.*$/gm, "")
+      .matchAll(/\\bib(?:item\s*(?:\[(?:[^[\]]|\[[^\]]*\])*\])?)?\s*\{([^{}]+)\}/g))
+      keys.add(key.trim().toLowerCase());
   }
   return keys;
 }
@@ -70,8 +77,12 @@ export async function unknownKeys(
     return ref === undefined || !where.has(ref);
   });
   if (missing.length === 0) return [];
-  const { bibliographies } = await collectCitations(options.projectDir, options.manuscript);
-  const own = await keysOfOthers(dirname(options.manuscript), bibliographies);
+  const { bibliographies, inputs } = await collectCitations(options.projectDir, options.manuscript);
+  const own = await keysOfOthers(dirname(options.manuscript), [
+    ...bibliographies,
+    ...inputs,
+    basename(options.manuscript),
+  ]);
   return missing.filter((key) => !own.has(key.toLowerCase()));
 }
 
@@ -105,10 +116,11 @@ export async function writeBibliography(options: {
   // A bibliography command that names it with no citation still needs the file: BibTeX stops without it.
   const isOurs = (name: string) => name.replace(/^\.\//, "") === "refs.bib";
   const named = found.bibliographies.some(isOurs);
-  const others = await keysOfOthers(
-    dirname(options.manuscript),
-    found.bibliographies.filter((name) => !isOurs(name)),
-  );
+  const others = await keysOfOthers(dirname(options.manuscript), [
+    ...found.bibliographies.filter((name) => !isOurs(name)),
+    ...found.inputs,
+    basename(options.manuscript),
+  ]);
   if (
     found.keys.length === 0 &&
     !found.nociteAll &&
@@ -151,7 +163,7 @@ export async function writeBibliography(options: {
   }
 
   // A manuscript whose own bibliographies hold all it cites is left with nothing of ours beside it.
-  if (requests.length === 0 && !named && found.bibliographies.length > 0 && existing === undefined)
+  if (requests.length === 0 && !named && others.size > 0 && existing === undefined)
     return { unresolved, notes };
   if (requests.length > 0 && !named && found.bibliographies.length > 0) notes.push(UNNAMED);
   if (foreign) {
