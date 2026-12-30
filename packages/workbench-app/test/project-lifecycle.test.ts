@@ -388,9 +388,12 @@ test("a folder that is not a project is not made one by opening it", async (t) =
 test("a folder that has work becomes a project where it is, and only the folder of the application is added (ADR-0113)", async (t) => {
   const f = await fixture(t);
   const work = f.plain("Thesis");
-  const text = "\\documentclass{book}\\begin{document}\\bibliography{refs}\\end{document}";
+  const text =
+    "\\documentclass{book}\\usepackage[spanish]{babel}\\begin{document}\\bibliography{refs}\\end{document}";
   writeFileSync(join(work, "thesis.tex"), text);
   writeFileSync(join(work, "refs.bib"), "@book{a,\n}\n");
+  mkdirSync(join(work, ".vscode"));
+  writeFileSync(join(work, ".vscode", "ltex.dictionary.es.txt"), "aeroelástico\n");
   const look = await f.ok<Record<string, unknown>>("project.look", { path: work });
   assert.deepEqual(look, {
     path: work,
@@ -399,7 +402,7 @@ test("a folder that has work becomes a project where it is, and only the folder 
     bibliographies: [{ path: "refs.bib", references: 1 }],
     pdfs: 0,
   });
-  assert.deepEqual(readdirSync(work).sort(), ["refs.bib", "thesis.tex"]);
+  assert.deepEqual(readdirSync(work).sort(), [".vscode", "refs.bib", "thesis.tex"]);
   // A start that fails takes away what it added, and nothing else.
   f.prepare(async () => {
     throw new Error("startup failed");
@@ -409,16 +412,20 @@ test("a folder that has work becomes a project where it is, and only the folder 
     "project_failed",
     "startup failed",
   );
-  assert.deepEqual(readdirSync(work).sort(), ["refs.bib", "thesis.tex"]);
+  assert.deepEqual(readdirSync(work).sort(), [".vscode", "refs.bib", "thesis.tex"]);
   f.prepare(async () => undefined);
   const session = await f.ok("project.begin", { path: work, manuscript: "thesis.tex" });
   assert.equal(session.active?.path, work);
-  assert.deepEqual(readdirSync(work).sort(), [".kinquiria", "refs.bib", "thesis.tex"]);
+  assert.deepEqual(readdirSync(work).sort(), [".kinquiria", ".vscode", "refs.bib", "thesis.tex"]);
   assert.equal(readFileSync(join(work, "thesis.tex"), "utf8"), text);
   assert.match(
     readFileSync(join(work, ".kinquiria", "project.yaml"), "utf8"),
     /manuscript:\s+path: thesis\.tex/,
   );
+  const own = (name: string) => readFileSync(join(work, ".kinquiria", name), "utf8");
+  assert.deepEqual(JSON.parse(own("settings.json")).values, { "manuscript.language": "es" });
+  assert.deepEqual(JSON.parse(own("grammar.json")).dictionary, { es: ["aeroelástico"] });
+  assert.match(own(".gitignore"), /^\/library\/library\/blobs\/$/m);
   failure(
     await f.call("project.look", { path: work }),
     "invalid_project",
@@ -568,7 +575,7 @@ test("a new project is an empty folder holding only the application's folder", a
   await f.ok("project.create", { parent: f.root, name: "Fresh" });
   const path = join(f.root, "Fresh");
   assert.deepEqual(readdirSync(path), [".kinquiria"]);
-  assert.deepEqual(readdirSync(join(path, ".kinquiria")), ["project.yaml"]);
+  assert.deepEqual(readdirSync(join(path, ".kinquiria")), [".gitignore", "project.yaml"]);
   failure(
     await f.call("project.create", { parent: f.root, name: "Fresh" }),
     "project_exists",

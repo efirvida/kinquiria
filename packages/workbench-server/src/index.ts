@@ -35,3 +35,4 @@ export {
 } from "./stream.js";
 export { type HttpOptions, serveHttp } from "./transport-http.js";
 export { type MessagePortLike, servePort } from "./transport-port.js";
+export { bringWritingHabits } from "./writing-habits.js";

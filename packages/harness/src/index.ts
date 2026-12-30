@@ -400,6 +400,7 @@ export {
 } from "./taxonomy-tools.js";
 export * from "./theme-proposals.js";
 export { type ToolAnswer, toolResult } from "./tool-result.js";
+export { leaveOutOfVersionControl } from "./version-control.js";
 export * from "./vocabulary.js";
 export * from "./vocabulary-index.js";
 export * from "./vocabulary-matches.js";

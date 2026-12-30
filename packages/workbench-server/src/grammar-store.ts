@@ -21,6 +21,12 @@ const MAX_WORDS = 20_000;
 const MAX_WORD = 100;
 const RULE_ID = /^[A-Za-z0-9_.:-]{1,120}$/;
 
+const isWord = (text: string): boolean =>
+  text !== "" &&
+  text.length <= MAX_WORD &&
+  ![...text].some((c) => c.charCodeAt(0) < 32 || /\s/.test(c)) &&
+  !/^[:+-]/.test(text);
+
 const listsOf = (value: unknown): Record<string, string[]> => {
   const out: Record<string, string[]> = {};
   if (!value || typeof value !== "object" || Array.isArray(value)) return out;
@@ -62,14 +68,19 @@ export function createGrammarStore(options: { projectDir: string }) {
     },
     addWord(language: string, word: string): { added: boolean } {
       const clean = word.trim();
-      if (
-        clean === "" ||
-        clean.length > MAX_WORD ||
-        [...clean].some((c) => c.charCodeAt(0) < 32 || /\s/.test(c)) ||
-        /^[:+-]/.test(clean)
-      )
-        throw refusal("rejected", "A dictionary entry is one word.");
+      if (!isWord(clean)) throw refusal("rejected", "A dictionary entry is one word.");
       return add("dictionary", language, clean);
+    },
+    /** Words from a list made elsewhere: those that are not one word are left out, and so is what does not fit. */
+    bringWords(language: string, words: readonly string[]): void {
+      const file = read();
+      const kept = new Set(file.dictionary[language] ?? []);
+      for (const word of words) {
+        const clean = word.trim();
+        if (isWord(clean) && kept.size < MAX_WORDS) kept.add(clean);
+      }
+      if (kept.size > 0)
+        write({ ...file, dictionary: { ...file.dictionary, [language]: [...kept] } });
     },
     removeWord(language: string, word: string): { removed: boolean } {
       const file = read();

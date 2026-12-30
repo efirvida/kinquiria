@@ -35,12 +35,14 @@ const {
   readProject,
   writeProject,
   syncProject,
+  leaveOutOfVersionControl,
   planMigration,
   applyMigration,
   describeMigration,
   appConfigHome,
   appDataHome,
 }: {
+  leaveOutOfVersionControl(root: string): void;
   readProject(workspace: string): { readonly locations?: Record<string, { path: string }> };
   writeProject(workspace: string, descriptor: object): void;
   planMigration(root: string): unknown;
@@ -657,6 +659,9 @@ export function createProjectLifecycle(options: Options) {
                 locations: { ...descriptor.locations, manuscript: { path: manuscript } },
               });
             }
+            const { bringWritingHabits } = await import("@kinquiria/workbench-server");
+            await bringWritingHabits(path, manuscript);
+            leaveOutOfVersionControl(path);
             return await open(path, signal);
           } catch (failure) {
             // Only what this call added: the work is the person's.
@@ -696,6 +701,7 @@ export function createProjectLifecycle(options: Options) {
             } catch (failure) {
               throw new ProjectError("invalid_project", (failure as Error).message);
             }
+            leaveOutOfVersionControl(path);
             return await open(path, signal);
           } catch (failure) {
             try {
