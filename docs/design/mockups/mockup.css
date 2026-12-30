@@ -891,7 +891,7 @@ a.tree-row[aria-current="page"] .badge-count { color: var(--primary); }
 .menu-item .ico-agent { color: var(--agent); }
 
 /* ---------- Layout variant without a dock; progress bar ---------- */
-.workbench.no-dock { grid-template-columns: var(--activitybar-w) var(--sidepanel-w) minmax(0, 1fr); }
+.workbench.no-dock, .workbench:has(> .main.is-alone) { grid-template-columns: var(--activitybar-w) var(--sidepanel-w) minmax(0, 1fr); }
 /* One drawing takes the window: the side panel and the dock are away */
 .workbench.is-chart-max { grid-template-columns: var(--activitybar-w) minmax(0, 1fr); }
 .workbench.is-chart-max > .sidepanel, .workbench.is-chart-max > .dock { display: none; }

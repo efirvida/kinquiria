@@ -166,7 +166,7 @@ function Tags({
         <div className="notes-tags">
           {tags.length === 0 ? (
             <span className="meta">
-              <Trans>None</Trans>
+              <Trans context="tags">None</Trans>
             </span>
           ) : (
             <TagChips tags={tags} suggestions={suggestions} />

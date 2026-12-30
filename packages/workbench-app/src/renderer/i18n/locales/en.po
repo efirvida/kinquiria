@@ -20136,7 +20136,11 @@ msgstr "none"
 #: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
+msgid "None"
+msgstr "None"
+
 #: src/renderer/views/notes/NoteDetails.tsx
+msgctxt "tags"
 msgid "None"
 msgstr "None"
 

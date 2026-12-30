@@ -165,7 +165,7 @@
     brought() { choose('finished'); $('.cp-job .meta').textContent = '2 h 14 min. It made 3 files, 2.4 MB; 2 are in the project.'; $('.cp-job .card-actions').innerHTML = `<button class="btn btn-sm" type="button" aria-haspopup="menu" aria-expanded="false">${use('folder-open')}Open its files</button><button class="btn btn-sm" type="button" data-act="bring">Bring its files…</button>${forget}`; },
     queues() { tab($('#t-queues')); }, details() { tab($('#t-det')); },
     'no-jobs'() { page('cp-page'); $('#cp-sent').hidden = true; $('#cp-nothing').hidden = false; $('.env-desc').textContent = 'Slurm'; $('#cp-job').innerHTML = '<p class="meta">Choose a job to see what it printed and what it made.</p>'; },
-    none() { page('cp-none'); $('#cp-list').hidden = true; $('.main').setAttribute('aria-label', 'Computers'); $('.dock').hidden = true; },
+    none() { page('cp-none'); $('#cp-list').hidden = true; $('.main').setAttribute('aria-label', 'Computers'); $('.main').classList.add('is-alone'); $('.dock').hidden = true; },
     again() { location.href = 'analysis.html#job-cluster'; },
   };
   if (location.hash === '#drop') tab($('#t-det'));

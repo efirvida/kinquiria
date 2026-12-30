@@ -133,7 +133,7 @@ export function ComputersShell() {
         </div>
       </aside>
       <main
-        className="main an-main"
+        className={`main an-main${list.data !== undefined && name === undefined ? " is-alone" : ""}`}
         aria-label={name === undefined ? t`Computers` : t`Computer ${name}`}
       >
         {about !== undefined ? (
