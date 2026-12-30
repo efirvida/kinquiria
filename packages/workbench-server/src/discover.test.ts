@@ -317,6 +317,30 @@ test("discover history retains person judgments beside proposals and rejects unk
     assert.equal(errorOf(await context.raw("discover.run", { runId: "D-9999" })).code, "not_found");
   }));
 
+test("what a search was made with goes with it when it is saved, and what names nothing is refused", () =>
+  withDiscover(
+    async (context) => {
+      const asked = { query: "paper", providers: ["openalex" as const] };
+      const cites = ["kw:thesis/paper", "term:thesis/C-0001"];
+      const { runId } = await discoverCall(context, "discover.search", {
+        ...asked,
+        cites: [...cites, cites[0] ?? ""],
+      });
+      assert.ok(runId);
+      const { run } = await discoverCall(context, "discover.run", { runId });
+      assert.deepEqual(run.queries[0]?.cites, cites);
+      await discoverCall(context, "discover.saved.save", { ...asked, name: "Papers", runId });
+      const { saved } = await discoverCall(context, "discover.saved.list", {});
+      assert.deepEqual(saved[0]?.cites, cites);
+      for (const wrong of ["paper", "kw:paper", "kw:thesis/a]] [[kw:thesis/b"])
+        assert.equal(
+          errorOf(await context.raw("discover.search", { ...asked, cites: [wrong] })).code,
+          "invalid_params",
+        );
+    },
+    { http: online },
+  ));
+
 test("discover search persists detailed works and saved reruns count only newly seen keys", () =>
   withDiscover(
     async (context) => {

@@ -4,6 +4,7 @@ import type { BuildTerm } from "../../route";
 import { useDebounced } from "../../ui/useDebounced";
 import {
   BLANK,
+  citesOf,
   conceptOf,
   type Expansion,
   fromQuery,
@@ -81,6 +82,8 @@ export function useBuild(vocabulary: SearchVocabulary, asked: readonly BuildTerm
     },
     expansion,
     text,
+    /** What of the vocabulary it was made with; nothing while only the text says it. */
+    cites: typed !== undefined && written === undefined ? [] : citesOf(known),
     write: (value: string) => setTyped(value),
     /** The text cannot be read: nothing can be searched yet. */
     bad: text.trim() !== "" && current?.ok === false,

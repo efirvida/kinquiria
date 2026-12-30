@@ -13,6 +13,8 @@ export interface Term {
   readonly labels?: readonly string[];
   /** The keywords of a theme and of the themes below it: it searches those, never its own name. */
   readonly members?: readonly string[];
+  /** What it is in the vocabulary of each library that has it: a search that is saved cites them (ADR-0038 decision 5). */
+  readonly cites?: readonly string[];
   /** The words the person unticked. */
   readonly off?: readonly string[];
 }
@@ -86,6 +88,11 @@ export function typedQuery(groups: readonly Group[], expansion: Expansion): stri
   }
   return [...lines, ...left].join("\n");
 }
+
+/** What of the vocabulary the search was made with. */
+export const citesOf = (groups: readonly Group[]): string[] => [
+  ...new Set(groups.flatMap(({ terms }) => terms.flatMap(({ cites = [] }) => cites))),
+];
 
 /** Both words join the concepts: then the order they are read in changes what is found. */
 export function mixesJoins(groups: readonly Group[]): boolean {

@@ -133,9 +133,11 @@ export const buildTermOf = (row: KeywordListRow): BuildTerm =>
     : { name: row.label, kind: "keyword" };
 
 const SCHEME = { keyword: "kw", term: "term", theme: "theme" } as const;
-/** The link a note, a map or a manuscript uses to name a keyword, a term or a theme (ADR-0038 decision 5). */
-export const noteLink = (ref: ProjectRef): string =>
-  `[[${SCHEME[ref.kind]}:${ref.libraryId}/${ref.id}]]`;
+/** How the project names a keyword, a term or a theme of a library (ADR-0038 decision 5). */
+export const refText = (ref: ProjectRef): string =>
+  `${SCHEME[ref.kind]}:${ref.libraryId}/${ref.id}`;
+/** The link a note, a map or a manuscript uses for it. */
+export const noteLink = (ref: ProjectRef): string => `[[${refText(ref)}]]`;
 
 /** The row of a "…" menu that copies that link and says so. */
 export function useCopyLink() {

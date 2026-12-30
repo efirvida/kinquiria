@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { layoutRelative } from "@kinquiria/core";
+import { removeSavedSearch, saveSavedSearch } from "./discover-store.js";
 import { bindForms } from "./vocabulary.js";
 import { openProjectMembership } from "./vocabulary-index.js";
 import {
@@ -88,8 +89,8 @@ const note = (name: string) => layoutRelative("notes", name);
 
 const where = (m: { cited: readonly { path: string }[] }) => m.cited.map((p) => p.path);
 
-test("the scanners are installed for notes, maps and manuscripts", () => {
-  assert.equal(VOCABULARY_SCANNERS.length, 3);
+test("the scanners are installed for notes, maps, manuscripts and saved searches", () => {
+  assert.equal(VOCABULARY_SCANNERS.length, 4);
 });
 
 test("a note cites a term: the term and every variant are in the project, with where", async (t) => {
@@ -102,6 +103,32 @@ test("a note cites a term: the term and every variant are in the project, with w
   assert.equal(m.keyword("thesis", "meshe").cited[0]?.kind, "note");
   assert.deepEqual(m.keyword("thesis", "fatigue").cited, []);
   m.close();
+});
+
+test("a saved search cites what its words were chosen from, by its name, until it is removed", async (t) => {
+  const p = await project(t);
+  const search = {
+    name: "Mesh and wear",
+    query: "mesh OR wear",
+    providers: ["openalex"],
+    ts,
+    cites: [`term:thesis/${p.term}`, "kw:thesis/wear"],
+  };
+  const { id } = saveSavedSearch(p.dir, search);
+  // One that was only written cites nothing, although it has the same words.
+  const { cites: _, ...written } = search;
+  saveSavedSearch(p.dir, { ...written, name: "By hand" });
+  const cited = () => {
+    const m = p.open();
+    const all = [m.keyword("thesis", "solver"), m.keyword("thesis", "wear")].map((one) =>
+      one.cited.map(({ kind, label }) => `${kind} ${label}`),
+    );
+    m.close();
+    return all;
+  };
+  assert.deepEqual(cited(), [["saved-search Mesh and wear"], ["saved-search Mesh and wear"]]);
+  removeSavedSearch(p.dir, id);
+  assert.deepEqual(cited(), [[], []]);
 });
 
 test("Excludes bring nothing: a cited theme brings its Includes only", async (t) => {

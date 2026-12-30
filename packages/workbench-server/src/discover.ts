@@ -33,6 +33,7 @@ import {
   type FoundWork,
   MAX_SEARCH_LIMIT,
   PERSON_SEARCH_LIMIT,
+  parseVocabularyRefs,
   type SearchContext,
   searchProvidersDetailed,
   verifyDiscoverWorks,
@@ -282,6 +283,10 @@ export function createDiscoverService(options: DiscoverOptions) {
       if (params.limit !== undefined && (params.limit < 1 || params.limit > MAX_SEARCH_LIMIT))
         throw new InvalidParams(`limit must be 1 to ${MAX_SEARCH_LIMIT}`);
       const ids = validateDiscoveryQuery(params.query, params.providers);
+      const cites = [...new Set(params.cites ?? [])];
+      for (const ref of cites)
+        if (ref.length > 500 || parseVocabularyRefs(`[[${ref}]]`).refs.length !== 1)
+          throw new InvalidParams(`cites: ${ref.slice(0, 80)} names nothing of a vocabulary`);
       const operation = state.begin(params.searchId);
       const searchId = params.searchId;
       try {
@@ -376,6 +381,7 @@ export function createDiscoverService(options: DiscoverOptions) {
           queries: [
             {
               query: run.query,
+              ...(cites.length === 0 ? {} : { cites }),
               providers: ids,
               coverage: coverageRecord(run),
               ...(params.yearFrom === undefined ? {} : { yearFrom: params.yearFrom }),

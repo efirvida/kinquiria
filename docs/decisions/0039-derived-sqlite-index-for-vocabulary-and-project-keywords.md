@@ -30,7 +30,7 @@ The fold is not slow at the sizes a project has. What would be slow is the new q
    - **Notes:** `tags` in the front matter are free text; a vocabulary tag by id (ADR-0030 decision 2) is not built, and nothing says how an id is told from a free tag.
    - **Maps and canvases:** wikilinks are `[[ref:<library>:<source>]]` (sources) and `[[C-n]]`, read as a claim; a preferred term id is `C-nnnn`, so a term id is not distinguishable from a claim id. Node data holds no reference.
    - **Manuscripts:** `\cite` refers to sources only.
-   - **Discover queries and saved searches:** a saved search stores `query` text, providers and years; the query builder's concept chips are not stored as references.
+   - **Discover queries and saved searches:** a saved search stores `query` text, providers and years; the query builder's concept chips are not stored as references. *(Built on 2026-12-30: see the note at the end.)*
    - **Saved keyword maps:** the project stores none.
    These are listed in `CITATION_GAPS`. Matching a word of a query, a note tag or a manuscript to a keyword by text would invent a reference that the person never made; it needs the maintainer's decision and a syntax.
 7. **The selection is not in the index.** It is an append-only log of the project (`.workbench/selection/selection.jsonl`, lines `{op: "add" | "remove", ref: {libraryId, kind, id}, by, ts}`); its current set is the fold. The keywords added before it existed (`keywords.project.add`, `keywords/base.json`) are read as selected keyword items of the libraries that have them, without being migrated or rewritten, and a person's removal (a log line) outranks them. Labels no library keyword matches are listed as `legacy.unresolved`.
@@ -48,3 +48,11 @@ The fold is not slow at the sizes a project has. What would be slow is the new q
 ## Compliance
 
 Complies with ADR-0002 and ADR-0005 (the files are the truth; SQLite is derived, rebuildable and never edited by hand), ADR-0007 and ADR-0018 (one derived index per concern, `node:sqlite`, deleting it and rebuilding gives a working system), ADR-0027 (items are qualified references: library id and item id) and ADR-0038 (decisions 4 and 5: Includes only, variants expanded, cited derived on read and never stored as a selection).
+
+## Note 2026-12-30: a saved search cites what it was made with
+
+A search made in the builder keeps, beside its text, what its words were chosen from (`cites`: `kw:<library>/<keyword>`, `term:<library>/<id>`, `theme:<library>/<id>`), and saving it keeps them with the search. They are what the builder shows as keywords, terms and themes of the vocabulary; nothing is guessed from the text of a query that rows cannot show, nor from the searches of an agent.
+
+- **Only a saved search counts.** A search that was only run is history: it cannot be taken back, so what it used could never leave the project. This narrows ADR-0038 decision 5, which also names queries.
+- **Removing the saved search removes the citation**, as with a note.
+- Searches saved before this cite nothing until they are saved again.

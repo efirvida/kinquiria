@@ -72,6 +72,7 @@ interface WordSearch {
   readonly providers: readonly string[];
   readonly yearFrom?: number | undefined;
   readonly yearTo?: number | undefined;
+  readonly cites?: readonly string[] | undefined;
 }
 interface WorksSearch {
   readonly libraryId: string;
@@ -266,6 +267,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
                   query: search.query,
                   providers: [...search.providers],
                   ...inYears(search),
+                  ...(search.cites === undefined ? {} : { cites: [...search.cites] }),
                   // The synonyms are already in the words: the server must not add those the person unticked.
                   expansion: "none",
                   limit: options.each,
@@ -377,7 +379,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
       });
     else if (from === "build")
       void searchWords(
-        { query: build.text, providers: ids, ...years },
+        { query: build.text, providers: ids, cites: build.cites, ...years },
         build.text.replace(/\s+/g, " "),
       );
     else

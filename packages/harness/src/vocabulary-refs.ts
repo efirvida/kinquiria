@@ -5,7 +5,7 @@
  * (`[[C-nnn]]` claims, `[[ref:<library>:<source>]]` sources):
  *   `[[kw:<library>/<keyword>]]`, `[[term:<library>/<id>]]`, `[[theme:<library>/<id>]]`, `[[taxonomy:<library>]]`,
  * each with an optional `|label`. ONE parser reads them in notes, canvases (text nodes) and manuscripts
- * (LaTeX, `%` comments left out); the scanners below only differ in how they get the text. A reference
+ * (LaTeX, `%` comments left out), and in what a saved search says its words were chosen from; the scanners below only differ in how they get the text. A reference
  * that names no library, or a term or theme the library does not have, cites nothing and is reported by
  * `findBrokenCitations`: it is never dropped silently.
  */
@@ -78,6 +78,10 @@ interface PlaceKind {
   readonly kind: CitationPlace["kind"];
   readonly extensions: readonly string[];
   text(source: string): string;
+  /** The one folder where these are, relative to the project; without one they are anywhere in it. */
+  folder?(): string;
+  /** What a person calls it; without it, the name of the file. */
+  name?(source: string): string | undefined;
 }
 
 const canvasText = (source: string): string => {
@@ -97,10 +101,29 @@ const latexText = (source: string): string =>
     .map((line) => line.replace(/(?<!\\)%.*$/, ""))
     .join("\n");
 
+const savedSearchOf = (source: string): { name?: string; cites?: string[]; removed?: boolean } => {
+  try {
+    return JSON.parse(source) as object;
+  } catch {
+    return {};
+  }
+};
+
 const PLACES: readonly PlaceKind[] = [
   { kind: "note", extensions: [".md", ".markdown"], text: (source) => source },
   { kind: "map", extensions: [".canvas"], text: canvasText },
   { kind: "manuscript", extensions: [".tex"], text: latexText },
+  {
+    kind: "saved-search",
+    extensions: [".json"],
+    folder: () => `${layoutRelative("discover")}/saved`,
+    // A search that was removed stays as a mark of its number, and names nothing.
+    text: (source) => {
+      const { cites = [], removed } = savedSearchOf(source);
+      return removed === true ? "" : cites.map((ref) => `[[${ref}]]`).join("\n");
+    },
+    name: (source) => savedSearchOf(source).name,
+  },
 ];
 
 const MAX_FILES = 20_000;
@@ -128,7 +151,7 @@ function filesOf(workspace: string, place: PlaceKind): string[] {
         found.push(path);
     }
   };
-  walk("");
+  walk(place.folder?.() ?? "");
   // The notes are in the application's hidden folder, which the walk above skips: they are walked by name.
   if (place.kind === "note") walk(layoutRelative("notes"));
   return found;
@@ -163,7 +186,7 @@ function references(
     if (source === undefined) continue;
     const where: CitationPlace = {
       kind: place.kind,
-      label: path.slice(path.lastIndexOf("/") + 1),
+      label: place.name?.(source) ?? path.slice(path.lastIndexOf("/") + 1),
       path,
     };
     const { refs, malformed } = parseVocabularyRefs(place.text(source));
@@ -209,7 +232,7 @@ const scannerOf = (place: PlaceKind): CitationScanner => ({
     ),
 });
 
-/** The scanners of the places that hold a reference today: notes, maps (canvases) and manuscripts. */
+/** The scanners of the places that hold a reference today: notes, maps (canvases), manuscripts and saved searches. */
 export const VOCABULARY_SCANNERS: readonly CitationScanner[] = PLACES.map(scannerOf);
 
 /** The references that cite nothing, with where they are, so the person can mend them. */

@@ -769,8 +769,10 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           return { id };
         }
         const run = runId === undefined ? undefined : runOf(runId);
+        const cites = [...new Set(run?.queries.flatMap((query) => query.cites ?? []))];
         const saved = saveSavedSearch(workspace, {
           ...search,
+          ...(cites.length === 0 ? {} : { cites }),
           providers,
           // The results it is saved with are the first look: the next one is a week after them.
           ...(run === undefined

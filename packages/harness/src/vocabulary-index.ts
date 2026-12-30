@@ -55,16 +55,14 @@ export interface CitationScanner {
 }
 /**
  * The places that hold a reference to a keyword, term, theme or taxonomy: notes, canvases and manuscripts,
- * by the wikilinks of `vocabulary-refs.ts`. A Discover query or saved search keeps no reference (the
- * Discover store holds query text only), so those places stay in the gaps until one does.
+ * by the wikilinks of `vocabulary-refs.ts`, and saved searches, by what their words were chosen from.
  */
 export const CITATION_SCANNERS: readonly CitationScanner[] = VOCABULARY_SCANNERS;
 export const CITATION_GAPS = [
   {
     place: "discover-query",
-    reason: "a query is plain text and keeps no reference to a keyword or term",
+    reason: "a search that is not saved is only history: it says what was asked, not what is used",
   },
-  { place: "saved-search", reason: "a saved search stores its query text only" },
   { place: "keyword-map", reason: "saved keyword maps are not stored by the project" },
 ] as const;
 

@@ -9,6 +9,7 @@ import {
   type ProjectItem,
   placeAddress,
   placesText,
+  placeWord,
   planChange,
 } from "./project-selection";
 
@@ -180,7 +181,7 @@ export function ProjectUses({ item }: { item: ProjectItem }) {
             <a className="wikilink-text" href={placeAddress(place)}>
               {place.label}
             </a>
-            <span className="kt-count">{place.kind}</span>
+            <span className="kt-count">{placeWord(place.kind)}</span>
           </li>
         ))}
       </ul>

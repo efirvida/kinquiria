@@ -190,7 +190,7 @@ const discoverRun = object(
           ),
           count: int(),
         },
-        { yearFrom: int(), yearTo: int() },
+        { yearFrom: int(), yearTo: int(), cites: array(nonEmpty()) },
       ),
     ),
     found: int(),
@@ -275,6 +275,7 @@ const savedSearch = object(
     weekly: bool(),
     checkedAt: nonEmpty(),
     failure: object({ at: nonEmpty(), reason: str() }),
+    cites: array(nonEmpty()),
   },
 );
 
@@ -358,6 +359,8 @@ export const DISCOVER_METHODS = {
         ...years,
         question: str(),
         expansion: oneOf(["none", "normal-form", "concepts"]),
+        /** What of the vocabulary its words were chosen from: `kw:<library>/<keyword>`, `term:<library>/<id>`, `theme:<library>/<id>`. */
+        cites: array(nonEmpty()),
         /** A name the caller picks so `discover.progress` events and `discover.cancel` can refer to this call. */
         searchId: nonEmpty(),
       },

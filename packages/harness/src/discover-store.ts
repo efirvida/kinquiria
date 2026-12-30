@@ -127,6 +127,8 @@ export interface ImportedDestination {
 export interface RunQuery {
   /** The typed query text, as ADR-0008 formats it. */
   readonly query: string;
+  /** What of the vocabulary its words were chosen from, as `kw:<library>/<keyword>`, `term:…` or `theme:…` (ADR-0038 decision 5). */
+  readonly cites?: readonly string[];
   readonly providers: readonly string[];
   readonly yearFrom?: number;
   readonly yearTo?: number;
@@ -919,6 +921,8 @@ export interface SavedSearch {
   readonly id: string;
   readonly name: string;
   readonly query: string;
+  /** What of the vocabulary its words were chosen from, as `kw:<library>/<keyword>`, `term:…` or `theme:…` (ADR-0038 decision 5). */
+  readonly cites?: readonly string[];
   readonly providers: readonly string[];
   readonly yearFrom?: number;
   readonly yearTo?: number;

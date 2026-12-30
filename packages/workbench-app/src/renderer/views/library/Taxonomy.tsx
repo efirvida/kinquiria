@@ -13,7 +13,7 @@ import { LookForProblems } from "../ledger/ProblemDialogs";
 import { KeywordDetails, NotesFold, useCopyLink } from "./KeywordDetails";
 import { type KeywordListRow, rowOfEntry } from "./keyword-group-list";
 import { ProjectCell } from "./ProjectToggle";
-import { inProject, singleItem, themeRef } from "./project-selection";
+import { inProject, placeWord, singleItem, themeRef } from "./project-selection";
 import { ThemeEditorModal } from "./ThemeEditorModal";
 import {
   AddReferences,
@@ -679,7 +679,7 @@ function InProject({ theme }: { theme: ThemeView }) {
         <Trans>In this project</Trans>
       ) : (
         <Trans>
-          In this project because it is cited in {place.kind} {place.label}
+          In this project because it is cited in {placeWord(place.kind)} {place.label}
         </Trans>
       )}
     </span>

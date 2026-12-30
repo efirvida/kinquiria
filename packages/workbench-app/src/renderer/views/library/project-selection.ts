@@ -82,9 +82,30 @@ export function singleItem(
 export const themeRef = (libraryId: string | undefined, id: string): ProjectRef | undefined =>
   libraryId === undefined ? undefined : { libraryId, kind: "theme", id };
 
+/** What a place is, in words. */
+export function placeWord(kind: ProjectPlace["kind"]): string {
+  switch (kind) {
+    case "note":
+      return i18n._(msg`note`);
+    case "map":
+      return i18n._(msg`map`);
+    case "manuscript":
+      return i18n._(msg`manuscript`);
+    case "theme":
+      return i18n._(msg`theme`);
+    case "taxonomy":
+      return i18n._(msg`themes`);
+    case "saved-search":
+    case "discover-query":
+      return i18n._(msg`saved search`);
+    default:
+      return kind;
+  }
+}
+
 /** "note spectrum-loading-hypotheses, theme Variable-amplitude loading" (`where` in the mockup fixture). */
 export function placesText(cited: readonly ProjectPlace[]): string {
-  return cited.map((place) => `${place.kind} ${place.label}`).join(", ");
+  return cited.map((place) => `${placeWord(place.kind)} ${place.label}`).join(", ");
 }
 
 export interface ProjectChange {

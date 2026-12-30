@@ -1943,8 +1943,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "discover.citations": (params) => citations.read(params),
     "discover.citations.refresh": (params) => citations.refresh(params),
     "discover.saved.list": () => discover.savedList(),
-    "discover.saved.save": (params) => discover.savedSave(params),
-    "discover.saved.remove": (params) => discover.savedRemove(params),
+    // A saved search is a place where the project uses its keywords: what it says of them changes with it.
+    "discover.saved.save": async (params) => {
+      const saved = await discover.savedSave(params);
+      emit({ event: "keywords.changed", data: {} });
+      return saved;
+    },
+    "discover.saved.remove": async (params) => {
+      const removed = await discover.savedRemove(params);
+      emit({ event: "keywords.changed", data: {} });
+      return removed;
+    },
     "discover.saved.run": (params) => discover.savedRun(params, discover.search),
     "discover.saved.seen": (params) => discover.savedSeen(params),
     "discover.session": (params) => discover.session(params),

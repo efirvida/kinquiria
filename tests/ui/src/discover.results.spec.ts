@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import { recordRun } from "../../../packages/harness/dist/index.js";
 import { ingestBibtex } from "../../../packages/library/dist/index.js";
 import { addDialog, answer, dock, found, more, only, search, sent, show, term, work } from "./discover-app.ts";
+import { seedKeywordParity } from "./keyword-parity.ts";
 import { openApp, openSavedSearches, seedDiscover, startLibraryApp, test, watch } from "./library-app.ts";
 
 /** The page of one run: the fixture also has the works an expansion found, which is the newer search. */
@@ -233,6 +234,32 @@ test("Results: a search is saved with a name, is in the side panel, and counts o
     await expect(page.getByRole("grid", { name: "Works found" })).toContainText("Journey paper 102");
     await expect(saved).toContainText("1 new");
     expect(calls.filter(({ method }) => method === "discover.saved.run")).toHaveLength(1);
+  } finally {
+    await app.close();
+  }
+});
+
+test("Results: a search made with a term of the vocabulary, once saved, is a place where the project uses it", async ({ page }) => {
+  const app = await startLibraryApp({ discoverHttp: { async get(url) { return url.includes("doi.org/") ? { status: 200, headers: {}, body: JSON.stringify({ responseCode: 1 }) } : answer([work(100)]); } } });
+  try {
+    await seedKeywordParity(app);
+    await openApp(page, app, "#/library/keywords");
+    await page.getByRole("complementary", { name: "Dock", exact: true }).getByRole("heading", { name: "FEM", exact: true }).waitFor();
+    await page.getByRole("button", { name: /^More (about|for) this/ }).click();
+    await page.getByRole("menuitem", { name: "Search literature with it…" }).click();
+    await only(page, "OpenAlex");
+    await search(page).click();
+    await expect(found(page)).toHaveCount(1);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    const name = page.getByRole("menu", { name: "Save this search" }).getByRole("textbox", { name: "Name" });
+    await name.fill("Elements watch");
+    await name.press("Enter");
+    await expect(page.getByText("Saved as Elements watch.")).toBeVisible();
+    await page.evaluate(() => { window.location.hash = "#/library/keywords"; });
+    const uses = page.getByRole("complementary", { name: "Dock", exact: true }).locator("#kd-project-cites");
+    await page.getByRole("complementary", { name: "Dock", exact: true }).locator("summary", { hasText: "Used in" }).click();
+    await expect(uses).toContainText("Elements watch");
+    await expect(uses).toContainText("saved search");
   } finally {
     await app.close();
   }

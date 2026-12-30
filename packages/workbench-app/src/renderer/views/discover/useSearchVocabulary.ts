@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { usePerLibrary } from "../../bridge/usePerLibrary";
 import type { BuildTerm } from "../../route";
-import { buildTermOf } from "../library/KeywordDetails";
+import { buildTermOf, refText } from "../library/KeywordDetails";
 import { rowOfEntry } from "../library/keyword-group-list";
-import { inProject } from "../library/project-selection";
+import { inProject, type ProjectRef, themeRef } from "../library/project-selection";
 import { themeBuildTerm } from "../library/theme-parts";
 import type { ThemeView } from "../library/theme-tree";
 import type { Location } from "../library/types";
@@ -11,9 +11,13 @@ import type { Vocabulary } from "../library/useVocabulary";
 import type { Candidate, Lookup, Term } from "./query";
 import type { VocabularyTheme, VocabularyWord } from "./vocabulary-tree";
 
-const termOf = ({ name, kind, labels, members }: BuildTerm): Term => ({
+const termOf = (
+  { name, kind, labels, members }: BuildTerm,
+  refs: readonly (ProjectRef | undefined)[] = [],
+): Term => ({
   name,
   kind,
+  cites: refs.flatMap((ref) => (ref === undefined ? [] : [refText(ref)])),
   ...(labels === undefined ? {} : { labels }),
   ...(members === undefined ? {} : { members }),
 });
@@ -26,17 +30,17 @@ export function useSearchVocabulary(
 ) {
   const taxonomies = usePerLibrary("taxonomy.get", path, active);
   const authors = usePerLibrary("library.bibliometrics", path, active);
-  const { rows, projectRows } = everything;
+  const { rows, projectRows, projectItems } = everything;
   const words = useMemo(() => {
     const inUse = new Set(projectRows.map(({ id }) => id));
     return rows.map(
       (row): VocabularyWord => ({
         id: row.id,
-        term: termOf(buildTermOf(row)),
+        term: termOf(buildTermOf(row), projectItems.get(row.id)?.refs),
         inProject: inUse.has(row.id),
       }),
     );
-  }, [rows, projectRows]);
+  }, [rows, projectRows, projectItems]);
   const themes = useMemo(() => {
     const byId = new Map(words.map((word) => [word.id, word]));
     // Each library's themes by themselves (ADR-0038 decision 2), in the order of the project.
@@ -45,7 +49,7 @@ export function useSearchVocabulary(
       const own = all.filter((theme) => !theme.reserved);
       const of = (theme: ThemeView): VocabularyTheme => ({
         id: `${libraryId}:${theme.id}`,
-        term: termOf(themeBuildTerm(theme, own, everything)),
+        term: termOf(themeBuildTerm(theme, own, everything), [themeRef(libraryId, theme.id)]),
         inProject: theme.inProject !== undefined && inProject(theme.inProject),
         words: theme.includeForms.map(
           ({ entry, label }) =>

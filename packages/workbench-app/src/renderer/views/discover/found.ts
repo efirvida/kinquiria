@@ -41,6 +41,7 @@ export interface SentQuery {
   readonly providers: readonly string[];
   readonly yearFrom?: number;
   readonly yearTo?: number;
+  readonly cites?: readonly string[];
 }
 
 const number = (n: number) => n.toLocaleString(i18n.locale);
@@ -76,13 +77,14 @@ const sum = (values: readonly (number | undefined)[]) =>
 
 export const queriesOf = (runs: readonly Run[]): SentQuery[] =>
   runs.flatMap((run) =>
-    run.queries.map(({ query, providers, yearFrom, yearTo }, i) => ({
+    run.queries.map(({ query, providers, yearFrom, yearTo, cites }, i) => ({
       runId: run.id,
       n: i + 1,
       query,
       providers,
       ...(yearFrom === undefined ? {} : { yearFrom }),
       ...(yearTo === undefined ? {} : { yearTo }),
+      ...(cites === undefined ? {} : { cites }),
     })),
   );
 
