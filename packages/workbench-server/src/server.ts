@@ -212,6 +212,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   watchFn?: typeof watch;
   /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
   http?: HttpClient;
+  /** How long after a change the new references are completed (milliseconds); tests make it short. */
+  completeDelayMs?: number;
   /** When the searches that are watched every week are looked at (milliseconds); tests make it short. */
   savedWatch?: { first?: number; every?: number };
   /** The client for full-text lookups: longer waits than Discover's, and a failed request is one location failing. */
@@ -315,6 +317,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     emit({ event: "library.changed", data: { libraryId } });
     // New text to embed, once the model is here; a no-op otherwise.
     embeddings.schedule(libraryId);
+    enrichment.schedule(libraryId);
   };
   descriptor.sync();
   // The settings, the providers, the environments and the programs of the person's computer.
@@ -441,6 +444,11 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     writable: library.writableTargets,
     changed,
     emit: (task) => emit({ event: "task.updated", data: { task } }),
+    // A build that may not go online has nobody to ask.
+    automatic: () =>
+      options.http !== undefined &&
+      settings.get({ scope: "project" }).values["library.complete"]?.value === true,
+    delayMs: options.completeDelayMs,
   });
   const people = createPeopleService({
     now,

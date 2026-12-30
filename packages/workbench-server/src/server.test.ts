@@ -75,12 +75,16 @@ test("a malformed request is invalid_request and still yields a valid response",
 
 test("a throwing handler is internal and never echoes the message or a stack", async () => {
   const dir = await mkdtemp(join(tmpdir(), "wb-server-"));
+  // The clock is asked by the method, and once before, when the server is made.
+  let made = false;
   const server = createWorkbenchServer({
     projectDir: dir,
     now: () => {
-      throw new Error("secret /home/someone/path");
+      if (made) throw new Error("secret /home/someone/path");
+      return new Date(0);
     },
   });
+  made = true;
   try {
     const response = await server.handle({ id: "t", method: "app.ping", params: {} });
     assert.equal(response.ok, false);

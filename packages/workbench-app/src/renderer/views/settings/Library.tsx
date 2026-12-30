@@ -19,6 +19,7 @@ import {
   Say,
   SetDialog,
   Subject,
+  SwitchSetting,
   TextSetting,
 } from "./page";
 import { useSettings } from "./shared";
@@ -391,6 +392,27 @@ function Services() {
   );
 }
 
+function NewReferences() {
+  const { t } = useLingui();
+  return (
+    <Block id="new-refs" title={t`New references`}>
+      <div className="card rows">
+        <SwitchSetting
+          name="library.complete"
+          label={t`Complete them by themselves`}
+          note={
+            <Trans>
+              What a new reference lacks, such as its abstract, its pages or the ORCID of its
+              authors, is asked of Crossref and OpenAlex. Only its DOI is sent, and nothing you
+              wrote is changed.
+            </Trans>
+          }
+        />
+      </div>
+    </Block>
+  );
+}
+
 function Contact() {
   const { t } = useLingui();
   return (
@@ -669,6 +691,7 @@ export function Library() {
         <Trans>Where papers are searched, and how your library is read and searched.</Trans>
       </PageHead>
       <Services />
+      <NewReferences />
       <Contact />
       {!closed && <SearchIndex />}
       <Advanced page="sources" hint={t`Terms, publisher rules, connectors`}>

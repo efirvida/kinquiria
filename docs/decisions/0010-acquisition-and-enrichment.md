@@ -140,3 +140,15 @@ Built: the steps *DOIs* and *Citation counts* of "Complete this library".
 - **Citation counts** are read from OpenAlex by DOI, with the date they were read.
 
 Not done: ORCID, affiliations and references; running by itself on every new entry; the live check of Unpaywall and Europe PMC.
+
+## Note 2026-12-30: a new reference is completed by itself
+
+Decision 2 is built as it was written, with these limits, each reversible:
+
+- **Only what enters while the application is open.** Five seconds after the last change, the references that entered since the application was opened and have a DOI are asked about, once each, as the same background task a person starts. A library that was there before is not sent out for being opened: its references wait for *Complete*.
+- **A person can turn it off**: *Complete them by themselves*, in Settings, Library and sources. It is on, since decision 2 says "always". Only the DOI is sent.
+- **When nobody answers it stops at the first reference**, and the others are asked about after the next change. One that a person stopped is not begun again by itself.
+- **The authors are completed too** (ADR-0011 decision 6): the ORCID and the affiliations that Crossref or OpenAlex state for an author, when the entry has that author at that place, by the same name, and says neither. An ORCID with a wrong check digit is not kept. A shared ORCID only proposes that two authors are one person, as before.
+- **References are not filled here.** What a work cites is read from its PDF, or brought when the agent is asked, with the passage or the database that says it.
+
+Tried on 2026-12-30 with the real databases and four public DOIs: all completed in 3.5 s; 14 of 44 authors came with an ORCID, and two of the four works with affiliations.

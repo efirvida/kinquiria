@@ -10,12 +10,18 @@
  * assertion is folded afterwards, so it is on top whatever the dates say. An entry with no successful
  * record is "not enriched": a missing abstract or DOI on it is unknown, not absent.
  *
+ * Who wrote it is filled the same way: the ORCID and the affiliations a database states for an author (`people`), when the
+ * entry names that author at that place and says neither (ADR-0011 decision 6). A name that differs is another person here.
+ *
  * WHAT IT NEVER DOES: fill a field the entry already states, or one a person edited or cleared.
  * Running it again changes nothing already recorded.
  */
 import { Counters, idsOnDisk } from "./admission.js";
 import { type CatalogState, loadCatalogState } from "./catalog.js";
+import { grouped } from "./grouped.js";
+import { normalizeIdentifier, personNameKey } from "./normalize.js";
 import { commitRecordFile, inTurn } from "./record-commit.js";
+import type { Affiliation, AuthorRecord, AuthorshipRecord } from "./records.js";
 import {
   editsInForce,
   type FieldAssertion,
@@ -40,6 +46,16 @@ export interface EnrichmentCoverage {
   readonly detail?: string;
 }
 
+/** What a database states of one author of a work. */
+export interface EnrichedPerson {
+  /** The place among the authors, from 1. */
+  readonly position: number;
+  readonly name: string;
+  /** Normal, and its check digit is right. */
+  readonly orcid?: string;
+  readonly affiliations?: readonly Affiliation[];
+}
+
 /** One attempt to enrich one reference. Never rewritten; a later attempt is a later record. */
 export interface EnrichmentRecord {
   readonly recordVersion: 1;
@@ -52,6 +68,8 @@ export interface EnrichmentRecord {
   readonly provider?: string;
   /** The fields it filled. Empty when the entry already stated everything the answer held. */
   readonly changes: readonly SourceEditChange[];
+  /** What it said of the authors that the entry did not. Absent when it filled nothing of them. */
+  readonly people?: readonly EnrichedPerson[];
   readonly coverage: readonly EnrichmentCoverage[];
   /** Why the attempt failed, in words. */
   readonly reason?: string;
@@ -81,6 +99,25 @@ export function validateEnrichmentRecord(
     record.changes.forEach((change, index) => {
       if (!(SOURCE_EDIT_FIELDS as readonly string[]).includes(change?.field))
         problems.push({ path: `changes[${index}].field`, message: "unknown field" });
+    });
+  if (record.people !== undefined && !Array.isArray(record.people))
+    problems.push({ path: "people", message: "must be a list" });
+  else
+    record.people?.forEach((person, index) => {
+      const at = `people[${index}]`;
+      if (!Number.isInteger(person?.position) || typeof person?.name !== "string")
+        problems.push({ path: at, message: "must have a place and a name" });
+      else if (
+        person.orcid !== undefined &&
+        normalizeIdentifier("orcid", person.orcid)?.value !== person.orcid
+      )
+        problems.push({ path: `${at}.orcid`, message: "is not an ORCID" });
+      else if (
+        !(person.affiliations ?? []).every(
+          (one: Partial<Affiliation> | null) => typeof one?.text === "string" && one.text !== "",
+        )
+      )
+        problems.push({ path: `${at}.affiliations`, message: "must have a name each" });
     });
   if (!Array.isArray(record.coverage))
     problems.push({ path: "coverage", message: "must be a list" });
@@ -129,7 +166,108 @@ export function foldEnrichments<
   S extends Pick<CatalogState, "sources" | "versions" | "authors" | "authorships">,
 >(state: S, records: readonly EnrichmentRecord[]): S {
   const filled: FieldAssertion[] = records.filter((record) => record.changes.length > 0);
-  return foldSourceEdits(state, filled, "enrichment");
+  return foldPeople(foldSourceEdits(state, filled, "enrichment"), records);
+}
+
+/** The authorships a statement about a person is about: the work's author at that place, by the same name. */
+function signedBy(
+  state: Pick<CatalogState, "versions" | "authors" | "authorships">,
+  sourceId: string,
+): (person: EnrichedPerson) => { authorship: AuthorshipRecord; author: AuthorRecord }[] {
+  const own = new Set(state.versions.filter((v) => v.sourceId === sourceId).map((v) => v.id));
+  const signed = state.authorships.filter(({ sourceVersionId }) => own.has(sourceVersionId));
+  const ids = new Set(signed.map(({ authorId }) => authorId));
+  const authors = new Map(
+    state.authors.filter(({ id }) => ids.has(id)).map((one) => [one.id, one]),
+  );
+  return (person) =>
+    signed.flatMap((authorship) => {
+      const author = authors.get(authorship.authorId);
+      return author !== undefined &&
+        authorship.position === person.position &&
+        personNameKey(author.displayName) === personNameKey(person.name)
+        ? [{ authorship, author }]
+        : [];
+    });
+}
+
+/** The ORCIDs and the affiliations laid where the entry has none. */
+function foldPeople<S extends Pick<CatalogState, "versions" | "authors" | "authorships">>(
+  state: S,
+  records: readonly EnrichmentRecord[],
+): S {
+  const told = records.filter(({ people }) => (people ?? []).length > 0);
+  if (told.length === 0) return state;
+  const authors = new Map<string, AuthorRecord>();
+  const authorships = new Map<string, AuthorshipRecord>();
+  // The works that were told of, each with what it needs, and not every list again for each.
+  const wanted = new Set(told.map(({ sourceId }) => sourceId));
+  const versions = grouped(
+    state.versions.filter(({ sourceId }) => wanted.has(sourceId)),
+    ({ sourceId }) => sourceId,
+  );
+  const signed = grouped(state.authorships, ({ sourceVersionId }) => sourceVersionId);
+  const known = new Map(state.authors.map((one) => [one.id, one]));
+  for (const { id, sourceId, people = [] } of told) {
+    const own = versions.get(sourceId) ?? [];
+    const theirs = own.flatMap((version) => signed.get(version.id) ?? []);
+    const find = signedBy(
+      {
+        versions: own,
+        authorships: theirs,
+        authors: theirs.flatMap(({ authorId }) => known.get(authorId) ?? []),
+      },
+      sourceId,
+    );
+    for (const person of people)
+      for (const { authorship, author } of find(person)) {
+        const now = authors.get(author.id) ?? author;
+        if (person.orcid !== undefined && now.orcids.length === 0)
+          authors.set(author.id, {
+            ...now,
+            orcids: [
+              {
+                scheme: "orcid",
+                value: person.orcid,
+                origin: `enrichment:${id}`,
+                validationStatus: "normalized",
+              },
+            ],
+          });
+        const place = authorships.get(authorship.id) ?? authorship;
+        if (person.affiliations !== undefined && (place.affiliations ?? []).length === 0)
+          authorships.set(authorship.id, { ...place, affiliations: person.affiliations });
+      }
+  }
+  return {
+    ...state,
+    authors: state.authors.map((one) => authors.get(one.id) ?? one),
+    authorships: state.authorships.map((one) => authorships.get(one.id) ?? one),
+  };
+}
+
+/** Of what a database states of the authors, what the entry does not say yet. */
+function planPeople(
+  state: CatalogState,
+  sourceId: string,
+  offered: readonly EnrichedPerson[],
+): EnrichedPerson[] {
+  const find = signedBy(state, sourceId);
+  return offered.flatMap(({ position, name, orcid: stated, affiliations }) => {
+    const mine = find({ position, name });
+    const orcid = stated === undefined ? undefined : normalizeIdentifier("orcid", stated)?.value;
+    const lacksOrcid = mine.some(({ author }) => author.orcids.length === 0);
+    const lacksPlace = mine.some(({ authorship }) => (authorship.affiliations ?? []).length === 0);
+    const person = {
+      position,
+      name,
+      ...(orcid !== undefined && lacksOrcid ? { orcid } : {}),
+      ...(affiliations !== undefined && affiliations.length > 0 && lacksPlace
+        ? { affiliations }
+        : {}),
+    };
+    return "orcid" in person || "affiliations" in person ? [person] : [];
+  });
 }
 
 /**
@@ -156,6 +294,8 @@ export interface EnrichmentAnswer {
   /** The database whose answer is used; absent when none answered. */
   readonly provider?: string;
   readonly fields: Readonly<Partial<Record<SourceEditField, SourceEditValue>>>;
+  /** What it states of the authors, with the names as it writes them. */
+  readonly people?: readonly EnrichedPerson[];
   readonly coverage: readonly EnrichmentCoverage[];
   /** Why nothing was filled, when no database answered. */
   readonly reason?: string;
@@ -166,6 +306,8 @@ export interface EnrichmentOutcome {
   readonly status: "enriched" | "unchanged" | "failed";
   readonly recordId?: string;
   readonly filled: readonly SourceEditField[];
+  /** How many authors it said something new of. */
+  readonly people?: number;
   readonly problems: readonly string[];
 }
 
@@ -200,7 +342,22 @@ async function enrich(root: string, draft: EnrichmentDraft): Promise<EnrichmentO
       record.status === "enriched" &&
       record.provider === provider,
   );
-  if (provider !== undefined && changes.length === 0 && repeats)
+  // The authors as they will be once the fields are filled: a database may be the first to name them.
+  const people =
+    provider === undefined
+      ? []
+      : planPeople(
+          changes.some(({ field }) => field === "authors")
+            ? foldSourceEdits(
+                state,
+                [{ id: "EN-0000", sourceId: draft.sourceId, changes }],
+                "enrichment",
+              )
+            : state,
+          draft.sourceId,
+          draft.answer.people ?? [],
+        );
+  if (provider !== undefined && changes.length === 0 && people.length === 0 && repeats)
     return { status: "unchanged", filled: [], problems: [] };
 
   const counters = new Counters();
@@ -215,6 +372,7 @@ async function enrich(root: string, draft: EnrichmentDraft): Promise<EnrichmentO
     status: provider === undefined ? "failed" : "enriched",
     ...(provider === undefined ? {} : { provider }),
     changes,
+    ...(people.length === 0 ? {} : { people }),
     coverage: draft.answer.coverage,
     ...(provider === undefined ? { reason: draft.answer.reason ?? "no database answered" } : {}),
   };
@@ -234,13 +392,14 @@ async function enrich(root: string, draft: EnrichmentDraft): Promise<EnrichmentO
     note:
       provider === undefined
         ? `enrichment of ${draft.sourceId} failed: ${record.reason} (${id})`
-        : `enrichment of ${draft.sourceId} from ${provider}: ${changes.map((c) => c.field).join(", ") || "nothing to fill"} (${id})`,
+        : `enrichment of ${draft.sourceId} from ${provider}: ${[...changes.map((c) => c.field), ...(people.length === 0 ? [] : ["ORCID and affiliations"])].join(", ") || "nothing to fill"} (${id})`,
   });
   if (!committed.accepted) return { status: "failed", filled: [], problems: committed.problems };
   return {
     status: provider === undefined ? "failed" : "enriched",
     recordId: id,
     filled: changes.map((change) => change.field).sort(),
+    ...(people.length === 0 ? {} : { people: people.length }),
     problems: [],
   };
 }

@@ -45,13 +45,18 @@ export function createPasses<T extends LibraryTask>(options: {
   /** The work. It returns why the whole pass failed, when nobody could be reached at all. */
   run(
     libraries: readonly Library[],
-    pass: { readonly signal: AbortSignal; progress(progress: Progress<T>): void },
+    pass: {
+      readonly signal: AbortSignal;
+      progress(progress: Progress<T>): void;
+      /** The references it is about, `library:source`; absent: all that lack it. */
+      readonly only?: ReadonlySet<string>;
+    },
   ): Promise<string | undefined>;
 }) {
   const passes = new Map<string, { task: T; controller: AbortController; done: Promise<void> }>();
   let counter = 0;
 
-  async function run(id: string, libraries: readonly Library[]) {
+  async function run(id: string, libraries: readonly Library[], only?: ReadonlySet<string>) {
     const entry = passes.get(id);
     if (entry === undefined) return;
     const { signal } = entry.controller;
@@ -64,6 +69,7 @@ export function createPasses<T extends LibraryTask>(options: {
       const error = await options.run(libraries, {
         signal,
         progress: (progress) => publish({ progress } as Partial<T>),
+        ...(only === undefined ? {} : { only }),
       });
       publish({
         state: signal.aborted ? "cancelled" : error === undefined ? "done" : "failed",
@@ -82,7 +88,7 @@ export function createPasses<T extends LibraryTask>(options: {
   }
 
   return {
-    start({ libraryId }: { libraryId?: string }): { taskId: string } {
+    start({ libraryId }: { libraryId?: string }, only?: ReadonlySet<string>): { taskId: string } {
       const libraries = librariesOf(options.libraries, libraryId);
       const id = `${options.prefix}-${String(++counter).padStart(4, "0")}`;
       const task = {
@@ -97,7 +103,7 @@ export function createPasses<T extends LibraryTask>(options: {
       passes.set(id, entry);
       options.emit(task);
       entry.done = new Promise<void>((resolve) => setImmediate(resolve)).then(() =>
-        run(id, libraries),
+        run(id, libraries, only),
       );
       return { taskId: id };
     },

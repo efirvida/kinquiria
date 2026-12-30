@@ -201,3 +201,51 @@ test("an unknown source is refused and nothing is written", async () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the ORCID and the affiliations of the author it names are filled where the entry has none", async () => {
+  const root = await library();
+  try {
+    const people = [
+      {
+        position: 1,
+        name: "Ada Lovelace",
+        orcid: "https://orcid.org/0000-0002-1825-0097",
+        affiliations: [{ text: "Analytical Institute" }],
+      },
+      { position: 2, name: "Nobody Here", orcid: "0000-0001-5109-3700" },
+    ];
+    const draft = { sourceId: "S-0001", actor, ts, answer: { ...answer, people } };
+    assert.equal((await applyEnrichment(root, draft)).people, 1);
+    const { state } = loadCatalogState(root);
+    assert.deepEqual(
+      state.authors.map(({ orcids }) => orcids.map(({ value, origin }) => [value, origin])),
+      [[["0000-0002-1825-0097", "enrichment:EN-0001"]]],
+    );
+    assert.deepEqual(state.authorships[0]?.affiliations, [{ text: "Analytical Institute" }]);
+    assert.equal((await applyEnrichment(root, draft)).status, "unchanged");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("at that place another name is another person, and an ORCID with a wrong digit is none", async () => {
+  const root = await library();
+  try {
+    for (const [name, orcid] of [
+      ["Charles Babbage", "0000-0002-1825-0097"],
+      ["Ada Lovelace", "0000-0002-1825-0098"],
+    ] as const)
+      await applyEnrichment(root, {
+        sourceId: "S-0001",
+        actor,
+        ts,
+        answer: { ...answer, people: [{ position: 1, name, orcid }] },
+      });
+    assert.deepEqual(
+      loadCatalogState(root).state.authors.map(({ orcids }) => orcids),
+      [[]],
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

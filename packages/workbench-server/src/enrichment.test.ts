@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
 import type { HttpClient } from "@kinquiria/discovery";
 import { errorOf, withHarness } from "./test-support.js";
@@ -202,5 +204,63 @@ test("a pass that is cancelled stops, and what was enriched stays", () => {
       assert.ok(["cancelled", "done"].includes(done.state), done.state);
     },
     { http: net.client },
+  );
+});
+
+/** Waits for what happens by itself. */
+async function until(done: () => Promise<boolean>): Promise<void> {
+  for (let i = 0; i < 200 && !(await done()); i++)
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(await done());
+}
+
+test("a new reference is completed by itself, once; those of before, and those entered with it off, are not", () => {
+  const net = fakeNetwork("up");
+  return withHarness(
+    async ({ call }) => {
+      const add = async (title: string, doi: string) =>
+        (await call("library.reference.add", { libraryId: "thesis", fields: { title, doi } }))
+          .qualifiedRef;
+      const enrichment = async (qualifiedRef: string) =>
+        (await call("library.source", { qualifiedRef })).metadata.enrichment.status;
+      const first = await add("A new work", "10.5555/new.1");
+      await until(async () => (await enrichment(first)) === "enriched");
+      const detail = await call("library.source", { qualifiedRef: first });
+      assert.equal(detail.metadata.title, "A new work");
+      assert.equal(detail.metadata.volume, "131");
+      assert.equal(await enrichment("thesis:S-0001"), "not_enriched");
+
+      const sent = net.asked.length;
+      await call("settings.set", { scope: "user", key: "library.complete", value: false });
+      const second = await add("Another work", "10.5555/new.2");
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      assert.equal(await enrichment(second), "not_enriched");
+      assert.equal(net.asked.length, sent, "nothing is asked, not even about the first again");
+    },
+    { http: net.client, completeDelayMs: 10, now: () => new Date() },
+  );
+});
+
+test("by itself it stops at the first reference when nobody answers", () => {
+  const net = fakeNetwork("down");
+  return withHarness(
+    async ({ call, fixture }) => {
+      await writeFile(
+        join(fixture.projectDir, "new.bib"),
+        [1, 2, 3]
+          .map((n) => `@article{k${n}, title={Work ${n} of its own}, doi={10.5555/n.${n}}}`)
+          .join("\n"),
+      );
+      const { documentIds } = await call("library.importFile", {
+        path: "new.bib",
+        libraryId: "thesis",
+      });
+      await call("imports.promoteMany", { ids: documentIds, libraryId: "thesis" });
+      const tasks = async () =>
+        (await call("tasks.list", {})).tasks.filter(({ kind }) => kind === "enrichment");
+      await until(async () => (await tasks()).some(({ state }) => state === "failed"));
+      assert.equal(new Set(net.asked.map((url) => /n\.\d/.exec(url)?.[0])).size, 1);
+    },
+    { http: net.client, completeDelayMs: 10, now: () => new Date() },
   );
 });

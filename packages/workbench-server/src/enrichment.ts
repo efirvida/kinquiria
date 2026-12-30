@@ -4,6 +4,9 @@
  * The lookup is `lookupDoiFields` (Crossref, then OpenAlex) over the client Discover uses, so an offline
  * build says so and sends nothing. What was asked, answered and filled is recorded by the library
  * (`applyEnrichment`): a field a person edited is never overwritten, and a repeat changes nothing.
+ *
+ * A reference that enters while the application is open is asked about by itself, once and after a quiet moment, unless the
+ * person turned that off. Those that were there before wait for the person: a library is not sent out for being opened.
  */
 import type { HttpClient } from "@kinquiria/discovery";
 import {
@@ -37,7 +40,17 @@ export function createEnrichmentService(options: {
   writable: Libraries["writable"];
   changed(libraryId: string): void;
   emit(task: EnrichmentTask): void;
+  /** Whether new references are completed by themselves now. */
+  automatic(): boolean;
+  /** Quiet time after a change before the new references are asked about. Default 5000 ms. */
+  delayMs?: number | undefined;
 }) {
+  const opened = options.now().getTime();
+  /** The new references that were asked about by themselves, whatever came of it: only a person asks again. */
+  const asked = new Set<string>();
+  const waiting = new Set<string>();
+  let timer: NodeJS.Timeout | undefined;
+  let closed = false;
   /** The references no enrichment has filled, and which of them can be looked up by their DOI. */
   const pendingOf = (library: Library) => {
     const catalog = LibraryCatalog.open(library.root);
@@ -67,6 +80,7 @@ export function createEnrichmentService(options: {
         ? {
             provider: providerName(lookup.provider),
             fields: lookup.fields as Partial<Record<SourceEditField, SourceEditValue>>,
+            people: lookup.people,
             coverage: asked,
           }
         : {
@@ -93,7 +107,7 @@ export function createEnrichmentService(options: {
     const status: Result["status"] = !written
       ? "failed"
       : lookup?.status === "found"
-        ? done.filled.length === 0
+        ? done.filled.length === 0 && done.people === undefined
           ? "nothing_to_add"
           : "enriched"
         : lookup?.status === "nothing_found"
@@ -115,10 +129,12 @@ export function createEnrichmentService(options: {
     failed: "enriching the references failed",
     libraries: options,
     emit: options.emit,
-    async run(libraries, { signal, progress }) {
+    async run(libraries, { signal, progress, only }) {
       const counts: Counts = { enriched: 0, nothing_to_add: 0, not_found: 0, failed: 0 };
       const work = libraries.flatMap((library) =>
-        pendingOf(library).lookable.map((source) => ({ library, sourceId: source.id })),
+        pendingOf(library)
+          .lookable.filter(({ id }) => only === undefined || only.has(qualifyRef(library.id, id)))
+          .map((source) => ({ library, sourceId: source.id })),
       );
       let done = 0;
       const say = (current: string[]) =>
@@ -127,13 +143,65 @@ export function createEnrichmentService(options: {
       for (const { library, sourceId } of work) {
         if (signal.aborted) break;
         say([qualifyRef(library.id, sourceId)]);
-        counts[(await enrichOne(library, sourceId, options.http)).status]++;
+        const { status, reason, coverage } = await enrichOne(library, sourceId, options.http);
+        counts[status]++;
         done++;
         say([]);
+        // By itself it does not insist when nobody answers: the rest are asked about after the next change.
+        if (
+          only !== undefined &&
+          coverage.length > 0 &&
+          coverage.every(({ outcome }) => outcome === "failed")
+        ) {
+          for (const left of work.slice(done))
+            asked.delete(qualifyRef(left.library.id, left.sourceId));
+          return reason;
+        }
       }
       return undefined;
     },
   });
+
+  /** The references of a library that entered since the application was opened and nobody asked about. */
+  function newIn(library: Library): string[] {
+    const { state } = LibraryCatalog.open(library.root);
+    const entered = new Map(
+      state.imports.map(({ id, admittedAt }) => [id, Date.parse(admittedAt ?? "")]),
+    );
+    const fresh = state.sources.filter(
+      (source) =>
+        (entered.get(source.provenance.importId) ?? 0) > opened &&
+        doiOf(source) !== undefined &&
+        !asked.has(qualifyRef(library.id, source.id)),
+    );
+    if (fresh.length === 0) return [];
+    const tried = new Set(state.enrichments.map(({ sourceId }) => sourceId));
+    return fresh.filter(({ id }) => !tried.has(id)).map(({ id }) => qualifyRef(library.id, id));
+  }
+
+  function askNew(): void {
+    timer = undefined;
+    if (closed) return;
+    // One pass at a time: the new ones wait for the one that runs.
+    if (passes.tasks().some(({ state }) => state === "running" || state === "queued")) {
+      later();
+      return;
+    }
+    if (!options.automatic()) waiting.clear();
+    for (const library of options.writable()) {
+      if (!waiting.delete(library.id)) continue;
+      const refs = newIn(library);
+      if (refs.length === 0) continue;
+      for (const ref of refs) asked.add(ref);
+      passes.start({ libraryId: library.id }, new Set(refs));
+    }
+    waiting.clear();
+  }
+  function later(): void {
+    clearTimeout(timer);
+    timer = setTimeout(askNew, options.delayMs ?? 5000);
+    timer.unref();
+  }
 
   return {
     preview(params: Methods["library.enrichments.preview"]["params"]) {
@@ -150,6 +218,19 @@ export function createEnrichmentService(options: {
     },
 
     ...passes,
+
+    /** A library changed: after a quiet moment, its new references are asked about. */
+    schedule(libraryId: string): void {
+      if (closed || !options.automatic()) return;
+      waiting.add(libraryId);
+      later();
+    },
+
+    async close(): Promise<void> {
+      closed = true;
+      clearTimeout(timer);
+      await passes.close();
+    },
 
     /** One reference, by the person's request. Offline is refused, not recorded: nothing was asked. */
     async get(params: Methods["library.enrich"]["params"]): Promise<Result> {

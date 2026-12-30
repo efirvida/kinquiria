@@ -128,6 +128,8 @@ export const SETTING_KEYS = [
   "manuscript.translate",
   // Whether the editor offers pieces of LaTeX ready to fill in (ADR-0111).
   "manuscript.pieces",
+  // What a new reference lacks is asked of the databases by itself (ADR-0010 decision 2).
+  "library.complete",
   "sources.contactEmail",
   // How the person signs what others read (ADR-0086 decision 12).
   "person.name",

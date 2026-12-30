@@ -6,6 +6,7 @@
  */
 import { type HttpClient, lookupCrossrefWork } from "@kinquiria/discovery";
 import {
+  type EnrichedPerson,
   type EnrichmentCoverage,
   INBOX_FIELDS,
   ingestProviderJson,
@@ -65,13 +66,29 @@ function providerFields(
   payload: string,
   provider: LookupProvider,
   problems: string[],
-): LookupFields | undefined {
+): { readonly fields: LookupFields; readonly people: readonly EnrichedPerson[] } | undefined {
   const ingested = ingestProviderJson(payload, { provider });
   for (const problem of ingested.problems) problems.push(`${providerName(provider)}: ${problem}`);
   const entry = ingested.entries[0];
   if (entry === undefined) return undefined;
   const fields = knownFields(entry.fields as Record<string, unknown>);
-  return Object.keys(fields).length === 0 ? undefined : fields;
+  if (Object.keys(fields).length === 0) return undefined;
+  const { authors = [], authorDetails = [] } = entry.fields;
+  const people = authors.flatMap((name, index): EnrichedPerson[] => {
+    const { orcid, affiliations = [] } = authorDetails[index] ?? {};
+    if (orcid === undefined && affiliations.length === 0) return [];
+    return [
+      {
+        position: index + 1,
+        name,
+        ...(orcid === undefined ? {} : { orcid }),
+        ...(affiliations.length === 0
+          ? {}
+          : { affiliations: affiliations.map(({ name: text, ...rest }) => ({ text, ...rest })) }),
+      },
+    ];
+  });
+  return { fields, people };
 }
 
 /** The works OpenAlex answers a filter with, and the answer as it came. */
@@ -180,6 +197,8 @@ export type DoiLookup =
       readonly status: "found";
       readonly provider: LookupProvider;
       readonly fields: LookupFields;
+      /** The ORCID and the affiliations it states of the authors. */
+      readonly people: readonly EnrichedPerson[];
     })
   | (Asked & { readonly status: "nothing_found" })
   /** Nobody answered and at least one provider could not be reached. */
@@ -214,7 +233,7 @@ export async function lookupDoiFields(doi: string, network: HttpClient): Promise
   providers.push("crossref");
   const crossref = await lookupCrossrefWork(doi, network);
   if (crossref.status === "found") {
-    const fields = providerFields(
+    const answer = providerFields(
       JSON.stringify({ message: { items: [crossref.work] } }),
       "crossref",
       problems,
@@ -222,9 +241,10 @@ export async function lookupDoiFields(doi: string, network: HttpClient): Promise
     said(
       "crossref",
       "answered",
-      fields === undefined ? "the record holds none of the library's fields" : undefined,
+      answer === undefined ? "the record holds none of the library's fields" : undefined,
     );
-    if (fields !== undefined) return { status: "found", provider: "crossref", fields, ...asked() };
+    if (answer !== undefined)
+      return { status: "found", provider: "crossref", ...answer, ...asked() };
     problems.push("Crossref: the record holds none of the library's fields");
   } else if (crossref.status === "invalid") {
     return { status: "invalid" };
@@ -240,13 +260,14 @@ export async function lookupDoiFields(doi: string, network: HttpClient): Promise
   providers.push("openalex");
   const openalex = await lookupOpenAlexDoi(doi, network);
   if (openalex.status === "found") {
-    const fields = providerFields(openalex.body, "openalex", problems);
+    const answer = providerFields(openalex.body, "openalex", problems);
     said(
       "openalex",
       "answered",
-      fields === undefined ? "the record holds none of the library's fields" : undefined,
+      answer === undefined ? "the record holds none of the library's fields" : undefined,
     );
-    if (fields !== undefined) return { status: "found", provider: "openalex", fields, ...asked() };
+    if (answer !== undefined)
+      return { status: "found", provider: "openalex", ...answer, ...asked() };
     problems.push("OpenAlex: the record holds none of the library's fields");
   } else if (openalex.status === "failed") {
     if (NO_NETWORK.test(openalex.detail)) return { status: "no_grant" };

@@ -62,6 +62,7 @@ const defaults: Record<string, Value> = {
   "manuscript.translate": true,
   "manuscript.pieces": true,
   "computers.stay": false,
+  "library.complete": true,
   "sources.contactEmail": "",
   "person.name": "",
   "notifications.longTask": true,
