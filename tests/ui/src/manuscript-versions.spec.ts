@@ -115,3 +115,29 @@ test("what another program changes is a version of its own", async ({ page, app 
   writeFileSync(file, readFileSync(file, "utf8").replace("Across 48 coupons", "Across all 48 coupons"));
   await expect(row(page, "Changed outside Kinquiria")).toContainText("1 word added", { timeout: 15_000 });
 });
+
+test("a version opens in a tab of its own, to read and to copy from beside the text of now", async ({ page, app }) => {
+  await seedVersions(app);
+  const now = saved(app);
+  await open(page, app);
+  await button(page, "More for Sent to Priya").click();
+  await choose(page, "Open it in another tab");
+  const old = page.getByRole("textbox", { name: "main.tex, read only" });
+  await expect(page.locator(".view-lines").filter({ hasText: "In our tests" })).toBeVisible();
+  await old.focus();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.type("x");
+  await expect(page.locator(".view-lines").filter({ hasText: "In our tests" })).toBeVisible();
+  const tabs = page.getByRole("tablist", { name: "Open files" }).getByRole("tab");
+  await expect(tabs).toHaveCount(2);
+  await expect(tabs.nth(1)).toContainText("main.tex, yesterday, 18:40");
+  await button(page, "Open the text of now").click();
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  await source(page).waitFor({ state: "attached" });
+  expect(saved(app)).toBe(now);
+  // It is a look at the past, not a file that was left open.
+  await page.waitForTimeout(500);
+  await page.reload();
+  await source(page).waitFor({ state: "attached" });
+  await expect(tabs).toHaveCount(1);
+});

@@ -11,7 +11,6 @@ import { ModeSwitch } from "../../viewers/shared/ModeSwitch";
 import type { GoTo, HostApi, LiveContributions } from "../../viewers/types";
 import type { Against } from "./Compare";
 import { type Asking, CheckActions, CheckPage } from "./check/CheckPage";
-import { checkedBy } from "./check/check-tab";
 import type { CheckState } from "./check/useCheck";
 import type { DocumentStore } from "./documents";
 import { FileViewer } from "./FileViewer";
@@ -26,9 +25,11 @@ import {
   tabRows,
   tasksOf,
 } from "./menus";
-import { OpenFiles } from "./OpenFiles";
+import { OpenFiles, tabName } from "./OpenFiles";
+import { checkedBy, isFileTab, versionIn } from "./page-tab";
 import { baseName } from "./types";
 import { useFile } from "./useFile";
+import { VersionPage } from "./version/VersionPage";
 
 /** The ids of the tabs of a group and of their panel: the same file can be open in both. */
 export const tabsPrefix = (id: GroupId): string => (id === "one" ? "files" : "files-side");
@@ -86,11 +87,12 @@ export function FileGroup({
   const { t } = useLingui();
   /** The tab on screen is the check of this manuscript, and not a file. */
   const checked = checkedBy(active);
+  const version = versionIn(active);
   const {
     document: doc,
     error,
     viewer,
-  } = useOpenFile(documents, checked === undefined ? active : undefined);
+  } = useOpenFile(documents, active !== undefined && isFileTab(active) ? active : undefined);
   /** The files whose rule could not be followed, and the person knows. */
   const [rulesSeen, setRulesSeen] = useState<ReadonlySet<string>>(new Set());
   const [compared, setCompared] = useState<{ readonly path: string; readonly with: Against }>();
@@ -144,8 +146,8 @@ export function FileGroup({
           onClose={actions.close}
           onMenu={({ path, x, y, opener }) =>
             onMenu({
-              label: checkedBy(path) === undefined ? baseName(path) : t`Check before submitting`,
-              rows: (checkedBy(path) === undefined ? tabRows : placeRows)(
+              label: tabName(path),
+              rows: (isFileTab(path) ? tabRows : placeRows)(
                 path,
                 { alone: tabs.length === 1, last: tabs.at(-1) === path },
                 actions,
@@ -158,7 +160,7 @@ export function FileGroup({
         <div className="tabbar-end">
           {check !== undefined ? (
             <CheckActions state={check} onAsk={askCheck} />
-          ) : (
+          ) : version !== undefined ? undefined : (
             <>
               <ModeSwitch modes={live?.modes} />
               {workspace !== undefined && placeOf(active) === workspace && (
@@ -215,6 +217,8 @@ export function FileGroup({
             }}
             onSay={checks.say}
           />
+        ) : version !== undefined ? (
+          <VersionPage key={active} version={version} onOpen={() => host.openAt(version.path)} />
         ) : (
           <FileViewer
             key={active}

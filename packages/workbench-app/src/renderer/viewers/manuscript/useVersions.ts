@@ -196,6 +196,7 @@ export function useVersions(host: HostApi, document: DocumentHandle, text: strin
       );
     },
     done: () => setCompared(undefined),
+    open: ({ id, at }: VersionRow) => host.openVersion({ path, id, at }),
     name: (name: string, id?: string) =>
       attempt(async () => {
         await document.save();

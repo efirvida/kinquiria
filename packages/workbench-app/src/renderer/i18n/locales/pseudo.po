@@ -3116,6 +3116,10 @@ msgstr ""
 msgid "{name} as a page"
 msgstr ""
 
+#: src/renderer/views/files/version/VersionPage.tsx
+msgid "{name} as it was: <0>{when}</0>. You can read it and copy from it."
+msgstr ""
+
 #: src/renderer/viewers/csv/CsvViewer.tsx
 msgid "{name} as text"
 msgstr ""
@@ -3318,6 +3322,10 @@ msgstr ""
 msgid "{name}, {size}. The application of your system may open it."
 msgstr ""
 
+#: src/renderer/views/files/OpenFiles.tsx
+msgid "{name}, {when}"
+msgstr ""
+
 #: src/renderer/views/notebook/noteWords.ts
 msgid "{name}, cell {cell}"
 msgstr ""
@@ -3363,6 +3371,7 @@ msgstr ""
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 #: src/renderer/viewers/notebook-preview/NotebookPreview.tsx
 #: src/renderer/viewers/shared/text/TextBody.tsx
+#: src/renderer/views/files/version/VersionPage.tsx
 msgid "{name}, read only"
 msgstr ""
 
@@ -7417,6 +7426,10 @@ msgstr ""
 msgid "As it is"
 msgstr ""
 
+#: src/renderer/views/files/version/VersionPage.tsx
+msgid "As it was"
+msgstr ""
+
 #: src/renderer/views/files/questions.tsx
 msgid "as now"
 msgstr ""
@@ -8751,8 +8764,6 @@ msgid "Check against its sources"
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
-#: src/renderer/views/files/FileGroup.tsx
-#: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/OpenFiles.tsx
 msgid "Check before submitting"
 msgstr ""
@@ -21819,6 +21830,10 @@ msgstr ""
 msgid "Open it here"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Open it in another tab"
+msgstr ""
+
 #: src/renderer/views/analysis/far/FarFolder.tsx
 msgid "Open it in the project"
 msgstr ""
@@ -21994,6 +22009,10 @@ msgstr ""
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Open the text"
+msgstr ""
+
+#: src/renderer/views/files/version/VersionPage.tsx
+msgid "Open the text of now"
 msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
@@ -22687,6 +22706,7 @@ msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/files/FileDetails.tsx
+#: src/renderer/views/files/version/VersionPage.tsx
 msgid "Place"
 msgstr ""
 

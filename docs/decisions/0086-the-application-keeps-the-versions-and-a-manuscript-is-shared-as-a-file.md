@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Status:** Accepted by the maintainer on 2026-12-24, with its mockup (`docs/design/mockups/manuscript-history.html`). The maintainer had asked for a history as visual as that of an office suite, because Git is not for everyone, and how work is shared while the application is offline.
-**Implementation:** V1 to V5 are built; opening a version in a tab of its own is not. The application names the version before each check for submitting, once for the same text. The place of a PDF note is found by its words and those around them, compared with the text as it is read (`printed-passage.ts`): on a two-column paper made with pdfLaTeX, 139 of 150 marks put at random were placed, all of them right; the others were cells of tables, single signs and the date.
+**Implementation:** V1 to V5 are built. A version also opens in a tab of its own, to read and to copy from; that tab is not kept when the project is closed. The application names the version before each check for submitting, once for the same text. The place of a PDF note is found by its words and those around them, compared with the text as it is read (`printed-passage.ts`): on a two-column paper made with pdfLaTeX, 139 of 150 marks put at random were placed, all of them right; the others were cells of tables, single signs and the date.
 **Related:** [ADR-0034](0034-manuscript-review-comments-claims-and-pdf-preview-not-built.md), [ADR-0060](0060-project-files-open-in-one-viewer-per-type-and-are-editable.md), [ADR-0075](0075-a-simpler-shell-and-nothing-dead-on-screen.md), [ADR-0002](0002-recoverable-portable-ledger.md) (one writer).
 
 ## Context

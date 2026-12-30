@@ -52,6 +52,7 @@ export function VersionsPanel({
     );
   const rowsOf = (row: VersionRow): readonly MenuRow[] => [
     { label: t`What changed since then`, run: () => versions.pick(row) },
+    { label: t`Open it in another tab`, run: () => versions.open(row) },
     {
       label: row.named ? t`Change its name…` : t`Give it a name…`,
       icon: "pencil",

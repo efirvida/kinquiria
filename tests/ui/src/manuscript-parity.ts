@@ -660,6 +660,12 @@ export async function seedRecords(app: LibraryApp): Promise<void> {
 /** The states of files-manuscript.html the application has, by their address, and how a person reaches each one. */
 export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
   versions("versions", (page) => compareWith(page)),
+  versions("opened", async (page) => {
+    await dock(page).getByRole("tab", { name: "Versions" }).click();
+    await button(page, "More for Sent to Priya").click();
+    await choose(page, "Open it in another tab");
+    await page.getByRole("textbox", { name: "main.tex, read only" }).waitFor();
+  }),
   versions("named", async (page) => {
     await compareWith(page);
     await button(page, "Show all").click();
@@ -1102,7 +1108,8 @@ export async function seedVersions(app: LibraryApp, options: { now?: Date; old?:
   const apart = mkdtempSync(join(tmpdir(), "versions-"));
   const history = createHistory({ projectDir: apart, now: () => at, changed: () => {} });
   const ago = (days: number, hour: number, minute: number) => {
-    at = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, hour, minute);
+    // The browser of the tests is in UTC, wherever they run.
+    at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days, hour, minute));
   };
   const first = text.replace("Across 48 coupons", "In our tests").replace("markedly ", "much ").replace("load blocks~", "the load blocks~");
   const sent = first.replace("service, yet", "service, but").replace("These results shows", "Our results shows");

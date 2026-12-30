@@ -1,11 +1,23 @@
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
+import { i18n } from "../../i18n/language";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon } from "../../ui/Icon";
 import { tabTo } from "../../ui/roving";
 import { panelId, tabId } from "../../ui/Tabs";
-import { checkedBy } from "./check/check-tab";
+import { checkedBy, fileOf, isFileTab, versionIn } from "./page-tab";
 import { baseName } from "./types";
+import { changedAt } from "./when";
+
+/** What a tab is called: its file, or the page about it. */
+export function tabName(tab: string): string {
+  if (checkedBy(tab) !== undefined) return i18n._(msg`Check before submitting`);
+  const version = versionIn(tab);
+  if (version === undefined) return baseName(tab);
+  const [name, when] = [baseName(version.path), changedAt(version.at)];
+  return i18n._(msg`${name}, ${when}`);
+}
 
 /**
  * The tabs of the open files: a roving tabindex, arrows, Home and End to move, Delete to close. A tab with unsaved text
@@ -74,7 +86,7 @@ export function OpenFiles({
     >
       {paths.map((path) => {
         const check = checkedBy(path) !== undefined;
-        const name = check ? t`Check before submitting` : baseName(path);
+        const name = tabName(path);
         return (
           <button
             className="tab"
@@ -82,7 +94,7 @@ export function OpenFiles({
             type="button"
             key={path}
             id={tabId(prefix, path)}
-            title={check ? name : path}
+            title={isFileTab(path) ? path : name}
             aria-selected={path === active}
             aria-controls={panelId(prefix, path)}
             tabIndex={path === active ? 0 : -1}
@@ -98,7 +110,7 @@ export function OpenFiles({
               });
             }}
           >
-            {check ? <Icon name="list-checks" /> : <FileIcon name={name} />}
+            {check ? <Icon name="list-checks" /> : <FileIcon name={baseName(fileOf(path))} />}
             <span className="trunc">{name}</span>{" "}
             {dirty(path) && (
               <span

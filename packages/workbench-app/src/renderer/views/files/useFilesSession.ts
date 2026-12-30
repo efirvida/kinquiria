@@ -4,9 +4,9 @@ import { forgetPasts } from "../../ui/editorPast";
 import { remember, remembered } from "../../ui/project-memory";
 import { stillThere } from "../../ui/still-there";
 import { unsavedGuard } from "../../unsaved";
-import { checkedBy } from "./check/check-tab";
 import type { DocumentPlace, DocumentStore } from "./documents";
 import { type Layout, ONE_GROUP, onlyThese, opened, openIn, readLayout } from "./file-groups";
+import { isFileTab } from "./page-tab";
 import { createTabHistory, type TabHistory } from "./tab-history";
 import { filesUnsaved } from "./unsaved";
 import { useDocuments } from "./useFile";
@@ -75,13 +75,8 @@ export function useFilesSession(project: string | undefined): FilesSession {
     };
   }, [bridge, project, change]);
   useEffect(() => {
-    // Nothing is kept before those of the last time are back, or an empty list would erase them. A check is asked for again.
-    if (project !== undefined && back)
-      remember(
-        project,
-        TABS,
-        onlyThese(layout, (tab) => checkedBy(tab) === undefined),
-      );
+    // Nothing is kept before those of the last time are back, or an empty list would erase them. A page about a file is asked for again.
+    if (project !== undefined && back) remember(project, TABS, onlyThese(layout, isFileTab));
   }, [project, back, layout]);
 
   useEvent("files.changed", ({ paths, revisions }) => {

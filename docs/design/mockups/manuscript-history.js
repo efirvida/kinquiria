@@ -36,7 +36,20 @@
     ['Yesterday', [['d', 'Sent to Priya', 'You, 18:40', '64 words added, 20 removed', true], ['e', '16:05', 'You', '212 words added', false]]],
     ['17 December', [['f', 'First full draft', 'You, 12:30', 'the whole text, its figures and its bibliography', true]]],
   ];
-  const menu = (id, named) => () => [{ label: 'What changed since then', run: () => pick(id) }, { label: 'Open it in another tab' }, { label: named ? 'Change its name…' : 'Give it a name…', icon: 'pencil', run: name }, '-', { label: 'Go back to it…', run: () => back('this version') }, ...(named ? [{ label: 'Remove the name' }] : [])];
+  /* A version in a tab of its own: its source, to read and to copy from. */
+  const OLD = ['\\begin{abstract}', 'Bonded glass-fibre joints see variable-amplitude loading in service, yet design rules rely on constant-amplitude tests. In our tests the mean life to failure rose to 229 000 cycles, much longer than the baseline layup.', '\\end{abstract}', '', '\\section{Introduction}', 'Cumulative fatigue damage is commonly modelled as a linear sum over the load blocks~\\cite{okonkwo2019}.'];
+  function opened() {
+    bar('<span class="grow trunc">main.tex as it was: <b>yesterday, 18:40</b>. You can read it and copy from it.</span><button class="btn btn-sm" type="button" id="hs-now">Open the text of now</button>');
+    $('#page').hidden = true; $('#old').hidden = false; $('#build-state').hidden = $('#pdf-toggle').hidden = $('#ms-share').hidden = $('#ms-more').hidden = true; $$('.sidepanel .fx-outline').forEach((o) => { o.hidden = true; });
+    $('#old').innerHTML = OLD.map((l, i) => `<div class="code-line"><span class="ln">${i + 13}</span><span class="lc">${l}</span></div>`).join('');
+    const tab = $('.fx-tabs .tab'); tab.setAttribute('aria-selected', 'false'); tab.tabIndex = -1; $('.tab-close', tab).hidden = true;
+    tab.insertAdjacentHTML('afterend', `<button class="tab" id="old-tab" role="tab" aria-selected="true" type="button" data-name="main.tex" title="main.tex, yesterday, 18:40">${icon('file-code')}main.tex, yesterday, 18:40 <span class="tab-close" role="img" aria-label="Close main.tex, yesterday, 18:40">${icon('x', 'i-sm')}</span></button>`); FileIcons.tabs($('.fx-tabs')); $('h1').textContent = 'main.tex, yesterday, 18:40';
+    $('#tab-review').hidden = $('#tab-versions').hidden = true;
+    $('#details').innerHTML = '<p class="fx-title">main.tex</p><dl class="fx-facts"><dt>Place</dt><dd>main.tex</dd><dt>As it was</dt><dd>yesterday, 18:40</dd></dl>'; FilesDock('details');
+    $('#hs-now').onclick = () => { location.hash = 'versions'; };
+  }
+  const closed = () => { $('h1').textContent = 'main.tex'; $$('.sidepanel .fx-outline').forEach((o) => { o.hidden = false; }); $('#old-tab')?.remove(); const tab = $('.fx-tabs .tab'); tab.setAttribute('aria-selected', 'true'); tab.tabIndex = 0; $('.tab-close', tab).hidden = false; $('#page').hidden = false; $('#old').hidden = true; $('#ms-more').hidden = false; $('#tab-review').hidden = false; $('#details').innerHTML = '<p class="fx-empty">Select something in the text.</p>'; };
+  const menu = (id, named) => () => [{ label: 'What changed since then', run: () => pick(id) }, { label: 'Open it in another tab', run: () => { location.hash = 'opened'; } }, { label: named ? 'Change its name…' : 'Give it a name…', icon: 'pencil', run: name }, '-', { label: 'Go back to it…', run: () => back('this version') }, ...(named ? [{ label: 'Remove the name' }] : [])];
   let onlyNamed = false;
   function versions() {
     $('#versions').innerHTML = `<div class="hs-head"><button class="btn btn-sm" type="button" id="hs-name">${icon('plus')}Name this version…</button><span class="grow"></span><button class="btn btn-sm btn-ghost" type="button" id="hs-show">${onlyNamed ? 'With a name' : 'Show all'}${icon('chevron-down', 'i-sm')}</button></div>`
@@ -83,7 +96,7 @@
   popup($('#ms-more'), () => copy ? [{ label: 'Give it back…', run: give }, '-', { label: 'Find', key: 'Ctrl+F' }, { label: 'Export', sub: [{ label: 'The PDF…' }] }] : [{ label: 'Save', key: 'Ctrl+S', say: 'Saved' }, { label: 'Find and replace', key: 'Ctrl+F' }, '-', { label: 'Versions', icon: 'history', run: () => { location.hash = 'versions'; } }, { label: 'Name this version…', run: name }], 'More for this manuscript');
 
   Files.states({
-    versions: () => pick('d'), named: () => { onlyNamed = true; versions(); pick('d'); }, name, back: () => { pick('d'); back('Sent to Priya'); }, space,
+    versions: () => pick('d'), opened, named: () => { onlyNamed = true; versions(); pick('d'); }, name, back: () => { pick('d'); back('Sent to Priya'); }, space,
     first: () => { $('#versions').innerHTML = '<p class="fx-empty">Each time you save, the text of that moment is kept here. You can compare it and go back to it.</p>'; plain(); },
     outside: () => { V[0][1].splice(1, 0, ['o', '11:50', 'Changed outside Kinquiria', '3 words added', false]); versions(); V[0][1].splice(1, 1); plain(); },
     send, 'send-pdf': () => { send(); $$('.fx-ask [name="s"]')[1].click(); }, sent: () => { onlyNamed = false; notice('check-circle', 'The review copy is in <b>main-review.kqreview</b>. This version is kept as “Sent for review”.'); plain(); },
@@ -91,5 +104,5 @@
     returned: () => { notice('check-circle', '<b>The review of Priya Nair is in.</b> 1 suggestion and 2 comments were added. Your text did not change.'); plain(); review(PRIYA, 3); },
     'returned-pdf': () => { notice('check-circle', '<b>The notes of a PDF are in.</b> 1 found its place, 2 did not. Your text did not change.'); plain(); review(PDF, 3); },
     'your-name': yourName,
-  }, () => { $$('.fx-ask').forEach((d) => d.remove()); $('#notices').innerHTML = ''; $('#rv-count').hidden = true; $('#tab-versions').hidden = false; $('#build-state').hidden = false; $('#pdf-toggle').hidden = false; $('#ms-share').hidden = false; copy = false; $('#review').innerHTML = `${reviewHead()}<p class="fx-empty">Nothing to review yet. Put the cursor in a sentence, or select words, and press Comment. With Suggesting, your changes wait to be accepted.</p>`; onlyNamed = false; versions(); plain(); FilesDock('versions'); });
+  }, () => { closed(); $$('.fx-ask').forEach((d) => d.remove()); $('#notices').innerHTML = ''; $('#rv-count').hidden = true; $('#tab-versions').hidden = false; $('#build-state').hidden = false; $('#pdf-toggle').hidden = false; $('#ms-share').hidden = false; copy = false; $('#review').innerHTML = `${reviewHead()}<p class="fx-empty">Nothing to review yet. Put the cursor in a sentence, or select words, and press Comment. With Suggesting, your changes wait to be accepted.</p>`; onlyNamed = false; versions(); plain(); FilesDock('versions'); });
 })();

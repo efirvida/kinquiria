@@ -279,6 +279,7 @@ function Page({
       openAt: (path) => latestOpen.current(path),
       insertInto: () => undefined,
       openCheck: () => undefined,
+      openVersion: () => undefined,
       openAsText: () => undefined,
       leaveTo: () => undefined,
       leaveFor: (_, go) => go(),

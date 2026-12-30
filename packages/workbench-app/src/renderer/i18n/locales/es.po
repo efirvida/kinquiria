@@ -3116,6 +3116,10 @@ msgstr "{name} responde, y no tiene Linux."
 msgid "{name} as a page"
 msgstr "{name} como página"
 
+#: src/renderer/views/files/version/VersionPage.tsx
+msgid "{name} as it was: <0>{when}</0>. You can read it and copy from it."
+msgstr "{name} como era: <0>{when}</0>. Puedes leerlo y copiar de él."
+
 #: src/renderer/viewers/csv/CsvViewer.tsx
 msgid "{name} as text"
 msgstr "{name} como texto"
@@ -3318,6 +3322,10 @@ msgstr "{name}, {has}."
 msgid "{name}, {size}. The application of your system may open it."
 msgstr "{name}, {size}. Quizá la aplicación de tu sistema pueda abrirlo."
 
+#: src/renderer/views/files/OpenFiles.tsx
+msgid "{name}, {when}"
+msgstr "{name}, {when}"
+
 #: src/renderer/views/notebook/noteWords.ts
 msgid "{name}, cell {cell}"
 msgstr "{name}, celda {cell}"
@@ -3363,6 +3371,7 @@ msgstr "{name}, gráfica {number}"
 #: src/renderer/viewers/markdown/MarkdownViewer.tsx
 #: src/renderer/viewers/notebook-preview/NotebookPreview.tsx
 #: src/renderer/viewers/shared/text/TextBody.tsx
+#: src/renderer/views/files/version/VersionPage.tsx
 msgid "{name}, read only"
 msgstr "{name}, solo lectura"
 
@@ -7417,6 +7426,10 @@ msgstr "Lo que pida cada tarea"
 msgid "As it is"
 msgstr "Como es"
 
+#: src/renderer/views/files/version/VersionPage.tsx
+msgid "As it was"
+msgstr "Como era"
+
 #: src/renderer/views/files/questions.tsx
 msgid "as now"
 msgstr "como ahora"
@@ -8751,8 +8764,6 @@ msgid "Check against its sources"
 msgstr "Comprobar con sus fuentes"
 
 #: src/renderer/views/files/check/CheckPage.tsx
-#: src/renderer/views/files/FileGroup.tsx
-#: src/renderer/views/files/FilesShell.tsx
 #: src/renderer/views/files/OpenFiles.tsx
 msgid "Check before submitting"
 msgstr "Comprobar antes de enviar"
@@ -21819,6 +21830,10 @@ msgstr "Abrirlo otra vez"
 msgid "Open it here"
 msgstr "Abrirlo aquí"
 
+#: src/renderer/viewers/manuscript/VersionsPanel.tsx
+msgid "Open it in another tab"
+msgstr "Abrir en otra pestaña"
+
 #: src/renderer/views/analysis/far/FarFolder.tsx
 msgid "Open it in the project"
 msgstr "Abrirlo en el proyecto"
@@ -21995,6 +22010,10 @@ msgstr "Abrir la tabla"
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Open the text"
 msgstr "Abrir el texto"
+
+#: src/renderer/views/files/version/VersionPage.tsx
+msgid "Open the text of now"
+msgstr "Abrir el texto de ahora"
 
 #: src/renderer/shell/palette-commands.ts
 msgid "Open the themes"
@@ -22687,6 +22706,7 @@ msgstr "pixi, desde conda-forge ({fromForge}) y PyPI ({fromPypi})"
 
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/files/FileDetails.tsx
+#: src/renderer/views/files/version/VersionPage.tsx
 msgid "Place"
 msgstr "Lugar"
 

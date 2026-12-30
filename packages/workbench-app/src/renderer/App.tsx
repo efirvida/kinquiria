@@ -49,9 +49,9 @@ import { useAnalysis } from "./views/analysis/useAnalysis";
 import { useJobsAsk } from "./views/analysis/useJobsAsk";
 import { ComputersShell } from "./views/computers/ComputersShell";
 import { EnvironmentsShell } from "./views/environments/EnvironmentsShell";
-import { checkedBy } from "./views/files/check/check-tab";
 import { FilesShell, type Leaving } from "./views/files/FilesShell";
 import { groupOf } from "./views/files/file-groups";
+import { isFileTab } from "./views/files/page-tab";
 import { useCloseAsk } from "./views/files/useCloseAsk";
 import { useFilesSession } from "./views/files/useFilesSession";
 import { LedgerShell } from "./views/ledger/LedgerShell";
@@ -248,7 +248,7 @@ function Workbench({
   const reading = useReaderTarget();
   const file = groupOf(filesSession.layout).active;
   const inFront: Recent | undefined =
-    view === "files" && file !== undefined && checkedBy(file) === undefined
+    view === "files" && file !== undefined && isFileTab(file)
       ? { kind: "file", id: file }
       : route === "notebook" && far.session === undefined && analysis.active !== undefined
         ? { kind: "analysis", id: analysis.active }

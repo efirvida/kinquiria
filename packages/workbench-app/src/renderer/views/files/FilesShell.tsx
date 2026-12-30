@@ -30,7 +30,6 @@ import { useProjectBatchHelp } from "../analysis/far/useBatchHelp";
 import { CheckDetails } from "./check/CheckDetails";
 import { CheckDialog } from "./check/CheckDialogs";
 import type { Asking } from "./check/CheckPage";
-import { checkedBy, checkTab } from "./check/check-tab";
 import { useChecks } from "./check/useCheck";
 import { FileAgent, useFileAgent } from "./FileAgent";
 import { FileDetails } from "./FileDetails";
@@ -65,6 +64,8 @@ import {
 import { isIn, outermost } from "./moving";
 import { NameField } from "./NameField";
 import { checkName, checkRename, type NewKind, reasonOf } from "./newEntry";
+import { tabName } from "./OpenFiles";
+import { checkedBy, checkTab, fileOf, isFileTab, versionIn, versionTab } from "./page-tab";
 import { useRememberedPlaces } from "./places";
 import { AlwaysAsk, DeleteAsk, LeaveAsk } from "./questions";
 import { NO_SEARCH, SearchFiles, type SearchState } from "./SearchFiles";
@@ -75,6 +76,7 @@ import type { FilesSession } from "./useFilesSession";
 import { type Row, useFileTree } from "./useFileTree";
 import { useSeveral } from "./useSeveral";
 import { useTabKeys } from "./useTabKeys";
+import { VersionDetails } from "./version/VersionPage";
 
 type DockTab = "agent" | "details" | "review" | "notes" | "versions" | "work";
 
@@ -156,7 +158,8 @@ export function FilesShell({
   const bridge = useBridge();
   /** The tab on screen is the check of this manuscript, and not a file. */
   const checked = checkedBy(active);
-  const subject = checked ?? active;
+  const version = versionIn(active);
+  const subject = active === undefined ? undefined : fileOf(active);
   const checkOf = useChecks(layout.groups.flatMap((group) => checkedBy(group.active) ?? []));
   const check = checked === undefined ? undefined : checkOf(checked);
   const [checkAsks, setCheckAsks] = useState<{ readonly path: string; readonly asking: Asking }>();
@@ -172,7 +175,7 @@ export function FilesShell({
     document: doc,
     viewer,
     described,
-  } = useOpenFile(documents, checked === undefined ? active : undefined);
+  } = useOpenFile(documents, active !== undefined && isFileTab(active) ? active : undefined);
   const [carets, setCarets] = useState<Partial<Record<GroupId, Caret & { path: string }>>>({});
   const caret = carets[current]?.path === active ? carets[current] : undefined;
   const [cells, setCells] = useState<Partial<Record<GroupId, string>>>({});
@@ -208,6 +211,7 @@ export function FilesShell({
         | "openAt"
         | "insertInto"
         | "openCheck"
+        | "openVersion"
         | "leaveTo"
         | "leaveFor"
         | "search"
@@ -228,6 +232,7 @@ export function FilesShell({
         openAt: (path, line) => page.current?.openAt(path, line),
         insertInto: (path, what) => page.current?.insertInto(path, what),
         openCheck: (path) => page.current?.openCheck(path),
+        openVersion: (version) => page.current?.openVersion(version),
         leaveTo: (place, path, make) => page.current?.leaveTo(place, path, make),
         leaveFor: (place, go) => page.current?.leaveFor(place, go),
         search: (words) => page.current?.search(words),
@@ -601,9 +606,7 @@ export function FilesShell({
       return messageOf(error);
     }
     setAlways(undefined);
-    for (const open of tabs.filter(
-      (tab) => checkedBy(tab) === undefined && extensionOf(tab) === ext,
-    ))
+    for (const open of tabs.filter((tab) => isFileTab(tab) && extensionOf(tab) === ext))
       openAs(open, chosenViewer);
     openPath(path);
     return undefined;
@@ -711,6 +714,7 @@ export function FilesShell({
       setGoTo({ path, at: { insert }, group: now().current });
     },
     openCheck: (path) => openPath(checkTab(path)),
+    openVersion: (version) => openPath(versionTab(version)),
     leaveTo: actions.leaveTo,
     leaveFor,
     search: (words) => {
@@ -988,7 +992,7 @@ export function FilesShell({
         ) : (
           <>
             <h1 className="sr-only" id="page-title">
-              {checked === undefined ? active : t`Check before submitting`}
+              {active === undefined || isFileTab(active) ? active : tabName(active)}
             </h1>
             <Groups
               layout={layout}
@@ -1053,6 +1057,8 @@ export function FilesShell({
                 }}
                 leaveFor={leaveFor}
               />
+            ) : version !== undefined ? (
+              <VersionDetails version={version} />
             ) : dockTab === "work" ? (
               live?.work?.panel
             ) : dockTab === "notes" ? (
