@@ -41,7 +41,8 @@ function keyOf(source: string | undefined, citable: Citable): string | undefined
 }
 
 /** The words of the refusals of a passage that has no citation name, as the build prints them. */
-export const FILE_PASSAGE = "a passage of a project file has no citation key";
+export const FILE_PASSAGE =
+  "a passage of a project file has no citation key: its words can go in as a note";
 export const SOURCE_UNKNOWN = "the source of the passage is not in the project's libraries";
 export const NAME_UNSAFE = "the source's citation name has a character a macro cannot hold";
 

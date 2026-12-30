@@ -99,7 +99,11 @@ test(
         result.unresolvedReferences?.map((u) => [u.id, u.macro, u.reason]),
         [
           ["R-00000001", "kqcite", "the source of the passage is not in the project's libraries"],
-          ["R-00000002", "kqcite", "a passage of a project file has no citation key"],
+          [
+            "R-00000002",
+            "kqcite",
+            "a passage of a project file has no citation key: its words can go in as a note",
+          ],
           ["R-00000003", "kqcite", "this reference is a figure, not a source passage"],
         ],
       );

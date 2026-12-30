@@ -1,13 +1,13 @@
 /**
  * How a Markdown manuscript renders the references of the project (ADR-0063 decision 4): `{{cite:R-xxxxxxxx}}` by the
  * type of the reference. A passage is a citation of its source with the page; a figure and a table are the kept file, only
- * while its bytes are those that were kept; a note is its own words; an answer is quoted, and said to be the agent's.
- * The other types have no rendering decided, so they are a problem by name and never a guess.
+ * while its bytes are those that were kept; an answer is quoted, and said to be the agent's. Every other note is its own
+ * words or, without them, what it quotes; a link has its address too.
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import { FRAGMENT_SPEC, isReferenceId, type Reference } from "@kinquiria/core";
+import { FRAGMENT_SPEC, isReferenceId, printedOf, type Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import type { RenderProblem } from "./writing.js";
 
@@ -63,9 +63,8 @@ export function renderReferences(
     switch (reference.type) {
       case "source-passage": {
         const { source } = reference.anchor.target;
-        return source === undefined
-          ? fail("reference_unrenderable", `${id} is a passage of a project file, not of a source`)
-          : `{{cite:${source.split(":").pop()}${pageOf(reference)}}}`;
+        if (source === undefined) break;
+        return `{{cite:${source.split(":").pop()}${pageOf(reference)}}}`;
       }
       case "figure":
       case "table": {
@@ -86,10 +85,6 @@ export function renderReferences(
         files.push({ id, file: artifact, byteHash: hash, target, from });
         return inert(`![${(reference.title ?? id).replace(/[[\]\\]/g, "\\$&")}](${target})`);
       }
-      case "note": {
-        const words = wordsOf(body);
-        return words === "" ? fail("field_missing", `${id} is a note without words`) : inert(words);
-      }
       case "answer": {
         const said = reference.anchor.quote?.exact.trim() ?? "";
         if (said === "") return fail("field_missing", `${id} quotes no words of the answer`);
@@ -97,12 +92,14 @@ export function renderReferences(
           `\n\n> ${said.replace(/\s*\n\s*/g, "\n> ")}\n>\n> (An answer of the agent. It is not evidence.)\n\n`,
         );
       }
-      default:
-        return fail(
-          "reference_unrenderable",
-          `${id} is a ${reference.type}: how a manuscript shows one is not decided`,
-        );
     }
+    const words = wordsOf(body);
+    const { quote, url } = printedOf(reference) ?? {};
+    if (url !== undefined) return inert(words === "" ? `<${url}>` : `${words} (<${url}>)`);
+    if (words !== "") return inert(words);
+    return quote === undefined
+      ? fail("field_missing", `${id} is a note without words`)
+      : inert(`\n\n> ${quote.replace(/\s*\n\s*/g, "\n> ")}\n\n`);
   });
   return { text, problems, files };
 }

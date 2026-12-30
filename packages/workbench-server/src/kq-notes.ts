@@ -1,9 +1,10 @@
 /**
  * Notes in a manuscript (ADR-0063 decision 3 and its amendment on one model). `\kqnote{R-…}` of a free note is its own
- * words. Of an answer of the agent it is the quote, set apart, attributed to the agent and said not to be evidence. Every
- * other type has its own macro, or none yet.
+ * words, and so is one on a cell, a file, a link or a passage of a file of the project: without words, it is what it
+ * quotes; a link has its address too. Of an answer of the agent it is the quote, set apart, attributed to the agent and
+ * said not to be evidence. A figure, a table and a passage of a source have their own macros.
  */
-import type { Reference } from "@kinquiria/core";
+import { printedOf, type Reference } from "@kinquiria/core";
 
 type Body =
   { readonly ok: true; readonly body: string } | { readonly ok: false; readonly reason: string };
@@ -26,16 +27,44 @@ export function paragraphsOf(markdown: string): string[] {
     .filter((paragraph) => paragraph !== "");
 }
 
+/** A long address can be broken after each of its parts. */
+const address = (url: string, asTex: (text: string) => string) =>
+  url
+    .split(/(?<=[/?&=])/)
+    .map(asTex)
+    .join("\\allowbreak{}");
+
+/** The words of a note as they are printed: its own, or those that it quotes; and the address of a link. */
+export function wordsPrinted(
+  reference: Reference,
+  words: string,
+): { readonly own: readonly string[]; readonly quote?: string; readonly url?: string } | undefined {
+  const printed = printedOf(reference);
+  if (printed === undefined) return undefined;
+  const own = paragraphsOf(words);
+  return {
+    own,
+    ...(own.length > 0 || printed.quote === undefined ? {} : { quote: printed.quote }),
+    ...(printed.url === undefined ? {} : { url: printed.url }),
+  };
+}
+
 export function noteBody(
   reference: Reference,
   words: string,
   asTex: (text: string) => string,
 ): Body {
-  if (reference.type === "note") {
-    const paragraphs = paragraphsOf(words);
-    return paragraphs.length === 0
-      ? { ok: false, reason: "the note has no words" }
-      : { ok: true, body: paragraphs.map(asTex).join("\\par ") };
+  const printed = wordsPrinted(reference, words);
+  if (printed !== undefined) {
+    const { own, quote, url } = printed;
+    if (quote !== undefined) return { ok: true, body: `\\begin{quote}${asTex(quote)}\\end{quote}` };
+    const text = own.map(asTex).join("\\par ");
+    if (url !== undefined)
+      return {
+        ok: true,
+        body: text === "" ? address(url, asTex) : `${text} (${address(url, asTex)})`,
+      };
+    return text === "" ? { ok: false, reason: "the note has no words" } : { ok: true, body: text };
   }
   if (reference.type !== "answer")
     return { ok: false, reason: `this reference is a ${reference.type}, not a note` };

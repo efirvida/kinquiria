@@ -3,7 +3,7 @@
 **Date:** 2026-11-04
 **Status:** Accepted (2026-11-25, the maintainer asked to close the notebook ADRs; built and verified). History: Proposed (the maintainer's description of 2026-11-04; the architecture and "one file per reference" confirmed by the maintainer the same day; design only, nothing built, the set of types to be confirmed)
 **Implementation:** step 1 built (2026-11-04): the types (with `note`), checks, the note file format and identity in `packages/core/src/reference.ts`, with tests. Step 2 built (2026-11-04) for the two producers that exist: PDF annotations (`source-passage`, `library/src/annotations.ts` `annotationToNote`/`noteToAnnotation`) and notebook notes (`note`, `cell`, `figure`, `table`, `workbench-server/src/notebook-notes.ts`) are written and read only as core notes, with `origin.actor` (`human:<user>`, one helper `person.ts`) and `origin.project`; no note is written without them. The old formats are not read (the maintainer: the old annotations were test data). *Make a reference* from a kept notebook output is built (`ReferenceDialog.tsx`, the dialog of `notebook-note-artifact.html`, whose copy now says Notes). Step 2 finished (2026-11-24): `references.create` is the one method that makes a note. Its params are a union told apart by `from`: `answer` (a grounded answer: sessionId/messageId/type answer|source-passage|note), `notebook` (an `anchor {notebook, cellIndex, output?, artifact?}` plus title/text/tags; the type note/cell/figure/table follows from the anchor) and `pdf` (what a PDF annotation takes: kind, anchor, text, colour, tags); the result is `{id, path, title, existing}` and, for `pdf`, the `annotation`. Origin, actor and project are still set in the one helper (`person.ts`). `notes.create` and `annotations.create` are removed; `annotations.list/update/delete` stay (reading and editing are not making). Reversible: the three branches are separate services behind the one dispatch. Not built: an agent producer, the library location of public notes. Steps 3–4 not built. No mockup draws a reference, its types or their renders; by [the rule that a screen follows its mockup](../../ARCHITECTURE.md#the-mockups-are-the-specification), the UI waits for the maintainer's mockup.
-**Implementation (2026-12-24):** steps 3 and 4 are built but for the types whose rendering is not decided (`cell`, `file`, `link`, and a passage of a project file): see the amendments of that date.
+**Implementation (2026-12-24):** steps 3 and 4 are built. How a `cell`, a `file`, a `link` and a passage of a project file are printed was decided and built on 2026-12-30: see the amendment of that date.
 **Note (2026-12-30):** *Publishing* below says that the public notes are not built. They are, since 2026-12-24: a note is published to a library and taken back, and copied from another project.
 **Supersedes, when accepted:** the meaning of "Make a reference" in [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (a reference made in the library) and decision 8 of [ADR-0062](0062-the-notebook-as-a-workplace-dock-variables-completions-notes-and-kept-outputs.md).
 **Amends:** [ADR-0009](0009-named-libraries-with-resolution-path.md) (a library record stays qualified by its library; a *reference* is no longer that record), [ADR-0030](0030-one-notes-space-tagged-by-vocabulary-and-free-tags.md) decision 1 (anchor is now a reference).
@@ -83,6 +83,17 @@ A rename changes the **title** of a note and nothing else that names it: the fro
 - A copy that is sent takes comments and never notes, so it cannot go out by mistake.
 - The anchor goes with the text when it changes and with the file when it is renamed. That is not a change of the note: its date stays.
 - It is deleted as a note is: not while something uses it.
+
+## Amendment (2026-12-30): how a note on a cell, a file, a link and a passage of a project file is printed
+
+A note is one model, so these are printed as notes and not by a rule for each: with `\kqnote{R-…}`, or `{{cite:R-…}}` in Markdown.
+
+- **Its own words**, when it has them, as a free note.
+- **Without words, what it quotes**, set apart: the words of a file or of a passage of a PDF that is in the project and not in a library. A note on a cell with no words has nothing to print, and the build says so.
+- **A link has its address too**, after its words or alone.
+- **Not printed: the code of a cell and the path of a file.** Neither says anything to the reader of an article, and the output of a cell has its own rendering, as a figure, a table or a value. Code is put in with `listings` from its file, as in any LaTeX text.
+- `\kqcite` goes on refusing a passage of a project file, because it has no entry in the bibliography, and says that its words can go in as a note.
+- The window that inserts a note lists all of these but the notes in the margin of a manuscript, which are about its text.
 
 ## Architecture (the maintainer confirmed, 2026-11-04; storage amended above)
 

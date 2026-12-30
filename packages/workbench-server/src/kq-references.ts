@@ -15,7 +15,7 @@ import { type Collected, collectCitations, GENERATED_FOLDER } from "./citations-
 import { recordOf } from "./kq-artifacts.js";
 import { passageName, pdfPage } from "./kq-cite.js";
 import { checkFigure } from "./kq-figures.js";
-import { noteBody, paragraphsOf } from "./kq-notes.js";
+import { noteBody, wordsPrinted } from "./kq-notes.js";
 import { checkTable } from "./kq-tables.js";
 import { listValues } from "./kq-values.js";
 import type { Methods } from "./methods.js";
@@ -274,7 +274,10 @@ export function noteChoices(
   libraries: readonly NoteLibrary[] = [],
 ): NoteChoice[] {
   return listNotes(projectDir, libraries).flatMap(({ reference, body }) => {
-    if (reference.type !== "note" && reference.type !== "answer") return [];
+    const printed = wordsPrinted(reference, body);
+    if (printed === undefined && reference.type !== "answer") return [];
+    // A note in the margin of a manuscript is about its text, and is not to be printed in it.
+    if (reference.type === "file" && /\.tex$/i.test(reference.anchor.path)) return [];
     const checked = noteBody(reference, body, (text) => text);
     return [
       {
@@ -287,7 +290,9 @@ export function noteChoices(
               words:
                 reference.type === "answer"
                   ? [reference.anchor.quote?.exact ?? ""]
-                  : paragraphsOf(body),
+                  : [printed?.quote, ...(printed?.own ?? []), printed?.url].filter(
+                      (one) => one !== undefined,
+                    ),
             }
           : { reason: checked.reason }),
       },

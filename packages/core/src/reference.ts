@@ -160,6 +160,35 @@ function isHttpUrl(value: unknown): value is string {
   }
 }
 
+/**
+ * What a manuscript may print of a note besides the person's words (ADR-0063 decision 4): what it quotes, and the address
+ * of a link. Nothing for what has a rendering of its own: a figure, a table, an answer, and a passage of a source, which
+ * is cited.
+ */
+export function printedOf(
+  reference: Reference,
+): { readonly quote?: string; readonly url?: string } | undefined {
+  const quoted = (selectors: readonly Selector[] = []) => {
+    const exact = selectors.find((one) => one.type === "TextQuoteSelector")?.exact.trim() ?? "";
+    return exact === "" ? {} : { quote: exact };
+  };
+  switch (reference.type) {
+    case "note":
+    case "cell":
+      return {};
+    case "file":
+      return quoted(reference.anchor.selectors);
+    case "link":
+      return { url: reference.anchor.url };
+    case "source-passage":
+      return reference.anchor.target.file === undefined
+        ? undefined
+        : quoted(reference.anchor.locator.selectors);
+    default:
+      return undefined;
+  }
+}
+
 type Check = (anchor: Record<string, unknown>, at: string, problems: ValidationProblem[]) => void;
 
 const need = (ok: boolean, path: string, message: string, problems: ValidationProblem[]): void => {

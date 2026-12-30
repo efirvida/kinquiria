@@ -41,6 +41,11 @@ test("each type of reference has its own rendering, and what cannot be shown is 
     "R-00000005": { type: "answer", anchor: { quote: { exact: "It drifts." } } },
     "R-00000006": { type: "figure", anchor: changed },
     "R-00000007": { type: "link", anchor: { url: "https://x" } },
+    "R-00000008": {
+      type: "file",
+      anchor: { path: "a.md", selectors: [{ type: "TextQuoteSelector", exact: "Two\nlines" }] },
+    },
+    "R-00000009": { type: "cell", anchor: { notebook: "a.ipynb", cell: "c1" } },
   };
   const render = (id: string) =>
     renderReferences(`{{cite:${id}}}`, {
@@ -56,11 +61,13 @@ test("each type of reference has its own rendering, and what cannot be shown is 
   assert.equal(render("R-00000003").text, "T(x\n1|Lives)");
   assert.equal(render("R-00000004").text, "My \\{\\{value:R-1#x}} words.");
   assert.match(render("R-00000005").text, /> It drifts\.\n>\n> \(An answer of the agent/);
-  const codes = ["R-00000006", "R-00000007", "R-00000099"].map((id) => {
+  assert.equal(render("R-00000007").text, "<https://x>");
+  assert.equal(render("R-00000008").text, "\n\n> Two\n> lines\n\n");
+  const codes = ["R-00000006", "R-00000009", "R-00000099"].map((id) => {
     const { problems, text } = render(id);
     assert.equal(text, `{{cite:${id}}}`, "what is not resolved stays visible");
     return problems[0]?.code;
   });
-  assert.deepEqual(codes, ["artifact_drifted", "reference_unrenderable", "entity_unknown"]);
+  assert.deepEqual(codes, ["artifact_drifted", "field_missing", "entity_unknown"]);
   assert.equal(render("S-0001").text, "{{cite:S-0001}}");
 });

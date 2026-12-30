@@ -29,8 +29,34 @@ test("an answer is quoted, attributed to the agent and not evidence; another typ
   );
   assert.ok(said.ok && said.body.startsWith("\\begin{quote}It drifts\\_"));
   assert.ok(said.ok && said.body.includes("agent. It is not evidence."));
-  assert.deepEqual(noteBody(of("cell"), "", texEscape), {
+  assert.deepEqual(noteBody(of("figure"), "", texEscape), {
     ok: false,
-    reason: "this reference is a cell, not a note",
+    reason: "this reference is a figure, not a note",
   });
+});
+
+test("a note on a cell, a file, a link or a passage of a file of the project is its words, or what it quotes", () => {
+  const quote = { type: "TextQuoteSelector", exact: "5% drift" };
+  const file = of("file", { path: "data/a.md", selectors: [quote] });
+  assert.deepEqual(noteBody(of("cell"), "# T\n\nThe fit", texEscape), {
+    ok: true,
+    body: "The fit",
+  });
+  assert.equal(noteBody(of("cell"), "# T\n", texEscape).ok, false);
+  assert.deepEqual(noteBody(file, "# T\n\nMine", texEscape), { ok: true, body: "Mine" });
+  assert.deepEqual(noteBody(file, "# T\n", texEscape), {
+    ok: true,
+    body: "\\begin{quote}5\\% drift\\end{quote}",
+  });
+  const link = of("link", { url: "https://a.org/b_c" });
+  const printed = "https:/\\allowbreak{}/\\allowbreak{}a.org/\\allowbreak{}b\\_c";
+  assert.deepEqual(noteBody(link, "# T\n", texEscape), { ok: true, body: printed });
+  assert.deepEqual(noteBody(link, "# T\n\nSee", texEscape), {
+    ok: true,
+    body: `See (${printed})`,
+  });
+  const passage = (target: object) =>
+    of("source-passage", { target, locator: { selectors: [quote] } });
+  assert.ok(noteBody(passage({ file: "papers/a.pdf" }), "", texEscape).ok);
+  assert.equal(noteBody(passage({ source: "S-0001" }), "Mine", texEscape).ok, false);
 });

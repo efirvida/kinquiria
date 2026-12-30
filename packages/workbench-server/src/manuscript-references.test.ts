@@ -237,7 +237,11 @@ test("passages: with a page, with none, of a project file, and of a source no li
     );
     assert.deepEqual(
       [by["R-5d3b8e24"]?.state, by["R-5d3b8e24"]?.reason, by["R-5d3b8e24"]?.source],
-      ["no_key", "a passage of a project file has no citation key", "data/batch-notes.txt"],
+      [
+        "no_key",
+        "a passage of a project file has no citation key: its words can go in as a note",
+        "data/batch-notes.txt",
+      ],
     );
     assert.deepEqual(
       [by["R-7a7a7a7a"]?.state, by["R-7a7a7a7a"]?.reason],
