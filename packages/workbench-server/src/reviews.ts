@@ -33,7 +33,6 @@ import {
   type Reviewer,
   type ReviewLevel,
   type ReviewModel,
-  ReviewRefusal,
   type ReviewRound,
   type ReviewSubject,
   readBy,
@@ -69,7 +68,15 @@ import {
 } from "@kinquiria/harness";
 import { ClaimBook, lineDiff } from "@kinquiria/ledger";
 import type { AgentOptions, OpenModels } from "./agent-setup.js";
-import { domainAsync, InvalidParams, MethodError, modelNotChosen, refusal } from "./errors.js";
+import {
+  cannotYet,
+  domainAsync,
+  InvalidParams,
+  MethodError,
+  modelNotChosen,
+  refusal,
+  saidRefusal,
+} from "./errors.js";
 import type { Methods, WorkKind } from "./methods.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import { type FreezeOptions, type Frozen, freezeSubject } from "./review-freeze.js";
@@ -144,8 +151,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
     try {
       next = { ...change(read(id)), updatedAt: stamp() };
     } catch (error) {
-      if (error instanceof ReviewRefusal) throw new MethodError("rejected", error.message);
-      throw error;
+      throw saidRefusal(error);
     }
     store.write(next);
     options.emit({ event: "review.changed", data: { id } });
@@ -311,7 +317,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       },
       (error: unknown) => {
         previews.delete(review.id);
-        if (error instanceof MethodError) return { problem: error.message };
+        if (error instanceof MethodError) return { problem: error.said ?? { text: error.message } };
         throw error;
       },
     );
@@ -812,7 +818,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
         const review = read(id);
         if (review.step !== "draft") throw refusal("rejected", "The review has already started.");
         const problem = notReady(review);
-        if (problem !== undefined) throw new MethodError("rejected", problem);
+        if (problem !== undefined) throw cannotYet(problem);
         await needModels(review);
         const frozen = await freeze(review);
         // A key typed in a script is not sent to anybody: said here, not once for each reviewer.
@@ -930,7 +936,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       domainAsync(async () => {
         const review = read(id);
         const no = notRevisable(review);
-        if (no !== undefined) throw new MethodError("rejected", no);
+        if (no !== undefined) throw cannotYet(no);
         const frozen = await freeze(review);
         const changes = changesOf(review, frozen);
         const input = { by: personActorId(), now: stamp(), changes };
@@ -938,8 +944,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
         try {
           reviseReview(review, { ...input, frozen: frozen.items });
         } catch (error) {
-          if (error instanceof ReviewRefusal) throw new MethodError("rejected", error.message);
-          throw error;
+          throw saidRefusal(error);
         }
         const items = keep(id, review.rounds.length + 1, frozen);
         update(id, (now) =>
@@ -957,8 +962,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
         try {
           checks = reviewChecks(review);
         } catch (error) {
-          if (error instanceof ReviewRefusal) throw new MethodError("rejected", error.message);
-          throw error;
+          throw saidRefusal(error);
         }
         const subject = checks[0]?.subject;
         for (const { id: library, root } of options.freeze.ledgers()) {

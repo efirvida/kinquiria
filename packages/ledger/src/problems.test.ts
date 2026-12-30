@@ -129,7 +129,7 @@ it("later works are added beside each other, and the same passage only once", as
     addProblemLinks(root, "P-001", [says("resolves", "S-0002", 3)], look(), by),
     /already in P-001/,
   );
-  await assert.rejects(addProblemLinks(root, "P-009", [], look(), by), /no problem P-009/);
+  await assert.rejects(addProblemLinks(root, "P-009", [], look(), by), /No problem P-009/);
 });
 
 it("what the agent proposes waits outside the record until a person keeps it", async () => {
@@ -171,7 +171,7 @@ it("links the agent proposes for a kept problem are kept or discarded one at a t
       ["resolves", false],
     ],
   );
-  await assert.rejects(discardProposal(root, "P-001"), /nothing is proposed/);
+  await assert.rejects(discardProposal(root, "P-001"), /Nothing is proposed/);
 });
 
 it("a proposal whose reference changed since has to be found again", async () => {
@@ -190,7 +190,7 @@ it("a problem that is removed leaves the list, stays in the record, and gives it
     "ana",
   );
   assert.equal(nextProblemId(await problemIds(root)), "P-002");
-  await assert.rejects(withdrawProblem(root, "P-001", by), /no problem P-001/);
+  await assert.rejects(withdrawProblem(root, "P-001", by), /No problem P-001/);
 });
 
 it("a record changed by hand is read as it was kept, and a retracted source says so", async () => {
@@ -273,9 +273,9 @@ it("two problems that are one are read together, and separate with the works eac
   // The merged one is not in the list: it takes no more works, and its number is not used again.
   await assert.rejects(
     addProblemLinks(root, "P-002", [says("disputes", "S-0001", 8)], look(), by),
-    /no problem P-002/,
+    /No problem P-002/,
   );
-  await assert.rejects(mergeProblems(root, "P-001", "P-002", by), /no problem P-002/);
+  await assert.rejects(mergeProblems(root, "P-001", "P-002", by), /No problem P-002/);
   assert.equal(nextProblemId(await problemIds(root)), "P-003");
 
   await splitProblem(root, "P-002", by);
@@ -325,4 +325,36 @@ it("that two problems are one is proposed with its reason, for both, and goes wh
   await mergeProblems(root, "P-001", "P-002", by);
   await splitProblem(root, "P-002", by);
   assert.deepEqual(await same(), [[], [], []]);
+});
+
+it("two problems merged both ways at once leave one in the list, and one that is removed gives back those merged into it", async () => {
+  await writeProblem(root, "P-001", words, [says("poses", "S-0001")], look(), by);
+  await writeProblem(root, "P-002", twice, [says("poses", "S-0002")], look(), by);
+  const both = await Promise.allSettled([
+    mergeProblems(root, "P-001", "P-002", by),
+    mergeProblems(root, "P-002", "P-001", by),
+  ]);
+  assert.deepEqual(
+    both.map(({ status }) => status),
+    ["fulfilled", "rejected"],
+  );
+  assert.deepEqual(await shown(), [["P-001", ["poses S-0001", "poses S-0002"], ["P-002"], []]]);
+  await withdrawProblem(root, "P-001", by);
+  assert.deepEqual(await shown(), [["P-002", ["poses S-0002"], [], []]]);
+  assert.deepEqual(await drift(), []);
+});
+
+it("one problem can be said to be the same as several, and a proposal kept before as one only is read", async () => {
+  for (const id of ["P-001", "P-002", "P-003"])
+    await writeProblem(root, id, { ...words, text: id }, [says("poses", "S-0001")], look(), by);
+  const same = async () => (await shown()).map(([, , , one]) => one);
+  await proposeSameProblem(root, "P-001", "P-002", "One solves the other", agent);
+  await proposeSameProblem(root, "P-001", "P-003", "It says the same", agent);
+  assert.deepEqual(await same(), [["P-002", "P-003"], ["P-001"], ["P-001"]]);
+  discardSame(root, "P-002", "P-001");
+  assert.deepEqual(await same(), [["P-003"], [], ["P-001"]]);
+  const file = join(root, "problems", "proposed", "P-001.json");
+  const { same: kept, ...rest } = JSON.parse(readFileSync(file, "utf8"));
+  writeFileSync(file, JSON.stringify({ ...rest, same: kept[0] }));
+  assert.deepEqual(await same(), [["P-003"], [], ["P-001"]]);
 });

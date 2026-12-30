@@ -2,6 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
 import { useBridge, useRequest } from "../../../bridge/bridge";
 import { listOf } from "../../../i18n/list";
+import { saySentence } from "../../../i18n/server-said";
 import { HREF } from "../../../route";
 import { AgentButton, useAgentModel, useHasModel } from "../../../ui/AgentModel";
 import { Icon } from "../../../ui/Icon";
@@ -234,7 +235,7 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
       <SharedError review={review} />
       {problem !== undefined && !busy && (
         <p className="meta" id="rp-problem">
-          {problem}
+          {saySentence(problem.text, problem.values)}
         </p>
       )}
       <div className="msg-actions rp-end">

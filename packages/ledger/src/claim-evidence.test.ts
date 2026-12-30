@@ -57,7 +57,7 @@ it("accepts a draft with every passage found, in one transaction, and lets no ot
   writeDraft(root, "C-001", { text: "One" }, "ana");
   await addEvidence(root, "C-001", [passage(1), passage(2)], looked("pass"), by);
   await addEvidence(root, "C-001", [passage(3)], looked("fail"), by);
-  await assert.rejects(acceptDraft(root, "C-001", by), /every passage/);
+  await assert.rejects(acceptDraft(root, "C-001", by), /Every passage/);
   const [, , third] = await linksOf(root, "C-001");
   await recordPassageCheck(root, "C-001", checked("pass", third as CheckableLink), by);
   const before = new FileLedger(root).watermark();

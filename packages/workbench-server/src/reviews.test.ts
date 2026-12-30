@@ -62,7 +62,12 @@ test("a panel goes from the proposal to the letter, and a person starts, answers
     const draft = await call("reviews.create", { subject: CLAIM, level: "panel" });
     assert.equal(draft.step, "draft");
     assert.match(draft.subject.title, /fatigue life/);
-    assert.match(draft.before?.problem ?? "", /from 3 to 5/);
+    assert.match(draft.before?.problem?.text ?? "", /from \{min\} to \{max\}/);
+    assert.deepEqual(draft.before?.problem?.values, {
+      min: 3,
+      max: 5,
+      count: draft.reviewers.length,
+    });
     assert.equal(asked.length, 0, "creating asks nothing of a model");
 
     const proposed = await call("reviews.propose", { id: draft.id });

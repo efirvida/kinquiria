@@ -49,6 +49,26 @@ function serverSentences() {
       }
     }
   }
+  // What the packages under the server refuse in words: of the ledger, and of the steps of a review.
+  const TEXT = String.raw`\s*("(?:[^"\\\n]|\\.)*"|\x60)`;
+  for (const [folder, calls] of [
+    ["../ledger/src", ["new ClaimRefusal\\("]],
+    ["../core/src", ["(?<![\\w.])refuse\\(", '(?<![\\w.])at\\(review, "\\w+",', "\\{\\s*text:"]],
+  ]) {
+    const from = resolve(app, folder);
+    const names = folder.includes("core") ? ["review.ts"] : readdirSync(from);
+    for (const name of names) {
+      if (!name.endsWith(".ts") || name.endsWith(".test.ts")) continue;
+      const code = readFileSync(join(from, name), "utf8");
+      for (const call of code.matchAll(new RegExp(`(?:${calls.join("|")})${TEXT}`, "g"))) {
+        if (call[1].startsWith('"')) found.add(JSON.parse(call[1]));
+        else {
+          const line = code.slice(0, call.index).split("\n").length;
+          problems.push(`${name}:${line}: the sentence of a refusal is written as one plain text`);
+        }
+      }
+    }
+  }
   if (problems.length > 0) {
     console.error(problems.join("\n"));
     process.exit(1);

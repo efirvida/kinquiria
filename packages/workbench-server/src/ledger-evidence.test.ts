@@ -78,7 +78,7 @@ test("a passage that is not in the text stays on the draft, says so, and keeps i
     );
     assert.deepEqual([draft.supporting, draft.refuting], [1, 1]);
     assert.equal(draft.states["locator-validity"], "inconclusive");
-    assert.match(errorOf(await raw("ledger.claim.accept", { id })).message, /every passage/);
+    assert.match(errorOf(await raw("ledger.claim.accept", { id })).message, /Every passage/);
     // The same passage is not evidence twice, and a refusal changes nothing.
     const twice = { id, evidence: { note: right.id, relation: "supports" } } as const;
     assert.match(errorOf(await raw("ledger.claim.evidence", twice)).message, /already evidence/);
@@ -172,7 +172,7 @@ test("a person comments on a claim, answers, closes and opens it again; a discar
     assert.equal(counts.openFindings, 1);
     assert.deepEqual(claims[0]?.findings, { open: 1, total: 1 });
     const mark = (status: string) => raw("ledger.claim.comment.mark", { id, comment, status });
-    assert.match(errorOf(await mark("closed")).message, /open cannot be closed/);
+    assert.match(errorOf(await mark("closed")).message, /cannot be done with this comment now/);
     for (const status of ["answered", "open", "answered", "closed", "open"]) {
       assert.ok((await mark(status)).ok, status);
       assert.equal((await comments())[0]?.status, status);

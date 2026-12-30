@@ -200,16 +200,16 @@ describe("the six steps of a panel (ADR-0079)", () => {
     refused(() => started(draft("panel", 2)), /from 3 to 5/);
     refused(() => started(draft("panel", 6)), /from 3 to 5/);
     refused(() => started(draft("review", 1)), /from 2 to 5/);
-    refused(() => started(draft("second_look", 2)), /1 reviewer/);
+    refused(() => started(draft("second_look", 2)), /one reviewer/);
     refused(() => started({ ...draft(), judges: [] }), /3 judges/);
     refused(() => startReview(draft(), { by: ME, now: NOW, frozen: [] }), /nothing to read/);
     refused(() => started(started()), /already started/);
     const [one] = draft().reviewers;
     const same = { ...draft(), reviewers: [one, one, one] as Reviewer[] };
-    assert.match(notReady(same) ?? "", /same name/);
+    assert.match(notReady(same)?.text ?? "", /same name/);
     assert.match(
-      notReady({ ...draft(), reviewers: draft().reviewers.map((r) => ({ ...r, name: " " })) }) ??
-        "",
+      notReady({ ...draft(), reviewers: draft().reviewers.map((r) => ({ ...r, name: " " })) })
+        ?.text ?? "",
       /no name/,
     );
   });

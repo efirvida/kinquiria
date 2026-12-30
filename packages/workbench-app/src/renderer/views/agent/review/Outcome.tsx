@@ -2,6 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { useBridge } from "../../../bridge/bridge";
 import { listOf } from "../../../i18n/list";
+import { saySentence } from "../../../i18n/server-said";
 import { goClaim, HREF } from "../../../route";
 import { AgentButton, useHasModel } from "../../../ui/AgentModel";
 import { Ask } from "../../../ui/Ask";
@@ -213,7 +214,8 @@ export function Outcome({ review, act }: { review: Review; act: Act }) {
       text: `${review.reviewers.some(({ id }) => id === from) ? name(from) : t`A judge`}: ${missing[what]}. ${reason}`,
     })),
   ];
-  const reason = review.revision?.reason;
+  const said = review.revision?.reason;
+  const reason = said && saySentence(said.text, said.values);
   return (
     <>
       <p>

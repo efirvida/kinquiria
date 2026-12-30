@@ -497,11 +497,6 @@ msgstr "{0, plural, one {# note} other {# notes}}"
 msgid "{0, plural, one {# on words that are no longer in the text} other {# on words that are no longer in the text}}"
 msgstr "{0, plural, one {# on words that are no longer in the text} other {# on words that are no longer in the text}}"
 
-#. placeholder {0}: offered.length
-#: src/renderer/shell/useForYou.ts
-msgid "{0, plural, one {# open problem to review} other {# open problems to review}}"
-msgstr "{0, plural, one {# open problem to review} other {# open problems to review}}"
-
 #. placeholder {0}: preview.nonPdf
 #: src/renderer/views/library/FolderImport.tsx
 msgid "{0, plural, one {# other file is not a PDF and stays out.} other {# other files are not PDFs and stay out.}}"
@@ -1685,6 +1680,10 @@ msgstr "{added, plural, one {# entry added to this list.} other {# entries added
 msgid "{added, plural, one {# is new.} other {# are new.}}"
 msgstr "{added, plural, one {# is new.} other {# are new.}}"
 
+#: src/renderer/shell/useForYou.ts
+msgid "{added, plural, one {# open problem proposed} other {# open problems proposed}}"
+msgstr "{added, plural, one {# open problem proposed} other {# open problems proposed}}"
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{added, plural, one {# PDF added to its reference.} other {# PDFs added to their references.}}"
 msgstr "{added, plural, one {# PDF added to its reference.} other {# PDFs added to their references.}}"
@@ -1869,6 +1868,10 @@ msgstr "{changed, plural, one {# file has changed since the package was made.} o
 msgid "{changed, plural, one {One line changes.} other {# lines change.}}"
 msgstr "{changed, plural, one {One line changes.} other {# lines change.}}"
 
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "{changed} changed"
+msgstr "{changed} changed"
+
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "{changed} of {values} values"
 msgstr "{changed} of {values} values"
@@ -1906,6 +1909,14 @@ msgstr "{cited} of {works} works; {0, plural, one {# has no count} other {# have
 #: src/renderer/views/discover/Results.tsx
 msgid "{cites, plural, one {cites # of yours} other {cites # of yours}}"
 msgstr "{cites, plural, one {cites # of yours} other {cites # of yours}}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{claim} has no comment {id}."
+msgstr "{claim} has no comment {id}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{claim} has no evidence {id}."
+msgstr "{claim} has no evidence {id}."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "{claims, plural, one {# claim needs its checks again.} other {# claims need their checks again.}}"
@@ -2026,6 +2037,10 @@ msgstr "{count, plural, one {# connection} other {# connections}}"
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "{count, plural, one {# file has} other {# files have}} changes that are not saved"
 msgstr "{count, plural, one {# file has} other {# files have}} changes that are not saved"
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "{count, plural, one {# file was not read} other {# files were not read}}"
+msgstr "{count, plural, one {# file was not read} other {# files were not read}}"
 
 #: src/renderer/views/library/vocabulary-map.ts
 msgid "{count, plural, one {# keyword in view} other {# keywords in view}}"
@@ -2565,6 +2580,14 @@ msgid "{hubs, plural, one {# theme} other {# themes}} drawn as squares: dotted l
 msgstr "{hubs, plural, one {# theme} other {# themes}} drawn as squares: dotted lines to its keywords, dash-dot lines to the theme above."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{id} already exists."
+msgstr "{id} already exists."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{id} has no proposed link {link}."
+msgstr "{id} has no proposed link {link}."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{id} is already in {libraryId} as {sourceId}"
 msgstr "{id} is already in {libraryId} as {sourceId}"
 
@@ -2588,9 +2611,29 @@ msgstr "{id} is in the library {one} and {other} in {two}: only problems of one 
 msgid "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}"
 msgstr "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "{id} is kept whole."
+msgstr "{id} is kept whole."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{id} is not a problem that the person kept."
+msgstr "{id} is not a problem that the person kept."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{id} is not merged with another problem."
+msgstr "{id} is not merged with another problem."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{id} is the same problem already."
+msgstr "{id} is the same problem already."
+
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "{id} is the same problem as…"
 msgstr "{id} is the same problem as…"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{id} matches what was recorded."
+msgstr "{id} matches what was recorded."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{id} may be a work that {libraryId} has: {why}"
@@ -2599,6 +2642,10 @@ msgstr "{id} may be a work that {libraryId} has: {why}"
 #: src/renderer/i18n/server-sentences.ts
 msgid "{id} was added as {sourceId}, but its PDF could not be attached: {problem}"
 msgstr "{id} was added as {sourceId}, but its PDF could not be attached: {problem}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{id} was changed outside the application: settle that first."
+msgstr "{id} was changed outside the application: settle that first."
 
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "{included, plural, one {{shown} of # included work.} other {{shown} of # included works.}}"
@@ -2963,10 +3010,6 @@ msgstr "{n, plural, one {# from another place} other {# from another place}}"
 msgid "{n, plural, one {# from the references of other works} other {# from the references of other works}}"
 msgstr "{n, plural, one {# from the references of other works} other {# from the references of other works}}"
 
-#: src/renderer/views/library/LibrarySwitcher.tsx
-msgid "{n, plural, one {# new result since the last visit} other {# new results since the last visit}}"
-msgstr "{n, plural, one {# new result since the last visit} other {# new results since the last visit}}"
-
 #: src/renderer/views/files/check/words.ts
 msgid "{n, plural, one {# percentage is the one its count gives} other {# percentages are the ones their counts give}}"
 msgstr "{n, plural, one {# percentage is the one its count gives} other {# percentages are the ones their counts give}}"
@@ -3034,6 +3077,10 @@ msgstr "{n, plural, one {What # figure shows: not checked} other {What # figures
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "{n} new"
 msgstr "{n} new"
+
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "{n} new, {changed} changed"
+msgstr "{n} new, {changed} changed"
 
 #: src/renderer/views/files/check/words.ts
 msgid "{na, plural, one {# does not apply} other {# do not apply}}"
@@ -3450,8 +3497,8 @@ msgid "{noDoi, plural, one {# of them has no DOI and cannot be looked up.} other
 msgstr "{noDoi, plural, one {# of them has no DOI and cannot be looked up.} other {# of them have no DOI and cannot be looked up.}}"
 
 #: src/renderer/views/library/theme-parts.tsx
-msgid "{notClassified} not sorted yet and {notRun} not looked at."
-msgstr "{notClassified} not sorted yet and {notRun} not looked at."
+msgid "{notClassified} with no theme found and {notRun} still to sort."
+msgstr "{notClassified} with no theme found and {notRun} still to sort."
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "{notebook}, in {path}."
@@ -3493,6 +3540,10 @@ msgstr "{of, plural, one {Your result did not come out the same the last time it
 #: src/renderer/views/settings/About.tsx
 msgid "{offer} · about {about}"
 msgstr "{offer} · about {about}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "{offered, plural, one {# work proposed for an open problem} other {# works proposed for open problems}}"
+msgstr "{offered, plural, one {# work proposed for an open problem} other {# works proposed for open problems}}"
 
 #. placeholder {0}: formatBytes(space.old.bytes)
 #. placeholder {1}: space.named
@@ -3971,6 +4022,10 @@ msgstr "{said}, size"
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "{same, plural, one {# is as it was.} other {# are as they were.}}"
 msgstr "{same, plural, one {# is as it was.} other {# are as they were.}}"
+
+#: src/renderer/shell/useForYou.ts
+msgid "{same, plural, one {# open problem may be another one} other {# open problems may be another one}}"
+msgstr "{same, plural, one {# open problem may be another one} other {# open problems may be another one}}"
 
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "{same, plural, one {The file is as it was when the package was made.} other {The # files are as they were when the package was made.}}"
@@ -4593,13 +4648,6 @@ msgstr "<0>{0}</0> and others are of packages that this document does not load: 
 msgid "<0>{0}</0> does any of them by its name, from any place."
 msgstr "<0>{0}</0> does any of them by its name, from any place."
 
-#. placeholder {0}: number(summary.confirmedToReserved)
-#. placeholder {1}: number(summary.notClassified)
-#. placeholder {2}: number(summary.notRun)
-#: src/renderer/views/library/Taxonomy.tsx
-msgid "<0>{0}</0> in no theme · <1>{1}</1> not sorted · <2>{2}</2> not looked at"
-msgstr "<0>{0}</0> in no theme · <1>{1}</1> not sorted · <2>{2}</2> not looked at"
-
 #. placeholder {0}: first.name
 #: src/renderer/viewers/manuscript/LacksNotice.tsx
 msgid "<0>{0}</0> is of the package <1/>, which this document does not load."
@@ -4642,6 +4690,13 @@ msgstr "<0>{0}</0> references · <1>{1}</1> confirmed in a theme"
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "<0>{0}</0> references, none in a theme"
 msgstr "<0>{0}</0> references, none in a theme"
+
+#. placeholder {0}: number(summary.confirmedToReserved)
+#. placeholder {1}: number(summary.notClassified)
+#. placeholder {2}: number(summary.notRun)
+#: src/renderer/views/library/Taxonomy.tsx
+msgid "<0>{0}</0> set apart, not in a theme · <1>{1}</1> with no theme found · <2>{2}</2> still to sort"
+msgstr "<0>{0}</0> set apart, not in a theme · <1>{1}</1> with no theme found · <2>{2}</2> still to sort"
 
 #. placeholder {0}: number(summary.proposedOnly)
 #: src/renderer/views/library/Taxonomy.tsx
@@ -5031,8 +5086,16 @@ msgid "A claim is one sentence you want to defend, with the passages for and aga
 msgstr "A claim is one sentence you want to defend, with the passages for and against it."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "A claim needs a passage that was found before it can be accepted."
+msgstr "A claim needs a passage that was found before it can be accepted."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "a claim needs a sentence"
 msgstr "a claim needs a sentence"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A claim needs a sentence."
+msgstr "A claim needs a sentence."
 
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "A claim rests on a passage of a reference, and this note is not on one"
@@ -5055,6 +5118,14 @@ msgid "A command of your own"
 msgstr "A command of your own"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "A comment has at most {most} characters."
+msgstr "A comment has at most {most} characters."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A comment needs some words."
+msgstr "A comment needs some words."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "A computer by SSH"
 msgstr "A computer by SSH"
 
@@ -5062,6 +5133,10 @@ msgstr "A computer by SSH"
 #: src/renderer/views/library/KeywordPicker.tsx
 msgid "A concept of the vocabulary: {0}"
 msgstr "A concept of the vocabulary: {0}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A concern has two answers."
+msgstr "A concern has two answers."
 
 #: src/renderer/views/settings/Connectors.tsx
 msgid "A connector gives the agent tools of another program. What it returns is marked as coming from outside."
@@ -5094,6 +5169,10 @@ msgstr "A DOI was found by its title."
 #: src/renderer/i18n/server-sentences.ts
 msgid "a download of {label} is running: cancel it first"
 msgstr "a download of {label} is running: cancel it first"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A draft has to be accepted before a check can be recorded on it."
+msgstr "A draft has to be accepted before a check can be recorded on it."
 
 #: src/renderer/views/startup/Start.tsx
 msgid "A draft, an independent review, your decision."
@@ -5368,6 +5447,10 @@ msgid "A panel has five reviewers at most."
 msgstr "A panel has five reviewers at most."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "A panel needs {count} judges."
+msgstr "A panel needs {count} judges."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "a parent of the path is not a folder"
 msgstr "a parent of the path is not a folder"
 
@@ -5409,8 +5492,28 @@ msgid "A preferred term needs at least two variants."
 msgstr "A preferred term needs at least two variants."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "A problem has at most {most} characters."
+msgstr "A problem has at most {most} characters."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A problem is not compared with itself."
+msgstr "A problem is not compared with itself."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A problem needs a sentence that says what is not known."
+msgstr "A problem needs a sentence that says what is not known."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "a problem needs the words of a work that says it is not known"
 msgstr "a problem needs the words of a work that says it is not known"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A problem needs the words of a work that says it is not known."
+msgstr "A problem needs the words of a work that says it is not known."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A problem needs what it applies to: a solution is judged under it."
+msgstr "A problem needs what it applies to: a solution is judged under it."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "a problem rests on the references of one library, and these are in {one} and {other}"
@@ -5431,6 +5534,10 @@ msgstr "a project needs a title"
 #: src/renderer/views/settings/Project.tsx
 msgid "A project needs a title. It was not saved."
 msgstr "A project needs a title. It was not saved."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A proposal needs the words of a work."
+msgstr "A proposal needs the words of a work."
 
 #: src/renderer/views/library/vocabulary-ui.tsx
 msgid "A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in Suggested keywords until you accept it."
@@ -5482,6 +5589,10 @@ msgstr "A review that came back"
 #: src/renderer/i18n/server-sentences.ts
 msgid "A review that started is kept."
 msgstr "A review that started is kept."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A reviewer has no name."
+msgstr "A reviewer has no name."
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "A run from a clean start does not depend on what ran before it."
@@ -5597,6 +5708,10 @@ msgstr "A web page"
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "A Word file as the model…"
 msgstr "A Word file as the model…"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "A work cannot say that of a problem."
+msgstr "A work cannot say that of a problem."
 
 #: src/renderer/views/library/KeywordDetails.tsx
 msgid "A work with any of them is found."
@@ -6812,6 +6927,10 @@ msgstr "Already in Notes:"
 msgid "Already moved"
 msgstr "Already moved"
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Also {id}"
+msgstr "Also {id}"
+
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Also cited in {where}"
 msgstr "Also cited in {where}"
@@ -6875,6 +6994,18 @@ msgstr "Always open .{ext} files as"
 #: src/renderer/views/files/menus.ts
 msgid "Always open .{ext} files as…"
 msgstr "Always open .{ext} files as…"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "An accepted claim takes only passages that were found in their source: {reason}"
+msgstr "An accepted claim takes only passages that were found in their source: {reason}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "An accepted claim takes only results that are as they were kept: {reason}"
+msgstr "An accepted claim takes only results that are as they were kept: {reason}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "An answer is for a concern that was not raised."
+msgstr "An answer is for a concern that was not raised."
 
 #: src/renderer/viewers/manuscript/references.ts
 msgid "An answer of the agent"
@@ -8534,10 +8665,6 @@ msgstr "Changed since the last snapshot"
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Changed their mind"
 msgstr "Changed their mind"
-
-#: src/renderer/viewers/manuscript/LetterDialogs.tsx
-msgid "Changes since"
-msgstr "Changes since"
 
 #: src/renderer/views/library/ReferenceHistory.tsx
 msgid "Changes, newest first"
@@ -11727,6 +11854,10 @@ msgid "Every passage has to be found in its source first."
 msgstr "Every passage has to be found in its source first."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Every passage of a claim has to be found before it can be accepted: remove the one that was not."
+msgstr "Every passage of a claim has to be found before it can be accepted: remove the one that was not."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Every reference of this library has a theme."
 msgstr "Every reference of this library has a theme."
 
@@ -13250,6 +13381,10 @@ msgstr "Funding acquisition"
 msgid "Gap between panels, mm"
 msgstr "Gap between panels, mm"
 
+#: src/renderer/shell/palette-commands.ts
+msgid "gap question unsolved not known"
+msgstr "gap question unsolved not known"
+
 #: src/renderer/views/agent/OwnText.tsx
 msgid "General knowledge, not from a source"
 msgstr "General knowledge, not from a source"
@@ -13299,6 +13434,10 @@ msgstr "Give it back"
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Give it back…"
 msgstr "Give it back…"
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Give one a name in Versions, and the agent can say what changed since then."
+msgstr "Give one a name in Versions, and the agent can say what changed since then."
 
 #: src/renderer/views/analysis/far/PlaceButton.tsx
 msgid "Give the machine back to Google?"
@@ -15515,8 +15654,8 @@ msgid "It stays in the list, folded, with your reason."
 msgstr "It stays in the list, folded, with your reason."
 
 #: src/renderer/views/library/ProjectToggle.tsx
-msgid "It stays in the project while it is cited."
-msgstr "It stays in the project while it is cited."
+msgid "It stays in the project while it is used here."
+msgstr "It stays in the project while it is used here."
 
 #: src/renderer/views/discover/found.ts
 msgid "It stopped after the {budget} requests it was given"
@@ -18999,8 +19138,16 @@ msgid "No checklist was chosen. Many journals ask for one."
 msgstr "No checklist was chosen. Many journals ask for one."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "No claim {claim}."
+msgstr "No claim {claim}."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "no claim {id}"
 msgstr "no claim {id}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "No claim {id}."
+msgstr "No claim {id}."
 
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "No claim matches these filters."
@@ -19043,6 +19190,10 @@ msgstr "No component has those words."
 msgid "No computer is added yet. Add one first, by its server and your user."
 msgstr "No computer is added yet. Add one first, by its server and your user."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "No concern is open."
+msgstr "No concern is open."
+
 #: src/renderer/views/notes/useNoteGraph.ts
 msgid "No connection"
 msgstr "No connection"
@@ -19070,6 +19221,10 @@ msgstr "No document matches."
 #: src/renderer/i18n/server-sentences.ts
 msgid "no DOI waits for a decision on {sourceId}"
 msgstr "no DOI waits for a decision on {sourceId}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "No draft {id}."
+msgstr "No draft {id}."
 
 #: src/renderer/views/notebook/words.ts
 msgid "no environment"
@@ -19367,6 +19522,10 @@ msgstr "No plugins"
 msgid "no problem {id}"
 msgstr "no problem {id}"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "No problem {id}."
+msgstr "No problem {id}."
+
 #: src/renderer/views/ledger/Problems.tsx
 msgid "No problem matches this filter."
 msgstr "No problem matches this filter."
@@ -19433,6 +19592,10 @@ msgstr "no report"
 #: src/renderer/i18n/server-sentences.ts
 msgid "no report waits for a decision on {sourceId}"
 msgstr "no report waits for a decision on {sourceId}"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "No result {id}."
+msgstr "No result {id}."
 
 #: src/renderer/views/ledger/PickEvidence.tsx
 msgid "No results yet. Keep a figure or a table of a notebook, or read one from a figure of a paper."
@@ -20613,6 +20776,10 @@ msgstr "Nothing found."
 msgid "Nothing goes in: choose something first."
 msgstr "Nothing goes in: choose something first."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Nothing has changed since the panel read it."
+msgstr "Nothing has changed since the panel read it."
+
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Nothing has run here yet. The variables are listed when a cell or a script runs."
 msgstr "Nothing has run here yet. The variables are listed when a cell or a script runs."
@@ -20685,8 +20852,16 @@ msgid "Nothing is downloaded until you press Create."
 msgstr "Nothing is downloaded until you press Create."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Nothing is expected from this one."
+msgstr "Nothing is expected from this one."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Nothing is missing from this review."
 msgstr "Nothing is missing from this review."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Nothing is proposed for {id}."
+msgstr "Nothing is proposed for {id}."
 
 #: src/renderer/views/settings/Permissions.tsx
 msgid "Nothing is remembered. The application asks each time."
@@ -21211,6 +21386,10 @@ msgstr "only a CSV, a TSV, a PNG, a JPEG or an SVG can go into a manuscript"
 msgid "Only a figure or a table can be cited"
 msgstr "Only a figure or a table can be cited"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only a finished review is recorded."
+msgstr "Only a finished review is recorded."
+
 #: src/renderer/views/notes/useNoteActions.tsx
 msgid "Only a note on a source of a library can be read by other projects"
 msgstr "Only a note on a source of a library can be read by other projects"
@@ -21220,8 +21399,20 @@ msgid "Only a note on a source of a library can be shared."
 msgstr "Only a note on a source of a library can be shared."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Only a panel looks again at what is open."
+msgstr "Only a panel looks again at what is open."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Only a passage of a library source can be a note's anchor."
 msgstr "Only a passage of a library source can be a note's anchor."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only a person asks the panel to look again."
+msgstr "Only a person asks the panel to look again."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only a person starts a review."
+msgstr "Only a person starts a review."
 
 #: src/renderer/i18n/server-sentences.ts
 #: src/renderer/viewers/image/ImageViewer.tsx
@@ -21312,6 +21503,10 @@ msgid "Only one of them has an ORCID."
 msgstr "Only one of them has an ORCID."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "Only passages that were found in their source are kept: {reason}"
+msgstr "Only passages that were found in their source are kept: {reason}"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "Only Python can be sent to another computer for now."
 msgstr "Only Python can be sent to another computer for now."
 
@@ -21358,9 +21553,17 @@ msgstr "Only the first {0} claims are listed."
 msgid "Only the first 16 MB are shown."
 msgstr "Only the first 16 MB are shown."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only the person sends the answers."
+msgstr "Only the person sends the answers."
+
 #: src/renderer/views/library/ExportedLibrary.tsx
 msgid "Only the references. Each person finds their own copies."
 msgstr "Only the references. Each person finds their own copies."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Only the review of a claim is recorded in the ledger; this one is kept as it is."
+msgstr "Only the review of a claim is recorded in the ledger; this one is kept as it is."
 
 #. placeholder {0}: run.computer
 #. placeholder {1}: run.number
@@ -21654,10 +21857,12 @@ msgstr "Open or edit the card"
 msgid "Open PDF"
 msgstr "Open PDF"
 
+#: src/renderer/shell/Palette.tsx
 #: src/renderer/views/ledger/Problems.tsx
 msgid "Open problem"
 msgstr "Open problem"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 #: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/Taxonomy.tsx
@@ -21671,6 +21876,11 @@ msgstr "Open problems filters"
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Open problems to show"
 msgstr "Open problems to show"
+
+#. placeholder {0}: problems.error
+#: src/renderer/shell/Palette.tsx
+msgid "Open problems were not searched. {0}"
+msgstr "Open problems were not searched. {0}"
 
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Open project"
@@ -24015,8 +24225,8 @@ msgid "Resources"
 msgstr "Resources"
 
 #: src/renderer/shell/palette-commands.ts
-msgid "response letter"
-msgstr "response letter"
+msgid "response letter rebuttal referees revision"
+msgstr "response letter rebuttal referees revision"
 
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/views/analysis/KernelDialog.tsx
@@ -24978,6 +25188,10 @@ msgstr "Saved as <0>{svg}</0> and <1>{png}</1>."
 msgid "saved search"
 msgstr "saved search"
 
+#: src/renderer/shell/Palette.tsx
+msgid "Saved search"
+msgstr "Saved search"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "saved search not found"
 msgstr "saved search not found"
@@ -24985,6 +25199,11 @@ msgstr "saved search not found"
 #: src/renderer/views/library/LibrarySwitcher.tsx
 msgid "Saved searches"
 msgstr "Saved searches"
+
+#. placeholder {0}: searches.error
+#: src/renderer/shell/Palette.tsx
+msgid "Saved searches were not searched. {0}"
+msgstr "Saved searches were not searched. {0}"
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Saved views"
@@ -25035,6 +25254,10 @@ msgstr "Say what the theorem states, in words"
 msgid "Say what to change. The agent answers with a new suggestion."
 msgstr "Say what to change. The agent answers with a new suggestion."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Say where you looked."
+msgstr "Say where you looked."
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Say who"
 msgstr "Say who"
@@ -25046,6 +25269,10 @@ msgstr "say why it is not marked"
 #: src/renderer/i18n/server-sentences.ts
 msgid "say why the plan changes"
 msgstr "say why the plan changes"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Say why they are the same problem."
+msgstr "Say why they are the same problem."
 
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "Says it is not known"
@@ -26136,6 +26363,10 @@ msgstr "Show claim {claim}"
 msgid "Show decided ones"
 msgstr "Show decided ones"
 
+#: src/renderer/viewers/shared/TablePage.tsx
+msgid "Show Details"
+msgstr "Show Details"
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "Show everything"
 msgstr "Show everything"
@@ -26375,6 +26606,10 @@ msgstr "Similar, or distributed as"
 msgid "since {since}"
 msgstr "since {since}"
 
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Since the last visit"
+msgstr "Since the last visit"
+
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/environments/EnvironmentPage.tsx
@@ -26537,6 +26772,10 @@ msgstr "Something in {name} cannot be read, so it was not copied."
 #: src/renderer/i18n/server-sentences.ts
 msgid "Something in the project uses this result now."
 msgstr "Something in the project uses this result now."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Something in the record was changed outside the application: settle that first."
+msgstr "Something in the record was changed outside the application: settle that first."
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "Something is being done now."
@@ -27729,6 +27968,10 @@ msgid "That address cannot be read."
 msgstr "That address cannot be read."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "That cannot be done with this comment now."
+msgstr "That cannot be done with this comment now."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "that cell does not hold a number"
 msgstr "that cell does not hold a number"
 
@@ -27789,12 +28032,32 @@ msgid "That job is not in the queue any more, or it is another one."
 msgstr "That job is not in the queue any more, or it is another one."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "That number was already in your library, and its record was changed outside the application."
+msgstr "That number was already in your library, and its record was changed outside the application."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That passage is already evidence of {claim}."
+msgstr "That passage is already evidence of {claim}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That passage is already in {problem}."
+msgstr "That passage is already in {problem}."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "that path is outside the project"
 msgstr "that path is outside the project"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "that PDF is not attached to this reference"
 msgstr "that PDF is not attached to this reference"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That proof is already evidence of {claim}."
+msgstr "That proof is already evidence of {claim}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "That result is already evidence of {claim}."
+msgstr "That result is already evidence of {claim}."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "that result is not one the project keeps"
@@ -28039,6 +28302,10 @@ msgstr "The agent is waiting, or you have something to decide"
 msgid "The agent is writing the searches. The works appear here as they come."
 msgstr "The agent is writing the searches. The works appear here as they come."
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "The agent looks at what changed since then, to say where each point was answered."
+msgstr "The agent looks at what changed since then, to say where each point was answered."
+
 #: src/renderer/views/library/theme-parts.tsx
 msgid "The agent looks for groups of references that no theme covers. Its suggestions wait in Suggested keywords until you accept them."
 msgstr "The agent looks for groups of references that no theme covers. Its suggestions wait in Suggested keywords until you accept them."
@@ -28233,6 +28500,10 @@ msgstr "the analysis supports the conclusion only in part"
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "The answer is supported"
 msgstr "The answer is supported"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The answers are written after the reports and before the second ones."
+msgstr "The answers are written after the reports and before the second ones."
 
 #: src/renderer/views/settings/About.tsx
 msgid "The application keeps its own copies. Packages of a notebook are in its <0>environment</0>."
@@ -28687,6 +28958,14 @@ msgid "The equation is not the one that was compared with the theorem"
 msgstr "The equation is not the one that was compared with the theorem"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The evidence of an accepted claim stays in the record."
+msgstr "The evidence of an accepted claim stays in the record."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The evidence of this round has already been prepared."
+msgstr "The evidence of this round has already been prepared."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "the exclusion was refused"
 msgstr "the exclusion was refused"
 
@@ -28970,6 +29249,10 @@ msgstr "The first person is hardly used."
 msgid "The first person is used now and then: in about {percent} of every hundred sentences."
 msgstr "The first person is used now and then: in about {percent} of every hundred sentences."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The first reports are closed."
+msgstr "The first reports are closed."
+
 #: src/renderer/views/analysis/Variables.tsx
 msgid "The first rows only."
 msgstr "The first rows only."
@@ -29215,6 +29498,10 @@ msgstr "The library did not accept this file."
 #: src/renderer/i18n/server-sentences.ts
 msgid "the library did not take the document"
 msgstr "the library did not take the document"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The library has no reference {id}."
+msgstr "The library has no reference {id}."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "the library is not available"
@@ -29549,6 +29836,14 @@ msgstr "The packages of this document are loaded in another file. The line goes 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The page to sign in was not finished in time. Try it again."
 msgstr "The page to sign in was not finished in time. Try it again."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The panel has looked again {count} times. Another look needs a new review."
+msgstr "The panel has looked again {count} times. Another look needs a new review."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The panel looks again only when the round has finished."
+msgstr "The panel looks again only when the round has finished."
 
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "The parent must be one of the themes."
@@ -29917,6 +30212,10 @@ msgstr "The queue it goes to."
 msgid "The queue says: {reason}."
 msgstr "The queue says: {reason}."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The quotation was not found in its source: {reason}"
+msgstr "The quotation was not found in its source: {reason}"
+
 #: src/renderer/views/systematic/Screening.tsx
 msgid "The reason stays with both decisions"
 msgstr "The reason stays with both decisions"
@@ -29928,6 +30227,14 @@ msgstr "The recorded text of {id} is back."
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 msgid "The records were not read"
 msgstr "The records were not read"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The reference {id} changed after its passage was found: ask for the problem again."
+msgstr "The reference {id} changed after its passage was found: ask for the problem again."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The reference changed after its passage was looked for: look for the passages again."
+msgstr "The reference changed after its passage was looked for: look for the passages again."
 
 #: src/renderer/views/library/library-remove.ts
 msgid "The reference leaves the library for good, and its PDF copy is removed."
@@ -29983,8 +30290,24 @@ msgid "The review has already started."
 msgstr "The review has already started."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "The review has ended."
+msgstr "The review has ended."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The review has not finished."
+msgstr "The review has not finished."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The review has not started."
+msgstr "The review has not started."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "The review has started: its panel is chosen."
 msgstr "The review has started: its panel is chosen."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The review has started: who takes part can no longer change."
+msgstr "The review has started: who takes part can no longer change."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The review is already in the ledger."
@@ -30104,6 +30427,10 @@ msgstr "the search model is in use: wait or cancel first"
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "The second"
 msgstr "The second"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The second reports are written after the author's answers."
+msgstr "The second reports are written after the author's answers."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The selected text is not in this answer."
@@ -30759,6 +31086,10 @@ msgid "There is no accepted claim {id} in this project."
 msgstr "There is no accepted claim {id} in this project."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "There is no changed text to keep."
+msgstr "There is no changed text to keep."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "there is no checklist to look for"
 msgstr "there is no checklist to look for"
 
@@ -30858,8 +31189,8 @@ msgid "There is no such connector."
 msgstr "There is no such connector."
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
-msgid "There is no text in it. The pages may be pictures."
-msgstr "There is no text in it. The pages may be pictures."
+msgid "There is no text in it. The pages may be pictures. Type the comments here."
+msgstr "There is no text in it. The pages may be pictures. Type the comments here."
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "There is no value yet. Accept a claim that has one, or keep a table in a notebook."
@@ -30884,6 +31215,10 @@ msgstr "There is nothing to draw in this file."
 #: src/renderer/views/notebook/menus.ts
 msgid "There is nothing to keep, or it is kept already"
 msgstr "There is nothing to keep, or it is kept already"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "There is nothing to read of what is to be reviewed."
+msgstr "There is nothing to read of what is to be reviewed."
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "These angles are opposite, so which way they turn is not known. Add another one."
@@ -31398,8 +31733,8 @@ msgid "this file is not a PDF"
 msgstr "this file is not a PDF"
 
 #: src/renderer/views/library/folder-import.ts
-msgid "This file is not a PDF, though its name says so. Open it to check, or leave it out."
-msgstr "This file is not a PDF, though its name says so. Open it to check, or leave it out."
+msgid "This file is not a PDF, though its name says so. Check it in its folder, or leave it out."
+msgstr "This file is not a PDF, though its name says so. Check it in its folder, or leave it out."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this file is not a table"
@@ -31548,6 +31883,14 @@ msgstr "this item is not in the checklist"
 #: src/renderer/views/analysis/far/FarFolder.tsx
 msgid "This kind of file is not opened here."
 msgstr "This kind of file is not opened here."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This level has from {min} to {max} reviewers; there are {count}."
+msgstr "This level has from {min} to {max} reviewers; there are {count}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This level has one reviewer."
+msgstr "This level has one reviewer."
 
 #: src/renderer/views/library/LibraryManager.tsx
 #: src/renderer/views/library/LibrarySwitcher.tsx
@@ -31702,6 +32045,10 @@ msgstr "This notebook has no cells."
 #: src/renderer/viewers/chart-data/PartStep.tsx
 msgid "this one"
 msgstr "this one"
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This one has already been handed in, and it is kept as it was."
+msgstr "This one has already been handed in, and it is kept as it was."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this output has nothing to keep as a file"
@@ -32408,6 +32755,10 @@ msgstr "Two known values are the same, or on the same place."
 msgid "Two people decide"
 msgstr "Two people decide"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Two reviewers have the same name."
+msgstr "Two reviewers have the same name."
+
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "Two works"
 msgstr "Two works"
@@ -33005,6 +33356,10 @@ msgstr "Version {revision}: the text or its limits changed, {when}"
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Version {version}"
 msgstr "Version {version}"
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Version you sent"
+msgstr "Version you sent"
 
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/viewers/manuscript/menus.ts
@@ -33907,6 +34262,10 @@ msgstr "Where this value comes from"
 msgid "Where to search"
 msgstr "Where to search"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "Where you looked has at most {most} characters."
+msgstr "Where you looked has at most {most} characters."
+
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Where your code runs, and for how long."
 msgstr "Where your code runs, and for how long."
@@ -34132,6 +34491,10 @@ msgstr "With the size of the interface, {effective} px on screen."
 #: src/renderer/i18n/server-sentences.ts
 msgid "With these articles it does not fit in one file. Export it without them."
 msgstr "With these articles it does not fit in one file. Export it without them."
+
+#: src/renderer/views/library/Taxonomy.tsx
+msgid "With those of the themes inside"
+msgstr "With those of the themes inside"
 
 #: src/renderer/views/computers/ComputersShell.tsx
 msgid "With your Google account"

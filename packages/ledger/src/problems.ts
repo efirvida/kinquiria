@@ -85,8 +85,8 @@ interface Proposal {
   /** Absent when it only adds links to a problem of the record. */
   readonly problem?: ProblemWords;
   readonly links: readonly ProposedLink[];
-  /** The problem it is said to be the same as. */
-  readonly same?: SameProblem;
+  /** The problems it is said to be the same as. */
+  readonly same?: readonly SameProblem[];
 }
 type Look = (link: CheckableLink) => Promise<CheckRecord>;
 /** What the second reader is given: the problem, what the work is said to do, and the solutions it may dispute. */
@@ -108,7 +108,7 @@ export const isProposalFile = (path: string): boolean =>
   /^problems\/proposed\/P-\d+\.json$/.test(path);
 
 const checkId = (id: string): void => {
-  if (!/^P-\d+$/.test(id)) throw new ClaimRefusal(`no problem ${id}`);
+  if (!/^P-\d+$/.test(id)) throw new ClaimRefusal("No problem {id}.", { id });
 };
 const proposalFile = (root: string, id: string): string => {
   checkId(id);
@@ -118,9 +118,13 @@ function readProposal(root: string, id: string): Proposal | undefined {
   const file = proposalFile(root, id);
   if (!existsSync(file)) return undefined;
   try {
-    const read = JSON.parse(readFileSync(file, "utf8")) as Proposal;
+    const read = JSON.parse(readFileSync(file, "utf8")) as Omit<Proposal, "same"> & {
+      // One only, as the first versions kept it.
+      readonly same?: SameProblem | readonly SameProblem[];
+    };
+    const { same, ...rest } = read;
     return read.proposalVersion === 1 && read.id === id && Array.isArray(read.links)
-      ? read
+      ? { ...rest, ...(same === undefined ? {} : { same: [same].flat() as SameProblem[] }) }
       : undefined;
   } catch {
     return undefined;
@@ -131,7 +135,7 @@ function storeProposal(root: string, proposal: Proposal): void {
   if (
     proposal.problem === undefined &&
     proposal.links.length === 0 &&
-    proposal.same === undefined
+    (proposal.same ?? []).length === 0
   ) {
     rmSync(file, { force: true });
     return;
@@ -153,11 +157,11 @@ const proposals = (root: string): Proposal[] => {
 const trimmed = ({ text, scope, themes = [] }: ProblemWords): ProblemWords => {
   const words = { text: text.trim(), scope: scope.trim() };
   if (words.text === "")
-    throw new ClaimRefusal("a problem needs a sentence that says what is not known");
+    throw new ClaimRefusal("A problem needs a sentence that says what is not known.");
   if (words.scope === "")
-    throw new ClaimRefusal("a problem needs what it applies to: a solution is judged under it");
+    throw new ClaimRefusal("A problem needs what it applies to: a solution is judged under it.");
   if (words.text.length > MAX_PROBLEM_TEXT || words.scope.length > MAX_PROBLEM_TEXT)
-    throw new ClaimRefusal(`a problem has at most ${MAX_PROBLEM_TEXT} characters`);
+    throw new ClaimRefusal("A problem has at most {most} characters.", { most: MAX_PROBLEM_TEXT });
   return { ...words, ...(themes.length === 0 ? {} : { themes: [...new Set(themes)] }) };
 };
 const place = ({ target, locator }: Pick<NewProblemLink, "target" | "locator">) =>
@@ -219,14 +223,16 @@ export async function readProblems(root: string): Promise<readonly Problem[]> {
   const listed = new Set(kept.map(({ record }) => record.id));
   /** Said of one of them, it is said of both; of one that is not in the list any more, of none. */
   const sameAs = (id: string): SameProblem[] =>
-    waiting.flatMap(({ id: one, same }) =>
-      same === undefined || !listed.has(one) || !listed.has(same.id)
-        ? []
-        : one === id
-          ? [same]
-          : same.id === id
-            ? [{ id: one, why: same.why }]
-            : [],
+    waiting.flatMap(({ id: one, same = [] }) =>
+      same.flatMap((said) =>
+        !listed.has(one) || !listed.has(said.id)
+          ? []
+          : one === id
+            ? [said]
+            : said.id === id
+              ? [{ id: one, why: said.why }]
+              : [],
+      ),
     );
   const linkOf = ({ link, check, reading }: ProposedLink): ProblemLink => ({
     ...link,
@@ -314,9 +320,10 @@ async function lookedFor(
   const looked: ProposedLink[] = [];
   for (const { relation, target, locator, note } of links) {
     if (!PROBLEM_RELATIONS.includes(relation))
-      throw new ClaimRefusal(`a source does not "${relation}" a problem`);
+      throw new ClaimRefusal("A work cannot say that of a problem.");
     const revision = ledger.entityByRef(target.kind, target.id)?.byteHash;
-    if (revision === undefined) throw new ClaimRefusal(`the library has no reference ${target.id}`);
+    if (revision === undefined)
+      throw new ClaimRefusal("The library has no reference {id}.", { id: target.id });
     const link = {
       id: `L-${randomUUID()}`,
       relation,
@@ -324,7 +331,8 @@ async function lookedFor(
       locator,
       ...(note === undefined ? {} : { note }),
     };
-    if (taken.has(place(link))) throw new ClaimRefusal(`that passage is already in ${problemId}`);
+    if (taken.has(place(link)))
+      throw new ClaimRefusal("That passage is already in {problem}.", { problem: problemId });
     taken.add(place(link));
     const check = await look({
       link,
@@ -350,9 +358,9 @@ const linkRecord = (problemId: string, link: ProposedLink["link"]) => ({
 function linkChanges(problemId: string, links: readonly ProposedLink[]): RecordChange[] {
   const missing = links.find(({ check }) => check.outcome !== "pass");
   if (missing !== undefined)
-    throw new ClaimRefusal(
-      `only passages that were found in their source are kept: ${missing.check.reason}`,
-    );
+    throw new ClaimRefusal("Only passages that were found in their source are kept: {reason}", {
+      reason: missing.check.reason,
+    });
   return links.flatMap(({ link, check, reading }): RecordChange[] => [
     { kind: "problem-link", record: linkRecord(problemId, link) },
     ...[check, ...(reading === undefined ? [] : [reading])].map(
@@ -375,7 +383,7 @@ async function admit(
   by: ClaimActor,
 ): Promise<void> {
   if (!links.some(({ link }) => link.relation === "poses"))
-    throw new ClaimRefusal("a problem needs the words of a work that says it is not known");
+    throw new ClaimRefusal("A problem needs the words of a work that says it is not known.");
   await commitRecords(
     ledger,
     by,
@@ -409,7 +417,7 @@ const current = (ledger: FileLedger, id: string): Kept | undefined => {
 };
 const needed = (ledger: FileLedger, id: string): Kept => {
   const kept = current(ledger, id);
-  if (kept === undefined) throw new ClaimRefusal(`no problem ${id}`);
+  if (kept === undefined) throw new ClaimRefusal("No problem {id}.", { id });
   return kept;
 };
 
@@ -445,7 +453,7 @@ export async function addProblemLinks(
   by: ClaimActor,
 ): Promise<void> {
   const held = (await readProblems(root)).find((one) => one.id === id);
-  if (held === undefined) throw new ClaimRefusal(`no problem ${id}`);
+  if (held === undefined) throw new ClaimRefusal("No problem {id}.", { id });
   const ledger = await openLedger(root);
   const looked = await lookedFor(ledger, id, links, held.links, look);
   const proposal = readProposal(root, id);
@@ -464,14 +472,29 @@ export async function addProblemLinks(
   );
 }
 
+/**
+ * What changes which problems are in the list goes one after another in a library: two that are merged both ways at once,
+ * or one that is removed while another is merged into it, would leave none of them in it.
+ */
+const turns = new Map<string, Promise<unknown>>();
+function inTurn<T>(root: string, change: () => Promise<T>): Promise<T> {
+  const done = (turns.get(root) ?? Promise.resolve()).then(change);
+  turns.set(
+    root,
+    done.catch(() => undefined),
+  );
+  return done;
+}
+
 /** The person says that two problems are one: `other` is read with `id`, whose sentence and conditions stay. */
-export async function mergeProblems(
+export const mergeProblems = (
   root: string,
   id: string,
   other: string,
   by: ClaimActor,
-): Promise<void> {
-  if (id === other) throw new ClaimRefusal(`${id} is the same problem already`);
+): Promise<void> => inTurn(root, () => merge(root, id, other, by));
+async function merge(root: string, id: string, other: string, by: ClaimActor): Promise<void> {
+  if (id === other) throw new ClaimRefusal("{id} is the same problem already.", { id });
   const ledger = await openLedger(root);
   needed(ledger, id);
   const { record, byteHash } = needed(ledger, other);
@@ -486,12 +509,14 @@ export async function mergeProblems(
 }
 
 /** The person separates a problem that was merged: it is in the list again, with the works it had. */
-export async function splitProblem(root: string, id: string, by: ClaimActor): Promise<void> {
+export const splitProblem = (root: string, id: string, by: ClaimActor): Promise<void> =>
+  inTurn(root, () => split(root, id, by));
+async function split(root: string, id: string, by: ClaimActor): Promise<void> {
   checkId(id);
   const ledger = await openLedger(root);
   const kept = recordsOf(ledger, "problem").find((one) => one.record.id === id);
   if (kept === undefined || mergedInto(kept) === undefined || kept.record.withdrawn !== undefined)
-    throw new ClaimRefusal(`${id} is not merged with another problem`);
+    throw new ClaimRefusal("{id} is not merged with another problem.", { id });
   const { mergedInto: _mergedInto, ...record } = kept.record;
   await commitRecords(ledger, by, { kind: "synthesis", instrument: PAGE }, [
     { kind: "problem", record, base: kept.byteHash },
@@ -506,21 +531,22 @@ export async function proposeSameProblem(
   why: string,
   by: ClaimActor,
 ): Promise<void> {
-  if (id === other) throw new ClaimRefusal("a problem is not compared with itself");
-  if (why.trim() === "") throw new ClaimRefusal("say why they are the same problem");
+  if (id === other) throw new ClaimRefusal("A problem is not compared with itself.");
+  if (why.trim() === "") throw new ClaimRefusal("Say why they are the same problem.");
   const kept = (await readProblems(root)).filter((one) => !one.proposed);
   for (const one of [id, other])
     if (!kept.some((problem) => problem.id === one))
-      throw new ClaimRefusal(`${one} is not a problem that the person kept`);
+      throw new ClaimRefusal("{id} is not a problem that the person kept.", { id: one });
   discardSame(root, id, other);
+  const before = readProposal(root, id);
   storeProposal(root, {
     proposalVersion: 1,
     id,
     author: by.actor,
     at: by.now.toISOString(),
     links: [],
-    ...readProposal(root, id),
-    same: { id: other, why: why.trim() },
+    ...before,
+    same: [...(before?.same ?? []), { id: other, why: why.trim() }],
   });
 }
 
@@ -531,14 +557,20 @@ export function discardSame(root: string, id: string, other: string): void {
     [other, id],
   ] as const) {
     const proposal = readProposal(root, one);
-    if (proposal?.same?.id !== two) continue;
+    if (proposal?.same?.some((said) => said.id === two) !== true) continue;
     const { same: _same, ...rest } = proposal;
-    storeProposal(root, rest);
+    const same = proposal.same.filter((said) => said.id !== two);
+    storeProposal(root, { ...rest, ...(same.length === 0 ? {} : { same }) });
   }
 }
 
-/** The person takes a problem off the list. The record keeps it, and says who removed it. */
-export async function withdrawProblem(root: string, id: string, by: ClaimActor): Promise<void> {
+/**
+ * The person takes a problem off the list. The record keeps it, and says who removed it. Those that were merged into it
+ * are in the list again: the person removed this one, and not them.
+ */
+export const withdrawProblem = (root: string, id: string, by: ClaimActor): Promise<void> =>
+  inTurn(root, () => withdraw(root, id, by));
+async function withdraw(root: string, id: string, by: ClaimActor): Promise<void> {
   const ledger = await openLedger(root);
   const { record, byteHash } = needed(ledger, id);
   await commitRecords(ledger, by, { kind: "synthesis", instrument: PAGE }, [
@@ -547,6 +579,11 @@ export async function withdrawProblem(root: string, id: string, by: ClaimActor):
       record: { ...record, withdrawn: { by: by.actor, at: by.now.toISOString() } },
       base: byteHash,
     },
+    ...recordsOf(ledger, "problem").flatMap((one) => {
+      if (mergedInto(one) !== id || one.record.withdrawn !== undefined) return [];
+      const { mergedInto: _mergedInto, ...apart } = one.record;
+      return [{ kind: "problem" as const, record: apart, base: one.byteHash }];
+    }),
   ]);
   rmSync(proposalFile(root, id), { force: true });
 }
@@ -562,17 +599,20 @@ export async function proposeProblem(
   readAgain?: ReadAgain,
 ): Promise<void> {
   checkId(id);
-  if (links.length === 0) throw new ClaimRefusal("a proposal needs the words of a work");
+  if (links.length === 0) throw new ClaimRefusal("A proposal needs the words of a work.");
   const held = (await readProblems(root)).find((one) => one.id === id);
-  if (words === undefined && held === undefined) throw new ClaimRefusal(`no problem ${id}`);
-  if (words !== undefined && held !== undefined) throw new ClaimRefusal(`${id} already exists`);
+  if (words === undefined && held === undefined) throw new ClaimRefusal("No problem {id}.", { id });
+  if (words !== undefined && held !== undefined)
+    throw new ClaimRefusal("{id} already exists.", { id });
   if (words !== undefined && !links.some(({ relation }) => relation === "poses"))
-    throw new ClaimRefusal("a problem needs the words of a work that says it is not known");
+    throw new ClaimRefusal("A problem needs the words of a work that says it is not known.");
   const problem = words === undefined ? undefined : trimmed(words);
   const looked = await lookedFor(await openLedger(root), id, links, held?.links ?? [], look);
   const missing = looked.find(({ check }) => check.outcome !== "pass");
   if (missing !== undefined)
-    throw new ClaimRefusal(`the quotation was not found in its source: ${missing.check.reason}`);
+    throw new ClaimRefusal("The quotation was not found in its source: {reason}", {
+      reason: missing.check.reason,
+    });
   const about = problem ?? held;
   const solutions = [...(held?.links ?? []), ...links].filter((one) => one.relation === "resolves");
   const read =
@@ -614,9 +654,9 @@ export async function keepProposal(
 ): Promise<void> {
   const ledger = await openLedger(root);
   const proposal = proposalWith(root, ledger, id, link);
-  if (proposal === undefined) throw new ClaimRefusal(`nothing is proposed for ${id}`);
+  if (proposal === undefined) throw new ClaimRefusal("Nothing is proposed for {id}.", { id });
   if (proposal.problem !== undefined) {
-    if (link !== undefined) throw new ClaimRefusal(`${id} is kept whole`);
+    if (link !== undefined) throw new ClaimRefusal("{id} is kept whole.", { id });
     stillThere(ledger, proposal.links);
     await admit(ledger, id, proposal.problem, proposal.links, by);
     rmSync(proposalFile(root, id));
@@ -626,7 +666,10 @@ export async function keepProposal(
   const chosen = proposal.links.filter((one) => link === undefined || one.link.id === link);
   stillThere(ledger, chosen);
   const [first, ...rest] = linkChanges(proposal.id, chosen);
-  if (first === undefined) throw new ClaimRefusal(`${id} has no proposed link ${link}`);
+  if (first === undefined)
+    throw link === undefined
+      ? new ClaimRefusal("Nothing is proposed for {id}.", { id })
+      : new ClaimRefusal("{id} has no proposed link {link}.", { id, link });
   await commitRecords(
     ledger,
     by,
@@ -660,7 +703,8 @@ function stillThere(ledger: FileLedger, links: readonly ProposedLink[]): void {
     for (const { kind, id, revision } of check.inputs)
       if (kind === "source" && ledger.entityByRef(kind, id)?.byteHash !== revision)
         throw new ClaimRefusal(
-          `the reference ${id} changed after its passage was found: ask for the problem again`,
+          "The reference {id} changed after its passage was found: ask for the problem again.",
+          { id },
         );
 }
 
@@ -670,15 +714,15 @@ export async function discardProposal(root: string, id: string, link?: string): 
     link === undefined
       ? readProposal(root, id)
       : proposalWith(root, await openLedger(root), id, link);
-  if (proposal === undefined) throw new ClaimRefusal(`nothing is proposed for ${id}`);
+  if (proposal === undefined) throw new ClaimRefusal("Nothing is proposed for {id}.", { id });
   if (link === undefined) {
     rmSync(proposalFile(root, id));
     return;
   }
   const links = proposal.links.filter((one) => one.link.id !== link);
   if (links.length === proposal.links.length)
-    throw new ClaimRefusal(`${id} has no proposed link ${link}`);
+    throw new ClaimRefusal("{id} has no proposed link {link}.", { id, link });
   if (proposal.problem !== undefined && !links.some((one) => one.link.relation === "poses"))
-    throw new ClaimRefusal("a problem needs the words of a work that says it is not known");
+    throw new ClaimRefusal("A problem needs the words of a work that says it is not known.");
   storeProposal(root, { ...proposal, links });
 }

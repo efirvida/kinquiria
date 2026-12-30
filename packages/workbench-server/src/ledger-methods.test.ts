@@ -364,7 +364,7 @@ test("a table the person kept is evidence of a claim: admitted when it is used, 
     assert.deepEqual(JSON.parse(readFileSync(admitted, "utf8")).byteHash, artifact.hash);
     assert.match(
       errorOf(await raw("ledger.claim.evidence", { id, evidence })).message,
-      /that result is already evidence/,
+      /That result is already evidence/,
     );
     await call("ledger.claim.accept", { id });
     assert.equal((await call("ledger.claim", { id })).status, "promoted");

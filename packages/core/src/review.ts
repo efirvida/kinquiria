@@ -16,6 +16,7 @@ import type {
   RefereeReport,
   SecondReport,
 } from "./review-reports.js";
+import { SaidError, type Sentence } from "./said.js";
 
 export const REVIEW_SCHEMA = "kinquiria.review/1";
 export const REVIEW_LEVELS = ["second_look", "review", "panel"] as const;
@@ -184,9 +185,9 @@ export interface Review {
 }
 
 /** The review does not allow it now; the message is for the person. */
-export class ReviewRefusal extends Error {}
-const refuse = (message: string): never => {
-  throw new ReviewRefusal(message);
+export class ReviewRefusal extends SaidError {}
+const refuse = (text: string, values?: Sentence["values"]): never => {
+  throw new ReviewRefusal(text, values);
 };
 const isPerson = (actor: string): boolean => actor.startsWith("human:");
 
@@ -197,8 +198,8 @@ const inRound = (review: Review, change: Partial<ReviewRound>): Review => ({
   ...review,
   rounds: [...review.rounds.slice(0, -1), { ...currentRound(review), ...change }],
 });
-const at = (review: Review, step: ReviewStep, message: string): void => {
-  if (review.step !== step) refuse(message);
+const at = (review: Review, step: ReviewStep, text: string): void => {
+  if (review.step !== step) refuse(text);
 };
 
 // ---- before it starts -------------------------------------------------------------------------------------
@@ -251,18 +252,22 @@ export const addAssistance = (
 };
 
 /** Why the review cannot start as it is, or undefined. */
-export function notReady(review: Review): string | undefined {
+export function notReady(review: Review): Sentence | undefined {
   const { min, max } = REVIEWERS_OF[review.level];
   const count = review.reviewers.length;
   if (count < min || count > max)
     return min === max
-      ? `This level has ${min} reviewer.`
-      : `This level has from ${min} to ${max} reviewers; there are ${count}.`;
-  if (review.reviewers.some((one) => one.name.trim() === "")) return "A reviewer has no name.";
+      ? { text: "This level has one reviewer." }
+      : {
+          text: "This level has from {min} to {max} reviewers; there are {count}.",
+          values: { min, max, count },
+        };
+  if (review.reviewers.some((one) => one.name.trim() === ""))
+    return { text: "A reviewer has no name." };
   if (new Set(review.reviewers.map((one) => one.name.trim().toLowerCase())).size !== count)
-    return "Two reviewers have the same name.";
+    return { text: "Two reviewers have the same name." };
   if (review.level === "panel" && review.judges.length !== JUDGES)
-    return `A panel needs ${JUDGES} judges.`;
+    return { text: "A panel needs {count} judges.", values: { count: JUDGES } };
   return undefined;
 }
 
@@ -293,7 +298,7 @@ export function startReview(
   at(review, "draft", "The review has already started.");
   if (!isPerson(input.by)) refuse("Only a person starts a review.");
   const missing = notReady(review);
-  if (missing !== undefined) refuse(missing);
+  if (missing !== undefined) refuse(missing.text, missing.values);
   if (!input.frozen.some((item) => item.role === "subject" && item.given !== "not"))
     refuse("There is nothing to read of what is to be reviewed.");
   return {
@@ -557,7 +562,7 @@ export function reviseReview(
   at(review, "finished", "The panel looks again only when the round has finished.");
   if (!isPerson(input.by)) refuse("Only a person asks the panel to look again.");
   const reason = notRevisable(review);
-  if (reason !== undefined) refuse(reason);
+  if (reason !== undefined) refuse(reason.text, reason.values);
   const before = currentRound(review);
   const revisions = (items: readonly FrozenItem[]) =>
     items.map((item) => `${item.role} ${item.title} ${item.revision}`).sort();
@@ -574,12 +579,15 @@ export function reviseReview(
   };
 }
 /** Why the panel cannot look again at this review, or undefined. */
-export function notRevisable(review: Review): string | undefined {
-  if (review.step !== "finished") return "The review has not finished.";
-  if (review.level !== "panel") return "Only a panel looks again at what is open.";
-  if (openConcerns(currentRound(review)).length === 0) return "No concern is open.";
+export function notRevisable(review: Review): Sentence | undefined {
+  if (review.step !== "finished") return { text: "The review has not finished." };
+  if (review.level !== "panel") return { text: "Only a panel looks again at what is open." };
+  if (openConcerns(currentRound(review)).length === 0) return { text: "No concern is open." };
   if (review.rounds.length >= MAX_ROUNDS)
-    return `The panel has looked again ${MAX_ROUNDS - 1} times. Another look needs a new review.`;
+    return {
+      text: "The panel has looked again {count} times. Another look needs a new review.",
+      values: { count: MAX_ROUNDS - 1 },
+    };
   return undefined;
 }
 

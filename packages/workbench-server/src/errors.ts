@@ -1,4 +1,8 @@
+import { type Sentence as Said, SaidError, sayIt } from "@kinquiria/core";
 import type { ExistingKeyword } from "./keyword-provenance-methods.js";
+
+export type { Said };
+export { sayIt };
 
 /** A map that has a note on its canvas, a note that links to it, a manuscript that names it, or a claim (`path` is its id) it is evidence of. */
 export interface NoteUse {
@@ -36,18 +40,6 @@ export class MethodError extends Error {
   }
 }
 
-/** A sentence with `{names}` where its values go, and the values. */
-export interface Said {
-  readonly text: string;
-  readonly values?: Readonly<Record<string, string | number>>;
-}
-
-/** The sentence in English, with its values in their places. A name with no value stays as it is written. */
-export const sayIt = ({ text, values = {} }: Said): string =>
-  text.replace(/\{(\w+)\}/g, (whole, name: string) =>
-    Object.hasOwn(values, name) ? String(values[name]) : whole,
-  );
-
 /**
  * A refusal whose sentence the interface can write in the person's language (ADR-0076 decision 5): the message is
  * the English sentence, and the sentence with its `{names}` and their values travels beside it. `text` is written
@@ -84,12 +76,23 @@ export function safeMessage(error: unknown, fallback: string): string {
   return error.message.length > 0 && error.message.length <= 200 ? error.message : fallback;
 }
 
+/** What a package under the server refuses in words, as a refusal of the protocol; anything else as it came. */
+export const saidRefusal = (error: unknown): unknown =>
+  error instanceof SaidError
+    ? new MethodError("rejected", error.message, undefined, error.said)
+    : error;
+
+/** The same for what cannot be done yet, told by its sentence. */
+export const cannotYet = (said: Said): MethodError =>
+  new MethodError("rejected", sayIt(said), undefined, said);
+
 /** Run a domain operation: its own refusals become `rejected`, a missing path `not_found`. */
 export function domain<T>(operation: () => T): T {
   try {
     return operation();
   } catch (error) {
     if (error instanceof MethodError || error instanceof InvalidParams) throw error;
+    if (error instanceof SaidError) throw saidRefusal(error);
     if (error instanceof Error && (error as NodeJS.ErrnoException).code === "ENOENT")
       throw refusal("not_found", "not found");
     const message = safeMessage(error, "");

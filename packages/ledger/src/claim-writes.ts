@@ -29,7 +29,7 @@ import {
 } from "./drafts.js";
 import { FileLedger, sha256Hex } from "./engine.js";
 import type { EvidenceLinkRecord } from "./index.js";
-import { ClaimRefusal } from "./refusal.js";
+import { ClaimRefusal, refusedBy } from "./refusal.js";
 import { revisionHash } from "./transactions.js";
 
 export type { ClaimActor };
@@ -37,7 +37,7 @@ export { ClaimRefusal };
 
 const SAFE_ID = /^[A-Za-z0-9_-]+$/;
 const draftFile = (root: string, id: string): string => {
-  if (!SAFE_ID.test(id)) throw new ClaimRefusal(`no claim ${id}`);
+  if (!SAFE_ID.test(id)) throw new ClaimRefusal("No claim {id}.", { id });
   return join(root, "claims", "draft", `${id}.json`);
 };
 const readRecord = (file: string): Record<string, unknown> =>
@@ -55,7 +55,7 @@ export interface ClaimWords {
 type Words = { text: string; scope?: string; falsifiableBy?: readonly string[] };
 const trimmed = ({ text, scope, falseIf }: ClaimWords): Words => {
   const words = text.trim();
-  if (words === "") throw new ClaimRefusal("a claim needs a sentence");
+  if (words === "") throw new ClaimRefusal("A claim needs a sentence.");
   const limits = scope?.trim() ?? "";
   const against = falseIf?.trim() ?? "";
   return {
@@ -107,7 +107,7 @@ export function nextClaimId(taken: Iterable<string>): string {
 /** A person's new claim: a draft with no evidence yet, which nobody can accept until it has some. */
 export function writeDraft(root: string, id: string, words: ClaimWords, author: string): void {
   const file = draftFile(root, id);
-  if (existsSync(file)) throw new ClaimRefusal(`${id} already exists`);
+  if (existsSync(file)) throw new ClaimRefusal("{id} already exists.", { id });
   // The library's ledger, if this is the first thing it keeps: without one nobody reads the draft.
   new FileLedger(root);
   mkdirSync(join(root, "claims", "draft"), { recursive: true });
@@ -203,7 +203,7 @@ async function admitArtifact(
   used: readonly EntityRef[],
 ): Promise<string> {
   const { id } = record;
-  if (!SAFE_ID.test(id)) throw new ClaimRefusal(`no result ${id}`);
+  if (!SAFE_ID.test(id)) throw new ClaimRefusal("No result {id}.", { id });
   return (
     ledger.entityByRef("artifact", id)?.byteHash ??
     (await commit(
@@ -256,7 +256,7 @@ export async function admitValue(
   const file = join(root, "artifacts", `${value.id}.json`);
   if (!existsSync(file) || sha256Hex(readFileSync(file, "utf8")) !== revision)
     throw new ClaimRefusal(
-      "that number was already in your library, and its record was changed outside the application",
+      "That number was already in your library, and its record was changed outside the application.",
     );
 }
 
@@ -296,29 +296,36 @@ export async function addEvidence(
   const ledger = await openLedger(root);
   const isDraft = admitted(ledger, claimId) === undefined;
   if (isDraft && !existsSync(draftFile(root, claimId)))
-    throw new ClaimRefusal(`no claim ${claimId}`);
+    throw new ClaimRefusal("No claim {claim}.", { claim: claimId });
   const place = ({ target, locator }: Record<string, unknown>) => revisionHash({ target, locator });
   const taken = new Set((await linksOf(root, claimId)).map(({ link }) => place(link)));
   const entries: DraftEvidence[] = [];
   for (const one of evidence) {
     const { kind, id } = one.target;
     const revision = ledger.entityByRef(kind, id)?.byteHash;
-    if (revision === undefined) throw new ClaimRefusal(`the library has no reference ${id}`);
+    if (revision === undefined)
+      throw new ClaimRefusal("The library has no reference {id}.", { id });
     const link: EvidenceLinkRecord = { id: `E-${randomUUID()}`, claimId, ...one };
     if (taken.has(place({ ...link })))
-      throw new ClaimRefusal(
-        `that ${kind !== "artifact" ? "passage" : id.startsWith(PROOF_ID) ? "proof" : "result"} is already evidence of ${claimId}`,
-      );
+      throw kind !== "artifact"
+        ? new ClaimRefusal("That passage is already evidence of {claim}.", { claim: claimId })
+        : id.startsWith(PROOF_ID)
+          ? new ClaimRefusal("That proof is already evidence of {claim}.", { claim: claimId })
+          : new ClaimRefusal("That result is already evidence of {claim}.", { claim: claimId });
     taken.add(place({ ...link }));
     const subject = linkRevision(link);
     const target = { ...one.target, revision };
     const locatorCheck = await look({ link: { ...link }, subject, inputs: [target] });
     if (!isDraft && locatorCheck.outcome !== "pass")
-      throw new ClaimRefusal(
-        kind === "artifact"
-          ? `an accepted claim takes only results that are as they were kept: ${locatorCheck.reason}`
-          : `an accepted claim takes only passages that were found in their source: ${locatorCheck.reason}`,
-      );
+      throw kind === "artifact"
+        ? new ClaimRefusal(
+            "An accepted claim takes only results that are as they were kept: {reason}",
+            { reason: locatorCheck.reason },
+          )
+        : new ClaimRefusal(
+            "An accepted claim takes only passages that were found in their source: {reason}",
+            { reason: locatorCheck.reason },
+          );
     entries.push({ evidence: link, subject, target, locatorCheck });
   }
   if (isDraft) {
@@ -340,29 +347,22 @@ export async function addEvidence(
     ts: by.now.toISOString(),
     agent: { id: by.actor },
   });
-  if (!result.accepted) throw new ClaimRefusal(plainProblems(result.problems));
+  if (!result.accepted) throw refusedBy(result.problems);
 }
 
 /** Takes a piece of evidence out of a draft. The evidence of an accepted claim is part of the record. */
 export async function removeEvidence(root: string, claimId: string, id: string): Promise<void> {
   const ledger = await openLedger(root);
   if (admitted(ledger, claimId) !== undefined)
-    throw new ClaimRefusal("the evidence of an accepted claim stays in the record");
-  if (!existsSync(draftFile(root, claimId))) throw new ClaimRefusal(`no claim ${claimId}`);
+    throw new ClaimRefusal("The evidence of an accepted claim stays in the record.");
+  if (!existsSync(draftFile(root, claimId)))
+    throw new ClaimRefusal("No claim {claim}.", { claim: claimId });
   const draft = readDraft(root, claimId);
   const held = draftEvidence(draft);
   const kept = held.filter(({ evidence }) => evidence.id !== id);
-  if (kept.length === held.length) throw new ClaimRefusal(`${claimId} has no evidence ${id}`);
+  if (kept.length === held.length)
+    throw new ClaimRefusal("{claim} has no evidence {id}.", { claim: claimId, id });
   writeFileSync(draftFile(root, claimId), bytesOf(withDraftEvidence(draft, kept)));
-}
-
-/** Why the ledger refused, in words; what no person can do anything about stays as it is said. */
-export function plainProblems(problems: readonly string[]): string {
-  if (problems.some((problem) => problem.startsWith("stale or missing input")))
-    return "the reference changed after its passage was looked for: look for the passages again";
-  if (problems.some((problem) => problem.startsWith("ledger integrity")))
-    return "something in the record was changed outside the application: settle that first";
-  return problems.join("; ");
 }
 
 /** The person changes the sentence: a draft in place, an admitted claim as its next version. */
@@ -377,7 +377,7 @@ export async function reviseClaim(
   const entity = admitted(ledger, id);
   if (entity === undefined) {
     const file = draftFile(root, id);
-    if (!existsSync(file)) throw new ClaimRefusal(`no claim ${id}`);
+    if (!existsSync(file)) throw new ClaimRefusal("No claim {id}.", { id });
     const draft = readRecord(file);
     const {
       scope: _scope,
@@ -389,7 +389,7 @@ export async function reviseClaim(
   }
   const live = readFileSync(join(root, entity.path), "utf8");
   if (sha256Hex(live) !== entity.byteHash)
-    throw new ClaimRefusal(`${id} was changed outside the application: settle that first`);
+    throw new ClaimRefusal("{id} was changed outside the application: settle that first.", { id });
   const { scope, falsifiableBy, canonicalHash, ...record } = JSON.parse(live) as Record<
     string,
     unknown
@@ -418,21 +418,21 @@ export async function acceptDraft(root: string, id: string, by: ClaimActor): Pro
   const ledger = await openLedger(root);
   const drafts = new DraftClaims(ledger);
   const draft = existsSync(draftFile(root, id)) ? drafts.inspect(id) : undefined;
-  if (draft === undefined) throw new ClaimRefusal(`no draft ${id}`);
+  if (draft === undefined) throw new ClaimRefusal("No draft {id}.", { id });
   const evidence = draftEvidence(draft);
   const first = evidence[0]?.locatorCheck;
   if (first === undefined)
-    throw new ClaimRefusal("a claim needs a passage that was found before it can be accepted");
+    throw new ClaimRefusal("A claim needs a passage that was found before it can be accepted.");
   if (evidence.some(({ locatorCheck }) => locatorCheck?.outcome !== "pass"))
     throw new ClaimRefusal(
-      "every passage of a claim has to be found before it can be accepted: remove the one that was not",
+      "Every passage of a claim has to be found before it can be accepted: remove the one that was not.",
     );
   const result = await drafts.promote(id, first, {
     transactionId: `tx-${randomUUID()}`,
     ts: by.now.toISOString(),
     agent: { id: by.actor },
   });
-  if (!result.accepted) throw new ClaimRefusal(plainProblems(result.problems));
+  if (!result.accepted) throw refusedBy(result.problems);
   rmSync(draftFile(root, id), { force: true });
   // What was compared with other words was compared by nobody.
   for (const { evidence: link, compared } of evidence)
@@ -463,7 +463,7 @@ export async function compareEvidence(
     const draft = readDraft(root, claimId);
     const held = draftEvidence(draft);
     if (!held.some(({ evidence }) => evidence.id === id))
-      throw new ClaimRefusal(`${claimId} has no evidence ${id}`);
+      throw new ClaimRefusal("{claim} has no evidence {id}.", { claim: claimId, id });
     const compared: Compared = {
       outcome,
       reason,
@@ -483,7 +483,8 @@ export async function compareEvidence(
     return;
   }
   const link = (await linksOf(root, claimId)).find((one) => one.link.id === id);
-  if (link === undefined) throw new ClaimRefusal(`${claimId} has no evidence ${id}`);
+  if (link === undefined)
+    throw new ClaimRefusal("{claim} has no evidence {id}.", { claim: claimId, id });
   await commit(ledger, by, "claims-page", "check", {
     schemaVersion: 1,
     kind: "check",
@@ -501,7 +502,7 @@ export async function compareEvidence(
 
 export function discardDraft(root: string, id: string): void {
   const file = draftFile(root, id);
-  if (!existsSync(file)) throw new ClaimRefusal(`no draft ${id}`);
+  if (!existsSync(file)) throw new ClaimRefusal("No draft {id}.", { id });
   rmSync(file);
   // The next claim may take the id, and it starts with no comments.
   removeComments(root, id);
@@ -523,7 +524,7 @@ export async function recordCheck(
   const ledger = await openLedger(root);
   const entity = admitted(ledger, id);
   if (entity === undefined)
-    throw new ClaimRefusal("a draft has to be accepted before a check can be recorded on it");
+    throw new ClaimRefusal("A draft has to be accepted before a check can be recorded on it.");
   await commit(ledger, by, "claims-page", "check", {
     schemaVersion: 1,
     kind: "check",
@@ -669,12 +670,12 @@ export async function settleDamage(
   keep: boolean,
   by: ClaimActor,
 ): Promise<void> {
-  if (!SAFE_ID.test(id)) throw new ClaimRefusal(`no claim ${id}`);
+  if (!SAFE_ID.test(id)) throw new ClaimRefusal("No claim {id}.", { id });
   const ledger = await openLedger(root);
   const damage = (await damagedClaims(ledger)).find((one) => one.id === id);
-  if (damage === undefined) throw new ClaimRefusal(`${id} matches what was recorded`);
+  if (damage === undefined) throw new ClaimRefusal("{id} matches what was recorded.", { id });
   if (keep && damage.current === undefined)
-    throw new ClaimRefusal("there is no changed text to keep");
+    throw new ClaimRefusal("There is no changed text to keep.");
   const path = `claims/${id}.json`;
   // A change is admitted over the recorded text, as any other version.
   writeFileSync(join(root, path), recordedBytes(root, ledger.revisionsOf(path).at(-1)) as string);
@@ -690,5 +691,5 @@ export async function retractSource(
 ): Promise<void> {
   const ledger = await openLedger(root);
   const result = await ledger.retractSource(sourceId, { reason, agent: actor, now });
-  if (!result.accepted) throw new ClaimRefusal(result.problems.join("; "));
+  if (!result.accepted) throw refusedBy(result.problems);
 }

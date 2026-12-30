@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import type { ActivityKind, EntityKind, EntityRef } from "@kinquiria/core";
 import { type FileLedger, sha256Hex } from "./engine.js";
-import { ClaimRefusal } from "./refusal.js";
+import { refusedBy } from "./refusal.js";
 import { CANONICALIZATION_VERSION, revisionHash } from "./transactions.js";
 
 export interface ClaimActor {
@@ -67,6 +67,6 @@ export async function commitRecords(
     },
     contents: Object.fromEntries(files.map(({ change, bytes }) => [change.path, bytes])),
   });
-  if (!result.accepted) throw new ClaimRefusal(result.problems.join("; "));
+  if (!result.accepted) throw refusedBy(result.problems);
   return sha256Hex(bytesOf(changes[0].record));
 }

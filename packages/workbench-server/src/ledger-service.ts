@@ -21,7 +21,6 @@ import {
   type ClaimBasis,
   ClaimBook,
   type ClaimDetail,
-  ClaimRefusal,
   type ClaimRow,
   compareEvidence,
   countClaims,
@@ -46,7 +45,7 @@ import {
   writeDraft,
 } from "@kinquiria/ledger";
 import { LibraryCatalog } from "@kinquiria/library";
-import { MethodError, refusal } from "./errors.js";
+import { type MethodError, refusal, saidRefusal } from "./errors.js";
 import type { KeptFile } from "./kq-artifacts.js";
 import { themesByRef } from "./library-rows.js";
 import type { Methods } from "./methods.js";
@@ -244,8 +243,7 @@ export function createLedgerService(options: LedgerServiceOptions) {
       touched();
       return result;
     } catch (error) {
-      if (error instanceof ClaimRefusal) throw new MethodError("rejected", error.message);
-      throw error;
+      throw saidRefusal(error);
     }
   };
   const by = () => ({ actor: options.actor(), now: options.now() });

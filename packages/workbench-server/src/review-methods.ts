@@ -1,5 +1,6 @@
 /** The review of a result by a panel (ADR-0079): the protocol schemas. Browser-safe: no Node or harness import. */
 import {
+  anything,
   array,
   bool,
   type Infer,
@@ -8,11 +9,14 @@ import {
   num,
   object,
   oneOf,
+  record,
   type Schema,
   str,
   variants,
 } from "./schema.js";
 
+/** A sentence for the person, and what goes in it, for the page to say it in their language. */
+const sentence = object({ text: nonEmpty() }, { values: record(anything()) });
 const LEVELS = ["second_look", "review", "panel"] as const;
 const level = oneOf(LEVELS);
 const step = oneOf([
@@ -211,7 +215,7 @@ const review = object(
     before: object(
       {},
       {
-        problem: nonEmpty(),
+        problem: sentence,
         calls: range,
         tokens: range,
         frozen: array(frozen),
@@ -239,7 +243,7 @@ const review = object(
       ),
     }),
     /** Why the panel cannot look again at what is open; absent when it can (only a finished review has either). */
-    revision: object({ allowed: bool() }, { reason: nonEmpty() }),
+    revision: object({ allowed: bool() }, { reason: sentence }),
     recorded: object({ at: nonEmpty(), checks: array(nonEmpty()) }),
   },
 );

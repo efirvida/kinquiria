@@ -21,6 +21,6 @@ export function sayHere(said: unknown): string | undefined {
 }
 
 /** A sentence that a remote service says of itself, in the person's language; a name, or one of another version, as it came. */
-export const saySentence = (text: string, values: Readonly<Record<string, string>> = {}): string =>
+export const saySentence = (text: string, values: Readonly<Record<string, unknown>> = {}): string =>
   sayHere({ text, values }) ??
-  text.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole);
+  text.replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
