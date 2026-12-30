@@ -54,7 +54,7 @@ interface PagesProps {
  */
 export function VocabularyPages(props: PagesProps) {
   return (
-    <SpeechProvider>
+    <SpeechProvider waiting={props.queue.waiting}>
       <Pages {...props} />
     </SpeechProvider>
   );

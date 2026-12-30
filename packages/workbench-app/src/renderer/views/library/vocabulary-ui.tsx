@@ -4,7 +4,7 @@
  */
 
 import { plural } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import {
   createContext,
   type ReactNode,
@@ -15,7 +15,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { messageOf, refusalOf, useBridge } from "../../bridge/bridge";
+import { messageOf, refusalOf, useBridge, useEvent } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { HREF, useRoute } from "../../route";
 import { AgentButton, Reason } from "../../ui/AgentModel";
@@ -67,11 +67,16 @@ interface Said {
   readonly text: ReactNode;
   readonly undo?: (() => Promise<unknown>) | undefined;
   readonly wrong?: boolean | undefined;
+  /** The session of the agent this waits for: when it ends, the line says so. */
+  readonly task?: string | undefined;
 }
 interface Speech {
   readonly said: Said | undefined;
+  readonly waiting?: number | undefined;
   /** One line at the foot of the page; `undo` adds an Undo button. */
   say(text: ReactNode, undo?: () => Promise<unknown>): void;
+  /** What the agent was asked to read; when it finishes, the line says what waits. */
+  sayAsked(text: ReactNode, task: string): void;
   /** What went wrong, in the same place. */
   fail(failure: unknown): void;
   hide(): void;
@@ -79,12 +84,20 @@ interface Speech {
 const SpeechContext = createContext<Speech>({
   said: undefined,
   say: () => undefined,
+  sayAsked: () => undefined,
   fail: () => undefined,
   hide: () => undefined,
 });
 export const useSay = (): Speech => useContext(SpeechContext);
 
-export function SpeechProvider({ children }: { children: ReactNode }) {
+export function SpeechProvider({
+  waiting,
+  children,
+}: {
+  /** How many suggestions wait for the person, where the page has them. */
+  waiting?: number | undefined;
+  children: ReactNode;
+}) {
   const route = useRoute();
   const [said, setSaid] = useState<Said>();
   // What was said belongs to the page it was said on.
@@ -94,13 +107,39 @@ export function SpeechProvider({ children }: { children: ReactNode }) {
     (text: ReactNode, undo?: () => Promise<unknown>) => setSaid({ text, undo }),
     [],
   );
+  const sayAsked = useCallback((text: ReactNode, task: string) => setSaid({ text, task }), []);
+  useEvent("agent.state", ({ sessionId, state }) => {
+    if (sessionId !== said?.task || (state !== "idle" && state !== "error")) return;
+    setSaid(
+      state === "idle"
+        ? { text: <Finished /> }
+        : { text: <Trans>The agent could not finish. Its session says why.</Trans>, wrong: true },
+    );
+  });
   const fail = useCallback(
     (failure: unknown) => setSaid({ text: <Reason text={messageOf(failure)} />, wrong: true }),
     [],
   );
   const hide = useCallback(() => setSaid(undefined), []);
-  const value = useMemo(() => ({ said, say, fail, hide }), [said, say, fail, hide]);
+  const value = useMemo(
+    () => ({ said, waiting, say, sayAsked, fail, hide }),
+    [said, waiting, say, sayAsked, fail, hide],
+  );
   return <SpeechContext.Provider value={value}>{children}</SpeechContext.Provider>;
+}
+
+/** The agent finished: how many suggestions wait, and where. */
+function Finished() {
+  const { waiting = 0 } = useSay();
+  return waiting === 0 ? (
+    <Trans>The agent finished. It suggests nothing.</Trans>
+  ) : (
+    <Trans>
+      The agent finished.{" "}
+      <Plural value={waiting} one="# suggestion waits" other="# suggestions wait" /> in the{" "}
+      <QueueLink />.
+    </Trans>
+  );
 }
 
 /** The line itself, at the foot of the main area. */
@@ -259,7 +298,7 @@ export function SuggestKeywords({
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const { say } = useSay();
+  const { sayAsked } = useSay();
   const [all, setAll] = useState(without === 0);
   return (
     <VocabularyDialog
@@ -269,11 +308,11 @@ export function SuggestKeywords({
       disabled={(all ? total : without) === 0}
       onClose={onClose}
       onOk={async () => {
-        const { batch, remaining } = await bridge.request("keywords.infer.ask", {
+        const { taskId, batch, remaining } = await bridge.request("keywords.infer.ask", {
           ...(libraryId === null ? {} : { libraryId }),
           ...(all ? { all } : {}),
         });
-        say(
+        sayAsked(
           <>
             <Trans>
               The agent is reading {plural(batch, { one: "# reference", other: "# references" })}.
@@ -282,6 +321,7 @@ export function SuggestKeywords({
             {remaining > 0 &&
               t`${plural(remaining, { one: "# more is left for another time.", other: "# more are left for another time." })}`}
           </>,
+          taskId,
         );
       }}
     >

@@ -481,6 +481,7 @@ tr:hover .pc-box .is-on, tr:focus-visible .pc-box .is-on, .pc-box:focus-within .
 .rq-card { padding: var(--s-3); margin-bottom: var(--s-3); }
 .rq-card.is-plain { border-left-color: var(--border-strong); }
 .rq-card .ref-title { margin-top: var(--s-2); }
+.ref-sec > .rq-note, #pd-rows { margin-top: var(--s-3); }
 .rq-card .rq-note, .rq-card .rq-why, .rq-quote, .th-kws { margin-top: var(--s-3); }
 .rq-card .rq-why { font-size: var(--text-md); }
 .proposal-head .kt-more-anchor { margin-left: auto; }

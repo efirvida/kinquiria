@@ -126,6 +126,16 @@ const REVIEW: Record<string, State> = {
   theme: { hash: "#theme", drive: (page) => queueRow(page, "Finite element modelling") },
   import: { hash: "#import", drive: (page) => queueRow(page, "Anelastic fracture and damage") },
   person: { hash: "#person", drive: (page) => queueRow(page, "C. Okonkwo and Chidi Okonkwo") },
+  several: {
+    hash: "#several",
+    async drive(page) {
+      await queueRow(page, "debonding and delamination");
+      for (const name of ["bond line and adhesive layer", "FEM and finite elements"])
+        await page
+          .getByRole("article", { name })
+          .click({ modifiers: ["ControlOrMeta"], position: { x: 200, y: 12 } });
+    },
+  },
   filters: { hash: "#filters", drive: openFilters },
   edit: { hash: "#edit", drive: (page) => dockMenu(page, "Edit before accepting…") },
   empty: { hash: "#empty", bare: true, drive: nothing },

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { EMPTY_SELECTION, type Modifiers, move, pick, type Selection } from "../../ui/selection";
 import { nextOf, passes, type QueueFilter, type QueueItem, queueItems } from "./review-queue";
 
 /**
@@ -24,7 +25,15 @@ export function useReviewQueue(active: boolean) {
   useEvent("keywords.changed", keywords.reload);
   useEvent("taxonomy.changed", themes.reload);
   useEvent("library.changed", people.reload);
-  const [picked, setPicked] = useState<string>();
+  const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION);
+  const picked = selection.primary;
+  const select = useCallback(
+    (id: string | undefined) =>
+      setSelection(
+        id === undefined ? EMPTY_SELECTION : { selected: [id], primary: id, anchor: id },
+      ),
+    [],
+  );
   const [filters, setFilters] = useState<ReadonlySet<QueueFilter>>(new Set());
   const [showDecided, setShowDecided] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -65,18 +74,40 @@ export function useReviewQueue(active: boolean) {
       ),
     [items, showDecided, picked, filters],
   );
+  const current = nextOf(shown, picked);
+  const order = shown.map((item) => item.id);
+  // The first one is selected when nobody chose: from there goes a range.
+  const from: Selection =
+    current === undefined
+      ? EMPTY_SELECTION
+      : current.id === picked
+        ? selection
+        : { selected: [current.id], primary: current.id, anchor: current.id };
   return {
     items,
     shown,
     waiting: items?.filter((item) => item.state === "waiting").length,
-    current: nextOf(shown, picked),
+    current,
+    /** Those that wait and are selected together; none when only one is. */
+    several:
+      from.selected.length < 2
+        ? []
+        : shown.filter((item) => item.state === "waiting" && from.selected.includes(item.id)),
+    isSelected: (id: string) => from.selected.includes(id),
+    pick: (id: string, modifiers: Modifiers) => setSelection(pick(from, order, id, modifiers)),
+    move: (delta: 1 | -1, extend: boolean) => setSelection(move(from, order, delta, extend)),
+    selectAll: () =>
+      setSelection({
+        selected: order,
+        ...(current === undefined ? {} : { primary: current.id, anchor: current.id }),
+      }),
     error: failure ?? pairs.error ?? keywords.error ?? themes.error ?? people.error ?? tags.error,
     /** The library the pairs belong to: the project's destination library. */
     libraryId: pairs.data?.libraryId,
-    select: setPicked,
+    select,
     filters,
     toggle: useCallback((key: QueueFilter) => {
-      setPicked(undefined);
+      setSelection(EMPTY_SELECTION);
       setFilters((current) => {
         const next = new Set(current);
         if (!next.delete(key)) next.add(key);

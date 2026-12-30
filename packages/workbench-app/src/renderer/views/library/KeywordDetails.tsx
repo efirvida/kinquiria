@@ -217,7 +217,7 @@ export function KeywordDetails({
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const { say, fail } = useSay();
+  const { say, sayAsked, fail } = useSay();
   const copyLink = useCopyLink();
   const change = useProjectChange();
   const [editing, setEditing] = useState<TermDraft>();
@@ -264,12 +264,13 @@ export function KeywordDetails({
       libraryId,
     );
     if (outcome.state !== "started") return fail(new Error(outcome.reason));
-    say(
+    sayAsked(
       <Trans>
         The agent is reading{" "}
         {plural(documents.length, { one: "# reference", other: "# references" })} of {row.label}.
         The variants it finds will wait in the <QueueLink />.
       </Trans>,
+      outcome.taskId,
     );
   };
   const searched = wordsOf(buildTermOf(row), "concepts");

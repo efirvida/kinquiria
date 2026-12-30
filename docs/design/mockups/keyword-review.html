@@ -182,7 +182,7 @@
 <script src="vocabulary-fixture.js"></script>
 <script>
 /* Mockup only: suggestions about the vocabulary; nothing is saved. Select one, decide in Review (or with A and R in the list).
-   States: #unsure, #cannot-tell, #blocked, #keyword, #note-tag, #theme, #import, #person, #filters, #edit (edit before accepting), #empty. */
+   States: #unsure, #cannot-tell, #blocked, #keyword, #note-tag, #theme, #import, #person, #several (several selected with Ctrl, Shift or Ctrl+A), #filters, #edit (edit before accepting), #empty. */
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const {icon, esc, plural, menu, fold, say} = VocabularyUI, fixture = VocabularyFixture;
@@ -211,7 +211,7 @@
     { id: 'i2', kind: 'import', by: 'OpenAlex', title: 'Fatigue and fracture mechanics', where: 'as a variant of fatigue life prediction', why: '“fatigue life” is another name of it, in 38 references.', does: 'Adds one variant to the term. Nothing else changes.' },
     { id: 'a1', kind: 'person', by: 'similar names', title: 'C. Okonkwo <span class="rq-eq">and</span> Chidi Okonkwo', where: '5 and 2 references', why: 'Same surname and initial, 3 co-authors in common, and the same department in 2019 and 2021. Only one of them has an ORCID.', does: 'Counts their 7 references as one author’s in Bibliometrics. The names stay as printed, and you can undo it.' },
   ].map(item => ({ ...item, state: 'waiting' }));
-  const filters = new Set(); let current = items[0], showDecided = false, folded = new Set();
+  const filters = new Set(); let current = items[0], picked = [], showDecided = false, folded = new Set();
   const waiting = () => items.filter(i => i.state === 'waiting');
   const shows = i => (showDecided || i.state === 'waiting' || i === current) && (() => {
     const kinds = GROUPS.map(g => g[0]).filter(k => filters.has(k)), flags = ['unsure', 'blocked'].filter(k => filters.has(k));
@@ -228,7 +228,7 @@
       const rows = items.filter(i => i.kind === kind && shows(i));
       if (!rows.length) return '';
       return '<details class="rq-group" data-kind="' + kind + '"' + (folded.has(kind) ? '' : ' open') + '><summary>' + icon('chevron-right', 'i i-sm twisty') + '<h2>' + label + '</h2><span class="meta tnum">' + rows.filter(i => i.state === 'waiting').length + '</span></summary>'
-        + rows.map(i => '<article class="rq-row' + (i === current ? ' is-selected' : '') + (i.state === 'waiting' ? '' : ' is-decided') + '" data-id="' + i.id + '" tabindex="' + (i === current ? 0 : -1) + '" aria-labelledby="rq-' + i.id + '"' + (i === current ? ' aria-current="true"' : '') + '>'
+        + rows.map(i => '<article class="rq-row' + (i === current || picked.includes(i) ? ' is-selected' : '') + (i.state === 'waiting' ? '' : ' is-decided') + '" data-id="' + i.id + '" tabindex="' + (i === current ? 0 : -1) + '" aria-labelledby="rq-' + i.id + '"' + (i === current ? ' aria-current="true"' : '') + '>'
           + '<h3 id="rq-' + i.id + '">' + icon(ico) + '<span>' + i.title + '</span></h3><p class="rq-facts">' + byLine(i) + '<span>' + facts(i) + '</span>'
           + (i.flag ? '<span class="rq-flag is-' + i.flag + '">' + icon(i.flag === 'blocked' ? 'lock' : 'help-circle') + (i.flag === 'blocked' ? 'cannot be accepted' : i.how[0] === 'Cannot tell' ? 'could not tell' : 'not sure') + '</span>' : '') + stateLine(i) + '</p></article>').join('') + '</details>';
     }).join('');
@@ -245,6 +245,7 @@
 
   function card() {
     const i = current, host = $('#panel-review');
+    if (picked.length > 1) { several(host); return; }
     if (!i || !shows(i)) { host.innerHTML = '<div class="vt-empty"><p>Select a suggestion to see why it was made and to decide.</p></div>'; return; }
     const agent = i.by === AGENT, decided = i.state !== 'waiting', p = i.theme;
     const chips = (label, forms) => forms && forms.length ? '<div class="th-kws"><span class="meta">' + label + '</span>' + forms.map(f => '<span class="tag">' + esc(f) + '</span>').join('') + '</div>' : '';
@@ -273,6 +274,21 @@
     on('#pd-undo', () => { i.state = 'waiting'; draw(); });
     on('#pd-again', () => say('The agent is reading the abstracts. Its new answer will replace this suggestion.'));
   }
+  /* Several at once: what cannot be accepted is said, and stays. */
+  function several(host) {
+    const can = picked.filter(i => i.flag !== 'blocked'), left = picked.length - can.length;
+    host.innerHTML = '<div class="dock-scroll ref-scroll"><section class="ref-sec" aria-labelledby="pd-title"><h2 class="ref-title" id="pd-title">' + picked.length + ' suggestions selected</h2>'
+      + (left ? '<p class="rq-note is-blocked">' + icon('lock') + '<span>' + left + ' of them cannot be accepted.</span></p>' : '')
+      + '<div class="ref-actions"><button class="btn btn-primary" type="button" id="pd-accept" title="Key A in the list">' + icon('check') + 'Accept ' + can.length + '</button><button class="btn" type="button" id="pd-reject" title="Key R in the list">' + icon('x') + 'Reject ' + picked.length + '</button><button class="btn btn-ghost" type="button" id="pd-clear">Clear selection</button></div>'
+      + '<ul class="kt-list" id="pd-rows">' + picked.map(i => '<li><span class="kt-li-name">' + icon(GROUPS.find(g => g[0] === i.kind)[1]) + '<span>' + i.title + '</span></span></li>').join('') + '</ul></section></div>';
+    $('#pd-accept').onclick = () => decideAll('accepted'); $('#pd-reject').onclick = () => decideAll('rejected');
+    $('#pd-clear').onclick = () => { picked = []; draw(); };
+  }
+  function decideAll(state) {
+    const done = picked.filter(i => state !== 'accepted' || i.flag !== 'blocked'); done.forEach(i => { i.state = state; });
+    picked = []; current = items.find(i => i.state === 'waiting') || null; draw(); focusRow();
+    say({ accepted: 'Accepted', rejected: 'Rejected' }[state] + ': ' + plural(done.length, 'suggestion'), () => { done.forEach(i => { i.state = 'waiting'; }); picked = done; current = done[0]; draw(); });
+  }
   function draw() { list(); card(); }
   function decide(state) {
     if (!current || current.state !== 'waiting' || (state === 'accepted' && current.flag === 'blocked')) return;
@@ -290,12 +306,18 @@
     else TermEditor.open({ title: 'New preferred term', submit: 'Accept', name: i.name, chosen: [i.a, i.b], keywords: [{ form: i.a, count: i.n[0] }, { form: i.b, count: i.n[1] }, ...fixture.keywords.filter(k => ![i.a, i.b].includes(k.form)).map(k => ({ form: k.form, count: k.count }))],
       ownerOf: form => fixture.termOf(form)?.name, onSave: () => decide('accepted') });
   }
-  $('#rq-list').addEventListener('click', event => { const row = event.target.closest('.rq-row'); if (row) { current = items.find(i => i.id === row.dataset.id); draw(); focusRow(); } });
+  $('#rq-list').addEventListener('click', event => { const row = event.target.closest('.rq-row'); if (!row) return;
+    const item = items.find(i => i.id === row.dataset.id), seen = items.filter(shows), from = current;
+    if (event.shiftKey && from) { const a = seen.indexOf(from), b = seen.indexOf(item); picked = seen.slice(Math.min(a, b), Math.max(a, b) + 1); }
+    else if (event.ctrlKey || event.metaKey) { picked = picked.length ? picked : [from]; picked = picked.includes(item) ? picked.filter(i => i !== item) : [...picked, item]; current = item; }
+    else { picked = []; current = item; }
+    draw(); focusRow(); });
   $('#rq-list').addEventListener('keydown', event => {
     const row = event.target.closest('.rq-row'); if (!row) return;
     const rows = $$('.rq-row').filter(r => r.checkVisibility()), at = rows.indexOf(row), next = { ArrowDown: rows[at + 1], ArrowUp: rows[at - 1] }[event.key], key = event.key.toLowerCase();
-    if (next) { event.preventDefault(); current = items.find(i => i.id === next.dataset.id); draw(); focusRow(); }
-    else if (key === 'a') decide('accepted'); else if (key === 'r') decide('rejected');
+    if ((event.ctrlKey || event.metaKey) && key === 'a') { event.preventDefault(); picked = items.filter(shows); draw(); }
+    else if (next) { event.preventDefault(); picked = []; current = items.find(i => i.id === next.dataset.id); draw(); focusRow(); }
+    else if (key === 'a' || key === 'r') (picked.length > 1 ? decideAll : decide)(key === 'a' ? 'accepted' : 'rejected');
   });
   function paintFilters() {
     $$('[data-filter]').forEach(b => b.setAttribute('aria-checked', String(filters.has(b.dataset.filter))));
@@ -312,6 +334,7 @@
   if (location.hash === '#empty') { items.forEach(i => { i.state = 'rejected'; }); current = null; }
   draw();
   if (at) $('.rq-row.is-selected').scrollIntoView({ block: 'center' });
+  if (location.hash === '#several') { picked = ['p5', 'p6', 'p7'].map(id => items.find(i => i.id === id)); current = picked[2]; draw(); }
   if (location.hash === '#edit') edit();
   if (location.hash === '#filters') $('#rq-filter').click();
 })();

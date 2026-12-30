@@ -4,6 +4,7 @@ import { expect, type Page } from "@playwright/test";
 import { inferKeywordsInLibrary } from "../../../packages/harness/dist/index.js";
 import { importBibliography } from "./bibliography-seed.ts";
 import { libraryDir, seedInferredParity, seedPeople, seedProposalGroups, seedReviewQueueParity, seedTaxonomyParity } from "./keyword-parity.ts";
+import { answerWith, holdEvents, tellPage } from "./answer.ts";
 import { type LibraryApp, openApp, standInDesktop, test } from "./library-app.ts";
 
 // The review queue (keyword-review.html): one list of what waits for the person, in groups; Review in the dock explains
@@ -161,6 +162,61 @@ test("Suggested keywords: a suggested keyword shows the words that ground it; ac
   const rejected = (await app.call("keywords.infer.list", { state: "rejected" })) as { proposals: { normalForm: string; decidedBy?: string }[] };
   expect(rejected.proposals.map((proposal) => proposal.normalForm)).toEqual(["load sequence effect"]);
   expect(rejected.proposals[0]?.decidedBy).toMatch(/^human:/);
+});
+
+test("Suggested keywords: several are chosen with Ctrl, Shift or Ctrl+A, decided at once, and one Undo brings them all back", async ({ page, app }) => {
+  await seedInferred(app);
+  await seedReviewQueueParity(app);
+  await openApp(page, app, QUEUE);
+  const all = (await rows(page).count());
+  const seeded = rows(page).filter({ hasText: "Researcher 2019" });
+  await seeded.first().click();
+  await seeded.last().click({ modifiers: ["ControlOrMeta"] });
+  await expect(dock(page).getByRole("heading", { name: "2 suggestions selected" })).toBeVisible();
+  await dock(page).getByRole("button", { name: "Accept 2", exact: true }).click();
+  await expect(page.locator("#vt-say")).toContainText("Accepted: 2 suggestions");
+  await expect(count(page)).toHaveText(`${all - 2} to review`);
+  const accepted = async () => ((await app.call("keywords.infer.list", { state: "accepted" })) as { proposals: unknown[] }).proposals.length;
+  expect(await accepted()).toBe(2);
+  await undo(page).click();
+  await expect(count(page)).toHaveText(`${all} to review`);
+  expect(await accepted()).toBe(0);
+
+  // A range, with the keys and with the mouse; a plain click leaves one.
+  await rows(page).first().click();
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(dock(page).getByRole("heading", { name: "2 suggestions selected" })).toBeVisible();
+  await rows(page).nth(3).click({ modifiers: ["Shift"] });
+  await expect(dock(page).getByRole("heading", { name: "4 suggestions selected" })).toBeVisible();
+  await rows(page).first().click();
+  await expect(accept(page)).toBeVisible();
+
+  // All of them: what cannot be accepted is said, and stays.
+  await page.keyboard.press("ControlOrMeta+a");
+  await expect(dock(page).getByRole("heading", { name: `${all} suggestions selected` })).toBeVisible();
+  await expect(dock(page)).toContainText("cannot be accepted");
+  await page.keyboard.press("r");
+  await expect(count(page)).toHaveText("0 to review");
+  await undo(page).click();
+  await expect(count(page)).toHaveText(`${all} to review`);
+});
+
+test.describe("with a model", () => {
+  test.use({ agent: { each: [] } });
+  test("Suggested keywords: the line that says the agent is reading says when it finished, and how many wait", async ({ page, app }) => {
+    await seedInferred(app);
+    await answerWith(page, (method) => (method === "keywords.infer.ask" ? { taskId: "asked", batch: 2, remaining: 0 } : undefined));
+    await holdEvents(page);
+    await openApp(page, app, "#/library/keywords");
+    await inMenu(page, "More", "Suggest missing keywords…");
+    await page.getByRole("dialog").getByRole("button", { name: "Start" }).click();
+    await expect(page.locator("#vt-say")).toContainText("The agent is reading 2 references.");
+    await tellPage(page, "agent.state", { sessionId: "another", state: "idle" });
+    await tellPage(page, "agent.state", { sessionId: "asked", state: "working" });
+    await expect(page.locator("#vt-say")).toContainText("The agent is reading");
+    await tellPage(page, "agent.state", { sessionId: "asked", state: "idle" });
+    await expect(page.locator("#vt-say")).toHaveText(/The agent finished\. 2 suggestions wait in the review queue\./);
+  });
 });
 
 test("Suggested keywords: with no model set up, nobody is offered to look for words, and an empty queue says what it needs", async ({ page, app }) => {

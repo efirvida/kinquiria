@@ -9,6 +9,7 @@ import { Failure } from "../../ui/Failure";
 import { Fold } from "../../ui/Fold";
 import { Icon, type IconName } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
+import type { Modifiers } from "../../ui/selection";
 import { askGroupings } from "./ask-variants";
 import { keywordOptions } from "./keyword-group-list";
 import {
@@ -163,6 +164,8 @@ function useLocked(queue: ReviewQueue, path: readonly Location[]) {
   };
 }
 
+type Decision = "accepted" | "rejected" | "apart";
+
 /** The decisions, each with its Undo; the list, the keys and the dock share them. */
 export function useDecisions(queue: ReviewQueue) {
   const bridge = useBridge();
@@ -175,7 +178,7 @@ export function useDecisions(queue: ReviewQueue) {
     decision: Methods["library.people.decide"]["params"]["decision"],
   ) => bridge.request("library.people.decide", { libraryId, authorIds: [...authorIds], decision });
 
-  const undo = async (item: QueueItem) => {
+  const takeBack = async (item: QueueItem) => {
     const id = libraryOf(item, queue);
     const inThis = id === undefined ? {} : { libraryId: id };
     if ("pair" in item)
@@ -200,78 +203,101 @@ export function useDecisions(queue: ReviewQueue) {
         await bridge.request("taxonomy.theme.delete", { themeId, ...inThis });
       await bridge.request("taxonomy.themes.reopen", { id: item.id, ...inThis });
     }
-    queue.reload();
-    queue.select(item.id);
+  };
+  const undo = async (...items: QueueItem[]) => {
+    try {
+      for (const item of items) await takeBack(item);
+    } finally {
+      queue.reload();
+      queue.select(items[0]?.id);
+    }
   };
 
-  const said = (item: QueueItem, state: "accepted" | "rejected" | "apart") => {
+  const said = (items: readonly QueueItem[], state: Decision) => {
+    const [item] = items;
+    if (item === undefined) return;
     // The next one that waits, so that a person can go through the list with one key.
     const at = queue.shown.findIndex((entry) => entry.id === item.id);
     const next = [...queue.shown.slice(at + 1), ...queue.shown.slice(0, Math.max(at, 0))].find(
-      (entry) => entry.state === "waiting" && entry.id !== item.id,
+      (entry) => entry.state === "waiting" && !items.some(({ id }) => id === entry.id),
     );
     queue.select(next?.id);
     queue.reload();
     const word = { accepted: t`Accepted`, rejected: t`Rejected`, apart: t`Kept apart` }[state];
     say(
       <>
-        {word}: <Title item={item} />
+        {word}:{" "}
+        {items.length === 1 ? (
+          <Title item={item} />
+        ) : (
+          <Plural value={items.length} one="# suggestion" other="# suggestions" />
+        )}
       </>,
-      () => undo(item),
+      () => undo(...items),
     );
   };
 
-  const decide = async (
-    item: QueueItem,
-    state: "accepted" | "rejected" | "apart",
-    preferredLabel?: string,
-  ) => {
-    if (busy || item.state !== "waiting") return;
+  const write = async (item: QueueItem, state: Decision, preferredLabel?: string) => {
     const id = libraryOf(item, queue);
     const inThis = id === undefined ? {} : { libraryId: id };
+    if ("pair" in item) {
+      const params = { proposalId: item.id, ...inThis };
+      if (state === "accepted")
+        await bridge.request("vocabulary.proposal.accept", {
+          ...params,
+          ...(preferredLabel === undefined ? {} : { preferredLabel }),
+        });
+      else
+        await bridge.request(
+          state === "apart" ? "vocabulary.proposal.split" : "vocabulary.proposal.reject",
+          params,
+        );
+    } else if (item.kind === "keyword" && ofNotes(item))
+      await bridge.request("notes.tags.decide", {
+        id: item.id,
+        libraryId: item.keyword.libraryId,
+        decision: state === "accepted" ? "accept" : "reject",
+      });
+    else if (item.kind === "keyword")
+      await bridge.request("keywords.infer.decide", {
+        normalForm: item.keyword.normalForm,
+        decision: state === "accepted" ? "accept" : "reject",
+        ...inThis,
+      });
+    else if (item.kind === "person")
+      await decidePeople(item.people, state === "accepted" ? "same-person" : "different-people");
+    else if (state === "accepted") {
+      const { name, definition, includes, excludes, parentThemeId } = item.theme;
+      await bridge.request("taxonomy.theme.save", {
+        theme: {
+          label: name,
+          definition,
+          includes: [...includes],
+          excludes: [...(excludes ?? [])],
+          ...(parentThemeId === undefined ? {} : { parentId: parentThemeId }),
+        },
+        proposalId: item.id,
+        ...inThis,
+      });
+    } else await bridge.request("taxonomy.themes.reject", { id: item.id, ...inThis });
+  };
+
+  /** One decision for one suggestion or for several; those written before a failure stay, and can be undone. */
+  const decide = async (
+    items: readonly QueueItem[],
+    state: Decision,
+    labelOf: (item: QueueItem) => string | undefined = () => undefined,
+  ) => {
+    if (busy) return;
+    const done: QueueItem[] = [];
     setBusy(true);
     try {
-      if ("pair" in item) {
-        const params = { proposalId: item.id, ...inThis };
-        if (state === "accepted")
-          await bridge.request("vocabulary.proposal.accept", {
-            ...params,
-            ...(preferredLabel === undefined ? {} : { preferredLabel }),
-          });
-        else
-          await bridge.request(
-            state === "apart" ? "vocabulary.proposal.split" : "vocabulary.proposal.reject",
-            params,
-          );
-      } else if (item.kind === "keyword" && ofNotes(item))
-        await bridge.request("notes.tags.decide", {
-          id: item.id,
-          libraryId: item.keyword.libraryId,
-          decision: state === "accepted" ? "accept" : "reject",
-        });
-      else if (item.kind === "keyword")
-        await bridge.request("keywords.infer.decide", {
-          normalForm: item.keyword.normalForm,
-          decision: state === "accepted" ? "accept" : "reject",
-          ...inThis,
-        });
-      else if (item.kind === "person")
-        await decidePeople(item.people, state === "accepted" ? "same-person" : "different-people");
-      else if (state === "accepted") {
-        const { name, definition, includes, excludes, parentThemeId } = item.theme;
-        await bridge.request("taxonomy.theme.save", {
-          theme: {
-            label: name,
-            definition,
-            includes: [...includes],
-            excludes: [...(excludes ?? [])],
-            ...(parentThemeId === undefined ? {} : { parentId: parentThemeId }),
-          },
-          proposalId: item.id,
-          ...inThis,
-        });
-      } else await bridge.request("taxonomy.themes.reject", { id: item.id, ...inThis });
-      said(item, state);
+      for (const item of items) {
+        if (item.state !== "waiting") continue;
+        await write(item, state, labelOf(item));
+        done.push(item);
+      }
+      said(done, state);
     } catch (error) {
       fail(error);
       queue.reload();
@@ -315,7 +341,7 @@ export function ReviewQueueMain({
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const { say, fail } = useSay();
+  const { sayAsked, fail } = useSay();
   const [suggesting, setSuggesting] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const vocabulary = useImportVocabulary(path, queue.libraryId);
@@ -349,8 +375,9 @@ export function ReviewQueueMain({
       queue.libraryId ?? null,
     );
     if (outcome.state !== "started") return fail(new Error(outcome.reason));
-    say(
+    sayAsked(
       t`The agent is reading ${plural(outcome.keywordCount, { one: "# keyword", other: "# keywords" })}. The words it finds that mean the same will wait here.`,
+      outcome.taskId,
     );
   };
   return (
@@ -426,19 +453,24 @@ export function ReviewQueueMain({
                   <Row
                     key={item.id}
                     item={item}
-                    selected={item === current}
-                    onSelect={() => queue.select(item.id)}
-                    onMove={(delta) => {
-                      const next = shown[shown.indexOf(item) + delta];
-                      if (next === undefined) return;
+                    selected={queue.isSelected(item.id)}
+                    current={item === current}
+                    onSelect={(modifiers) => queue.pick(item.id, modifiers)}
+                    onAll={queue.selectAll}
+                    onMove={(delta, extend) => {
+                      if (shown[shown.indexOf(item) + delta] === undefined) return;
                       follow.current = true;
-                      queue.select(next.id);
+                      queue.move(delta, extend);
                     }}
                     onDecide={(state) => {
-                      if (locked(item) !== undefined) return;
-                      if (state === "accepted" && item.flag === "blocked") return;
+                      const can = decidable(
+                        queue.several.length > 0 ? queue.several : [item],
+                        state,
+                        locked,
+                      );
+                      if (can.length === 0) return;
                       follow.current = true;
-                      void decisions.decide(item, state, word.of(item));
+                      void decisions.decide(can, state, word.of);
                     }}
                   />
                 ))}
@@ -494,36 +526,46 @@ export function ReviewQueueMain({
 function Row({
   item,
   selected,
+  current,
   onSelect,
+  onAll,
   onMove,
   onDecide,
 }: {
   item: QueueItem;
   selected: boolean;
-  onSelect(): void;
-  onMove(delta: 1 | -1): void;
+  /** The one that Review explains, and that has the keys. */
+  current: boolean;
+  onSelect(modifiers: Modifiers): void;
+  onAll(): void;
+  onMove(delta: 1 | -1, extend: boolean): void;
   onDecide(state: "accepted" | "rejected"): void;
 }) {
   return (
     <article
       className={`rq-row${selected ? " is-selected" : ""}${item.state === "waiting" ? "" : " is-decided"}`}
       data-id={item.id}
-      tabIndex={selected ? 0 : -1}
+      tabIndex={current ? 0 : -1}
       aria-labelledby={`rq-${item.id}`}
-      aria-current={selected ? "true" : undefined}
+      aria-current={current ? "true" : undefined}
       onClick={(event) => {
         event.currentTarget.focus();
-        onSelect();
+        onSelect({ toggle: event.ctrlKey || event.metaKey, range: event.shiftKey });
       }}
+      onMouseDown={(event) => event.shiftKey && event.preventDefault()}
       onKeyDown={(event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
         const key = event.key.toLowerCase();
+        if ((event.ctrlKey || event.metaKey) && key === "a") {
+          event.preventDefault();
+          onAll();
+        }
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (key === "arrowdown" || key === "arrowup") {
           event.preventDefault();
-          onMove(key === "arrowdown" ? 1 : -1);
+          onMove(key === "arrowdown" ? 1 : -1, event.shiftKey);
         } else if (key === "enter" || key === " ") {
           event.preventDefault();
-          onSelect();
+          onSelect({ range: event.shiftKey });
         } else if (key === "a") onDecide("accepted");
         else if (key === "r") onDecide("rejected");
       }}
@@ -619,6 +661,100 @@ function Tags({ label, forms }: { label: string; forms: readonly string[] }) {
   );
 }
 
+/** Those that can be decided so: none of a library that is only read, and to accept, none that cannot be. */
+const decidable = (
+  items: readonly QueueItem[],
+  state: Decision,
+  locked: (item: QueueItem) => string | undefined,
+): readonly QueueItem[] =>
+  items.filter(
+    (item) => locked(item) === undefined && !(state === "accepted" && item.flag === "blocked"),
+  );
+
+/** Several suggestions selected together: one decision for all of them, and which they are. */
+function SeveralSuggestions({
+  queue,
+  decisions,
+  word,
+  locked,
+}: {
+  queue: ReviewQueue;
+  decisions: Decisions;
+  word: WordToKeep;
+  locked(item: QueueItem): string | undefined;
+}) {
+  const { t } = useLingui();
+  const { several, current } = queue;
+  const accepts = decidable(several, "accepted", locked);
+  const rejects = decidable(several, "rejected", locked);
+  const left = several.length - accepts.length;
+  return (
+    <div className="dock-scroll ref-scroll">
+      <section className="ref-sec" aria-labelledby="pd-title">
+        <h2 className="ref-title" id="pd-title">
+          {t`${plural(several.length, { one: "# suggestion selected", other: "# suggestions selected" })}`}
+        </h2>
+        {left > 0 && (
+          <p className="rq-note is-blocked">
+            <Icon name="lock" />
+            <span>
+              <Plural
+                value={left}
+                one="# of them cannot be accepted."
+                other="# of them cannot be accepted."
+              />
+            </span>
+          </p>
+        )}
+        <div className="ref-actions">
+          <button
+            className="btn btn-primary"
+            type="button"
+            id="pd-accept"
+            title={t`Key A in the list`}
+            disabled={accepts.length === 0 || decisions.busy}
+            onClick={() => void decisions.decide(accepts, "accepted", word.of)}
+          >
+            <Icon name="check" />
+            {t`Accept ${accepts.length}`}
+          </button>
+          <button
+            className="btn"
+            type="button"
+            id="pd-reject"
+            title={t`Key R in the list`}
+            disabled={rejects.length === 0 || decisions.busy}
+            onClick={() => void decisions.decide(rejects, "rejected")}
+          >
+            <Icon name="x" />
+            {t`Reject ${rejects.length}`}
+          </button>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            id="pd-clear"
+            onClick={() => queue.select(current?.id)}
+          >
+            <Trans>Clear selection</Trans>
+          </button>
+        </div>
+        <ul className="kt-list" id="pd-rows">
+          {several.map((item) => (
+            <li key={item.id}>
+              <span className="kt-li-name">
+                <Icon name={KIND_ICON[item.kind]} />
+                <span>
+                  <Title item={item} />
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 /** Review: why the suggestion was made, what accepting does, and the decision. */
 export function ReviewQueueDetails({
   queue,
@@ -646,6 +782,8 @@ export function ReviewQueueDetails({
         </p>
       </div>
     );
+  if (queue.several.length > 1)
+    return <SeveralSuggestions queue={queue} decisions={decisions} word={word} locked={reason} />;
   const locked = reason(item);
   const waits = item.state === "waiting";
   const kept = word.of(item);
@@ -666,7 +804,7 @@ export function ReviewQueueDetails({
           {
             label: t`Keep apart, and do not ask again`,
             icon: "split" as const,
-            run: () => void decisions.decide(item, "apart"),
+            run: () => void decisions.decide([item], "apart"),
             reason: locked,
           },
         ]
@@ -782,7 +920,7 @@ export function ReviewQueueDetails({
                 title={locked ?? t`Key A in the list`}
                 disabled={item.flag === "blocked" || locked !== undefined || decisions.busy}
                 aria-describedby={item.flag === "blocked" ? "pd-title" : undefined}
-                onClick={() => void decisions.decide(item, "accepted", kept)}
+                onClick={() => void decisions.decide([item], "accepted", word.of)}
               >
                 <Icon name="check" />
                 <Trans>Accept</Trans>
@@ -793,7 +931,7 @@ export function ReviewQueueDetails({
                 id="pd-reject"
                 title={locked ?? t`Key R in the list`}
                 disabled={locked !== undefined || decisions.busy}
-                onClick={() => void decisions.decide(item, "rejected")}
+                onClick={() => void decisions.decide([item], "rejected")}
               >
                 <Icon name="x" />
                 <Trans>Reject</Trans>
@@ -888,7 +1026,7 @@ export function ReviewQueueDetails({
           libraryId={queue.libraryId}
           name={kept}
           onClose={() => setEditing(false)}
-          onSaved={() => decisions.said(item, "accepted")}
+          onSaved={() => decisions.said([item], "accepted")}
         />
       )}
       {editing && item.kind === "theme" && (
@@ -896,7 +1034,7 @@ export function ReviewQueueDetails({
           item={item}
           path={path}
           onClose={() => setEditing(false)}
-          onSaved={() => decisions.said(item, "accepted")}
+          onSaved={() => decisions.said([item], "accepted")}
         />
       )}
     </div>

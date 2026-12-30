@@ -498,7 +498,7 @@ export function DeleteTheme({
 export function SuggestThemes({ view, onClose }: { view: TaxonomyView; onClose(): void }) {
   const { t } = useLingui();
   const bridge = useBridge();
-  const { say } = useSay();
+  const { sayAsked } = useSay();
   const { sources, notClassified, notRun } = view.summary;
   const left = notClassified + notRun;
   const [which, setWhich] = useState<"left" | "all">(left > 0 ? "left" : "all");
@@ -514,11 +514,12 @@ export function SuggestThemes({ view, onClose }: { view: TaxonomyView; onClose()
           ...(which === "left" ? { withoutTheme: true } : {}),
         });
         if (outcome.state !== "started") throw new Error(outcome.reason);
-        say(
+        sayAsked(
           <Trans>
             The agent is reading your keywords and a sample of references. Its themes will wait in
             the <QueueLink />.
           </Trans>,
+          outcome.taskId,
         );
       }}
     >

@@ -128,7 +128,10 @@
     note: 'The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them.',
     body: '<div class="choices" role="radiogroup" aria-label="Which references">' + choice('which', 'none', '12 references without keywords', 'It reads their title and abstract, 25 references at a time.', true)
       + choice('which', 'all', 'All 214 references', 'Takes longer. It never repeats a suggestion you rejected.') + '</div>',
-    onOk: () => say('The agent is reading 12 references. Its suggestions will wait in the <a href="keyword-review.html">review queue</a>.'),
+    onOk: () => {
+      say('The agent is reading 12 references. Its suggestions will wait in the <a href="keyword-review.html">review queue</a>.');
+      setTimeout(() => say('The agent finished. 9 suggestions wait in the <a href="keyword-review.html">review queue</a>.'), 6000);
+    },
   }))(from);
 
   window.VocabularyUI = { icon, esc, plural, menu, fold, origin, say, dialog, agentPanel, choice, importDialog, suggestDialog };
