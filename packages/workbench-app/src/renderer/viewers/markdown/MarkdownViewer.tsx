@@ -1,19 +1,22 @@
 import { useLingui } from "@lingui/react/macro";
+import type { EditorState } from "prosemirror-state";
 import { useRef, useState } from "react";
-import { MarkdownText } from "../../ui/Markdown";
-import { ProjectImage } from "../../ui/ProjectImage";
-import { ProjectLink } from "../../ui/ProjectLink";
-import { baseName } from "../../ui/paths";
+import { useBridge } from "../../bridge/bridge";
+import { openPage } from "../../bridge/native";
+import { baseName, lineOf, pathFrom } from "../../ui/paths";
 import { TextEditor, type TextEditorHandle } from "../../ui/TextEditor";
 import { useTextTools } from "../shared/text/useTextTools";
 import { useWholeText } from "../shared/text/useWholeText";
 import type { ViewerProps } from "../types";
+import { FormatBar } from "./page/FormatBar";
+import { PageEditor, type PageHandle } from "./page/PageEditor";
+import { pageRows } from "./page/page-rows";
 
 type Mode = "page" | "source" | "both";
 /** How each file was last shown, while the application is open. */
 const shown = new Map<string, Mode>();
 
-/** Markdown as a page, as its text, or both side by side (files-text.html #markdown). It is written in the text. */
+/** Markdown as a page, as its text, or both side by side (files-text.html #markdown). It is written in either. */
 export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
   const { t } = useLingui();
   const { path } = document;
@@ -29,6 +32,9 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
   const mode = asked && chosen === "page" ? "source" : chosen;
   const editor = useRef<TextEditorHandle>(null);
   const { text, instead, cut } = useWholeText(document, host);
+  const bridge = useBridge();
+  const page = useRef<PageHandle>(null);
+  const [state, setState] = useState<EditorState>();
   const withText = mode !== "page";
   const tools = useTextTools({
     document,
@@ -37,6 +43,11 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
     goTo,
     text: text ?? "",
     shown: withText && text !== undefined,
+    page: {
+      rows: () => (page.current && state ? pageRows(page.current, state) : []),
+      selected: () => page.current?.selected() ?? "",
+      focus: () => page.current?.focus(),
+    },
     modes: {
       list: [
         { id: "page", label: t`Page` },
@@ -53,6 +64,11 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
   });
   if (text === undefined) return instead;
   const locked = document.text === undefined || document.read.limit !== undefined;
+  const follow = (address: string) => {
+    if (/^(https?:\/\/|mailto:)/i.test(address)) return openPage(bridge, address);
+    const to = pathFrom(path, address);
+    if (to) host.openAt(to, lineOf(address));
+  };
   return (
     <>
       {cut}
@@ -72,36 +88,20 @@ export default function MarkdownViewer({ document, host, goTo }: ViewerProps) {
           </div>
         )}
         {mode !== "source" && (
-          <div className="md-page">
-            {/* biome-ignore lint/a11y/useSemanticElements: the page is rich text, which no textarea holds */}
-            <div
-              role="textbox"
-              aria-multiline="true"
-              aria-readonly="true"
-              aria-label={t`${name} as a page`}
-              tabIndex={0}
-              onContextMenu={(event) => {
-                event.preventDefault();
-                tools.openMenu({ x: event.clientX, y: event.clientY });
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
-                event.preventDefault();
-                const box = event.currentTarget.getBoundingClientRect();
-                tools.openMenu({ x: box.left + 24, y: box.top + 24 });
-              }}
-            >
-              <MarkdownText
-                plain
-                page
-                math
+          <div className="md-sheet">
+            {!locked && <FormatBar state={state} page={page} />}
+            <div className="md-page">
+              <PageEditor
+                key={path}
                 text={text}
-                link={(address, words) => (
-                  <ProjectLink from={path} address={address} open={host.openAt}>
-                    {words}
-                  </ProjectLink>
-                )}
-                image={(src, alt) => <ProjectImage from={path} src={src} alt={alt} />}
+                onText={document.setText}
+                label={t`${name} as a page`}
+                readOnly={locked}
+                path={path}
+                follow={follow}
+                onState={setState}
+                onContextMenu={tools.openMenu}
+                handle={page}
               />
             </div>
           </div>

@@ -46,10 +46,6 @@ html[data-state="complete"] #cite-pop, html[data-state="complete-insert"] #inser
 
 /* What only this application puts into a text: one press opens the window below. Plain LaTeX stays in the menus. In a narrow pane only the icons are left. */
 .pane:has(> .ms-bar) { container: source / inline-size; }
-.ms-bar { display: flex; align-items: center; gap: 2px; flex: none; height: 36px; padding: 0 var(--s-2); border-bottom: 1px solid var(--border); overflow: hidden; }
-.ms-bar[hidden] { display: none; }
-.ms-bar .btn { gap: 6px; padding: 0 var(--s-2); font-weight: 400; }
-@container source (max-width: 500px) { .ms-bar .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 
 /* Insert: one window for every kind. The list on the left; on the right, what the chosen one is and what goes into the text. */
 .pick-list { max-height: 280px; overflow: auto; margin-top: var(--s-2); border: 1px solid var(--border); border-radius: var(--radius-control); }

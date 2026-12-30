@@ -509,6 +509,14 @@ const protocol = (mode?: string) => async (page: Page) => {
   await page.getByRole("textbox", { name: "protocol.md as a page" }).waitFor();
   if (mode !== undefined) await page.getByRole("group", { name: "Show as" }).getByRole("button", { name: mode }).click();
 };
+/** The protocol with a link and a formula under it. */
+const withFormula = async (_: Page, app: LibraryApp) => {
+  const file = join(app.fixture.projectDir, "docs", "protocol.md");
+  writeFileSync(
+    file,
+    `${readFileSync(file, "utf8").trimEnd()}\n\nThe peak load comes from [the last campaign](notes/campaign.md).\n\n$$\nS = A N^{b}\n$$\n`,
+  );
+};
 const nameField = (page: Page) => page.locator(".fx-name input");
 
 /** Every screen of Files but the manuscript's, by page and state of the mockups. */
@@ -676,7 +684,7 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
     await fileTab(page, "protocol.md").first().click();
     await page.keyboard.press("Control+w");
     await fileTab(page, "batch-notes.txt").click();
-    await page.getByRole("textbox", { name: "protocol.md as a page" }).click();
+    await page.getByRole("heading", { name: "Test protocol" }).click();
   }),
   text(
     "too-large",
@@ -697,6 +705,31 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
   text("markdown", protocol()),
   text("markdown-source", protocol("Source")),
   text("markdown-split", protocol("Both")),
+  text("markdown-style", async (page) => {
+    await protocol()(page);
+    await page.getByRole("toolbar", { name: "Format" }).getByRole("button", { name: "Heading 1" }).click();
+  }),
+  text("markdown-table", async (page) => {
+    await protocol()(page);
+    await page.getByRole("cell", { name: "A", exact: true }).click({ button: "right" });
+  }),
+  text(
+    "markdown-link",
+    async (page) => {
+      await protocol()(page);
+      await page.getByRole("link", { name: "the last campaign" }).click();
+      await page.keyboard.press("Control+k");
+    },
+    { prepare: withFormula },
+  ),
+  text(
+    "markdown-formula",
+    async (page) => {
+      await protocol()(page);
+      await page.getByRole("button", { name: "Formula", exact: true }).last().click();
+    },
+    { prepare: withFormula },
+  ),
   text("menu-text", async (page) => {
     await openNotes(page);
     await page.locator(".ed-monaco .view-line").nth(12).click({ button: "right" });

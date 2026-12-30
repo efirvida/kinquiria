@@ -396,7 +396,7 @@ The plan's units, in brackets, carry these steps out with their dependencies and
 
 - Whether Monaco replaces CodeMirror in notebook cells.
 - Where viewer contributions to the side panel are drawn, given that `files.html` puts the tree there. **Decided (the maintainer, recorded 2026-11-25): as a second section under the tree**, as the Outline of `docs/design/mockups/files-manuscript.html` already draws it. A viewer's contributions (outline, chart settings, column summaries) are that section; the host does not replace the tree.
-- The Markdown WYSIWYG library (candidates: Milkdown, TipTap, MDXEditor). It is chosen by a round-trip test on real notes, and by a licence and version check in the registry.
+- ~~The Markdown WYSIWYG library.~~ Decided on 2026-12-30: ProseMirror, see “Writing in the page of a Markdown file”.
 - Unifying notebook edits (ADR-0052) with text proposals.
 - Whether the note index follows `locations.notes` of `project.yaml` (ADR-0025) instead of a fixed `notes/` (principle 2 against ADR-0030).
 
@@ -485,3 +485,15 @@ Decided on 2026-12-30. A structure of the Protein Data Bank, a molecule of a dra
 - **The habits of its programs** (ADR-0109): the first button turns, the second and the wheel bring near, the middle one moves; the elements have the colours of Jmol, and the place in the chain goes from blue to red. Two exceptions: the wheel brings near in the same direction as in the other drawings of this application, and the B factor is in viridis, as every number here.
 - **Several models** (a set of molecules, the models of NMR, the steps of a run) are gone through by their number. An atom that is pressed is marked, and the one under the pointer says how far from it is.
 - **Limits.** Up to 16 MB, as any text. A structure of 59,000 atoms opens in about five seconds with no graphics card.
+
+## Writing in the page of a Markdown file (2026-12-30)
+
+The page of a Markdown file is written in, as in a word processor: words, headings, lists, tasks, tables, links and formulas (`files-text.html#markdown`). The file is still its text (§5).
+
+- **ProseMirror, and no editor made on top of it.** Milkdown, TipTap and MDXEditor were the candidates. Each of them writes the *whole* file again from its own tree at every change, and that is what the gate of this ADR does not let pass: one changed paragraph would change the signs of all the others. What was needed from them is what they are made of, so the application takes that alone: the `prosemirror-*` packages (MIT) for the editing, and `mdast-util-*` and `micromark-*` (MIT), which the application already had for drawing Markdown, for reading and writing it.
+- **Every block keeps the text it was read from** (`viewers/markdown/page/page-text.ts`). A block that is not touched is never written again. Of one that is touched only the lines that differ are put in, and in the manner of the file: its sign for lists, for emphasis, its fences. What is undone is as it was written. Each line keeps its own end of line.
+- **What is written is read again before it is taken.** If the page would not read the same block from it, it is written in another way (a sign of money escaped, an empty line over a list).
+- **What the page cannot write, it says so by keeping it as one piece**: the lines at the head of a file, HTML, definitions, notes at the foot, and any block that would not come back the same. It is drawn, and a press opens its text. A formula opens as LaTeX.
+- **The gate** ran on 361 real Markdown files (this repository and the packages it uses; 15 000 blocks): none changed when it was not touched, and of 1 867 changes of one word none was lost and 8 touched more than one line (a title with a line under it, whose line grows with it). `markdown-page.test.ts` keeps the cases, with fixtures for the head of a file, links by name, formulas, tables and notes at the foot. The owner's own project was not used: tests never touch the owner's files.
+- **The keys are those that people know** (ADR-0109): Ctrl+B, Ctrl+I, Ctrl+K for a link, Ctrl+Alt+1 to 3 for headings, Ctrl+Shift+7, 8 and 9 for lists, Tab for the next cell. The palette, which also has Ctrl+K, leaves that key to a text of Markdown and to the keys of Emacs; it is still on Ctrl+P. Tab leaves the page, except in a list, in a table and in code.
+- **Not there:** find in the page (it is in Source), and pictures that are pasted or dropped.

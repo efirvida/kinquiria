@@ -1349,6 +1349,7 @@ export function TextEditor(props: TextEditorProps) {
           props.cell ? "ed-monaco is-cell" : foreign === "vim" ? "ed-monaco has-line" : "ed-monaco"
         }
         ref={host}
+        data-own-ctrl-k={foreign === "emacs" || props.language.id === "markdown" || undefined}
       />
       {foreign === "vim" && <div className="ed-line-of-vim mono" ref={line} />}
       {made &&

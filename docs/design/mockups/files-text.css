@@ -16,3 +16,9 @@
    .notice.is-warn.conflict is the markup of views/manuscript/ConflictCard.tsx. */
 .notice:where(.is-slim, .conflict, .close-ask *) { flex: none; margin: var(--s-3) var(--s-3) 0; border-color: var(--border-strong); border-radius: var(--radius-card); background: var(--sunken); }
 .notice + .ed-scroll { margin-top: var(--s-3); border-top: 1px solid var(--border); }
+
+/* ---------- The bar over a text or a page: what is put in it, or how its words are ---------- */
+.ms-bar { display: flex; align-items: center; gap: 2px; flex: none; height: 36px; padding: 0 var(--s-2); border-bottom: 1px solid var(--border); overflow: hidden; }
+.ms-bar[hidden] { display: none; }
+.ms-bar .btn { gap: 6px; padding: 0 var(--s-2); font-weight: 400; }
+@container source (max-width: 500px) { .ms-bar .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

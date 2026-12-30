@@ -427,7 +427,8 @@ export function Palette({
 
 /**
  * Ctrl+K or ⌘K opens it, and closes it again. As in VS Code (ADR-0109), Ctrl+P opens it too, Ctrl+Shift+P opens it with the
- * commands, Ctrl+Shift+F searches in the files from any place, and Ctrl+, goes to Settings.
+ * commands, Ctrl+Shift+F searches in the files from any place, and Ctrl+, goes to Settings. A text where Ctrl+K is something else
+ * (a link in Markdown, the rest of the line with the keys of Emacs) says so with `data-own-ctrl-k`, and keeps it.
  */
 export function usePaletteKey(toggle: (commands: boolean) => void): void {
   const latest = useRef(toggle);
@@ -450,6 +451,12 @@ export function usePaletteKey(toggle: (commands: boolean) => void): void {
         return;
       }
       if (key !== "p" && (event.shiftKey || key !== "k")) return;
+      if (
+        key === "k" &&
+        event.target instanceof Element &&
+        event.target.closest("[data-own-ctrl-k]")
+      )
+        return;
       event.preventDefault();
       event.stopPropagation();
       latest.current(event.shiftKey);

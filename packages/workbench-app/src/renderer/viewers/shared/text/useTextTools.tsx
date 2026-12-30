@@ -48,6 +48,7 @@ export function useTextTools({
   more,
   rows = [],
   asks,
+  page,
 }: {
   document: DocumentHandle;
   host: TextHost;
@@ -68,6 +69,8 @@ export function useTextTools({
   rows?: readonly MenuRow[] | undefined;
   /** What the agent can be asked of this kind of text, in place of what any text has. */
   asks?: readonly string[] | undefined;
+  /** The text drawn as a page that is written in: what its own right-click menu has. */
+  page?: { rows(): readonly MenuRow[]; selected(): string; focus(): void } | undefined;
 }): {
   /** What the editor is given. */
   editorProps: {
@@ -81,6 +84,7 @@ export function useTextTools({
     onReady(): void;
   };
   contextMenu: ReactNode;
+  /** The menu of the page. */
   openMenu(at: { x: number; y: number }): void;
 } {
   const { t } = useLingui();
@@ -95,7 +99,7 @@ export function useTextTools({
     views.set(path, now);
     setView(now);
   };
-  const [context, setContext] = useState<{ x: number; y: number }>();
+  const [context, setContext] = useState<{ x: number; y: number; onPage?: boolean }>();
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (shown && ready && goTo?.line !== undefined) editor.current?.goToLine(goTo.line);
@@ -224,14 +228,19 @@ export function useTextTools({
 
   const contextRows = (): readonly MenuRow[] => {
     const ask = askRow(tasks, (task) =>
-      host.ask(task, act?.selected() || window.getSelection()?.toString()),
+      host.ask(
+        task,
+        (context?.onPage ? page?.selected() : act?.selected()) || window.getSelection()?.toString(),
+      ),
     );
+    if (context?.onPage && page && !locked) return [...page.rows(), "-", ask];
     const copy: MenuRow = {
       label: t`Copy`,
       keys: "Ctrl+C",
-      run: () => (shown ? act?.run("copy") : void window.document.execCommand("copy")),
+      run: () =>
+        shown && !context?.onPage ? act?.run("copy") : void window.document.execCommand("copy"),
     };
-    if (!shown || !act) return [copy, "-", ask];
+    if (!shown || !act || context?.onPage) return [copy, "-", ask];
     if (locked) return [copy, "-", { ...findRow, label: t`Find` } as MenuRow, "-", ask];
     return [
       { label: t`Cut`, keys: "Ctrl+X", run: () => act.run("cut") },
@@ -270,7 +279,7 @@ export function useTextTools({
           : false;
       },
     },
-    openMenu: setContext,
+    openMenu: (at) => setContext({ ...at, onPage: true }),
     contextMenu: context && (
       <Menu
         label={t`Text`}
@@ -278,7 +287,7 @@ export function useTextTools({
         at={context}
         onClose={(refocus) => {
           setContext(undefined);
-          if (refocus) editor.current?.focus();
+          if (refocus) (context.onPage ? page : editor.current)?.focus();
         }}
       />
     ),

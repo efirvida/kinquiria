@@ -24,6 +24,12 @@ export function pathFrom(file: string, address: string): string | undefined {
   return parts.join("/");
 }
 
+/** The line that an address names after `#L`; without one the file opens as it always does. */
+export function lineOf(address: string): number | undefined {
+  const line = /#L(\d+)$/.exec(address)?.[1];
+  return line === undefined ? undefined : Number(line);
+}
+
 /** How a file is written in another that is in `folder`: the address that goes from there to it. */
 export function pathBetween(folder: string, path: string): string {
   const from = folder === "" ? [] : folder.split("/");

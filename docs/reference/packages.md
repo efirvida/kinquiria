@@ -51,7 +51,7 @@ Kept few on purpose. `core`, `formats`, `ledger`, `discovery`, `writing` and `cl
 | `driver` | `@earendil-works/pi-coding-agent` (the Pi SDK) |
 | `harness` | `pdfjs-dist` (PDF text), `@huggingface/transformers` (embeddings, loaded only when a model is installed), `yaml` |
 | `workbench-server` | `h5wasm` (HDF5), `sharp` (images), `@lydell/node-pty` (terminals) |
-| `workbench-app` | Electron, React, Vite, Monaco, xterm.js, pdf.js, xyflow, KaTeX, react-markdown, Lingui, IBM Plex fonts |
+| `workbench-app` | Electron, React, Vite, Monaco, xterm.js, pdf.js, xyflow, KaTeX, react-markdown, ProseMirror, Lingui, IBM Plex fonts |
 
 SQLite is Node's built-in `node:sqlite`. The licences of what is shipped are recorded in
 [ADR-0069](../decisions/0069-licences-of-shipped-dependencies.md).

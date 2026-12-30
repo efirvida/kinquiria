@@ -42,11 +42,24 @@
 .md-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .md-split.is-one { grid-template-columns: minmax(0, 1fr); }
 .md-split > .ed-scroll { margin: 0; border-top: 0; } .md-split > * + * { border-left: 1px solid var(--border); }
-.md-page { overflow: auto; background: var(--surface); }
+.md-sheet { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); container: source / inline-size; }
+.md-sheet > .ms-bar { flex-wrap: wrap; height: auto; min-height: 36px; padding-block: 3px; }
+.md-sheet > .ms-bar .sep { width: 1px; height: 18px; flex: none; margin: 0 var(--s-1); background: var(--border); }
+.md-sheet > .ms-bar .btn { min-width: 28px; justify-content: center; } .md-sheet > .ms-bar .btn[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
+.md-sheet > .ms-bar .md-style { justify-content: space-between; width: 116px; flex: none; }
+.md-sheet > .ms-bar .md-style span { position: static; width: auto; height: auto; overflow: hidden; text-overflow: ellipsis; clip-path: none; }
+.md-page { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
 .md-page > div { max-width: 680px; margin: 0 auto; padding: var(--s-6) var(--s-5); font: 400 15px / 1.6 var(--font-serif); outline: none; }
 .md-page h2 { font-size: 24px; } .md-page h3 { margin: var(--s-5) 0 var(--s-2); font-size: 17px; } .md-page p, .md-page ol, .md-page ul { margin: 0 0 var(--s-3); }
 .md-page ol, .md-page ul { padding-left: 24px; } .md-page ol { list-style: decimal; } .md-page ul { list-style: disc; }
 .md-page table { border-collapse: collapse; margin-bottom: var(--s-3); font-size: 14px; } .md-page td, .md-page th { padding: 4px 12px; border: 1px solid var(--border-strong); text-align: left; }
+.md-page li > p { margin: 0; } .md-page [data-loose] > li > p { margin-bottom: var(--s-2); }
+.md-page li.is-task { position: relative; list-style: none; } .md-page li.is-task > input { position: absolute; left: -22px; top: .4em; margin: 0; accent-color: var(--primary); }
+/* What is written in its own way (a formula, HTML, the lines at the head): it is drawn, and opens to be changed */
+.md-piece { margin: 0 0 var(--s-3); border-radius: var(--radius-control); cursor: pointer; } .md-piece.is-source { padding: var(--s-2) var(--s-3); background: var(--sunken); color: var(--ink-muted); font: 400 13px / 1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.md-inset { border-radius: 3px; cursor: pointer; } .md-inset.is-source { color: var(--ink-muted); font: 400 13px / 1.5 var(--font-mono); }
+.md-piece:hover, .md-inset:hover { box-shadow: 0 0 0 1px var(--border-strong); } .md-piece.is-open, .md-inset.is-open { box-shadow: 0 0 0 2px var(--primary); }
+.md-pop { position: fixed; z-index: 60; width: 380px; padding: var(--s-3); } .md-pop .input, .md-pop .textarea { width: 100%; } .md-pop .textarea { font: 400 13px / 1.5 var(--font-mono); } .md-pop .card-actions { display: flex; gap: var(--s-2); margin-top: var(--s-3); } .md-pop .dialog-field { margin: 0; } .md-pop .meta { margin-top: var(--s-1); }
 .fx-split-note { padding: 0 var(--s-3); }
 .is-match-text { background: var(--agent-soft); outline: 1px solid var(--agent); }
 

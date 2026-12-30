@@ -5479,6 +5479,10 @@ msgstr "Un paquete sin título"
 msgid "A page of Google opens in your browser. Sign in there, and it shows a code: paste it here. The password is only for Google: it is not asked or kept here."
 msgstr "Se abre una página de Google en tu navegador. Inicia sesión allí y te mostrará un código: pégalo aquí. La contraseña es solo para Google: aquí ni se pide ni se guarda."
 
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
+msgid "A page of the web, or a file of the project."
+msgstr "Una página de la web o un archivo del proyecto."
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "A panel has five reviewers at most."
 msgstr "Un panel tiene cinco revisores como máximo."
@@ -6372,6 +6376,22 @@ msgstr "Añadir palabra clave"
 msgid "Add library"
 msgstr "Añadir biblioteca"
 
+#: src/renderer/viewers/markdown/page/page-rows.ts
+msgid "Add one above"
+msgstr "Añadir una encima"
+
+#: src/renderer/viewers/markdown/page/page-rows.ts
+msgid "Add one after"
+msgstr "Añadir una después"
+
+#: src/renderer/viewers/markdown/page/page-rows.ts
+msgid "Add one before"
+msgstr "Añadir una antes"
+
+#: src/renderer/viewers/markdown/page/page-rows.ts
+msgid "Add one below"
+msgstr "Añadir una debajo"
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Add points"
 msgstr "Añadir puntos"
@@ -6605,6 +6625,7 @@ msgid "Adding… {joined} so far"
 msgstr "Añadiendo… {joined} hasta ahora"
 
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "Address"
 msgstr "Dirección"
@@ -7357,6 +7378,10 @@ msgstr "Se aplica a"
 msgid "Applies to {0}"
 msgstr "Se aplica a {0}"
 
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
+msgid "Apply"
+msgstr "Aplicar"
+
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Are on the same source or claim"
 msgstr "Son sobre la misma fuente o afirmación"
@@ -7460,6 +7485,14 @@ msgstr "Lo que pida cada tarea"
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "As it is"
 msgstr "Como es"
+
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
+msgid "As it is written"
+msgstr "Tal como está escrito"
+
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
+msgid "As it is written in the file"
+msgstr "Tal como está escrito en el archivo"
 
 #: src/renderer/views/files/version/VersionPage.tsx
 msgid "As it was"
@@ -8069,15 +8102,25 @@ msgstr "Parpadea"
 msgid "Block"
 msgstr "Bloque"
 
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Block of code"
+msgstr "Bloque de código"
+
 #: src/renderer/pdf/HighlightColours.tsx
 msgid "Blue"
 msgstr "Azul"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+#: src/renderer/viewers/markdown/page/page-rows.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Bold"
 msgstr "Negrita"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Bold (Ctrl+B)"
+msgstr "Negrita (Ctrl+B)"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Bold in a formula"
@@ -9584,6 +9627,7 @@ msgstr "Coautoría"
 msgid "Co-citation"
 msgstr "Cocitación"
 
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/notebook/menus.ts
 #: src/renderer/views/notebook/NotebookShell.tsx
@@ -9605,6 +9649,10 @@ msgstr "Código debajo"
 #: src/renderer/views/notebook/words.ts
 msgid "Code cell {number}"
 msgstr "Celda de código {number}"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Code inside the words"
+msgstr "Código dentro del texto"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Code, as it is written"
@@ -9683,6 +9731,7 @@ msgid "Colours repeat after 8 themes."
 msgstr "Los colores se repiten después de 8 temas."
 
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/markdown/page/page-rows.ts
 #: src/renderer/views/files/Columns.tsx
 msgid "Column"
 msgstr "Columna"
@@ -10161,6 +10210,7 @@ msgstr "Copiado."
 #: src/renderer/viewers/chart-data/Drawn.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/markdown/page/page-rows.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/agent/GroundedAnswer.tsx
 #: src/renderer/views/analysis/Deposit.tsx
@@ -10542,6 +10592,10 @@ msgstr "CSV tabla guardar"
 msgid "Ctrl C"
 msgstr "Ctrl C"
 
+#: src/renderer/viewers/markdown/page/PageEditor.tsx
+msgid "Ctrl+click goes there"
+msgstr "Ctrl+clic va allí"
+
 #: src/renderer/views/settings/EditorSettings.tsx
 msgid "Cursor"
 msgstr "Cursor"
@@ -10556,6 +10610,7 @@ msgstr "Color propio {colour}"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/markdown/page/page-rows.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/notebook/menus.ts
 msgid "Cut"
@@ -11210,6 +11265,7 @@ msgstr "hecha"
 #: src/renderer/shell/useForYou.ts
 #: src/renderer/ui/Markdown.tsx
 #: src/renderer/viewers/manuscript/ComparedText.tsx
+#: src/renderer/viewers/markdown/page/PageEditor.tsx
 #: src/renderer/views/agent/SessionState.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/discover/Progress.tsx
@@ -11719,9 +11775,15 @@ msgid "Element"
 msgstr "Elemento"
 
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+#: src/renderer/viewers/markdown/page/page-rows.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Emphasis"
 msgstr "Cursiva"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Emphasis (Ctrl+I)"
+msgstr "Cursiva (Ctrl+I)"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Emphasis, in italics"
@@ -13165,6 +13227,7 @@ msgid "Formal analysis"
 msgstr "Análisis formal"
 
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Format"
 msgstr "Formato"
@@ -13172,6 +13235,16 @@ msgstr "Formato"
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Formats of the figures"
 msgstr "Formatos de las figuras"
+
+#: src/renderer/viewers/markdown/page/DrawnPiece.tsx
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
+msgid "Formula"
+msgstr "Fórmula"
+
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
+msgid "Formula in LaTeX"
+msgstr "Fórmula en LaTeX"
 
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Formula in the line"
@@ -13898,6 +13971,30 @@ msgstr "título"
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Heading"
 msgstr "Título"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Heading 1"
+msgstr "Título 1"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Heading 2"
+msgstr "Título 2"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Heading 3"
+msgstr "Título 3"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Heading 4"
+msgstr "Título 4"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Heading 5"
+msgstr "Título 5"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Heading 6"
+msgstr "Título 6"
 
 #: src/renderer/shell/help-keys.ts
 msgid "Heading above, below"
@@ -17173,12 +17270,18 @@ msgid "Lines between notes that"
 msgstr "Líneas entre notas que"
 
 #: src/renderer/viewers/map-preview/MapPreview.tsx
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
 #: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 #: src/renderer/views/map/useCards.ts
 #: src/renderer/views/notes/NotesGraph.tsx
 msgid "Link"
 msgstr "Enlace"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Link (Ctrl+K)"
+msgstr "Enlace (Ctrl+K)"
 
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 msgid "Link at least"
@@ -17200,6 +17303,7 @@ msgstr "Se enlazan entre sí"
 msgid "Link with words of its own"
 msgstr "Enlace con sus propias palabras"
 
+#: src/renderer/viewers/markdown/page/page-rows.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Link…"
 msgstr "Enlace…"
@@ -17231,10 +17335,15 @@ msgstr "Enlaces a notas en los mapas"
 msgid "Links: {0} of {1}"
 msgstr "Enlaces: {0} de {1}"
 
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
 #: src/renderer/viewers/shared/text/format.ts
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "List"
 msgstr "Lista"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "List (Ctrl+Shift+8)"
+msgstr "Lista (Ctrl+Shift+8)"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "List of figures"
@@ -17251,6 +17360,10 @@ msgstr "Lista de referencias, con BibTeX"
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "List of tables"
 msgstr "Lista de tablas"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "List of tasks (Ctrl+Shift+9)"
+msgstr "Lista de tareas (Ctrl+Shift+9)"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "List of terms and what they mean"
@@ -21237,8 +21350,13 @@ msgid "Numbered equation"
 msgstr "Ecuación numerada"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
 msgid "Numbered list"
 msgstr "Lista numerada"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Numbered list (Ctrl+Shift+7)"
+msgstr "Lista numerada (Ctrl+Shift+7)"
 
 #: src/renderer/viewers/fits/FitsViewer.tsx
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
@@ -21722,6 +21840,7 @@ msgid "Only you change these. The agent cannot."
 msgstr "Solo tú los cambias. El agente no puede."
 
 #: src/renderer/shell/Toasts.tsx
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
 #: src/renderer/views/agent/RecordCard.tsx
 #: src/renderer/views/analysis/far/FarFolder.tsx
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -22586,6 +22705,7 @@ msgstr "Superada"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/markdown/page/page-rows.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/map/MapShell.tsx
 msgid "Paste"
@@ -22594,6 +22714,10 @@ msgstr "Pegar"
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 msgid "Paste all their comments here"
 msgstr "Pega aquí todos sus comentarios"
+
+#: src/renderer/viewers/markdown/page/page-rows.ts
+msgid "Paste as plain text"
+msgstr "Pegar como texto sin formato"
 
 #: src/renderer/views/notebook/menus.ts
 msgid "Paste below"
@@ -23240,6 +23364,14 @@ msgstr "Editorial"
 msgid "Publisher rules"
 msgstr "Reglas de editoriales"
 
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Put a formula here"
+msgstr "Poner una fórmula aquí"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Put a table here"
+msgstr "Poner una tabla aquí"
+
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Put away"
 msgstr "Guardar aparte"
@@ -23393,6 +23525,10 @@ msgstr "Horas de silencio"
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Quotation marks of each language"
 msgstr "Comillas de cada idioma"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Quote"
+msgstr "Cita"
 
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "Quote not found"
@@ -24016,6 +24152,7 @@ msgstr "remoto servidor clúster SSH Slurm HPC Colab"
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
 #: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/analysis/Deposit.tsx
 #: src/renderer/views/discover/Builder.tsx
@@ -24080,6 +24217,14 @@ msgstr "Quitar del proyecto"
 msgid "Remove from this project…"
 msgstr "Quitar de este proyecto…"
 
+#: src/renderer/viewers/markdown/page/page-rows.ts
+msgid "Remove it"
+msgstr "Quitarla"
+
+#: src/renderer/viewers/markdown/page/OpenPiece.tsx
+msgid "Remove link"
+msgstr "Quitar el enlace"
+
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Remove repeated rows"
 msgstr "Quitar las filas repetidas"
@@ -24112,6 +24257,10 @@ msgstr "Quitar el complemento"
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Remove the series"
 msgstr "Quitar la serie"
+
+#: src/renderer/viewers/markdown/page/page-rows.ts
+msgid "Remove the table"
+msgstr "Quitar la tabla"
 
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
 msgid "Remove those without a name older than 30 days"
@@ -24633,6 +24782,7 @@ msgstr "Se tuvo en cuenta el redondeo del estadístico. Una prueba de una cola s
 #: src/renderer/outputs/Outputs.tsx
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
+#: src/renderer/viewers/markdown/page/page-rows.ts
 #: src/renderer/viewers/shared/TablePage.tsx
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Row"
@@ -27704,6 +27854,7 @@ msgstr "Tamaño del tabulador"
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/insertKinds.ts
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
 #: src/renderer/viewers/shared/text/format.ts
 #: src/renderer/views/map/PickDialog.tsx
 msgid "Table"
@@ -27899,6 +28050,10 @@ msgstr "Saca datos de artículos y archivos; no ejecuta nada"
 msgid "Takes longer. It never repeats a suggestion you rejected."
 msgstr "Tarda más. Nunca repite una sugerencia que rechazaste."
 
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "Tasks"
+msgstr "Tareas"
+
 #: src/renderer/shell/palette-commands.ts
 msgid "taxonomy collections classify folders"
 msgstr "taxonomía colecciones clasificar carpetas"
@@ -28012,6 +28167,7 @@ msgstr "texto"
 #: src/renderer/viewers/csv/CsvViewer.tsx
 #: src/renderer/viewers/index.ts
 #: src/renderer/viewers/manuscript/menus.ts
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 #: src/renderer/views/files/FileDetails.tsx
 #: src/renderer/views/library/LibraryFilters.tsx
@@ -32688,6 +32844,7 @@ msgstr "Por decidir"
 
 #: src/renderer/ui/Markdown.tsx
 #: src/renderer/viewers/manuscript/commentKinds.ts
+#: src/renderer/viewers/markdown/page/PageEditor.tsx
 msgid "To do"
 msgstr "Por hacer"
 
@@ -34204,6 +34361,10 @@ msgstr "Aquello con lo que se llegaba a este ordenador ya no está aquí."
 #: src/renderer/views/settings/Writing.tsx
 msgid "What this LaTeX provides"
 msgstr "Lo que ofrece este LaTeX"
+
+#: src/renderer/viewers/markdown/page/FormatBar.tsx
+msgid "What this paragraph is"
+msgstr "Qué es este párrafo"
 
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "What to extract"

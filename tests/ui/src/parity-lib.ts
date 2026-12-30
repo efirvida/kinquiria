@@ -38,6 +38,16 @@ export function withoutBadge(name: string): string {
 /** Chromium computes accessible names (including labels, hidden references and native semantics).
  * DOM metadata supplements, rather than approximates, that accessibility tree. */
 export async function inventory(page: Page, projectName: string, symbols: Symbols = {}): Promise<{ items: Item[]; symbols: Symbols }> {
+  // A page that is written in draws again what others write on it, and the marks of this inventory would go: a copy stands in its place.
+  await page.evaluate(() => {
+    const held = window as Window & { parityBack?: () => void };
+    const sheets = [...document.querySelectorAll(".ProseMirror")].map((sheet) => {
+      const copy = sheet.cloneNode(true) as Element;
+      sheet.replaceWith(copy);
+      return () => copy.replaceWith(sheet);
+    });
+    held.parityBack = () => sheets.forEach((back) => back());
+  });
   const dom = await page.evaluate((known) => {
     const signature = (el: Element) => [...el.querySelectorAll("path,rect,circle,ellipse,line,polyline,polygon")].map((shape) =>
       `${shape.localName}:${[...shape.attributes].filter((a) => !["style", "class", "fill", "stroke", "stroke-width", "data-parity-id"].includes(a.name)).map((a) => `${a.name}=${a.value}`).sort().join(";")}`).join("|");
@@ -144,7 +154,10 @@ export async function inventory(page: Page, projectName: string, symbols: Symbol
       items.push({ role, name: statusItem ? "<status item>" : meta?.datum ? "<reference title>" : normalize(meta?.fold ?? String(node.name?.value ?? ""), projectName), region, states: role === "fold" ? { expanded: meta?.open === true } : states, icons: meta?.icons ?? [], order, unavailableReason });
     }
     return { items, symbols: dom.symbols };
-  } finally { await session.detach(); }
+  } finally {
+    await session.detach();
+    await page.evaluate(() => (window as Window & { parityBack?: () => void }).parityBack?.());
+  }
 }
 
 export function describe(item: Item): string {

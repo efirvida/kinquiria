@@ -62,3 +62,11 @@
 .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main { background: none; }
 .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main .monaco-highlighted-label .highlight { font-weight: 600; color: var(--primary) !important; }
 .monaco-editor .suggest-widget .monaco-list .monaco-list-row > .contents > .main > .left > .signature-label { margin-left: auto; padding-left: var(--s-3); opacity: 1; color: var(--ink-muted); font-size: var(--text-sm); }
+
+/* The page of a Markdown file is written in (ProseMirror): its spaces are kept, and what is chosen whole is seen. */
+.md-page > .ProseMirror { position: relative; min-height: 100%; white-space: break-spaces; overflow-wrap: anywhere; font-variant-ligatures: none; }
+.md-page > .ProseMirror :is(.md-piece, .md-inset):not(.is-source) { white-space: normal; }
+.ProseMirror-selectednode > :is(.md-piece, .md-inset) { box-shadow: 0 0 0 2px var(--primary); }
+.md-page .ProseMirror-separator { display: none; }
+.md-page .selectedCell { background: var(--primary-soft); }
+.md-page .ProseMirror-gapcursor { display: none; }
