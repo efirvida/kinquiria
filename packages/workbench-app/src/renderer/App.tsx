@@ -38,6 +38,7 @@ import { AgentModelProvider } from "./ui/AgentModel";
 import { type EditorCommand, editorCommands } from "./ui/editor-commands";
 import { PanelToggles } from "./ui/PanelToggles";
 import { usePanels } from "./ui/panels";
+import { onProjectAsk } from "./ui/project-ask";
 import { Splitter, usePanelShortcuts } from "./ui/Splitter";
 import { StatusBar } from "./ui/StatusBar";
 import { TitleBar } from "./ui/TitleBar";
@@ -438,6 +439,11 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
       });
     },
     [beginLeave, askJobs],
+  );
+  const inProject = state.session?.active != null;
+  useEffect(
+    () => (inProject ? onProjectAsk((what) => askLeave(() => controller.show(what))) : undefined),
+    [inProject, askLeave, controller],
   );
   // Main holds the window's close while text is unsaved and asks here; it closes the window when told to.
   useEffect(

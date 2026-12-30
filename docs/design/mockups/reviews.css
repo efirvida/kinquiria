@@ -62,6 +62,12 @@
 .rv-list li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--s-1); padding: 3px 0; }
 .rv-list li > span:first-child { color: var(--ink-muted); }
 .rv-list.is-fields li { grid-template-columns: 150px minmax(0, 1fr); }
+.rv-list.is-edit { display: grid; gap: var(--s-1); }
+.rv-list.is-edit li { grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; padding: 0; }
+.rv-list.is-fields.is-edit { gap: var(--s-3); }
+.rv-list.is-fields.is-edit li { grid-template-columns: minmax(0, 1fr) 150px auto; }
+.rv-list.is-fields.is-edit li > .btn ~ .input { grid-column: 1 / -1; }
+.rv-protocol .rv-list.is-edit .input, .rv-protocol .rv-list.is-edit .select { margin: 0; }
 .rv-protocol .textarea, .rv-protocol .input { width: 100%; margin-top: var(--s-1); }
 .rv-protocol .select { margin-top: var(--s-1); }
 .rv-add { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-1); }

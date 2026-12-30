@@ -186,7 +186,7 @@ export function useReferenceActions(layout: EditorLayout = "dialog"): ReferenceA
       if (action === "pending")
         return (
           <ActNotice tone="warn">
-            {t`${library.name} may already have this reference. It waits for your decision in Imports.`}
+            {t`${library.name} may already have this reference. It waits for your decision in Documents to review.`}
           </ActNotice>
         );
       return <ActNotice>{t`Copied to ${library.name}.`}</ActNotice>;

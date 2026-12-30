@@ -35,6 +35,7 @@ import {
   stageKeys,
   standing,
   suggestion,
+  waitsForAgent,
   workKey,
   workPlaces,
 } from "@kinquiria/harness";
@@ -283,12 +284,15 @@ export function createSystematicService(options: {
         ...decisions(workspace, id, "full").values(),
       ];
       const first = decisions(workspace, id, "abstract");
-      const earlier = (stage: Stage) => {
+      const those = (stage: Stage, which: (record: JudgmentRecord | undefined) => boolean) => {
         const records = decisions(workspace, id, stage);
         return stageKeys(workspace, found, stage, look.hasText).keys.filter((key) =>
-          decidedEarlier(records.get(key), version),
+          which(records.get(key)),
         ).length;
       };
+      const earlier = (stage: Stage) => those(stage, (one) => decidedEarlier(one, version));
+      const forAgent = (stage: Stage) =>
+        those(stage, (one) => waitsForAgent(one, protocol.readers));
       return {
         id,
         name: found.name,
@@ -311,6 +315,12 @@ export function createSystematicService(options: {
           (key) => standing(first.get(key)) === "include" && look.refOf(key) === undefined,
         ),
         earlier: { abstract: earlier("abstract"), full: earlier("full") },
+        forAgent: { abstract: forAgent("abstract"), full: forAgent("full") },
+        ids: [
+          ...new Set(
+            versions.flatMap((one) => [...one.criteria, ...one.fields].map((part) => part.id)),
+          ),
+        ],
         reading: options.reading(id),
         ...(found.runIds.length === 0 ? {} : { run: found.runIds.at(-1) as string }),
       };

@@ -407,7 +407,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "This folder belongs to the application and is not edited as a file": msg({ message: "This folder belongs to the application and is not edited as a file" }),
   "This folder is not there.": msg({ message: "This folder is not there." }),
   "This folder is not there. Check the path, or choose it again.": msg({ message: "This folder is not there. Check the path, or choose it again." }),
-  "This is a review that came back. Open it from the manuscript it is about, in its “…” menu.": msg({ message: "This is a review that came back. Open it from the manuscript it is about, in its “…” menu." }),
+  "This is a review that came back. Open it from the manuscript it is about, in Submit and share.": msg({ message: "This is a review that came back. Open it from the manuscript it is about, in Submit and share." }),
   "This is not a data package that can be read.": msg({ message: "This is not a data package that can be read." }),
   "This is not a kept result.": msg({ message: "This is not a kept result." }),
   "This is not an exported library, or it is damaged.": msg({ message: "This is not an exported library, or it is damaged." }),

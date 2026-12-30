@@ -276,7 +276,7 @@ export function InsertDialog({
     note: {
       title: t`Insert a note`,
       search: t`Search in your notes`,
-      none: t`You have no note yet. Write one in Maps and notes.`,
+      none: t`You have no note yet. Write one in Notes.`,
     },
   }[kind];
   const closed = kept.result?.type === "value" ? kept.result.closed : undefined;

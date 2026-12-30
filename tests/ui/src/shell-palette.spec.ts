@@ -38,6 +38,24 @@ test("a library whose folder is gone is named with its reason, and what was read
   await clean(page);
 });
 
+test("the claims and the notes are found, and a project is begun or changed from the commands", async ({ page, app }) => {
+  await app.call("notes.create", { title: "Cohesive zones, to think over" });
+  await openApp(page, app);
+  const box = await search(page, "cohesive");
+  await box.getByRole("option", { name: /Cohesive zones, to think over/ }).click();
+  await expect(page).toHaveURL(/#\/notes\?note=/);
+  const { claims } = (await app.call("ledger.claims", {})) as { claims: { id: string; text: string }[] };
+  const [claim] = claims;
+  if (claim !== undefined) {
+    const again = await search(page, claim.id);
+    await again.getByRole("option", { name: new RegExp(claim.id) }).first().click();
+    await expect(page).toHaveURL(/#\/ledger/);
+  }
+  const commands = await search(page, ">project");
+  await expect(commands.getByRole("option", { name: /^New project…/ })).toBeVisible();
+  await expect(commands.getByRole("option", { name: /^Open project…/ })).toBeVisible();
+});
+
 test.describe("with an agent", () => {
   test.use({ agent: { version: 1, steps: [] } });
 

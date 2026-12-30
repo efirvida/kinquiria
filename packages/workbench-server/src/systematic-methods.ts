@@ -97,6 +97,10 @@ export const SYSTEMATIC_METHODS = {
         missing: array(nonEmpty()),
         /** Works of each stage that the person decided with an earlier version of the protocol, and can look at again. */
         earlier: object({ abstract: int(), full: int() }),
+        /** How many works of each stage the agent has still to read. */
+        forAgent: object({ abstract: int(), full: int() }),
+        /** The ids that any version of the protocol gave to a part: none is given to another. */
+        ids: array(nonEmpty()),
         reading: bool(),
       },
       { run: str() },

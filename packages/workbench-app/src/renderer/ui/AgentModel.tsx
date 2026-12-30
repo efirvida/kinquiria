@@ -131,7 +131,8 @@ export function NeedsModel({ children }: { children?: ReactNode }) {
 export function Reason({ text }: { text: string | undefined }) {
   return text === MODEL_NOT_CHOSEN ? (
     <Trans>
-      Choose a model for the agent in <a href={HREF["settings-models"]}>Settings › Models</a>.
+      Choose a model for the agent in{" "}
+      <a href={HREF["settings-models"]}>Settings › Agent and models</a>.
     </Trans>
   ) : (
     text

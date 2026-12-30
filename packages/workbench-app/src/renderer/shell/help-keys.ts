@@ -137,6 +137,7 @@ const files = (): KeyGroup[] => [
       [t`Show in the PDF`, "Ctrl+Alt+J"],
       [t`Cite a reference`, "Ctrl+Alt+C"],
       [t`Comment…`, "Ctrl+Alt+M"],
+      [t`Keep a private note`, "Ctrl+Alt+N"],
       [t`Comment out with %`, "Ctrl+/"],
       [t`Go to where it is defined`, "F12"],
       [t`Look at it here`, "Alt+F12"],
@@ -230,6 +231,15 @@ const PLACES: Partial<Record<Route, () => KeyGroup[]>> = {
       ],
     ],
   ],
+  systematic: () => [
+    [
+      t`Screening`,
+      [
+        [t`Work above, below`, "↑  ↓"],
+        [t`Include, exclude, unclear`, "I  E  U"],
+      ],
+    ],
+  ],
   files,
   manuscript: files,
   notes: maps,
@@ -263,27 +273,42 @@ export function guideOf(route: Route): { page: string; name: string } {
     case "agent":
       return { page: "agent", name: t`How to work with the agent` };
     case "files":
+      return { page: "files-it-opens", name: t`What each file opens as` };
     case "manuscript":
       return { page: "write-a-paper", name: t`How to write a paper` };
     case "reader":
       return { page: "read-and-annotate", name: t`How to read and annotate` };
     case "discover":
-    case "systematic":
       return { page: "find-literature", name: t`How to find literature` };
+    case "systematic":
+      return { page: "systematic-review", name: t`How to do a systematic review` };
+    case "keywords":
+    case "review-queue":
+    case "taxonomy":
+    case "theme":
+    case "vocabulary-map":
+      return { page: "keywords-and-themes", name: t`How to use keywords and themes` };
+    case "bibliometrics":
+      return { page: "bibliometrics", name: t`How to see the shape of a field` };
     case "notes":
     case "map":
       return { page: "maps-and-notes", name: t`How to use notes and maps` };
     case "notebook":
-    case "environments":
-    case "computers":
     case "kept-results":
-    case "deposit":
       return { page: "analyse-data", name: t`How to analyse data` };
+    case "environments":
+      return { page: "environments", name: t`How to have the packages you need` };
+    case "computers":
+      return { page: "other-computers", name: t`How to work on another computer` };
+    case "deposit":
+      return { page: "your-data", name: t`How to keep and share your work` };
     case "ledger":
       return { page: "claims", name: t`How to keep claims and their evidence` };
+    case "settings-models":
+      return { page: "models-and-permissions", name: t`How to choose the models` };
     default:
       return route === "start" || route.startsWith("settings")
-        ? { page: "first-hour", name: t`Your first hour` }
+        ? { page: "get-started", name: t`How to begin` }
         : { page: "library", name: t`How to organise your references` };
   }
 }

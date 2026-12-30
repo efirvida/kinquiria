@@ -3,6 +3,7 @@ import { go, goClaim, OPEN_PROBLEMS, type Route, systematicHref } from "../route
 import { openHelp } from "../ui/HelpButton";
 import { inMenu, runThere } from "../ui/menu-commands";
 import { togglePanel } from "../ui/panels";
+import { askProject } from "../ui/project-ask";
 
 /** Something that can be done from any place. */
 export interface Command {
@@ -67,6 +68,20 @@ export function commandsOfTheApplication(): Command[] {
     place(t`Go to Maps`, going, "map", t`canvas concept map`),
     place(t`Go to Start`, going, "start", t`home examples`),
 
+    {
+      key: "project new",
+      name: t`New project…`,
+      kind: t`Project`,
+      also: t`create folder begin`,
+      run: () => askProject("new"),
+    },
+    {
+      key: "project other",
+      name: t`Open project…`,
+      kind: t`Project`,
+      also: t`switch another folder recent`,
+      run: () => askProject("selector"),
+    },
     place(t`Search literature…`, library, "discover", t`papers find discover OpenAlex PubMed`),
     there("library", t`Add a reference…`, library, t`DOI new source paper by hand`),
     there("library", t`Import references (.bib, .ris)…`, library, t`BibTeX Mendeley EndNote`),
@@ -110,8 +125,8 @@ export function commandsOfTheApplication(): Command[] {
     there("files", t`New figure of several panels…`, files, t`create compose picture multi-panel`),
     there("files", t`Search in files…`, files, t`find text grep replace`, { keys: "Ctrl+Shift+F" }),
 
-    there("notebook", t`New script`, analysis, t`create Python R Julia`, { keys: "Ctrl+Alt+N" }),
-    there("notebook", t`New notebook`, analysis, t`create Jupyter ipynb`),
+    there("notebook", t`New script`, analysis, t`create Python`, { keys: "Ctrl+Alt+N" }),
+    there("notebook", t`New notebook`, analysis, t`create Jupyter ipynb R Julia`),
     there(
       "notebook",
       t`A folder of another computer…`,

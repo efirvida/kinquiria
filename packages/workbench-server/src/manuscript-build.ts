@@ -2,7 +2,7 @@
  * Building a manuscript (ADR-0066 settlement 5 and its second amendment): `latexmk` when it is on `PATH`, else Tectonic,
  * else a plain engine (`pdflatex`, `xelatex`, `lualatex`) driven here, with `bibtex` or `biber` when the document needs
  * one. The application's own Tectonic (tectonic-tool.ts) is a route only when nothing is found. Every process is started with a fixed argument list and no shell, with
- * shell escape off, no questions asked, a time limit and a bounded log; the auxiliary files live in the hidden build folder.
+ * no command of the document is run, no questions asked, a time limit and a bounded log; the auxiliary files live in the hidden build folder.
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -98,7 +98,10 @@ const SAFE_FLAGS = [
   "-interaction=nonstopmode",
   "-halt-on-error",
   "-file-line-error",
-  "-no-shell-escape",
+  // Only the programs that the TeX of the person trusts (`shell_escape_commands`), as it comes from its makers: minted colours
+  // code with one of them, and a figure in EPS becomes a PDF with another. A document runs no command of its own. MiKTeX does
+  // not know this flag, so nothing is run on Windows.
+  process.platform === "win32" ? "-no-shell-escape" : "-shell-restricted",
   // Where each line of the source is on the pages, for going from the text to the PDF and back (`synctex.ts`).
   "-synctex=1",
 ] as const;
@@ -122,7 +125,7 @@ export function buildArgs(
 }
 
 const TOOLCHAIN_REASON =
-  "Building needs LaTeX on this computer's PATH. Looked for latexmk, Tectonic, pdflatex, xelatex and lualatex, and none was found. Set one up in Settings, Editor and LaTeX. Your text is saved and unchanged.";
+  "Building needs LaTeX on this computer's PATH. Looked for latexmk, Tectonic, pdflatex, xelatex and lualatex, and none was found. Set one up in Settings, Writing. Your text is saved and unchanged.";
 /** Why there is no route, naming what was looked for. */
 export const unavailableReason = (wanted: Wanted): string =>
   wanted.tool !== undefined

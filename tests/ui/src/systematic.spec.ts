@@ -245,9 +245,20 @@ test("the full texts, the values, the flow, a new version of the protocol and th
   await protocol.getByRole("button", { name: "Change…" }).click();
   await expect(protocol.getByText(/^Saving makes version 3\./)).toBeVisible();
   await protocol.getByRole("textbox", { name: "Another reason to exclude" }).fill("Only a model, no tests");
+  // What an earlier version said is corrected or taken out, and a value can be a number or one of several.
+  await protocol.getByRole("textbox", { name: "E1", exact: true }).fill("No fatigue loading at all");
+  await protocol.getByRole("button", { name: "Remove E4" }).click();
+  await protocol.getByRole("combobox", { name: "What Material is" }).selectOption({ label: "One of several" });
+  await protocol.getByRole("textbox", { name: "Answers of Material" }).fill("Glass; carbon");
+  expect(await serious(page)).toEqual([]);
   await protocol.getByRole("button", { name: "Save as version 3" }).click();
   await expect(main(page).getByText("Protocol version 3")).toBeVisible();
   await expect(protocol.getByText("Only a model, no tests")).toBeVisible();
+  const saved = (await app.call("systematic.get", { id })) as { protocol: { criteria: { id: string; text: string }[]; fields: object[] } };
+  // The id of the reason that was taken out is not given to the new one.
+  expect(saved.protocol.criteria.map((one) => one.id).slice(-1)).toEqual(["E5"]);
+  expect(saved.protocol.criteria.find((one) => one.id === "E1")?.text).toBe("No fatigue loading at all");
+  expect(saved.protocol.fields[0]).toMatchObject({ name: "Material", kind: "choice", choices: ["Glass", "carbon"] });
   await protocol.locator("summary").filter({ hasText: "Versions" }).click();
   await expect(protocol.getByText("Version 3", { exact: true })).toBeVisible();
 

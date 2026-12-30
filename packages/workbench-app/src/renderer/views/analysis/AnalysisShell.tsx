@@ -190,7 +190,7 @@ function ProjectAnalysis({
                   </>
                 }
               >
-                {t`In Python, R or Julia, on this computer or on another one. The figures and tables that you keep go to the manuscript.`}
+                {t`Notebooks in Python or R and scripts in Python, on this computer or on another one. The figures and tables that you keep go to the manuscript.`}
               </Empty>
             ) : (
               <p className="empty">{t`Loading…`}</p>

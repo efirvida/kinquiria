@@ -200,7 +200,7 @@ test("build: nothing found and nothing installed says to set LaTeX up, and runs 
   await withService([], managed(false), jobs, async (service) => {
     const result = await service.build({ path: "paper/main.tex" });
     assert.equal(result.status, "toolchain_unavailable");
-    if (result.status === "toolchain_unavailable") assert.match(result.reason, /Editor and LaTeX/);
+    if (result.status === "toolchain_unavailable") assert.match(result.reason, /Settings, Writing/);
     assert.equal(jobs.length, 0);
   });
 });

@@ -179,8 +179,8 @@ test("a model set up in Settings brings the controls without a restart; one that
     await page.getByRole("menuitem", { name: "Have something reviewed…" }).click();
     const alert = page.getByRole("alert").filter({ hasText: "Choose a model for the agent" });
     await expect(alert).toBeVisible();
-    await expect(alert.getByRole("link", { name: "Settings › Models" })).toHaveAttribute("href", MODELS);
-    await expect(page.getByRole("link", { name: "Settings › Models" }).first()).toBeVisible();
+    await expect(alert.getByRole("link", { name: "Settings › Agent and models" })).toHaveAttribute("href", MODELS);
+    await expect(page.getByRole("link", { name: "Settings › Agent and models" }).first()).toBeVisible();
 
     // Chosen, and then it stops answering.
     await app.call("routing.set", { scope: "user", kind: "conversation", model: { provider: "ollama", id: "talk", family: "talk" } });

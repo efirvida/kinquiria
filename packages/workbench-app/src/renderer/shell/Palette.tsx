@@ -3,7 +3,16 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { messageOf, useBridge, useRequest } from "../bridge/bridge";
 import { readerHref } from "../pdf/target";
-import { go, goAsk, goClaim, goFile, goNotebook, goReference, resultsHref } from "../route";
+import {
+  go,
+  goAsk,
+  goClaim,
+  goFile,
+  goNotebook,
+  goReference,
+  noteHref,
+  resultsHref,
+} from "../route";
 import { useAgentConnected, useAgentModel, useHasModel } from "../ui/AgentModel";
 import type { EditorCommand } from "../ui/editor-commands";
 import { menuCommands, runThere } from "../ui/menu-commands";
@@ -148,6 +157,9 @@ export function Palette({
   const libraries = useRequest("library.libraries", {});
   const problems = useRequest("problems.list", {});
   const searches = useRequest("discover.saved.list", {});
+  const wanted = only || query === "" ? null : {};
+  const claims = useRequest("ledger.claims", wanted);
+  const notes = useRequest("notes.list", wanted);
   const found = useMatches(only ? "" : query);
   const recents = useRecents(project, inFront, 5);
 
@@ -202,6 +214,30 @@ export function Palette({
     if (query !== "")
       inProject.push(
         ...found.hits,
+        ...matching(claims.data?.claims ?? [], query, ({ text, id }) => ({
+          name: text,
+          also: id,
+        }))
+          .slice(0, LIMIT)
+          .map(({ id, text }) => ({
+            key: `claim ${id}`,
+            name: `${id} ${text}`,
+            kind: t`Claim`,
+            run: () => goClaim(id),
+          })),
+        ...matching(notes.data?.notes ?? [], query, ({ title, tags }) => ({
+          name: title,
+          also: tags.join(" "),
+        }))
+          .slice(0, LIMIT)
+          .map(({ path, title }) => ({
+            key: `note ${path}`,
+            name: title,
+            kind: t`Note`,
+            run: () => {
+              window.location.hash = noteHref(path);
+            },
+          })),
         ...matching(problems.data?.problems ?? [], query, ({ text, id }) => ({
           name: text,
           also: id,
@@ -261,10 +297,12 @@ export function Palette({
     ];
   }, [
     all,
+    claims.data,
     commands,
     editor,
     here,
     found.hits,
+    notes.data,
     only,
     problems.data,
     query,
@@ -302,6 +340,8 @@ export function Palette({
         missed.push(t`The library “${name}” was not searched. Its folder holds another library.`);
     }
     if (found.files !== undefined) missed.push(t`Files were not searched. ${found.files}`);
+    if (claims.error !== undefined) missed.push(t`Claims were not searched. ${claims.error}`);
+    if (notes.error !== undefined) missed.push(t`Notes were not searched. ${notes.error}`);
     if (problems.error !== undefined)
       missed.push(t`Open problems were not searched. ${problems.error}`);
     if (searches.error !== undefined)

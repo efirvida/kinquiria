@@ -75,7 +75,7 @@ export async function unpackReviewCopy(file: string): Promise<{ path: string; ma
   if (read.kind === "review")
     throw refusal(
       "rejected",
-      "This is a review that came back. Open it from the manuscript it is about, in its “…” menu.",
+      "This is a review that came back. Open it from the manuscript it is about, in Submit and share.",
     );
   const { copy } = read;
   const parent = dirname(file);

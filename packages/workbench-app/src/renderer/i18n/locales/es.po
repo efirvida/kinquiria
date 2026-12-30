@@ -1247,8 +1247,8 @@ msgstr "Marcado por leer: {0}."
 
 #. placeholder {0}: library.name
 #: src/renderer/views/library/useReferenceActions.tsx
-msgid "{0} may already have this reference. It waits for your decision in Imports."
-msgstr "Puede que {0} ya tenga esta referencia. Espera tu decisión en Importaciones."
+msgid "{0} may already have this reference. It waits for your decision in Documents to review."
+msgstr "Puede que {0} ya tenga esta referencia. Espera tu decisión en Documentos por revisar."
 
 #. placeholder {0}: i18n.number(n)
 #: src/renderer/viewers/csv/chartDrawing.tsx
@@ -5547,6 +5547,10 @@ msgstr "Un cuaderno"
 msgid "A notebook cell"
 msgstr "Una celda de un cuaderno"
 
+#: src/renderer/views/startup/Start.tsx
+msgid "A notebook in Python or R, or a Python script."
+msgstr "Un cuaderno en Python o R, o un script de Python."
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "A number is kept in a library with the result it comes from, and this project has no library. Add or create one in Libraries."
 msgstr "Un número se guarda en una biblioteca con el resultado del que viene, y este proyecto no tiene ninguna. Añade o crea una en Bibliotecas."
@@ -5746,10 +5750,6 @@ msgstr "Un script o un cuaderno"
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out."
 msgstr "Un script o un cuaderno que repite un caso de resultado conocido, y se para con un error cuando no sale."
-
-#: src/renderer/views/startup/Start.tsx
-msgid "A script or a notebook, in Python, R or Julia."
-msgstr "Un script o un cuaderno, en Python, R o Julia."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "a search has letters, digits, - _ . and * (a wildcard), and at most 60 characters"
@@ -7394,6 +7394,10 @@ msgstr "Respondiste: {words}"
 msgid "Answers come only from these"
 msgstr "Las respuestas salen solo de aquí"
 
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "Answers of {name}"
+msgstr "Respuestas de {name}"
+
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Answers only from {scope}"
 msgstr "Responde solo a partir de {scope}"
@@ -7754,6 +7758,10 @@ msgstr "Pedir al agente que proponga los dos"
 #: src/renderer/views/reader/Printed.tsx
 msgid "Ask the agent to read it"
 msgstr "Pedir al agente que la lea"
+
+#: src/renderer/views/systematic/SystematicPage.tsx
+msgid "Ask the agent to read what it has not read"
+msgstr "Pedir al agente que lea lo que no ha leído"
 
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Ask the agent to screen the rest"
@@ -9154,8 +9162,8 @@ msgid "Choose a model first."
 msgstr "Elige primero un modelo."
 
 #: src/renderer/ui/AgentModel.tsx
-msgid "Choose a model for the agent in <0>Settings › Models</0>."
-msgstr "Elige un modelo para el agente en <0>Ajustes › Modelos</0>."
+msgid "Choose a model for the agent in <0>Settings › Agent and models</0>."
+msgstr "Elige un modelo para el agente en <0>Ajustes › Agente y modelos</0>."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Choose a model for the agent in Settings."
@@ -9401,6 +9409,7 @@ msgstr "Cita de tu biblioteca"
 msgid "claim"
 msgstr "afirmación"
 
+#: src/renderer/shell/Palette.tsx
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
@@ -9497,6 +9506,11 @@ msgstr "Afirmaciones que se apoyan en él"
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Claims to show"
 msgstr "Afirmaciones que se muestran"
+
+#. placeholder {0}: claims.error
+#: src/renderer/shell/Palette.tsx
+msgid "Claims were not searched. {0}"
+msgstr "No se buscó en las afirmaciones. {0}"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Claims: {claims}"
@@ -10629,8 +10643,12 @@ msgid "create evidence statement"
 msgstr "crear evidencia enunciado"
 
 #: src/renderer/shell/palette-commands.ts
-msgid "create Jupyter ipynb"
-msgstr "crear cuaderno Jupyter ipynb"
+msgid "create folder begin"
+msgstr "crear carpeta empezar"
+
+#: src/renderer/shell/palette-commands.ts
+msgid "create Jupyter ipynb R Julia"
+msgstr "crear Jupyter ipynb R Julia"
 
 #: src/renderer/shell/palette-commands.ts
 msgid "create LaTeX paper document"
@@ -10650,8 +10668,8 @@ msgid "Create project"
 msgstr "Crear proyecto"
 
 #: src/renderer/shell/palette-commands.ts
-msgid "create Python R Julia"
-msgstr "crear Python R Julia"
+msgid "create Python"
+msgstr "crear Python"
 
 #: src/renderer/shell/palette-commands.ts
 msgid "create question gap"
@@ -13847,6 +13865,10 @@ msgstr "Ir a la fila"
 msgid "Go to Start"
 msgstr "Ir a Inicio"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Go to the library"
+msgstr "Ir a la biblioteca"
+
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/text/lean/LeanViewer.tsx
@@ -14408,6 +14430,14 @@ msgstr "Con qué profundidad"
 msgid "How to analyse data"
 msgstr "Cómo analizar datos"
 
+#: src/renderer/shell/help-keys.ts
+msgid "How to begin"
+msgstr "Cómo empezar"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to choose the models"
+msgstr "Cómo elegir los modelos"
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "How to connect"
 msgstr "Cómo conectar"
@@ -14417,12 +14447,24 @@ msgid "How to connect it"
 msgstr "Cómo conectarlo"
 
 #: src/renderer/shell/help-keys.ts
+msgid "How to do a systematic review"
+msgstr "Cómo hacer una revisión sistemática"
+
+#: src/renderer/shell/help-keys.ts
 msgid "How to find literature"
 msgstr "Cómo buscar literatura"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to have the packages you need"
+msgstr "Cómo tener los paquetes que necesitas"
 
 #: src/renderer/viewers/manuscript/LacksNotice.tsx
 msgid "How to install"
 msgstr "Cómo instalar"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to keep and share your work"
+msgstr "Cómo guardar y compartir tu trabajo"
 
 #: src/renderer/shell/help-keys.ts
 msgid "How to keep claims and their evidence"
@@ -14441,8 +14483,20 @@ msgid "How to read and annotate"
 msgstr "Cómo leer y anotar"
 
 #: src/renderer/shell/help-keys.ts
+msgid "How to see the shape of a field"
+msgstr "Cómo ver la forma de un campo"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to use keywords and themes"
+msgstr "Cómo usar las palabras clave y los temas"
+
+#: src/renderer/shell/help-keys.ts
 msgid "How to use notes and maps"
 msgstr "Cómo usar notas y mapas"
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to work on another computer"
+msgstr "Cómo trabajar en otro ordenador"
 
 #: src/renderer/shell/help-keys.ts
 msgid "How to work with the agent"
@@ -14666,10 +14720,6 @@ msgstr "En ningún tema."
 msgid "In project"
 msgstr "En proyecto"
 
-#: src/renderer/views/analysis/AnalysisShell.tsx
-msgid "In Python, R or Julia, on this computer or on another one. The figures and tables that you keep go to the manuscript."
-msgstr "En Python, R o Julia, en este equipo o en otro. Las figuras y tablas que conservas van al manuscrito."
-
 #: src/renderer/setup/setup-items.ts
 msgid "In the application’s folder"
 msgstr "En la carpeta de la aplicación"
@@ -14783,6 +14833,10 @@ msgstr "Incluir el PDF"
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Include when"
 msgstr "Incluir cuando"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Include, exclude, unclear"
+msgstr "Incluir, excluir, por aclarar"
 
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Included"
@@ -16165,6 +16219,10 @@ msgstr "Su exactitud en este tipo de pregunta <0>no está medida</0>. Solo sugie
 msgid "Its accuracy on this question is <0>not measured</0>."
 msgstr "Su exactitud en esta pregunta <0>no está medida</0>."
 
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "Its answers, with ; between them"
+msgstr "Sus respuestas, separadas con ;"
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its code"
 msgstr "su código"
@@ -16477,6 +16535,10 @@ msgstr "Conservar {path}"
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "Keep a figure or a table"
 msgstr "Conserva una figura o una tabla"
+
+#: src/renderer/shell/help-keys.ts
+msgid "Keep a private note"
+msgstr "Conservar una nota privada"
 
 #: src/renderer/views/library/doi-fill.tsx
 msgid "Keep all previous"
@@ -19001,6 +19063,10 @@ msgstr "Nombre del proyecto"
 msgid "Name of the series"
 msgstr "Nombre de la serie"
 
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "Name of the value"
+msgstr "Nombre del valor"
+
 #: src/renderer/views/settings/page.tsx
 msgid "Name of the variable"
 msgstr "Nombre de la variable"
@@ -19340,6 +19406,7 @@ msgstr "Nuevo término preferido…"
 msgid "New project"
 msgstr "Proyecto nuevo"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "New project…"
@@ -20915,6 +20982,7 @@ msgstr "Aún no"
 msgid "note"
 msgstr "nota"
 
+#: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/NoteFields.tsx
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/insertKinds.ts
@@ -21059,6 +21127,10 @@ msgstr "Cuadernos y scripts"
 msgid "Notebooks and scripts need pixi, a free program that makes their environments."
 msgstr "Los cuadernos y scripts necesitan pixi, un programa libre que crea sus entornos."
 
+#: src/renderer/views/analysis/AnalysisShell.tsx
+msgid "Notebooks in Python or R and scripts in Python, on this computer or on another one. The figures and tables that you keep go to the manuscript."
+msgstr "Cuadernos en Python o R y scripts en Python, en este ordenador o en otro. Las figuras y tablas que conservas van al manuscrito."
+
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Notebooks need one to run."
 msgstr "Los cuadernos necesitan uno para ejecutarse."
@@ -21120,6 +21192,11 @@ msgstr "Panel lateral de Notas"
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Notes view"
 msgstr "Vista de las notas"
+
+#. placeholder {0}: notes.error
+#: src/renderer/shell/Palette.tsx
+msgid "Notes were not searched. {0}"
+msgstr "No se buscó en las notas. {0}"
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Notes: {notes}"
@@ -21777,6 +21854,10 @@ msgstr "Una descarga más, la primera vez"
 msgid "one of {choices}"
 msgstr "uno de {choices}"
 
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "One of several"
+msgstr "Una de varias"
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "One of several figures together"
 msgstr "Una de varias figuras juntas"
@@ -22366,6 +22447,7 @@ msgstr "Los problemas abiertos no se buscaron. {0}"
 msgid "Open project"
 msgstr "Abrir proyecto"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Open project…"
@@ -23495,6 +23577,7 @@ msgstr "Programas"
 msgid "Progress"
 msgstr "Progreso"
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "Project"
@@ -24425,6 +24508,7 @@ msgstr "remoto servidor clúster SSH Slurm HPC Colab"
 #: src/renderer/views/settings/Connectors.tsx
 #: src/renderer/views/settings/Providers.tsx
 #: src/renderer/views/settings/Writing.tsx
+#: src/renderer/views/systematic/Protocol.tsx
 msgid "Remove"
 msgstr "Quitar"
 
@@ -24444,6 +24528,7 @@ msgstr "Quitar {label}"
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/Providers.tsx
+#: src/renderer/views/systematic/Protocol.tsx
 msgid "Remove {name}"
 msgstr "Quitar {name}"
 
@@ -25848,6 +25933,7 @@ msgstr "Escala: mín.–máx."
 msgid "science and statistics"
 msgstr "ciencia y estadística"
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/systematic/Screening.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Screening"
@@ -28079,6 +28165,10 @@ msgstr "La apoya"
 msgid "Surface"
 msgstr "Superficie"
 
+#: src/renderer/shell/palette-commands.ts
+msgid "switch another folder recent"
+msgstr "cambiar otra carpeta reciente"
+
 #: src/renderer/ui/TitleBar.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Switch project"
@@ -30266,12 +30356,12 @@ msgstr "El modelo o la prueba, y qué se compara con qué."
 msgid "The model took too long to answer."
 msgstr "El modelo tardó demasiado en responder."
 
+#: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/doi-fill.tsx
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The network is off for this project, so nothing was looked up."
 msgstr "La red está apagada en este proyecto, así que no se buscó nada."
 
-#: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "The network is off for this project, so nothing was looked up. <0>Library and sources</0>"
 msgstr "La red está apagada en este proyecto, así que no se buscó nada. <0>Biblioteca y fuentes</0>"
@@ -32540,8 +32630,8 @@ msgid "this is a copy to review: its text is not changed, and what you change be
 msgstr "Esta es una copia para revisar: su texto no se cambia, y lo que cambies se convierte en una sugerencia"
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "This is a review that came back. Open it from the manuscript it is about, in its “…” menu."
-msgstr "Esto es una revisión que volvió. Ábrela desde el manuscrito del que trata, en su menú “…”."
+msgid "This is a review that came back. Open it from the manuscript it is about, in Submit and share."
+msgstr "Esta es una revisión que ha vuelto. Ábrela desde el manuscrito al que se refiere, en Enviar y compartir."
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "This is an earlier check. It can only be read."
@@ -34315,8 +34405,13 @@ msgid "What"
 msgstr "Qué"
 
 #: src/renderer/views/files/Columns.tsx
+#: src/renderer/views/systematic/Protocol.tsx
 msgid "What {name} is"
 msgstr "Qué es {name}"
+
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "What {name} means"
+msgstr "Qué significa {name}"
 
 #: src/renderer/viewers/manuscript/LabelPeek.tsx
 msgid "What {name} names"
@@ -34433,6 +34528,10 @@ msgstr "¿Qué quieres saber?"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "What each check can miss"
 msgstr "Lo que cada comprobación puede pasar por alto"
+
+#: src/renderer/shell/help-keys.ts
+msgid "What each file opens as"
+msgstr "Cómo se abre cada archivo"
 
 #: src/renderer/views/settings/sections.ts
 msgid "What each kind does"
@@ -34647,6 +34746,10 @@ msgstr "lo que creó se copia a este ordenador y su máquina se devuelve"
 #: src/renderer/views/agent/SessionView.tsx
 msgid "What it may do…"
 msgstr "Qué puede hacer…"
+
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "What it means, for whoever reads the works"
+msgstr "Qué significa, para quien lea las obras"
 
 #: src/renderer/views/settings/Project.tsx
 msgid "What it must always respect"
@@ -35360,6 +35463,10 @@ msgstr "Palabras, figuras, secciones y declaraciones"
 msgid "Work"
 msgstr "Obra"
 
+#: src/renderer/shell/help-keys.ts
+msgid "Work above, below"
+msgstr "Obra anterior, siguiente"
+
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/settings/Outside.tsx
 #: src/renderer/views/settings/sections.ts
@@ -36022,8 +36129,8 @@ msgid "You have no account {value} on {computer}."
 msgstr "No tienes la cuenta {value} en {computer}."
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
-msgid "You have no note yet. Write one in Maps and notes."
-msgstr "Todavía no tienes ninguna nota. Escribe una en Mapas y notas."
+msgid "You have no note yet. Write one in Notes."
+msgstr "Todavía no tienes ninguna nota. Escribe una en Notas."
 
 #: src/renderer/views/library/ReferenceDetail.tsx
 msgid "You have not confirmed it yet."
@@ -36234,10 +36341,6 @@ msgstr "Tus archivos se guardaron primero. El PDF cambia solo si la compilación
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Your files, your sources and the agent's answers are not translated."
 msgstr "Tus archivos, tus fuentes y las respuestas del agente no se traducen."
-
-#: src/renderer/shell/help-keys.ts
-msgid "Your first hour"
-msgstr "Tu primera hora"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Your Google account"

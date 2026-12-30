@@ -369,7 +369,7 @@
   function added(list, library) {
     list.forEach(row => { row.dataset.state = list.length > 1 ? 'discarded' : 'done'; if (list.length === 1) setResult(row, 'Added to ' + library + '.', true); });
     if (list.length === 1) return;
-    addResult.textContent = list.length + ' documents added to ' + library + '.'; addResult.hidden = false;
+    addResult.innerHTML = list.length + ' documents added to ' + library + '. <a href="library.html">Go to the library</a>'; addResult.hidden = false;
     filter(); showSelected(waiting()[0]);
   }
 

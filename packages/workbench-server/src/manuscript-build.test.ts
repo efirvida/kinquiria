@@ -75,6 +75,8 @@ const writingRunner =
     return ok(over);
   };
 
+const NO_COMMANDS = process.platform === "win32" ? "-no-shell-escape" : "-shell-restricted";
+
 test("the tool is latexmk before tectonic, tectonic alone, or neither", () => {
   const both = (n: string) => `/bin/${n}`;
   assert.deepEqual(chooseTool(both), {
@@ -115,7 +117,7 @@ test("latexmk: fixed argv, shell escape off, cwd is the manuscript's folder, PDF
       assert.equal(jobs.length, 1);
       const job = jobs[0] as BuildJob;
       assert.equal(job.command, "/usr/bin/latexmk");
-      assert.ok(job.args.includes("-no-shell-escape"));
+      assert.ok(job.args.includes(NO_COMMANDS));
       assert.ok(job.args.includes("-interaction=nonstopmode"));
       assert.ok(job.args.includes("-halt-on-error"));
       assert.equal(job.args.at(-1), "main.tex");
@@ -543,7 +545,7 @@ test("plain engine argv: fixed, shell escape off, output folder, the base name l
     "-interaction=nonstopmode",
     "-halt-on-error",
     "-file-line-error",
-    "-no-shell-escape",
+    NO_COMMANDS,
     "-synctex=1",
     "-output-directory=/o",
     "a b;rm.tex",
@@ -566,7 +568,7 @@ test("a document with no bibliography and nothing to settle takes one engine pas
         result.steps?.map((s) => s.tool),
         ["pdflatex"],
       );
-      assert.ok(jobs[0]?.args.includes("-no-shell-escape"));
+      assert.ok(jobs[0]?.args.includes(NO_COMMANDS));
       assert.equal(jobs[0]?.args.at(-1), "main.tex");
       assert.match(result.log, /==> pdflatex, pass 1/);
     },

@@ -103,7 +103,9 @@ function Page({ path, onFullTexts }: PageProps) {
     );
   };
   const exporting = useReviewExport(review?.id);
-  const waiting = review?.[screening.stage].todo ?? 0;
+  // The values are read with the full texts.
+  const stage = part === "extraction" ? "full" : screening.stage;
+  const waiting = review?.[stage].todo ?? 0;
   const more = (): readonly MenuRow[] => {
     if (review === undefined) return [];
     const { id: of } = review;
@@ -111,28 +113,29 @@ function Page({ path, onFullTexts }: PageProps) {
       ...(part === "protocol"
         ? []
         : [{ label: t`Change the protocol…`, icon: "pencil" as const, run: () => to("edit") }]),
-      ...(waiting > 0
+      ...(review.forAgent[stage] > 0
         ? [
             {
-              label: t`Ask the agent to screen the rest`,
+              label:
+                waiting > 0
+                  ? t`Ask the agent to screen the rest`
+                  : t`Ask the agent to read what it has not read`,
               icon: "sparkle" as const,
               agent: true as const,
               ...(review.reading
                 ? { reason: t`The agent is already reading the works of this review.` }
                 : {
                     run: () =>
-                      void bridge
-                        .request("systematic.read", { id: of, stage: screening.stage })
-                        .then(
-                          () =>
-                            say(
-                              <>
-                                {t`The agent is reading the works. What it suggests appears here.`}{" "}
-                                <a href={HREF.agent}>{t`See its work`}</a>
-                              </>,
-                            ),
-                          fail,
-                        ),
+                      void bridge.request("systematic.read", { id: of, stage }).then(
+                        () =>
+                          say(
+                            <>
+                              {t`The agent is reading the works. What it suggests appears here.`}{" "}
+                              <a href={HREF.agent}>{t`See its work`}</a>
+                            </>,
+                          ),
+                        fail,
+                      ),
                   }),
             },
           ]

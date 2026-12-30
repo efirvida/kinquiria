@@ -82,7 +82,7 @@ const WORK: readonly {
     href: HREF.notebook,
     icon: "bar-chart",
     name: msg`Analyse data`,
-    about: msg`A script or a notebook, in Python, R or Julia.`,
+    about: msg`A notebook in Python or R, or a Python script.`,
   },
   {
     href: HREF.manuscript,

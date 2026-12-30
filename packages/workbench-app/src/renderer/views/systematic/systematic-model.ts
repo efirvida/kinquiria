@@ -63,13 +63,19 @@ export function nextId(prefix: "I" | "E" | "F", ids: readonly string[]): string 
   return `${prefix}${highest + 1}`;
 }
 
-export function withCriterion(protocol: Protocol, kind: Criterion["kind"], text: string): Protocol {
+/** `taken`: the ids that earlier versions gave to parts that are no longer there. */
+export function withCriterion(
+  protocol: Protocol,
+  kind: Criterion["kind"],
+  text: string,
+  taken: readonly string[] = [],
+): Protocol {
   const words = text.trim();
   if (words === "") return protocol;
-  const id = nextId(
-    kind === "include" ? "I" : "E",
-    protocol.criteria.map((one) => one.id),
-  );
+  const id = nextId(kind === "include" ? "I" : "E", [
+    ...taken,
+    ...protocol.criteria.map((one) => one.id),
+  ]);
   // The reasons to include are read before the reasons to exclude, each kind in the order it was written.
   const criteria = [...protocol.criteria, { id, kind, text: words }];
   return {
@@ -82,15 +88,38 @@ export function withCriterion(protocol: Protocol, kind: Criterion["kind"], text:
 }
 
 /** A value added by its name is a text until its protocol says otherwise. */
-export function withField(protocol: Protocol, name: string): Protocol {
+export function withField(
+  protocol: Protocol,
+  name: string,
+  taken: readonly string[] = [],
+): Protocol {
   const words = name.trim();
   if (words === "") return protocol;
-  const id = nextId(
-    "F",
-    protocol.fields.map((one) => one.id),
-  );
+  const id = nextId("F", [...taken, ...protocol.fields.map((one) => one.id)]);
   return { ...protocol, fields: [...protocol.fields, { id, name: words, kind: "text" }] };
 }
+
+/** The protocol with a part changed, or taken out when nothing is given for it. */
+export const withPart = (protocol: Protocol, id: string, change: object | undefined): Protocol => {
+  const of = <T extends { readonly id: string }>(rows: readonly T[]): T[] =>
+    rows.flatMap((one) =>
+      one.id !== id ? [one] : change === undefined ? [] : [{ ...one, ...change }],
+    );
+  return { ...protocol, criteria: of(protocol.criteria), fields: of(protocol.fields) };
+};
+
+/** What was left empty is taken out, and a value keeps answers only when it is one of several. */
+export const tidy = (protocol: Protocol): Protocol => ({
+  ...protocol,
+  criteria: protocol.criteria.filter(({ text }) => text.trim() !== ""),
+  fields: protocol.fields
+    .filter(({ name }) => name.trim() !== "")
+    .map(({ choices, definition, ...one }) => ({
+      ...one,
+      ...(definition === undefined || definition.trim() === "" ? {} : { definition }),
+      ...(one.kind === "choice" ? { choices: choices ?? [] } : {}),
+    })),
+});
 
 export const EMPTY_PROTOCOL: Protocol = {
   question: "",

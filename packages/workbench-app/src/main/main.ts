@@ -153,7 +153,7 @@ async function start(): Promise<void> {
       properties: ["openFile"],
       ...(dialogProjectDir ? { defaultPath: dialogProjectDir } : {}),
       filters: [
-        { name: "References", extensions: ["bib", "ris", "json"] },
+        { name: "References", extensions: ["bib", "ris", "json", "pdf"] },
         { name: "All files", extensions: ["*"] },
       ],
     });

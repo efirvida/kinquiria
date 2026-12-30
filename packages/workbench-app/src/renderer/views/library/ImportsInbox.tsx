@@ -457,7 +457,7 @@ export function ImportsMain({
         <ImportNotice bib={bib} />
         {inbox.added !== undefined && (
           <p className="meta" id="add-result" role="status">
-            {inbox.added}
+            {inbox.added} <a href={HREF.library}>{t`Go to the library`}</a>
           </p>
         )}
         {inbox.discarded !== undefined && (

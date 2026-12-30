@@ -61,10 +61,7 @@ export function AddReference({
     } catch (failure) {
       setError(
         refusalOf(failure).code === "network_not_granted" ? (
-          <Trans>
-            The network is off for this project, so nothing was looked up.{" "}
-            <a href={HREF["settings-sources"]}>Library and sources</a>
-          </Trans>
+          <Trans>The network is off for this project, so nothing was looked up.</Trans>
         ) : (
           messageOf(failure)
         ),

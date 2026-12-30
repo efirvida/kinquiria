@@ -31,6 +31,7 @@ import {
   setCell,
   stageKeys,
   valueProblem,
+  waitsForAgent,
 } from "./systematic-store.js";
 import { locate, type PagedText, pagedText, workPlaces } from "./systematic-text.js";
 
@@ -279,13 +280,13 @@ export async function readForReview(
     return work !== undefined && places.text(work) !== undefined;
   });
   const earlier = decisions(workspace, id, stage);
-  // As second reader the agent reads every work, also the ones the person decided, without seeing that decision.
-  const second = protocol.readers === "agent";
   const todo = keys.filter((key) => {
     const record = earlier.get(key);
     if (workOf(key) === undefined) return false;
-    if (record?.agent !== undefined && request.redo !== true) return false;
-    return second || record?.person === undefined;
+    // Read again: as if the agent had said nothing yet.
+    const before = record === undefined ? undefined : { ...record };
+    if (request.redo === true) delete before?.agent;
+    return waitsForAgent(before, protocol.readers);
   });
   const batch = limit === 0 ? todo : todo.slice(0, limit);
   const out = {

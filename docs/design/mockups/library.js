@@ -456,7 +456,7 @@
     const d = dialog('fta', {
       title: all ? 'Complete your libraries' : 'Complete this library', icon: 'download', wide: true, note: lead,
       body: (state === 'waiting' ? '<div class="notice is-warn" role="status">' + icon('lock') + '<div><p><b>Waiting for you.</b> onlinelibrary.wiley.com asks if you are a robot. Answer in the window that opened; its 6 references then go on by themselves.</p><button class="btn btn-sm" type="button">Skip this site</button></div></div>' : '') +
-        (state === 'offline' ? '<div class="notice is-error" role="alert">' + icon('alert') + '<p>The network is off for this project, so nothing was looked up. <a href="settings-sources.html">Library and sources</a></p></div>' : '') +
+        (state === 'offline' ? '<div class="notice is-error" role="alert">' + icon('alert') + '<p>The network is off for this project, so nothing was looked up.</p></div>' : '') +
         '<div class="lb-steps" role="group" aria-label="What is missing">' + WORK.map(line).join('') + '</div>' +
         (running ? yourself(2) : done ? yourself(state === 'done' ? 5 : 2) : '') + (all && state === 'ready' ? '<p class="meta">Lab shared is read-only and is left out.</p>' : ''),
       actions: state === 'ready' ? [{ label: 'Cancel' }, { label: 'Start', primary: true, id: 'fta-start', act: () => { setTimeout(() => complete('running')); } }] : running ? [{ label: 'Stop', id: 'fta-cancel', act: () => { setTimeout(() => complete('cancelled')); } }] : [{ label: 'Close' }]

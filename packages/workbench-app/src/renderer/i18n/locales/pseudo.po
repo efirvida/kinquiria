@@ -1247,7 +1247,7 @@ msgstr ""
 
 #. placeholder {0}: library.name
 #: src/renderer/views/library/useReferenceActions.tsx
-msgid "{0} may already have this reference. It waits for your decision in Imports."
+msgid "{0} may already have this reference. It waits for your decision in Documents to review."
 msgstr ""
 
 #. placeholder {0}: i18n.number(n)
@@ -5547,6 +5547,10 @@ msgstr ""
 msgid "A notebook cell"
 msgstr ""
 
+#: src/renderer/views/startup/Start.tsx
+msgid "A notebook in Python or R, or a Python script."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "A number is kept in a library with the result it comes from, and this project has no library. Add or create one in Libraries."
 msgstr ""
@@ -5745,10 +5749,6 @@ msgstr ""
 
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out."
-msgstr ""
-
-#: src/renderer/views/startup/Start.tsx
-msgid "A script or a notebook, in Python, R or Julia."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -7394,6 +7394,10 @@ msgstr ""
 msgid "Answers come only from these"
 msgstr ""
 
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "Answers of {name}"
+msgstr ""
+
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Answers only from {scope}"
 msgstr ""
@@ -7753,6 +7757,10 @@ msgstr ""
 
 #: src/renderer/views/reader/Printed.tsx
 msgid "Ask the agent to read it"
+msgstr ""
+
+#: src/renderer/views/systematic/SystematicPage.tsx
+msgid "Ask the agent to read what it has not read"
 msgstr ""
 
 #: src/renderer/views/systematic/SystematicPage.tsx
@@ -9154,7 +9162,7 @@ msgid "Choose a model first."
 msgstr ""
 
 #: src/renderer/ui/AgentModel.tsx
-msgid "Choose a model for the agent in <0>Settings › Models</0>."
+msgid "Choose a model for the agent in <0>Settings › Agent and models</0>."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -9401,6 +9409,7 @@ msgstr ""
 msgid "claim"
 msgstr ""
 
+#: src/renderer/shell/Palette.tsx
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/Preview.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
@@ -9496,6 +9505,11 @@ msgstr ""
 
 #: src/renderer/views/ledger/LedgerSidePanel.tsx
 msgid "Claims to show"
+msgstr ""
+
+#. placeholder {0}: claims.error
+#: src/renderer/shell/Palette.tsx
+msgid "Claims were not searched. {0}"
 msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
@@ -10629,7 +10643,11 @@ msgid "create evidence statement"
 msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
-msgid "create Jupyter ipynb"
+msgid "create folder begin"
+msgstr ""
+
+#: src/renderer/shell/palette-commands.ts
+msgid "create Jupyter ipynb R Julia"
 msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
@@ -10650,7 +10668,7 @@ msgid "Create project"
 msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
-msgid "create Python R Julia"
+msgid "create Python"
 msgstr ""
 
 #: src/renderer/shell/palette-commands.ts
@@ -13847,6 +13865,10 @@ msgstr ""
 msgid "Go to Start"
 msgstr ""
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Go to the library"
+msgstr ""
+
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/text/lean/LeanViewer.tsx
@@ -14408,6 +14430,14 @@ msgstr ""
 msgid "How to analyse data"
 msgstr ""
 
+#: src/renderer/shell/help-keys.ts
+msgid "How to begin"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to choose the models"
+msgstr ""
+
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "How to connect"
 msgstr ""
@@ -14417,11 +14447,23 @@ msgid "How to connect it"
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
+msgid "How to do a systematic review"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
 msgid "How to find literature"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to have the packages you need"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/LacksNotice.tsx
 msgid "How to install"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to keep and share your work"
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
@@ -14441,7 +14483,19 @@ msgid "How to read and annotate"
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
+msgid "How to see the shape of a field"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to use keywords and themes"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
 msgid "How to use notes and maps"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "How to work on another computer"
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
@@ -14666,10 +14720,6 @@ msgstr ""
 msgid "In project"
 msgstr ""
 
-#: src/renderer/views/analysis/AnalysisShell.tsx
-msgid "In Python, R or Julia, on this computer or on another one. The figures and tables that you keep go to the manuscript."
-msgstr ""
-
 #: src/renderer/setup/setup-items.ts
 msgid "In the application’s folder"
 msgstr ""
@@ -14782,6 +14832,10 @@ msgstr ""
 
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Include when"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "Include, exclude, unclear"
 msgstr ""
 
 #: src/renderer/views/systematic/Screening.tsx
@@ -16165,6 +16219,10 @@ msgstr ""
 msgid "Its accuracy on this question is <0>not measured</0>."
 msgstr ""
 
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "Its answers, with ; between them"
+msgstr ""
+
 #: src/renderer/views/agent/review/Draft.tsx
 msgid "its code"
 msgstr ""
@@ -16476,6 +16534,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "Keep a figure or a table"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "Keep a private note"
 msgstr ""
 
 #: src/renderer/views/library/doi-fill.tsx
@@ -19001,6 +19063,10 @@ msgstr ""
 msgid "Name of the series"
 msgstr ""
 
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "Name of the value"
+msgstr ""
+
 #: src/renderer/views/settings/page.tsx
 msgid "Name of the variable"
 msgstr ""
@@ -19340,6 +19406,7 @@ msgstr ""
 msgid "New project"
 msgstr ""
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "New project…"
@@ -20915,6 +20982,7 @@ msgstr ""
 msgid "note"
 msgstr ""
 
+#: src/renderer/shell/Palette.tsx
 #: src/renderer/ui/NoteFields.tsx
 #: src/renderer/viewers/manuscript/build.ts
 #: src/renderer/viewers/manuscript/insertKinds.ts
@@ -21059,6 +21127,10 @@ msgstr ""
 msgid "Notebooks and scripts need pixi, a free program that makes their environments."
 msgstr ""
 
+#: src/renderer/views/analysis/AnalysisShell.tsx
+msgid "Notebooks in Python or R and scripts in Python, on this computer or on another one. The figures and tables that you keep go to the manuscript."
+msgstr ""
+
 #: src/renderer/views/settings/Notebooks.tsx
 msgid "Notebooks need one to run."
 msgstr ""
@@ -21119,6 +21191,11 @@ msgstr ""
 
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "Notes view"
+msgstr ""
+
+#. placeholder {0}: notes.error
+#: src/renderer/shell/Palette.tsx
+msgid "Notes were not searched. {0}"
 msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
@@ -21777,6 +21854,10 @@ msgstr ""
 msgid "one of {choices}"
 msgstr ""
 
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "One of several"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "One of several figures together"
 msgstr ""
@@ -22366,6 +22447,7 @@ msgstr ""
 msgid "Open project"
 msgstr ""
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/startup/Welcome.tsx
 msgid "Open project…"
@@ -23495,6 +23577,7 @@ msgstr ""
 msgid "Progress"
 msgstr ""
 
+#: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/library/Keywords.tsx
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "Project"
@@ -24425,6 +24508,7 @@ msgstr ""
 #: src/renderer/views/settings/Connectors.tsx
 #: src/renderer/views/settings/Providers.tsx
 #: src/renderer/views/settings/Writing.tsx
+#: src/renderer/views/systematic/Protocol.tsx
 msgid "Remove"
 msgstr ""
 
@@ -24444,6 +24528,7 @@ msgstr ""
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/Providers.tsx
+#: src/renderer/views/systematic/Protocol.tsx
 msgid "Remove {name}"
 msgstr ""
 
@@ -25848,6 +25933,7 @@ msgstr ""
 msgid "science and statistics"
 msgstr ""
 
+#: src/renderer/shell/help-keys.ts
 #: src/renderer/views/systematic/Screening.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Screening"
@@ -28079,6 +28165,10 @@ msgstr ""
 msgid "Surface"
 msgstr ""
 
+#: src/renderer/shell/palette-commands.ts
+msgid "switch another folder recent"
+msgstr ""
+
 #: src/renderer/ui/TitleBar.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Switch project"
@@ -30266,12 +30356,12 @@ msgstr ""
 msgid "The model took too long to answer."
 msgstr ""
 
+#: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/doi-fill.tsx
 #: src/renderer/views/library/FolderImport.tsx
 msgid "The network is off for this project, so nothing was looked up."
 msgstr ""
 
-#: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "The network is off for this project, so nothing was looked up. <0>Library and sources</0>"
 msgstr ""
@@ -32540,7 +32630,7 @@ msgid "this is a copy to review: its text is not changed, and what you change be
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "This is a review that came back. Open it from the manuscript it is about, in its “…” menu."
+msgid "This is a review that came back. Open it from the manuscript it is about, in Submit and share."
 msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
@@ -34315,7 +34405,12 @@ msgid "What"
 msgstr ""
 
 #: src/renderer/views/files/Columns.tsx
+#: src/renderer/views/systematic/Protocol.tsx
 msgid "What {name} is"
+msgstr ""
+
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "What {name} means"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/LabelPeek.tsx
@@ -34432,6 +34527,10 @@ msgstr ""
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "What each check can miss"
+msgstr ""
+
+#: src/renderer/shell/help-keys.ts
+msgid "What each file opens as"
 msgstr ""
 
 #: src/renderer/views/settings/sections.ts
@@ -34646,6 +34745,10 @@ msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
 msgid "What it may do…"
+msgstr ""
+
+#: src/renderer/views/systematic/Protocol.tsx
+msgid "What it means, for whoever reads the works"
 msgstr ""
 
 #: src/renderer/views/settings/Project.tsx
@@ -35360,6 +35463,10 @@ msgstr ""
 msgid "Work"
 msgstr ""
 
+#: src/renderer/shell/help-keys.ts
+msgid "Work above, below"
+msgstr ""
+
 #: src/renderer/shell/palette-commands.ts
 #: src/renderer/views/settings/Outside.tsx
 #: src/renderer/views/settings/sections.ts
@@ -36022,7 +36129,7 @@ msgid "You have no account {value} on {computer}."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
-msgid "You have no note yet. Write one in Maps and notes."
+msgid "You have no note yet. Write one in Notes."
 msgstr ""
 
 #: src/renderer/views/library/ReferenceDetail.tsx
@@ -36233,10 +36340,6 @@ msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Your files, your sources and the agent's answers are not translated."
-msgstr ""
-
-#: src/renderer/shell/help-keys.ts
-msgid "Your first hour"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

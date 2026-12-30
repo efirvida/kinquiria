@@ -590,6 +590,13 @@ export function stageKeys(
   };
 }
 
+/**
+ * Whether the agent has still to read a work. As second reader it reads every one, also those the person decided, without
+ * seeing that decision.
+ */
+export const waitsForAgent = (record: JudgmentRecord | undefined, readers: Readers): boolean =>
+  record?.agent === undefined && (readers === "agent" || record?.person === undefined);
+
 /** Whether the person took what the agent said about a work. */
 const changed = ({ person, agent, rejected, settled }: JudgmentRecord): boolean =>
   rejected === true ||

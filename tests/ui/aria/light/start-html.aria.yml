@@ -79,7 +79,7 @@
       - /url: library.html
     - link "Read a paper closely Highlight, take notes, extract tables.":
       - /url: reader.html
-    - link "Analyse data A script or a notebook, in Python, R or Julia.":
+    - link "Analyse data A notebook in Python or R, or a Python script.":
       - /url: analysis.html
     - link "Write a manuscript A draft, an independent review, your decision.":
       - /url: files-manuscript.html

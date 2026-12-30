@@ -11,10 +11,12 @@ import {
   nextId,
   nextKey,
   suggestionOf,
+  tidy,
   type ValueRow,
   type WorkRow,
   withCriterion,
   withField,
+  withPart,
 } from "../src/renderer/views/systematic/systematic-model.ts";
 
 const said = (outcome: "include" | "exclude" | "unclear", more: object = {}) =>
@@ -102,4 +104,21 @@ test("a reason written after a number starts small, and a name keeps its capital
   assert.equal(afterNumber("Not about bonded joints"), "not about bonded joints");
   assert.equal(afterNumber("S–N curves only"), "S–N curves only");
   assert.equal(afterNumber("CZM missing"), "CZM missing");
+});
+
+test("a part of the protocol is changed or taken out, and its id is given to no other", () => {
+  let protocol = withCriterion(EMPTY_PROTOCOL, "exclude", "No fatigue");
+  protocol = withCriterion(protocol, "exclude", "No tests");
+  protocol = withPart(protocol, "E1", { text: "No fatigue loading" });
+  protocol = withPart(protocol, "E2", undefined);
+  assert.deepEqual(protocol.criteria, [{ id: "E1", kind: "exclude", text: "No fatigue loading" }]);
+  assert.equal(withCriterion(protocol, "exclude", "Other", ["E1", "E2"]).criteria[1]?.id, "E3");
+  protocol = withField(protocol, "Load ratio");
+  protocol = withPart(protocol, "F1", { kind: "choice", choices: ["R", "S"], definition: " " });
+  assert.deepEqual(tidy(protocol).fields, [
+    { id: "F1", name: "Load ratio", kind: "choice", choices: ["R", "S"] },
+  ]);
+  protocol = withPart(protocol, "F1", { kind: "number" });
+  assert.deepEqual(tidy(protocol).fields, [{ id: "F1", name: "Load ratio", kind: "number" }]);
+  assert.deepEqual(tidy(withPart(protocol, "E1", { text: " " })).criteria, []);
 });

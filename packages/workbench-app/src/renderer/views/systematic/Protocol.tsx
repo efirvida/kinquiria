@@ -15,8 +15,10 @@ import {
   type Field,
   type Protocol,
   type Review,
+  tidy,
   withCriterion,
   withField,
+  withPart,
 } from "./systematic-model";
 
 type Searched = {
@@ -84,6 +86,90 @@ function Fields({ rows }: { rows: readonly Field[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+type Change = (id: string, change: object | undefined) => void;
+
+function RemovePart({ name, onRemove }: { name: string; onRemove(): void }) {
+  const { t } = useLingui();
+  return (
+    <button
+      className="btn btn-ghost btn-icon btn-sm"
+      type="button"
+      aria-label={t`Remove ${name}`}
+      title={t`Remove`}
+      onClick={onRemove}
+    >
+      <Icon name="x" />
+    </button>
+  );
+}
+
+/** The reasons of a kind, each with its words to change and the way to take it out. */
+function LinesForm({ rows, onChange }: { rows: readonly Criterion[]; onChange: Change }) {
+  return (
+    <ul className="rv-list is-edit">
+      {rows.map(({ id, text }) => (
+        <li key={id}>
+          <span>{id}</span>
+          <input
+            className="input"
+            aria-label={id}
+            value={text}
+            onChange={(event) => onChange(id, { text: event.target.value })}
+          />
+          <RemovePart name={id} onRemove={() => onChange(id, undefined)} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function FieldForm({ field, onChange }: { field: Field; onChange: Change }) {
+  const { t } = useLingui();
+  const { id, name, kind, definition } = field;
+  const [answers, setAnswers] = useState((field.choices ?? []).join("; "));
+  return (
+    <li>
+      <input
+        className="input"
+        aria-label={t`Name of the value`}
+        value={name}
+        onChange={(event) => onChange(id, { name: event.target.value })}
+      />
+      <select
+        className="select"
+        aria-label={t`What ${name} is`}
+        value={kind}
+        onChange={(event) => onChange(id, { kind: event.target.value })}
+      >
+        <option value="text">{t`Text`}</option>
+        <option value="number">{t`Number`}</option>
+        <option value="choice">{t`One of several`}</option>
+      </select>
+      <RemovePart name={name} onRemove={() => onChange(id, undefined)} />
+      <input
+        className="input"
+        aria-label={t`What ${name} means`}
+        placeholder={t`What it means, for whoever reads the works`}
+        value={definition ?? ""}
+        onChange={(event) => onChange(id, { definition: event.target.value })}
+      />
+      {kind === "choice" && (
+        <input
+          className="input"
+          aria-label={t`Answers of ${name}`}
+          placeholder={t`Its answers, with ; between them`}
+          value={answers}
+          onChange={(event) => {
+            setAnswers(event.target.value);
+            const choices = event.target.value.split(";").map((one) => one.trim());
+            onChange(id, { choices: choices.filter((one) => one !== "") });
+          }}
+        />
+      )}
+    </li>
   );
 }
 
@@ -172,12 +258,14 @@ function ProtocolForm({
   const question = useRef<HTMLTextAreaElement>(null);
   const words = useRef<HTMLInputElement>(null);
   const providers = chosen ?? sources?.slice(0, 1).map(({ id }) => id) ?? [];
+  const taken = review?.ids;
+  const change: Change = (id, to) => setDraft((now) => withPart(now, id, to));
   const add = (kind: "include" | "exclude") => {
-    setDraft((now) => withCriterion(now, kind, more[kind]));
+    setDraft((now) => withCriterion(now, kind, more[kind], taken));
     setMore((now) => ({ ...now, [kind]: "" }));
   };
   const addField = () => {
-    setDraft((now) => withField(now, more.field));
+    setDraft((now) => withField(now, more.field, taken));
     setMore((now) => ({ ...now, field: "" }));
   };
   const save = async () => {
@@ -191,10 +279,11 @@ function ProtocolForm({
             : undefined;
     if (missing !== undefined) return missing.current?.focus();
     // What was written and not added yet is part of what is saved.
-    const whole = withField(
-      withCriterion(withCriterion(draft, "include", more.include), "exclude", more.exclude),
-      more.field,
+    const reasons = (["include", "exclude"] as const).reduce(
+      (now, kind) => withCriterion(now, kind, more[kind], taken),
+      draft,
     );
+    const whole = tidy(withField(reasons, more.field, taken));
     setBusy(true);
     setFailure(undefined);
     try {
@@ -261,7 +350,7 @@ function ProtocolForm({
       </section>
       <section>
         <h2>{t`Include when`}</h2>
-        <Lines rows={include} />
+        <LinesForm rows={include} onChange={change} />
         <Another
           label={t`Another reason to include`}
           value={more.include}
@@ -271,7 +360,7 @@ function ProtocolForm({
       </section>
       <section>
         <h2>{t`Exclude when`}</h2>
-        <Lines rows={exclude} />
+        <LinesForm rows={exclude} onChange={change} />
         <Another
           label={t`Another reason to exclude`}
           value={more.exclude}
@@ -318,7 +407,13 @@ function ProtocolForm({
       </section>
       <section>
         <h2>{t`What to extract`}</h2>
-        {draft.fields.length > 0 && <Fields rows={draft.fields} />}
+        {draft.fields.length > 0 && (
+          <ul className="rv-list is-fields is-edit">
+            {draft.fields.map((field) => (
+              <FieldForm key={field.id} field={field} onChange={change} />
+            ))}
+          </ul>
+        )}
         <Another
           label={t`Another value to extract`}
           value={more.field}
