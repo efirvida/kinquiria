@@ -3,7 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { Command } from "../../ui/Command";
 import { Icon } from "../../ui/Icon";
 import { panelId, Tabs, tabId } from "../../ui/Tabs";
-import { type Build, logOf, type Part, type Problem, problemsOf, remedyOf, stateOf } from "./build";
+import {
+  type Build,
+  logOf,
+  type Part,
+  type Problem,
+  problemsBefore,
+  problemsOf,
+  remedyOf,
+  stateOf,
+} from "./build";
+import type { BeforeBuild } from "./LacksNotice";
 
 export type PanelTab = "build" | "writing" | "log";
 
@@ -30,6 +40,7 @@ const LOOK = { "x-circle": "is-bad", alert: "is-warn", info: "is-quiet" } as con
 export function ProblemsPanel({
   tab,
   build,
+  before,
   root,
   conflict,
   pages,
@@ -42,6 +53,8 @@ export function ProblemsPanel({
 }: {
   tab: PanelTab;
   build: Build;
+  /** What is known to stop a build before one is made. */
+  before?: BeforeBuild | undefined;
   root: string;
   conflict?: string | undefined;
   pages?: number | undefined;
@@ -59,8 +72,11 @@ export function ProblemsPanel({
   const { result } = build;
   // biome-ignore lint/correctness/useExhaustiveDependencies: another log starts at its end.
   useEffect(() => setWhole(false), [result]);
-  const problems = problemsOf(result, root);
-  const remedy = remedyOf(result);
+  const problems = [
+    ...(before === undefined ? [] : problemsBefore(result, root, before)),
+    ...problemsOf(result, root),
+  ];
+  const remedy = remedyOf(result, before);
   const log = logOf(result);
   const said = stateOf(build, {
     ...(conflict === undefined ? {} : { conflict }),

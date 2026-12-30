@@ -2784,6 +2784,10 @@ msgstr ""
 msgid "{more, plural, one {and # change more} other {and # changes more}}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "{more, plural, one {and # more} other {and # more}}"
+msgstr ""
+
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "{more} more files are not listed."
 msgstr ""
@@ -3030,6 +3034,10 @@ msgstr ""
 #. placeholder {0}: to + 1
 #: src/renderer/views/library/useLibraryManager.ts
 msgid "{name} is now number {0}."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "{name} is of the package {needed}, which the document does not load"
 msgstr ""
 
 #: src/renderer/views/library/useLibraryManager.ts
@@ -4355,11 +4363,21 @@ msgstr ""
 msgid "<0>{0}</0> {1}, at least {2}"
 msgstr ""
 
+#. placeholder {0}: first.name
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "<0>{0}</0> and others are of packages that this document does not load: <1/>."
+msgstr ""
+
 #. placeholder {0}: number(summary.confirmedToReserved)
 #. placeholder {1}: number(summary.notClassified)
 #. placeholder {2}: number(summary.notRun)
 #: src/renderer/views/library/Taxonomy.tsx
 msgid "<0>{0}</0> in no theme · <1>{1}</1> not sorted · <2>{2}</2> not looked at"
+msgstr ""
+
+#. placeholder {0}: first.name
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "<0>{0}</0> is of the package <1/>, which this document does not load."
 msgstr ""
 
 #. placeholder {0}: number(rows.length)
@@ -5950,6 +5968,14 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/definitions.tsx
 msgid "Add the line"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "Add the package"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "Add the packages"
 msgstr ""
 
 #: src/renderer/views/systematic/useReviewExport.tsx
@@ -13367,6 +13393,10 @@ msgstr ""
 msgid "How to find literature"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "How to install"
+msgstr ""
+
 #: src/renderer/shell/help-keys.ts
 msgid "How to keep claims and their evidence"
 msgstr ""
@@ -19365,6 +19395,7 @@ msgstr ""
 #: src/renderer/setup/SetupItem.tsx
 #: src/renderer/viewers/chart-data/AgentReading.tsx
 #: src/renderer/viewers/figure-panels/CaptionStep.tsx
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
 #: src/renderer/views/analysis/FirstEnvironment.tsx
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "Not now"
@@ -28017,6 +28048,14 @@ msgstr ""
 msgid "The LaTeX of this computer does not have {file}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "The LaTeX of this computer does not have <0/>, which this document loads. Without it the build stops."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
+msgid "The LaTeX of this computer does not have <0/>, which this document loads. Without them the build stops."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the ledger is changed only through its own tools"
 msgstr ""
@@ -30076,6 +30115,7 @@ msgid "This file holds no tables."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/definitions.tsx
+#: src/renderer/viewers/manuscript/LacksNotice.tsx
 msgid "This file is a part and has no preamble. The line goes into the main file."
 msgstr ""
 
@@ -30871,6 +30911,10 @@ msgstr ""
 
 #: src/renderer/setup/SetupGuide.tsx
 msgid "To install it, run this in a terminal and come back:"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/build.ts
+msgid "To install what is missing, run this in a terminal. It is looked for again when you come back."
 msgstr ""
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx

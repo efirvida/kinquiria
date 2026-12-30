@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { answerWith } from "./answer.ts";
 import { button, choose, openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { binOf, fakeLatexmk } from "./manuscript-build-fake.ts";
@@ -448,6 +449,26 @@ test("a macro in a text without the line says so, and one press adds it", async 
   expect(await typed(page)).toContain("\\documentclass{article}\\input{kq-generated/references}\\title");
   await button(page, "OK").click();
   await expect(page.getByText("Line 2 was added to the preamble.")).toHaveCount(0);
+});
+
+test("what a document lacks is said before any build, asked again on coming back, and a package is added with one press", async ({ page, app }) => {
+  const at = { path: "manuscript/main.tex", line: 2 };
+  let answer: Record<string, unknown> = { files: [{ file: "siunitx.sty", ...at }], notLoaded: [], command: "sudo dnf install 'tex(siunitx.sty)'" };
+  await answerWith(page, (method) => (method === "manuscript.lacks" ? answer : undefined));
+  await open(page, app);
+  const lacking = page.getByRole("status").filter({ hasText: "The LaTeX of this computer does not have siunitx" });
+  await lacking.getByRole("button", { name: "How to install" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Build" })).toContainText("sudo dnf install 'tex(siunitx.sty)'");
+  // It was installed in a terminal, and the person comes back; a pasted table needs another one.
+  answer = { files: [], notLoaded: [{ name: "\\toprule", package: "booktabs", ...at }] };
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(lacking).toHaveCount(0);
+  const pasted = page.getByRole("status").filter({ hasText: "is of the package booktabs" });
+  answer = { files: [], notLoaded: [] };
+  await pasted.getByRole("button", { name: "Add the package" }).click();
+  expect(await typed(page)).toContain("\\documentclass{article}\\usepackage{booktabs}\\title");
+  await page.keyboard.press("Control+s");
+  await expect(pasted).toHaveCount(0);
 });
 
 test("a part of a manuscript has no preamble: the button is there and says where the line goes", async ({ page, app }) => {

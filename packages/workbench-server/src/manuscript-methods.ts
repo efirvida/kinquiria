@@ -659,6 +659,22 @@ export const MANUSCRIPT_METHODS = {
     params: object({ path: nonEmpty() }),
     result: object({ uses: array(nonEmpty()), inputs: bool(), own: bool() }),
   },
+  // What would stop a build, before any (ADR-0114), for the manuscript `path` belongs to: `files` are the packages and classes
+  // it loads that the LaTeX of this computer does not have, with where they are named, and `command` installs them, for the
+  // person to run; `notLoaded` are the commands and environments it uses whose package it does not load. Nothing is said when
+  // no LaTeX can be asked, and of `files` nothing either with Tectonic, which fetches them.
+  "manuscript.lacks": {
+    params: object({ path: nonEmpty() }),
+    result: object(
+      {
+        files: array(object({ file: nonEmpty() }, { path: nonEmpty(), line: int() })),
+        notLoaded: array(
+          object({ name: nonEmpty(), package: nonEmpty(), path: nonEmpty(), line: int() }),
+        ),
+      },
+      { command: nonEmpty() },
+    ),
+  },
   // The manuscript a file belongs to: `root` is the main manuscript of the project when `path` is a part it brings in (a file
   // with no document of its own), else `path` itself. `files` are the .tex files of that manuscript in reading order, and
   // `labels` every `\\label` in them with what it names. Read from the disk, by the scan of the build.

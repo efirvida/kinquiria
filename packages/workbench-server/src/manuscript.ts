@@ -103,7 +103,7 @@ import {
 import { forward, inverse, parseSyncTex, type SyncTex } from "./synctex.js";
 import { installBiber, installTexFiles, type SystemName, thisSystem } from "./system-install.js";
 import type { TectonicTool } from "./tectonic-tool.js";
-import { allLacked } from "./tex-lacks.js";
+import { allLacked, createTexShelf } from "./tex-lacks.js";
 import { readViewerSettings } from "./viewers.js";
 import { makeWord, pandocAt, wordNameOf } from "./word-manuscript.js";
 
@@ -673,6 +673,12 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     return { wanted, found, managedRoute, engineNote };
   }
 
+  const shelf = createTexShelf({
+    find: toolchain.find,
+    run: toolchain.run,
+    env: options.env ?? process.env,
+  });
+
   /** What the LaTeX of a build lacks for the document, and the command that installs it on this system. */
   async function lacksOf(
     route: Route,
@@ -687,16 +693,14 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     const files =
       first.length === 0
         ? first
-        : await allLacked({
-            main: target,
-            files: (await collectCitations(options.projectDir, target)).files.map((file) =>
+        : await allLacked(
+            shelf,
+            target,
+            (await collectCitations(options.projectDir, target)).files.map((file) =>
               join(options.projectDir, file),
             ),
             first,
-            find: toolchain.find,
-            run: toolchain.run,
-            env: options.env ?? process.env,
-          });
+          );
     if (program === undefined && files.length === 0) return undefined;
     const tex = { path: route.command };
     // The Biber a system installs does not work with Tectonic (`TECTONIC_BIBER`), so no command is given for it.
@@ -1200,10 +1204,44 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
     });
   }
 
+  async function lacks(
+    params: Methods["manuscript.lacks"]["params"],
+  ): Promise<Methods["manuscript.lacks"]["result"]> {
+    return domainAsync(async () => {
+      const { root, files } = await structure(params);
+      const { target } = confine(root);
+      const { found } = await routeFor(await readTex(target), {});
+      const inProject = (path: string) => join(options.projectDir, path);
+      const looked = found === undefined ? undefined : await shelf(target, files.map(inProject));
+      if (found === undefined || looked === undefined) return { files: [], notLoaded: [] };
+      const placeIn = (path: string) => slashed(relative(options.projectDir, path));
+      // One that an installed package asks for may be only for a case of its own: it is said when it stops a build.
+      const lacked =
+        found.tool === "tectonic" ? [] : looked.lacked.filter(({ at }) => at !== undefined);
+      const command =
+        lacked.length === 0
+          ? undefined
+          : installTexFiles(
+              system,
+              { path: found.command },
+              lacked.map(({ file }) => basename(file)),
+            );
+      return {
+        files: lacked.map(({ file, at }) => ({
+          file,
+          ...(at === undefined ? {} : { path: placeIn(at.path), line: at.line }),
+        })),
+        notLoaded: looked.notLoaded.map((one) => ({ ...one, path: placeIn(one.path) })),
+        ...(command === undefined ? {} : { command }),
+      };
+    });
+  }
+
   return {
     list,
     read,
     save,
+    lacks,
     proposals,
     decide: (params: Methods["manuscript.decide"]["params"]) => suggestions.decide(params, isTex),
     undoDecision: (params: Methods["manuscript.undoDecision"]["params"]) =>

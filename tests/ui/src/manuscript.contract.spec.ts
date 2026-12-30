@@ -111,6 +111,7 @@ test("every request and event of a walk through the manuscript viewer honours th
     "manuscript.decide",
     "manuscript.build",
     "manuscript.definitions",
+    "manuscript.lacks",
   ])
     expect(methods, `the walk used ${expected}`).toContain(expected);
 

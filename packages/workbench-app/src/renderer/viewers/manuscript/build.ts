@@ -3,6 +3,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { i18n } from "../../i18n/language.ts";
 import type { IconName } from "../../ui/Icon";
+import type { BeforeBuild } from "./LacksNotice";
 
 export type Tool = "latexmk" | "tectonic" | "pdflatex" | "xelatex" | "lualatex";
 /** Why a build failed, as the server says it (`manuscript.build`, `failed.cause`). */
@@ -535,11 +536,43 @@ export function logOf(result: Result): { text: string; tail: string; cut: boolea
   return { text, tail: text.split("\n").slice(-LOG_TAIL).join("\n"), cut: result.logTruncated };
 }
 
+/** What would stop a build and is known before one (ADR-0114). After a build that stopped for it, its own result says it. */
+export function problemsBefore(result: Result, root: string, before: BeforeBuild): Problem[] {
+  if (result.state === "failed" && result.lacks !== undefined) return [];
+  const folder = root.slice(0, root.lastIndexOf("/") + 1);
+  const at = (path = root, line?: number): Pick<Problem, "icon" | "place" | "where"> => ({
+    icon: "x-circle",
+    place: { path, ...(line === undefined ? {} : { line }) },
+    where: `${path.startsWith(folder) ? path.slice(folder.length) : path}${line === undefined ? "" : `:${line}`}`,
+  });
+  return [
+    ...before.files.map(({ file, path, line }) => ({
+      ...at(path, line),
+      parts: around(say(msg`The LaTeX of this computer does not have ${{ file }}`), file),
+    })),
+    ...before.notLoaded.map(({ name, package: needed, path, line }) => ({
+      ...at(path, line),
+      parts: around(
+        say(msg`${{ name }} is of the package ${{ needed }}, which the document does not load`),
+        name,
+      ),
+    })),
+  ];
+}
+
 /** What to do about what the LaTeX of this computer lacks: a sentence, and the line to copy. */
 export function remedyOf(
   result: Result,
+  before?: BeforeBuild,
 ): { readonly text: string; readonly line: string } | undefined {
   const lacks = result.state === "failed" ? result.lacks : undefined;
+  if (lacks === undefined && before?.command !== undefined)
+    return {
+      text: say(
+        msg`To install what is missing, run this in a terminal. It is looked for again when you come back.`,
+      ),
+      line: before.command,
+    };
   if (lacks?.command !== undefined)
     return {
       text: say(msg`To install it, run this in a terminal and build again:`),

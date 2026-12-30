@@ -843,6 +843,23 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     },
     { seed: { defined: false } },
   ),
+  ...([["lacks", 3], ["lacks-one", 1], ["lacks-how", 3], ["not-loaded", 0]] as const).map(([name, count]) =>
+    state(name, async (page) => {
+      const files = [["siunitx.sty", 3], ["tikz-cd.sty", 4], ["minted.sty", 4]] as const;
+      const answer = {
+        files: files.slice(0, count).map(([file, line]) => ({ file, path: "main.tex", line })),
+        notLoaded: count > 0 ? [] : [{ name: "\\toprule", package: "booktabs", path: "main.tex", line: 20 }],
+        ...(count > 0 ? { command: "sudo dnf install 'tex(siunitx.sty)' 'tex(tikz-cd.sty)' 'tex(minted.sty)'" } : {}),
+      };
+      await answerWith(page, (method) => (method === "manuscript.lacks" ? answer : undefined));
+      // It is asked for when a file of the manuscript is opened.
+      const tabs = page.getByRole("tablist", { name: "Open files" });
+      await tabs.getByRole("tab", { name: "results.tex" }).click();
+      await tabs.getByRole("tab", { name: "main.tex" }).click();
+      await button(page, "Not now").waitFor();
+      if (name === "lacks-how") await button(page, "How to install").click();
+    }),
+  ),
   state("line-missing", async (page) => button(page, "Add the line").waitFor(), { seed: { defined: false } }),
   state("translate", async (page) => {
     await caret(page, 20);

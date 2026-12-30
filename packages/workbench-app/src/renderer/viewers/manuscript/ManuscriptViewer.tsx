@@ -53,7 +53,9 @@ import { GrammarTooltip } from "./GrammarTooltip";
 import { type Finding, grammarStatus, suggestionsOf, wordOf, writingOf } from "./grammar";
 import { InsertBar, useInsertBar } from "./InsertBar";
 import { InsertDialog, type InsertKind, labelRows } from "./InsertDialog";
+import { LacksNotice, useBeforeBuild } from "./LacksNotice";
 import { AnswerDialog, LetterDialog } from "./LetterDialogs";
+import { packagePlace } from "./latex-offers";
 import { moreRows, runMarkKey, shareRows, type Target, textMenu } from "./menus";
 import { Outline } from "./Outline";
 import { objectAt, objectsOf, type TextObject } from "./objects";
@@ -306,6 +308,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
   // Whether the definitions are input, by the build's scan of the saved file; the buffer's own text is read here.
   const definitions = useDefinitions(host, path, document.revision);
   const missing = useMissingDefinitions(text, definitions);
+  const before = useBeforeBuild(host, path, document.revision);
   /**
    * Where the definitions line goes when this file does not input them and no file it inputs does (the build's scan), else
    * nothing: a file with no preamble gets no guess.
@@ -324,6 +327,18 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     ];
     editor.current?.insert(added, { block, over, also });
     if (place !== undefined) setFirstUse(place.line);
+  };
+  /** Loads packages in the preamble, each on its line, with hyperref before the one that has to come after it. */
+  const loadPackages = (packages: readonly string[]) => {
+    const place = definitionsPlace(text);
+    if (place === undefined) return;
+    editor.current?.insert("", {
+      block: false,
+      also: packages.map((name) => ({
+        offset: packagePlace(name, text, place.offset),
+        text: `\n\\usepackage{${name}}`,
+      })),
+    });
   };
   /** Another figure in the place of one the text names, with its caption. */
   const renameFigure = (over: TextObject, name: string) => {
@@ -1069,6 +1084,14 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         <FirstUseNotice line={firstUse} onClose={() => setFirstUse(undefined)} />
       )}
       {missing && !isCopy && <MissingNotice text={text} onAdd={() => write("", false, true)} />}
+      {before !== undefined && !isCopy && (
+        <LacksNotice
+          before={before}
+          text={text}
+          onHow={() => setPanel("build")}
+          onAdd={loadPackages}
+        />
+      )}
       {compared !== undefined && (
         <ComparedText
           key={compared.row.id}
@@ -1160,6 +1183,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         <ProblemsPanel
           tab={panel}
           build={build}
+          before={before}
           root={root}
           conflict={conflict}
           pages={pages}
