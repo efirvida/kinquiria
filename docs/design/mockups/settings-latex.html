@@ -109,6 +109,7 @@
             <div class="card rows set-gap">
               <div class="set-row"><div><p class="row-title"><label for="lang">Language of the manuscripts</label></p></div><div class="ctl"><select class="select" id="lang" data-default="English (US)"><option>English (US)</option><option selected>English (UK)</option><option>Spanish</option><option>French</option><option>German</option><option>Portuguese</option></select></div></div>
               <div class="set-row"><div><p class="row-title">Your dictionary</p><p class="meta">14 words you added are not marked as errors.</p></div><div class="ctl"><button class="btn btn-sm" type="button" data-open="dlg-words">See the words…</button></div></div>
+              <div class="set-row"><div><p class="row-title">What you ignored</p><p class="meta">3 are not marked, in one sentence or in all the project.</p></div><div class="ctl"><button class="btn btn-sm" type="button" data-open="dlg-ignored">See them…</button></div></div>
             </div>
           </section>
           <section class="set-section" id="language-help" aria-labelledby="language-help-title">
@@ -198,6 +199,16 @@
             </ul>
 <div class="adv-foot result-line"><input class="input grow" type="text" aria-label="Add a word" placeholder="Add a word" data-first><button class="btn btn-sm" type="button">Add</button></div>
   <div class="dialog-actions"><button class="btn" type="button" data-close>Done</button></div>
+</section></div>
+<div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-ignored" role="dialog" aria-modal="true" aria-labelledby="dlg-ignored-t">
+  <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 class="dialog-title" id="dlg-ignored-t">What you ignored</h2>
+            <ul class="rows card" aria-label="What you ignored">
+              <li><div class="grow"><p class="row-title">The results shows that … is stable ….</p><p class="meta">In this sentence only · SUBJECT_VERB_AGREEMENT</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" data-drop aria-label="Mark again: The results shows that … is stable ….">Mark again</button></div></li>
+              <li><div class="grow"><p class="row-title">This are a small sample.</p><p class="meta">In this sentence only · THIS_NNS</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" data-drop aria-label="Mark again: This are a small sample.">Mark again</button></div></li>
+              <li><div class="grow"><p class="row-title">SUBJECT_VERB_AGREEMENT</p><p class="meta">In the whole project</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" data-drop aria-label="Mark again: SUBJECT_VERB_AGREEMENT">Mark again</button></div></li>
+            </ul>
+  <div class="dialog-actions"><button class="btn" type="button" data-close data-first>Done</button></div>
 </section></div>
 <div class="scrim" hidden><section class="dialog is-modal set-dialog" id="dlg-keys" role="dialog" aria-modal="true" aria-labelledby="dlg-keys-t">
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>

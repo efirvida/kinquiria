@@ -1,6 +1,7 @@
 /**
  * What the person's folder already says of their writing, brought to a project that begins there (ADR-0113): the language of
- * the text, and the words they taught to LTeX in VS Code (`.vscode/ltex.dictionary.<language>.txt`, one word a line).
+ * the text, and what they taught to LTeX in VS Code: words, rules it does not report and findings hidden in one sentence
+ * (`.vscode/ltex.dictionary.<language>.txt` and its two sisters, one a line).
  * Their files are read and never written.
  */
 import { readdir, readFile } from "node:fs/promises";
@@ -28,10 +29,14 @@ export async function bringWritingHabits(root: string, manuscript?: string): Pro
   const store = createGrammarStore({ projectDir: root });
   const taught: string[] = [];
   for (const name of (await readdir(editor).catch(() => [])).sort()) {
-    const language = /^ltex\.dictionary\.(.+)\.txt$/.exec(name)?.[1];
+    const [, list, language] =
+      /^ltex\.(dictionary|disabledRules|hiddenFalsePositives)\.(.+)\.txt$/.exec(name) ?? [];
     if (!isLtexLanguage(language)) continue;
-    taught.push(language);
-    store.bringWords(language, (await text(join(editor, name))).split(/\r?\n/));
+    if (!taught.includes(language)) taught.push(language);
+    const lines = (await text(join(editor, name))).split(/\r?\n/);
+    if (list === "dictionary") store.bringWords(language, lines);
+    else if (list === "disabledRules") store.bringRules(language, lines);
+    else store.bringHere(language, lines);
   }
   // The settings of VS Code may have comments, so the line is looked for: a commented one does not begin with its name.
   const [, chosen] =

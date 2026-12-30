@@ -512,6 +512,7 @@ describe("what LTeX+ is told", () => {
       assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {
         dictionary: { "en-US": ["tset"] },
         ignoredRules: {},
+        ignoredHere: {},
       });
       writeFileSync(
         file,

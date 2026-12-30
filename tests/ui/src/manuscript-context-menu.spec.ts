@@ -1,21 +1,15 @@
 import { expect, type Page } from "@playwright/test";
+import { answerWith } from "./answer.ts";
 import { button, choose } from "./files-parity.ts";
 import { type LibraryApp, test } from "./library-app.ts";
-import { caret, dock, keepNewerFigure, openState, source, typed, words } from "./manuscript-parity.ts";
+import { caret, dock, keepNewerFigure, onReference, openState, source, typed, words } from "./manuscript-parity.ts";
 import { guardNetwork } from "./network.ts";
 import { startServer } from "./server.ts";
 
 /**
  * The menus of a manuscript are those of files-manuscript.html: the page is opened at the menu's address and both menus are read
- * the same way, so nothing of the page is typed again here. What the application cannot do is not drawn (ADR-0075 decision 1);
- * those rows are the ones named in `NOT_BUILT`, each with its record in parity-allowlist.json.
+ * the same way, so nothing of the page is typed again here.
  */
-const NOT_BUILT = [
-  "Look at it here", "Claims that rest on it", "Take the newest value", "Ignore it here",
-  "Note, cell or link…", "Link to a claim…", "Tidy the LaTeX", "Visual editor",
-  "Original page colours",
-];
-
 /** The rows of the open menu and of its submenus: `label | keys`, a line for each separator. */
 async function readMenu(page: Page): Promise<string[]> {
   const main = page.locator(".fx-menu:not(.is-sub)");
@@ -42,12 +36,6 @@ async function readMenu(page: Page): Promise<string[]> {
   return all;
 }
 
-/** Takes the rows that are not built out of the page's, with the separators that then stand beside another one. */
-function built(rows: readonly string[]): string[] {
-  const left = rows.filter((row) => !NOT_BUILT.includes((row.split(" | ")[0] as string).trim()));
-  return left.filter((row, at) => row !== "-" || (at > 0 && at < left.length - 1 && left[at - 1] !== "-"));
-}
-
 for (const name of ["menu-text", "menu-value", "menu-cite", "menu-ref", "menu-grammar", "menu-more", "menu-build"])
   test(`${name}: the menu has the rows of the page, in its order, with its keys`, async ({ page, app, browser }) => {
     const server = await startServer();
@@ -56,7 +44,7 @@ for (const name of ["menu-text", "menu-value", "menu-cite", "menu-ref", "menu-gr
       await guardNetwork(context, server.origin, []);
       const mockup = await context.newPage();
       await mockup.goto(`${server.origin}/mockups/files-manuscript.html#${name}`);
-      const drawn = built(await readMenu(mockup));
+      const drawn = await readMenu(mockup);
       const label = await mockup.locator(".fx-menu:not(.is-sub)").getAttribute("aria-label");
       expect(drawn.length).toBeGreaterThan(4);
       await openState(page, app, name);
@@ -171,6 +159,35 @@ test("F12 goes to where a label is defined, and Shift+F12 looks for where it is 
   await expect(page.getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 29, Col 47 /);
   await page.keyboard.press("Shift+F12");
   await expect(page.getByRole("searchbox", { name: "Search in files" })).toHaveValue("fig:life");
+});
+
+test("Alt+F12 shows what a label names under the line, Escape puts it away, and Go there goes to it", async ({ page, app }) => {
+  await open(page, app);
+  await onReference(page);
+  await page.keyboard.press("Alt+F12");
+  const peek = page.getByRole("group", { name: "What fig:life names" });
+  await expect(peek).toContainText("\\caption{Cycles to failure by batch.}");
+  await expect(peek).toContainText("main.tex, line 29");
+  await expect(page.getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 24,/);
+  await page.keyboard.press("Escape");
+  await expect(peek).toHaveCount(0);
+  await page.keyboard.press("Alt+F12");
+  await peek.getByRole("button", { name: "Go there" }).click();
+  await expect(peek).toHaveCount(0);
+  await expect(page.getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 29, Col 47 /);
+});
+
+test("the Details of a reference name the claims that rest on it, and each one opens", async ({ page, app }) => {
+  await answerWith(page, (method) => (method === "library.source.uses" ? { claims: [{ id: "C-004", text: "The mean life is 231 400 cycles.", states: {} }], maps: [], manuscripts: [], passages: [] } : undefined));
+  await open(page, app);
+  await caret(page, 20);
+  await words(page, "okonkwo2019").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Show the reference" }).click();
+  const facts = dock(page).locator(".fx-facts").filter({ hasText: "Cited here" });
+  await expect(facts).toContainText("Claims that rest on it");
+  await facts.getByRole("button", { name: "C-004" }).click();
+  await page.getByRole("alertdialog", { name: "Open in Claims?" }).getByRole("button", { name: "Open in Claims" }).click();
+  await expect(page).toHaveURL(/#\/ledger/);
 });
 
 test("Ask the agent about the text opens the conversation with the words chosen", async ({ page, app }) => {

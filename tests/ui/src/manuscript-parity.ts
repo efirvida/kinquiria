@@ -334,9 +334,11 @@ async function menuOn(page: Page, line: number, text: string): Promise<void> {
   await words(page, text).click({ button: "right" });
   await page.getByRole("menu").first().waitFor();
 }
-/** F2 on the reference of line 24: the field of the files asks for the label's new name. */
+/** The caret in the reference to `fig:life` of line 24. */
+export const onReference = (page: Page) => caret(page, 24, (PAPER[23] as string).indexOf("fig:life") + 2);
+/** F2 on that reference: the field of the files asks for the label's new name. */
 async function renameLabel(page: Page): Promise<Locator> {
-  await caret(page, 24, (PAPER[23] as string).indexOf("fig:life") + 2);
+  await onReference(page);
   await page.keyboard.press("F2");
   const field = page.getByRole("textbox", { name: "Rename fig:life" });
   await field.waitFor();
@@ -875,6 +877,10 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
   state("menu-text", async (page) => menuOn(page, 14, "Bonded glass-fibre")),
   state("menu-value", async (page) => menuOn(page, 15, "C-004/mean")),
   state("menu-cite", async (page) => menuOn(page, 20, "okonkwo2019")),
+  state("peek", async (page) => {
+    await onReference(page);
+    await page.keyboard.press("Alt+F12");
+  }),
   state("menu-ref", async (page) => menuOn(page, 24, "fig:life")),
   state("rename-label", async (page) => {
     await renameLabel(page);

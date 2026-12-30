@@ -34,6 +34,8 @@ export interface TextActions {
   /** Takes the PDF to the line of the caret (SyncTeX). */
   showInPdf(): void;
   fix(text: string): void;
+  /** Absent when the checker did not say what to hide. */
+  ignoreHere?: (() => void) | undefined;
   ignoreRule(): void;
   addWord(): void;
   /** Shows the claim or the object in the Details. */
@@ -41,6 +43,8 @@ export interface TextActions {
   openPdf(key: string): void;
   /** Absent when no file of the manuscript has the label. */
   toDefinition?: (() => void) | undefined;
+  /** Shows it under the line, without leaving it. Absent when no file of the manuscript has the label. */
+  peek?: (() => void) | undefined;
   toUses(label: string): void;
   /** Gives the label another name in every file of the manuscript; a sentence instead when it cannot be done now. */
   rename: ((label: string) => void) | string;
@@ -156,6 +160,12 @@ export function textMenu(
           : i18n._(msg`Grammar: “${words}”`),
       rows: [
         ...target.fixes.map((text) => ({ label: text, strong: true, run: () => act.fix(text) })),
+        {
+          label: i18n._(msg`Ignore it here`),
+          ...(act.ignoreHere === undefined
+            ? { reason: i18n._(msg`The checker has not said which sentence this is.`) }
+            : { run: act.ignoreHere }),
+        },
         { label: i18n._(msg`Ignore this rule in the project`), run: act.ignoreRule },
         {
           label: i18n._(msg`Add to the dictionary`),
@@ -194,15 +204,19 @@ export function textMenu(
       };
     if (object.kind === "ref" || object.kind === "label") {
       const { rename } = act;
+      const nowhere = { reason: i18n._(msg`No label of this manuscript has this name.`) };
       return {
         label: name,
         rows: [
           {
             label: i18n._(msg`Go to where it is defined`),
             keys: "F12",
-            ...(act.toDefinition === undefined
-              ? { reason: i18n._(msg`No label of this manuscript has this name.`) }
-              : { run: act.toDefinition }),
+            ...(act.toDefinition === undefined ? nowhere : { run: act.toDefinition }),
+          },
+          {
+            label: i18n._(msg`Look at it here`),
+            keys: "Alt+F12",
+            ...(act.peek === undefined ? nowhere : { run: act.peek }),
           },
           {
             label: i18n._(msg`Find where it is used`),

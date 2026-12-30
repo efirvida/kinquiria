@@ -24,6 +24,10 @@ html[data-state="complete"] .code-line[data-ln="20"] .caret, html[data-state="co
 .ms-ghost-head .i { width: 14px; height: 14px; }
 .ms-ghost .card-actions { margin: 0 0 0 auto; }
 .ms-ghost:not(:hover):not(:focus):not(:focus-within):not(.is-open) .card-actions { display: none; }
+.ms-peek { margin: var(--s-1) var(--s-3) var(--s-1) 80px; padding: 4px var(--s-3) var(--s-2); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); font-family: var(--font-sans); }
+.ms-peek-head { display: flex; align-items: center; min-height: 28px; font: 500 var(--text-sm) / 1.4 var(--font-mono); }
+.ms-peek .card-actions { margin: 0 0 0 auto; }
+.ms-peek .pick-code { max-height: 240px; overflow: auto; margin: var(--s-1) 0; }
 .ms-ghost-text { font: 400 var(--code-size) / 21px var(--font-mono); }
 .ms-pair { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: var(--s-3); margin-top: 2px; font-weight: 400; }
 .ms-pair h4 { font-size: var(--text-sm); font-weight: 600; color: var(--ink-muted); }

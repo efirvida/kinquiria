@@ -158,7 +158,8 @@
         item.addEventListener('click', () => { open(true); $('.menu-item', sub).focus(); });
       } else {
         item.addEventListener('mouseenter', () => $$(':scope > .fx-host > .menu', menu).forEach((m) => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false'); }));
-        item.addEventListener('click', () => { closeMenu(true); if (row.run) row.run(); else if (row.href) location.href = row.href; else say(row.say || row.label.replace(/…$/, '')); });
+        if (row.reason) { item.setAttribute('aria-disabled', 'true'); item.title = row.reason; }
+        item.addEventListener('click', () => { if (row.reason) return; closeMenu(true); if (row.run) row.run(); else if (row.href) location.href = row.href; else say(row.say || row.label.replace(/…$/, '')); });
         menu.append(item);
       }
     });

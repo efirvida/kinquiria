@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GRAMMAR_COMMANDS, GRAMMAR_ENVIRONMENTS } from "@kinquiria/formats";
 import { onlyOf } from "./environment-of.js";
-import type { GrammarStore } from "./grammar-store.js";
+import { type GrammarStore, ignoredHere } from "./grammar-store.js";
 import { createLanguageSession } from "./language-session.js";
 import { LspClosed } from "./lsp.js";
 import { lineStarts, offsetOf, type Position } from "./text-places.js";
@@ -58,6 +58,8 @@ export interface Finding {
   readonly replacements: readonly string[];
   /** For a spelling finding: the word. */
   readonly word?: string;
+  /** The line of LTeX+ that hides this rule in this sentence, whatever its formulas and citations are. */
+  readonly here?: string;
 }
 
 export type CheckResult =
@@ -130,6 +132,10 @@ interface CodeAction {
     }[];
     readonly changes?: Record<string, readonly { readonly newText: string }[]>;
   };
+  /** What hides the finding: language code -> the lines LTeX+ keeps for it. */
+  readonly command?: {
+    readonly arguments?: readonly { readonly falsePositives?: Record<string, readonly string[]> }[];
+  };
 }
 
 const SPELLING = /(MORFOLOGIK|HUNSPELL|SPELLER|SPELLING|_SPELL)/i;
@@ -144,7 +150,16 @@ export function findingsOf(
 ): Finding[] {
   const starts = lineStarts(text);
   const suggestions = new Map<string, string[]>();
+  const hides = new Map<string, string>();
   for (const action of actions) {
+    const lines = action.command?.arguments?.[0]?.falsePositives;
+    if (lines !== undefined) {
+      // It is about the diagnostic it names, or about the only one it was asked for.
+      const of = action.diagnostics?.[0];
+      const line = Object.values(lines)[0]?.[0];
+      if (of !== undefined && line !== undefined) hides.set(keyOf(of), line);
+      continue;
+    }
     if (!action.kind?.includes("acceptSuggestions")) continue;
     const diagnostic = action.diagnostics?.[0];
     const replacement =
@@ -161,6 +176,7 @@ export function findingsOf(
     const to = Math.max(from, offsetOf(text, starts, diagnostic.range.end));
     const rule = String(diagnostic.code ?? "");
     const kind = SPELLING.test(rule) ? "spelling" : "grammar";
+    const here = hides.get(keyOf(diagnostic));
     findings.push({
       from,
       to,
@@ -169,6 +185,7 @@ export function findingsOf(
       kind,
       replacements: suggestions.get(keyOf(diagnostic)) ?? [],
       ...(kind === "spelling" ? { word: text.slice(from, to) } : {}),
+      ...(here === undefined ? {} : { here }),
     });
   }
   return findings;
@@ -191,12 +208,13 @@ export function createLtexChecker(options: LtexCheckerOptions) {
 
   const configuration = () => {
     const language = options.language();
-    const { words, rules } = options.store.forLanguage(language);
+    const { words, rules, here } = options.store.forLanguage(language);
     return {
       enabled: ["latex"],
       language,
       dictionary: { [language]: [...words] },
       disabledRules: { [language]: [...rules] },
+      hiddenFalsePositives: { [language]: [...here] },
       latex: { commands: { ...GRAMMAR_COMMANDS }, environments: { ...GRAMMAR_ENVIRONMENTS } },
       // Checked when asked, never on its own: one check per request, and the answer is the one the caller waits for.
       checkFrequency: "manual",
@@ -302,7 +320,10 @@ export function createLtexChecker(options: LtexCheckerOptions) {
                 }),
             ),
           );
-          for (const answer of answers) actions.push(...(answer ?? []));
+          // An answer about one finding does not always name it.
+          for (const [n, answer] of answers.entries())
+            for (const action of answer ?? [])
+              actions.push({ ...action, diagnostics: action.diagnostics ?? batch.slice(n, n + 1) });
         }
         session.worked();
         return {
@@ -402,6 +423,35 @@ export function createLtexChecker(options: LtexCheckerOptions) {
       const { added } = options.store.ignoreRule(language, rule);
       pushConfiguration();
       return { added, language };
+    },
+
+    /** Stops reporting a rule in one sentence and tells the running server. */
+    ignoreHere(here: string): { added: boolean; language: string } {
+      const language = options.language();
+      const { added } = options.store.ignoreHere(language, here);
+      pushConfiguration();
+      return { added, language };
+    },
+
+    ignored() {
+      const language = options.language();
+      const { rules, here } = options.store.forLanguage(language);
+      return {
+        language,
+        rules,
+        here: here.flatMap((id) => {
+          const read = ignoredHere(id);
+          return read === undefined ? [] : [{ id, ...read }];
+        }),
+      };
+    },
+
+    /** Reports again a rule, or the finding of one sentence, and tells the running server. */
+    markAgain(ignored: string): { removed: boolean; language: string } {
+      const language = options.language();
+      const { removed } = options.store.markAgain(language, ignored);
+      pushConfiguration();
+      return { removed, language };
     },
 
     /** The language changed or the files of the project's grammar did: the server is told. */

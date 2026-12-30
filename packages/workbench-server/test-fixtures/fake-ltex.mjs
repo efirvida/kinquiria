@@ -57,6 +57,13 @@ const hidden = (text, at) => {
   return /\\(cite\w*|kq\w+|ref|label)(\[[^\]]*\])?$/.test(head) && text.indexOf("}", open) > at;
 };
 
+/** The line LTeX+ writes for a hidden finding: the rule and an expression of its sentence. */
+const hide = (text, { at, code }) => {
+  const from = Math.max(text.lastIndexOf(".", at), text.lastIndexOf("\n", at)) + 1;
+  const end = text.indexOf(".", at);
+  const sentence = text.slice(from, end < 0 ? undefined : end + 1).trim();
+  return JSON.stringify({ rule: code, sentence: `^\\Q${sentence}\\E$` });
+};
 const findings = (text, config) => {
   const language = config.language;
   const words = config.dictionary?.[language] ?? [];
@@ -74,7 +81,8 @@ const findings = (text, config) => {
   if (!disabled.includes("SUBJECT_VERB_AGREEMENT"))
     for (const at of findAll(text, "results shows"))
       out.push({ at, length: 13, code: "SUBJECT_VERB_AGREEMENT", message: "Possible agreement error: “results shows”", fixes: ["results show"] });
-  return out.sort((a, b) => a.at - b.at);
+  const here = config.hiddenFalsePositives?.[language] ?? [];
+  return out.filter((f) => !here.includes(hide(text, f))).sort((a, b) => a.at - b.at);
 };
 const lastFindings = new Map();
 
@@ -128,6 +136,17 @@ const handle = async (message) => {
           kind: "quickfix.ltex.acceptSuggestions",
           diagnostics: [diagnostic],
           edit: { documentChanges: [{ textDocument: { uri: params.textDocument.uri, version: 1 }, edits: [{ range: diagnostic.range, newText: fix }] }] },
+        });
+      if (f)
+        actions.push({
+          title: "Hide false positive",
+          kind: "quickfix.ltex.hideFalsePositives",
+          diagnostics: [diagnostic],
+          command: {
+            title: "Hide false positive",
+            command: "_ltex.hideFalsePositives",
+            arguments: [{ uri: params.textDocument.uri, falsePositives: { "en-US": [hide(entry.text, f)] } }],
+          },
         });
     }
     send({ id, result: actions });

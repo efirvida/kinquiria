@@ -54,6 +54,22 @@ test("the dictionary: a word is added and removed, and the row counts them", asy
   expect(((await app.call("manuscript.grammar.words", {})) as { words: string[] }).words).toEqual(["delamination"]);
 });
 
+test("what was ignored is listed, a sentence and a rule, and is marked again", async ({ page, app }, info) => {
+  await app.call("manuscript.grammar.ignoreHere", { here: JSON.stringify({ rule: "THIS_NNS", sentence: "^\\QThis are one.\\E$" }) });
+  await app.call("manuscript.grammar.ignoreRule", { rule: "DE_QUE" });
+  await openPage(page, app, info.project.name);
+  await expect(page.getByText("2 are not marked, in one sentence or in all the project.")).toBeVisible();
+  await page.getByRole("button", { name: "See them…" }).click();
+  const dialog = page.getByRole("dialog", { name: "What you ignored" });
+  await expect(dialog.getByRole("listitem")).toContainText(["In this sentence only · THIS_NNS", "In the whole project"]);
+  await dialog.getByRole("button", { name: "Mark again: This are one." }).click();
+  await expect(dialog.getByRole("listitem")).toHaveCount(1);
+  await dialog.getByRole("button", { name: "Mark again: DE_QUE" }).click();
+  await expect(dialog.getByRole("list")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("button", { name: "See them…" })).toBeDisabled();
+});
+
 test.describe("a release that works", () => {
   test.use({ ltex: "good" });
 

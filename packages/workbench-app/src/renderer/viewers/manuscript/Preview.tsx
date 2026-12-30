@@ -238,7 +238,13 @@ function Kept({ kept, host, onLeave, ...rest }: Around & { kept: KeptChoice; tab
   );
 }
 
-function Label({ label, host, path, text }: Around & { label: LabelAt }) {
+/** What a label names, as it is written, and where. */
+export function Label({
+  label,
+  host,
+  path,
+  text,
+}: Pick<Around, "host" | "path" | "text"> & { label: LabelAt }) {
   const { file, line, name } = label;
   const other = useAnswer(file === path ? "" : file, async () => {
     if (file === path) return null;

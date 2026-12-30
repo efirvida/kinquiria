@@ -37,7 +37,6 @@
           - menuitem "Figure…"
           - menuitem "Table…"
           - menuitem "Note, cell or link…"
-          - menuitem "Link to a claim…"
         - menuitem "Format"
         - separator
         - menuitem "Comment… Ctrl+Alt+M"

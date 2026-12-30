@@ -159,6 +159,18 @@ test("Add to dictionary keeps the word in the project and stops reporting it; Ig
   expect(JSON.parse(readFileSync(projectFile(app, ".kinquiria", "grammar.json"), "utf8")).ignoredRules).toEqual({ "en-US": ["SUBJECT_VERB_AGREEMENT"] });
 });
 
+test("Ignore it here stops one finding in its sentence, and the same mistake in another one is still marked", async ({ page, app }) => {
+  await open(page, app);
+  await type(page, "\nThe results shows it is stable. Again the results shows it.\n");
+  await expect(squiggles(page)).toHaveCount(2, { timeout: 30_000 });
+  await rightClickFinding(page);
+  await page.getByRole("menuitem", { name: "Ignore it here" }).click();
+  await expect(squiggles(page)).toHaveCount(1, { timeout: 30_000 });
+  const saved = JSON.parse(readFileSync(projectFile(app, ".kinquiria", "grammar.json"), "utf8"));
+  expect(saved.ignoredHere["en-US"]).toHaveLength(1);
+  expect(saved.ignoredRules).toEqual({});
+});
+
 test("Ctrl+. offers the replacements, the dictionary and the rule at the caret, and Enter applies one", async ({ page, app }) => {
   await open(page, app);
   await type(page);

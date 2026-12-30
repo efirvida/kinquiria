@@ -67,6 +67,8 @@ export function wordOf(finding: Finding, text: string): string | undefined {
 export interface FixActions {
   /** Adds a word to the project's dictionary. */
   addWord(word: string): void;
+  /** Stops reporting one finding in its sentence. */
+  ignoreHere(here: string): void;
   /** Stops reporting a rule in the project. */
   ignoreRule(rule: string): void;
 }
@@ -86,6 +88,9 @@ export function fixesFor(findings: readonly Finding[], text: string, act: FixAct
         title: i18n._(msg`Add “${{ word }}” to the dictionary`),
         run: () => act.addWord(word),
       });
+    const { here } = finding;
+    if (here !== undefined)
+      fixes.push({ title: i18n._(msg`Ignore it here`), run: () => act.ignoreHere(here) });
     fixes.push({
       title: i18n._(msg`Ignore this rule in the project`),
       run: () => act.ignoreRule(finding.rule),

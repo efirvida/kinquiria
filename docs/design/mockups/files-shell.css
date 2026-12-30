@@ -95,6 +95,7 @@
 .fx-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px var(--s-4); margin: 0; }
 .fx-facts dt { color: var(--ink-muted); }
 .fx-facts dd { margin: 0; overflow-wrap: anywhere; }
+.fx-claims { display: flex; flex-wrap: wrap; gap: 2px var(--s-3); }
 .fx-title { font-size: var(--text-lg); font-weight: 600; }
 .fx-checks { display: flex; flex-direction: column; gap: 6px; }
 .fx-checks li { display: flex; align-items: center; gap: var(--s-2); }

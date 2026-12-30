@@ -51,6 +51,7 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings notebooks", mockup: "settings-notebooks.html", route: "#/settings/notebooks" },
   { screen: "Settings notebooks advanced", mockup: "settings-notebooks.html", route: "#/settings/notebooks", mockupHash: "#mirror", folds: ["adv", "mirror"] },
   { screen: "Settings latex", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&latex-tools", folds: ["adv", "latex-tools"] },
+  { screen: "Settings latex ignored", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&dlg-ignored", press: "See them…" },
   { screen: "Settings latex words", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#found&dlg-words", press: "See the words…" },
   { screen: "Settings latex none", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&ltex=missing" },
   { screen: "Settings latex steps", mockup: "settings-latex.html", route: "#/settings/latex", mockupHash: "#none&dlg-steps", press: "Show how…" },
@@ -218,6 +219,9 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
     await app.call("settings.set", { scope: "project", key: "manuscript.language", value: "en-GB" });
     // The words are those of a language: the one just chosen.
     for (const word of ["Basquin", "delamination", "GFRP", "spectrum-loaded", "strain-gauge"]) await app.call("manuscript.grammar.addWord", { word });
+    for (const [rule, sentence] of [["SUBJECT_VERB_AGREEMENT", "^\\QThe results shows that \\E(?:Dummy|Ina)[0-9]+\\Q is stable \\E(?:Dummy|Ina)[0-9]+\\Q.\\E$"], ["THIS_NNS", "^\\QThis are a small sample.\\E$"]])
+      await app.call("manuscript.grammar.ignoreHere", { here: JSON.stringify({ rule, sentence }) });
+    await app.call("manuscript.grammar.ignoreRule", { rule: "SUBJECT_VERB_AGREEMENT" });
   }
   if (screen.startsWith("Settings project")) await seedProject(app, screen);
   if (screen.startsWith("Settings project voice")) await seedVoice(app, screen.endsWith("few") ? "few" : screen.endsWith("texts") ? "texts" : "written");

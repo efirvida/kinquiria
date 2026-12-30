@@ -12,7 +12,7 @@ import {
 } from "@kinquiria/formats";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEvent, useRequest } from "../../bridge/bridge";
 import { messageOf } from "../../bridge/refusal";
 import type { OpenedPdf } from "../../pdf/pdf";
@@ -53,6 +53,7 @@ import { GrammarTooltip } from "./GrammarTooltip";
 import { type Finding, grammarStatus, suggestionsOf, wordOf, writingOf } from "./grammar";
 import { InsertBar, useInsertBar } from "./InsertBar";
 import { InsertDialog, type InsertKind, labelRows } from "./InsertDialog";
+import { LabelPeek } from "./LabelPeek";
 import { LacksNotice, useBeforeBuild } from "./LacksNotice";
 import { AnswerDialog, LetterDialog } from "./LetterDialogs";
 import { packagePlace } from "./latex-offers";
@@ -384,6 +385,11 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
 
   /** What the pointer rests on: a mistake says what it is, a figure shows itself, a value says where it comes from. */
   const [resting, setResting] = useState<Resting>();
+  const [peeked, setPeeked] = useState<{
+    name: string;
+    from: number;
+    label: ComponentProps<typeof LabelPeek>["label"];
+  }>();
   const timer = useRef<number>(undefined);
   const overTip = useRef(false);
   const shown = useRef(resting);
@@ -448,6 +454,12 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
         editor.current?.goToLine(own.line, own.from - text.lastIndexOf("\n", own.from - 1));
     const other = structure.labels.find((one) => one.name === label && one.file !== path);
     return other && (() => host.openAt(other.file, other.line));
+  };
+  /** Shows what a label names under the line of `object`. */
+  const peekOf = ({ name, from }: TextObject): (() => void) | undefined => {
+    const own = labels.find((one) => one.name === name);
+    const label = own ? { ...own, file: path } : structure.labels.find((one) => one.name === name);
+    return label && (() => setPeeked({ name, from, label }));
   };
   const labelAtCaret = (): TextObject | undefined => {
     const offset = editor.current?.offset();
@@ -917,6 +929,17 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       setInserting({ kind: "citation" });
       return true;
     }
+    if (event.key === "Escape" && peeked !== undefined) {
+      setPeeked(undefined);
+      return true;
+    }
+    if (event.key === "F12" && event.altKey && !event.ctrlKey && !event.shiftKey) {
+      const label = labelAtCaret();
+      if (label === undefined) return false;
+      if (peeked?.name === label.name) setPeeked(undefined);
+      else peekOf(label)?.();
+      return true;
+    }
     if (event.key === "F12" && !event.ctrlKey && !event.altKey) {
       const label = labelAtCaret();
       if (label === undefined) return false;
@@ -998,6 +1021,28 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           },
         ];
   });
+  if (peeked !== undefined)
+    blocks.push({
+      id: "peek",
+      line: text.slice(0, peeked.from).split("\n").length,
+      node: (
+        <LabelPeek
+          key={peeked.name}
+          label={peeked.label}
+          host={host}
+          path={path}
+          text={text}
+          onGo={() => {
+            setPeeked(undefined);
+            definitionOf(peeked.name)?.();
+          }}
+          onClose={() => {
+            setPeeked(undefined);
+            editor.current?.focus();
+          }}
+        />
+      ),
+    });
   // A problem in a file this one brings in is marked where it is brought in, while the text is the one that was built.
   const { result } = build;
   const problemsBeside = useMemo<readonly EditorPlace[]>(() => {
@@ -1241,6 +1286,10 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
               );
               return own && (() => show("own", own.id));
             })(),
+            ignoreHere: (() => {
+              const here = menu.finding?.here;
+              return here === undefined ? undefined : () => grammar.act.ignoreHere(here);
+            })(),
             ignoreRule: () => menu.finding && grammar.act.ignoreRule(menu.finding.rule),
             addWord: () =>
               menu.target.kind === "finding" &&
@@ -1257,6 +1306,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
                 () => show("cite", key),
               ),
             toDefinition: menu.object && definitionOf(menu.object.name),
+            peek: menu.object && peekOf(menu.object),
             toUses: (label) => host.search(label),
             rename: renameLabel,
             equation: (() => {

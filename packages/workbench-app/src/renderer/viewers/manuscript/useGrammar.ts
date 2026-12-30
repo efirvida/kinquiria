@@ -66,23 +66,18 @@ export function useGrammar(
     return () => clearTimeout(timer);
   }, [host, path, text, again]);
 
-  const act = useMemo(
-    () => ({
-      addWord: (word: string) => {
-        host.request("manuscript.grammar.addWord", { word }).then(
-          () => setAgain((n) => n + 1),
-          () => setAgain((n) => n + 1),
-        );
-      },
-      ignoreRule: (rule: string) => {
-        host.request("manuscript.grammar.ignoreRule", { rule }).then(
-          () => setAgain((n) => n + 1),
-          () => setAgain((n) => n + 1),
-        );
-      },
-    }),
-    [host],
-  );
+  const act = useMemo(() => {
+    // The text is checked again whether it was kept or not.
+    const again = () => setAgain((n) => n + 1);
+    return {
+      addWord: (word: string) =>
+        void host.request("manuscript.grammar.addWord", { word }).then(again, again),
+      ignoreHere: (here: string) =>
+        void host.request("manuscript.grammar.ignoreHere", { here }).then(again, again),
+      ignoreRule: (rule: string) =>
+        void host.request("manuscript.grammar.ignoreRule", { rule }).then(again, again),
+    };
+  }, [host]);
 
   /** What the editor draws: markers for the findings of the text it shows, and the quick fixes of Ctrl+. */
   const diagnostics = useMemo<EditorDiagnostics>(

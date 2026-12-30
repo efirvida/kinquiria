@@ -270,6 +270,7 @@ details.adv > summary .label, details.adv-row > summary .label { flex: none; }
 .set-dialog.is-modal { position: relative; top: auto; left: auto; transform: none; width: var(--dialog-form); max-height: calc(100vh - 64px); overflow: auto; padding: var(--s-5); }
 .set-dialog .dlg-text { margin-top: var(--s-2); line-height: 1.5; }
 .set-dialog .meta { line-height: 1.5; }
+.set-dialog .rows.card > li { padding: var(--s-2) var(--s-3); }
 .set-dialog .field-label { margin-top: var(--s-3); }
 .notices { height: 46vh; overflow: auto; }
 .notices .ref-fold { padding: var(--s-2) 0; }

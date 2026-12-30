@@ -1935,6 +1935,10 @@ msgstr "{cores}, {busyCores} en uso"
 msgid "{count, plural, =0 {Bring them} one {Bring # file} other {Bring # files}}"
 msgstr "{count, plural, =0 {Traerlos} one {Traer # archivo} other {Traer # archivos}}"
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "{count, plural, =0 {Mistakes you ignore, in one sentence or in all the project, are kept here.} one {# is not marked, in one sentence or in all the project.} other {# are not marked, in one sentence or in all the project.}}"
+msgstr "{count, plural, =0 {Aquí se guardan los avisos que ignoras, en una frase o en todo el proyecto.} one {# aviso no se marca, en una frase o en todo el proyecto.} other {# avisos no se marcan, en una frase o en todo el proyecto.}}"
+
 #: src/renderer/views/notebook/words.ts
 msgid "{count, plural, =0 {The console has no variables.} one {The # variable of the console is lost.} other {The # variables of the console are lost.}}"
 msgstr "{count, plural, =0 {La consola no tiene variables.} one {Se pierde la variable de la consola.} other {Se pierden las # variables de la consola.}}"
@@ -8857,6 +8861,7 @@ msgstr "Panel lateral de Afirmaciones"
 msgid "Claims that do not say it"
 msgstr "Afirmaciones que no lo dicen"
 
+#: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Claims that rest on it"
 msgstr "Afirmaciones que se apoyan en él"
@@ -9014,6 +9019,7 @@ msgstr "Haz clic en lo alto de cada barra de {name}. Las flechas mueven la últi
 
 #: src/renderer/ui/AskDialog.tsx
 #: src/renderer/ui/Modal.tsx
+#: src/renderer/viewers/manuscript/LabelPeek.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
@@ -12970,6 +12976,10 @@ msgstr "Volver a esta versión…"
 msgid "Go on"
 msgstr "Seguir"
 
+#: src/renderer/viewers/manuscript/LabelPeek.tsx
+msgid "Go there"
+msgstr "Ir allí"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "Go through this server first"
 msgstr "Pasar antes por este servidor"
@@ -13633,6 +13643,11 @@ msgid "If you install your own pixi later, the application uses yours."
 msgstr "Si más adelante instalas tu propio pixi, la aplicación usa el tuyo."
 
 #: src/renderer/viewers/manuscript/grammar.ts
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Ignore it here"
+msgstr "Ignorarlo aquí"
+
+#: src/renderer/viewers/manuscript/grammar.ts
 #: src/renderer/viewers/manuscript/GrammarTooltip.tsx
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Ignore this rule in the project"
@@ -13817,6 +13832,10 @@ msgstr "En las palabras clave del proyecto"
 msgid "in the text"
 msgstr "en el texto"
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "In the whole project"
+msgstr "En todo el proyecto"
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "In the window"
 msgstr "En la ventana"
@@ -13864,6 +13883,10 @@ msgstr "En este proyecto, elegida por ti"
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "in this script"
 msgstr "en este script"
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "In this sentence only · {rule}"
+msgstr "Solo en esta frase · {rule}"
 
 #: src/renderer/setup/SetupItem.tsx
 msgid "In use"
@@ -16646,6 +16669,11 @@ msgstr "Buscar"
 msgid "Look again"
 msgstr "Buscar otra vez"
 
+#: src/renderer/shell/help-keys.ts
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Look at it here"
+msgstr "Verlo aquí"
+
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "Look at the colours"
 msgstr "Mirar los colores"
@@ -17162,6 +17190,14 @@ msgstr "Marcar"
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Mark {0} as retracted?"
 msgstr "¿Marcar {0} como retractado?"
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "Mark again"
+msgstr "Volver a marcar"
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "Mark again: {name}"
+msgstr "Volver a marcar: {name}"
 
 #: src/renderer/views/reader/Reader.tsx
 #: src/renderer/views/reader/ScanNotice.tsx
@@ -24801,6 +24837,10 @@ msgstr "Ver las palabras…"
 msgid "See them"
 msgstr "Verlos"
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "See them…"
+msgstr "Verlos…"
+
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "See version {version}"
 msgstr "Ver la versión {version}"
@@ -26946,6 +26986,10 @@ msgid "That is not a rule of the checker."
 msgstr "Esa no es una regla del corrector."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "That is not a sentence of the checker."
+msgstr "Esa no es una frase del corrector."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "that is not a table the project keeps"
 msgstr "Esa no es una tabla que el proyecto conserve"
 
@@ -27563,6 +27607,10 @@ msgstr "El corrector se cerró {times} veces seguidas. Pulsa para iniciarlo de n
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "The checker ended."
 msgstr "El corrector se cerró."
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "The checker has not said which sentence this is."
+msgstr "El corrector no ha dicho qué frase es esta."
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "The checker is not installed. Set it up in Settings, Writing."
@@ -28878,10 +28926,6 @@ msgstr "No se pudo copiar el proyecto."
 #: src/renderer/views/startup/Migrate.tsx
 msgid "The project could not be updated"
 msgstr "No se pudo actualizar el proyecto"
-
-#: src/renderer/i18n/server-sentences.ts
-msgid "The project dictionary is full."
-msgstr "El diccionario del proyecto está lleno."
 
 #: src/renderer/viewers/manuscript/FloatList.tsx
 msgid "The project does not have {id}."
@@ -30597,6 +30641,10 @@ msgstr "Esta biblioteca se exportó con una versión posterior de la aplicación
 msgid "This library was made by an older EndNote, which keeps it in another form. In EndNote: File › Export, as XML. Then choose that file here."
 msgstr "Esta biblioteca la hizo un EndNote más antiguo, que la guarda de otra forma. En EndNote: File › Export, como XML. Después elige aquí ese archivo."
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This list of the project is full."
+msgstr "Esta lista del proyecto está llena."
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "This makes version {next}. The checks have to be done again."
 msgstr "Esto crea la versión {next}. Hay que repetir las comprobaciones."
@@ -32185,6 +32233,10 @@ msgstr "Qué"
 msgid "What {name} is"
 msgstr "Qué es {name}"
 
+#: src/renderer/viewers/manuscript/LabelPeek.tsx
+msgid "What {name} names"
+msgstr "Lo que nombra {name}"
+
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "What a project brings is not installed from other places. Choose the packages yourself."
 msgstr "Lo que trae un proyecto no se instala desde otros sitios. Elige tú los paquetes."
@@ -32737,6 +32789,10 @@ msgstr "Lo que cambias aquí es una afirmación tuya, puesta sobre lo que se ley
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "What you find goes in as evidence. This says that you looked, and where."
 msgstr "Lo que encuentres se añade como evidencia. Esto dice que buscaste, y dónde."
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "What you ignored"
+msgstr "Lo que ignoras"
 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "What you import appears here until you choose its library."

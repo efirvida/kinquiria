@@ -770,6 +770,10 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("manuscript.grammar.words", {});
         await exercise("manuscript.grammar.removeWord", { word: "absent" });
         await exercise("manuscript.grammar.ignoreRule", { rule: "SUBJECT_VERB_AGREEMENT" });
+        const here = JSON.stringify({ rule: "THIS_NNS", sentence: "^\\QThis are one.\\E$" });
+        await exercise("manuscript.grammar.ignoreHere", { here });
+        await exercise("manuscript.grammar.ignored", {});
+        await exercise("manuscript.grammar.markAgain", { ignored: here });
         assert.deepEqual(
           (
             (await exercise("manuscript.grammar.check", { ...sample, revision: "r2" })) as {

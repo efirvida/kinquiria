@@ -71,7 +71,40 @@ test("with LTeX+ not installed a check starts nothing, and the dictionary is sti
     assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {
       dictionary: { "en-US": ["tset"] },
       ignoredRules: { "en-US": ["SUBJECT_VERB_AGREEMENT"] },
+      ignoredHere: {},
     });
+    // One finding in its sentence, as LTeX+ writes it: a formula and a citation are read as an ellipsis.
+    const here = JSON.stringify({
+      rule: "AGREEMENT_SENT_START",
+      sentence:
+        "^\\QThe results shows that \\E(?:Dummy|Ina|Dummy\\+)[0-9]+\\Q is stable \\E(?:Dummy|Ina)[0-9]+\\Q.\\E$",
+    });
+    assert.deepEqual(await h.call("manuscript.grammar.ignoreHere", { here }), {
+      added: true,
+      language: "en-US",
+    });
+    assert.deepEqual(await h.call("manuscript.grammar.ignored", {}), {
+      language: "en-US",
+      rules: ["SUBJECT_VERB_AGREEMENT"],
+      here: [
+        {
+          id: here,
+          rule: "AGREEMENT_SENT_START",
+          sentence: "The results shows that … is stable ….",
+        },
+      ],
+    });
+    for (const ignored of [here, "SUBJECT_VERB_AGREEMENT"])
+      assert.deepEqual(await h.call("manuscript.grammar.markAgain", { ignored }), {
+        removed: true,
+        language: "en-US",
+      });
+    assert.deepEqual(await h.call("manuscript.grammar.ignored", {}), {
+      language: "en-US",
+      rules: [],
+      here: [],
+    });
+    assert.equal((await h.raw("manuscript.grammar.ignoreHere", { here: "{}" })).ok, false);
     assert.deepEqual(await h.call("manuscript.grammar.words", {}), {
       language: "en-US",
       words: ["tset"],

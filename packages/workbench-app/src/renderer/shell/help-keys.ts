@@ -139,6 +139,7 @@ const files = (): KeyGroup[] => [
       [t`Comment…`, "Ctrl+Alt+M"],
       [t`Comment out with %`, "Ctrl+/"],
       [t`Go to where it is defined`, "F12"],
+      [t`Look at it here`, "Alt+F12"],
       [t`Find where it is used`, "Shift+F12"],
       [t`Rename the label…`, "F2"],
     ],

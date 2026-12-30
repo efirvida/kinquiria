@@ -255,6 +255,101 @@ function Dictionary() {
   );
 }
 
+function IgnoredDialog({
+  ignored,
+  onClose,
+  onChanged,
+}: {
+  ignored: Methods["manuscript.grammar.ignored"]["result"];
+  onClose(): void;
+  onChanged(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { busy, problem, run } = useWork();
+  const done = useRef<HTMLButtonElement>(null);
+  const all = [
+    ...ignored.here.map(({ id, rule, sentence }) => ({
+      id,
+      name: sentence,
+      where: t`In this sentence only · ${rule}`,
+    })),
+    ...ignored.rules.map((rule) => ({ id: rule, name: rule, where: t`In the whole project` })),
+  ];
+  return (
+    <SetDialog id="dlg-ignored" title={<Trans>What you ignored</Trans>} onClose={onClose}>
+      {all.length > 0 && (
+        <ul className="rows card" aria-label={t`What you ignored`}>
+          {all.map(({ id, name, where }) => (
+            <li key={id}>
+              <div className="grow">
+                <p className="row-title">{name}</p>
+                <p className="meta">{where}</p>
+              </div>
+              <div className="acts">
+                <button
+                  className="btn btn-sm btn-ghost"
+                  type="button"
+                  aria-label={t`Mark again: ${name}`}
+                  disabled={busy}
+                  onClick={() =>
+                    void run(() =>
+                      bridge.request("manuscript.grammar.markAgain", { ignored: id }),
+                    ).then(() => {
+                      onChanged();
+                      done.current?.focus();
+                    })
+                  }
+                >
+                  <Trans>Mark again</Trans>
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Say bad>{problem}</Say>
+      <div className="dialog-actions">
+        <button className="btn" type="button" ref={done} data-autofocus="" onClick={onClose}>
+          <Trans>Done</Trans>
+        </button>
+      </div>
+    </SetDialog>
+  );
+}
+
+function Ignored() {
+  const { t } = useLingui();
+  const { data, error, reload } = useRequest("manuscript.grammar.ignored", {});
+  const [open, setOpen] = useState(false);
+  const count = (data?.rules.length ?? 0) + (data?.here.length ?? 0);
+  return (
+    <Row
+      label={t`What you ignored`}
+      note={
+        error ??
+        plural(count, {
+          0: "Mistakes you ignore, in one sentence or in all the project, are kept here.",
+          one: "# is not marked, in one sentence or in all the project.",
+          other: "# are not marked, in one sentence or in all the project.",
+        })
+      }
+    >
+      <button
+        className="btn btn-sm"
+        type="button"
+        disabled={count === 0 && !open}
+        onClick={() => setOpen(true)}
+      >
+        <Trans>See them…</Trans>
+      </button>
+      {open && data !== undefined && (
+        <IgnoredDialog ignored={data} onClose={() => setOpen(false)} onChanged={reload} />
+      )}
+    </Row>
+  );
+}
+
 function Programs({ latex }: { latex: OwnLatex }) {
   const { t } = useLingui();
   const engines = ENGINES.filter(({ value }) => latex.has.has(value));
@@ -514,6 +609,7 @@ export function Writing() {
               />
             )}
             {!closed && <Dictionary />}
+            {!closed && <Ignored />}
           </div>
         )}
       </Block>

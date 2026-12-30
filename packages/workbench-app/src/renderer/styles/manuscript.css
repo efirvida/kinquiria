@@ -35,7 +35,7 @@ button.tree-row:focus-visible { outline: 2px solid var(--primary); outline-offse
 /* What is drawn at a line of the editor without being text (ui/editor-places.tsx). */
 .ed-place { z-index: 4; }
 .ed-place:not(.is-beside) { overflow: hidden; }
-.ed-place > .ms-ghost { margin-block: 0; }
+.ed-place > .ms-ghost, .ed-place > .ms-peek { margin-block: 0; }
 .ed-place.is-beside { height: 21px; display: flex; align-items: center; justify-content: flex-end; pointer-events: none; }
 .ed-place.is-beside > * { pointer-events: auto; }
 

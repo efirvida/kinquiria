@@ -19,14 +19,16 @@ async function begun(files: Record<string, string>) {
       language: existsSync(settings)
         ? JSON.parse(await readFile(settings, "utf8")).values["manuscript.language"]
         : undefined,
-      dictionary: createGrammarStore({ projectDir: root }).read().dictionary,
+      ...createGrammarStore({ projectDir: root }).read(),
     };
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 }
 
-test("the words taught to LTeX come, without what is not a word, and the language of VS Code prevails", async () => {
+const HIDDEN = JSON.stringify({ rule: "DE_QUE", sentence: "^\\QPienso de que sí.\\E$" });
+
+test("what was taught to LTeX comes, without what is not a word, a rule or a sentence, and the language of VS Code prevails", async () => {
   assert.deepEqual(
     await begun({
       "main.tex": "\\usepackage[english]{babel}",
@@ -34,8 +36,15 @@ test("the words taught to LTeX come, without what is not a word, and the languag
       ".vscode/ltex.dictionary.es.txt":
         "OpenFOAM\r\n\r\nOpenFOAM\ntwo words\n:/other.txt\nbarlovento\n",
       ".vscode/ltex.dictionary.xx.txt": "nothing\n",
+      ".vscode/ltex.disabledRules.es.txt": "UPPERCASE\nnot a rule\n",
+      ".vscode/ltex.hiddenFalsePositives.es.txt": `${HIDDEN}\n{"rule":"X"}\nbroken\n`,
     }),
-    { language: "es", dictionary: { es: ["OpenFOAM", "barlovento"] } },
+    {
+      language: "es",
+      dictionary: { es: ["OpenFOAM", "barlovento"] },
+      ignoredRules: { es: ["UPPERCASE"] },
+      ignoredHere: { es: [HIDDEN] },
+    },
   );
 });
 

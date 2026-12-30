@@ -1935,6 +1935,10 @@ msgstr ""
 msgid "{count, plural, =0 {Bring them} one {Bring # file} other {Bring # files}}"
 msgstr ""
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "{count, plural, =0 {Mistakes you ignore, in one sentence or in all the project, are kept here.} one {# is not marked, in one sentence or in all the project.} other {# are not marked, in one sentence or in all the project.}}"
+msgstr ""
+
 #: src/renderer/views/notebook/words.ts
 msgid "{count, plural, =0 {The console has no variables.} one {The # variable of the console is lost.} other {The # variables of the console are lost.}}"
 msgstr ""
@@ -8857,6 +8861,7 @@ msgstr ""
 msgid "Claims that do not say it"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/views/ledger/RecordsTable.tsx
 msgid "Claims that rest on it"
 msgstr ""
@@ -9014,6 +9019,7 @@ msgstr ""
 
 #: src/renderer/ui/AskDialog.tsx
 #: src/renderer/ui/Modal.tsx
+#: src/renderer/viewers/manuscript/LabelPeek.tsx
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 #: src/renderer/viewers/manuscript/RecordsDialog.tsx
 #: src/renderer/viewers/manuscript/VersionsPanel.tsx
@@ -12970,6 +12976,10 @@ msgstr ""
 msgid "Go on"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LabelPeek.tsx
+msgid "Go there"
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "Go through this server first"
 msgstr ""
@@ -13633,6 +13643,11 @@ msgid "If you install your own pixi later, the application uses yours."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/grammar.ts
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Ignore it here"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/grammar.ts
 #: src/renderer/viewers/manuscript/GrammarTooltip.tsx
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Ignore this rule in the project"
@@ -13817,6 +13832,10 @@ msgstr ""
 msgid "in the text"
 msgstr ""
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "In the whole project"
+msgstr ""
+
 #: src/renderer/views/settings/Notifications.tsx
 msgid "In the window"
 msgstr ""
@@ -13863,6 +13882,10 @@ msgstr ""
 
 #: src/renderer/views/agent/DialogRemember.tsx
 msgid "in this script"
+msgstr ""
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "In this sentence only · {rule}"
 msgstr ""
 
 #: src/renderer/setup/SetupItem.tsx
@@ -16646,6 +16669,11 @@ msgstr ""
 msgid "Look again"
 msgstr ""
 
+#: src/renderer/shell/help-keys.ts
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "Look at it here"
+msgstr ""
+
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "Look at the colours"
 msgstr ""
@@ -17161,6 +17189,14 @@ msgstr ""
 #. placeholder {0}: source.name
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "Mark {0} as retracted?"
+msgstr ""
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "Mark again"
+msgstr ""
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "Mark again: {name}"
 msgstr ""
 
 #: src/renderer/views/reader/Reader.tsx
@@ -24801,6 +24837,10 @@ msgstr ""
 msgid "See them"
 msgstr ""
 
+#: src/renderer/views/settings/Writing.tsx
+msgid "See them…"
+msgstr ""
+
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "See version {version}"
 msgstr ""
@@ -26946,6 +26986,10 @@ msgid "That is not a rule of the checker."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "That is not a sentence of the checker."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "that is not a table the project keeps"
 msgstr ""
 
@@ -27562,6 +27606,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/grammar.ts
 msgid "The checker ended."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/menus.ts
+msgid "The checker has not said which sentence this is."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/grammar.ts
@@ -28877,10 +28925,6 @@ msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
 msgid "The project could not be updated"
-msgstr ""
-
-#: src/renderer/i18n/server-sentences.ts
-msgid "The project dictionary is full."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/FloatList.tsx
@@ -30597,6 +30641,10 @@ msgstr ""
 msgid "This library was made by an older EndNote, which keeps it in another form. In EndNote: File › Export, as XML. Then choose that file here."
 msgstr ""
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "This list of the project is full."
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "This makes version {next}. The checks have to be done again."
 msgstr ""
@@ -32185,6 +32233,10 @@ msgstr ""
 msgid "What {name} is"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LabelPeek.tsx
+msgid "What {name} names"
+msgstr ""
+
 #: src/renderer/views/environments/CarriedEnvironment.tsx
 msgid "What a project brings is not installed from other places. Choose the packages yourself."
 msgstr ""
@@ -32736,6 +32788,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "What you find goes in as evidence. This says that you looked, and where."
+msgstr ""
+
+#: src/renderer/views/settings/Writing.tsx
+msgid "What you ignored"
 msgstr ""
 
 #: src/renderer/views/library/ImportsInbox.tsx

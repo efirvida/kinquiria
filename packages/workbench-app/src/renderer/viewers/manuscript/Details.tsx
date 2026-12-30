@@ -306,6 +306,10 @@ function CiteDetails({
 }) {
   const { t, i18n } = useLingui();
   const source = useAnswer(name, () => sourceOf(host, name));
+  const ref = source?.qualifiedRef ?? "";
+  const claims = useAnswer(ref, async () =>
+    ref === "" ? [] : (await host.request("library.source.uses", { qualifiedRef: ref })).claims,
+  );
   if (source === undefined) return null;
   const count = lines.length;
   const list = new Intl.ListFormat(i18n.locale === "es" ? "es" : "en").format(lines.map(String));
@@ -320,6 +324,26 @@ function CiteDetails({
             <Plural value={count} one={`line ${list}`} other={`lines ${list}`} />
           </span>,
         ],
+        ...((claims ?? []).length === 0
+          ? []
+          : [
+              [
+                t`Claims that rest on it`,
+                <span key="claims" className="fx-claims">
+                  {claims?.map(({ id, text }) => (
+                    <button
+                      key={id}
+                      className="cite"
+                      type="button"
+                      title={text}
+                      onClick={() => host.leaveFor(t`Claims`, () => goClaim(id))}
+                    >
+                      {id}
+                    </button>
+                  ))}
+                </span>,
+              ] as const,
+            ]),
       ]}
     />
   );
@@ -366,7 +390,7 @@ function CiteDetails({
           <Trans>Show in Library</Trans>
         </button>
       </div>
-      {count > 0 && facts}
+      {(count > 0 || (claims ?? []).length > 0) && facts}
     </>
   );
 }

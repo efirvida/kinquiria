@@ -67,3 +67,5 @@ The list of allowances still named elements that were drawn and that no unit was
 | "Research session with Codex" | The application has one agent. Another program works with a project from its own window (ADR-0083). |
 | "Invite a person…" to a review | A review copy is sent and its answer comes back as a file (ADR-0086); nobody has to be invited. |
 | "Also let coding agents remember it" for a note | The agent reads the notes of the project already, so a second copy in its memory could only grow old. |
+| "Link to a claim…" in the menu of a manuscript | The value of a claim ties the text to it, and the application checks that the two agree. A sentence tied by a comment would be a mark that nothing checks. |
+| "Tidy the LaTeX" | It needs `latexindent` and its Perl modules, which most computers do not have, and it rewrites lines that others are reviewing. The editor indents while the person writes. |

@@ -10,7 +10,7 @@ const finding = object(
     kind: oneOf(["spelling", "grammar"] as const),
     replacements: array(str()),
   },
-  { word: nonEmpty() },
+  { word: nonEmpty(), here: nonEmpty() },
 );
 
 export const GRAMMAR_METHODS = {
@@ -45,5 +45,25 @@ export const GRAMMAR_METHODS = {
   "manuscript.grammar.ignoreRule": {
     params: object({ rule: nonEmpty() }),
     result: object({ added: bool(), language: nonEmpty() }),
+  },
+  // Stops reporting one rule in one sentence: `here` is what the finding brought. Formulas and citations of the sentence may
+  // change; its words may not.
+  "manuscript.grammar.ignoreHere": {
+    params: object({ here: nonEmpty() }),
+    result: object({ added: bool(), language: nonEmpty() }),
+  },
+  // What is not reported, for the project's language: whole rules, and rules in one sentence (`sentence` with `…` where a
+  // formula or a citation is). `markAgain` takes a rule or the `id` of a sentence.
+  "manuscript.grammar.ignored": {
+    params: object({}),
+    result: object({
+      language: nonEmpty(),
+      rules: array(nonEmpty()),
+      here: array(object({ id: nonEmpty(), rule: nonEmpty(), sentence: str() })),
+    }),
+  },
+  "manuscript.grammar.markAgain": {
+    params: object({ ignored: nonEmpty() }),
+    result: object({ removed: bool(), language: nonEmpty() }),
   },
 } as const;
