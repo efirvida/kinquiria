@@ -594,6 +594,11 @@ msgstr "{0, plural, one {# referencia tiene uno, y no está junto al archivo.} o
 msgid "{0, plural, one {# reference has one. It stays in EndNote too.} other {# references have one. They stay in EndNote too.}}"
 msgstr "{0, plural, one {# referencia tiene uno. También se queda en EndNote.} other {# referencias tienen uno. También se quedan en EndNote.}}"
 
+#. placeholder {0}: found.notes
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "{0, plural, one {# reference has some.} other {# references have some.}}"
+msgstr "{0, plural, one {# referencia las tiene.} other {# referencias las tienen.}}"
+
 #. placeholder {0}: missingDetails.data.notEnriched
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# reference no source has answered for} other {# references no source has answered for}}"
@@ -783,6 +788,11 @@ msgstr "{0, plural, one {Añadir el # listo a una biblioteca…} other {Añadir 
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "{0, plural, one {Add this one to a library…} other {Add these # to a library…}}"
 msgstr "{0, plural, one {Añadir esta a una biblioteca…} other {Añadir estas # a una biblioteca…}}"
+
+#. placeholder {0}: joinable.length
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{0, plural, one {Add what # document brings to its reference} other {Add what # documents bring to their references}}"
+msgstr "{0, plural, one {Añadir lo que trae # documento a su referencia} other {Añadir lo que traen # documentos a sus referencias}}"
 
 #. placeholder {0}: doiCounts.by_title
 #: src/renderer/views/library/CompleteLibrary.tsx
@@ -2700,6 +2710,10 @@ msgstr "{manuscripts, plural, one {# manuscrito} other {# manuscritos}}"
 msgid "{many}, as in the table"
 msgstr "{many}, como en la tabla"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{marks, plural, one {# mark on the PDF} other {# marks on the PDF}}"
+msgstr "{marks, plural, one {# marca en el PDF} other {# marcas en el PDF}}"
+
 #: src/renderer/views/files/SearchFiles.tsx
 msgid "{matches, plural, one {# match} other {# matches}} in {files, plural, one {# file} other {# files}}"
 msgstr "{matches, plural, one {# resultado} other {# resultados}} en {files, plural, one {# archivo} other {# archivos}}"
@@ -3318,6 +3332,11 @@ msgstr "{notebook}, en {path}."
 msgid "{notebooks, plural, one {# notebook} other {# notebooks}}"
 msgstr "{notebooks, plural, one {# cuaderno} other {# cuadernos}}"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "{notes, plural, one {# note or mark came with them.} other {# notes and marks came with them.}}"
+msgstr "{notes, plural, one {Con ellas vino # nota o marca.} other {Con ellas vinieron # notas y marcas.}}"
+
+#: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/RetractionReview.tsx
 msgid "{notes, plural, one {# note} other {# notes}}"
 msgstr "{notes, plural, one {# nota} other {# notas}}"
@@ -6073,6 +6092,10 @@ msgstr "Añadir al mapa"
 #: src/renderer/views/map/MapShell.tsx
 msgid "Add to this map"
 msgstr "Añadir a este mapa"
+
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Add what it brings"
+msgstr "Añadir lo que trae"
 
 #: src/renderer/views/map/CardDetails.tsx
 msgid "Add words"
@@ -9125,6 +9148,10 @@ msgstr "Vuelve aquí. La aplicación lo comprueba sola."
 msgid "Come back here. The application looks again and uses what it finds."
 msgstr "Vuelve aquí. La aplicación busca otra vez y usa lo que encuentre."
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Comes with"
+msgstr "Viene con"
+
 #: src/renderer/viewers/index.ts
 msgid "comma"
 msgstr "coma"
@@ -9634,6 +9661,10 @@ msgstr "Copiar o mover"
 msgid "Copy path"
 msgstr "Copiar la ruta"
 
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "Copy the notes and the marks on the PDFs"
+msgstr "Copiar las notas y las marcas de los PDF"
+
 #: src/renderer/views/library/EndnoteImport.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "Copy the PDFs"
@@ -9642,6 +9673,10 @@ msgstr "Copiar los PDF"
 #: src/renderer/views/reader/Reader.tsx
 msgid "Copy the picture"
 msgstr "Copiar la imagen"
+
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "Copy the research notes"
+msgstr "Copiar las notas de investigación"
 
 #: src/renderer/viewers/manuscript/Details.tsx
 #: src/renderer/viewers/manuscript/ReviewPanel.tsx
@@ -10830,6 +10865,10 @@ msgstr "Cada uno que marcas revisa por su cuenta, sin ver a los demás. Las fami
 #: src/renderer/views/settings/SettingsShell.tsx
 msgid "Each project has its own."
 msgstr "Cada proyecto tiene los suyos."
+
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "Each reference has the theme of its collection"
+msgstr "Cada referencia tiene el tema de su colección"
 
 #: src/renderer/viewers/manuscript/TalkDialog.tsx
 msgid "Each section, with every figure and table on a slide of its own"
@@ -14662,6 +14701,10 @@ msgstr "Desde ahora es la de este archivo."
 msgid "It is the same work: the PDF goes to the reference in {library}. Nothing else of it changes."
 msgstr "Es la misma obra: el PDF va a la referencia de {library}. No cambia nada más de ella."
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "It is the same work: what it brings goes to the reference in {library}. Nothing else of it changes."
+msgstr "Es el mismo trabajo: lo que trae va a la referencia de {library}. No cambia nada más de ella."
+
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "It is this one"
 msgstr "Es esta"
@@ -16830,6 +16873,10 @@ msgstr "Crean el PDF"
 #: src/renderer/viewers/figure-panels/FigureViewer.tsx
 msgid "Make the picture"
 msgstr "Hacer la imagen"
+
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "Make themes of the collections"
+msgstr "Hacer temas de las colecciones"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "Makes a folder with one .tex, its bibliography and its figures. It builds without this application."
@@ -29438,6 +29485,10 @@ msgstr "Temas de debajo"
 msgid "Themes, terms and keywords"
 msgstr "Temas, términos y palabras clave"
 
+#: src/renderer/views/library/ImportsInbox.tsx
+msgid "Themes: {themes}"
+msgstr "Temas: {themes}"
+
 #: src/renderer/viewers/csv/CsvTable.tsx
 msgid "then by {column}"
 msgstr "después por {column}"
@@ -29806,6 +29857,10 @@ msgstr "No están entre comillas."
 #: src/renderer/views/analysis/useJobsAsk.tsx
 msgid "They are stopped when the project closes. They have a few seconds to save what they have, and what they had written is kept."
 msgstr "Se detienen al cerrarse el proyecto. Tienen unos segundos para guardar lo que tengan, y lo que habían escrito se conserva."
+
+#: src/renderer/views/library/ZoteroImport.tsx
+msgid "They are yours to change here"
+msgstr "Aquí las puedes cambiar"
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "They cannot be shared"

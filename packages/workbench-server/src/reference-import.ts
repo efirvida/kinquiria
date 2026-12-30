@@ -1,5 +1,6 @@
 /** References of another program, with their PDFs, as documents to review: what every import of a reference manager shares. */
 import { type InboxDraft, ingest } from "@kinquiria/library";
+import type { BroughtService, Brought as With } from "./brought.js";
 
 /** How many documents, with their PDFs, are in memory at once. */
 const AT_ONCE = 20;
@@ -22,6 +23,8 @@ export interface Brought {
   pdfs: number;
   /** The titles of those whose PDF could not be copied. */
   withoutPdf: string[];
+  /** The notes and marks that were not here. */
+  notes: number;
 }
 
 /** A copy of a PDF: only a PDF is taken, whatever the other program says that the file is. */
@@ -37,21 +40,26 @@ export async function bringReferences<Item>(options: {
   readonly source: string;
   readonly libraryId: string;
   readonly hold: Hold;
+  readonly keep: BroughtService["keep"];
+  /** What the person made around the reference there; nothing when it is not asked for. */
+  withIt?(item: Item): With;
   /** The reference in CSL. */
   cslOf(item: Item): Readonly<Record<string, unknown>>;
   pdfsOf(items: readonly Item[]): Promise<ReadonlyMap<Item, Buffer | undefined>>;
 }): Promise<Brought> {
   const { items, source, libraryId } = options;
-  const done: Brought = { documents: 0, alreadyInInbox: 0, pdfs: 0, withoutPdf: [] };
+  const done: Brought = { documents: 0, alreadyInInbox: 0, pdfs: 0, withoutPdf: [], notes: 0 };
   for (let from = 0; from < items.length; from += AT_ONCE) {
     const some = items.slice(from, from + AT_ONCE);
     const files = await options.pdfsOf(some);
+    const read: Item[] = [];
     const drafts = some.flatMap((item): InboxDraft[] => {
       const ingested = ingest("csl-json", JSON.stringify([options.cslOf(item)]), {
         inputName: source,
       });
       const [entry] = ingested.entries;
       if (entry === undefined) return [];
+      read.push(item);
       const bytes = files.get(item);
       if (bytes === undefined && files.has(item))
         done.withoutPdf.push(entry.fields.title ?? source);
@@ -71,6 +79,16 @@ export async function bringReferences<Item>(options: {
     done.documents += held.documentIds.length;
     done.alreadyInInbox += held.existing;
     done.pdfs += held.pdfs;
+    const { withIt } = options;
+    if (withIt !== undefined)
+      done.notes += await options.keep(
+        new Map(
+          held.documentIds.flatMap((id, at) => {
+            const item = read[at];
+            return item === undefined ? [] : [[id, withIt(item)] as const];
+          }),
+        ),
+      );
   }
   return done;
 }

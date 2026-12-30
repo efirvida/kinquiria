@@ -25,6 +25,8 @@ const brought = object({
   pdfs: int(),
   /** The titles of those whose PDF could not be copied. */
   withoutPdf: array(str()),
+  /** The notes and marks of the person that were not here: they go with their references. */
+  notes: int(),
 });
 
 export const ZOTERO_METHODS = {
@@ -47,6 +49,9 @@ export const ZOTERO_METHODS = {
       place: nonEmpty(),
       what: oneOf(["all", "changed"]),
       pdfs: bool(),
+      /** The notes of the person and their marks on the PDFs; the collections, each as a theme of the library. */
+      notes: bool(),
+      collections: bool(),
     }),
     result: brought,
   },
@@ -59,11 +64,13 @@ export const ZOTERO_METHODS = {
       /** How many references have a PDF that can be copied, and how many have one that is not beside the file. */
       pdfs: int(),
       pdfsAway: int(),
+      /** How many references have notes of the person. */
+      notes: int(),
     }),
   },
   /** Reads all its references into Documents to review, never into a library. Nothing is written in EndNote. */
   "library.endnote.read": {
-    params: object({ path: nonEmpty(), libraryId: nonEmpty(), pdfs: bool() }),
+    params: object({ path: nonEmpty(), libraryId: nonEmpty(), pdfs: bool(), notes: bool() }),
     result: brought,
   },
 } as const;

@@ -198,6 +198,11 @@ export function createLibraryInbox(
 ) {
   const { editable, identifierHolder, pathState, person, workspace, writable } = shelves;
   const { restoreExcluded } = removal;
+  const rowOf = (record: InboxRecord): InboxRow => {
+    const row = inboxRow(record);
+    const comesWith = row.state === "waiting" ? options.comesWith?.(row.id) : undefined;
+    return comesWith === undefined ? row : { ...row, comesWith };
+  };
   /**
    * One PDF, read for its identity and kept in the documents to review (S14): offline, so the local reader
    * is used and no provider is asked. Nothing is admitted into a library; a person promotes the document.
@@ -409,6 +414,21 @@ export function createLibraryInbox(
       /** Keeps entries read elsewhere as documents to review for a library that takes them (S14). */
       holdWithPdfs,
 
+      /** Where a document went, with the PDF it came with; `waits`: it is still here. */
+      whereIs(id: string) {
+        const record = inboxRecord(workspace, id);
+        if (record === undefined) return undefined;
+        if (record.promotion === undefined) return "waits" as const;
+        const { libraryId, sourceId } = record.promotion;
+        const bytes = inboxAssetBytes(workspace, record.document);
+        const asset = record.document.asset?.byteHash;
+        return {
+          libraryId,
+          ref: qualifyRef(libraryId, sourceId),
+          ...(bytes === undefined || asset === undefined ? {} : { pdf: { asset, bytes } }),
+        };
+      },
+
       /** The documents to review, one row each, waiting or promoted (S14). */
       importsList(): Methods["imports.list"]["result"] {
         const records = inboxRecords(workspace);
@@ -416,17 +436,26 @@ export function createLibraryInbox(
           ? identifiersHeld()
           : new Map<string, string[]>();
         const lacksPdf = lacksPdfIn();
+        const takes = (qualifiedRef: string) => {
+          const at = pathState().path.find(
+            ({ id }) => id === parseQualifiedRef(qualifiedRef).libraryId,
+          );
+          return at !== undefined && usable(at) && at.policy?.read_only !== true;
+        };
         const heldBy = (row: InboxRow, scheme: InboxLikeness, qualifiedRef: string) => ({
           ...row,
           heldBy: {
             scheme,
             qualifiedRef,
             ...(row.hasPdf === true && lacksPdf(qualifiedRef) ? { lacksPdf: true as const } : {}),
+            ...(row.comesWith !== undefined && takes(qualifiedRef)
+              ? { takesNotes: true as const }
+              : {}),
           },
         });
         return {
           documents: records.map((record) => {
-            const row = inboxRow(record);
+            const row = rowOf(record);
             if (row.state !== "waiting") return row;
             for (const scheme of IDENTIFIER_SCHEMES) {
               const value = row.fields[scheme];
@@ -476,7 +505,7 @@ export function createLibraryInbox(
         const updated = inboxRecord(workspace, params.id);
         if (updated === undefined)
           throw refusal("not_found", "unknown document: {id}", { id: params.id });
-        return inboxRow(updated);
+        return rowOf(updated);
       },
 
       /** The works a waiting document may be, by the title the person typed (ADR-0010: they are only proposed). */
@@ -501,7 +530,7 @@ export function createLibraryInbox(
           if (asked === "unreachable")
             throw refusal("offline", "offline: Crossref did not answer; try again later");
           options.changed(record.document.libraryId);
-          return inboxRow(inboxRecord(workspace, params.id) ?? record);
+          return rowOf(inboxRecord(workspace, params.id) ?? record);
         }),
 
       /** A person says which of the works found by its title a waiting document is, or that it is none of them. */
@@ -523,7 +552,7 @@ export function createLibraryInbox(
           ts: options.now().toISOString(),
         });
         options.changed(record.document.libraryId);
-        return inboxRow(inboxRecord(workspace, params.id) ?? record);
+        return rowOf(inboxRecord(workspace, params.id) ?? record);
       },
 
       /** A person says that a waiting document and a reference are two works. Nothing is written to a library. */
@@ -545,7 +574,7 @@ export function createLibraryInbox(
             options.now().toISOString(),
           );
         options.changed(record.document.libraryId);
-        return inboxRow(inboxRecord(workspace, params.id) ?? record);
+        return rowOf(inboxRecord(workspace, params.id) ?? record);
       },
 
       /**
@@ -739,32 +768,35 @@ export function createLibraryInbox(
         });
       },
 
-      /** The PDF of a waiting document goes to the reference that the document is, and the document stops waiting. */
+      /** The PDF of a waiting document, and the notes it came with, go to the reference that the document is; it stops waiting. */
       joinToReference(id: string, held: InboxRow["heldBy"]): Promise<void> {
         return domainAsync(async () => {
           const record = inboxRecord(workspace, id);
           const bytes = record && inboxAssetBytes(workspace, record.document);
           if (record === undefined || record.promotion !== undefined || held === undefined)
             throw refusal("not_found", "unknown document: {id}", { id });
-          if (bytes === undefined || held.lacksPdf !== true)
+          const bringsPdf = bytes !== undefined && held.lacksPdf === true;
+          if (!bringsPdf && held.takesNotes !== true)
             throw refusal("rejected", "{reference} takes no PDF from this document", {
               reference: held.qualifiedRef,
             });
           const { libraryId, sourceId } = parseQualifiedRef(held.qualifiedRef);
           const { root } = writable(libraryId);
           // Another document of the same work may have brought its own since the list was read.
-          if (!lacksPdfIn()(held.qualifiedRef))
+          if (bringsPdf && !lacksPdfIn()(held.qualifiedRef))
             throw refusal("rejected", "{reference} has a PDF already", {
               reference: held.qualifiedRef,
             });
           const ts = options.now().toISOString();
-          const problem = await attachPromotedPdf({
-            root,
-            sourceId,
-            bytes,
-            retrievedFrom: record.document.source,
-            ts,
-          });
+          const problem = bringsPdf
+            ? await attachPromotedPdf({
+                root,
+                sourceId,
+                bytes,
+                retrievedFrom: record.document.source,
+                ts,
+              })
+            : undefined;
           if (problem !== undefined)
             throw refusal("rejected", "The PDF could not be added: {problem}", { problem });
           recordInboxPromotion(workspace, id, {

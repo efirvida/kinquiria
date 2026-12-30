@@ -58,11 +58,13 @@ export const readyAtOnce = (documents: readonly InboxRow[]): readonly InboxRow[]
 export const addedTogether = (documents: readonly InboxRow[]): readonly InboxRow[] =>
   documents.filter((row) => row.state === "waiting" && readiness(row) !== "confirm");
 
-/** The PDFs that references of the same DOI lack. A shared ISBN or title is looked at one by one. */
+/** Those that bring a PDF or notes to a reference of the same DOI. A shared ISBN or title is looked at one by one. */
 export const joinedTogether = (documents: readonly InboxRow[]): readonly InboxRow[] =>
   documents.filter(
     ({ state, heldBy }) =>
-      state === "waiting" && heldBy?.scheme === "doi" && heldBy.lacksPdf === true,
+      state === "waiting" &&
+      heldBy?.scheme === "doi" &&
+      (heldBy.lacksPdf || heldBy.takesNotes) === true,
   );
 
 /** The workbench itself acts as `app:workbench`; any other actor is named as it is recorded. */

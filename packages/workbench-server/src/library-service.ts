@@ -77,6 +77,14 @@ export function createLibraryService(given: LibraryServiceOptions) {
         for (const records of snapshots) records.delete(id);
       }
     });
+  /** Whatever was said of its PDF, a document that went to a library, or away, takes with it what came with it. */
+  const leaving = async <T>(id: string, work: () => T | Promise<T>): Promise<T> => {
+    try {
+      return await work();
+    } finally {
+      await options.left?.(id);
+    }
+  };
   const one =
     <P extends { readonly id: string }, T>(work: (params: P) => T | Promise<T>) =>
     (params: P) =>
@@ -90,9 +98,11 @@ export function createLibraryService(given: LibraryServiceOptions) {
     importsSettle: one(inbox.methods.importsSettle),
     importsKeepApart: one(inbox.methods.importsKeepApart),
     importsPromote: one((params: Methods["imports.promote"]["params"]) =>
-      inbox.methods.importsPromote(params),
+      leaving(params.id, () => inbox.methods.importsPromote(params)),
     ),
-    importsDiscard: one(removal.methods.importsDiscard),
+    importsDiscard: one((params: Methods["imports.discard"]["params"]) =>
+      leaving(params.id, () => removal.methods.importsDiscard(params)),
+    ),
     importsPromoteMany({ ids, libraryId }: Methods["imports.promoteMany"]["params"]) {
       const location = shelves.writable(libraryId);
       const records = new Map(
@@ -101,18 +111,24 @@ export function createLibraryService(given: LibraryServiceOptions) {
       snapshots.add(records);
       return quiet
         .each([...new Set(ids)], (id) =>
-          alone(id, () => inbox.methods.importsPromote({ id, libraryId }, { location, records })),
+          alone(id, () =>
+            leaving(id, () =>
+              inbox.methods.importsPromote({ id, libraryId }, { location, records }),
+            ),
+          ),
         )
         .finally(() => snapshots.delete(records));
     },
     importsJoinMany({ ids }: Methods["imports.joinMany"]["params"]) {
       const rows = new Map(inbox.methods.importsList().documents.map((row) => [row.id, row]));
       return quiet.each([...new Set(ids)], (id) =>
-        alone(id, () => inbox.methods.joinToReference(id, rows.get(id)?.heldBy)),
+        alone(id, () => leaving(id, () => inbox.methods.joinToReference(id, rows.get(id)?.heldBy))),
       );
     },
     importsDiscardMany({ ids }: Methods["imports.discardMany"]["params"]) {
-      return quiet.each(ids, (id) => alone(id, () => removal.methods.importsDiscard({ id })));
+      return quiet.each(ids, (id) =>
+        alone(id, () => leaving(id, () => removal.methods.importsDiscard({ id }))),
+      );
     },
     /** A whole library as a file. */
     file: createLibraryExchange(options, shelves),

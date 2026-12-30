@@ -130,6 +130,12 @@ export interface LibraryServiceOptions {
   readonly embedding?: EmbeddingSupport;
   /** The client a metadata-provider lookup goes through. Absent: no request leaves the process. */
   readonly http?: HttpClient;
+  /** A document to review is in a library now, or was discarded: what came with it goes too. */
+  readonly left?: (documentId: string) => Promise<void>;
+  /** How many notes, marks and collections come with a document that waits. */
+  readonly comesWith?: (
+    documentId: string,
+  ) => { notes: number; marks: number; collections: string[][] } | undefined;
 }
 
 export interface Opened {

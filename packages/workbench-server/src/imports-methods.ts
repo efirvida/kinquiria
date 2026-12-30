@@ -23,6 +23,8 @@ const inboxDocument = object(
     entryKey: nonEmpty(),
     /** A PDF waits with it, and enters the library with it. */
     hasPdf: lit(true),
+    /** What the person made around it in another program: it goes with the document (ADR-0115). */
+    comesWith: object({ notes: int(), marks: int(), collections: array(array(nonEmpty())) }),
     identifiedBy: object({ scheme: nonEmpty(), value: nonEmpty() }),
     /**
      * A reference that may be the work of this waiting document: one of the project's libraries has its DOI or ISBN, or
@@ -32,7 +34,11 @@ const inboxDocument = object(
     heldBy: object(
       { scheme: oneOf(["doi", "isbn", "title", "authors"]), qualifiedRef: nonEmpty() },
       /** This document has a PDF, and that reference, which can be changed, has none: `imports.joinMany`. */
-      { lacksPdf: lit(true) },
+      {
+        lacksPdf: lit(true),
+        /** What the document came with from another program can go to it (`imports.joinMany`). */
+        takesNotes: lit(true),
+      },
     ),
     /** The references a person said are other works than this waiting document. */
     apart: array(nonEmpty()),

@@ -33,6 +33,7 @@ export function EndnoteImport({
     (writable.find((library) => library.id === libraryId) ?? writable[0])?.id,
   );
   const [copies, setCopies] = useState(true);
+  const [notes, setNotes] = useState(true);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -47,6 +48,7 @@ export function EndnoteImport({
         path: file,
         libraryId: to,
         pdfs: copies && (found?.pdfs ?? 0) > 0,
+        notes,
       });
       onRead({ name: "EndNote", ...brought });
     } catch (failure) {
@@ -119,18 +121,29 @@ export function EndnoteImport({
               <LibrarySelect id="en-to" libraries={writable} value={to} onChange={setTo} />
             </div>
           )}
-          {found.pdfs + found.pdfsAway > 0 && (
+          {found.pdfs + found.pdfsAway + found.notes > 0 && (
             <div className="choices">
-              <Choice
-                checked={copies && found.pdfs > 0}
-                disabled={found.pdfs === 0}
-                onChange={setCopies}
-                label={<Trans>Copy the PDFs</Trans>}
-              >
-                {found.pdfs > 0
-                  ? t`${plural(found.pdfs, { one: "# reference has one. It stays in EndNote too.", other: "# references have one. They stay in EndNote too." })}`
-                  : t`${plural(found.pdfsAway, { one: "# reference has one, and it is not beside the file.", other: "# references have one, and they are not beside the file." })} Put the folder ${folder} next to it.`}
-              </Choice>
+              {found.pdfs + found.pdfsAway > 0 && (
+                <Choice
+                  checked={copies && found.pdfs > 0}
+                  disabled={found.pdfs === 0}
+                  onChange={setCopies}
+                  label={<Trans>Copy the PDFs</Trans>}
+                >
+                  {found.pdfs > 0
+                    ? t`${plural(found.pdfs, { one: "# reference has one. It stays in EndNote too.", other: "# references have one. They stay in EndNote too." })}`
+                    : t`${plural(found.pdfsAway, { one: "# reference has one, and it is not beside the file.", other: "# references have one, and they are not beside the file." })} Put the folder ${folder} next to it.`}
+                </Choice>
+              )}
+              {found.notes > 0 && (
+                <Choice
+                  checked={notes}
+                  onChange={setNotes}
+                  label={<Trans>Copy the research notes</Trans>}
+                >
+                  {t`${plural(found.notes, { one: "# reference has some.", other: "# references have some." })}`}
+                </Choice>
+              )}
             </div>
           )}
         </>

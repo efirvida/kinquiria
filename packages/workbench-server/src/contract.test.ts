@@ -1369,6 +1369,8 @@ test("every method's real response and every emitted event pass the protocol val
           place: "users/0",
           what: "all",
           pdfs: false,
+          notes: true,
+          collections: true,
         });
         const endnote = await makeEndnote(fixture.projectDir, "Contract", [
           { fields: { title: "Read from EndNote", year: "2011" } },
@@ -1378,6 +1380,7 @@ test("every method's real response and every emitted event pass the protocol val
           path: endnote,
           libraryId: "thesis",
           pdfs: false,
+          notes: true,
         });
         const inbox = (await exercise("library.importFile", {
           path: "refs.bib",

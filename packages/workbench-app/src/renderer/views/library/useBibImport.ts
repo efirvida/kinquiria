@@ -17,6 +17,8 @@ export type ImportReport = Pick<Read, "documents" | "alreadyInInbox"> & {
   readonly problems?: readonly string[];
   /** How many PDFs came that were not here. */
   readonly pdfs?: number;
+  /** How many notes and marks came with them. */
+  readonly notes?: number;
   /** The references of another program whose PDF could not be copied. */
   readonly withoutPdf?: readonly string[];
 };

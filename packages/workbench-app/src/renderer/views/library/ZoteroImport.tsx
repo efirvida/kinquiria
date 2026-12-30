@@ -37,6 +37,8 @@ export function ZoteroImport({
   const [chosen, setChosen] = useState<string>();
   const [everything, setEverything] = useState(false);
   const [pdfs, setPdfs] = useState(true);
+  const [notes, setNotes] = useState(true);
+  const [collections, setCollections] = useState(true);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -44,6 +46,9 @@ export function ZoteroImport({
   const place = found.find(({ id }) => id === chosen) ?? found[0];
   const changed = everything ? undefined : place?.read?.changed;
   const count = changed ?? place?.references ?? 0;
+  // A place is the whole library, or a collection of it.
+  const [library] = (place?.id ?? "").split("/collections/");
+  const hasCollections = found.some(({ id }) => id.startsWith(`${library}/collections/`));
   const read = async () => {
     if (place === undefined || to === undefined) return;
     setReading(true);
@@ -54,6 +59,8 @@ export function ZoteroImport({
         place: place.id,
         what: changed === undefined ? "all" : "changed",
         pdfs,
+        notes,
+        collections: collections && hasCollections,
       });
       onRead({ name: "Zotero", ...brought });
     } catch (failure) {
@@ -178,6 +185,22 @@ export function ZoteroImport({
               <Choice checked={pdfs} onChange={setPdfs} label={<Trans>Copy the PDFs</Trans>}>
                 <Trans>They stay in Zotero too</Trans>
               </Choice>
+              <Choice
+                checked={notes}
+                onChange={setNotes}
+                label={<Trans>Copy the notes and the marks on the PDFs</Trans>}
+              >
+                <Trans>They are yours to change here</Trans>
+              </Choice>
+              {hasCollections && (
+                <Choice
+                  checked={collections}
+                  onChange={setCollections}
+                  label={<Trans>Make themes of the collections</Trans>}
+                >
+                  <Trans>Each reference has the theme of its collection</Trans>
+                </Choice>
+              )}
             </div>
           </>
         ))}

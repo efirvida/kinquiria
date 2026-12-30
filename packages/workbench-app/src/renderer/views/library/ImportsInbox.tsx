@@ -399,9 +399,11 @@ export function ImportsMain({
             >
               <Icon name="file-text" />
               <span>
-                {joined === undefined
-                  ? t`${plural(joinable.length, { one: "Add # PDF to its reference", other: "Add # PDFs to their references" })}`
-                  : t`Adding… ${joined} so far`}
+                {joined !== undefined
+                  ? t`Adding… ${joined} so far`
+                  : joinable.some(({ heldBy }) => heldBy?.takesNotes)
+                    ? t`${plural(joinable.length, { one: "Add what # document brings to its reference", other: "Add what # documents bring to their references" })}`
+                    : t`${plural(joinable.length, { one: "Add # PDF to its reference", other: "Add # PDFs to their references" })}`}
               </span>
             </button>
           )}
@@ -637,7 +639,7 @@ function ImportNotice({ bib }: { bib: BibImport }) {
   if (report === undefined) return null;
   const added = report.documents - report.alreadyInInbox;
   const known = report.alreadyInInbox;
-  const { problems = [], withoutPdf = [], pdfs = 0 } = report;
+  const { problems = [], withoutPdf = [], pdfs = 0, notes = 0 } = report;
   return (
     <div className="rm-notice" id="imported" role="status">
       <Icon name="check-circle" />
@@ -650,6 +652,8 @@ function ImportNotice({ bib }: { bib: BibImport }) {
           {known > 0 &&
             pdfs > 0 &&
             ` ${t`${plural(pdfs, { one: "# PDF was added.", other: "# PDFs were added." })}`}`}
+          {notes > 0 &&
+            ` ${t`${plural(notes, { one: "# note or mark came with them.", other: "# notes and marks came with them." })}`}`}
         </p>
         {withoutPdf.length > 0 && (
           <details className="lb-more">
@@ -853,11 +857,32 @@ export function InboxSummary({
           </dd>
           <dt>{t`Imported`}</dt>
           <dd>{isoMinute(row.importedAt)}</dd>
+          {row.comesWith !== undefined && (
+            <>
+              <dt>{t`Comes with`}</dt>
+              <dd>
+                <ComesWith {...row.comesWith} />
+              </dd>
+            </>
+          )}
         </dl>
         {footer !== undefined && <div className="ref-block-actions">{footer}</div>}
       </section>
     </>
   );
+}
+
+/** What the person had around a document in the program it was read from: it goes with it to a library. */
+function ComesWith({ notes, marks, collections }: NonNullable<InboxRow["comesWith"]>) {
+  const { t } = useLingui();
+  const themes = collections.map((path) => path.join(" › ")).join(", ");
+  return [
+    notes > 0 && t`${plural(notes, { one: "# note", other: "# notes" })}`,
+    marks > 0 && t`${plural(marks, { one: "# mark on the PDF", other: "# marks on the PDF" })}`,
+    themes !== "" && t`Themes: ${themes}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** The works a document may be, found by its title: one is confirmed or rejected, several are chosen from. */
@@ -907,7 +932,8 @@ export function SameIdentifier({
     bridge
       .request("imports.keepApart", { id: row.id, qualifiedRef: held.qualifiedRef })
       .catch((failure) => setFailed(messageOf(failure)));
-  const takesPdf = held.lacksPdf === true;
+  const takesNotes = held.takesNotes === true;
+  const takes = held.lacksPdf === true || takesNotes;
   const [joining, setJoining] = useState(false);
   const join = async () => {
     setJoining(true);
@@ -934,7 +960,11 @@ export function SameIdentifier({
             authorsText(row.fields.authors) || none,
             authorsText(other.metadata.authors) || none,
           ],
-          ["PDF", pdf(row.format === "pdf"), pdf(other.files.some((file) => file.kind === "PDF"))],
+          [
+            "PDF",
+            pdf(row.format === "pdf" || row.hasPdf === true),
+            pdf(other.files.some((file) => file.kind === "PDF")),
+          ],
         ];
   const differ = lines.filter(([, ours, theirs]) => ours !== theirs);
   return (
@@ -964,14 +994,14 @@ export function SameIdentifier({
         </table>
       )}
       <div className="card-actions">
-        {takesPdf ? (
+        {takes ? (
           <button
             className="btn btn-sm btn-primary"
             type="button"
             disabled={joining}
             onClick={() => void join()}
           >
-            <Trans>Add its PDF</Trans>
+            {takesNotes ? <Trans>Add what it brings</Trans> : <Trans>Add its PDF</Trans>}
           </button>
         ) : (
           onAdd !== undefined && (
@@ -994,9 +1024,11 @@ export function SameIdentifier({
           <Trans>Open that reference</Trans>
         </a>
       </div>
-      {takesPdf ? (
+      {takes ? (
         <p className="meta">
-          {t`It is the same work: the PDF goes to the reference in ${library}. Nothing else of it changes.`}
+          {takesNotes
+            ? t`It is the same work: what it brings goes to the reference in ${library}. Nothing else of it changes.`
+            : t`It is the same work: the PDF goes to the reference in ${library}. Nothing else of it changes.`}
         </p>
       ) : (
         onAdd !== undefined && (

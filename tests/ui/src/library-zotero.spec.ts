@@ -11,17 +11,20 @@ test("what is read from Zotero waits for review, and later only what changed is 
   const pdf = join(app.fixture.projectDir, "creep.pdf");
   await writeFile(pdf, fixturePdf("Creep of bonded joints"));
   const [first, second] = app.zotero.items;
-  app.zotero.items = [{ ...first!, pdf }, { ...second!, pdf: join(app.fixture.projectDir, "gone.pdf") }];
+  const notes = [{ key: "NOTE0001", data: { note: "<p>The load was too high.</p>" } }];
+  const marks = [{ key: "MARK0001", data: { annotationType: "highlight", annotationText: "Creep", annotationComment: "why?", annotationColor: "#5fb236", annotationPosition: JSON.stringify({ pageIndex: 0, rects: [[72, 700, 300, 712]] }) } }];
+  app.zotero.items = [{ ...first!, pdf, notes, marks }, { ...second!, pdf: join(app.fixture.projectDir, "gone.pdf") }];
   await openApp(page, app, "#/library");
   await fromZotero(page);
   const dialog = page.getByRole("dialog", { name: "Import from Zotero" });
   await dialog.getByRole("button", { name: "Read 2 references" }).click();
   await expect(page).toHaveURL(/#\/library\/imports$/);
   const report = page.locator("#imported");
-  await expect(report).toContainText("Zotero: 2 entries added to this list.");
+  await expect(report).toContainText("Zotero: 2 entries added to this list. 2 notes and marks came with them.");
   await report.getByText("1 PDF could not be copied").click();
   await expect(report).toContainText("Handbook of adhesion");
-  await expect(page.getByRole("row", { name: /Creep of bonded joints/ })).toBeVisible();
+  await page.getByRole("row", { name: /Creep of bonded joints/ }).click();
+  await expect(page.getByText("1 note · 1 mark on the PDF · Themes: Thesis")).toBeVisible();
 
   app.zotero.items = [app.zotero.items[0]!, { ...second!, version: 2, csl: { ...second!.csl, publisher: "A press" } }];
   await fromZotero(page);

@@ -3,8 +3,9 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { keptPlace, layoutPath, projectState } from "@kinquiria/core";
 import { personActorId } from "@kinquiria/core/person";
 import type { HttpClient } from "@kinquiria/discovery";
-import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import {
+  type BrowserSession,
+  type CitationScanner,
   claimTools,
   columnTools,
   currentThemes,
@@ -15,6 +16,8 @@ import {
   listConcepts,
   listNotes,
   MAX_SEARCH_LIMIT,
+  type MemoryOptions,
+  publicNotesOf,
   readingListTools,
   readProject,
   readTaxonomy,
@@ -32,6 +35,7 @@ import {
   createApplicationServices,
 } from "./application.js";
 import { attach } from "./attachments.js";
+import { createBrought, NOTHING } from "./brought.js";
 import { createCameFrom } from "./came-from.js";
 import { createCharts } from "./charts.js";
 import { createCitationCountService } from "./citation-counts.js";
@@ -109,7 +113,7 @@ import {
   type KernelHost,
   runDone,
 } from "./notebook.js";
-import { listArtifacts } from "./notebook-notes.js";
+import { listArtifacts, noteOrigin } from "./notebook-notes.js";
 import { createNotebookPermissions } from "./notebook-permissions.js";
 import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
@@ -315,14 +319,49 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     embedding: embeddingSupport,
     // A metadata-provider lookup (imports.lookupDoi) goes through the app's client; absent, nobody is asked.
     ...(options.http === undefined ? {} : { http: options.http }),
+    async left(documentId) {
+      const now = library.whereIs(documentId);
+      if (now === undefined) await brought.forget(documentId);
+      else if (now !== "waits") await brought.give(documentId);
+    },
+    comesWith(documentId) {
+      const { notes, marks, collections } = brought.of(documentId) ?? NOTHING;
+      return notes.length + marks.length + collections.length === 0
+        ? undefined
+        : {
+            notes: notes.length,
+            marks: marks.length,
+            collections: collections.map((path) => [...path]),
+          };
+    },
+  });
+  const brought = createBrought({
+    projectDir: options.projectDir,
+    now,
+    origin: () => noteOrigin(options.projectDir),
+    arrived(documentId) {
+      const now = library.whereIs(documentId);
+      return now === undefined || now === "waits"
+        ? undefined
+        : { ...now, name: nameOfSource(now.ref, false) ?? now.ref };
+    },
+    bind: (labels) => noteTags.bind(labels),
+    taken: () =>
+      new Set(
+        publicNotesOf(options.projectDir, library.scopes(), "this project").map(({ name }) => name),
+      ),
+    file: (arrived, collections) => taxonomy.file(arrived.libraryId, arrived.ref, collections),
+    changed: () => emit({ event: "annotations.changed", data: {} }),
   });
   const zotero = createZotero({
     projectDir: options.projectDir,
     env,
     now,
     hold: library.holdWithPdfs,
+    keep: brought.keep,
+    free: brought.free,
   });
-  const endnote = createEndnote({ hold: library.holdWithPdfs });
+  const endnote = createEndnote({ hold: library.holdWithPdfs, keep: brought.keep });
   const imports = createImportTasks({
     projectDir: options.projectDir,
     now,

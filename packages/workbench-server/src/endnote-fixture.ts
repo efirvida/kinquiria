@@ -27,6 +27,7 @@ const COLUMNS = [
   "isbn",
   "electronic_resource_number",
   "language",
+  "research_notes",
 ];
 
 function database(path: string, items: readonly EndnoteItem[]): void {

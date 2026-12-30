@@ -64,9 +64,15 @@ test("the references of a place wait for review with their tags, key and PDF, an
         { id: "users/0/collections/COLL0002", name: "Creep", depth: 2, references: 0 },
       ],
     });
-    const place = { libraryId: "thesis", place: "users/0", pdfs: true } as const;
+    const place = {
+      libraryId: "thesis",
+      place: "users/0",
+      pdfs: true,
+      notes: true,
+      collections: true,
+    } as const;
     const first = await call("library.zotero.read", { ...place, what: "all" });
-    assert.deepEqual(first, { documents: 2, alreadyInInbox: 0, pdfs: 1, withoutPdf: [] });
+    assert.deepEqual(first, { documents: 2, alreadyInInbox: 0, pdfs: 1, withoutPdf: [], notes: 0 });
     const waiting = (await call("imports.list", {})).documents;
     assert.equal(waiting.length, before + 2);
     const row = waiting.find((one) => one.fields.doi === "10.5555/zotero.creep");
@@ -113,6 +119,8 @@ test("two references with one PDF are two documents, and a file that is not a PD
       place: "users/0",
       what: "all",
       pdfs: true,
+      notes: true,
+      collections: true,
     });
     assert.deepEqual([read.documents, read.alreadyInInbox, read.pdfs], [3, 0, 2]);
     assert.deepEqual(read.withoutPdf, ["Other"]);
@@ -120,7 +128,7 @@ test("two references with one PDF are two documents, and a file that is not a PD
 
 test("Zotero closed, Zotero that does not allow it, and a place that is not one", async () => {
   await withZotero(async ({ call, raw }, library) => {
-    const read = { libraryId: "thesis", what: "all", pdfs: false };
+    const read = { libraryId: "thesis", what: "all", pdfs: false, notes: true, collections: true };
     const place = "users/0/items/../../../connector";
     const refused = await raw("library.zotero.read", { ...read, place });
     assert.equal(errorOf(refused).code, "not_found");

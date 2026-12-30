@@ -248,6 +248,7 @@ export type {
   PdfReferencesResult,
 } from "./pdf-references.js";
 export { extractPdfReferences } from "./pdf-references.js";
+export { loadPdfjs } from "./pdfjs.js";
 export { readPdfPages, readPdfWithPdfjs } from "./pdfjs-page-text.js";
 export { PDFJS_EXTRACTOR_ID, pdfjsTextExtractor } from "./pdfjs-text.js";
 export * from "./problem-proposals.js";

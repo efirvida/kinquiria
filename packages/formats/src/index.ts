@@ -207,6 +207,7 @@ export {
   sniff,
   validateContent,
 } from "./formats.js";
+export { markdownOfHtml } from "./html-markdown.js";
 export { bibliographyPlace, type MissingBibliography } from "./latex-bibliography.js";
 export { LatexCounters, turnsOf } from "./latex-counters.js";
 export { definitionsOf } from "./latex-definitions.js";

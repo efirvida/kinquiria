@@ -23,7 +23,12 @@ const ITEMS: readonly EndnoteItem[] = [
   {
     type: 1,
     pdf: { address: "internal-pdf://2222222222/lost.pdf" },
-    fields: { title: "Handbook of adhesion", year: "2005", isbn: "978-0-471-80874-9" },
+    fields: {
+      title: "Handbook of adhesion",
+      year: "2005",
+      isbn: "978-0-471-80874-9",
+      research_notes: "Chapter 4 is the one.\rAsk Ana.",
+    },
   },
   { trashed: true, fields: { title: "Thrown away", year: "2001" } },
   {
@@ -48,18 +53,20 @@ test("a library of EndNote waits for review with its keywords and PDFs, from its
       await writeFile(join(dir, "secret.pdf"), PDF);
       const before = (await call("imports.list", {})).documents.length;
       const bytes = await readFile(join(dir, "Thesis.Data", "sdb", "sdb.eni"));
-      const found = { name: "Thesis", references: 3, pdfs: 2, pdfsAway: 0 };
+      const found = { name: "Thesis", references: 3, pdfs: 2, pdfsAway: 0, notes: 1 };
       assert.deepEqual(await call("library.endnote.look", { path: library }), found);
       const read = await call("library.endnote.read", {
         path: library,
         libraryId: "thesis",
         pdfs: true,
+        notes: true,
       });
       assert.deepEqual(read, {
         documents: 3,
         alreadyInInbox: 0,
         pdfs: 1,
         withoutPdf: ["Handbook of adhesion"],
+        notes: 1,
       });
       const waiting = (await call("imports.list", {})).documents;
       assert.equal(waiting.length, before + 3);
@@ -77,6 +84,7 @@ test("a library of EndNote waits for review with its keywords and PDFs, from its
         path: packed,
         libraryId: "thesis",
         pdfs: true,
+        notes: true,
       });
       assert.equal(again.pdfs, 0, "the PDF is here already");
       assert.equal(again.alreadyInInbox >= 1, true);
@@ -90,7 +98,7 @@ test("a PDF that was away when its reference was read goes to it when the librar
       const library = await makeEndnote(dir, "Thesis", two as EndnoteItem[]);
       const [there, away] = [join(dir, "Thesis.Data", "PDF"), join(dir, "elsewhere")];
       await rename(there, away);
-      const read = { path: library, libraryId: "thesis", pdfs: true };
+      const read = { path: library, libraryId: "thesis", pdfs: true, notes: true };
       assert.equal((await call("library.endnote.read", read)).pdfs, 0);
       const rows = async () =>
         (await call("imports.list", {})).documents.filter(({ source }) =>
@@ -123,6 +131,7 @@ test("a library without its folder says so, and one without its PDFs says how ma
         references: 3,
         pdfs: 0,
         pdfsAway: 2,
+        notes: 1,
       });
       await rename(join(dir, "Thesis.Data"), join(dir, "moved"));
       const alone = errorOf(await raw("library.endnote.look", { path: library }));
@@ -140,20 +149,22 @@ test("the XML of EndNote is read like the library, and what is not one is refuse
         `<style face="normal" font="default" size="100%">${text}</style>`;
       await writeFile(
         xml,
-        `<?xml version="1.0" encoding="UTF-8" ?><xml><records><record><database name="Old.enl" path="C:\\Old.enl">Old.enl</database><rec-number>7</rec-number><ref-type name="Journal Article">17</ref-type><contributors><authors><author>${styled("Ruiz, Ana")}</author><author>${styled("Lee, B.")}</author></authors></contributors><titles><title>${styled("Fatigue &amp; wear of H")}<style face="subscript" font="default" size="100%">2</style>${styled("O pumps")}</title><secondary-title>${styled("Wear")}</secondary-title></titles><keywords><keyword>${styled("fatigue")}</keyword><keyword>${styled("wear")}</keyword></keywords><dates><year>${styled("1999")}</year></dates><urls><pdf-urls><url>internal-pdf://33/a.pdf</url></pdf-urls></urls><electronic-resource-num>${styled("10.5555/old.wear")}</electronic-resource-num></record></records></xml>`,
+        `<?xml version="1.0" encoding="UTF-8" ?><xml><records><record><database name="Old.enl" path="C:\\Old.enl">Old.enl</database><rec-number>7</rec-number><ref-type name="Journal Article">17</ref-type><contributors><authors><author>${styled("Ruiz, Ana")}</author><author>${styled("Lee, B.")}</author></authors></contributors><titles><title>${styled("Fatigue &amp; wear of H")}<style face="subscript" font="default" size="100%">2</style>${styled("O pumps")}</title><secondary-title>${styled("Wear")}</secondary-title></titles><keywords><keyword>${styled("fatigue")}</keyword><keyword>${styled("wear")}</keyword></keywords><dates><year>${styled("1999")}</year></dates><urls><pdf-urls><url>internal-pdf://33/a.pdf</url></pdf-urls></urls><electronic-resource-num>${styled("10.5555/old.wear")}</electronic-resource-num><research-notes>${styled("Ask Ana.")}</research-notes></record></records></xml>`,
       );
       assert.deepEqual(await call("library.endnote.look", { path: xml }), {
         name: "Old",
         references: 1,
         pdfs: 1,
         pdfsAway: 0,
+        notes: 1,
       });
       const read = await call("library.endnote.read", {
         path: xml,
         libraryId: "thesis",
         pdfs: true,
+        notes: true,
       });
-      assert.deepEqual([read.documents, read.pdfs], [1, 1]);
+      assert.deepEqual([read.documents, read.pdfs, read.notes], [1, 1, 1]);
       const row = (await call("imports.list", {})).documents.find(
         (one) => one.fields.doi === "10.5555/old.wear",
       );

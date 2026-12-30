@@ -7,7 +7,10 @@ import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
+import { markdownOfHtml } from "@kinquiria/formats";
+import type { AnnotationColor } from "@kinquiria/library";
 import { MAX_ASSET_BYTES } from "@kinquiria/library";
+import type { Box, Brought, BroughtMark, BroughtNote, BroughtService } from "./brought.js";
 import { domainAsync, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
 import { bringReferences, type Hold, isPdf } from "./reference-import.js";
@@ -22,13 +25,9 @@ const ORIGIN = "http://127.0.0.1:23119";
 const PLACE = /^(users\/0|groups\/\d+)(?:\/collections\/([A-Z0-9]{8}))?$/;
 /** Zotero makes the text of every reference for one answer, so a large library takes its time. */
 const PATIENCE_MS = 120_000;
+/** How many references are asked for by name in one address. */
+const KEYS_AT_ONCE = 50;
 type Query = readonly (readonly [name: string, value: string])[];
-/** Files and notes that belong to no reference are left where they are. */
-const REFERENCES: Query = [
-  ["itemType", "-attachment"],
-  ["itemType", "-note"],
-];
-
 interface Seen {
   /** By instance of Zotero and place: the versions of one say nothing about another. */
   readonly [key: string]: { readonly version: number; readonly at: string };
@@ -39,6 +38,8 @@ export function createZotero(options: {
   readonly env: NodeJS.ProcessEnv;
   readonly now: () => Date;
   readonly hold: Hold;
+  readonly keep: BroughtService["keep"];
+  readonly free: BroughtService["free"];
 }) {
   const origin = options.env.KINQUIRIA_ZOTERO ?? ORIGIN;
   const seenFile = layoutPath(options.projectDir, "imports", "zotero.json");
@@ -73,11 +74,47 @@ export function createZotero(options: {
     return Array.isArray(value) ? (value as Json[]) : [];
   };
   const instance = (response: Response) => response.headers.get("Zotero-Server-ID") ?? "";
-  const count = async (place: string, query: Query = []) => {
-    const response = await get(`${place}/items/top`, [...REFERENCES, ...query, ["format", "keys"]]);
+  const keysAt = async (path: string, query: Query = []) => {
+    const response = await get(path, [...query, ["format", "keys"]]);
     const keys = (await response.text()).split("\n").filter((line) => line.trim() !== "");
-    return { references: keys.length, instance: instance(response) };
+    return { keys, instance: instance(response) };
   };
+  /**
+   * What is not a reference: files and notes. They are taken out here: asked for the top items that are not files, Zotero 11
+   * answers with the files of its references too.
+   */
+  const othersIn = async (library: string): Promise<ReadonlySet<string>> => {
+    const [files, notes] = [
+      await keysAt(`${library}/items`, [["itemType", "attachment"]]),
+      await keysAt(`${library}/items`, [["itemType", "note"]]),
+    ];
+    return new Set([...files.keys, ...notes.keys]);
+  };
+
+  /** The references whose notes, or marks on their PDFs, are new or changed: Zotero does not count that as a change of them. */
+  async function aroundSince(library: string, version: number): Promise<ReadonlySet<string>> {
+    const parents = new Set<string>();
+    const since: Query = [["since", String(version)]];
+    for (const one of await list(`${library}/items`, [["itemType", "note"], ...since]))
+      parents.add(String(object(one.data).parentItem));
+    const marks = await list(`${library}/items`, [["itemType", "annotation"], ...since]);
+    if (marks.length === 0) return parents;
+    const pdfs = await pdfsOf(library);
+    for (const one of marks) parents.add(String(pdfs.get(String(object(one.data).parentItem))));
+    return parents;
+  }
+
+  /** The references of a place that are new or changed, or have something new around them. */
+  async function changedSince(place: string, library: string, version: number): Promise<string[]> {
+    const others = await othersIn(library);
+    const { keys } = await keysAt(`${place}/items/top`, [["since", String(version)]]);
+    const changed = new Set(keys);
+    const around = await aroundSince(library, version);
+    if (around.size > 0)
+      for (const key of (await keysAt(`${place}/items/top`)).keys)
+        if (around.has(key)) changed.add(key);
+    return [...changed].filter((key) => !others.has(key));
+  }
 
   async function places(): Promise<Places> {
     try {
@@ -88,18 +125,17 @@ export function createZotero(options: {
       }));
       const found: Place[] = [];
       for (const { id, name } of [{ id: "users/0", name: "" }, ...groups]) {
+        const others = await othersIn(id);
         const add = async (at: string, called: string, depth: number) => {
-          const all = await count(at);
+          const all = await keysAt(`${at}/items/top`);
           const last = known[`${all.instance} ${at}`];
           const changed =
-            last === undefined
-              ? undefined
-              : (await count(at, [["since", String(last.version)]])).references;
+            last === undefined ? undefined : (await changedSince(at, id, last.version)).length;
           found.push({
             id: at,
             name: called,
             depth,
-            references: all.references,
+            references: all.keys.filter((key) => !others.has(key)).length,
             ...(last === undefined || changed === undefined
               ? {}
               : { read: { at: last.at, changed } }),
@@ -116,15 +152,64 @@ export function createZotero(options: {
     }
   }
 
-  /** The address of the first PDF of each reference of a library of Zotero, by the key of the reference. */
+  /** The PDFs of a library of Zotero: the key of each with that of its reference, whose first one comes first. */
   async function pdfsOf(library: string): Promise<Map<string, string>> {
     const found = new Map<string, string>();
     for (const item of await list(`${library}/items`, [["itemType", "attachment"]])) {
       const { parentItem, contentType } = object(item.data);
-      if (typeof parentItem !== "string" || contentType !== "application/pdf") continue;
-      if (!found.has(parentItem)) found.set(parentItem, `${library}/items/${String(item.key)}`);
+      if (typeof parentItem === "string" && contentType === "application/pdf")
+        found.set(String(item.key), parentItem);
     }
     return found;
+  }
+  const firstPdfs = (pdfs: ReadonlyMap<string, string>) =>
+    new Map([...pdfs].reverse().map(([pdf, item]) => [item, pdf]));
+
+  /** The notes and the marks of a library, by the key of the reference they are of. */
+  async function notesOf(library: string, instanceId: string, pdfs: ReadonlyMap<string, string>) {
+    const first = firstPdfs(pdfs);
+    const found = new Map<string, { notes: BroughtNote[]; marks: BroughtMark[] }>();
+    const of = (item: string) => {
+      const here = found.get(item) ?? { notes: [], marks: [] };
+      found.set(item, here);
+      return here;
+    };
+    for (const kind of ["note", "annotation"])
+      for (const one of await list(`${library}/items`, [["itemType", kind]])) {
+        const data = object(one.data);
+        const parent = textOf(data.parentItem);
+        if (parent === undefined) continue;
+        if (kind === "note") {
+          const note = noteOf(one, instanceId, library);
+          if (note !== undefined) of(parent).notes.push(note);
+          continue;
+        }
+        const item = pdfs.get(parent);
+        const mark = item === undefined ? undefined : markOf(data, writerOf(one));
+        if (item !== undefined && mark !== undefined)
+          of(item).marks.push({
+            key: keyOf(one, instanceId, library),
+            ...mark,
+            placed: first.get(item) === parent,
+          });
+      }
+    return found;
+  }
+
+  /** Each collection by its key, with the names of those it is in: only the ones at or under `inside`, when one was asked for. */
+  async function pathsOf(library: string, inside: string | undefined) {
+    const paths = new Map<string, string[]>();
+    let above: string[] = [];
+    let from = 0;
+    for (const { key, called, depth } of tree(await list(`${library}/collections`))) {
+      above = [...above.slice(0, depth - 1), called];
+      if (from > 0 && depth <= from) break;
+      if (inside !== undefined && from === 0 && key !== inside) continue;
+      if (inside !== undefined && from === 0) from = depth;
+      if (above.every((name) => name !== ""))
+        paths.set(key, inside === undefined ? above : above.slice(from - 1));
+    }
+    return paths;
   }
 
   async function bytesOf(attachment: string): Promise<Buffer | undefined> {
@@ -138,34 +223,83 @@ export function createZotero(options: {
     return isPdf(bytes) ? bytes : undefined;
   }
 
-  async function read({ libraryId, place, what, pdfs }: Read["params"]): Promise<Read["result"]> {
+  async function read(params: Read["params"]): Promise<Read["result"]> {
+    const { libraryId, place, what, pdfs } = params;
     const [, library, collection] = PLACE.exec(place) ?? [];
     if (library === undefined) throw refusal("not_found", "Zotero has no such place.");
+    const last = what === "changed" ? await lastOf(place) : undefined;
+    const only = last === undefined ? undefined : await changedSince(place, library, last.version);
+    const found: Json[] = [];
+    // All at once, or those that changed: Zotero takes an address of a certain length.
+    const parts: Query[] =
+      only === undefined
+        ? [[]]
+        : Array.from({ length: Math.ceil(only.length / KEYS_AT_ONCE) }, (_, at) => [
+            ["itemKey", only.slice(at * KEYS_AT_ONCE, (at + 1) * KEYS_AT_ONCE).join(",")],
+          ]);
     const response = await get(`${place}/items/top`, [
-      ...REFERENCES,
-      ...(what === "changed" ? await since(place) : []),
-      ["format", "json"],
-      ["include", "data,csljson"],
+      ["format", "keys"],
+      ["limit", "1"],
     ]);
     const version = Number(response.headers.get("Last-Modified-Version"));
-    const items = (await response.json()) as Json[];
+    for (const part of parts)
+      found.push(
+        ...(await list(`${place}/items/top`, [
+          ...part,
+          ["format", "json"],
+          ["include", "data,csljson"],
+        ])),
+      );
+    const isA = (item: Json, type: string) => object(item.data).itemType === type;
+    const items = found.filter((item) => !isA(item, "attachment") && !isA(item, "note"));
     const source = `Zotero, ${await nameOf(library, collection)}`;
-    const files = pdfs && items.length > 0 ? await pdfsOf(library) : new Map<string, string>();
+    const attached =
+      (pdfs || params.notes) && items.length > 0
+        ? await pdfsOf(library)
+        : new Map<string, string>();
+    const files = pdfs ? firstPdfs(attached) : new Map<string, string>();
+    const written =
+      params.notes && items.length > 0
+        ? await notesOf(library, instance(response), attached)
+        : new Map<string, never>();
+    const paths =
+      params.collections && items.length > 0
+        ? await pathsOf(library, collection)
+        : new Map<string, string[]>();
     const done = await bringReferences({
       items,
       source,
       libraryId,
       hold: options.hold,
+      keep: options.keep,
+      withIt: (item): Brought => {
+        const { collections } = object(item.data);
+        return {
+          ...(written.get(String(item.key)) ?? { notes: [], marks: [] }),
+          collections: (Array.isArray(collections) ? collections : []).flatMap((key) => {
+            const path = paths.get(String(key));
+            return path === undefined ? [] : [path];
+          }),
+        };
+      },
       cslOf: entryOf,
       async pdfsOf(some) {
         const copied = new Map<Json, Buffer | undefined>();
         for (const item of some) {
           const attachment = files.get(String(item.key));
-          if (attachment !== undefined) copied.set(item, await bytesOf(attachment));
+          if (attachment !== undefined)
+            copied.set(item, await bytesOf(`${library}/items/${attachment}`));
         }
         return copied;
       },
     });
+    // Notes of no reference are of the project from now on: there is nothing to review about them.
+    if (params.notes)
+      done.notes += await options.free(
+        found
+          .filter((item) => isA(item, "note"))
+          .flatMap((item) => noteOf(item, instance(response), library) ?? []),
+      );
     if (Number.isSafeInteger(version) && version > 0)
       writeWhole(
         seenFile,
@@ -177,18 +311,13 @@ export function createZotero(options: {
     return done;
   }
 
-  async function since(place: string): Promise<Query> {
-    const known = await seen();
-    const last =
-      known[
-        `${instance(
-          await get(`${place}/items/top`, [
-            ["format", "keys"],
-            ["limit", "1"],
-          ]),
-        )} ${place}`
-      ];
-    return last === undefined ? [] : [["since", String(last.version)]];
+  /** The last time a place was read; nothing when it was not, or it was that of another Zotero. */
+  async function lastOf(place: string): Promise<Seen[string] | undefined> {
+    const response = await get(`${place}/items/top`, [
+      ["format", "keys"],
+      ["limit", "1"],
+    ]);
+    return (await seen())[`${instance(response)} ${place}`];
   }
 
   async function nameOf(library: string, collection: string | undefined): Promise<string> {
@@ -259,4 +388,78 @@ function tree(collections: readonly Json[]): { key: string; called: string; dept
       .sort((a, b) => a.called.localeCompare(b.called))
       .flatMap(({ key, called }) => [{ key, called, depth }, ...under(key, depth + 1)]);
   return under(undefined, 1);
+}
+
+/** Who wrote it, in a library of a group: there it may be somebody else, and it is said. */
+const writerOf = (item: Json): string | undefined =>
+  textOf(object(item.data).annotationAuthorName) ??
+  (object(item.library).type === "group"
+    ? (textOf(object(object(item.meta).createdByUser).name) ??
+      textOf(object(object(item.meta).createdByUser).username))
+    : undefined);
+
+/** The same for every reading of the same Zotero. */
+const keyOf = (item: Json, instanceId: string, library: string): string =>
+  `zotero ${instanceId} ${library} ${String(item.key)}`;
+
+function noteOf(item: Json, instanceId: string, library: string): BroughtNote | undefined {
+  const data = object(item.data);
+  const text = markdownOfHtml(textOf(data.note) ?? "");
+  if (text === "") return undefined;
+  const writer = writerOf(item);
+  return {
+    key: keyOf(item, instanceId, library),
+    text: writer === undefined ? text : `${text}\n\n— ${writer}`,
+    ...taggedAt(data),
+  };
+}
+
+function taggedAt(data: Json): Pick<BroughtNote, "tags" | "created"> {
+  const created = Date.parse(textOf(data.dateAdded) ?? "");
+  return {
+    tags: (Array.isArray(data.tags) ? data.tags : []).flatMap(
+      (tag) => textOf(object(tag).tag) ?? [],
+    ),
+    ...(Number.isNaN(created) ? {} : { created: new Date(created).toISOString() }),
+  };
+}
+
+/** The eight colours of Zotero, as the five there are here. */
+const COLOURS: Readonly<Record<string, AnnotationColor>> = {
+  "#ffd400": "yellow",
+  "#ff6666": "pink",
+  "#5fb236": "green",
+  "#2ea8e5": "blue",
+  "#a28ae5": "blue",
+  "#e56eee": "pink",
+  "#f19837": "orange",
+};
+
+/** A mark on a PDF. A drawing by hand, or an area with no words, has nothing that a note can keep. */
+function markOf(
+  data: Json,
+  writer: string | undefined,
+): Omit<BroughtMark, "key" | "placed"> | undefined {
+  const quote = textOf(data.annotationText);
+  const text = markdownOfHtml(textOf(data.annotationComment) ?? "");
+  if (quote === undefined && text === "") return undefined;
+  let position: Json = {};
+  try {
+    position = object(JSON.parse(textOf(data.annotationPosition) ?? "{}"));
+  } catch {
+    // A place that cannot be read: its words are kept.
+  }
+  const page = Number(position.pageIndex) + 1;
+  const boxes = (Array.isArray(position.rects) ? position.rects : []).filter(
+    (box): box is Box => Array.isArray(box) && box.length === 4 && box.every(Number.isFinite),
+  );
+  const color = COLOURS[String(data.annotationColor).toLowerCase()];
+  return {
+    page: Number.isSafeInteger(page) && page > 0 ? page : 1,
+    boxes,
+    text: writer === undefined ? text : [text, `— ${writer}`].filter(Boolean).join("\n\n"),
+    ...(quote === undefined ? {} : { quote }),
+    ...(color === undefined ? {} : { color }),
+    ...taggedAt(data),
+  };
 }

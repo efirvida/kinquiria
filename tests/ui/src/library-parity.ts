@@ -69,8 +69,8 @@ export function zoteroOf(app: LibraryApp): void {
 }
 /** A library of EndNote with two references with their PDFs. */
 export const ENDNOTE: readonly EndnoteItem[] = [
-  { pdf: { address: "internal-pdf://0123456789/creep.pdf", file: "%PDF-1.4\nnot a whole one\n%%EOF\n" }, fields: { author: "Nkeng, E.", title: "Creep of bonded joints", year: "2018", keywords: "creep" } },
-  { type: 1, pdf: { address: "internal-pdf://9876543210/adhesion.pdf", file: "%PDF-1.4\nnot a whole one\n%%EOF\n" }, fields: { title: "Handbook of adhesion", year: "2005" } },
+  { pdf: { address: "internal-pdf://0123456789/creep.pdf", file: "%PDF-1.4\nnot a whole one\n%%EOF\n" }, fields: { author: "Nkeng, E.", title: "Creep of bonded joints", year: "2018", keywords: "creep", research_notes: "Ask Ana." } },
+  { type: 1, pdf: { address: "internal-pdf://9876543210/adhesion.pdf", file: "%PDF-1.4\nnot a whole one\n%%EOF\n" }, fields: { title: "Handbook of adhesion", year: "2005", research_notes: "Chapter 4 is the one." } },
 ];
 /** Opens the import of EndNote in the desktop application, whose dialog answers with this file, and chooses it. */
 async function fromEndnote(page: Page, file: string | null): Promise<void> {
@@ -410,7 +410,7 @@ const LIBRARY: Record<string, State> = {
     hash: "#zotero-again",
     async drive(page, app) {
       zoteroOf(app);
-      await app.call("library.zotero.read", { libraryId: "thesis", place: "users/0", what: "all", pdfs: false });
+      await app.call("library.zotero.read", { libraryId: "thesis", place: "users/0", what: "all", pdfs: false, notes: true, collections: true });
       app.zotero.items = app.zotero.items.map((item) => ({ ...item, version: 2 }));
       await fromZotero(page);
       await expect(page.getByRole("dialog").getByRole("radio", { name: /New or changed/ })).toBeVisible();
@@ -828,6 +828,24 @@ const INBOX: Record<string, State> = {
   },
   conflict: { hash: "#conflict", drive: held("doi={10.5555/ijaa.2023.112}, year={2022}") },
   "conflict pdf": { hash: "#conflict-pdf", drive: held("doi={10.5555/ijaa.2023.112}, year={2022}", true) },
+  "conflict notes": {
+    hash: "#conflict-notes",
+    // A document of Zotero with a note and marks, whose reference has its PDF already.
+    async drive(page, app) {
+      await held("doi={10.5555/ijaa.2023.112}, year={2022}", true)(page, app);
+      const { documents } = (await app.call("imports.list", {})) as { documents: { heldBy?: { lacksPdf?: true; takesNotes?: true }; comesWith?: unknown }[] };
+      for (const row of documents) {
+        if (row.heldBy === undefined) continue;
+        delete row.heldBy.lacksPdf;
+        row.heldBy.takesNotes = true;
+        row.comesWith = { notes: 1, marks: 2, collections: [["Thesis", "Creep"], ["Methods"]] };
+      }
+      await answerWith(page, (method) => (method === "imports.list" ? { documents } : undefined));
+      await page.reload();
+      await page.getByRole("button", { name: /^To confirm/ }).click();
+      await expect(dock(page).getByRole("button", { name: "Add what it brings" })).toBeVisible();
+    },
+  },
   "conflict title": { hash: "#conflict-title", drive: held("year={2023}") },
   incomplete: {
     hash: "#incomplete",

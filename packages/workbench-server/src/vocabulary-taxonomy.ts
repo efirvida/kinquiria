@@ -41,6 +41,18 @@ const slug = (text: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
 
+/** The id of a new theme, made of its name; a name with no Latin letters gives a number. */
+function newThemeId(
+  themes: readonly { readonly id: string }[],
+  label: string,
+  parentId: string | undefined,
+): string {
+  const base = `${parentId === undefined ? "" : `${parentId}.`}${slug(label) || "theme"}`;
+  let id = base;
+  for (let n = 2; themes.some((theme) => theme.id === id); n++) id = `${base}-${n}`;
+  return id;
+}
+
 /** Refusals the client acts on keep their code; the rest go through `domain`. */
 function typed<T>(work: () => Promise<T>): Promise<T> {
   return domainAsync(async () => {
@@ -254,11 +266,9 @@ export function createVocabularyTaxonomyService(options: {
           throw refusal("not_found", "theme {theme} does not exist", { theme: given });
         let id = given;
         if (id === undefined) {
-          const base = `${params.theme.parentId === undefined ? "" : `${params.theme.parentId}.`}${slug(params.theme.label)}`;
           if (slug(params.theme.label) === "")
             throw new Error("label: a theme needs a name that can make an id");
-          id = base;
-          for (let n = 2; existing.some((t) => t.id === id); n++) id = `${base}-${n}`;
+          id = newThemeId(existing, params.theme.label, params.theme.parentId);
         }
         const outcome = await saveTheme(scope.root, {
           theme: {
@@ -349,6 +359,46 @@ export function createVocabularyTaxonomyService(options: {
         });
         options.changed();
         return {};
+      }),
+
+    /**
+     * A reference goes under a theme for each of these paths ("Thesis", "Chapter 2"), which the person had in another program: a
+     * theme of that name in that place, made when there is none. Nothing in a library that cannot be changed.
+     */
+    file: (libraryId: string, ref: string, paths: readonly (readonly string[])[]) =>
+      domainAsync(async () => {
+        const scope = options.scopes.write(libraryId);
+        const by = { approvedBy: personActorId(), ts: ts() };
+        for (const path of paths) {
+          let parentId: string | undefined;
+          for (const [at, label] of path.entries()) {
+            const { themes } = readTaxonomy(scope.root);
+            const there = themes.find(
+              (theme) =>
+                theme.parentId === parentId && theme.label.toLowerCase() === label.toLowerCase(),
+            );
+            if (there !== undefined) {
+              parentId = there.id;
+              continue;
+            }
+            const id = newThemeId(themes, label, parentId);
+            await saveTheme(scope.root, {
+              theme: {
+                id,
+                label,
+                ...(parentId === undefined ? {} : { parentId }),
+                definition: path.slice(0, at + 1).join(" › "),
+                includes: [],
+                excludes: [],
+              },
+              ...by,
+            });
+            parentId = id;
+          }
+          if (parentId !== undefined)
+            await addAssignment(scope.root, { ref, themeId: parentId, ...by });
+        }
+        options.changed();
       }),
 
     add: (params: { libraryId?: string; ref: string; themeId: string }) =>

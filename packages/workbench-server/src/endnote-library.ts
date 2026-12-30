@@ -33,6 +33,8 @@ export interface EndnoteReference {
   readonly doi: string;
   readonly url: string;
   readonly language: string;
+  /** What the person wrote in "Research Notes". */
+  readonly notes: string;
   /** Its first PDF, as a path inside the folder of the PDFs. */
   readonly pdf: string | undefined;
 }
@@ -171,6 +173,7 @@ async function fromDatabase(file: string): Promise<EndnoteReference[] | undefine
           doi: doiIn(text("electronic_resource_number")),
           url: lines(text("url"))[0] ?? "",
           language: text("language"),
+          notes: text("research_notes").replace(/\r\n?/g, "\n\n"),
           pdf: pdfs.get(Number(row.id)),
         };
       });
@@ -220,6 +223,7 @@ function fromXml(data: Buffer): EndnoteReference[] | undefined {
       doi: doiIn(text("electronic-resource-num")),
       url: text("urls", "related-urls", "url"),
       language: text("language"),
+      notes: all("research-notes").join("\n\n"),
       pdf: all("urls", "pdf-urls", "url")
         .map(attached)
         .find((path) => path !== undefined),
