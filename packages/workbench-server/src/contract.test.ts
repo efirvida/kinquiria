@@ -1399,6 +1399,16 @@ test("every method's real response and every emitted event pass the protocol val
           reason: "contract",
         })) as { id: string };
         await exercise("imports.discard", { id: excluded.id });
+        // Several at once: what one of them refuses is said beside it, and the others go on.
+        const many = (await exercise("imports.promoteMany", {
+          ids: [waiting, "D-9999"],
+          libraryId: "thesis",
+        })) as { results: { refused?: { code: string } }[] };
+        assert.deepEqual(
+          many.results.map(({ refused }) => refused?.code),
+          ["rejected", "not_found"],
+        );
+        await exercise("imports.discardMany", { ids: ["D-9999"] });
         await exercise("library.source.delete", { qualifiedRef: "thesis:S-0008", confirm: true });
         // A DOI lookup needs a metadata provider and this build has no network grant: the refusal carries the
         // code and wording a person sees, and nothing else happens. The answered path (found, nothing found,

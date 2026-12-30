@@ -5,6 +5,7 @@ import { desktop } from "../../bridge/native";
 import { goFile } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { baseName, dirName, shortPath } from "../../ui/paths";
+import { Begin } from "./Begin";
 import type { createStartup, Recent, StartupState } from "./controller";
 import { MigrateCard, MigrateConfirm, useMigrateHeading } from "./Migrate";
 import { holdsText, openedText } from "./recent";
@@ -331,7 +332,7 @@ export function StartupDialog({
 }) {
   const { t } = useLingui();
   const dialog = useRef<HTMLDialogElement>(null);
-  const { view, migration, session } = state;
+  const { view, migration, look, session } = state;
   const migrate = useMigrateHeading(view === "migrate" ? migration : undefined);
   const blocked = view === "migrate" && (migration?.blockers.length ?? 0) > 0;
   const small = view === "loading" || view === "migrating" || blocked;
@@ -350,7 +351,12 @@ export function StartupDialog({
               title: t`Switch project`,
               description: t`${here} stays open until the next one is ready.`,
             }
-        : migrate;
+        : view === "begin" && look
+          ? {
+              title: t`Start a project in this folder?`,
+              description: shortPath(look.path, session?.home),
+            }
+          : migrate;
   const failed = state.error !== undefined;
   // Each view takes the focus as it is shown: its first field, or the answer that is expected.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a view, and its failure, are the reasons to move the focus.
@@ -371,6 +377,7 @@ export function StartupDialog({
   let body: ReactNode;
   if (view === "new") body = <NewProject state={state} controller={controller} />;
   else if (view === "selector") body = <Selector state={state} controller={controller} />;
+  else if (view === "begin" && look) body = <Begin look={look} controller={controller} />;
   else if (view === "loading") body = <Opening state={state} controller={controller} />;
   else if (view === "migrating" || blocked)
     body = <MigrateCard state={state} controller={controller} />;

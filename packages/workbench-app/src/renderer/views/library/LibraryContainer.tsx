@@ -1,3 +1,4 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
@@ -138,6 +139,10 @@ export function LibraryContainer({
   // Everything in the scope, for "8 of 1,296" and to tell an empty library from one where nothing matches.
   const whole = useRequest("library.sources", { ...scope, limit: 1 });
   useEvent("library.changed", whole.reload);
+  const empty = whole.data?.total === 0 && workKind === undefined;
+  const inbox = useRequest("imports.list", empty ? {} : null);
+  useEvent("library.changed", inbox.reload);
+  const waiting = inbox.data?.documents.filter(({ state }) => state === "waiting").length ?? 0;
 
   const all = libraryId === null;
   const title = chosen === undefined ? t`All libraries` : nameOf(chosen);
@@ -151,20 +156,35 @@ export function LibraryContainer({
   };
   const narrowed = deferred !== "" || filterCount(filters) > 0;
 
-  if (whole.data?.total === 0 && workKind === undefined)
+  if (empty)
     return (
       <div className="lb-empty" id="lib-empty">
         <h1>
           <Trans>This library is empty</Trans>
         </h1>
         <p>
-          <Trans>
-            Add the works you read and cite. What you import waits in Documents to review until you
-            put it in a library.
-          </Trans>
+          {waiting === 0 ? (
+            <Trans>
+              Add the works you read and cite. What you import waits in Documents to review until
+              you put it in a library.
+            </Trans>
+          ) : (
+            t`${plural(waiting, { one: "# document waits in Documents to review. Put it in a library to search and cite it.", other: "# documents wait in Documents to review. Put them in a library to search and cite them." })}`
+          )}
         </p>
         <div className="lb-empty-acts">
-          <button className="btn btn-primary" type="button" id="empty-add" onClick={onAddReference}>
+          {waiting > 0 && (
+            <a className="btn btn-primary" id="empty-review" href={HREF.imports}>
+              <Icon name="inbox" />
+              <Trans>Review documents</Trans>
+            </a>
+          )}
+          <button
+            className={waiting === 0 ? "btn btn-primary" : "btn"}
+            type="button"
+            id="empty-add"
+            onClick={onAddReference}
+          >
             <Icon name="plus" />
             <Trans>Add a reference…</Trans>
           </button>

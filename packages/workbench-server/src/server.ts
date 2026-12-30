@@ -1783,6 +1783,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "imports.lookupDoi": (params) => library.importsLookupDoi(params),
     "imports.promote": (params) => library.importsPromote(params),
     "imports.discard": (params) => library.importsDiscard(params),
+    "imports.promoteMany": (params) => library.importsPromoteMany(params),
+    "imports.discardMany": (params) => library.importsDiscardMany(params),
     "library.fullText": (params) => fullText.get(params),
     "discover.parse": (params) => discover.parse(params),
     "discover.providers": () => discover.providers(),

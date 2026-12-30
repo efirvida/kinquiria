@@ -446,12 +446,15 @@ function Desktop({ bridge }: { bridge: WorkbenchBridge }) {
   // A project that the person opens begins in its files, and not in the place where the one before was left. A reload
   // of the window knows of no session before, and stays where it was.
   const opened = state.session && (state.session.active?.path ?? "");
+  const { first } = state;
   const before = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (opened && before.current !== undefined && before.current !== opened)
-      window.location.hash = "";
+    if (opened && before.current !== undefined && before.current !== opened) {
+      if (first === undefined) window.location.hash = "";
+      else goFile(first);
+    }
     before.current = opened;
-  }, [opened]);
+  }, [opened, first]);
   if (state.desktop === false)
     return (
       <>

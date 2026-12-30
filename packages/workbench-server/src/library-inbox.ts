@@ -538,9 +538,14 @@ export function createLibraryInbox(
        */
       async importsPromote(
         params: Methods["imports.promote"]["params"],
+        /** What was read once for several: the library, and the documents. */
+        read?: {
+          readonly location: ReturnType<typeof writable>;
+          readonly records: ReadonlyMap<string, InboxRecord>;
+        },
       ): Promise<Methods["imports.promote"]["result"]> {
         return domainAsync(async () => {
-          const record = inboxRecord(workspace, params.id);
+          const record = read?.records.get(params.id) ?? inboxRecord(workspace, params.id);
           if (record === undefined)
             throw refusal("not_found", "unknown document: {id}", { id: params.id });
           if (record.promotion !== undefined)
@@ -549,7 +554,7 @@ export function createLibraryInbox(
               libraryId: record.promotion.libraryId,
               sourceId: record.promotion.sourceId,
             });
-          const location = writable(params.libraryId);
+          const location = read?.location ?? writable(params.libraryId);
           // A reference the person excluded from this very library comes back as itself, not as a duplicate.
           if (record.document.excludedFrom?.libraryId === params.libraryId) {
             const restored = await restoreExcluded(record, location, params.id);
@@ -566,14 +571,14 @@ export function createLibraryInbox(
               .filter(({ libraryId }) => libraryId === params.libraryId)
               .map(({ sourceId }) => sourceId),
           };
-          const read = inboxEffectiveFields(record);
+          const said = inboxEffectiveFields(record);
           // A PDF that said nothing keeps its file name as its title: the library cannot hold an untitled source,
           // and the reference's metadata is filled in afterwards (S14).
           const titled =
             document.format === "pdf" &&
-            !(typeof read.title === "string" && read.title.trim() !== "")
-              ? { ...read, title: basename(document.source, extname(document.source)) }
-              : read;
+            !(typeof said.title === "string" && said.title.trim() !== "")
+              ? { ...said, title: basename(document.source, extname(document.source)) }
+              : said;
           const entry: IngestedEntry = {
             position: document.position,
             ...(document.entryKey === undefined ? {} : { key: document.entryKey }),

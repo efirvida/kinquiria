@@ -309,8 +309,8 @@ msgstr "{0, plural, one {# dot} other {# dots}}, {1, plural, one {# link} other 
 
 #. placeholder {0}: problems.length
 #: src/renderer/views/library/ImportsInbox.tsx
-msgid "{0, plural, one {# entry could not be read} other {# entries could not be read}}"
-msgstr "{0, plural, one {# entry could not be read} other {# entries could not be read}}"
+msgid "{0, plural, one {# entry has a problem} other {# entries have a problem}}"
+msgstr "{0, plural, one {# entry has a problem} other {# entries have a problem}}"
 
 #. placeholder {0}: abstract.exclude
 #. placeholder {0}: full.exclude
@@ -4099,6 +4099,10 @@ msgstr "{voice} says: {silent}"
 msgid "{waiting, plural, one {{what} is running, # is waiting} other {{what} is running, # are waiting}}"
 msgstr "{waiting, plural, one {{what} is running, # is waiting} other {{what} is running, # are waiting}}"
 
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "{waiting, plural, one {# document waits in Documents to review. Put it in a library to search and cite it.} other {# documents wait in Documents to review. Put them in a library to search and cite them.}}"
+msgstr "{waiting, plural, one {# document waits in Documents to review. Put it in a library to search and cite it.} other {# documents wait in Documents to review. Put them in a library to search and cite them.}}"
+
 #: src/renderer/views/library/FolderImport.tsx
 msgid "{waiting, plural, one {# document} other {# documents}}"
 msgstr "{waiting, plural, one {# document} other {# documents}}"
@@ -7547,6 +7551,10 @@ msgstr "Bring its files"
 msgid "Bring its files…"
 msgstr "Bring its files…"
 
+#: src/renderer/views/startup/Begin.tsx
+msgid "Bring its references to the library"
+msgstr "Bring its references to the library"
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "BSD 3-Clause: the same, and your name does not endorse theirs"
 msgstr "BSD 3-Clause: the same, and your name does not endorse theirs"
@@ -7737,6 +7745,7 @@ msgstr "Can the design answer it?"
 #: src/renderer/views/settings/models.tsx
 #: src/renderer/views/settings/ProviderDialog.tsx
 #: src/renderer/views/settings/VoiceTexts.tsx
+#: src/renderer/views/startup/Begin.tsx
 #: src/renderer/views/startup/Migrate.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 #: src/renderer/views/systematic/Protocol.tsx
@@ -12394,6 +12403,10 @@ msgstr "Found by title only"
 msgid "Found in the sources"
 msgstr "Found in the sources"
 
+#: src/renderer/views/startup/Begin.tsx
+msgid "Found in this folder"
+msgstr "Found in this folder"
+
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/StudyPlan.tsx
 msgid "Found on the way"
@@ -16630,6 +16643,10 @@ msgstr "Made with an earlier version of {0}."
 #: src/renderer/viewers/manuscript/references.ts
 msgid "Made with an earlier version of {files}."
 msgstr "Made with an earlier version of {files}."
+
+#: src/renderer/views/startup/Begin.tsx
+msgid "Main document"
+msgstr "Main document"
 
 #: src/renderer/views/agent/review/Answers.tsx
 msgid "Major concerns"
@@ -20963,6 +20980,10 @@ msgstr "Opening the PDF…"
 msgid "Opening…"
 msgstr "Opening…"
 
+#: src/renderer/views/startup/Begin.tsx
+msgid "Opens first"
+msgstr "Opens first"
+
 #: src/renderer/shell/HelpDialog.tsx
 msgid "Opens in your browser"
 msgstr "Opens in your browser"
@@ -21435,6 +21456,10 @@ msgstr "PDF preview"
 #: src/renderer/viewers/manuscript/build.ts
 msgid "PDF up to date"
 msgstr "PDF up to date"
+
+#: src/renderer/views/startup/Begin.tsx
+msgid "PDFs"
+msgstr "PDFs"
 
 #: src/renderer/views/library/ReviewQueue.tsx
 msgid "People"
@@ -22504,6 +22529,7 @@ msgstr "Reference with its word: “figure 3”"
 #: src/renderer/views/library/Taxonomy.tsx
 #: src/renderer/views/library/ThemePage.tsx
 #: src/renderer/views/library/VocabularyMapPanels.tsx
+#: src/renderer/views/startup/Begin.tsx
 msgid "References"
 msgstr "References"
 
@@ -23232,6 +23258,10 @@ msgstr "Review again what is open?"
 #: src/renderer/views/agent/review/Outcome.tsx
 msgid "Review again what is open…"
 msgstr "Review again what is open…"
+
+#: src/renderer/views/library/LibraryContainer.tsx
+msgid "Review documents"
+msgstr "Review documents"
 
 #: src/renderer/shell/palette-commands.ts
 msgid "Review imported documents"
@@ -25616,6 +25646,10 @@ msgstr "Stage"
 msgid "Start"
 msgstr "Start"
 
+#: src/renderer/views/startup/StartupDialog.tsx
+msgid "Start a project in this folder?"
+msgstr "Start a project in this folder?"
+
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Start again"
 msgstr "Start again"
@@ -25631,6 +25665,10 @@ msgstr "Start from"
 #: src/renderer/views/library/FolderImport.tsx
 msgid "Start import"
 msgstr "Start import"
+
+#: src/renderer/views/startup/Begin.tsx
+msgid "Start project"
+msgstr "Start project"
 
 #: src/renderer/views/analysis/far/FarKernel.tsx
 msgid "Start Python on {computer}"
@@ -29713,6 +29751,10 @@ msgstr "They stay, but their sources cannot be opened until you add it again."
 msgid "They wait in <0>For you</0>."
 msgstr "They wait in <0>For you</0>."
 
+#: src/renderer/views/startup/Begin.tsx
+msgid "They wait in Library, in Documents to review. The file does not change."
+msgstr "They wait in Library, in Documents to review. The file does not change."
+
 #: src/renderer/views/files/check/words.ts
 msgid "They were never looked up. In the Library, “Complete this library” looks them up."
 msgstr "They were never looked up. In the Library, “Complete this library” looks them up."
@@ -29924,6 +29966,10 @@ msgstr "This document makes its bibliography with {program}, and it is not on th
 #: src/renderer/viewers/manuscript/build.ts
 msgid "This document makes its bibliography with Biber, which Tectonic does not bring"
 msgstr "This document makes its bibliography with Biber, which Tectonic does not bring"
+
+#: src/renderer/views/library/library-import.ts
+msgid "This entry has no title."
+msgstr "This entry has no title."
 
 #: src/renderer/views/environments/EnvironmentPage.tsx
 msgid "This environment"
@@ -33488,6 +33534,10 @@ msgstr "Your email"
 #: src/renderer/views/settings/Writing.tsx
 msgid "Your files are saved first, so the PDF always shows what is on disk."
 msgstr "Your files are saved first, so the PDF always shows what is on disk."
+
+#: src/renderer/views/startup/Begin.tsx
+msgid "Your files stay as they are. One folder is added beside them, <0>.kinquiria</0>, with what the application keeps."
+msgstr "Your files stay as they are. One folder is added beside them, <0>.kinquiria</0>, with what the application keeps."
 
 #: src/renderer/viewers/manuscript/build.ts
 msgid "Your files were saved first. The PDF changes only if the build ends well."

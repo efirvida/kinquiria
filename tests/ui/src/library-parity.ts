@@ -224,7 +224,24 @@ async function withoutNetwork(page: Page): Promise<void> {
   await expect(dock(page).getByRole("link", { name: "Open PDF" })).toBeVisible();
 }
 
+/** The page of a library with no reference in it; `waiting`: how many documents wait to be reviewed. */
+async function emptyLibrary(page: Page, waiting: number): Promise<void> {
+  const document = { state: "waiting", format: "bibtex", source: "a.bib", libraryId: "thesis", importedAt: "2026-12-01T00:00:00Z", outcome: "identified", fields: { title: "A title", authors: ["Doe, J."], year: "2020" }, typed: [], problems: [] };
+  await answerWith(page, (method) =>
+    method === "library.sources" ? { rows: [], total: 0 } : method === "imports.list" ? { documents: Array.from({ length: waiting }, (_, n) => ({ ...document, id: `D-${n}` })) } : undefined);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "This library is empty" })).toBeVisible();
+}
+
 const LIBRARY: Record<string, State> = {
+  empty: { hash: "#empty", drive: (page) => emptyLibrary(page, 0) },
+  "empty waiting": {
+    hash: "#empty-waiting",
+    async drive(page) {
+      await emptyLibrary(page, 282);
+      await expect(page.getByRole("link", { name: "Review documents" })).toBeVisible();
+    },
+  },
   citing: {
     hash: "#citing",
     async drive(page) {

@@ -4,15 +4,23 @@ export type Session = Methods["project.session"]["result"];
 export type Project = NonNullable<Session["active"]>;
 export type Recent = Session["recent"][number];
 export type Migration = Methods["project.migration"]["result"];
+export type FolderLook = Methods["project.look"]["result"];
 type Stage = Methods["project.prepare"]["result"]["stages"][number];
 export interface StartupState {
   desktop: boolean | undefined;
   session: Session | undefined;
-  /** `migrate` asks to migrate an earlier project; `migrating` is it running, or what failed (`error`). */
-  view: "closed" | "selector" | "new" | "loading" | "migrate" | "migrating";
+  /**
+   * `begin` asks whether to start a project in a folder that has work; `migrate` asks to migrate an earlier project;
+   * `migrating` is it running, or what failed (`error`).
+   */
+  view: "closed" | "selector" | "new" | "begin" | "loading" | "migrate" | "migrating";
   target: Project | undefined;
   /** What migrating the target would do, while `view` is `migrate`. */
   migration: Migration | undefined;
+  /** What the folder has, while `view` is `begin`. */
+  look: FolderLook | undefined;
+  /** The document that a project just begun opens with; the others open in their files. */
+  first: string | undefined;
   stages: Stage[];
   error: string | undefined;
   /** The code of the refusal behind `error`. */
@@ -30,6 +38,8 @@ export function createStartup(bridge: WorkbenchBridge) {
     view: "closed",
     target: undefined,
     migration: undefined,
+    look: undefined,
+    first: undefined,
     stages: [],
     error: undefined,
     generation: 0,
@@ -85,7 +95,14 @@ export function createStartup(bridge: WorkbenchBridge) {
   async function run() {
     if (!operation) return;
     const version = ++epoch;
-    update({ view: running, migration: undefined, stages: [], error: undefined, code: undefined });
+    update({
+      view: running,
+      migration: undefined,
+      look: undefined,
+      stages: [],
+      error: undefined,
+      code: undefined,
+    });
     try {
       const session = await operation();
       if (version !== epoch) return;
@@ -102,6 +119,15 @@ export function createStartup(bridge: WorkbenchBridge) {
         try {
           const migration = await bridge.request("project.migration", { path: state.target.path });
           if (version === epoch) update({ view: "migrate", migration, error: undefined });
+          return;
+        } catch (failure) {
+          e = failure;
+        }
+      // A folder with work that is not a project yet is not an error either (ADR-0113).
+      if (running === "loading" && (e as { code?: string }).code === "not_project" && state.target)
+        try {
+          const look = await bridge.request("project.look", { path: state.target.path });
+          if (version === epoch) update({ view: "begin", look, error: undefined });
           return;
         } catch (failure) {
           e = failure;
@@ -146,7 +172,7 @@ export function createStartup(bridge: WorkbenchBridge) {
       update({ view, error: undefined });
     },
     async open(project: Project) {
-      update({ target: project });
+      update({ target: project, first: undefined });
       running = "loading";
       operation = () => bridge.request("project.open", { path: project.path });
       await run();
@@ -166,6 +192,21 @@ export function createStartup(bridge: WorkbenchBridge) {
       running = "loading";
       operation = () => bridge.request("project.openReview", { file });
       await run();
+    },
+    /** Confirmed: the folder becomes a project where it is, and opens. Whether it did. */
+    async begin(): Promise<boolean> {
+      const { look } = state;
+      if (!look) return false;
+      const { path, name, manuscript } = look;
+      update({ target: { path, name }, first: manuscript });
+      running = "loading";
+      operation = () =>
+        bridge.request("project.begin", {
+          path,
+          ...(manuscript === undefined ? {} : { manuscript }),
+        });
+      await run();
+      return state.view === "closed" && state.session?.active?.path === path;
     },
     /** Confirmed: migrate the earlier project, then open it. */
     async migrate() {
@@ -198,6 +239,7 @@ export function createStartup(bridge: WorkbenchBridge) {
           error: undefined,
           target: undefined,
           migration: undefined,
+          look: undefined,
           stages: [],
         });
       } catch (e) {

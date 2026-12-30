@@ -24,6 +24,10 @@ export function messageOf(error: unknown): string {
   return text.replace(/^[a-z_]+: /, "");
 }
 
+/** What one of several was refused with, as the error its own request would have thrown. */
+export const refusedAs = (refused: { readonly code: string; readonly message: string }): Error =>
+  Object.assign(new Error(refused.message), refused);
+
 /**
  * What a client acts on in a refusal: the `code`, and for a conflict the file's current revision.
  * Both survive the transport (browser mode) and the preload (Electron) as properties of the error.

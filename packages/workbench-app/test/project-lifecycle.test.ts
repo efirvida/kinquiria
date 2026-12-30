@@ -377,12 +377,59 @@ test("a folder that is not a project is not made one by opening it", async (t) =
   writeFileSync(join(plain, "paper.tex"), "x");
   failure(
     await f.call("project.open", { path: plain }),
-    "invalid_project",
-    "This folder is not a project: it has no project descriptor. Create a project in an empty folder, or open a project folder.",
+    "not_project",
+    "This folder is not a project yet. Nothing in it was changed.",
   );
   assert.deepEqual(readdirSync(plain), ["paper.tex"]);
   assert.equal(f.started.length, 0);
   assert.equal((await f.ok("project.session")).recent.length, 0);
+});
+
+test("a folder that has work becomes a project where it is, and only the folder of the application is added (ADR-0113)", async (t) => {
+  const f = await fixture(t);
+  const work = f.plain("Thesis");
+  const text = "\\documentclass{book}\\begin{document}\\bibliography{refs}\\end{document}";
+  writeFileSync(join(work, "thesis.tex"), text);
+  writeFileSync(join(work, "refs.bib"), "@book{a,\n}\n");
+  const look = await f.ok<Record<string, unknown>>("project.look", { path: work });
+  assert.deepEqual(look, {
+    path: work,
+    name: "Thesis",
+    manuscript: "thesis.tex",
+    bibliographies: [{ path: "refs.bib", references: 1 }],
+    pdfs: 0,
+  });
+  assert.deepEqual(readdirSync(work).sort(), ["refs.bib", "thesis.tex"]);
+  // A start that fails takes away what it added, and nothing else.
+  f.prepare(async () => {
+    throw new Error("startup failed");
+  });
+  failure(
+    await f.call("project.begin", { path: work, manuscript: "thesis.tex" }),
+    "project_failed",
+    "startup failed",
+  );
+  assert.deepEqual(readdirSync(work).sort(), ["refs.bib", "thesis.tex"]);
+  f.prepare(async () => undefined);
+  const session = await f.ok("project.begin", { path: work, manuscript: "thesis.tex" });
+  assert.equal(session.active?.path, work);
+  assert.deepEqual(readdirSync(work).sort(), [".kinquiria", "refs.bib", "thesis.tex"]);
+  assert.equal(readFileSync(join(work, "thesis.tex"), "utf8"), text);
+  assert.match(
+    readFileSync(join(work, ".kinquiria", "project.yaml"), "utf8"),
+    /manuscript:\s+path: thesis\.tex/,
+  );
+  failure(
+    await f.call("project.look", { path: work }),
+    "invalid_project",
+    "This folder is a project already.",
+  );
+  for (const path of ["/", homedir()])
+    failure(
+      await f.call("project.begin", { path }),
+      "too_wide",
+      "This folder holds more than one work. Choose the folder of the one you want to work on.",
+    );
 });
 
 test("a project of the layout before ADR-0067 is answered with a migration message and not touched", async (t) => {

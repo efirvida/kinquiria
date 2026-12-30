@@ -10,7 +10,7 @@ import { applyAllowlist, compare, inventory, validateAllowlist, type HonestUnava
 import { startServer } from "./server.ts";
 import { captureWindow, chooseNativeFolder, connectModels, gatePreparation, launchStartup, linkIsolation, preparationHeld, releasePreparation, startupPage } from "./startup-electron.ts";
 
-export const STARTUP_PARITY_STATES = ["guide-agent", "guide-pdf", "guide-notebooks", "guide-optional", "selector", "welcome", "form", "loading", "failed", "start", "start-asks", "migrate", "migrating", "migrate-failed", "migrate-blocked"] as const;
+export const STARTUP_PARITY_STATES = ["guide-agent", "guide-pdf", "guide-notebooks", "guide-optional", "selector", "welcome", "form", "begin", "begin-empty", "loading", "failed", "start", "start-asks", "migrate", "migrating", "migrate-failed", "migrate-blocked"] as const;
 
 // These are additional mapped states, not a weaker startup-specific comparator.
 test("parity startup welcome selector form loading and start in real Electron @real", async ({ browser }, info) => {
@@ -86,6 +86,22 @@ test("parity startup welcome selector form loading and start in real Electron @r
       await chooseNativeFolder(app, folder);
       await switcher.getByRole("button", { name: "Open project…", exact: true }).click();
     };
+    // A folder that has work and is not a project yet, and an empty one (ADR-0113).
+    const work = join(dir, "work", "thesis");
+    await mkdir(join(work, "pdf"), { recursive: true });
+    await writeFile(join(work, "thesis.tex"), "\\documentclass{book}\\begin{document}\\bibliography{references}\\end{document}\n");
+    await writeFile(join(work, "references.bib"), Array.from({ length: 282 }, (_, n) => `@book{b${n},\n  title = {Book ${n}}\n}\n`).join(""));
+    for (let n = 0; n < 209; n++) await writeFile(join(work, "pdf", `${n}.pdf`), "");
+    const begin = page.getByRole("dialog", { name: "Start a project in this folder?" });
+    await switchTo(work);
+    await expect(begin.getByText("209")).toBeVisible();
+    await take("begin", "welcome.html#begin");
+    await begin.getByRole("button", { name: "Cancel", exact: true }).click();
+    await mkdir(join(dir, "empty", "thesis"), { recursive: true });
+    await switchTo(join(dir, "empty", "thesis"));
+    await expect(begin).toBeVisible();
+    await take("begin-empty", "welcome.html#begin-empty");
+    await begin.getByRole("button", { name: "Cancel", exact: true }).click();
     // An error in the description of a project, with the way to open that file.
     const broken = join(dir, "Untitled study broken", "Untitled study");
     await mkdir(join(broken, ".kinquiria"), { recursive: true });

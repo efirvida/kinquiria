@@ -85,17 +85,21 @@ export function authorsText(authors: readonly string[] | undefined): string {
     : i18n._(msg`${{ first }} et al.`);
 }
 
-/** The title a row shows: what was read, or the file's name when no title could be read. */
+/** The title a row shows: what was read; without one, the key of the entry, or the name of the PDF. */
 export function documentTitle(row: InboxRow): string {
   const title = row.fields.title;
-  return title !== undefined && title.trim() !== "" ? title : fileName(row.source);
+  return title !== undefined && title.trim() !== ""
+    ? title
+    : (row.entryKey ?? fileName(row.source));
 }
 
 /** The line under the title: authors, year and venue, with what was not read said in words. */
 export function documentMeta(row: InboxRow): string {
   const { title, authors, year, container } = row.fields;
   if (title === undefined || title.trim() === "")
-    return i18n._(msg`No title or DOI could be read from the file.`);
+    return row.entryKey === undefined
+      ? i18n._(msg`No title or DOI could be read from the file.`)
+      : i18n._(msg`This entry has no title.`);
   const noAuthor = authors === undefined || authors.length === 0;
   const noYear = year === undefined || year === "";
   const noVenue = container === undefined || container === "";

@@ -577,7 +577,7 @@ function ImportNotice({ bib }: { bib: BibImport }) {
         {problems.length > 0 && (
           <details className="lb-more">
             <summary>
-              {t`${plural(problems.length, { one: "# entry could not be read", other: "# entries could not be read" })}`}
+              {t`${plural(problems.length, { one: "# entry has a problem", other: "# entries have a problem" })}`}
             </summary>
             {problems.map((problem) => (
               <p key={problem}>{problem}</p>

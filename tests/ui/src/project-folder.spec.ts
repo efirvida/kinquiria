@@ -72,9 +72,32 @@ test("a new project is an empty folder with only .kinquiria; recent opens it; an
     await page.getByTitle("Switch project", { exact: true }).click();
     await chooseNativeFolder(app, plain);
     await page.getByRole("dialog").getByRole("button", { name: "Open project…", exact: true }).click();
-    await expect(page.locator(".load-view")).toContainText("This folder is not a project");
-    await captureWindow(app, join(shots, `not-a-project-${theme}.png`));
+    const begin = page.getByRole("dialog", { name: "Start a project in this folder?" });
+    await expect(begin).toBeVisible();
+    await expect(begin.getByRole("list", { name: "Found in this folder" })).toHaveCount(0);
     expect(await readdir(plain)).toEqual(["notes.txt"]);
+    await begin.getByRole("button", { name: "Cancel", exact: true }).click();
+    expect(await readdir(plain)).toEqual(["notes.txt"]);
+
+    // One with work becomes a project where it is: its document opens and its references wait for the person (ADR-0113).
+    const work = join(dir, "thesis");
+    await mkdir(work);
+    const text = "\\documentclass{book}\n\\begin{document}\n\\chapter{One}\n\\cite{a}\n\\bibliography{mine}\n\\end{document}\n";
+    await writeFile(join(work, "thesis.tex"), text);
+    await writeFile(join(work, "mine.bib"), "@book{a,\n title = {A book}\n}\n@book{b,\n title = {B book}\n}\n");
+    await page.getByTitle("Switch project", { exact: true }).click();
+    await chooseNativeFolder(app, work);
+    await page.getByRole("dialog").getByRole("button", { name: "Open project…", exact: true }).click();
+    const found = begin.getByRole("list", { name: "Found in this folder" });
+    await expect(found.getByRole("listitem")).toHaveText([/thesis\.tex/, /mine\.bib.*2/]);
+    await begin.getByRole("button", { name: "Start project", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "thesis.tex" })).toBeVisible();
+    expect((await readdir(work)).sort()).toEqual([".kinquiria", "mine.bib", "thesis.tex"]);
+    expect(await readFile(join(work, "thesis.tex"), "utf8")).toBe(text);
+    await page.getByRole("link", { name: "Library", exact: true }).click();
+    await expect(page.getByText("2 documents wait in Documents to review.")).toBeVisible();
+    await page.getByRole("link", { name: "Review documents" }).click();
+    await expect(page.getByText("B book")).toBeVisible();
   } finally {
     await app?.close();
     await rm(dir, { recursive: true, force: true });

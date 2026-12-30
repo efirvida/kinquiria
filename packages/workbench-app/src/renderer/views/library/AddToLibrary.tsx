@@ -1,6 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { messageOf, useBridge } from "../../bridge/bridge";
+import { refusedAs } from "../../bridge/refusal";
 import { HREF } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { LibraryChoice } from "./LibraryChoice";
@@ -86,7 +87,11 @@ export function DiscardDialog({
       {...(from === undefined ? {} : { excludedFrom: libraryNameIn(path)(from) })}
       onCancel={onCancel}
       onConfirm={async () => {
-        for (const { id } of rows) await bridge.request("imports.discard", { id });
+        const { results } = await bridge.request("imports.discardMany", {
+          ids: rows.map(({ id }) => id),
+        });
+        const refused = results.find((one) => one.refused !== undefined)?.refused;
+        if (refused !== undefined) throw refusedAs(refused);
         onDiscarded(title);
       }}
     />
@@ -118,12 +123,14 @@ export function AddToLibrary({
   const add = async (libraryId: string) => {
     const name = nameIn(libraryId);
     const results: Record<string, ResultLine> = {};
-    for (const { id } of rows)
-      try {
-        await bridge.request("imports.promote", { id, libraryId });
-        results[id] = { tone: "added", text: t`Added to ${name}.` };
-      } catch (failure) {
-        const message = messageOf(failure);
+    const answer = await bridge.request("imports.promoteMany", {
+      ids: rows.map(({ id }) => id),
+      libraryId,
+    });
+    for (const { id, refused } of answer.results)
+      if (refused === undefined) results[id] = { tone: "added", text: t`Added to ${name}.` };
+      else {
+        const message = messageOf(refusedAs(refused));
         const held = duplicateOf(message);
         const holder = held === undefined ? "" : nameIn(held.libraryId);
         results[id] =

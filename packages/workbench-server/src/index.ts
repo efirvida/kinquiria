@@ -6,6 +6,7 @@ export { type RefusingHttp, refusingHttp } from "./discover.js";
 export type { WorkbenchServer } from "./dispatch.js";
 export { type FakeEngram, type FakeMemory, fakeEngram } from "./fake-engram.js";
 export { createFixtureProject, type FixtureProject } from "./fixture.js";
+export { lookAtFolder } from "./folder-look.js";
 export type { NbCell, NbOutput, Notebook } from "./ipynb.js";
 export type { Canvas, CanvasEdge, CanvasNode } from "./json-canvas.js";
 export {

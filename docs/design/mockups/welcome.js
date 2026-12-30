@@ -56,6 +56,17 @@
       $('#name').addEventListener('input', () => { const n = $('#name').value.trim(); $('#folder-made').hidden = !n; $('#folder-made').textContent = `It will be the folder ~/research/${n}`; });
       $('#new-project').addEventListener('submit', (e) => { e.preventDefault(); const n = $('#name').value.trim(); if (!n) { $('#form-error').textContent = 'Give the project a name.'; $('#name').setAttribute('aria-invalid', 'true'); $('#name').focus(); return; } location.href = 'start.html'; });
     },
+    /* A folder that has work and is not a project yet: what was found, and what is added (ADR-0113). */
+    begin(empty) {
+      const row = (label, path, meta) => `<li><span class="migrate-main"><span class="migrate-label">${label}</span>${path ? `<span class="migrate-path mono">${path}</span>` : ''}</span><span class="meta">${meta}</span></li>`;
+      open(false, 'Start a project in this folder?', '~/research/thesis', `<form class="migrate-view" id="begin">
+        <p>Your files stay as they are. One folder is added beside them, <span class="mono">.kinquiria</span>, with what the application keeps.</p>
+        ${empty ? '' : `<div class="card begin-found"><ul class="migrate-list" aria-label="Found in this folder">${row('Main document', 'thesis.tex', 'Opens first') + row('References', 'references.bib', '282') + row('PDFs', '', '209')}</ul></div>
+        <div class="choices"><label class="choice"><input type="checkbox" id="begin-references" checked><span><b>Bring its references to the library</b><span class="meta">They wait in Library, in Documents to review. The file does not change.</span></span></label></div>`}
+        <div class="card-actions"><button class="btn" type="button" data-shut>Cancel</button><button class="btn btn-primary" type="submit" data-first>Start project</button></div></form>`);
+      $('#begin').addEventListener('submit', (e) => { e.preventDefault(); VIEWS.loading(['thesis', '~/research/thesis'], 1); });
+    },
+    'begin-empty'() { VIEWS.begin(true); },
     selector() {
       const others = [...document.querySelectorAll('#recent [data-project]')].map((b) => b.dataset.project.split('|')).filter((p) => p[0] !== HERE[0]);
       open(false, 'Switch project', `${HERE[0]} stays open until the next one is ready.`, `<div class="form-view"><ul class="recents card" aria-label="Recent projects">${others.map((p) => `<li><button class="recent-row" type="button" data-project="${p.join('|')}">${icon('folder')}<span class="recent-main"><span class="recent-name">${p[0]}</span><span class="recent-path mono">${p[1]}</span></span></button></li>`).join('')}</ul>

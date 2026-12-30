@@ -19,6 +19,7 @@ test("what a menu of another place does is done from any place, found by other w
     ["new claim", /New claim/, () => expect(page.getByRole("dialog", { name: "New claim" })).toBeVisible()],
     ["DOI", /Add a reference/, () => expect(page.getByRole("dialog", { name: "Add a reference" })).toBeVisible()],
     ["zotero", /Import from Zotero/, () => expect(page.getByRole("dialog", { name: /Zotero/ })).toBeVisible()],
+    ["enlx", /Import from EndNote/, () => expect(page.getByRole("dialog", { name: /EndNote/ })).toBeVisible()],
     ["PRISMA", /Systematic review/, () => expect(page).toHaveURL(/#\/library\/systematic\/new$/)],
     ["new note", /^New note…/, () => expect(page.getByRole("dialog", { name: "New note" })).toBeVisible()],
     ["new folder", /New folder/, () => expect(page.getByRole("textbox", { name: "New folder in the project" })).toBeVisible()],

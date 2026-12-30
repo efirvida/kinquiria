@@ -2,6 +2,7 @@
    right-click rows, and the dialogs of the page. Mockup only: sample data, and the actions change only this page.
    States by hash:
      #empty                       a library with nothing in it          #none        no reference is selected
+     #empty-waiting               the same, with what was imported waiting in Documents to review
      #filters                     the Filters panel open                #ref-menu, #remove-menu   the reference's "…" open
      #retraction                  a reference reported as retracted, with the suggestion in Review
      #concern                     its journal published an expression of concern, and a correction before it
@@ -521,7 +522,8 @@
   const byRef = name => rows.find(row => row.dataset.ref === name);
   function show() {
     const hash = location.hash.slice(1);
-    const empty = hash === 'empty';
+    const waiting = hash === 'empty-waiting', empty = waiting || hash === 'empty';
+    $('empty-waiting').hidden = $('empty-review').hidden = !waiting; $('empty-start').hidden = waiting; $('empty-add').classList.toggle('btn-primary', !waiting);
     document.querySelector('.table-scroll').hidden = empty; document.querySelector('.toolbar').hidden = empty; $('lib-empty').hidden = !empty;
     if (empty || hash === 'none') return select(null);
     const start = { retraction: 'haverkamp', concern: 'haverkamp', retracted: 'haverkamp', doi: 'lindqvist', 'not-enriched': 'lindqvist', failed: 'lindqvist', offline: 'lindqvist', 'no-fulltext': 'lindqvist', 'citing-no-doi': 'lindqvist', split: 'moreau' }[hash];

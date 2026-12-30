@@ -45,6 +45,9 @@ dialog.startup-dialog.is-loading { width: min(340px, calc(100vw - 48px)); border
 .startup-dialog .migrate-folds .card { padding: 0; }
 .startup-dialog .migrate-folds summary { padding: var(--s-1) var(--s-3); min-height: 36px; font-weight: 500; }
 .startup-dialog .migrate-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-top: 1px solid var(--border); }
+.startup-dialog .begin-found { padding: 0; }
+.startup-dialog .begin-found li:first-child { border-top: 0; }
+.startup-dialog .migrate-view .choices { margin-top: 0; }
 .startup-dialog .migrate-main { display: grid; gap: 1px; min-width: 0; }
 .startup-dialog .migrate-path { font-size: var(--text-sm); color: var(--ink-muted); overflow-wrap: anywhere; }
 .startup-dialog .progress.is-indeterminate > span { width: 40%; animation: migrate-run 1.2s var(--ease) infinite; }

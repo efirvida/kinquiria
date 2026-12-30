@@ -33,6 +33,7 @@ const {
 } = await import(pathToFileURL(serverRequire.resolve("@kinquiria/core/write-file")).href);
 const {
   readProject,
+  writeProject,
   syncProject,
   planMigration,
   applyMigration,
@@ -40,11 +41,12 @@ const {
   appConfigHome,
   appDataHome,
 }: {
-  readProject(workspace: string): unknown;
+  readProject(workspace: string): { readonly locations?: Record<string, { path: string }> };
+  writeProject(workspace: string, descriptor: object): void;
   planMigration(root: string): unknown;
   applyMigration(root: string): MigrationOutcome;
   describeMigration(plan: unknown): Omit<Methods["project.migration"]["result"], "path" | "name">;
-  syncProject(options: { workspace: string; registry: string }): unknown;
+  syncProject(options: { workspace: string; registry?: string }): unknown;
   appConfigHome(env?: NodeJS.ProcessEnv, home?: string): string;
   appDataHome(env?: NodeJS.ProcessEnv, home?: string): string;
 } = await import(pathToFileURL(serverRequire.resolve("@kinquiria/harness")).href);
@@ -325,6 +327,19 @@ export function createProjectLifecycle(options: Options) {
     }
   }
 
+  /** A folder of the person that is not a project, and that is of one work only (ADR-0113). */
+  function folderToBegin(path: string): string {
+    const canonical = folderOf(path);
+    if (canonical === dirname(canonical) || canonical === realpathSync(homedir()))
+      throw new ProjectError(
+        "too_wide",
+        "This folder holds more than one work. Choose the folder of the one you want to work on.",
+      );
+    if (projectState(canonical) !== "none")
+      throw new ProjectError("invalid_project", "This folder is a project already.");
+    return canonical;
+  }
+
   /** What migrating the old-layout project at `path` would do. Nothing is changed. */
   function migration(path: string): Migration {
     const canonical = folderOf(path);
@@ -378,8 +393,8 @@ export function createProjectLifecycle(options: Options) {
       );
     if (state === "none")
       throw new ProjectError(
-        "invalid_project",
-        "This folder is not a project: it has no project descriptor. Create a project in an empty folder, or open a project folder.",
+        "not_project",
+        "This folder is not a project yet. Nothing in it was changed.",
       );
     const descriptor = layoutPath(canonical, "projectFile");
     const prior = readFileSync(descriptor, "utf8");
@@ -555,7 +570,7 @@ export function createProjectLifecycle(options: Options) {
   async function host(
     method: string,
     params: Record<string, string>,
-  ): Promise<Session | Migration> {
+  ): Promise<Session | Migration | Methods["project.look"]["result"]> {
     switch (method) {
       case "project.session":
         return session();
@@ -614,6 +629,38 @@ export function createProjectLifecycle(options: Options) {
           } catch (failure) {
             // Only what this call made, and nobody has written in it.
             if (made) rmSync(path, { recursive: true, force: true });
+            throw failure;
+          }
+        });
+      case "project.look": {
+        const path = folderToBegin(params.path ?? "");
+        const { lookAtFolder } = await import("@kinquiria/workbench-server");
+        return { path, name: basename(path), ...(await lookAtFolder(path)) };
+      }
+      case "project.begin":
+        return enqueue(async (signal) => {
+          writable();
+          const path = folderToBegin(params.path ?? "");
+          const { manuscript } = params;
+          if (manuscript !== undefined && !existsSync(join(path, manuscript)))
+            throw new ProjectError("invalid_params", "the main document is not in the folder");
+          const added = layoutPath(path, "applicationFolder");
+          if (existsSync(added))
+            throw new ProjectError("invalid_project", "The folder .kinquiria is there already.");
+          try {
+            // With no list of libraries it opens with one of its own: this work has its own references.
+            syncProject({ workspace: path });
+            if (manuscript !== undefined) {
+              const descriptor = readProject(path);
+              writeProject(path, {
+                ...descriptor,
+                locations: { ...descriptor.locations, manuscript: { path: manuscript } },
+              });
+            }
+            return await open(path, signal);
+          } catch (failure) {
+            // Only what this call added: the work is the person's.
+            rmSync(added, { recursive: true, force: true });
             throw failure;
           }
         });

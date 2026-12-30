@@ -485,6 +485,7 @@ button.chip:disabled { opacity: 0.6; cursor: default; }
 .lb-empty h1 { font-size: var(--text-2xl); font-weight: 600; }
 .lb-empty p { margin-top: var(--s-2); color: var(--ink-muted); line-height: 1.5; }
 .lb-empty-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-5); }
+.lb-empty-acts [hidden] { display: none; }
 .lb-authors { margin-top: var(--s-2); }
 .lb-about { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: var(--s-2); }
 .lb-about[hidden] { display: none; }

@@ -122,6 +122,24 @@ export const PROJECT_METHODS = {
     params: object({ parent: nonEmpty(), name: nonEmpty() }),
     result: projectSession,
   },
+  /** What a folder that is not a project yet has (ADR-0113). Nothing is changed. */
+  "project.look": {
+    params: object({ path: nonEmpty() }),
+    result: object(
+      {
+        path: nonEmpty(),
+        name: nonEmpty(),
+        bibliographies: array(object({ path: nonEmpty(), references: int() })),
+        pdfs: int(),
+      },
+      { manuscript: nonEmpty() },
+    ),
+  },
+  /** Makes a project of that folder, where it is, and opens it. Only the folder of the application is added. */
+  "project.begin": {
+    params: object({ path: nonEmpty() }, { manuscript: nonEmpty() }),
+    result: projectSession,
+  },
   /** An old-layout project says what migrating it would do. Nothing is changed. */
   "project.migration": { params: object({ path: nonEmpty() }), result: projectMigration },
   /** Migrate an old-layout project, then open it. Answers like `project.open`; a failure leaves it as it was. */

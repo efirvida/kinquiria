@@ -1,7 +1,7 @@
 /** What comes into the library: files of references, folders and the documents to review: the schemas of the protocol. Browser-safe: no Node import. */
 import { empty, libraryId, TASK_STATES } from "./common-schemas.js";
 import { inboxFields } from "./library-methods.js";
-import { array, bool, int, lit, nonEmpty, object, oneOf, str } from "./schema.js";
+import { anything, array, bool, int, lit, nonEmpty, object, oneOf, str } from "./schema.js";
 
 const inboxDocument = object(
   {
@@ -70,6 +70,14 @@ const inboxDocument = object(
       by: nonEmpty(),
       ts: nonEmpty(),
     }),
+  },
+);
+
+/** What came of one document of several: `refused` is why it stayed as it was, as an error of a method says it. */
+const outcomeOfOne = object(
+  { id: nonEmpty() },
+  {
+    refused: object({ code: nonEmpty(), message: str() }, { said: anything() }),
   },
 );
 
@@ -168,10 +176,20 @@ export const IMPORTS_METHODS = {
       keptNotes: array(object({ id: nonEmpty(), notePath: nonEmpty() })),
     }),
   },
+  /** The same for several, one after another. What one of them refuses does not stop the others; the change is told once. */
+  "imports.discardMany": {
+    params: object({ ids: array(nonEmpty()) }),
+    result: object({ results: array(outcomeOfOne) }),
+  },
   /** Move one waiting document into a library, through the same admission an import uses. */
   "imports.promote": {
     params: object({ id: nonEmpty(), libraryId }),
     result: object({ id: nonEmpty(), libraryId, sourceId: nonEmpty(), importId: nonEmpty() }),
+  },
+  /** The same for several, as `imports.discardMany`. */
+  "imports.promoteMany": {
+    params: object({ ids: array(nonEmpty()), libraryId }),
+    result: object({ results: array(outcomeOfOne) }),
   },
   /**
    * What the metadata providers hold for one DOI: the answer behind the editor's "fill the other fields".
