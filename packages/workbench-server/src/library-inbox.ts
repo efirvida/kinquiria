@@ -32,6 +32,7 @@ import {
   recordInboxQuestions,
   recordInboxSettlement,
   resolveEntry,
+  SourceIndex,
   storeAsset,
 } from "@kinquiria/library";
 import { refusingHttp } from "./discover.js";
@@ -684,7 +685,11 @@ export function createLibraryInbox(
             problems: [],
           };
           const state = loadLibraryState(root);
-          const decision = resolveEntry({ entry, existing: state.sources, policy });
+          const decision = resolveEntry({
+            entry,
+            existing: new SourceIndex(state.sources),
+            policy,
+          });
           // Held back for a reference: the question stays with the document, for the person to answer (ADR-0005).
           const candidates =
             decision.kind === "reuse"

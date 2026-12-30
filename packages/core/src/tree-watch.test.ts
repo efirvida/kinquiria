@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { stopWatching, touchTree, treeMark, unchanged } from "./tree-watch.js";
+import { changedSince, stopWatching, touchTree, treeMark, unchanged } from "./tree-watch.js";
 
 test("a folder is trusted until something changes under it", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gs-tree-watch-"));
@@ -59,6 +59,28 @@ test("a folder that was removed is let go, and one made again in its place is wa
       await new Promise((r) => setTimeout(r, 100));
     }
     assert.equal(unchanged(again), false);
+  } finally {
+    stopWatching();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("what changed is told by its path, and nothing is told when it is not known", () => {
+  const root = mkdtempSync(join(tmpdir(), "gs-tree-paths-"));
+  try {
+    const mark = treeMark(root);
+    assert.deepEqual([...(changedSince(mark) ?? ["?"])], []);
+    touchTree(root, ["library/sources/S-0001.json"]);
+    const later = treeMark(root);
+    touchTree(root, ["library\\versions\\V-0001.json"]);
+    assert.deepEqual(
+      [...(changedSince(mark) ?? [])],
+      ["library/sources/S-0001.json", "library/versions/V-0001.json"],
+    );
+    assert.deepEqual([...(changedSince(later) ?? [])], ["library/versions/V-0001.json"]);
+    touchTree(root);
+    assert.equal(changedSince(later), undefined, "a change with no path may be any");
+    assert.equal(changedSince(undefined), undefined);
   } finally {
     stopWatching();
     rmSync(root, { recursive: true, force: true });

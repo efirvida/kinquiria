@@ -240,13 +240,7 @@ export class SourceIndex {
 
   add(existing: ExistingSource): void {
     const place = this.#sources.push(existing) - 1;
-    const keys = signs(
-      assertionKeys(existing.source.externalIds),
-      existing.source.title,
-      yearOf(existing.versions),
-      existing.authorNames,
-    );
-    for (const key of keys) {
+    for (const key of signsOf(existing)) {
       const places = this.#places.get(key);
       if (places === undefined) this.#places.set(key, [place]);
       else places.push(place);
@@ -265,6 +259,21 @@ export class SourceIndex {
     const places = new Set([...keys].flatMap((key) => this.#places.get(key) ?? []));
     return [...places].sort((a, b) => a - b).map((place) => this.#sources[place] as ExistingSource);
   }
+}
+
+/** What each source of a library that was read can share: an index is made for each reference that is added. */
+const signsKept = new WeakMap<
+  ExistingSource["source"],
+  { readonly year: number | undefined; readonly authors: string; readonly keys: Set<string> }
+>();
+function signsOf({ source, versions, authorNames }: ExistingSource): ReadonlySet<string> {
+  const year = yearOf(versions);
+  const authors = (authorNames ?? []).join("\n");
+  const kept = signsKept.get(source);
+  if (kept !== undefined && kept.year === year && kept.authors === authors) return kept.keys;
+  const keys = signs(assertionKeys(source.externalIds), source.title, year, authorNames);
+  signsKept.set(source, { year, authors, keys });
+  return keys;
 }
 
 /** What two works can share, each as one text. */

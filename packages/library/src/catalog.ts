@@ -10,9 +10,9 @@
  * that disagrees with the files is a bug in the projection.
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { type TreeMark, treeMark, unchanged } from "@kinquiria/core/tree-watch";
+import { changedSince, type TreeMark, treeMark } from "@kinquiria/core/tree-watch";
 import {
   canonicalJson,
   FileLedger,
@@ -47,6 +47,7 @@ import {
 import { grouped } from "./grouped.js";
 import { foldMerges } from "./merges.js";
 import { normalizeIdentifier, personNameKey, titleKey } from "./normalize.js";
+import { type RecordFolder, readFolder, stampFolders, unmoved } from "./record-files.js";
 import {
   type AcquisitionRecord,
   type AffiliationDecisionRecord,
@@ -220,59 +221,6 @@ const DIRECTORIES = {
 /** Every folder of records that the catalog reads. */
 export const RECORD_DIRECTORIES: readonly string[] = Object.values(DIRECTORIES);
 
-/** What one record file held: its record, or what is wrong with it. */
-type ReadFile = { readonly record: unknown } | { readonly problem: string };
-/** The files of a library that were read, by their path in it, each with the stamp it had just before. */
-type ReadFiles = Map<string, { readonly stamp: string; readonly read: ReadFile }>;
-
-function readRecord(
-  root: string,
-  path: string,
-  validate: (value: unknown) => readonly { path: string; message: string }[],
-): ReadFile {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(join(root, path), "utf8")) as unknown;
-  } catch {
-    return { problem: `${path}: not readable as JSON` };
-  }
-  const found = validate(parsed);
-  return found.length > 0
-    ? {
-        problem: `${path}: ${found.map((problem) => `${problem.path} ${problem.message}`).join("; ")}`,
-      }
-    : { record: parsed };
-}
-
-/** The records of one folder. With `disk`, a file that is as it was when it was last read is not read again. */
-function readRecords(
-  root: string,
-  directory: string,
-  validate: (value: unknown) => readonly { path: string; message: string }[],
-  disk?: {
-    readonly stamps: ReadonlyMap<string, string>;
-    readonly before: ReadFiles;
-    readonly now: ReadFiles;
-  },
-): { records: unknown[]; problems: string[] } {
-  const full = join(root, directory);
-  if (!existsSync(full)) return { records: [], problems: [] };
-  const records: unknown[] = [];
-  const problems: string[] = [];
-  for (const file of readdirSync(full).sort()) {
-    if (!file.endsWith(".json")) continue;
-    const path = `${directory}/${file}`;
-    const stamp = disk?.stamps.get(path);
-    const kept = disk?.before.get(path);
-    const read =
-      kept !== undefined && kept.stamp === stamp ? kept.read : readRecord(root, path, validate);
-    if (stamp !== undefined) disk?.now.set(path, { stamp, read });
-    if ("problem" in read) problems.push(read.problem);
-    else records.push(read.record);
-  }
-  return { records, problems };
-}
-
 function sortById<T extends { readonly id: string }>(records: readonly T[]): T[] {
   return [...records].sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
 }
@@ -306,47 +254,13 @@ function effectiveConcepts(
   return out;
 }
 
-/**
- * What a library looks like on disk, cheaply: the name, size and modification time of every
- * record file. A committed write (an atomic rename), a removal, and an edit made in place by a
- * person or another tool all change it. It costs one stat per file, not a read and parse of
- * every record.
- */
-function diskSignature(root: string): { signature: string; stamps: ReadonlyMap<string, string> } {
-  const parts: string[] = [];
-  const stamps = new Map<string, string>();
-  for (const directory of Object.values(DIRECTORIES)) {
-    const path = join(root, directory);
-    let names: string[];
-    try {
-      names = readdirSync(path);
-    } catch {
-      parts.push(`${directory}:-`);
-      continue;
-    }
-    parts.push(directory);
-    for (const name of names.sort()) {
-      try {
-        const stat = statSync(join(path, name), { bigint: true });
-        const stamp = `${stat.size}:${stat.mtimeNs}`;
-        stamps.set(`${directory}/${name}`, stamp);
-        parts.push(`${name}:${stamp}`);
-      } catch {
-        // Removed between the listing and the stat: the next call sees the removal.
-      }
-    }
-  }
-  return { signature: parts.join("|"), stamps };
-}
-
 /** One read per library until it changes on disk (ADR-0027): every read-only path shares it. */
 const loadedCache = new Map<
   string,
   {
-    readonly signature: string;
     readonly mark: TreeMark | undefined;
     readonly loaded: Loaded;
-    readonly files: ReadFiles;
+    readonly folders: ReadonlyMap<string, RecordFolder>;
   }
 >();
 
@@ -360,40 +274,50 @@ export function loadCatalogState(root: string): Loaded {
   const cached = loadedCache.get(key);
   // Nothing moved under the library since it was last checked (this process's own writes count at
   // once, another program's when its event arrives, and trust ends after TRUST_MS): no file is stat'ed.
-  if (cached !== undefined && unchanged(cached.mark)) return cached.loaded;
-  // The mark and the signature are taken before reading: a write during the read changes them, so
+  const changed = changedSince(cached?.mark);
+  if (cached !== undefined && changed?.size === 0) return cached.loaded;
+  // The mark and the stamps are taken before reading: a write during the read changes them, so
   // the next call reads again rather than keeping a half-old state.
   const mark = treeMark(key);
-  const { signature, stamps } = diskSignature(key);
-  if (cached !== undefined && cached.signature === signature) {
+  const stamps = stampFolders(key, RECORD_DIRECTORIES, cached?.folders, changed);
+  if (cached !== undefined && unmoved(cached.folders, stamps)) {
     loadedCache.set(key, { ...cached, mark });
     return cached.loaded;
   }
-  // One change is one file to read, and not the whole library again.
-  const files: ReadFiles = new Map();
-  const loaded = readCatalogState(key, undefined, {
-    stamps,
-    before: cached?.files ?? new Map(),
-    now: files,
-  });
-  loadedCache.set(key, { signature, mark, loaded, files });
+  const { folders, ...loaded } = readCatalogState(key, { stamps, before: cached?.folders });
+  loadedCache.set(key, { mark, loaded, folders });
   return loaded;
 }
 
 /** Reads the library; `without`, as it would be had that identity decision not been made. */
 function readCatalogState(
   root: string,
-  without?: string,
-  disk?: Parameters<typeof readRecords>[3],
-): Loaded {
+  {
+    without,
+    stamps = stampFolders(root, RECORD_DIRECTORIES),
+    before,
+  }: {
+    readonly without?: string;
+    readonly stamps?: ReturnType<typeof stampFolders>;
+    readonly before?: ReadonlyMap<string, RecordFolder> | undefined;
+  } = {},
+): Loaded & { readonly folders: ReadonlyMap<string, RecordFolder> } {
   const problems: string[] = [];
+  const folders = new Map<string, RecordFolder>();
   const take = <T>(
     directory: string,
     validate: (value: unknown) => readonly { path: string; message: string }[],
   ) => {
-    const result = readRecords(root, directory, validate, disk);
-    problems.push(...result.problems);
-    return result.records as T[];
+    const folder = readFolder(
+      root,
+      directory,
+      validate,
+      stamps.get(directory),
+      before?.get(directory),
+    );
+    folders.set(directory, folder);
+    problems.push(...folder.problems);
+    return folder.records as readonly T[];
   };
 
   const conceptDecisions = byNumericId(
@@ -507,6 +431,7 @@ function readCatalogState(
     // Merges first: what leaves the library with a reference is all that is read as its own.
     state: foldExclusions(foldMerges(read, joinsInForce(state.identityEvents)), exclusions),
     problems,
+    folders,
   };
 }
 
@@ -704,7 +629,7 @@ export class LibraryCatalog {
 
   /** The library as it would be read had one identity decision not been made: what a split gives back. */
   static without(root: string, eventId: string): LibraryCatalog {
-    const { state, problems } = readCatalogState(resolve(root), eventId);
+    const { state, problems } = readCatalogState(resolve(root), { without: eventId });
     return new LibraryCatalog(root, state, problems);
   }
 

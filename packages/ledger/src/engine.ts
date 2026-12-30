@@ -52,7 +52,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { hostname } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import {
   ALL_CHECK_OUTCOMES,
   ALL_ENTITY_KINDS,
@@ -266,7 +266,7 @@ export class FileLedger {
     }
     this.fsyncDirOf(path);
     // What a reader keeps of this record ends here, and not when the system says that a file changed.
-    touchTree(this.root);
+    touchTree(this.root, [relative(this.root, path)]);
   }
 
   private fsyncDirOf(path: string): void {
@@ -373,7 +373,10 @@ export class FileLedger {
   }
 
   private findEventLine(eventId: string): string | undefined {
+    // A plain id is written as it is in its line: only a line that holds it is worth reading as JSON.
+    const plain = /^[\w.:-]+$/.test(eventId);
     return this.eventLines().find((line) => {
+      if (plain && !line.includes(eventId)) return false;
       try {
         return (JSON.parse(line) as { id?: string }).id === eventId;
       } catch {
@@ -470,7 +473,7 @@ export class FileLedger {
       closeSync(handle);
     }
     this.fsyncDirOf(path);
-    touchTree(this.root);
+    touchTree(this.root, [relative(this.root, path)]);
   }
 
   // ------------------------------------------------------- write protocol
@@ -711,7 +714,10 @@ export class FileLedger {
       this.publishChanges(txId, changes, problems);
     } finally {
       // Readers that cache what is on disk (the library catalog) must see this change at once.
-      touchTree(this.root);
+      touchTree(
+        this.root,
+        changes.map((change) => change.path),
+      );
     }
     this.fsyncDirOf(join(this.root, "ledger", "x").slice(0, -2));
     return problems;

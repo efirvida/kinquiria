@@ -11,6 +11,7 @@ import { extname, join, relative } from "node:path";
 import { promisify } from "node:util";
 import { isInsideApplicationFolder, isKeptFile, layoutRelative } from "@kinquiria/core";
 import { slashed } from "@kinquiria/core/slashes";
+import { PASSING } from "@kinquiria/core/tree-watch";
 import { decodeText, mediaTypeOf, onlyIn, searchLines, searchPattern } from "@kinquiria/formats";
 import { NOTE_SUGGESTIONS_FILE } from "@kinquiria/harness";
 import { domainAsync, InvalidParams, refusal } from "./errors.js";
@@ -59,11 +60,18 @@ export interface FilesServiceOptions {
 }
 
 const hiddenName = (name: string) => name.startsWith(".") || name === "node_modules";
+const FOLLOWED = [layoutRelative("notes"), layoutRelative("keptOutputs"), NOTE_SUGGESTIONS_FILE];
 /** What views follow in the hidden folder (ADR-0067 d.4 and d.6): the notes, the tags suggested for them, and the kept files. */
 const isFollowed = (path: string) =>
   path.startsWith(`${layoutRelative("notes")}/`) ||
   path === NOTE_SUGGESTIONS_FILE ||
   isKeptFile(path);
+/** What a watcher need not even look at: what no view follows, and leads to nothing that one does. */
+const isPassedOver = (path: string) =>
+  PASSING.test(path) ||
+  (path.split("/").some(hiddenName) &&
+    !isFollowed(path) &&
+    !FOLLOWED.some((one) => one === path || one.startsWith(`${path}/`)));
 
 /** A path that names nothing, or something under a file, is simply not found. */
 async function present<T>(operation: () => Promise<T>): Promise<T> {
@@ -417,7 +425,11 @@ export function createFilesService(options: FilesServiceOptions) {
       const root = realpathSync(options.projectDir);
       watcher = (options.watchFn ?? fsWatch)(
         root,
-        { recursive: true, persistent: false },
+        {
+          recursive: true,
+          persistent: false,
+          ignore: (path: string) => isPassedOver(slashed(path)),
+        },
         (_event, filename) => {
           if (filename === null || filename === undefined) return;
           const path = slashed(String(filename));

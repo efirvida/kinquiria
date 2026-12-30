@@ -100,17 +100,6 @@ export interface JudgeReport extends SubagentReport {
   readonly items: readonly JudgeItem[];
 }
 
-const BASE_KEYS = [
-  "thinkingRaised",
-  "ok",
-  "artifactIds",
-  "claimIds",
-  "derivationIds",
-  "checksRun",
-  "checksFailed",
-  "blockedReason",
-  "nextStep",
-];
 const REF = "^[^\\s:]+:\\d+(?:-\\d+)?$";
 
 const { maxIds, maxFindings, maxJudgements, maxNoteChars, maxReasonChars, maxBytes } =
