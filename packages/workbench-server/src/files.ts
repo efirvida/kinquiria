@@ -460,6 +460,8 @@ export function createFilesService(options: FilesServiceOptions) {
         (_event, filename) => {
           if (filename === null || filename === undefined) return;
           const path = slashed(String(filename));
+          // Node 22 does not know `ignore`, and tells these too.
+          if (isPassedOver(root, path)) return;
           if (!isFollowed(path) && path.split("/").some(hiddenName)) return;
           pending.add(path);
           clearTimeout(timer);

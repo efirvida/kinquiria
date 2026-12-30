@@ -68,7 +68,8 @@ export function treeMark(rootPath: string, since?: TreeMark): TreeMark | undefin
           root,
           { recursive: true, persistent: false, ignore: PASSING },
           (kind, name) => {
-            changed(fresh, name?.replaceAll("\\", "/"));
+            // Node 22 does not know `ignore`, and tells these too.
+            if (name === null || !PASSING.test(name)) changed(fresh, name?.replaceAll("\\", "/"));
             // A folder that was removed is let go: on Windows its watcher would go on telling it without end.
             if (kind === "rename" && !existsSync(root)) forget(root);
           },

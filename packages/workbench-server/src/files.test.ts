@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import type { watch as fsWatch } from "node:fs";
+import { type WatchListener, watch } from "node:fs";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +22,7 @@ async function withProject(
     files: ReturnType<typeof createFilesService>;
     changes: string[][];
   }) => Promise<void>,
-  options: { watch?: boolean; watchFn?: typeof fsWatch } = {},
+  options: { watch?: boolean; watchFn?: typeof watch } = {},
 ) {
   const root = await mkdtemp(join(tmpdir(), "wb-files-"));
   const dir = join(root, "project");
@@ -478,22 +478,29 @@ test("a burst of writes produces one debounced files.changed with project-relati
     { watch: true },
   ));
 
-test("the writing of a ledger is passed over, and a folder of the person with those names is not", () =>
-  withProject(
-    async ({ dir, changes }) => {
-      for (const folder of ["lib/ledger/journal", "lib/ledger/staging", "data/ledger/staging"])
-        await mkdir(join(dir, folder), { recursive: true });
-      await new Promise((resolve) => setTimeout(resolve, WATCH_DEBOUNCE_MS + 200));
-      changes.length = 0;
-      await writeFile(join(dir, "lib/ledger/staging/a.json"), "1");
-      await writeFile(join(dir, "data/ledger/staging/b.csv"), "2");
-      await new Promise((resolve) => setTimeout(resolve, WATCH_DEBOUNCE_MS + 400));
-      const paths = changes.flat();
-      assert.ok(paths.includes("data/ledger/staging/b.csv"), String(paths));
-      assert.ok(!paths.includes("lib/ledger/staging/a.json"), String(paths));
-    },
-    { watch: true },
-  ));
+/** The watcher of Node 22, which does not know what to leave out. */
+const watchAll = ((
+  path: string,
+  { recursive }: { recursive: boolean },
+  told: WatchListener<string>,
+) => watch(path, { recursive, persistent: false }, told)) as typeof watch;
+for (const watchFn of [watch, watchAll])
+  test(`the writing of a ledger is passed over, and a folder of the person with those names is not${watchFn === watch ? "" : " (Node 22)"}`, () =>
+    withProject(
+      async ({ dir, changes }) => {
+        for (const folder of ["lib/ledger/journal", "lib/ledger/staging", "data/ledger/staging"])
+          await mkdir(join(dir, folder), { recursive: true });
+        await new Promise((resolve) => setTimeout(resolve, WATCH_DEBOUNCE_MS + 200));
+        changes.length = 0;
+        await writeFile(join(dir, "lib/ledger/staging/a.json"), "1");
+        await writeFile(join(dir, "data/ledger/staging/b.csv"), "2");
+        await new Promise((resolve) => setTimeout(resolve, WATCH_DEBOUNCE_MS + 400));
+        const paths = changes.flat();
+        assert.ok(paths.includes("data/ledger/staging/b.csv"), String(paths));
+        assert.ok(!paths.includes("lib/ledger/staging/a.json"), String(paths));
+      },
+      { watch: true, watchFn },
+    ));
 
 test("files.exists tells the files that are there, those the tree hides too, and nothing of outside", () =>
   withProject(async ({ dir, outside, files }) => {
