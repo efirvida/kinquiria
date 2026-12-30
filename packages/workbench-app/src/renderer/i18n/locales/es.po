@@ -3829,6 +3829,7 @@ msgstr "{problems, plural, one {Compilación fallida, # problema} other {Compila
 msgid "{processor} of processor, {most}"
 msgstr "{processor} de procesador, {most}"
 
+#: src/renderer/shell/useForYou.ts
 #: src/renderer/views/settings/Version.tsx
 msgid "{PRODUCT_NAME} {newer} is out"
 msgstr "Ya está {PRODUCT_NAME} {newer}"
@@ -13576,6 +13577,10 @@ msgstr "Preparativos"
 msgid "Getting the full texts"
 msgstr "Obteniendo los textos completos"
 
+#: src/renderer/views/settings/Version.tsx
+msgid "GitHub is asked which one is the newest. Nothing of you or your projects is sent, and nothing is installed: you are told in <0>For you</0>."
+msgstr "Se pregunta a GitHub cuál es la más nueva. No se envía nada tuyo ni de tus proyectos, y no se instala nada: se te avisa en <0>Para ti</0>."
+
 #: src/renderer/setup/setup-items.ts
 msgid "github.com and the store of Mathlib"
 msgstr "github.com y el almacén de Mathlib"
@@ -17515,6 +17520,10 @@ msgstr "Ver la figura"
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Look for"
 msgstr "Buscar"
+
+#: src/renderer/views/settings/Version.tsx
+msgid "Look for a new version every day"
+msgstr "Buscar una versión nueva cada día"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Look for errors in these cells"
@@ -35503,6 +35512,10 @@ msgstr "Decides tú, y el agente es el segundo lector"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "You get a list of things to look at: rules of the journal, numbers, references and claims. It gives no score. What is ready is for you to decide."
 msgstr "Obtienes una lista de cosas que mirar: reglas de la revista, números, referencias y afirmaciones. No da ninguna puntuación. Qué está listo lo decides tú."
+
+#: src/renderer/shell/useForYou.ts
+msgid "You have {PRODUCT_VERSION}"
+msgstr "Tienes la {PRODUCT_VERSION}"
 
 #: src/renderer/views/settings/Version.tsx
 msgid "You have {PRODUCT_VERSION}. Its page says what is new. Your projects stay as they are."

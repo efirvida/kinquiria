@@ -3,6 +3,7 @@ import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../bridge/bridge";
+import { PRODUCT_NAME, PRODUCT_VERSION } from "../product";
 import {
   goClaim,
   goFile,
@@ -24,6 +25,7 @@ import { isUnderWay, shortOf } from "../views/agent/review/review-model";
 import type { EnrichmentTask } from "../views/library/types";
 import { useSuggestions } from "../views/library/useReviewQueue";
 import type { NoticeKind } from "./announce";
+import { useNewestVersion } from "./useNewestVersion";
 
 type Ended = Methods["work.ended"]["result"]["ended"][number];
 type OpenDialog = Methods["agent.transcript"]["result"]["dialogs"][number];
@@ -205,6 +207,7 @@ export function useForYou(): ForYou {
   const began = (id: string) => work.data?.began[id];
   const suggestions = useRequest("manuscript.proposals", {});
   useEvent("manuscript.changed", suggestions.reload);
+  const version = useNewestVersion();
   const documents = useRequest("imports.list", {});
   const suggested = useSuggestions();
   const retractions = useRequest("library.retractions.list", {});
@@ -450,6 +453,24 @@ export function useForYou(): ForYou {
         ],
   );
 
+  // No decision that waits: it is said once, and it is read when the list was open.
+  const newest = version.data?.newest;
+  const newer = newest?.version;
+  const news: ForYouItem[] =
+    newest === undefined
+      ? []
+      : [
+          {
+            key: `version ${newest.version}`,
+            agent: false,
+            icon: "download",
+            title: t`${PRODUCT_NAME} ${newer} is out`,
+            meta: t`You have ${PRODUCT_VERSION}`,
+            href: settingsAt("settings-about", "version"),
+            since: newest.at,
+          },
+        ];
+
   const panel = reviews.data?.reviews ?? [];
   for (const review of panel.filter(({ step }) => step === "answers")) {
     const what = shortOf(review.subject);
@@ -680,7 +701,7 @@ export function useForYou(): ForYou {
     ask,
     decide,
     run,
-    earlier: ended.filter(listed),
+    earlier: [...news, ...ended.filter(listed)],
     ended,
     before,
     ready,

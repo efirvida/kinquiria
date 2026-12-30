@@ -311,6 +311,11 @@ export const APP_METHODS = {
       { version: nonEmpty(), page: nonEmpty() },
     ),
   },
+  /** The newest version an installed application found by itself, when it is newer and the person lets it look. */
+  "app.versions.newest": {
+    params: object({ have: nonEmpty() }),
+    result: object({}, { newest: object({ version: nonEmpty(), page: nonEmpty(), at: int() }) }),
+  },
   "app.ping": { params: empty, result: object({ pong: lit(true) }) },
   // The project's viewer associations in `project.yaml` (ADR-0060 §3): a glob and a viewer, or the glob to remove.
   "project.viewers.set": {

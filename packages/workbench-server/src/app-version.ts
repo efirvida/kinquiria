@@ -1,10 +1,15 @@
 /**
- * Whether there is a newer version of the application. It asks only when the person presses the button, and it says where the
- * new one is: the application never replaces itself, because its packages are not signed yet (#213).
+ * Whether there is a newer version of the application: asked when the person presses the button and, by an installed
+ * application, once a day. It says where the new one is. The application never replaces itself, because its packages are not
+ * signed yet (#213).
  */
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { writeWholeAsync } from "@kinquiria/core/write-file";
 import type { Methods } from "./methods.js";
 
 type Looked = Methods["app.versions.look"]["result"];
+type Newest = Methods["app.versions.newest"]["result"];
 
 /** The newest version that was published; a trial one is not. */
 export const RELEASES = "https://api.github.com/repos/efirvida/kinquiria/releases/latest";
@@ -43,4 +48,61 @@ export async function lookForVersion(have: string, address = RELEASES): Promise<
   } catch {
     return { state: "unanswered" };
   }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+interface Known {
+  /** When it was last asked. */
+  readonly asked: number;
+  readonly newest?: { readonly version: string; readonly page: string; readonly at: number };
+}
+
+/** What was last found out, kept in a file: however many windows are opened, it is asked once a day. */
+export function createDailyLook(options: {
+  dataDir: string;
+  releases?: string | undefined;
+  now(): number;
+}): (have: string) => Promise<Newest> {
+  const file = join(options.dataDir, "newest-version.json");
+  let looking: Promise<Known | undefined> | undefined;
+  const read = async (): Promise<Known | undefined> => {
+    try {
+      const { asked, newest } = JSON.parse(await readFile(file, "utf8")) as Known;
+      if (typeof asked !== "number") return undefined;
+      const good =
+        typeof newest?.version === "string" &&
+        typeof newest.at === "number" &&
+        PAGE.test(newest.page);
+      return good ? { asked, newest } : { asked };
+    } catch {
+      return undefined;
+    }
+  };
+  const look = async (have: string): Promise<Known | undefined> => {
+    const before = await read();
+    const now = options.now();
+    if (before !== undefined && now >= before.asked && now - before.asked < DAY_MS) return before;
+    const found = await lookForVersion(have, options.releases);
+    // With no answer what was known stays, and the next one who asks tries again.
+    if (found.state === "unanswered") return before;
+    const { version, page } = found;
+    const known: Known =
+      version === undefined || page === undefined
+        ? { asked: now }
+        : {
+            asked: now,
+            newest:
+              before?.newest?.version === version ? before.newest : { version, page, at: now },
+          };
+    await writeWholeAsync(file, `${JSON.stringify(known)}\n`).catch(() => undefined);
+    return known;
+  };
+  return async (have) => {
+    looking ??= look(have).finally(() => {
+      looking = undefined;
+    });
+    const newest = (await looking)?.newest;
+    // The person may have installed it since.
+    return newest !== undefined && isNewer(newest.version, have) ? { newest } : {};
+  };
 }

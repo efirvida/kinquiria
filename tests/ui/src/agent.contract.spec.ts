@@ -176,6 +176,7 @@ test.describe("with no agent", () => {
       "agent.sessions",
       "agent.status",
       "app.info",
+      "app.versions.newest",
       "environments.status",
       "environments.suggestions",
       "imports.list",

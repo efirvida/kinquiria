@@ -3829,6 +3829,7 @@ msgstr ""
 msgid "{processor} of processor, {most}"
 msgstr ""
 
+#: src/renderer/shell/useForYou.ts
 #: src/renderer/views/settings/Version.tsx
 msgid "{PRODUCT_NAME} {newer} is out"
 msgstr ""
@@ -13576,6 +13577,10 @@ msgstr ""
 msgid "Getting the full texts"
 msgstr ""
 
+#: src/renderer/views/settings/Version.tsx
+msgid "GitHub is asked which one is the newest. Nothing of you or your projects is sent, and nothing is installed: you are told in <0>For you</0>."
+msgstr ""
+
 #: src/renderer/setup/setup-items.ts
 msgid "github.com and the store of Mathlib"
 msgstr ""
@@ -17514,6 +17519,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 msgid "Look for"
+msgstr ""
+
+#: src/renderer/views/settings/Version.tsx
+msgid "Look for a new version every day"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -35502,6 +35511,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "You get a list of things to look at: rules of the journal, numbers, references and claims. It gives no score. What is ready is for you to decide."
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "You have {PRODUCT_VERSION}"
 msgstr ""
 
 #: src/renderer/views/settings/Version.tsx

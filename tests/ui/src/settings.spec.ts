@@ -593,7 +593,7 @@ test("About the project: a file that cannot be read says why, is not written, an
   await expect(page.getByRole("tab", { name: /project\.yaml/ })).toBeVisible();
 });
 
-test("About: whether there is a newer version is asked only on request, and its page is offered", async ({ page, app }) => {
+test("About: whether there is a newer version is asked on request, and its page is offered", async ({ page, app }) => {
   const says: object[] = [{ state: "unanswered" }, { state: "latest" }, { state: "newer", version: "9.0.0", page: "https://github.com/efirvida/kinquiria/releases/tag/v9.0.0" }];
   let asked = 0;
   await answerWith(page, (method) => (method === "app.versions.look" ? says[asked++] : undefined));
@@ -608,6 +608,29 @@ test("About: whether there is a newer version is asked only on request, and its 
   await version.getByRole("button", { name: "Check for updates" }).click();
   await expect(version).toContainText("9.0.0 is out");
   await expect(version.getByRole("link", { name: "Get it…" })).toHaveAttribute("href", /releases\/tag\/v9\.0\.0$/);
+  await serious(page);
+});
+
+test("a newer version that an installed application found is in For you, and it can be told not to look", async ({ page, app }) => {
+  const newest = { version: "9.0.0", page: "https://github.com/efirvida/kinquiria/releases/tag/v9.0.0", at: Date.UTC(2026, 9, 20, 9) };
+  await answerWith(page, (method) => (method === "app.versions.newest" ? { newest } : undefined));
+  await openApp(page, app, "#/files");
+  const bell = page.getByRole("button", { name: /^For you: \d+ waiting$/ });
+  const before = await bell.getAttribute("aria-label");
+  await bell.click();
+  const list = page.getByRole("dialog", { name: "For you" });
+  // It is no decision that waits, so the bell does not count it.
+  await expect(list.getByRole("region", { name: "Earlier" }).getByRole("link", { name: "Kinquiria 9.0.0 is out" })).toBeVisible();
+  await expect(bell).toHaveAttribute("aria-label", before ?? "");
+  await list.getByRole("link", { name: "Kinquiria 9.0.0 is out" }).click();
+  const version = page.getByRole("region", { name: "Version" });
+  await expect(version.getByRole("link", { name: "Get it…" })).toHaveAttribute("href", newest.page);
+  const look = version.getByRole("switch", { name: "Look for a new version every day" });
+  await expect(look).toBeChecked();
+  await look.press("Space");
+  await expect(look).not.toBeChecked();
+  const { values } = (await app.call("settings.get", { scope: "user" })) as { values: Record<string, { value: unknown }> };
+  expect(values["updates.look"]?.value).toBe(false);
   await serious(page);
 });
 

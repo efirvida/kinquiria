@@ -49,6 +49,8 @@ const configDir = optionOf("config-dir");
 const defaultLibraryRoot = optionOf("default-library-root");
 // How another program starts the application for this project (ADR-0083): main knows.
 const outsideCommand = optionOf("outside-command");
+// A copy that is being developed does not look for a newer version of itself.
+const installed = process.argv.includes("--installed");
 const agentScript = optionOf("agent-script") ?? process.env.WORKBENCH_AGENT_SCRIPT;
 
 // Main's browser arrives on its own port, after the server is made; requests wait for it.
@@ -66,6 +68,7 @@ const server = projectDir
       // Full texts are large and slow to come: a minute per request, said honestly who is asking.
       lookupHttp: fetchHttp({ userAgent: "kinquiria research harness", timeoutMs: 60_000 }),
       keepSessions: true,
+      installed,
       providerNetwork: fetchProviderNetwork(),
       // The local Python kernel is on (ADR-0044 amendment 2026-11-04); KINQUIRIA_PYTHON_KERNEL=0 turns it off.
       ...(process.env.KINQUIRIA_PYTHON_KERNEL === "0" ? {} : { pythonKernel: {} }),
@@ -78,6 +81,7 @@ const server = projectDir
         : {}),
     })
   : createApplicationServer({
+      installed,
       providerNetwork: fetchProviderNetwork(),
       ...(registry ? { dataDir: dirname(resolve(registry)) } : {}),
       ...(configDir ? { configDir } : {}),

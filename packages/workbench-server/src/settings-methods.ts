@@ -130,6 +130,8 @@ export const SETTING_KEYS = [
   "manuscript.pieces",
   // What a new reference lacks is asked of the databases by itself (ADR-0010 decision 2).
   "library.complete",
+  // An installed application asks once a day whether there is a newer version (ADR-0013).
+  "updates.look",
   "sources.contactEmail",
   // How the person signs what others read (ADR-0086 decision 12).
   "person.name",

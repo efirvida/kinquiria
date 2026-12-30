@@ -8,7 +8,7 @@
 import { dirname, join } from "node:path";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import { appConfigHome, appDataHome, credentialsFile, listPrice } from "@kinquiria/harness";
-import { lookForVersion } from "./app-version.js";
+import { createDailyLook, lookForVersion } from "./app-version.js";
 import { createConnectors } from "./connectors.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDisk } from "./disk.js";
@@ -67,6 +67,8 @@ export interface ApplicationOptions {
   readonly embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
   /** Who is asked for a newer version of the application. Default: GitHub. */
   readonly releases?: string;
+  /** Whether it is an installed application, which looks for a newer version by itself. Default: no. */
+  readonly installed?: boolean;
   /** The clock of what the models use. Default: the computer's. */
   readonly now?: () => Date;
   /** How environments are found and made; a test passes a fake `exec` and its own folders. */
@@ -233,6 +235,11 @@ export function createApplicationServices(
       if (task.state === "done") emit({ event: "environments.changed", data: {} });
     },
   });
+  const dailyLook = createDailyLook({
+    dataDir,
+    releases: options.releases,
+    now: () => (options.now?.() ?? new Date()).getTime(),
+  });
   const packageCache = join(dataDir, "downloads", "packages");
   const environments = createEnvironments({
     dataDir,
@@ -293,6 +300,11 @@ export function createApplicationServices(
     "settings.set": (params: P<"settings.set">) => settings.set(params),
     "app.versions.look": ({ have }: P<"app.versions.look">) =>
       lookForVersion(have, options.releases),
+    "app.versions.newest": async ({ have }: P<"app.versions.newest">) =>
+      options.installed === true &&
+      settings.get({ scope: "user" }).values["updates.look"]?.value === true
+        ? dailyLook(have)
+        : {},
     "usage.month": () => usage.month(),
     "disk.status": () => domainAsync(disk.status),
     "disk.clean": (params: P<"disk.clean">) => domainAsync(() => disk.clean(params)),

@@ -540,6 +540,7 @@ async function startServer(
       ...args,
       "--registry",
       registryPath(),
+      ...(app.isPackaged && !process.env.WORKBENCH_REGISTRY ? ["--installed"] : []),
       // With a registry of its own (tests) everything stays beside it; otherwise settings and keys are configuration.
       ...(process.env.WORKBENCH_REGISTRY ? [] : ["--config-dir", appConfigDirectory()]),
     ],

@@ -621,6 +621,7 @@ test("every method's real response and every emitted event pass the protocol val
         });
         await exercise("usage.month", {});
         await exercise("app.versions.look", { have: "0.1.0" });
+        await exercise("app.versions.newest", { have: "0.1.0" });
         await exercise("disk.status", {});
         await exercise("disk.clean", { consent: true });
         // Port 9 answers nobody: the test of a mirror says so.
