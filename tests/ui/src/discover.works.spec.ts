@@ -209,10 +209,10 @@ test.describe("with an agent", () => {
     seedDiscover(app);
     await openApp(page, app, "#/discover");
     await page.locator("#lit-recent li").filter({ hasText: "Works that cite" }).getByRole("button").click();
-    await more(page, "Ask the agent to assess them…");
+    await more(page, "Ask the agent to assess them");
     await expect(dock(page).getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
     await expect(dock(page).getByText("Assessed them.", { exact: true })).toBeVisible();
-    await expect(dock(page)).toContainText("Screen the candidates of E-");
+    await expect(dock(page)).toContainText("Assess the works found for “");
     await expect(dock(page)).not.toContainText("Use this absolute project directory");
   });
 });

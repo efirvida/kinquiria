@@ -96,7 +96,7 @@ export function buildScreenExpansionPrompt(
     "The tool discover_screen is already available: call it directly. Do NOT call capability_describe or capability_search for it, and never ask the person to send another message to continue.",
     `Call discover_screen exactly once, with expansionId ${JSON.stringify(options.expansionId)} (no runId) and the research question above. Do not run a search, do not expand again and do not judge any work yourself with discover_judge.`,
     "Never import and never accept a candidate: importing and accepting are the person's actions in the app.",
-    "Finally summarise the counts the tool returned (screened, relevant, not relevant, unclear, failed, left over) and say these are proposals, not the person's judgments.",
+    "Finally summarise the counts the tool returned (assessed, relevant, not relevant, unclear, those already judged before, which the tool calls skipped, and those that failed or are left; leave out what is 0), in the words of a reader and without the id of the expansion, which the person never sees, and say these are proposals, not the person's judgments.",
   ].join("\n");
 }
 

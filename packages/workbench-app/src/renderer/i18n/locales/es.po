@@ -7724,8 +7724,8 @@ msgid "Ask the agent for words that mean the same"
 msgstr "Pedir al agente palabras que significan lo mismo"
 
 #: src/renderer/views/discover/DiscoverPage.tsx
-msgid "Ask the agent to assess them…"
-msgstr "Pedir al agente que las valore…"
+msgid "Ask the agent to assess them"
+msgstr "Pedir al agente que las valore"
 
 #: src/renderer/views/ledger/LedgerShell.tsx
 msgid "Ask the agent to draft some"

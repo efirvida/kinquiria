@@ -2027,7 +2027,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
       agent.prompt({
         sessionId: created.sessionId,
         text: buildScreenExpansionPrompt(resolve(options.projectDir), params),
-        shown: `Screen the candidates of ${params.expansionId}`,
+        shown: `Assess the works found for “${params.question}”`,
       });
       return created;
     },

@@ -638,7 +638,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
       ? []
       : [
           {
-            label: t`Ask the agent to assess them…`,
+            label: t`Ask the agent to assess them`,
             icon: "sparkle" as const,
             agent: true as const,
             ...(cannotAsk === undefined
