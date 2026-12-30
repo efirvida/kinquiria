@@ -3608,6 +3608,10 @@ msgstr ""
 msgid "{processor} of processor, {most}"
 msgstr ""
 
+#: src/renderer/views/settings/Version.tsx
+msgid "{PRODUCT_NAME} {newer} is out"
+msgstr ""
+
 #: src/renderer/views/settings/About.tsx
 msgid "{PRODUCT_NAME}: from first question to scientific work. Human-led. AI-assisted."
 msgstr ""
@@ -8327,6 +8331,10 @@ msgstr ""
 msgid "Check builds the whole file and says what each theorem rests on."
 msgstr ""
 
+#: src/renderer/views/settings/Version.tsx
+msgid "Check for updates"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Check it against its sources"
@@ -9800,6 +9808,10 @@ msgstr ""
 msgid "Could not be read"
 msgstr ""
 
+#: src/renderer/views/settings/Version.tsx
+msgid "Could not look for updates: GitHub did not answer."
+msgstr ""
+
 #: src/renderer/views/agent/work-words.ts
 msgid "Could not search {what}."
 msgstr ""
@@ -10610,6 +10622,7 @@ msgstr ""
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/reader/ReaderNotice.tsx
 #: src/renderer/views/reader/ScanNotice.tsx
+#: src/renderer/views/settings/ComponentLicences.tsx
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 #: src/renderer/views/settings/Writing.tsx
@@ -12821,6 +12834,10 @@ msgstr ""
 #: src/renderer/views/library/ThemePage.tsx
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Get full texts"
+msgstr ""
+
+#: src/renderer/views/settings/Version.tsx
+msgid "Get it…"
 msgstr ""
 
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
@@ -16228,6 +16245,14 @@ msgstr ""
 msgid "Licences"
 msgstr ""
 
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "Licences of the components"
+msgstr ""
+
+#: src/renderer/views/settings/About.tsx
+msgid "Licences of the components inside…"
+msgstr ""
+
 #: src/renderer/views/settings/About.tsx
 msgid "Licences of the tools"
 msgstr ""
@@ -18395,6 +18420,10 @@ msgstr ""
 
 #: src/renderer/shell/HelpDialog.tsx
 msgid "No command matches."
+msgstr ""
+
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "No component has those words."
 msgstr ""
 
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
@@ -24092,6 +24121,10 @@ msgstr ""
 msgid "Save as a draft"
 msgstr ""
 
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "Save as a file…"
+msgstr ""
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Save as a map you can edit"
 msgstr ""
@@ -24331,6 +24364,11 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+#. placeholder {0}: all.length
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "Search {0} components"
+msgstr ""
+
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Search again"
@@ -24362,6 +24400,10 @@ msgstr ""
 
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Search cancelled"
+msgstr ""
+
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "Search components"
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
@@ -29777,6 +29819,10 @@ msgstr ""
 msgid "There is no network, so nothing was sent."
 msgstr ""
 
+#: src/renderer/views/settings/Version.tsx
+msgid "There is no newer version. Checked at {time}."
+msgstr ""
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "There is no other check."
 msgstr ""
@@ -30173,6 +30219,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "this comment is not there any more"
+msgstr ""
+
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "This component brings no text of its licence."
 msgstr ""
 
 #: src/renderer/views/analysis/JobDialog.tsx
@@ -31233,6 +31283,7 @@ msgstr ""
 #: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 #: src/renderer/views/settings/Providers.tsx
+#: src/renderer/views/settings/Version.tsx
 #: src/renderer/views/startup/Migrate.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Try again"
@@ -31839,8 +31890,8 @@ msgstr ""
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
-#: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
+#: src/renderer/views/settings/Version.tsx
 msgid "Version"
 msgstr ""
 
@@ -33627,6 +33678,10 @@ msgstr ""
 
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "You get a list of things to look at: rules of the journal, numbers, references and claims. It gives no score. What is ready is for you to decide."
+msgstr ""
+
+#: src/renderer/views/settings/Version.tsx
+msgid "You have {PRODUCT_VERSION}. Its page says what is new. Your projects stay as they are."
 msgstr ""
 
 #: src/renderer/views/computers/QueueFields.tsx

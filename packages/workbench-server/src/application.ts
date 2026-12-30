@@ -4,9 +4,11 @@
  * services and one table of methods, used by the server of a project (`server.ts`) and, when no project is open, on its
  * own (`createApplicationServer`): Welcome and Settings work before the first project exists.
  */
+
 import { dirname, join } from "node:path";
 import type { CatalogEntry } from "@kinquiria/driver/catalog";
 import { appConfigHome, appDataHome, credentialsFile, listPrice } from "@kinquiria/harness";
+import { lookForVersion } from "./app-version.js";
 import { createCredentialsStore } from "./credentials.js";
 import { createDisk } from "./disk.js";
 import { createDispatcher, createListeners, type WorkbenchServer } from "./dispatch.js";
@@ -62,6 +64,8 @@ export interface ApplicationOptions {
   readonly subscriptions?: SubscriptionPort;
   /** The embedding model and runtime. Default: `@huggingface/transformers` and the model under the data folder. */
   readonly embedding?: { support: EmbeddingSupport; autoDelayMs?: number; batchSize?: number };
+  /** Who is asked for a newer version of the application. Default: GitHub. */
+  readonly releases?: string;
   /** The clock of what the models use. Default: the computer's. */
   readonly now?: () => Date;
   /** How environments are found and made; a test passes a fake `exec` and its own folders. */
@@ -272,6 +276,8 @@ export function createApplicationServices(
       }),
     "settings.get": (params: P<"settings.get">) => settings.get(params),
     "settings.set": (params: P<"settings.set">) => settings.set(params),
+    "app.versions.look": ({ have }: P<"app.versions.look">) =>
+      lookForVersion(have, options.releases),
     "usage.month": () => usage.month(),
     "disk.status": () => domainAsync(disk.status),
     "disk.clean": (params: P<"disk.clean">) => domainAsync(() => disk.clean(params)),

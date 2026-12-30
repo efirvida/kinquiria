@@ -11411,45 +11411,10 @@
   },
   {
     "screen": "Settings about",
-    "item": "button \"Check for updates\" in main \"Settings\" > region \"Version\" {} icons=[\"i-refresh\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the application does not look for new versions, of itself or of its tools."
-  },
-  {
-    "screen": "Settings about",
-    "item": "button \"Install GROBID\" in main \"Settings\" {} icons=[\"i-download\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
-    "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
-  },
-  {
-    "screen": "Settings about",
-    "item": "button \"Licences of the # components inside…\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0069-licences-of-shipped-dependencies.md#decision",
-    "reason": "Not built: the list of the components inside is not part of the application yet."
-  },
-  {
-    "screen": "Settings about",
     "item": "button \"More for Pandoc\" in main \"Settings\" > region \"Installed tools\" {\"expanded\":false} icons=[\"i-more\"]",
     "kind": "missing",
     "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
     "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
-  },
-  {
-    "screen": "Settings about",
-    "item": "button \"More for texlab\" in main \"Settings\" > region \"Installed tools\" {\"expanded\":false} icons=[\"i-more\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
-    "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
-  },
-  {
-    "screen": "Settings about",
-    "item": "button \"Update to #.#\" in main \"Settings\" > region \"Installed tools\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-1",
-    "reason": "Not built: the application does not look for new versions, of itself or of its tools."
   },
   {
     "screen": "agent menu-kinds",

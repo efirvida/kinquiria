@@ -47,7 +47,10 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
           ? 3_400_000
           : /^pseudo-/.test(name)
             ? 700_000
-            : 500_000;
+            : // The texts of the licences of all the application carries: data, read when a person opens that list.
+              /^ComponentLicences-/.test(name)
+              ? 600_000
+              : 500_000;
         assert.ok(
           Buffer.byteLength(code) <= budget,
           `${path} exceeds its chunk budget (${budget} bytes)`,

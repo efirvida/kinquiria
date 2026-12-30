@@ -301,6 +301,14 @@ export const APP_METHODS = {
   /** What this computer has to work with; answered with no project open too. */
   "startup.readiness": { params: empty, result: startupReadiness },
   "app.info": { params: empty, result: appInfo },
+  /** Whether a newer version was published, asked to GitHub; `have` is the one that is running. */
+  "app.versions.look": {
+    params: object({ have: nonEmpty() }),
+    result: object(
+      { state: oneOf(["latest", "newer", "unanswered"]) },
+      { version: nonEmpty(), page: nonEmpty() },
+    ),
+  },
   "app.ping": { params: empty, result: object({ pong: lit(true) }) },
   // The project's viewer associations in `project.yaml` (ADR-0060 §3): a glob and a viewer, or the glob to remove.
   "project.viewers.set": {

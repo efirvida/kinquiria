@@ -59,7 +59,7 @@
     - list "Version":
       - listitem:
         - paragraph: Kinquiria 0.4.0
-        - paragraph: /Up to date\. Checked today at \d+:\d+\./
+        - status
         - button "Check for updates"
   - region "Installed tools":
     - heading "Installed tools" [level=2]
@@ -73,11 +73,6 @@
         - paragraph: /LTeX\+ \d+\.\d+\.0/
         - paragraph: /Grammar and spelling · \d+ MB/
         - button "More for LTeX+"
-      - listitem:
-        - paragraph: /texlab \d+\.\d+\.0/
-        - paragraph: /Completion in LaTeX files · \d+ MB/
-        - button /Update to \d+\.\d+/
-        - button "More for texlab"
       - listitem:
         - paragraph: Pandoc 3.5
         - paragraph: /Exports a manuscript to Word · \d+ MB/

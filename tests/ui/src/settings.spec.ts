@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
+import { answerWith } from "./answer.ts";
 import { type LibraryApp, openApp, test, watch } from "./library-app.ts";
 import { changeByHand, projectFile, seedDisk, seedProject, seedUsage } from "./settings-parity.ts";
 
@@ -590,4 +591,46 @@ test("About the project: a file that cannot be read says why, is not written, an
   await expect(page.getByRole("main").getByRole("textbox")).toHaveCount(0);
   await page.getByRole("button", { name: "Open the file" }).click();
   await expect(page.getByRole("tab", { name: /project\.yaml/ })).toBeVisible();
+});
+
+test("About: whether there is a newer version is asked only on request, and its page is offered", async ({ page, app }) => {
+  const says: object[] = [{ state: "unanswered" }, { state: "latest" }, { state: "newer", version: "9.0.0", page: "https://github.com/efirvida/kinquiria/releases/tag/v9.0.0" }];
+  let asked = 0;
+  await answerWith(page, (method) => (method === "app.versions.look" ? says[asked++] : undefined));
+  await openApp(page, app, "#/settings/about");
+  const version = page.getByRole("region", { name: "Version" });
+  await expect(version.getByRole("button", { name: "Check for updates" })).toBeVisible();
+  expect(asked).toBe(0);
+  await version.getByRole("button", { name: "Check for updates" }).press("Enter");
+  await expect(version).toContainText("Could not look for updates: GitHub did not answer.");
+  await version.getByRole("button", { name: "Try again" }).click();
+  await expect(version).toContainText(/There is no newer version\. Checked at \d/);
+  await version.getByRole("button", { name: "Check for updates" }).click();
+  await expect(version).toContainText("9.0.0 is out");
+  await expect(version.getByRole("link", { name: "Get it…" })).toHaveAttribute("href", /releases\/tag\/v9\.0\.0$/);
+  await serious(page);
+});
+
+test("About: the licences of what the application carries inside are read, found and saved", async ({ page, app }) => {
+  await openApp(page, app, "#/settings/about");
+  await page.locator("#adv > summary").click();
+  await page.locator("#licences > summary").click();
+  await page.getByRole("button", { name: "Licences of the components inside…" }).click();
+  const list = page.getByRole("dialog", { name: "Licences of the components" });
+  const words = list.getByRole("searchbox", { name: "Search components" });
+  await expect(words).toBeFocused();
+  // One of the window, one of the server and the one that opens the window.
+  for (const name of ["katex", "sqlite-vec", "electron"]) {
+    await words.fill(name);
+    await expect(list.locator("summary").filter({ has: page.getByText(name, { exact: true }) })).toBeVisible();
+  }
+  await words.fill("katex");
+  await list.locator("summary").first().click();
+  await expect(list.locator("pre")).toContainText("Khan Academy");
+  await serious(page);
+  const saving = page.waitForEvent("download");
+  await list.getByRole("button", { name: "Save as a file…" }).click();
+  expect((await saving).suggestedFilename()).toBe("Kinquiria-licences.txt");
+  await words.fill("nothing has this name");
+  await expect(list).toContainText("No component has those words.");
 });

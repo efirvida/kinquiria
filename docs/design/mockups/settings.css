@@ -271,6 +271,10 @@ details.adv > summary .label, details.adv-row > summary .label { flex: none; }
 .set-dialog .dlg-text { margin-top: var(--s-2); line-height: 1.5; }
 .set-dialog .meta { line-height: 1.5; }
 .set-dialog .field-label { margin-top: var(--s-3); }
+.notices { height: 46vh; overflow: auto; }
+.notices .ref-fold { padding: var(--s-2) 0; }
+.notices summary .label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.notices pre { margin: var(--s-2) 0; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .set-dialog .select, .set-dialog .input:not([type="checkbox"]) { width: 100%; }
 .set-dialog .dialog-actions { margin-top: var(--s-5); }
 .set-dialog .check-line { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }

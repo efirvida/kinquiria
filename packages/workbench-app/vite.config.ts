@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { lingui } from "@lingui/vite-plugin";
 import { defineConfig, type Plugin } from "vite";
+import { components } from "./scripts/licences.ts";
 
 /**
  * The PDF reader draws standard fonts and decodes CJK CMaps from data files that ship with pdf.js. They are
@@ -53,7 +54,7 @@ export default defineConfig({
     ),
   },
   // The sentences of the interface: the macros become catalog lookups and the .po files become modules (ADR-0076).
-  plugins: [pdfjsData(), lingui({ macroTransform: true })],
+  plugins: [pdfjsData(), components(import.meta.dirname), lingui({ macroTransform: true })],
   build: {
     outDir: "../../dist/renderer",
     emptyOutDir: true,

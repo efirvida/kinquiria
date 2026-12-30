@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { lazy, Suspense, useState } from "react";
 import { useRequest } from "../../bridge/bridge";
-import { PRODUCT_NAME, PRODUCT_VERSION } from "../../product";
+import { PRODUCT_NAME } from "../../product";
 import { HREF } from "../../route";
 import { SetupItem } from "../../setup/SetupItem";
 import { found, type Readiness, releaseOf, type SetupId, versionOf } from "../../setup/setup-items";
@@ -8,6 +9,10 @@ import { useSetup } from "../../setup/useSetup";
 import { size } from "../../ui/file-size";
 import { Disk } from "./Disk";
 import { Advanced, Block, More, PageHead, Say, Subject } from "./page";
+import { Version } from "./Version";
+
+/** Their texts are half a megabyte, read when a person asks for them. */
+const ComponentLicences = lazy(() => import("./ComponentLicences"));
 
 interface Tool {
   readonly id: SetupId;
@@ -91,6 +96,7 @@ const bytesOf = (id: SetupId, on: Readiness): number | undefined =>
 export function About() {
   const { t } = useLingui();
   const setup = useSetup();
+  const [reading, setReading] = useState(false);
   const ltex = useRequest("manuscript.ltex.status", {});
   const latex = useRequest("manuscript.toolchain", {});
   const tools = useTools();
@@ -113,17 +119,7 @@ export function About() {
           {PRODUCT_NAME}: from first question to scientific work. Human-led. AI-assisted.
         </Trans>
       </PageHead>
-      <Block id="version" title={t`Version`}>
-        <ul className="rows card" aria-label={t`Version`}>
-          <li>
-            <div className="grow">
-              <p className="row-title">
-                {PRODUCT_NAME} {PRODUCT_VERSION}
-              </p>
-            </div>
-          </li>
-        </ul>
-      </Block>
+      <Version />
       {on !== undefined && mine.length > 0 && (
         <Block
           id="tools"
@@ -224,6 +220,16 @@ export function About() {
               Tools with a GPL licence are separate programs. They are not part of the application.
             </Trans>
           </p>
+          <div className="adv-foot">
+            <button className="btn btn-sm" type="button" onClick={() => setReading(true)}>
+              <Trans>Licences of the components inside…</Trans>
+            </button>
+          </div>
+          {reading && (
+            <Suspense>
+              <ComponentLicences onClose={() => setReading(false)} />
+            </Suspense>
+          )}
         </Subject>
       </Advanced>
     </>

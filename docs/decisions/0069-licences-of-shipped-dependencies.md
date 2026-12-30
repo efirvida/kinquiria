@@ -61,3 +61,12 @@ The viewer of `.h5` and `.hdf5` files reads them in the server with **`h5wasm` 0
 ## Addition of 2026-12-29 — npm is shipped
 
 `npm` 12.2.3 is a dependency of the driver ([ADR-0110](0110-the-person-says-which-models-may-do-each-work.md)): it installs the plugins that add providers. It is **Artistic-2.0**, which lets an unmodified copy be given with other programs. It is one package that carries its own dependencies with their notices in its `node_modules`, and it is run as a process of its own. It is not changed; a changed copy would have to say so.
+
+## Addition of 2026-12-30 — The notices are inside the application
+
+A package that goes into the window's bundle leaves its licence file behind, and MIT, ISC, BSD and Apache-2.0 all ask that their text goes with every copy. So the build makes the list of what the application carries (`packages/workbench-app/scripts/licences.ts`): every package the server needs, every package a module of the bundle comes from, and Electron. **Settings › About › Advanced › Licences › "Licences of the components inside…"** shows it, searches it and saves it as one file.
+
+1. The list is made from the packages themselves at each build. Nobody keeps it by hand, and a new dependency is in it the first time it is built.
+2. A package that brings no licence file shows what its README says about its licence, which is where the authors and, for libvips, the libraries inside it are named, followed by the standard text of the licence it declares (`scripts/licence-texts/`). LGPL-3.0 is there with the GPL-3.0 it refers to, as decision 3 asks.
+3. On 2026-12-30: 409 components. Two have no text, `spdx-exceptions` (CC-BY-3.0) and `spdx-license-ids` (CC0-1.0), which are lists of names of licences.
+4. The list is a piece of the interface of its own (about 520 kB), read only when a person opens it.

@@ -3608,6 +3608,10 @@ msgstr "{problems, plural, one {Compilación fallida, # problema} other {Compila
 msgid "{processor} of processor, {most}"
 msgstr "{processor} de procesador, {most}"
 
+#: src/renderer/views/settings/Version.tsx
+msgid "{PRODUCT_NAME} {newer} is out"
+msgstr "Ya está {PRODUCT_NAME} {newer}"
+
 #: src/renderer/views/settings/About.tsx
 msgid "{PRODUCT_NAME}: from first question to scientific work. Human-led. AI-assisted."
 msgstr "{PRODUCT_NAME}: de la primera pregunta al trabajo científico. Lo diriges tú. La IA ayuda."
@@ -8327,6 +8331,10 @@ msgstr "Comprobar antes de enviar…"
 msgid "Check builds the whole file and says what each theorem rests on."
 msgstr "Comprobar compila el archivo entero y dice en qué se apoya cada teorema."
 
+#: src/renderer/views/settings/Version.tsx
+msgid "Check for updates"
+msgstr "Buscar actualizaciones"
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/useTextTools.tsx
 msgid "Check it against its sources"
@@ -9800,6 +9808,10 @@ msgstr "Coste hasta ahora"
 msgid "Could not be read"
 msgstr "No se pudo leer"
 
+#: src/renderer/views/settings/Version.tsx
+msgid "Could not look for updates: GitHub did not answer."
+msgstr "No se han podido buscar actualizaciones: GitHub no ha respondido."
+
 #: src/renderer/views/agent/work-words.ts
 msgid "Could not search {what}."
 msgstr "No se pudo buscar en {what}."
@@ -10610,6 +10622,7 @@ msgstr "hecha"
 #: src/renderer/views/discover/Progress.tsx
 #: src/renderer/views/reader/ReaderNotice.tsx
 #: src/renderer/views/reader/ScanNotice.tsx
+#: src/renderer/views/settings/ComponentLicences.tsx
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 #: src/renderer/views/settings/Writing.tsx
@@ -12822,6 +12835,10 @@ msgstr "Obtener texto completo"
 #: src/renderer/views/systematic/Screening.tsx
 msgid "Get full texts"
 msgstr "Obtener textos completos"
+
+#: src/renderer/views/settings/Version.tsx
+msgid "Get it…"
+msgstr "Conseguirla…"
 
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
 msgid "Get the machine"
@@ -16228,6 +16245,14 @@ msgstr "Licencia de tu clave"
 msgid "Licences"
 msgstr "Licencias"
 
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "Licences of the components"
+msgstr "Licencias de los componentes"
+
+#: src/renderer/views/settings/About.tsx
+msgid "Licences of the components inside…"
+msgstr "Licencias de los componentes que lleva dentro…"
+
 #: src/renderer/views/settings/About.tsx
 msgid "Licences of the tools"
 msgstr "Licencias de las herramientas"
@@ -18396,6 +18421,10 @@ msgstr "Aún no hay afirmaciones"
 #: src/renderer/shell/HelpDialog.tsx
 msgid "No command matches."
 msgstr "Ningún comando coincide."
+
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "No component has those words."
+msgstr "Ningún componente tiene esas palabras."
 
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
 msgid "No computer is added yet. Add one first, by its server and your user."
@@ -24092,6 +24121,10 @@ msgstr "Guardar todo"
 msgid "Save as a draft"
 msgstr "Guardar como borrador"
 
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "Save as a file…"
+msgstr "Guardar en un archivo…"
+
 #: src/renderer/views/library/VocabularyMap.tsx
 msgid "Save as a map you can edit"
 msgstr "Guardar como un mapa que puedes editar"
@@ -24331,6 +24364,11 @@ msgstr "Desplazar las salidas largas"
 msgid "Search"
 msgstr "Buscar"
 
+#. placeholder {0}: all.length
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "Search {0} components"
+msgstr "Buscar en {0} componentes"
+
 #: src/renderer/views/agent/SessionView.tsx
 #: src/renderer/views/systematic/SystematicPage.tsx
 msgid "Search again"
@@ -24363,6 +24401,10 @@ msgstr "La búsqueda por significado encuentra también lo que está dicho con o
 #: src/renderer/views/discover/DiscoverPage.tsx
 msgid "Search cancelled"
 msgstr "Búsqueda cancelada"
+
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "Search components"
+msgstr "Buscar componentes"
 
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/ui/TitleBar.tsx
@@ -29777,6 +29819,10 @@ msgstr "No hay red, así que ahora no se puede descargar {name}."
 msgid "There is no network, so nothing was sent."
 msgstr "No hay red, así que no se envió nada."
 
+#: src/renderer/views/settings/Version.tsx
+msgid "There is no newer version. Checked at {time}."
+msgstr "No hay ninguna versión más nueva. Comprobado a las {time}."
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "There is no other check."
 msgstr "No hay otra comprobación."
@@ -30174,6 +30220,10 @@ msgstr "Este color"
 #: src/renderer/i18n/server-sentences.ts
 msgid "this comment is not there any more"
 msgstr "Este comentario ya no está"
+
+#: src/renderer/views/settings/ComponentLicences.tsx
+msgid "This component brings no text of its licence."
+msgstr "Este componente no trae el texto de su licencia."
 
 #: src/renderer/views/analysis/JobDialog.tsx
 #: src/renderer/views/computers/ComputerPage.tsx
@@ -31233,6 +31283,7 @@ msgstr "Se intentó ahora: sigue igual."
 #: src/renderer/views/settings/Memory.tsx
 #: src/renderer/views/settings/ProviderPlugins.tsx
 #: src/renderer/views/settings/Providers.tsx
+#: src/renderer/views/settings/Version.tsx
 #: src/renderer/views/startup/Migrate.tsx
 #: src/renderer/views/startup/StartupDialog.tsx
 msgid "Try again"
@@ -31839,8 +31890,8 @@ msgstr "Publicaciones"
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/ledger/ClaimsTable.tsx
 #: src/renderer/views/ledger/ClaimsToolbar.tsx
-#: src/renderer/views/settings/About.tsx
 #: src/renderer/views/settings/sections.ts
+#: src/renderer/views/settings/Version.tsx
 msgid "Version"
 msgstr "Versión"
 
@@ -33628,6 +33679,10 @@ msgstr "Decides tú, y el agente es el segundo lector"
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "You get a list of things to look at: rules of the journal, numbers, references and claims. It gives no score. What is ready is for you to decide."
 msgstr "Obtienes una lista de cosas que mirar: reglas de la revista, números, referencias y afirmaciones. No da ninguna puntuación. Qué está listo lo decides tú."
+
+#: src/renderer/views/settings/Version.tsx
+msgid "You have {PRODUCT_VERSION}. Its page says what is new. Your projects stay as they are."
+msgstr "Tienes la {PRODUCT_VERSION}. En su página está lo nuevo. Tus proyectos se quedan como están."
 
 #: src/renderer/views/computers/QueueFields.tsx
 msgid "You have {running} of {mostRunning} places running and {inAll} of {mostInAll} in all."

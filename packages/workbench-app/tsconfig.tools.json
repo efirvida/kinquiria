@@ -5,8 +5,9 @@
     "outDir": "dist/.types/tools",
     "tsBuildInfoFile": "dist/.types/tools.tsbuildinfo",
     "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true,
     "declarationMap": false,
     "sourceMap": false
   },
-  "include": ["vite.config.ts", "lingui.config.ts"]
+  "include": ["vite.config.ts", "lingui.config.ts", "scripts/licences.ts", "src/renderer/views/settings/components.ts"]
 }

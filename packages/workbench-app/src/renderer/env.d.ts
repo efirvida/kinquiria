@@ -11,3 +11,9 @@ declare module "*.png" {
   const url: string;
   export default url;
 }
+
+/** What the application carries inside, written when the interface is built (scripts/licences.ts). */
+declare module "virtual:components" {
+  const components: import("./views/settings/components.ts").Components;
+  export default components;
+}

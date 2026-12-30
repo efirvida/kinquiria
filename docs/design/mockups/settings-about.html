@@ -15,7 +15,7 @@
 <script src="palette.js" defer></script>
 </head>
 <body data-state="latest">
-<!-- States: #latest (default), #update (a new version is ready), #offline. -->
+<!-- States: #latest (default), #checked (there is no newer version), #update (there is one), #offline, #dlg-notices (the licences of the components). -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <!-- The mark: Kinquiria K, quill and axes (owner-supplied logo) -->
@@ -84,16 +84,16 @@
           <section class="set-section" id="version" aria-labelledby="version-title">
             <div class="sec-head"><div class="grow"><h2 class="sec-title" id="version-title">Version</h2></div></div>
             <ul class="rows card" aria-label="Version">
-              <li data-s="latest own-pixi"><div class="grow"><p class="row-title">Kinquiria 0.4.0</p><p class="meta">Up to date. Checked today at 09:12.</p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Checked now: this is the latest version."><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Check for updates</button></div></li>
-              <li data-s="update"><div class="grow"><p class="row-title">Kinquiria 0.5.0 is ready</p><p class="meta">You have 0.4.0. It installs when you restart; your work is saved first. <a href="#">What is new</a></p></div><div class="acts"><button class="btn btn-sm btn-primary" type="button">Restart and update</button></div></li>
-              <li data-s="offline"><div class="grow"><p class="row-title">Kinquiria 0.4.0</p><p class="meta"><span class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Could not look for updates: no network. Last checked on Dec 20.</span></p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Still no network.">Try again</button></div></li>
+              <li data-s="latest own-pixi"><div class="grow"><p class="row-title">Kinquiria 0.4.0</p><p class="meta" role="status"></p></div><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Check for updates</button></div></li>
+              <li data-s="checked"><div class="grow"><p class="row-title">Kinquiria 0.4.0</p><p class="meta" role="status">There is no newer version. Checked at 09:12.</p></div><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Check for updates</button></div></li>
+              <li data-s="update"><div class="grow"><p class="row-title">Kinquiria 0.5.0 is out</p><p class="meta" role="status">You have 0.4.0. Its page says what is new. Your projects stay as they are.</p></div><div class="acts"><a class="btn btn-sm btn-primary" href="#">Get it…</a></div></li>
+              <li data-s="offline"><div class="grow"><p class="row-title">Kinquiria 0.4.0</p><p class="meta" role="status"><span class="warn-line"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Could not look for updates: GitHub did not answer.</span></p></div><div class="acts"><button class="btn btn-sm" type="button"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Try again</button></div></li>
             </ul>
           </section>
           <section class="set-section" id="tools" aria-labelledby="tools-title">
             <div class="sec-head"><div class="grow"><h2 class="sec-title" id="tools-title">Installed tools</h2><p class="meta">The application keeps its own copies. Packages of a notebook are in its <a href="settings-notebooks.html">environment</a>.</p></div></div>
             <ul class="rows card" aria-label="Installed tools">
               <li><div class="grow"><p class="row-title">LTeX+ <span class="meta">19.0.0</span></p><p class="meta">Grammar and spelling · 280 MB</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="tm0" aria-label="More for LTeX+" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="tm0" role="menu" aria-label="LTeX+" hidden><button class="menu-item" type="button" role="menuitem" data-drop><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Remove</button></div></div></div></li>
-              <li><div class="grow"><p class="row-title">texlab <span class="meta">5.21.0</span></p><p class="meta">Completion in LaTeX files · 14 MB</p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="Updated to 5.22.">Update to 5.22</button><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="tm1" aria-label="More for texlab" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="tm1" role="menu" aria-label="texlab" hidden><button class="menu-item" type="button" role="menuitem" data-drop><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Remove</button></div></div></div></li>
               <li><div class="grow"><p class="row-title">Pandoc <span class="meta">3.5</span></p><p class="meta">Exports a manuscript to Word · 190 MB</p></div><div class="acts"><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-menu="tm2" aria-label="More for Pandoc" title="More"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button><div class="menu" id="tm2" role="menu" aria-label="Pandoc" hidden><button class="menu-item" type="button" role="menuitem" data-drop><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Remove</button></div></div></div></li>
             </ul>
           </section>
@@ -107,7 +107,7 @@
           <details class="adv is-folded" id="adv">
             <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Advanced</span><span class="meta hint">More tools, file viewers, licences</span></summary>
             <details class="adv-row is-folded" id="more-tools">
-              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">More tools</span><span class="meta hint">4 not installed</span></summary>
+              <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">More tools</span><span class="meta hint">5 not installed</span></summary>
               <div class="adv-body">
             <ul class="rows card" aria-label="More tools">
               <li><div class="grow"><p class="row-title">Tectonic</p><p class="meta">Makes PDFs, for a computer without LaTeX · about 24 MB</p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="The application asks before it downloads anything." aria-label="Install Tectonic"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install…</button></div></li>
@@ -115,7 +115,6 @@
               <li><div class="grow"><p class="row-title">Lean</p><p class="meta">Checks a derivation step by step · about 1.1 GB</p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="The application asks before it downloads anything." aria-label="Install Lean"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install…</button></div></li>
               <li><div class="grow"><p class="row-title">Engram</p><p class="meta">The agent remembers what you told it · about 9 MB</p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="The application asks before it downloads anything." aria-label="Install Engram"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install…</button></div></li>
               <li><div class="grow"><p class="row-title">Search model</p><p class="meta">Search by meaning · about 218 MB</p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="The application asks before it downloads anything." aria-label="Install Search model"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install…</button></div></li>
-              <li><div class="grow"><p class="row-title">GROBID</p><p class="meta">Reads the references of a PDF · about 640 MB</p></div><div class="acts"><button class="btn btn-sm" type="button" data-say="The application asks before it downloads anything." aria-label="Install GROBID"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Install…</button></div></li>
             </ul>
               </div>
             </details>
@@ -133,7 +132,7 @@
             <details class="adv-row is-folded" id="licences">
               <summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Licences</span><span class="meta hint"></span></summary>
               <div class="adv-body">
-<div class="tbl"><table class="table is-wrap" aria-label="Licences of the tools"><colgroup><col><col style="width:150px"><col style="width:190px"></colgroup><thead><tr><th scope="col">Tool</th><th scope="col">Licence</th><th scope="col">Source</th></tr></thead><tbody><tr><td>LTeX+</td><td>MPL-2.0</td><td>github.com</td></tr><tr><td>texlab</td><td>GPL-3.0</td><td>conda-forge</td></tr><tr><td>Pandoc</td><td>GPL-2.0</td><td>github.com</td></tr><tr><td>Lean</td><td>Apache-2.0</td><td>github.com</td></tr><tr><td>Engram</td><td>MIT</td><td>github.com</td></tr><tr><td>Tectonic</td><td>MIT</td><td>github.com</td></tr><tr><td>Search model</td><td>MIT</td><td>huggingface.co</td></tr><tr><td>GROBID</td><td>Apache-2.0</td><td>github.com</td></tr></tbody></table></div><p class="meta">Tools with a GPL licence are separate programs. They are not part of the application.</p><div class="adv-foot"><button class="btn btn-sm" type="button" data-open=dlg-notices>Licences of the 412 components inside…</button></div>
+<div class="tbl"><table class="table is-wrap" aria-label="Licences of the tools"><colgroup><col><col style="width:150px"><col style="width:190px"></colgroup><thead><tr><th scope="col">Tool</th><th scope="col">Licence</th><th scope="col">Source</th></tr></thead><tbody><tr><td>LTeX+</td><td>MPL-2.0</td><td>github.com</td></tr><tr><td>Pandoc</td><td>GPL-2.0</td><td>github.com</td></tr><tr><td>Lean</td><td>Apache-2.0</td><td>github.com</td></tr><tr><td>Engram</td><td>MIT</td><td>github.com</td></tr><tr><td>Tectonic</td><td>MIT</td><td>github.com</td></tr><tr><td>Search model</td><td>MIT</td><td>huggingface.co</td></tr></tbody></table></div><p class="meta">Tools with a GPL licence are separate programs. They are not part of the application.</p><div class="adv-foot"><button class="btn btn-sm" type="button" data-open=dlg-notices>Licences of the components inside…</button></div>
               </div>
             </details>
           </details>
@@ -155,13 +154,18 @@
   <button class="btn btn-ghost btn-icon btn-sm dialog-close" type="button" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 class="dialog-title" id="dlg-notices-t">Licences of the components</h2>
   <div class="field result-line"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" aria-label="Search components" placeholder="Search 412 components" data-first></div>
-  <div class="result-line">            <ul class="rows card" aria-label="Components">
-              <li><div class="grow"><p class="row-title">Electron</p><p class="meta">MIT</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" aria-label="Read the licence of Electron">Read</button></div></li>
-              <li><div class="grow"><p class="row-title">IBM Plex</p><p class="meta">SIL Open Font License 1.1</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" aria-label="Read the licence of IBM Plex">Read</button></div></li>
-              <li><div class="grow"><p class="row-title">Monaco Editor</p><p class="meta">MIT</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" aria-label="Read the licence of Monaco Editor">Read</button></div></li>
-              <li><div class="grow"><p class="row-title">PDF.js</p><p class="meta">Apache-2.0</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" aria-label="Read the licence of PDF.js">Read</button></div></li>
-              <li><div class="grow"><p class="row-title">SQLite</p><p class="meta">Public domain</p></div><div class="acts"><button class="btn btn-sm btn-ghost" type="button" aria-label="Read the licence of SQLite">Read</button></div></li>
-            </ul></div>
+  <div class="result-line notices">
+    <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">electron</span><span class="meta">MIT</span></summary><pre></pre></details>
+    <details class="ref-fold" open><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">katex</span><span class="meta">MIT</span></summary><pre>0.18.1
+
+The MIT License (MIT)
+
+Copyright (c) 2013-2020 Khan Academy and other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software…</pre></details>
+    <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">monaco-editor</span><span class="meta">MIT</span></summary><pre></pre></details>
+    <details class="ref-fold"><summary><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">pdfjs-dist</span><span class="meta">Apache-2.0</span></summary><pre></pre></details>
+  </div>
   <div class="dialog-actions"><button class="btn" type="button">Save as a file…</button><button class="btn" type="button" data-close>Done</button></div>
 </section></div>
 <script src="setup-items.js"></script>

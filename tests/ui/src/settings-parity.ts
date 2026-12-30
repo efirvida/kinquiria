@@ -66,6 +66,7 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings permissions forbidden", mockup: "settings.html", route: "#/settings/permissions", mockupHash: "#forbidden&dlg-allow", press: "Show how to fix it…" },
   { screen: "Settings about", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#more-tools&licences", folds: ["adv", "more-tools", "licences"] },
   { screen: "Settings about clean", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#dlg-clean", press: /^Clean up/ },
+  { screen: "Settings about update", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#update", press: "Check for updates" },
 ];
 
 /** Claude Code is let in, and uses these tools. */
@@ -223,6 +224,11 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
   if (screen.startsWith("Settings about")) {
     await seedGrammarParity(app);
     await seedDisk(app);
+    const handle = app.server.handle.bind(app.server);
+    app.server.handle = async (request, ...rest) =>
+      (request as { method: string }).method === "app.versions.look"
+        ? { id: (request as { id: string }).id, ok: true, result: { state: "newer", version: "0.5.0", page: "https://github.com/efirvida/kinquiria/releases/tag/v0.5.0" } }
+        : handle(request, ...rest);
   }
   if (screen.startsWith("Settings sources")) {
     const rules = join(dirname(app.credentialsPath), "publisher-profiles");
