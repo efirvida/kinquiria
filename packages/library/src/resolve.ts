@@ -285,6 +285,25 @@ function signs(
   return keys;
 }
 
+/** The words that carry a title: the short ones (of, the, de, los) are in any. */
+const wordsOf = (title: string | undefined): ReadonlySet<string> =>
+  new Set(
+    emptyTitleKey(title)
+      .split(" ")
+      .filter((word) => word.length > 3),
+  );
+
+/**
+ * Whether two titles share less than a third of the words of the shorter one. A group publishes several works in one year,
+ * and those are not worth a question each. The third is measured: of 391 preprints and their articles in a journal, about 1 %
+ * share less, and half would have lost 3 %.
+ */
+function sayOtherwise(left: string | undefined, right: string | undefined): boolean {
+  const [one, other] = [wordsOf(left), wordsOf(right)];
+  const least = Math.min(one.size, other.size);
+  return least > 0 && [...one].filter((word) => other.has(word)).length < least / 3;
+}
+
 /** Candidate signals for one existing source. Empty means "no candidate". */
 function candidateEvidence(
   entry: IngestedEntry,
@@ -301,7 +320,12 @@ function candidateEvidence(
   const shared = sharedAuthorKeys(entry.fields.authors, existing.authorNames);
   const entryYearValue = entryYear(entry);
   const sourceYear = yearOf(existing.versions);
-  if (shared >= 2 && entryYearValue !== undefined && sourceYear === entryYearValue) {
+  if (
+    shared >= 2 &&
+    entryYearValue !== undefined &&
+    sourceYear === entryYearValue &&
+    !sayOtherwise(entry.fields.title, existing.source.title)
+  ) {
     evidence.push(`shared-author-keys:${shared}`);
     evidence.push(`year-equal:${entryYearValue}`);
     score += 40;

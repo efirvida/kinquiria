@@ -251,7 +251,7 @@ describe("candidates without an identifier", () => {
   it("proposes a candidate on two shared author keys plus the same year", () => {
     const decision = resolveEntry({
       entry: entry({
-        title: "A different but related title",
+        title: "A finite element formulation, with other words",
         authors: ["Jeon, H. M.", "Lee, Y."],
         year: "2015",
       }),
@@ -269,6 +269,24 @@ describe("candidates without an identifier", () => {
       decision.candidates.map((candidate) => [candidate.sourceId, candidate.evidence]),
       [["S-0001", ["shared-author-keys:2", "year-equal:2015"]]],
     );
+  });
+
+  it("PRESERVE a group that published two works in one year: titles with little in common are not asked about", () => {
+    const decision = resolveEntry({
+      entry: entry({
+        title: "Validation of wind turbine loads",
+        authors: ["Jeon, H. M.", "Lee, Y."],
+        year: "2015",
+      }),
+      existing: [
+        existing("S-0001", {
+          title: "A hybrid finite element formulation for wind",
+          authorNames: ["H. M. Jeon", "Y. Lee"],
+          year: "2015-05-01",
+        }),
+      ],
+    });
+    assert.deepEqual(decision.kind === "pending" ? decision.candidates : [], []);
   });
 
   it("PRESERVE two works that declare different DOIs are two works, whatever authors and year they share", () => {
