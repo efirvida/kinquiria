@@ -112,10 +112,17 @@ export function citedIn(item: ReadItem, answers: string): boolean {
   // "Okonkwo et al. 2019", "Okonkwo and Reyes (2019)".
   const cited =
     item.kind === "source" ? /^(.+?)[ ,]+(?:et al\.? )?(\d{4})$/.exec(item.label) : null;
+  if (cited === null) return false;
+  const [, name = "", year = ""] = cited;
+  // "West, Brown and Enquist (1997)", "West, G. B., Brown, J. H., & Enquist, B. J. (1997)": names begin with a capital.
+  const several = new RegExp(
+    `(?<!\\p{L})${escaped(name)}(?:,?\\s+\\p{Lu}[\\p{L}.’'-]*){1,20},?\\s+(?:(?:and|y|&)\\s+\\p{Lu}[\\p{L}’'-]*(?:,(?:\\s\\p{Lu}\\.)+)?|et al\\.?)[\\s,(]*${year}(?!\\d)`,
+    "u",
+  );
   return (
-    cited !== null &&
+    several.test(answers) ||
     new RegExp(
-      `(?<!\\p{L})${escaped(cited[1] ?? "")}(?!\\p{L})(?:\\s+(?:et al\\.?|(?:and|y|&)\\s+[\\p{L}-]+))?[\\s,(]*${cited[2]}(?!\\d)`,
+      `(?<!\\p{L})${escaped(name)}(?!\\p{L})(?:\\s+(?:et al\\.?|(?:and|y|&)\\s+[\\p{L}-]+))?[\\s,(]*${year}(?!\\d)`,
       "iu",
     ).test(answers)
   );
@@ -139,12 +146,23 @@ export function hearing(heard: string, tool: string, result: unknown): string {
   return `${heard}\n${said}`.slice(-MAX_HEARD);
 }
 
+/** Words of a person as long as these can bring a passage with them; shorter ones only say its name. */
+const BRINGS_A_PASSAGE = 400;
+
+/**
+ * What a message gives the agent to read. Asking what a work says is not giving it: the answer would come from memory.
+ * `sent` is what the agent got, with what the application put beside the person's words.
+ */
+export function givenBy(words: string, sent: string = words): string {
+  return words === "" || words.length >= BRINGS_A_PASSAGE ? sent : sent.replaceAll(words, " ");
+}
+
 /** At most these are named under an answer. */
 const MAX_NAMED = 5;
 
 /**
  * The mark of an answer that names sources of the project nobody gave the agent to read (ADR-0014, amendment of
- * 2026-12-10). A source is let pass when the agent read it, or its name was in what it was given: by the person, or by a
+ * 2026-12-10). A source is let pass when the agent read it, or its name was in what it was given: by the person with a passage, or by a
  * tool that says more than a list of titles.
  */
 export function namedUnread(

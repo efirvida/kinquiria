@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { citedIn, databasesOf, hearing, namedUnread, readBy, readOrigins } from "./origins.js";
+import {
+  citedIn,
+  databasesOf,
+  givenBy,
+  hearing,
+  namedUnread,
+  readBy,
+  readOrigins,
+} from "./origins.js";
 
 test("the marks of an answer become where its statements come from, checked against what was asked", () => {
   const raw =
@@ -40,6 +48,15 @@ test("what was read is told from what the answer names", () => {
     read.map((one) => citedIn(one, answer)),
     [true, false],
   );
+  const west = { id: "S-3", label: "West 1997", kind: "source" as const };
+  for (const [said, is] of [
+    ["West, Brown and Enquist (1997) derive it.", true],
+    ["(West, G. B., Brown, J. H., & Enquist, B. J., 1997)", true],
+    ["West, Brown, Enquist et al. 1997", true],
+    ["West, unlike what Brown and Enquist (1997) say, doubts it.", false],
+    ["West disagrees. Brown and Enquist (1997) derive it.", false],
+  ] as const)
+    assert.equal(citedIn(west, said), is, said);
   assert.equal(citedIn({ id: "C-004", label: "C-004", kind: "claim" }, answer), false);
   // A list of titles gives nothing to read.
   assert.deepEqual(
@@ -90,6 +107,13 @@ test("an answer that names a source nobody gave the agent to read says so", () =
       }),
       undefined,
     );
+  // Asking for it by its name gives nothing to read; a passage beside the words does.
+  const ask = "What does Reyes 2021 say?";
+  const reyes = { text: "Reyes (2021) doubts it." };
+  const after = (heard: string) => namedUnread(reyes, known, { read: [], heard })?.name;
+  assert.equal(after(givenBy(ask)), "Reyes 2021");
+  assert.equal(after(givenBy(ask, `Selected: Reyes 2021, page 3: "…"\n${ask}`)), undefined);
+  assert.equal(after(givenBy(`${"It was measured again. ".repeat(20)}(Reyes 2021)`)), undefined);
   // A list of titles is no reading; any other tool is.
   assert.equal(hearing("", "library_sources", { id: "S-0001" }), "");
   assert.match(hearing("", "library_how_cited", { id: "S-0001" }), /S-0001/);

@@ -4834,8 +4834,8 @@ msgid "<0>Reference networks.</0> They use the references stored for each work. 
 msgstr "<0>Reference networks.</0> They use the references stored for each work. A list can be incomplete, and no list does not mean that it cites nothing."
 
 #: src/renderer/views/agent/OwnText.tsx
-msgid "<0>The agent did not read:</0> <1/>. What it says of it may be wrong."
-msgstr "<0>The agent did not read:</0> <1/>. What it says of it may be wrong."
+msgid "<0>The agent did not read:</0> <1/>. What it says about this may be wrong."
+msgstr "<0>The agent did not read:</0> <1/>. What it says about this may be wrong."
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "<0>The notes of this PDF were already in.</0> There is nothing new in it."

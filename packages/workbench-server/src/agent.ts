@@ -71,6 +71,7 @@ import type { Always } from "./notebook-permissions.js";
 import {
   citedIn,
   databasesOf,
+  givenBy,
   hearing,
   namedUnread,
   type ReadItem,
@@ -534,7 +535,11 @@ export function createAgentService(options: {
     const before = session.items
       .slice(0, asked + 1)
       .flatMap((item) =>
-        item.kind === "agent_text" || item.kind === "user_text" ? [item.text] : [],
+        item.kind === "agent_text"
+          ? [item.text]
+          : item.kind === "user_text"
+            ? [givenBy(item.text)]
+            : [],
       );
     const heard = `${before.join("\n")}\n${session.heard}`;
     const read = [
@@ -1139,7 +1144,7 @@ export function createAgentService(options: {
       };
       session.places.set(said, place);
       for (const one of read ?? []) keepRead(session, one);
-      session.heard += `\n${text}`;
+      session.heard += `\n${givenBy(visible, text)}`;
       session.busy = true;
       setState(session, "working");
       const run = (driver: PiDriver, sent: string) => {

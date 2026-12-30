@@ -4834,7 +4834,7 @@ msgid "<0>Reference networks.</0> They use the references stored for each work. 
 msgstr ""
 
 #: src/renderer/views/agent/OwnText.tsx
-msgid "<0>The agent did not read:</0> <1/>. What it says of it may be wrong."
+msgid "<0>The agent did not read:</0> <1/>. What it says about this may be wrong."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx

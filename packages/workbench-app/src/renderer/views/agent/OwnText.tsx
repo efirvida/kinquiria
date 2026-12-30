@@ -56,8 +56,8 @@ function OriginLine({ origin }: { origin: Origin }) {
           </Trans>
         ) : (
           <Trans>
-            <b>The agent did not read:</b> <Unread origin={origin} />. What it says of it may be
-            wrong.
+            <b>The agent did not read:</b> <Unread origin={origin} />. What it says about this may
+            be wrong.
           </Trans>
         )}
       </span>
