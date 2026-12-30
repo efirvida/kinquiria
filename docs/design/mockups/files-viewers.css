@@ -4,7 +4,6 @@
 .data-table { min-width: 100%; }
 .data-table td:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
 .data-table th button.col { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; }
-.data-table tr.is-flagged td.is-selected { background: var(--surface); }
 .viewer-foot .btn { height: 20px; padding: 0 6px; }
 .fx-filter { position: fixed; z-index: 60; width: 248px; padding: var(--s-3); }
 .fx-filter .select, .fx-filter .input { width: 100%; }

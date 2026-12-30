@@ -75,7 +75,7 @@
         - button "More for LTeX+"
       - listitem:
         - paragraph: Pandoc 3.5
-        - paragraph: /Exports a manuscript to Word · \d+ MB/
+        - paragraph: /Makes Word documents · \d+ MB/
         - button "More for Pandoc"
   - region "Disk":
     - heading "Disk" [level=2]

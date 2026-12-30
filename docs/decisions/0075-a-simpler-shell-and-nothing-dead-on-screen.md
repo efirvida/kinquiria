@@ -69,3 +69,7 @@ The list of allowances still named elements that were drawn and that no unit was
 | "Also let coding agents remember it" for a note | The agent reads the notes of the project already, so a second copy in its memory could only grow old. |
 | "Link to a claim…" in the menu of a manuscript | The value of a claim ties the text to it, and the application checks that the two agree. A sentence tied by a comment would be a mark that nothing checks. |
 | "Tidy the LaTeX" | It needs `latexindent` and its Perl modules, which most computers do not have, and it rewrites lines that others are reviewing. The editor indents while the person writes. |
+| Suggestions of the agent in a data file (*Review* of a table) | Data are kept as they came. A column that is worked out, or a row left out, belongs in a script or a notebook that says how, and can be run again. |
+| Accepting evidence that the agent marked in a PDF (*Review* of the reader) | "Find evidence in this PDF" asks the agent, which answers with the words and their page. The person reads the passage there and uses it as evidence with the bar that every passage has, so there is one way and not two. |
+| The page of two readings of a claim, side by side | The panel of reviewers (ADR-0079) does it with readers that do not see each other and a third that compares them. |
+| The open problems inside a theme | They are in Claims, once. A theme says how many its references state and leads to them (ADR-0017). |

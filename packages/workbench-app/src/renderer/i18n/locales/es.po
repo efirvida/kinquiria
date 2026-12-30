@@ -12126,6 +12126,10 @@ msgstr "Buscar y reemplazar en la tabla"
 msgid "Find evidence in the library"
 msgstr "Buscar evidencia en la biblioteca"
 
+#: src/renderer/views/reader/find-evidence.ts
+msgid "Find evidence in this PDF"
+msgstr "Buscar pruebas en este PDF"
+
 #: src/renderer/viewers/csv/FindBar.tsx
 msgid "Find in cells"
 msgstr "Buscar en las celdas"
@@ -22629,6 +22633,10 @@ msgstr "Leyó fuentes"
 #: src/renderer/viewers/chart-data/ReadMap.tsx
 msgid "Read the cells"
 msgstr "Leer las celdas"
+
+#: src/renderer/views/reader/find-evidence.ts
+msgid "Read the claims of my project and this whole PDF. Which passages support or contradict one of them? For each passage give the claim, the exact words and the page. Say so if there are none."
+msgstr "Lee las afirmaciones de mi proyecto y este PDF entero. ¿Qué pasajes apoyan o contradicen alguna? De cada pasaje dame la afirmación, las palabras exactas y la página. Si no hay ninguno, dilo."
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "Read the files of this project"

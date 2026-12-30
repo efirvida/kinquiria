@@ -37,9 +37,6 @@
         - link "Agent The conversation fills the main area and the sessions are listed by kind. A session that writes and checks a calculation opens first; a research session in grounded mode answers from the selected sources, cites each passage and turns selected text into a note. agent.html":
           - /url: agent.html
       - listitem:
-        - 'link "Independent review Two separate readings of one claim side by side, where they disagree, and the checks to record. #calculation shows how a calculation was checked. agent-review.html"':
-          - /url: agent-review.html
-      - listitem:
         - 'link "Reviewer panel Specialists read an important result as for a journal; you answer their major concerns; judges weigh what stays disputed. States: #new, #running, #answer, #outcome. reviewer-panel.html"':
           - /url: reviewer-panel.html
     - paragraph:

@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { layoutPath } from "@kinquiria/workbench-server";
 import { expect, type Page } from "@playwright/test";
 import { binOf } from "./manuscript-build-fake.ts";
+import { installWord } from "./manuscript-parity.ts";
 import type { LibraryApp } from "./library-app.ts";
 import { NOW } from "../../../packages/workbench-server/src/test-support.ts";
 
@@ -227,6 +228,7 @@ export async function seedSettingsParity(app: LibraryApp, screen: string): Promi
   if (screen.startsWith("Settings project voice")) await seedVoice(app, screen.endsWith("few") ? "few" : screen.endsWith("texts") ? "texts" : "written");
   if (screen.startsWith("Settings about")) {
     await seedGrammarParity(app);
+    installWord(app);
     await seedDisk(app);
     const handle = app.server.handle.bind(app.server);
     app.server.handle = async (request, ...rest) =>

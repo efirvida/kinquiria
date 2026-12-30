@@ -513,19 +513,23 @@
 - complementary "Dock":
   - tablist "Dock panels":
     - tab "Agent"
-    - tab "Details"
-    - tab "Review 1" [selected]
-  - tabpanel "Review 1":
-    - article "The agent suggests a new column":
-      - text: The agent suggests rows 1 and 2
-      - paragraph: Mark the 2 rows with 0 cycles as excluded, in a new column. Nothing is deleted.
-      - insertion: excluded = true
-      - text: /BJ-B2-\d+/
-      - insertion: excluded = true
-      - text: /BJ-B2-\d+ excluded = false, \d+ other rows/
-      - paragraph: These tests were stopped and record no failure. The notebook fatigue-sn-fit already leaves them out.
-      - button "Accept"
-      - button "Reject"
+    - tab "Details" [selected]
+  - tabpanel "Details":
+    - paragraph: coupons.csv
+    - term: Place
+    - definition: data/coupons.csv
+    - term: Size
+    - definition: /\d+ rows, 7 columns, 2\.9 kB/
+    - term: Text
+    - definition: UTF-8, comma, LF
+    - term: Changed
+    - definition: /today, \d+:\d+/
+    - term: Empty cells
+    - definition: 4, shown as NA
+    - group: Where is this used? 3 places
+    - group: Columns 4 of 7 described
+    - checkbox "Keep as it came Save your changes first, or undo them." [disabled]
+    - text: Keep as it came Save your changes first, or undo them.
 - contentinfo "Status bar":
   - button "2 running"
   - button /\d+ × 7 · CSV/

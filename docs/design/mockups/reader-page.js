@@ -3,7 +3,7 @@
      #delete-note  nothing uses it       #note-in-use  refused     #selection      text selected, with its bar
      #evidence     that passage for or against a claim              #find   #colour-menu   #own-colours
      #contents-closed   #contents-looking   #contents-read   #contents-none   #figure  a figure chosen, with its bar   #figure-menu   #figure-tool   #figure-note  the form of a note on it
-     #annotations  Notes   #details   #claim   #agent   #review     the dock
+     #annotations  Notes   #details   #claim   #agent     the dock
      #no-text      a scan  #scan-ask  read its text   #scan-reading  #scan-failed  #scan-read  its text was read   #pdf-replaced  the file changed: moved, needs review, lost
      #extract  #extract-equation  */
 (() => {
@@ -244,7 +244,7 @@
   function ownColours(on) { root.dataset.pages = on ? 'original' : 'theme'; }
   const pageRows = () => [
     { label: 'Previous page', icon: 'chevron-left', hint: 'PgUp', run: () => goPage(+pageNo.value - 1) }, { label: 'Next page', icon: 'chevron-right', hint: 'PgDn', run: () => goPage(+pageNo.value + 1) }, '-',
-    { label: 'Find evidence in this PDF', icon: 'sparkle', agent: true, run: () => { location.hash = '#review'; } }, '-',
+    { label: 'Find evidence in this PDF', icon: 'sparkle', agent: true, run: () => ask('') }, '-',
     { label: 'Show the document’s own colours', checked: root.dataset.pages === 'original', run: ownColours }
   ];
   RowMenu.bind($('rd-more'), pageRows);
@@ -404,12 +404,12 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
     '#scan-read': () => notice('This text was read from the pictures of the pages. Check its numbers and formulas on the page.', [['Read again…', askScan], ['Done', () => notice('')]])
   };
 
-  /* ---------- Dock: the agent, the claim, the suggestion ---------- */
+  /* ---------- Dock: the agent and the claim ---------- */
   function drawAgent(passage) {
     const turns = '<div class="msg msg-user"><div class="msg-head">' + ic('comment') + 'You<span class="when">10:52</span></div><div class="msg-body"><p>What does the 38 % compare?</p></div></div>'
       + '<div class="msg msg-agent"><div class="msg-head">' + ic('sparkle') + 'Agent<span class="when">10:52</span></div><div class="msg-body"><p>The mean life of adhesive T1 with the mean life of the baseline, 16 coupons each, under spectrum B only (<a class="rd-cite" href="#cite">p. 3, Table 2</a>). The paper gives no ratio for the other two spectra.</p></div>'
       + '<p class="np-unchecked"><span>' + ic('circle-half') + 'Passage found. Support not checked.</span></p></div>';
-    agent($('panel-agent'), { about: [passage ? ['quote', passage] : ['file-text', 'Okonkwo 2019 · p. 3']], turns, ask: [{ label: 'Find evidence in this PDF', run: () => { location.hash = '#review'; } }] });
+    agent($('panel-agent'), { about: [passage ? ['quote', passage] : ['file-text', 'Okonkwo 2019 · p. 3']], turns, ask: [{ label: 'Find evidence in this PDF' }] });
     $('panel-agent').querySelector('.rd-cite').addEventListener('click', event => { event.preventDefault(); document.querySelector('.rd-table').scrollIntoView({ block: 'center' }); choose(document.querySelector('.rd-table')); });
   }
   function openClaim() {
@@ -426,16 +426,6 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
   });
   $('kw-list').addEventListener('click', event => { const b = event.target.closest('button'); if (!b) return; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); $('kw-add').disabled = !$('kw-list').querySelector('[aria-pressed="true"]'); });
   $('doc-add').addEventListener('click', () => dialog({ title: 'Add to a library', body: '<div class="np-choices" role="radiogroup" aria-label="Library"><label class="np-choice"><input type="radio" name="lib" checked><span><b>Thesis</b><span class="meta">214 references</span></span></label><label class="np-choice"><input type="radio" name="lib"><span><b>Review 2024</b><span class="meta">61 references</span></span></label></div>', actions: [{ label: 'Cancel' }, { label: 'Add', kind: 'primary', run: () => { $('doc-result').hidden = false; ['doc-add', 'doc-discard', 'ref-edit'].forEach(id => { $(id).disabled = true; }); } }] }));
-  const passage = $('suggested-passage');
-  function review(on) {
-    $('tab-review').hidden = !on;
-    passage.classList.toggle('hl', on); passage.classList.toggle('hl-agent', on);
-  }
-  $('ev-show').addEventListener('click', () => passage.scrollIntoView({ block: 'center' }));
-  document.querySelectorAll('#ev-suggestion [data-answer]').forEach(b => b.addEventListener('click', () => {
-    $('ev-suggestion').hidden = true; $('ev-done').hidden = false; $('ev-done').textContent = b.dataset.answer;
-    $('tab-review').querySelector('.tab-count').hidden = true; passage.classList.remove('hl', 'hl-agent');
-  }));
 
   /* ---------- Contents ---------- */
   const toc = $('rd-toc'), wide = () => toc.closest('.rd-main').clientWidth >= 760;
@@ -509,10 +499,10 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
   function route() {
     const h = location.hash, one = /^#note=(.+)$/.exec(h);
     replaced = h === '#pdf-replaced';
-    closePop(); sel.hidden = true; notice(''); scan(h === '#no-text' || h.startsWith('#scan-') && h !== '#scan-read'); if (SCAN[h]) SCAN[h](); review(h === '#review'); ownColours(h === '#own-colours');
+    closePop(); sel.hidden = true; notice(''); scan(h === '#no-text' || h.startsWith('#scan-') && h !== '#scan-read'); if (SCAN[h]) SCAN[h](); ownColours(h === '#own-colours');
     drawNotes(); drawAgent('');
     const waiting = h.startsWith('#inbox-document') || h.startsWith('#edit-') && h !== '#edit-note' || h === '#edit' || ['#excluded', '#delete', '#delete-refused'].includes(h);
-    showDock(waiting || h === '#details' ? 'panel-reference' : h === '#agent' ? 'panel-agent' : h === '#review' ? 'panel-review' : 'panel-notes');
+    showDock(waiting || h === '#details' ? 'panel-reference' : h === '#agent' ? 'panel-agent' : 'panel-notes');
     if (h === '#retracted') notice('You marked this work as retracted.', [['See why', () => showDock('panel-reference')]]);
     if (replaced) notice('The file of this source was replaced, and 3 notes are not at their old place: 1 lost, 1 to review, 1 moved.', [['Look again', () => { delete PLACES['rainflow-p6']; notice('Found 1 more. 1 note needs review and 1 moved.', [['Done', () => { location.hash = '#annotations'; }]]); drawNotes(); }]]);
     if (one) openNote(byId(one[1]) || byId('gain'));

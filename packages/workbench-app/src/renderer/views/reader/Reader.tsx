@@ -61,6 +61,7 @@ import type { Under } from "./Beside";
 import { EvidenceCard } from "./EvidenceCard";
 import { FigureBar } from "./FigureBar";
 import { FigurePicture } from "./FigurePicture";
+import { findEvidence } from "./find-evidence";
 import { NoteCard, NoteEditor } from "./NoteCard";
 import { EquationDialog, EquationOfNote, type PrintedBox, TableDialog } from "./Printed";
 import { usePassageHighlight } from "./passage-highlight";
@@ -850,6 +851,12 @@ export function Reader({
     { label: t`Next page`, icon: "chevron-right", keys: t`PgDn`, run: () => turnTo(shown + 1) },
     "-",
     { label: t`Mark an area`, icon: "square-dashed", run: () => setTool("figure") },
+    {
+      label: findEvidence().label,
+      icon: "sparkle",
+      agent: true,
+      run: () => askAgent(undefined, findEvidence().text),
+    },
     "-",
     {
       label: t`Show the document’s own colours`,

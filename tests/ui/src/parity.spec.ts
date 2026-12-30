@@ -54,7 +54,7 @@ function allMockupSymbols(): Record<string, string> {
   return known;
 }
 
-/** The only screen map. not-built entries are reported, never silently skipped tests. */
+/** The only screen map. */
 const screens = [
   // The five Library pages of the simplified mockups (ADR-0075), each at rest and in the states the application reaches.
   ...LIBRARY_SCREENS,
@@ -93,9 +93,6 @@ const screens = [
   ...SETTINGS_STATES,
   // The reader (ADR-0056): reader-parity.ts has the states and how a person reaches them.
   ...READER_SCREENS,
-  ...["agent-review", "notifications", "manuscript-comment"].map((name) => ({ screen: name, mockup: `${name}.html`, status: "not-built" as const })),
-  // How well the agent does, measured (reviews.html#measured, ADR-0019): nothing measures it yet, so the page says "not measured".
-  { screen: "reviews measured", mockup: "reviews.html", status: "not-built" as const },
 ];
 /**
  * Pages again with no model set up (`?model=none` of every mockup, ADR-0075 amendment of 2026-12-24): what needs the agent is not
@@ -130,9 +127,8 @@ interface Result { screen: string; theme: string; status: string; missing: numbe
 function report(): void {
   mkdirSync(output, { recursive: true });
   const results: Result[] = readdirSync(output, { recursive: true }).filter((file) => String(file).endsWith("parity-result.json")).map((file) => JSON.parse(readFileSync(join(output, String(file)), "utf8")));
-  for (const pair of screens) if ("status" in pair) results.push({ screen: pair.screen, theme: "both", status: pair.status, missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] });
   results.sort((a, b) => a.screen.localeCompare(b.screen) || a.theme.localeCompare(b.theme));
-  const lines = ["# Mockup structural parity", "", "Unbuilt screens are informational; built screens with drift fail normally. Counts include state, icon and ordering differences. This is not visual parity evidence.", "", "| Screen | Theme | Status | Missing | Extra | Unavailable (honest) |", "| --- | --- | --- | ---: | ---: | ---: |", ...results.map((r) => `| ${r.screen} | ${r.theme} | ${r.status} | ${r.missing} | ${r.extra} | ${r.unavailable} |`)];
+  const lines = ["# Mockup structural parity", "", "Counts include state, icon and ordering differences. This is not visual parity evidence.", "", "| Screen | Theme | Status | Missing | Extra | Unavailable (honest) |", "| --- | --- | --- | ---: | ---: | ---: |", ...results.map((r) => `| ${r.screen} | ${r.theme} | ${r.status} | ${r.missing} | ${r.extra} | ${r.unavailable} |`)];
   for (const result of results) {
     lines.push("", `## ${result.screen} (${result.theme})`, "", "| Kind | Item |", "| --- | --- |");
     for (const diff of result.differences) lines.push(`| ${diff.kind} | ${diff.item.replaceAll("|", "\\|").replaceAll("\n", " ")} |`);
@@ -251,8 +247,6 @@ for (const pair of [...screens, ...withoutModel]) {
       await filesScreen?.prepare?.(page, app);
       // The seeds need an agent that answers (a review, a session that wrote a cell); the page is told afterwards that no model was set up.
       if (noModel) await stubNoModel(page);
-      // files.html opens its dock on Review, which holds the suggestions of the agent and is not built: the two pages are compared on Details.
-      if (filesScreen?.mockup === "files.html" && !pair.screen.startsWith("files table chart")) await mockup.evaluate(() => (window as unknown as { FilesDock(tab: string): void }).FilesDock("details"));
       // The mark and the project of the title bar are links in the desktop application.
       if (ofLibrary !== undefined || placed !== undefined || discoverState !== undefined || reader !== undefined) await stubDesktopSession(page, app.fixture.projectDir, "Blade fatigue study");
       if (reader !== undefined) await openReaderState(page, app, reader);

@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 import { Tabs } from "../../ui/Tabs";
 import { type AgentAsk, type AgentContext, ContextChip, DockAgent } from "../agent/DockAgent";
 
+import { findEvidence } from "./find-evidence";
+
 export type DockTab = "agent" | "reference" | "notes";
 
 /**
  * The reader's dock (reader.html): the agent, the details of the reference, and the notes made on this source, which is
- * the tab a PDF opens on. Review is a tab only when something waits for a decision there, and nothing makes one yet.
+ * the tab a PDF opens on.
  */
 export function ReaderDock({
   tab,
@@ -59,6 +61,7 @@ export function ReaderDock({
           label={t`Agent conversation`}
           placeholder={t`Message the agent. Type @ to add a note or a reference.`}
           ask={ask}
+          offers={[findEvidence()]}
         >
           <p className="muted">
             {t`Ask about what is selected here. The answer says where in your sources it comes from.`}

@@ -200,15 +200,6 @@ a.claim-chip { text-decoration: none; }
 /* ---------- A page opened from a session: two readings side by side, or how code was checked ---------- */
 .rv-col { max-width: 980px; }
 .rv-col > .tbl { flex: none; }
-.rv-q { width: 200px; }
-.rv-table th[scope="row"] { position: static; padding: var(--s-3); vertical-align: top; background: none; color: var(--ink); font-size: var(--text-md); white-space: normal; border-bottom: 1px solid var(--border); }
-.rv-table tr:last-child th[scope="row"] { border-bottom: 0; }
-.rv-table th .st { display: flex; margin-top: 4px; }
-.rv-table td { padding: var(--s-3); vertical-align: top; }
-.rv-table tbody tr:hover td { background: none; }
-.rv-out { display: flex; align-items: center; gap: 6px; font-weight: 500; }
-.rv-table .meta { margin-top: 4px; }
-.rv-table .quote { margin-left: 0; }
 /* In place of the message box, in the conversation of a program that has its own window. */
 .ag-outside { display: flex; gap: var(--s-2); padding: var(--s-3) 0; color: var(--ink-muted); text-wrap: pretty; }
 .ag-outside .i { flex: none; margin-top: 2px; }

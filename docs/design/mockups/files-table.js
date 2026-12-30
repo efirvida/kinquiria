@@ -6,7 +6,7 @@
   const FIRST = `BJ-B2-07 B2 61.5 0.1 0 interface 23.1|BJ-B2-11 B2 58.0 0.1 0 NA NA|BJ-B1-03 B1 60.5 0.1 4870 interface 23.0|BJ-B2-02 B2 56.0 0.1 9320 interface 23.2|BJ-B3-01 B3 54.0 0.1 15610 interface 22.9|BJ-B1-05 B1 52.0 0.1 22940 cohesive 23.0|BJ-B2-05 B2 50.0 0.1 38400 interface 23.1|BJ-B3-06 B3 48.0 0.1 61250 interface 23.3|BJ-B3-04 B3 46.0 0.1 97800 cohesive 23.3|BJ-B1-02 B1 44.0 0.1 154300 interface 23.0|BJ-B1-04 B1 42.0 0.1 301900 interface 23.1|BJ-B3-10 B3 40.0 0.1 389100 substrate 23.4|BJ-B1-01 B1 38.0 0.1 523400 cohesive 22.9|BJ-B2-09 B2 36.0 0.1 1204000 substrate 23.2`.split('|').map((r) => r.split(' '));
   const START = [...FIRST];
   for (let i = 0; START.length < 48; i += 1) { const b = i % 3 + 1, s = 55.5 - (i * 7 % 34) * 0.55; START.push([`BJ-B${b}-${String(12 + i).padStart(2, '0')}`, `B${b}`, s.toFixed(1), '0.1', String(Math.round(9200 * Math.exp((56 - s) * 0.235) * (0.75 + (i * 37 % 11) / 20))), ['interface', 'interface', 'cohesive', 'interface', 'substrate'][i % 5], i === 9 || i === 20 ? 'NA' : (22.9 + (i * 5 % 7) / 10).toFixed(1)]); }
-  let rows, sort, filter, hidden, sel, range, mode, found, undo, flagged, loading;
+  let rows, sort, filter, hidden, sel, range, mode, found, undo, loading;
   const grid = $('#grid'), foot = $('#foot');
   Files.side($('.sidepanel')); Files.tabs($('#tabs'));
 
@@ -19,7 +19,7 @@
       return `<td role="gridcell" data-cell="${i},${c}" tabindex="${at ? 0 : -1}"${at || inR ? ' aria-selected="true"' : ''} class="${[NUM[c] ? 'r num' : '', at ? 'is-selected' : '', inR ? 'in-range' : '', hit ? 'is-match' : '', cur ? 'is-current' : '', sort && sort.col === c ? 'sorted' : ''].join(' ').trim()}">${v === 'NA' ? '<span class="na">NA</span>' : esc(v)}</td>`; };
     grid.innerHTML = `<table class="table data-table" role="grid" aria-label="coupons.csv" aria-rowcount="${list.length + 1}" aria-colcount="${cols.length + 1}" aria-multiselectable="true"><colgroup><col style="width:48px">${cols.map((c) => `<col style="width:${[108, 66, 132, 78, 100, 116, 80][c]}px">`).join('')}</colgroup>
       <thead><tr aria-rowindex="1"><th scope="col" data-corner aria-label="Row number">#</th>${cols.map((c) => `<th scope="col" data-col="${c}" tabindex="-1" class="${NUM[c] ? 'r' : ''}${sort && sort.col === c ? ' sorted' : ''}${filter && filter.col === c ? ' filtered' : ''}"${sort && sort.col === c ? ` aria-sort="${sort.down ? 'descending' : 'ascending'}"` : ''}>${COLS[c]}${filter && filter.col === c ? ` ${icon('filter', 'i-sm')}` : ''}${sort && sort.col === c ? icon(sort.down ? 'arrow-down' : 'arrow-up') : ''}<span class="col-resize"></span></th>`).join('')}</tr></thead>
-      <tbody>${list.map(([r, i], n) => (loading && n > 5 ? `<tr class="is-pending"><th scope="row">${n + 1}</th>${cols.map(() => '<td><span class="skel"></span></td>').join('')}</tr>` : `<tr aria-rowindex="${n + 2}" data-row="${i}"${flagged && Number(r[4]) === 0 ? ' class="is-flagged"' : ''}><th scope="row">${n + 1}</th>${cols.map((c) => td(r, i, c)).join('')}</tr>`)).join('')}</tbody></table>`;
+      <tbody>${list.map(([r, i], n) => (loading && n > 5 ? `<tr class="is-pending"><th scope="row">${n + 1}</th>${cols.map(() => '<td><span class="skel"></span></td>').join('')}</tr>` : `<tr aria-rowindex="${n + 2}" data-row="${i}"><th scope="row">${n + 1}</th>${cols.map((c) => td(r, i, c)).join('')}</tr>`)).join('')}</tbody></table>`;
     const say2 = [`${list.length} rows${list.length < rows.length ? ` of ${rows.length}` : ''}`];
     if (sort) say2.push(`ordered by <b>${COLS[sort.col]}</b>${sort.down ? ', largest first' : ''}`);
     if (list.length < rows.length) say2.push(`<b>${rows.length - list.length} rows hidden</b> by the filter`);
@@ -200,7 +200,7 @@
         caption = `Mean ${lab('colour')} for each ${lab('x')} and ${lab('y')}. ${many} cells hold more than one row; the number in brackets says how many`;
       }
     }
-    fig.innerHTML = `<div class="ch-key">${key || ''}</div><div class="ch-plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${TYPES[t][0]}: ${esc(caption)}, n = ${ok.length}">${body}</svg><div class="ch-tip" hidden></div></div><figcaption><b>${caption}. <i>n</i> = ${ok.length}.</b> ${out ? `${out} of ${list.length} rows are not drawn: a value is missing.` : `All ${list.length} rows are drawn.`}${list.length < rows.length ? ` The filter hides ${rows.length - list.length} more.` : ''}${flagged && used.some((k) => pick[k] === 4) ? ' 2 rows have 0 cycles.' : ''}</figcaption>${numbers ? table() : ''}`;
+    fig.innerHTML = `<div class="ch-key">${key || ''}</div><div class="ch-plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${TYPES[t][0]}: ${esc(caption)}, n = ${ok.length}">${body}</svg><div class="ch-tip" hidden></div></div><figcaption><b>${caption}. <i>n</i> = ${ok.length}.</b> ${out ? `${out} of ${list.length} rows are not drawn: a value is missing.` : `All ${list.length} rows are drawn.`}${list.length < rows.length ? ` The filter hides ${rows.length - list.length} more.` : ''}</figcaption>${numbers ? table() : ''}`;
     const box = $('.ch-tip', fig), plot = $('.ch-plot', fig);
     plot.addEventListener('pointermove', (event) => { const m = event.target.closest('[data-tip]'); box.hidden = !m; if (!m) return; box.innerHTML = esc(m.dataset.tip).replace(/\n/g, '<br>'); const r = plot.getBoundingClientRect(); box.style.left = `${Math.min(event.clientX - r.left + 14, r.width - box.offsetWidth - 4)}px`; box.style.top = `${Math.max(0, event.clientY - r.top - box.offsetHeight - 8)}px`; });
     plot.addEventListener('pointerleave', () => { box.hidden = true; });
@@ -209,33 +209,20 @@
 
   function setMode(m) {
     mode = m; $$('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
-    grid.hidden = m !== 'table'; foot.hidden = m !== 'table'; $('#text').hidden = m !== 'text'; $('#chart').hidden = m !== 'chart'; $('#tab-chart').hidden = m !== 'chart'; if (window.FilesDock) { if (m === 'chart') FilesDock('chart'); else if (!$('#panel-chart').hidden) FilesDock('review'); } if (m !== 'table') { $('#find').hidden = true; found = null; }
+    grid.hidden = m !== 'table'; foot.hidden = m !== 'table'; $('#text').hidden = m !== 'text'; $('#chart').hidden = m !== 'chart'; $('#tab-chart').hidden = m !== 'chart'; if (window.FilesDock) { if (m === 'chart') FilesDock('chart'); else if (!$('#panel-chart').hidden) FilesDock('details'); } if (m !== 'table') { $('#find').hidden = true; found = null; }
     if (m === 'text') drawText(); if (m === 'chart') { drawSide(); drawChart(); } if (m === 'table') draw();
   }
   $$('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
   /* ---------- Dock ---------- */
-  const review = $('#review');
-  function drawReview() {
-    review.innerHTML = `<article class="proposal rv is-current" tabindex="0" aria-label="The agent suggests a new column"><div class="proposal-head">${icon('sparkle', 'ico-agent')}<span class="label">The agent suggests</span><span class="when">rows 1 and 2</span></div>
-      <p class="proposal-text">Mark the 2 rows with 0 cycles as excluded, in a new column. Nothing is deleted.</p><div class="diff"><ins class="tc by-agent">excluded = true</ins> BJ-B2-07<br><ins class="tc by-agent">excluded = true</ins> BJ-B2-11<br>excluded = false, 46 other rows</div>
-      <p class="rv-check">${icon('info')}<span>These tests were stopped and record no failure. The notebook fatigue-sn-fit already leaves them out.</span></p><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-yes="1">Accept</button><button class="btn btn-sm" type="button" data-yes="0">Reject</button></div></article>`;
-    $$('[data-yes]', review).forEach((b) => b.addEventListener('click', () => decide(b.dataset.yes === '1')));
-  }
-  function decide(yes) {
-    if (yes) { change(); COLS.push('excluded'); NUM.push(0); rows.forEach((r) => r.push(Number(r[4]) === 0 ? 'true' : 'false')); }
-    flagged = false; setMode(mode); $('#rv-count').hidden = true;
-    review.innerHTML = `<p class="rv-done" role="status">${icon(yes ? 'check' : 'x')}<span>${yes ? 'Accepted. The new column is in the table, not saved yet.' : 'Rejected. The table did not change.'}</span><button class="btn btn-ghost btn-sm" type="button">Undo</button></p>`;
-    $('button', review).addEventListener('click', () => { reset(); drawReview(); });
-  }
   $('#details').innerHTML = `<p class="fx-title">coupons.csv</p><dl class="fx-facts"><dt>Place</dt><dd>data/coupons.csv</dd><dt>Size</dt><dd>48 rows, 7 columns, 2.9 kB</dd><dt>Text</dt><dd>UTF-8, comma, LF</dd><dt>Changed</dt><dd>today, 09:40</dd><dt>Empty cells</dt><dd>4, shown as NA</dd></dl>
     <details class="ref-fold"><summary>${icon('chevron-right', 'i-sm twisty')}<span class="label">Where is this used?</span><span class="meta">3 places</span></summary><ul class="fx-checks"><li>${icon('notebook')}fatigue-sn-fit.ipynb, cell 1</li><li>${icon('list-checks')}Claim C-004</li><li>${icon('image')}Figure: Cycles to failure by batch</li></ul></details><details class="ref-fold" id="fx-columns"></details>${Files.original('coupons.csv')}`;
   drawColumns();
-  Files.dock($('.dock'), 'review');
+  Files.dock($('.dock'), 'details');
 
   /** What is on the page only when the file has been read. */
-  const KNOWN = () => [grid, foot, $('.seg'), $('#tab-review'), $('#sb-pos'), ...$('#details').children];
-  function reset() { $('#opening').hidden = true; KNOWN().forEach((one) => { one.hidden = false; }); $('#more').setAttribute('aria-label', 'More for this table'); COLS.length = 7; COLS.splice(0, 7, 'coupon_id', 'batch', 'stress_max_mpa', 'r_ratio', 'cycles', 'failure_mode', 'temp_c'); NUM.length = 7; rows = START.map((r) => [...r]); sort = { col: 4 }; filter = null; hidden = []; sel = [2, 2]; range = null; found = null; undo = null; flagged = true; loading = false; numbers = false; pick = { ...DEFAULT.points }; $('#rv-count').hidden = false; $('#notices').innerHTML = ''; $('.fx-original').hidden = false; $('.fx-original input').checked = false; $('#find').hidden = true; closeFilter(); Files.closeMenu(false); dirty(true); $$('.fx-ask').forEach((d) => d.remove()); setMode('table'); drawReview(); FilesDock('review'); }
+  const KNOWN = () => [grid, foot, $('.seg'), $('#sb-pos'), ...$('#details').children];
+  function reset() { $('#opening').hidden = true; KNOWN().forEach((one) => { one.hidden = false; }); $('#more').setAttribute('aria-label', 'More for this table'); COLS.length = 7; COLS.splice(0, 7, 'coupon_id', 'batch', 'stress_max_mpa', 'r_ratio', 'cycles', 'failure_mode', 'temp_c'); NUM.length = 7; rows = START.map((r) => [...r]); sort = { col: 4 }; filter = null; hidden = []; sel = [2, 2]; range = null; found = null; undo = null; loading = false; numbers = false; pick = { ...DEFAULT.points }; $('#notices').innerHTML = ''; $('.fx-original').hidden = false; $('.fx-original input').checked = false; $('#find').hidden = true; closeFilter(); Files.closeMenu(false); dirty(true); $$('.fx-ask').forEach((d) => d.remove()); setMode('table'); FilesDock('details'); }
   const chart = (type, more) => () => { pick = { ...DEFAULT[type], ...more }; setMode('chart'); };
   const at = (sel2) => { const t = $(sel2, grid), r = t.getBoundingClientRect(); t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 30, clientY: r.bottom - 8 })); };
   const text = (r) => esc(r.join(','));
@@ -256,6 +243,6 @@
     kept, 'kept-delete': () => { kept(); Files.removeKept('coupons.csv'); }, 'kept-used': () => { kept(); Files.removeKept('coupons.csv', { used: true }); },
     text: () => setMode('text'), chart: chart('points'), 'chart-line': chart('line'), 'chart-bars': chart('bars'), 'chart-histogram': chart('histogram'), 'chart-heat': chart('heat'), 'chart-3d': chart('points', { x: 2, y: 6, z: 4 }), 'chart-surface': chart('surface'), 'chart-numbers': () => { numbers = true; chart('points')(); }, 'chart-menu': () => { chart('points')(); $('#more').click(); }, 'chart-empty': chart('points', { y: null }),
     'menu-cell': () => at('td.is-selected'), 'menu-row': () => at('tr[data-row="4"] > th'), 'menu-column': () => at('th[data-col="4"]'), 'menu-corner': () => at('[data-corner]'), 'menu-more': () => $('#more').click(),
-    accepted: () => decide(true), review: () => FilesDock('review'), details: () => FilesDock('details'), columns: () => { FilesDock('details'); drawColumns(true); }, 'columns-describe': () => { FilesDock('details'); drawColumns(true); describe(); }, agent: () => FilesDock('agent'),
+    details: () => FilesDock('details'), columns: () => { FilesDock('details'); drawColumns(true); }, 'columns-describe': () => { FilesDock('details'); drawColumns(true); describe(); }, agent: () => FilesDock('agent'),
   }, reset);
 })();

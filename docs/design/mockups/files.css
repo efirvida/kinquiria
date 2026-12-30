@@ -28,10 +28,6 @@
 .na { font-size: var(--text-xs); letter-spacing: 0.04em; color: var(--ink-muted); padding: 1px 5px; border: 1px dashed var(--border-strong); border-radius: 4px; }
 
 /* Rows the agent's proposal refers to: indigo, because the agent pointed at them */
-.data-table tr.is-flagged td, .data-table tr.is-flagged th[scope="row"] { background: var(--agent-soft); }
-.data-table tr.is-flagged:hover td { background: var(--agent-soft); }
-.data-table tr.is-flagged th[scope="row"] { box-shadow: inset 3px 0 0 var(--agent); color: var(--agent); font-weight: 600; }
-.data-table tr.is-flagged td.sorted { font-weight: 600; }
 
 /* Rows not rendered yet (virtualised list) */
 .data-table tr.is-pending td { height: 30px; }

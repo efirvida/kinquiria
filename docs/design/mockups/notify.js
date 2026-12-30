@@ -49,7 +49,7 @@
       { origin: 'app', icon: 'i-alert', failed: true, title: 'Environment fatigue-gpu was not installed', time: 'just now', meta: 'The sandbox blocked the network', href: 'environments.html' },
       { origin: 'app', icon: 'i-alert', failed: true, title: 'Looking for new works was not complete', time: '10 min', meta: 'humidity ageing: some sources did not answer. It is tried again the next day.', href: 'discover-search.html#new' },
       { origin: 'app', icon: 'i-download', read: true, title: '11 of 14 PDFs downloaded', time: '9:41', meta: '3 are not available', href: 'library.html#complete-done' },
-      { origin: 'agent', icon: 'i-sparkle', read: true, title: 'Independent review of C-011 finished', time: '8:47', meta: '6 checks to record', href: 'agent-review.html' }
+      { origin: 'agent', icon: 'i-sparkle', read: true, title: 'Independent review of C-011 finished', time: '8:47', meta: '6 checks to record', href: 'reviewer-panel.html' }
     ] }
   ];
 

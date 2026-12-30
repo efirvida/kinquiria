@@ -378,76 +378,6 @@
     "reason": "Owner request 2026-10-26: the button that hides the dock sits in the dock's tab strip."
   },
   {
-    "screen": "files table chart",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table chart-3d",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table chart-bars",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table chart-empty",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table chart-heat",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table chart-histogram",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table chart-line",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table chart-surface",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table conflict",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
     "screen": "files",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
@@ -474,118 +404,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
-  },
-  {
-    "screen": "files table edit",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table filter",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table filtered",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table find",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table menu-cell",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table menu-column",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table menu-corner",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table menu-more",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table menu-row",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table rename",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table select",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table text",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table too-large",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table kept",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table kept-delete",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table kept-used",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
   },
   {
     "screen": "files close",
@@ -2248,13 +2066,6 @@
   },
   {
     "screen": "files table chart-numbers",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table chart-numbers",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -2280,13 +2091,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
-  },
-  {
-    "screen": "files table chart-menu",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
   },
   {
     "screen": "files table chart-menu",
@@ -2430,13 +2234,6 @@
   },
   {
     "screen": "files table columns",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table columns",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -2462,13 +2259,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
-  },
-  {
-    "screen": "files table columns-describe",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
   },
   {
     "screen": "files table columns-describe",
@@ -10822,13 +10612,6 @@
     "reason": "The tests run without a desktop bridge, and only the application can open a file or a folder of the computer; there the buttons are drawn."
   },
   {
-    "screen": "Settings about",
-    "item": "button \"More for Pandoc\" in main \"Settings\" > region \"Installed tools\" {\"expanded\":false} icons=[\"i-more\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0066-first-version-scope.md#2-what-stays-out",
-    "reason": "Not built: the application does not use this program, so it neither looks for it nor installs it."
-  },
-  {
     "screen": "agent for-you",
     "item": "button \"Sonnet #.# · medium\" in main \"Agent session\" > region \"Research session\" {\"expanded\":false} icons=[\"i-chevron-down\"]",
     "kind": "missing",
@@ -11310,13 +11093,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#the-pdfs-own-data",
     "reason": "The PDF's own data: its text, headings and tables are drawn by the PDF, and the marks on it are named by the words they are on, which are not the mockup's paper."
-  },
-  {
-    "screen": "reader agent",
-    "item": "button \"Find evidence in this PDF\" in complementary \"Dock\" > region \"Agent conversation\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0056-pdf-reader-and-annotations.md#decision-9",
-    "reason": "Not built: the agent looking for the evidence of a claim in this PDF, and its Review tab."
   },
   {
     "screen": "reader no text",
@@ -12537,13 +12313,6 @@
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
   },
   {
-    "screen": "files table compare",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
     "screen": "files replace-files",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
@@ -12678,13 +12447,6 @@
   },
   {
     "screen": "files table compare-came",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table compare-came",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -12710,13 +12472,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
-  },
-  {
-    "screen": "files table came-from",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
   },
   {
     "screen": "files table came-from",
@@ -12748,13 +12503,6 @@
   },
   {
     "screen": "files table came-changed",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table came-changed",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -12783,13 +12531,6 @@
   },
   {
     "screen": "files table original",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
-  },
-  {
-    "screen": "files table original",
     "item": "button \"<status item>\" in contentinfo \"Status bar\" {\"expanded\":false} icons=[\"drawing:circle:cx=8;cy=8;r=6|circle:cx=8;cy=8;r=6\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-6",
@@ -12815,13 +12556,6 @@
     "kind": "extra",
     "adr": "docs/decisions/0013-desktop-workbench.md#decision-24",
     "reason": "Panels can be hidden and shown; the mockup of Files draws the dock open and no button to hide it."
-  },
-  {
-    "screen": "files table original-changed",
-    "item": "tab \"Review #\" in complementary \"Dock\" > tablist \"Dock panels\" {\"selected\":false} icons=[\"i-comment\"]",
-    "kind": "missing",
-    "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision-5",
-    "reason": "Not built: proposals of the agent for a data file. Review appears when there is something to review."
   },
   {
     "screen": "files table original-changed",

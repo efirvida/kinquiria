@@ -1,4 +1,4 @@
-/* The Agent side panel: ONE source for agent.html, agent-review.html and reviewer-panel.html.
+/* The Agent side panel: ONE source for agent.html and reviewer-panel.html.
      <aside class="sidepanel" aria-label="Agent side panel" data-current="analysis"></aside><script src="agent-sidepanel.js"></script>
    data-current: the session shown. Needs shared-ui.js, menu.js and agent-ui.js. A row opens agent.html#<session>. */
 (() => {

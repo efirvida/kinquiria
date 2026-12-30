@@ -609,7 +609,7 @@ test("reader: right-click on the page offers what can be done there; with a pass
   // Nothing selected: the rows of the page.
   await words.click({ button: "right" });
   const menu = page.getByRole("menu", { name: "Page", exact: true });
-  for (const name of ["Previous page", "Next page", "Mark an area"]) await expect(menu.getByText(name, { exact: true })).toBeVisible();
+  for (const name of ["Previous page", "Next page", "Mark an area", "Find evidence in this PDF"]) await expect(menu.getByText(name, { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
 
@@ -655,6 +655,14 @@ test.describe("with a scripted agent", () => {
     await expect(dock(page).getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tabpanel", { name: "Agent" })).toContainText("the humidity history is fixed");
     await page.screenshot({ path: info.outputPath("reader-agent-explain.png") });
+  });
+
+  test("reader: Find evidence in this PDF writes the whole question, and the person sends it", async ({ page, app }) => {
+    await start(page, app);
+    await dock(page).getByRole("tab", { name: "Agent" }).click();
+    const tab = page.getByRole("tabpanel", { name: "Agent" });
+    await tab.getByRole("button", { name: "Find evidence in this PDF" }).click();
+    await expect(tab.getByRole("textbox", { name: "Message the agent" })).toHaveValue(/^Read the claims of my project and this whole PDF\./);
   });
 });
 

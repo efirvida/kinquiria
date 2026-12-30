@@ -20,6 +20,12 @@ export interface AgentAsk {
   readonly text?: string;
 }
 
+/** A question a person often asks: what its button says, and the whole of what is written in the box. */
+export interface Offer {
+  readonly label: string;
+  readonly text: string;
+}
+
 /** What the question is about, as a chip over the message box (note-parts.js `agent`). */
 export function ContextChip({ about }: { about: AgentContext | readonly AgentContext[] }) {
   const { t } = useLingui();
@@ -64,7 +70,7 @@ export function DockAgent({
   placeholder?: string;
   ask?: AgentAsk | undefined;
   /** Questions a person often asks here; choosing one writes it in the box. */
-  offers?: readonly string[];
+  offers?: readonly (string | Offer)[];
   /** What the tab says before the first message, when there is a model. */
   children: ReactNode;
 }) {
@@ -126,16 +132,18 @@ export function DockAgent({
       {failure || (hasModel && children)}
       {hasModel && offers.length > 0 && (
         <div className="np-ask">
-          {offers.map((text) => (
-            <button
-              key={text}
-              className="btn btn-sm"
-              type="button"
-              onClick={() => setDraft({ text })}
-            >
-              {text}
-            </button>
-          ))}
+          {offers
+            .map((offer) => (typeof offer === "string" ? { label: offer, text: offer } : offer))
+            .map(({ label, text }) => (
+              <button
+                key={label}
+                className="btn btn-sm"
+                type="button"
+                onClick={() => setDraft({ text })}
+              >
+                {label}
+              </button>
+            ))}
         </div>
       )}
     </>
