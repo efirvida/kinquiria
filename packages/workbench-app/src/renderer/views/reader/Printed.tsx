@@ -54,7 +54,8 @@ function Said({
 function useUnread(): (printed: Printed) => string {
   const { t } = useLingui();
   return ({ unread }) => {
-    if (unread === "lines") return t`Its LaTeX could not be read here: it has several lines.`;
+    if (unread === "lines")
+      return t`Its LaTeX could not be read here: its lines cannot be told apart.`;
     if (unread === "cut")
       return t`Its LaTeX could not be read here: a part of it seems to be outside the box.`;
     if (unread === "empty")

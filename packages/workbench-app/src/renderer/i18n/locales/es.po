@@ -15950,8 +15950,8 @@ msgid "Its LaTeX could not be read here: it has a sign that the PDF does not nam
 msgstr "No se pudo leer su LaTeX aquí: tiene un signo que el PDF no nombra."
 
 #: src/renderer/views/reader/Printed.tsx
-msgid "Its LaTeX could not be read here: it has several lines."
-msgstr "No se pudo leer su LaTeX aquí: tiene varias líneas."
+msgid "Its LaTeX could not be read here: its lines cannot be told apart."
+msgstr "Aquí no se pudo leer su LaTeX: no se distinguen bien sus líneas."
 
 #: src/renderer/views/reader/Printed.tsx
 msgid "Its LaTeX could not be read here: this part of the page has no text."

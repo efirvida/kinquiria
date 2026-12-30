@@ -469,7 +469,7 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
   const grid = (heads, rows) => '<div class="rd-x-table"><table class="table"><thead><tr>' + heads.map((h, i) => '<th scope="col"' + (i ? ' class="r"' : '') + '><input value="' + esc(h) + '" aria-label="Head, column ' + (i + 1) + '"></th>').join('') + '</tr></thead><tbody>' + cells(rows) + '</tbody></table></div>';
   const line = (icon, text, doubt) => '<p class="rd-x-note' + (doubt ? ' is-doubt' : '') + '">' + ic(icon) + '<span>' + text + '</span></p>';
   const save = { label: 'Save as CSV', kind: 'primary' };
-  const UNREAD = 'Its LaTeX could not be read here: it has several lines.';
+  const UNREAD = 'Its LaTeX could not be read here: its lines cannot be told apart.';
   const askRead = '<div class="rd-x-ask"><button class="btn btn-sm btn-ask" type="button" data-ask>' + ic('sparkle') + 'Ask the agent to read it</button></div>';
   /* What is sent, and to whom, before it is sent (as in chart-data.html #permission). */
   const permission = what => { const el = document.querySelector('.stage [data-region="' + what + '"]').cloneNode(true); el.classList.remove('is-chosen', 'is-framed'); el.querySelectorAll('.rd-region-name, .rd-handle, .rd-frame-sign').forEach(e => e.remove()); return dialog({ title: 'Send this picture to Anthropic?', body: '<p class="dialog-note">The agent copies what is printed in it. Only this picture is sent, once. Compare what it reads with the page.</p><div class="rd-shot" role="img" aria-label="The picture that would be sent"><div class="pdf-page rd-page" inert>' + el.outerHTML + '</div></div>', actions: [{ label: 'Don’t send' }, { label: 'Send the picture', kind: 'primary' }] }); };
@@ -483,7 +483,7 @@ was.el.dataset.region = 'chart'; was.el.setAttribute('aria-label', 'Marked area'
     chart: () => { location.href = 'chart-data.html'; },
     area: () => { location.href = 'chart-data.html#axes-empty'; },
     equation: () => equation(MATH + texField(TEX) + line('info', 'Read from the signs of the PDF. Compare it with the page, and type over it to correct it.')),
-    /* It has several lines, or a sign that the PDF does not name: nothing is guessed. */
+    /* Its lines cannot be told apart, or it has a sign that the PDF does not name: nothing is guessed. */
     unread: () => equation(texField('') + line('alert', UNREAD, true) + askRead, true),
     asked: () => equation(MATH + texField(TEX) + line('sparkle', 'Read by the agent. Compare each sign with the page.', true)),
     /* A scan, or a table that is a picture. */

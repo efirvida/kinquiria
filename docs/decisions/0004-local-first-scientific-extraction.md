@@ -120,4 +120,6 @@ The maintainer asked that an equation that is noted be in LaTeX, "since everythi
 
 **Tried on** four real papers (articles of two publishers, a thesis, a long report): ten tables of ten were read right. Of the numbered equations, most of one line were read right (59 of 72 in the thesis); the rest were refused. Wrong readings that were seen while comparing by eye were corrected or are now refused; that is not a measured accuracy. A real model has not been tried on them.
 
-**Not built:** equations of several lines and matrices by rules; merged cells recorded as merged; reading a table that goes on over two pages; the LaTeX of an extracted equation kept in a file of its own (it is copied, or lives in a note).
+**Equations of several lines, matrices and cases (2026-12-30):** they are read by the same rules, with no model. Each line and each cell is read as a formula by itself; when one is not understood, the whole is refused. Measured with 367 formulas typeset from the LaTeX of thirteen public theses, by typesetting what was read and comparing the two pages: 279 read, 88 refused, and none of those that differed was another formula when looked at one by one. The same measure found indexes of indexes, limits of sums side by side and `\mapsto` that were read wrongly on one line; they are corrected.
+
+**Not built:** merged cells recorded as merged; reading a table that goes on over two pages; the LaTeX of an extracted equation kept in a file of its own (it is copied, or lives in a note).

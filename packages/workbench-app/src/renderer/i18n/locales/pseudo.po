@@ -15950,7 +15950,7 @@ msgid "Its LaTeX could not be read here: it has a sign that the PDF does not nam
 msgstr ""
 
 #: src/renderer/views/reader/Printed.tsx
-msgid "Its LaTeX could not be read here: it has several lines."
+msgid "Its LaTeX could not be read here: its lines cannot be told apart."
 msgstr ""
 
 #: src/renderer/views/reader/Printed.tsx

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { isFormula, latexOfPrinted, type PrintedText } from "./pdf-math.js";
-import { MATRIX, PRINTED, type Sign } from "./pdf-math-test-fixture.js";
+import { BLOCKS, MATRIX, PRINTED, type Sign, UNDER } from "./pdf-math-test-fixture.js";
 
 const texts = (signs: readonly Sign[]): PrintedText[] =>
   signs.map(([text, x, y, width, size, font, code]) => ({ text, x, y, width, size, font, code }));
@@ -28,8 +28,7 @@ describe("latexOfPrinted", () => {
       assert.equal(read.label, String(at < 5 ? at + 1 : at + 2));
     });
 
-  it("does not guess: a matrix, a sign that is not known and nothing at all are not read", () => {
-    assert.deepEqual(latexOfPrinted(texts(MATRIX), []), { unread: "lines" });
+  it("does not guess: a sign that is not known and nothing at all are not read", () => {
     assert.deepEqual(latexOfPrinted(line("a=\u2603"), []), { unread: "sign", sign: "\u2603" });
     assert.deepEqual(latexOfPrinted([], []), { unread: "empty" });
   });
@@ -45,9 +44,27 @@ describe("latexOfPrinted", () => {
     });
   });
 
-  it("does not put a line under another one as its index", () => {
+  for (const [latex, signs, lines] of BLOCKS)
+    it(`reads ${latex}`, () => {
+      const read = latexOfPrinted(texts(JSON.parse(signs)), rules(JSON.parse(lines)));
+      assert.deepEqual(read, { latex });
+    });
+
+  it("does not take what is put under a word for an index of its letters", () => {
+    assert.deepEqual(latexOfPrinted(texts(UNDER), []), { unread: "lines" });
+  });
+
+  it("reads a matrix by its rows and columns", () => {
+    assert.deepEqual(latexOfPrinted(texts(MATRIX), []), {
+      latex: "A=\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+      label: "6",
+    });
+  });
+
+  it("reads several lines, in line by their first sign that compares, and never as an index", () => {
     assert.deepEqual(latexOfPrinted([...line("a=b"), ...line("c=d", 114)], []), {
-      unread: "lines",
+      latex:
+        "\\begin{aligned} \\mathrm{a} & =\\mathrm{b} \\\\ \\mathrm{c} & =\\mathrm{d} \\end{aligned}",
     });
   });
 

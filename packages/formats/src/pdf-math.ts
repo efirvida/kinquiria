@@ -1,10 +1,19 @@
 /**
  * The LaTeX of an equation of a PDF, read from its printed signs and where they stand (ADR-0004, "Equations"). Pure: no
- * model, and nothing is guessed. What it does not understand (a matrix, several lines, a sign the font does not name)
+ * model, and nothing is guessed. What it does not understand (a sign the font does not name, lines that are not told apart)
  * makes it answer why instead of a formula that looks right and is not.
  *
  * Coordinates are in points with y going down, as the reader has them.
  */
+import {
+  alignedOf,
+  bandsOf,
+  heightOf,
+  pieceHeight,
+  pieceOf,
+  stretches,
+  withBlocks,
+} from "./pdf-math-blocks.js";
 
 /** Signs that were printed together, in one font and on one line. */
 export interface PrintedText {
@@ -41,7 +50,7 @@ class Unread extends Error {
 
 type Style = "italic" | "upright" | "bold" | "script" | "double" | "sign";
 /** One part of a formula with its place. `open` is still a letter, which its neighbours may join: a word, a number. */
-interface Atom {
+export interface Atom {
   readonly latex: string;
   readonly x: number;
   readonly right: number;
@@ -49,6 +58,13 @@ interface Atom {
   readonly size: number;
   readonly style: Style;
   readonly role: "plain" | "letter" | "digit" | "limits" | "accent" | "root" | "fence" | "not";
+  /** Where it begins and ends on the page, of what does not stand on its line as a letter does. */
+  readonly top?: number;
+  readonly foot?: number;
+  /** A bracket that is taller than a line. */
+  readonly tall?: boolean;
+  /** A part of a bracket of several lines. */
+  readonly piece?: ReturnType<typeof pieceOf>;
 }
 
 const GREEK = [
@@ -135,6 +151,19 @@ const SIGNS: Readonly<Record<string, string>> = {
   "‖": "\\|",
   "∥": "\\|",
   "⊥": "\\perp",
+  "⊤": "\\top",
+  "⋆": "\\star",
+  "⊢": "\\vdash",
+  "⊣": "\\dashv",
+  "⊔": "\\sqcup",
+  "⊓": "\\sqcap",
+  "⊑": "\\sqsubseteq",
+  "⊒": "\\sqsupseteq",
+  "⪯": "\\preceq",
+  "⪰": "\\succeq",
+  "⊖": "\\ominus",
+  "\\": "\\setminus",
+  "∖": "\\setminus",
   "∣": "|",
   "|": "|",
   "⟶": "\\longrightarrow",
@@ -207,7 +236,7 @@ const ACCENTS: Readonly<Record<string, string>> = {
   "\u0308": "ddot",
   "\u030c": "check",
 };
-/** Pieces that a bracket of several lines is made of. */
+/** Other pieces of tall signs, which are not told apart. */
 const PIECES = /[\u239b-\u23b3\uf8e6-\uf8fe]/;
 /** The big signs of TeX's extension font, by their place in it: files give that place and no character. */
 const BIG: Readonly<Record<string, string>> = {
@@ -282,9 +311,14 @@ function placeOf(font: string, char: string, own: number | undefined): string | 
   return undefined;
 }
 
+/** The tail of an arrow, which is a sign of its own before it. */
+const HOOK = "\\lhook";
+const STEM = "\\mapstochar";
 /** What stands between two sides, with its own space around it. */
 const RELATION =
   /^(?:=|<|>|\+|-|\\(?:le|ge|ll|gg|ne|approx|sim|simeq|cong|equiv|propto|to|times|cdot|pm|mp|Rightarrow|Leftrightarrow))$/;
+/** What begins or ends with the sign that has something at each side. */
+const HALF = /^[=<>]|(?:[=<>+-]|\\(?:in|le|ge|ne))$/;
 const OPENS = new Set(["(", "[", "\\{", "\\langle", "\\lfloor", "\\lceil"]);
 const CLOSES = new Set([")", "]", "\\}", "\\rangle", "\\rfloor", "\\rceil"]);
 const NAMED = new Set(
@@ -331,22 +365,44 @@ function atomsOf(printed: PrintedText): Atom[] {
   const chars = [...printed.text];
   const font = printed.font?.replace(/^[A-Z]{6}\+/, "") ?? "";
   // The extension font has a "(" that is its place 0x28, a brace, and a "(" that is one.
+  const extension = /CMEX/i.test(font);
   const big =
-    /CMEX/i.test(font) &&
-    (printed.code === undefined || printed.code === printed.text.codePointAt(0));
+    extension && (printed.code === undefined || printed.code === printed.text.codePointAt(0));
   const each = printed.width / Math.max(1, chars.length);
   return chars.flatMap((given, at): Atom[] => {
-    if (given.trim() === "" && !(big && given !== " ")) return [];
     const place = {
       x: printed.x + at * each,
       right: printed.x + (at + 1) * each,
       y: printed.y,
       size: printed.size,
     };
+    if (extension) {
+      const own = printed.code ?? given.codePointAt(0) ?? -1;
+      const fence = FENCES.get(own);
+      const tall = heightOf(own);
+      // The place says which bracket it is when the character is not one: many files give any other for it.
+      if (fence !== undefined && tall !== undefined && (big || !/[()[\]{}|]/.test(given)))
+        return [
+          {
+            ...{ ...place, latex: fence, style: "sign", role: "fence" },
+            ...{ tall: tall !== 1.2, top: place.y, foot: place.y + tall * place.size },
+          },
+        ];
+      const piece = pieceOf(given);
+      if (piece !== undefined) {
+        const foot = place.y + pieceHeight(printed.code) * place.size;
+        return [{ ...place, latex: "", style: "sign", role: "fence", piece, top: place.y, foot }];
+      }
+    }
+    if (given.trim() === "" && !(big && given !== " ")) return [];
     if (big) {
       const fence = FENCES.get(given.codePointAt(0) ?? -1);
       if (fence !== undefined) return [{ ...place, latex: fence, style: "sign", role: "fence" }];
     }
+    if (/^CMMI/i.test(font) && printed.code === 0x2c)
+      return [{ ...place, latex: HOOK, style: "sign", role: "plain" }];
+    if (/^CMSY/i.test(font) && printed.code === 0x37)
+      return [{ ...place, latex: STEM, style: "sign", role: "plain" }];
     const placed = placeOf(font, given, printed.code);
     if (placed !== undefined) return [{ ...place, latex: placed, style: "sign", role: "plain" }];
     const named = big ? BIG[given] : undefined;
@@ -355,8 +411,11 @@ function atomsOf(printed: PrintedText): Atom[] {
     const char = named ?? letter?.char ?? given;
     const style = named !== undefined ? "sign" : (letter?.style ?? styleOf(font, char));
     const operator = OPERATORS[char];
-    if (operator !== undefined)
-      return [{ ...place, latex: operator, style: "sign", role: "limits" }];
+    if (operator !== undefined) {
+      const height = operator.includes("int") ? 2.2 : 1.4;
+      const hangs = big ? { top: place.y, foot: place.y + height * place.size } : {};
+      return [{ ...place, latex: operator, style: "sign", role: "limits", ...hangs }];
+    }
     if (char === "√") return [{ ...place, latex: "\\sqrt", style, role: "root" }];
     const accent = ACCENTS[char];
     if (accent !== undefined) return [{ ...place, latex: `\\${accent}`, style, role: "accent" }];
@@ -515,6 +574,7 @@ function row(atoms: readonly Atom[], rules: readonly PrintedRule[]): string {
     });
   }
 
+  const operators = rest.filter((atom) => atom.role === "limits" && !atom.latex.includes("int"));
   // What stands under the name of a limit or of a maximum.
   const line = lineOf(rest);
   const letters = rest
@@ -542,13 +602,21 @@ function row(atoms: readonly Atom[], rules: readonly PrintedRule[]): string {
       atom.size < line.size * 0.85 &&
       atom.y > line.y + line.size * 0.4 &&
       atom.right > first.x - line.size &&
-      atom.x < last.right + line.size;
+      atom.x < last.right + line.size &&
+      // What is under the sum beside it is of the sum.
+      operators.every(
+        (other) =>
+          Math.abs(middle(other) - middle(atom)) >=
+          Math.abs((first.x + last.right) / 2 - middle(atom)),
+      );
     const under = rest.filter(reach);
     if (under.length === 0 || Math.min(...under.map(({ x }) => x)) >= last.right - 1) continue;
     rest = rest.filter((atom) => !word.includes(atom) && !under.includes(atom));
+    const limit = inner(under);
+    if (HALF.test(limit)) throw new Unread("lines");
     rest.push({
       ...first,
-      latex: `\\${name}_${group(inner(under))}`,
+      latex: `\\${name}_${group(limit)}`,
       x: Math.min(first.x, ...under.map(({ x }) => x)),
       right: Math.max(last.right, ...under.map((atom) => atom.right)),
       style: "sign",
@@ -557,29 +625,40 @@ function row(atoms: readonly Atom[], rules: readonly PrintedRule[]): string {
   }
 
   // What stands over and under a sum or a product.
-  for (const operator of rest.filter(
-    (atom) => atom.role === "limits" && !atom.latex.includes("int"),
-  )) {
-    const near = rest.filter(
-      (atom) =>
-        atom !== operator &&
-        atom.role !== "limits" &&
-        atom.size < operator.size * 0.85 &&
-        atom.right > operator.x - operator.size * 0.6 &&
-        atom.x < operator.right + operator.size * 0.6,
-    );
-    // The line of a big sign is at its top, and its height is more than that of the letters.
-    const upper = near.filter((atom) => atom.y < operator.y + operator.size * 0.35);
-    const lower = near.filter((atom) => atom.y > operator.y + operator.size * 1.2);
+  for (const operator of operators) {
+    // The line of a big sign is at its top, and its height is more than that of the letters. A limit can be wider than its
+    // sign, and of two signs that are together each has the limit that is nearer to it.
+    const limit = (at: (y: number) => boolean) => {
+      const small = rest.filter(
+        ({ role, size, y }) => role !== "limits" && size < operator.size * 0.85 && at(y),
+      );
+      return stretches(small, ({ x, right }) => [x, right], operator.size * 0.1)
+        .filter((run) => {
+          const x = Math.min(...run.map((atom) => atom.x));
+          const right = Math.max(...run.map((atom) => atom.right));
+          const far = (from: Atom) => Math.abs(middle(from) - (x + right) / 2);
+          return (
+            right > operator.x - operator.size * 0.6 &&
+            x < operator.right + operator.size * 0.6 &&
+            operators.every((other) => far(other) >= far(operator))
+          );
+        })
+        .flat();
+    };
+    const upper = limit((y) => y < operator.y + operator.size * 0.35);
+    const lower = limit((y) => y > operator.y + operator.size * 1.2);
     const beside = (part: Atom[]) =>
       part.length > 0 && Math.min(...part.map(({ x }) => x)) >= operator.right - 0.5;
     if (beside(upper) || beside(lower)) continue;
     rest = rest.filter(
       (atom) => atom !== operator && !upper.includes(atom) && !lower.includes(atom),
     );
+    const [under, over] = [lower, upper].map((part) => (part.length === 0 ? "" : inner(part)));
+    // Half of a limit is not one: the other half was taken by the sign beside it.
+    if ([under, over].some((part) => part && HALF.test(part))) throw new Unread("lines");
     rest.push({
       ...operator,
-      latex: `${operator.latex}${lower.length === 0 ? "" : `_${group(inner(lower))}`}${upper.length === 0 ? "" : `^${group(inner(upper))}`}`,
+      latex: `${operator.latex}${under ? `_${group(under)}` : ""}${over ? `^${group(over)}` : ""}`,
       x: Math.min(operator.x, ...[...upper, ...lower].map(({ x }) => x)),
       right: Math.max(operator.right, ...[...upper, ...lower].map((atom) => atom.right)),
       role: "plain",
@@ -648,8 +727,11 @@ function written(atoms: readonly Atom[]): string {
   const free = (atom: Atom) =>
     Number.isNaN(atom.y) ||
     (full(atom) && (atom.role === "limits" || (atom.role === "fence" && atom.y < y - size * 0.4)));
-  const onLine = (atom: Atom) =>
-    free(atom) || Math.abs(atom.y - y) < size * (full(atom) ? 0.15 : 0.03);
+  const onLine = (atom: Atom, before?: Atom) =>
+    free(atom) ||
+    (Math.abs(atom.y - y) < size * (full(atom) ? 0.15 : 0.03) &&
+      // The index of an index can be at the height of the line.
+      !(before !== undefined && !full(before) && atom.size < before.size * 0.85));
   const out: string[] = [];
   const word: Atom[] = [];
   let end = Number.POSITIVE_INFINITY;
@@ -689,23 +771,69 @@ function written(atoms: readonly Atom[]): string {
     }
     // Something at another height: the scripts of what is before it.
     const scripts: Atom[] = [];
-    while (at < sorted.length && !onLine(sorted[at] as Atom)) scripts.push(sorted[at++] as Atom);
+    while (at < sorted.length && !onLine(sorted[at] as Atom, scripts.at(-1)))
+      scripts.push(sorted[at++] as Atom);
     close();
     if (scripts.some(full)) throw new Unread("lines");
+    // What begins under a sign, and not after it, is no index: it is what somebody put under a word.
+    const before = sorted.slice(0, at - scripts.length).at(-1);
+    const [first] = scripts;
+    if (before && first && first.x < before.right - size * 0.2 && before.role === "letter")
+      throw new Unread("lines");
+    const after = sorted[at];
+    if (after?.role === "letter" && scripts.some(({ right }) => right > after.x + size * 0.2))
+      throw new Unread("lines");
     end = Math.max(end, ...scripts.map(({ right }) => right));
-    const upper = scripts.filter((one) => one.y < y);
-    const lower = scripts.filter((one) => one.y > y);
+    const { upper, lower } = sides(scripts, y);
     // A small sign with nothing before it: what it belongs to was left out of the box.
     if (out.length === 0) throw new Unread("cut");
     // Nothing has scripts of its own after an equals sign: these are of what comes next, a limit that is set in.
     if (RELATION.test(out.at(-1) ?? "")) throw new Unread("lines");
     const primes = upper.length > 0 && upper.every(({ latex }) => latex === "'");
-    if (lower.length > 0) out.push(`_${group(row(lower, []))}`);
+    const script = (part: readonly Atom[]) => {
+      const made = row(part, []);
+      // Half of the limit of a sum that is near.
+      if (made.length > 1 && /^=|=$/.test(made)) throw new Unread("lines");
+      return group(made);
+    };
+    if (lower.length > 0) out.push(`_${script(lower)}`);
     if (primes) out.push("'".repeat(upper.length));
-    else if (upper.length > 0) out.push(`^${group(row(upper, []))}`);
+    else if (upper.length > 0) out.push(`^${script(upper)}`);
   }
   close();
-  return fenced(joined(out), sorted);
+  return fenced(arrows(joined(out)), sorted);
+}
+
+/** The signs over a line and those under it; an index of an index goes with what it is of, at whatever height it is. */
+function sides(scripts: readonly Atom[], y: number): { upper: Atom[]; lower: Atom[] } {
+  const most = Math.max(...scripts.map(({ size }) => size));
+  const upper: Atom[] = [];
+  const lower: Atom[] = [];
+  const far = (side: readonly Atom[], from: Atom) => {
+    const last = side.filter(({ size }) => size > most * 0.85).at(-1);
+    return last === undefined ? Number.POSITIVE_INFINITY : Math.abs(last.y - from.y);
+  };
+  for (const one of scripts) {
+    const [up, down] = [far(upper, one), far(lower, one)];
+    const small = one.size <= most * 0.85 && Math.min(up, down) < most;
+    (small ? up < down : one.y < y) ? upper.push(one) : lower.push(one);
+  }
+  return { upper, lower };
+}
+
+/** The arrows and the points that are printed as several signs. */
+function arrows(latex: string): string {
+  const whole = latex
+    .replaceAll(`${HOOK}\\to`, "\\hookrightarrow")
+    .replaceAll(`${STEM}\\to`, "\\mapsto")
+    .replaceAll("\\Leftarrow\\Rightarrow", "\\Longleftrightarrow")
+    .replace(/=\\Rightarrow(?![A-Za-z])/g, "\\Longrightarrow")
+    .replace(/\\Leftarrow=/g, "\\Longleftarrow")
+    .replace(/(?:\\cdot(?![A-Za-z])){3}/g, "\\cdots")
+    .replace(/\.{3}/g, "\\ldots");
+  if (whole.includes(HOOK)) throw new Unread("sign", ",");
+  if (whole.includes(STEM)) throw new Unread("sign", "\u21a6");
+  return whole;
 }
 
 /** Tall signs around something tall grow with it: `\left( … \right)`, when each has its pair. */
@@ -729,6 +857,7 @@ function fenced(latex: string, _atoms: readonly Atom[]): string {
       if (token === "}") depth--;
       return depth >= 0;
     });
+    if (tokens[from - 1] === "\\left" || tokens[to - 1] === "\\right") continue;
     if (!even || depth !== 0 || !/\\frac|\\sum|\\prod|\\int/.test(held.join(""))) continue;
     tokens[from] = `\\left${tokens[from]}`;
     tokens[to] = `\\right${tokens[to]}`;
@@ -741,7 +870,10 @@ function withoutLabel(printed: readonly PrintedText[]): {
   rest: readonly PrintedText[];
   label?: string;
 } {
-  const sorted = [...printed].filter(({ text }) => text.trim() !== "").sort((a, b) => a.x - b.x);
+  const sorted = [...printed]
+    // One of the brackets of the extension font is in the place of the space.
+    .filter(({ text, font }) => text.trim() !== "" || /CMEX/i.test(font ?? ""))
+    .sort((a, b) => a.x - b.x);
   for (let from = sorted.length - 1; from > 0; from--) {
     const tail = sorted.slice(from);
     const said = tail
@@ -759,17 +891,48 @@ function withoutLabel(printed: readonly PrintedText[]): {
   return { rest: sorted };
 }
 
+/** One line; when that is not what is there, its several lines, each with its own number or one for all. */
+function read(
+  printed: readonly PrintedText[],
+  rules: readonly PrintedRule[],
+): { readonly latex: string; readonly label?: string } {
+  const { rest, label } = withoutLabel(printed);
+  const numbered = label === undefined ? {} : { label };
+  const made = withBlocks(rest.flatMap(atomsOf), rules, row);
+  try {
+    return { latex: row(made.atoms, made.rules), ...numbered };
+  } catch (error) {
+    if (!(error instanceof Unread) || error.why === "empty" || error.why === "sign") throw error;
+    // Each number is at the end of its own line, so the lines are found with them and read without.
+    const own = new Map<Atom, PrintedText>();
+    const all = rest.flatMap((one) => {
+      const atoms = atomsOf(one);
+      for (const atom of atoms) own.set(atom, one);
+      return atoms;
+    });
+    const blocks = withBlocks(all, rules, row);
+    const lines = bandsOf(blocks.atoms, blocks.rules).map((line) => {
+      const signs = [...new Set(line.flatMap((atom) => own.get(atom) ?? []))];
+      const kept = new Set(label === undefined ? withoutLabel(signs).rest : signs);
+      return line.filter((atom) => {
+        const sign = own.get(atom);
+        return sign === undefined || kept.has(sign);
+      });
+    });
+    const latex = alignedOf(lines, blocks.rules, row);
+    if (latex === undefined) throw error;
+    return { latex, ...numbered };
+  }
+}
+
 /** The LaTeX of the signs inside a box that a person took as one equation. */
 export function latexOfPrinted(
   printed: readonly PrintedText[],
   rules: readonly PrintedRule[],
 ): MathReading {
   try {
-    const { rest, label } = withoutLabel(printed);
-    const atoms = rest.flatMap(atomsOf);
-    const latex = row(atoms, rules)
-      .trim()
-      .replace(/[,.;]$/, "");
+    const { latex: whole, label } = read(printed, rules);
+    const latex = whole.trim().replace(/[,.;]$|[,.;](?= \\end\{(?:aligned|gathered|cases)\}$)/, "");
     if (latex === "") return { unread: "empty" };
     // One side only: the other is on another line, or out of the box.
     if (/^(?:[=<>+]|\\(?:le|ge|approx|equiv|sim|propto)(?![A-Za-z]))|[=<>+-]$/.test(latex))
