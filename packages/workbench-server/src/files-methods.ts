@@ -34,6 +34,22 @@ export const fileEntry = object(
   { size: int(), status: oneOf(["modified", "new"]), generated: lit(true) },
 );
 
+const pictureBox = object({ x: int(), y: int(), width: int(), height: int() });
+
+/** A page of a table of numbers, as the text of its cells (`hdf5.window` says what each is). */
+const tablePage = {
+  shape: array(int()),
+  values: oneOf(["number", "text", "compound"]),
+  type: nonEmpty(),
+  at: array(int()),
+  fromRow: int(),
+  fromColumn: int(),
+  totalRows: int(),
+  totalColumns: int(),
+  columns: array(str()),
+  rows: array(array(str())),
+} as const;
+
 /**
  * What is drawn of a mesh, as lists of numbers in base 64 with the least byte first: `positions`, x, y and z of each point from
  * the middle of the box of the mesh (32-bit decimals); `triangles` and `lines`, the points of each (32-bit whole numbers); `edges`,
@@ -151,6 +167,8 @@ export const documentRead = variants("format", {
   media: object({ ...documentBase, facts: object({}) }, documentOptional),
   /** An HDF5 file: what it holds is asked of `hdf5.tree`, never read with the file. */
   hdf5: object({ ...documentBase, facts: object({}) }, documentOptional),
+  /** A FITS file: `fits.open` says what it holds. */
+  fits: object({ ...documentBase, facts: object({}) }, documentOptional),
   /** A mesh, with the numbers it has on its points or cells: `mesh.open` reads it. `text`: it is written as text. */
   mesh: object({ ...documentBase, facts: object({ text: bool() }) }, documentOptional),
   binary: object({ ...documentBase, facts: object({}) }, documentOptional),
@@ -269,16 +287,7 @@ export const FILES_METHODS = {
     ),
     result: object({
       dataset: nonEmpty(),
-      shape: array(int()),
-      values: oneOf(["number", "text", "compound"]),
-      type: nonEmpty(),
-      at: array(int()),
-      fromRow: int(),
-      fromColumn: int(),
-      totalRows: int(),
-      totalColumns: int(),
-      columns: array(str()),
-      rows: array(array(str())),
+      ...tablePage,
     }),
   },
   /**
@@ -337,8 +346,66 @@ export const FILES_METHODS = {
     ),
     result: object({ shape: meshShape }, { values: str() }),
   },
-  /** The view of a mesh, a PNG in base 64, as a picture beside its file, under the first name that is free. */
-  "mesh.picture": {
+  /**
+   * The parts of a FITS file (ADR-0060 §10), in order: a picture, a table, or none, that has only its header. `shape` as the
+   * numbers are written: planes, rows, columns. `cards`: what the header says, but how the numbers are written. `sky`: where in
+   * the sky the picture is, when it is a plane that touches it (`TAN`): the longitude is the axis `first`, `matrix` has the
+   * degrees of each step.
+   */
+  "fits.open": {
+    params: object({ path: nonEmpty() }),
+    result: object({
+      parts: array(
+        object(
+          {
+            name: str(),
+            kind: oneOf(["image", "table", "none"]),
+            shape: array(int()),
+            cards: array(object({ name: str(), value: str() })),
+            moreCards: int(),
+          },
+          {
+            version: int(),
+            type: nonEmpty(),
+            sky: object({
+              frame: oneOf(["equatorial", "galactic", "ecliptic"]),
+              first: int(),
+              pixel: array(num()),
+              place: array(num()),
+              matrix: array(num()),
+            }),
+          },
+        ),
+      ),
+      more: bool(),
+    }),
+  },
+  /** A page of a table of a FITS file, or of the numbers of a picture, as `hdf5.window` gives it. */
+  "fits.window": {
+    params: object(
+      { path: nonEmpty(), part: int() },
+      { rows: int(), columns: int(), fromRow: int(), fromColumn: int(), at: array(int()) },
+    ),
+    result: object({ ...tablePage }),
+  },
+  /**
+   * What is seen of a picture of a FITS file: the numbers of a `box` of it, counted from its lower left corner, or of all of it,
+   * with `most` along each side at most (2048). When it has more, each is the mean of `step` by `step`. `values`: 32-bit
+   * decimals in base 64, row after row from the bottom, NaN where there is none. `range`, only of the whole plane: its least
+   * and greatest number, and the two that have nearly all between them.
+   */
+  "fits.picture": {
+    params: object(
+      { path: nonEmpty(), part: int(), most: int() },
+      { at: array(int()), box: pictureBox },
+    ),
+    result: object(
+      { width: int(), height: int(), step: int(), box: pictureBox, values: str() },
+      { range: object({ min: num(), max: num(), low: num(), high: num() }) },
+    ),
+  },
+  /** The view that a viewer draws of a file, a PNG in base 64, as a picture beside it, under the first name that is free. */
+  "files.picture": {
     params: object({ path: nonEmpty(), png: nonEmpty() }),
     result: object({ path: nonEmpty() }),
   },

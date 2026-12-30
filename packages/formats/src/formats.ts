@@ -24,6 +24,7 @@ export const FORMAT_IDS = [
   "media",
   "hdf5",
   "mesh",
+  "fits",
   "binary",
 ] as const;
 export type FormatId = (typeof FORMAT_IDS)[number];
@@ -97,6 +98,13 @@ const BY_EXTENSION: ReadonlyMap<string, Known> = new Map([
     ".vti": "model/vnd.vtk",
   }),
   ...kinds("hdf5", { ".h5": "application/x-hdf5", ".hdf5": "application/x-hdf5" }),
+  ...kinds("fits", {
+    ".fits": "application/fits",
+    ".fit": "application/fits",
+    ".fts": "application/fits",
+    ".fz": "application/fits",
+    ".fits.gz": "application/fits",
+  }),
   ...kinds("text", {
     ".txt": "text/plain",
     ".log": "text/plain",
@@ -111,6 +119,8 @@ const BY_EXTENSION: ReadonlyMap<string, Known> = new Map([
 
 const extensionOf = (path: string): string => {
   const name = path.slice(path.lastIndexOf("/") + 1);
+  // The telescopes give their files packed whole.
+  if (/.\.fits\.gz$/i.test(name)) return ".fits.gz";
   const dot = name.lastIndexOf(".");
   return dot <= 0 ? "" : name.slice(dot).toLowerCase();
 };
@@ -130,10 +140,14 @@ export function startsHdf5(head: Uint8Array): boolean {
   return false;
 }
 
+const startsFits = (head: Uint8Array): boolean =>
+  (head[0] === 0x1f && head[1] === 0x8b) ||
+  String.fromCharCode(...head.subarray(0, 9)) === "SIMPLE  =";
+
 /**
  * The format of a file: the extension first, then the bytes. `head` is the start of the file; a
- * text format whose head is binary, an unknown extension with a binary head, and an `.h5` that
- * does not start as HDF5, are `binary`.
+ * text format whose head is binary, an unknown extension with a binary head, and an `.h5` or a
+ * `.fits` that does not start as one, are `binary`.
  * Without a head only the extension speaks, and an unknown one is `text`.
  */
 export function formatOf(path: string, head?: Uint8Array): FormatId {
@@ -147,6 +161,8 @@ export function formatOf(path: string, head?: Uint8Array): FormatId {
         : (known?.format ?? "text");
   if (head !== undefined && isTextFormat(format) && sniff(head) === "binary") return "binary";
   if (head !== undefined && format === "hdf5" && !startsHdf5(head)) return "binary";
+  // The first line of a FITS file is always the same; of one that is packed only the packing shows.
+  if (head !== undefined && format === "fits" && !startsFits(head)) return "binary";
   // A compiler gives its results the ending that a mesh has: those are bytes, and a mesh in OBJ is text.
   if (head !== undefined && extensionOf(path) === ".obj" && sniff(head) === "binary")
     return "binary";

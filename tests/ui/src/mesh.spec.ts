@@ -19,7 +19,7 @@ function seeded(app: LibraryApp): string {
 }
 const viewer = (page: Page) => page.getByRole("main", { name: "File viewer" });
 const drawn = (page: Page) => viewer(page).getByRole("img", { name: / in 3D/ });
-const foot = (page: Page) => viewer(page).locator(".mesh-foot");
+const foot = (page: Page) => viewer(page).locator(".drawn-foot");
 /** What is seen, once two looks are the same. */
 async function seen(page: Page): Promise<string> {
   let before = "";
@@ -50,7 +50,7 @@ test("a mesh is turned, coloured by any of its numbers, and cut to see inside", 
   await foot(page).getByLabel("Colour").selectOption("U, size");
   await expect(foot(page).locator(".tnum").first()).toHaveText("0.00091");
   await foot(page).getByLabel("Colour").selectOption("None");
-  await expect(foot(page).locator(".mesh-ramp")).toHaveCount(0);
+  await expect(foot(page).locator(".drawn-ramp")).toHaveCount(0);
   const bare = await seen(page);
   await foot(page).getByLabel("Colour").selectOption("Peel stress, MPa");
   expect(await seen(page)).toBe(first);
@@ -77,7 +77,7 @@ test("a mesh is turned, coloured by any of its numbers, and cut to see inside", 
   await more(page, "More for this file");
   await choose(page, "Look along z");
   expect(await seen(page)).not.toBe(first);
-  const { violations } = await new AxeBuilder({ page }).include(".mesh").analyze();
+  const { violations } = await new AxeBuilder({ page }).include(".drawn").analyze();
   expect(violations).toEqual([]);
   expect(errors).toEqual({ errors: [], failed: [], forbidden: [] });
 });
@@ -86,7 +86,7 @@ test("the view is saved as a picture beside the mesh, which opens", async ({ pag
   const data = seeded(app);
   await openApp(page, app, "#/files");
   await openFiles(page, "data/specimen.vtu");
-  await expect(foot(page).locator(".mesh-ramp")).toBeVisible();
+  await expect(foot(page).locator(".drawn-ramp")).toBeVisible();
   await seen(page);
   await more(page, "More for this file");
   await choose(page, "Save this view as a picture");

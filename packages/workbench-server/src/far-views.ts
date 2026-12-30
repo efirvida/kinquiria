@@ -1,5 +1,5 @@
 /**
- * The files of a folder of another computer that are seen in a viewer: a table, a picture, a text with its page, an HDF5 file, a mesh
+ * The files of a folder of another computer that are seen in a viewer: a table, a picture, a text with its page, an HDF5 or a FITS file, a mesh
  * (ADR-0108, decision 22). Each is brought whole to a copy that is only to look at, and what reads the files of the project reads
  * that copy: there is one reader of each format. The copy is not a file of the project, and it goes with the folder.
  */
@@ -10,6 +10,7 @@ import { type FormatId, formatOf } from "@kinquiria/formats";
 import { createDocumentService } from "./documents.js";
 import { InvalidParams, refusal } from "./errors.js";
 import { createFilesService } from "./files.js";
+import { createFitsService } from "./fits/fits.js";
 import type { SEEN_THERE } from "./folders-methods.js";
 import { createHdf5Service } from "./hdf5.js";
 import { createMeshService } from "./mesh/mesh.js";
@@ -26,7 +27,7 @@ const MOST_KEPT = 1024 * 1024 * 1024;
 const PART = 1024 * 1024;
 const TELL_EVERY_MS = 200;
 
-const SEEN: ReadonlySet<FormatId> = new Set(["csv", "markdown", "image", "hdf5", "mesh"]);
+const SEEN: ReadonlySet<FormatId> = new Set(["csv", "markdown", "image", "hdf5", "mesh", "fits"]);
 
 type Method = (typeof SEEN_THERE)[number];
 type Read = Methods["files.read2"]["result"];
@@ -60,6 +61,7 @@ export function createFarViews({ dir, at, reading }: FarViewsOptions) {
     files: createFilesService({ ...service, watch: false }),
     hdf5: createHdf5Service({ projectDir: dir }),
     mesh: createMeshService({ projectDir: dir }),
+    fits: createFitsService({ projectDir: dir }),
   });
   const ready = () => {
     made ??= (async () => {
@@ -214,7 +216,7 @@ export function createFarViews({ dir, at, reading }: FarViewsOptions) {
             throw refusal("rejected", "The file changed there. Open it again.");
           return copyOf(id, path, files, there, is);
         }));
-      const { documents, files, hdf5, mesh } = await ready();
+      const { documents, files, hdf5, mesh, fits } = await ready();
       const here = { ...asked, path: name } as never;
       const answers: { [M in Method]: () => unknown } = {
         "files.read": () => files.read(here),
@@ -225,6 +227,9 @@ export function createFarViews({ dir, at, reading }: FarViewsOptions) {
         "mesh.open": () => mesh.open(here),
         "mesh.values": () => mesh.values(here),
         "mesh.cut": () => mesh.cut(here),
+        "fits.open": () => fits.open(here),
+        "fits.window": () => fits.window(here),
+        "fits.picture": () => fits.picture(here),
       };
       const answer = (await answers[method]()) as Record<string, unknown>;
       return "path" in answer ? { ...answer, path } : answer;

@@ -72,6 +72,7 @@ import { createEquationTies } from "./equation-ties.js";
 import { domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { createFigures } from "./figures.js";
 import { createFilesService } from "./files.js";
+import { createFitsService } from "./fits/fits.js";
 import { createFolderImportActions } from "./folder-import.js";
 import { createFromRecords } from "./from-records.js";
 import { createFullTextService } from "./fulltext.js";
@@ -135,6 +136,7 @@ import { createPackageSuggestions } from "./package-suggestions.js";
 import { createPeopleService } from "./people.js";
 import { createSigner } from "./person.js";
 import { createPictureAsk } from "./picture-ask.js";
+import { pictureBeside } from "./picture-beside.js";
 import { createPrinted } from "./printed.js";
 import { createProblemSearch } from "./problems.js";
 import { createDescriptorEditor, createDescriptorKeeper } from "./project-descriptor.js";
@@ -1039,6 +1041,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
 
   const hdf5 = createHdf5Service({ projectDir: options.projectDir });
   const mesh = createMeshService({ projectDir: options.projectDir });
+  const fits = createFitsService({ projectDir: options.projectDir });
   const files = createFilesService({
     projectDir: options.projectDir,
     ...(options.watch === undefined ? {} : { watch: options.watch }),
@@ -1986,7 +1989,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "mesh.open": (params) => mesh.open(params),
     "mesh.values": (params) => mesh.values(params),
     "mesh.cut": (params) => mesh.cut(params),
-    "mesh.picture": (params) => mesh.picture(params),
+    "fits.open": (params) => fits.open(params),
+    "fits.window": (params) => fits.window(params),
+    "fits.picture": (params) => fits.picture(params),
+    "files.picture": (params) => pictureBeside(options.projectDir, params),
     "files.rows": (params) => documents.rows(params),
     "files.copy": (params) => documents.copy(params),
     "files.write": (params) => documents.write(params),

@@ -7,6 +7,9 @@ import { Failure } from "../../ui/Failure";
 import { Opening } from "../../ui/Opening";
 import { baseName, formatBytes } from "../../ui/paths";
 import { lookMenu } from "../shared/fileMenu";
+import { floats } from "../shared/numbers";
+import { pictureOf } from "../shared/picture-of";
+import { RAMP } from "../shared/ramp";
 import { useContribution } from "../shared/useContribution";
 import type { ViewerProps } from "../types";
 import { along, axesOf, type Camera, first, moved, nearer, turned, type Vector } from "./camera";
@@ -15,13 +18,10 @@ import {
   type Drawing,
   drawingIn,
   endsOf,
-  floats,
-  pictureOf,
   type Scene,
   type Shape,
   shapeOf,
 } from "./drawing";
-import { RAMP } from "./ramp";
 
 type Facts = Methods["mesh.open"]["result"]["facts"];
 type Field = Methods["mesh.values"]["params"]["field"];
@@ -274,7 +274,7 @@ export default function MeshViewer({ document, host }: ViewerProps) {
     );
     draw();
     try {
-      const { path: made } = await host.request("mesh.picture", { path, png });
+      const { path: made } = await host.request("files.picture", { path, png });
       host.openAt(made, 1);
     } catch (error) {
       setProblem(messageOf(error));
@@ -390,8 +390,8 @@ export default function MeshViewer({ document, host }: ViewerProps) {
   const [low, high] = [facts.low[cutOn] ?? 0, facts.high[cutOn] ?? 0];
 
   return (
-    <div className="mesh">
-      <div className="mesh-view">
+    <div className="drawn">
+      <div className="drawn-view">
         <canvas
           ref={canvas}
           className="stage-3d"
@@ -407,7 +407,7 @@ export default function MeshViewer({ document, host }: ViewerProps) {
         {camera !== undefined && <Axes camera={camera} />}
       </div>
       {problem !== undefined && <Failure>{problem}</Failure>}
-      <div className="stage-foot mesh-foot">
+      <div className="stage-foot drawn-foot">
         {choices.length > 0 && (
           <>
             <label htmlFor={`${id}-by`}>{t`Colour`}</label>
@@ -428,7 +428,7 @@ export default function MeshViewer({ document, host }: ViewerProps) {
               <span className="tnum">
                 {short(known.min, i18n.locale)}
                 <i
-                  className="ch-ramp mesh-ramp"
+                  className="ch-ramp drawn-ramp"
                   style={{ backgroundImage: `linear-gradient(to right, ${RAMP.join(", ")})` }}
                 />
                 {short(known.max, i18n.locale)}
@@ -462,7 +462,7 @@ export default function MeshViewer({ document, host }: ViewerProps) {
               aria-label={t`Where it is cut`}
               onChange={(event) => setCut({ axis, at: Number(event.target.value) })}
             />
-            <span className="tnum mesh-at">{short(at, i18n.locale)}</span>
+            <span className="tnum drawn-at">{short(at, i18n.locale)}</span>
           </>
         )}
       </div>

@@ -6,6 +6,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, TINY_PNG } from "./library-app.ts";
+import { field } from "./fits-fixture.ts";
 import { clamp, specimen } from "./mesh-fixture.ts";
 import { samplePdf } from "./manuscript-build-fake.ts";
 
@@ -394,7 +395,7 @@ const openMedia = (path: string) => async (page: Page) => {
 const openMesh = (name: string) => async (page: Page) => {
   await openMedia(`data/${name}`)(page);
   await page.getByRole("main", { name: "File viewer" }).getByRole("img", { name: `${name} in 3D` }).waitFor();
-  if (name === "specimen.vtu") await page.locator(".mesh-ramp").waitFor();
+  if (name === "specimen.vtu") await page.locator(".drawn-ramp").waitFor();
   await page.waitForTimeout(300);
 };
 const meshes = async (_: Page, app: LibraryApp) => {
@@ -402,6 +403,12 @@ const meshes = async (_: Page, app: LibraryApp) => {
   writeFileSync(join(data, "specimen.vtu"), specimen());
   writeFileSync(join(data, "clamp.stl"), clamp());
 };
+const openFits = async (page: Page) => {
+  await openMedia("data/m31-field.fits")(page);
+  await page.getByRole("textbox", { name: "Darkest" }).waitFor();
+  await page.waitForTimeout(300);
+};
+const stars = async (_: Page, app: LibraryApp) => writeFileSync(join(app.fixture.projectDir, "data/m31-field.fits"), field());
 export const more = (page: Page, name: string) => button(page, name).click();
 const agentTab = (page: Page) => page.getByRole("tablist", { name: "Dock panels" }).getByRole("tab", { name: "Agent" }).click();
 
@@ -867,6 +874,24 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
       await more(page, "More for this file");
     },
     { prepare: meshes },
+  ),
+  media("fits", openFits, { prepare: stars }),
+  media(
+    "fits-table",
+    async (page) => {
+      await openFits(page);
+      await page.getByRole("main", { name: "File viewer" }).getByRole("button", { name: "STARS" }).click();
+      await page.getByRole("table").waitFor();
+    },
+    { prepare: stars },
+  ),
+  media(
+    "menu-fits",
+    async (page) => {
+      await openFits(page);
+      await more(page, "More for this file");
+    },
+    { prepare: stars },
   ),
   media("binary", openMedia("data/frame-log.bin")),
   media("menu-more", async (page) => {

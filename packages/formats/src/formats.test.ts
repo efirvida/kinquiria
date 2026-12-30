@@ -27,6 +27,7 @@ test("every format id of the MVP exists", () => {
       "media",
       "hdf5",
       "mesh",
+      "fits",
       "binary",
     ],
   );
@@ -49,6 +50,10 @@ test("the extension decides the format, case-insensitively", () => {
     ["run.HDF5", "hdf5"],
     ["blade.STL", "mesh"],
     ["case_500.vtu", "mesh"],
+    ["m31.fits", "fits"],
+    ["m31.FITS.gz", "fits"],
+    ["m31_drz.fits.fz", "fits"],
+    ["m31.csv.gz", "binary"],
     ["bundle.zip", "binary"],
     ["table.parquet", "binary"],
     ["script.py", "text"],
@@ -80,6 +85,12 @@ test("an .h5 is HDF5 when its bytes start as one, at 0 or after a block of the u
   assert.equal(formatOf("run.h5", after), "hdf5");
   assert.equal(formatOf("run.h5", Buffer.from("not one, whatever its name")), "binary");
   assert.equal(formatOf("run.h5", Buffer.alloc(0)), "binary");
+});
+
+test("a .fits is one when its first line says so or it is packed whole", () => {
+  assert.equal(formatOf("m31.fits", Buffer.from("SIMPLE  =                    T")), "fits");
+  assert.equal(formatOf("m31.fits", Buffer.from("not one")), "binary");
+  assert.equal(formatOf("m31.fits.gz", Buffer.from([0x1f, 0x8b, 8, 0])), "fits");
 });
 
 test("an .obj with the bytes of a compiler is no mesh", () => {
@@ -122,6 +133,6 @@ test("validation per format: text formats need UTF-8, JSON formats need a valid 
   assert.match(validateContent("canvas", "{not json", validators)[0] ?? "", /JSON/);
   assert.match(validateContent("ipynb", "{}", {})[0] ?? "", /validator/);
   assert.match(validateContent("text", "a\0b", validators)[0] ?? "", /NUL/);
-  for (const format of ["image", "pdf", "media", "hdf5", "mesh", "binary"] as const)
+  for (const format of ["image", "pdf", "media", "hdf5", "mesh", "fits", "binary"] as const)
     assert.match(validateContent(format, "x", validators)[0] ?? "", /text/);
 });

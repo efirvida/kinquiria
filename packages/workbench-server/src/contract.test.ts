@@ -858,6 +858,14 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("hdf5.window", { path: "run.h5", dataset: "run/strain", rows: 2 });
         await exercise("hdf5.attributes", { path: "run.h5", dataset: "run/strain" });
         await exercise("files.read2", { path: "run.h5" });
+        await copyFile(
+          new URL("../src/fixtures/fits/field.fits", import.meta.url),
+          join(root, "field.fits"),
+        );
+        await exercise("files.read2", { path: "field.fits" });
+        await exercise("fits.open", { path: "field.fits" });
+        await exercise("fits.window", { path: "field.fits", part: 1, rows: 2 });
+        await exercise("fits.picture", { path: "field.fits", part: 0, most: 64 });
         await writeFile(join(root, "box.vtk"), BOX);
         await exercise("files.read2", { path: "box.vtk" });
         await exercise("mesh.open", { path: "box.vtk" });
@@ -865,7 +873,7 @@ test("every method's real response and every emitted event pass the protocol val
         await exercise("mesh.values", { path: "box.vtk", field: height });
         await exercise("mesh.cut", { path: "box.vtk", axis: "z", at: 0.5, field: height });
         const png = "iVBORw0KGgo=";
-        await exercise("mesh.picture", { path: "box.vtk", png });
+        await exercise("files.picture", { path: "box.vtk", png });
         const crate = {
           "@graph": [
             { "@id": "ro-crate-metadata.json", about: { "@id": "./" } },

@@ -100,6 +100,9 @@ export const SEEN_THERE = [
   "mesh.open",
   "mesh.values",
   "mesh.cut",
+  "fits.open",
+  "fits.window",
+  "fits.picture",
 ] as const;
 
 const OF_PYTHON = [

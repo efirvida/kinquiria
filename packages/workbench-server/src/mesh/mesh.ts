@@ -3,11 +3,9 @@
  * and only what is seen of it goes to the page. Reading one takes seconds when it is large, so it is done on a thread,
  * which keeps the last mesh while a person looks at it and ends when nobody has asked for a while.
  */
-import { statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { statSync } from "node:fs";
 import { Worker } from "node:worker_threads";
-import { domainAsync, InvalidParams, refusal } from "../errors.js";
-import { errno } from "../file-io.js";
+import { domainAsync, refusal } from "../errors.js";
 import type { Methods } from "../methods.js";
 import { confineToProject } from "../project-path.js";
 import type { Trouble } from "./model.js";
@@ -15,8 +13,6 @@ import type { Trouble } from "./model.js";
 /** A larger file is not read: what is made of it would not fit in the memory of most computers. */
 export const MESH_MAX_BYTES = 500 * 1024 * 1024;
 const IDLE_MS = 2 * 60_000;
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const MOST_PICTURE = 32 * 1024 * 1024;
 
 type Shown = Methods["mesh.open"]["result"];
 export type MeshFacts = Shown["facts"];
@@ -141,23 +137,6 @@ export function createMeshService({ projectDir }: { readonly projectDir: string 
       if (shape === undefined) throw troubled("not", "");
       return { shape, ...(values !== undefined && { values }) };
     },
-    picture: ({ path, png }: Methods["mesh.picture"]["params"]): Promise<{ path: string }> =>
-      domainAsync(async () => {
-        const { target } = confineToProject(projectDir, path, "files");
-        const bytes = Buffer.from(png, "base64");
-        if (bytes.length > MOST_PICTURE || !bytes.subarray(0, PNG.length).equals(PNG))
-          throw new InvalidParams("params.png: expected a PNG");
-        const stem = path.replace(/\.[^./]+$/, "");
-        for (let n = 1; ; n++) {
-          const name = `${stem}${n === 1 ? "" : `-${n}`}.png`;
-          try {
-            writeFileSync(join(dirname(target), basename(name)), bytes, { flag: "wx" });
-            return { path: name };
-          } catch (error) {
-            if (errno(error) !== "EEXIST" || n > 999) throw error;
-          }
-        }
-      }),
     close: end,
   };
 }

@@ -27,6 +27,7 @@ export const DEFAULT_VIEWERS: Readonly<Record<FormatId, string>> = {
   media: "media",
   hdf5: "hdf5",
   mesh: "mesh",
+  fits: "fits",
   binary: "binary",
 };
 

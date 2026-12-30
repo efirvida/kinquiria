@@ -269,6 +269,16 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     load: () => import("./mesh/MeshViewer"),
   },
   {
+    // The pictures and the tables of a FITS file (ADR-0060 §10): the server reads what is seen of it.
+    id: "fits",
+    label: () => i18n._(msg`Pictures and tables`),
+    formats: ["fits"],
+    priority: 10,
+    scrolls: false,
+    describe: ({ read }) => ({ kind: "FITS", size: formatBytes(read.bytes) }),
+    load: () => import("./fits/FitsViewer"),
+  },
+  {
     // The tables of an HDF5 file (ADR-0060 §10): the server reads it where it is.
     id: "hdf5",
     label: () => i18n._(msg`Tables`),
@@ -291,7 +301,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
     // What is known of any file, for a person who does not want its content drawn.
     id: "facts",
     label: () => i18n._(msg`Facts about the file`),
-    formats: ["text", "markdown", "image", "pdf", "media", "hdf5", "mesh", "binary"],
+    formats: ["text", "markdown", "image", "pdf", "media", "hdf5", "mesh", "fits", "binary"],
     priority: 0,
     scrolls: false,
     describe: ({ read, path }) => ({

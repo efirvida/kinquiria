@@ -231,17 +231,6 @@ test("the service gives the shape, a field on it and a cut with that field", asy
   );
 });
 
-test("the view of a mesh is a picture beside it, and no other file is written over", async () => {
-  const png = Buffer.from("89504e470d0a1a0a", "hex").toString("base64");
-  assert.deepEqual(await service.picture({ path: "rect-0-42.vtk", png }), {
-    path: "rect-0-42.png",
-  });
-  assert.deepEqual(await service.picture({ path: "rect-0-42.vtk", png }), {
-    path: "rect-0-42-2.png",
-  });
-  await assert.rejects(service.picture({ path: "rect-0-42.vtk", png: "bm90" }), /expected a PNG/);
-});
-
 test("a file that changed is read again, and one that cannot be drawn says why", async () => {
   writeFileSync(join(dir, "a.obj"), "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
   assert.equal((await service.open({ path: "a.obj" })).facts.cells, 1);

@@ -91,7 +91,7 @@ export function farBridge(bridge: WorkbenchBridge, id: string): WorkbenchBridge 
       const ask = there[method];
       if (ask !== undefined) return ask(params);
       // What a viewer asks of the file it shows.
-      if (/^(files\.(read|rows)$|hdf5\.|mesh\.(open|values|cut)$)/.test(method))
+      if (/^(files\.(read|rows)$|hdf5\.|fits\.|mesh\.(open|values|cut)$)/.test(method))
         return bridge.request("folders.view", { id, method: method as ViewMethod, params });
       // The notes that are made here are of what its console drew.
       if (/^(scripts\.run$|console\.|references\.create$)/.test(method))

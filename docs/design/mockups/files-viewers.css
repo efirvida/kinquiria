@@ -66,14 +66,17 @@
 .map-card .meta { display: flex; align-items: center; gap: 4px; }
 .stage-3d { flex: 1; min-height: 0; width: 100%; display: block; } .stage-3d path { stroke: var(--surface); stroke-width: .6; }
 /* A mesh: the drawing fills the tab, with its axes in a corner; what it is coloured by and where it is cut are under it. */
-.mesh { --mesh-bare: color-mix(in srgb, var(--series-1) 34%, var(--border-strong)); flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.mesh-view { position: relative; flex: 1; min-height: 0; display: flex; background: var(--sunken); cursor: grab; } .mesh-view:active { cursor: grabbing; }
-.mesh-view .stage-3d { touch-action: none; outline-offset: -2px; }
+.drawn { --mesh-bare: color-mix(in srgb, var(--series-1) 34%, var(--border-strong)); flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.drawn-view { position: relative; flex: 1; min-height: 0; display: flex; background: var(--sunken); cursor: grab; } .drawn-view:active { cursor: grabbing; }
+.drawn-view .stage-3d { touch-action: none; outline-offset: -2px; }
 .mesh-axes { position: absolute; left: var(--s-3); bottom: var(--s-3); width: 64px; height: 64px; pointer-events: none; overflow: visible; }
 .mesh-axes path { fill: none; stroke: var(--ink-muted); stroke-width: 2; stroke-linecap: round; } .mesh-axes text { font: 500 11px var(--font-sans); fill: var(--ink-muted); text-anchor: middle; dominant-baseline: middle; }
-.mesh-foot { flex-wrap: wrap; min-height: 48px; padding: var(--s-2) var(--s-3); border-top: 1px solid var(--border); background: var(--surface); } .mesh-foot .select { width: auto; max-width: 240px; } .mesh-foot input[type="range"] { width: 104px; accent-color: var(--primary); } .mesh-at { min-width: 40px; } .mesh-foot label, .mesh-foot .tnum { white-space: nowrap; }
-.mesh-ramp { margin: 0 6px; vertical-align: middle; }
+.drawn-foot { flex-wrap: wrap; min-height: 48px; padding: var(--s-2) var(--s-3); border-top: 1px solid var(--border); background: var(--surface); } .drawn-foot .select { width: auto; max-width: 240px; } .drawn-foot input[type="range"] { width: 104px; accent-color: var(--primary); } .drawn-at { min-width: 40px; } .drawn-foot label, .drawn-foot .tnum { white-space: nowrap; }
+/* What is under the pointer, in a corner of the picture: under it, it would move the picture when it comes. */
+.drawn-under { position: absolute; left: var(--s-2); bottom: var(--s-2); margin: 0; padding: 2px var(--s-2); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--text-sm); pointer-events: none; }
+.drawn-ramp { margin: 0 6px; vertical-align: middle; }
 .data-tree { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); width: 240px; padding: var(--s-3); border-right: 1px solid var(--border); overflow: auto; }
+.data-tree .btn { width: 100%; justify-content: flex-start; } .data-tree .btn[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
 
 /* A data package of somebody else (ADR-0106): the page of the check, with what it says of itself above. */
 .cr-facts { margin-bottom: var(--s-4); }

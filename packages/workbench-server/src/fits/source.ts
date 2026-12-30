@@ -1,0 +1,64 @@
+/** The bytes of a FITS file, read where it is a piece at a time; one that is packed whole (`.fits.gz`) is held in memory. */
+import { type FileHandle, open } from "node:fs/promises";
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
+
+/** What is wrong with a file, or with what was asked of it; the service says it in words. */
+export type FitsReason = "not" | "short" | "kind" | "large";
+export class FitsTrouble extends Error {
+  constructor(
+    readonly reason: FitsReason,
+    readonly what = "",
+  ) {
+    super(reason);
+  }
+}
+
+/** The most a packed file may hold. */
+const MOST_UNPACKED = 500 * 1024 * 1024;
+const unpack = promisify(gunzip);
+
+export interface FitsSource {
+  readonly size: number;
+  read(at: number, length: number): Promise<Buffer>;
+}
+
+async function fill(file: FileHandle, at: number, length: number): Promise<Buffer> {
+  const bytes = Buffer.allocUnsafe(length);
+  let have = 0;
+  while (have < length) {
+    const { bytesRead } = await file.read(bytes, have, length - have, at + have);
+    if (bytesRead === 0) throw new FitsTrouble("short");
+    have += bytesRead;
+  }
+  return bytes;
+}
+
+/** Opens the file, gives it to `work`, and closes it whatever happens. */
+export async function withSource<T>(
+  path: string,
+  work: (source: FitsSource) => Promise<T>,
+): Promise<T> {
+  const file = await open(path, "r");
+  try {
+    const { size } = await file.stat();
+    const head = size < 2 ? Buffer.alloc(2) : await fill(file, 0, 2);
+    if (head[0] !== 0x1f || head[1] !== 0x8b)
+      return await work({ size, read: (at, length) => fill(file, at, length) });
+    if (size > MOST_UNPACKED) throw new FitsTrouble("large");
+    const whole = await unpack(await fill(file, 0, size), { maxOutputLength: MOST_UNPACKED }).catch(
+      (error: NodeJS.ErrnoException) => {
+        throw new FitsTrouble(error.code === "ERR_BUFFER_TOO_LARGE" ? "large" : "short");
+      },
+    );
+    return await work({
+      size: whole.length,
+      read: async (at, length) => {
+        if (at + length > whole.length) throw new FitsTrouble("short");
+        return whole.subarray(at, at + length);
+      },
+    });
+  } finally {
+    await file.close();
+  }
+}

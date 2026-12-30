@@ -2030,6 +2030,10 @@ msgstr ""
 msgid "{count, plural, one {# reference} other {# references}}"
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
+msgid "{count, plural, one {# row} other {{long} rows}}"
+msgstr ""
+
 #: src/renderer/views/library/vocabulary-map.ts
 msgid "{count, plural, one {# shared reference} other {# shared references}}"
 msgstr ""
@@ -2832,6 +2836,7 @@ msgstr ""
 msgid "{more, plural, one {# more line is not shown.} other {# more lines are not shown.}}"
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "{more, plural, one {# more} other {# more}}"
 msgstr ""
@@ -3116,6 +3121,10 @@ msgstr ""
 msgid "{name} is the one new notebooks use."
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "{name} of {file}. The arrow keys move it, + and − bring it near and far."
+msgstr ""
+
 #: src/renderer/views/settings/Library.tsx
 msgid "{name} refused the key."
 msgstr ""
@@ -3282,15 +3291,15 @@ msgstr ""
 msgid "{name}: {free}."
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "{name}: {shape} numbers."
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "{name}: {shape} records."
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "{name}: {shape} texts."
 msgstr ""
 
@@ -3298,15 +3307,15 @@ msgstr ""
 msgid "{name}: none known"
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "{name}: one number."
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "{name}: one record."
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "{name}: one text."
 msgstr ""
 
@@ -7192,6 +7201,10 @@ msgstr ""
 msgid "As the sources gave them. A list can be incomplete."
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Asinh"
+msgstr ""
+
 #: src/renderer/views/files/FileAgent.tsx
 msgid "Ask about the text you selected, or ask for a change. Changes come back as suggestions."
 msgstr ""
@@ -7560,7 +7573,8 @@ msgstr ""
 msgid "Axes"
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/fits/FitsPicture.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "Axis {number}, of {length}"
 msgstr ""
 
@@ -7807,6 +7821,14 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Brackets as tall as what they hold"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Brightest"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Brightness"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/ComparedText.tsx
@@ -9306,6 +9328,7 @@ msgstr ""
 msgid "Colour theme"
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Colours"
 msgstr ""
@@ -9355,7 +9378,7 @@ msgstr ""
 msgid "Columns"
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "Columns {fromColumn} to {toColumn} of {columns}"
 msgstr ""
 
@@ -10204,6 +10227,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Appearance.tsx
 msgid "Dark background"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Darkest"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
@@ -11181,11 +11208,11 @@ msgstr ""
 msgid "Earlier checks"
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "Earlier columns"
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "Earlier rows"
 msgstr ""
 
@@ -12473,6 +12500,7 @@ msgstr ""
 msgid "Fit to content (0)"
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
 msgid "Fit to the window"
@@ -13240,7 +13268,7 @@ msgstr ""
 msgid "Go to Notes to open a map"
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "Go to row"
 msgstr ""
 
@@ -13338,6 +13366,14 @@ msgstr ""
 
 #: src/renderer/pdf/HighlightColours.tsx
 msgid "Green"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Greys"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Greys, dark on light"
 msgstr ""
 
 #: src/renderer/views/agent/SessionView.tsx
@@ -13459,6 +13495,10 @@ msgstr ""
 #. placeholder {0}: column + 1
 #: src/renderer/views/reader/Printed.tsx
 msgid "Head, column {0}"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsViewer.tsx
+msgid "Header"
 msgstr ""
 
 #: src/renderer/views/notebook/words.ts
@@ -16585,6 +16625,14 @@ msgstr ""
 msgid "Light background"
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Light from the least to the greatest"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Light nearly all the numbers"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Limit"
 msgstr ""
@@ -16669,6 +16717,7 @@ msgid "Line under the head of a table"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/words.ts
+#: src/renderer/viewers/fits/FitsPicture.tsx
 msgid "Linear"
 msgstr ""
 
@@ -16872,6 +16921,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "Log"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Logarithm"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/Drawn.tsx
@@ -17947,7 +18000,7 @@ msgstr ""
 msgid "More colour schemes, high contrast, reset"
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "More columns"
 msgstr ""
 
@@ -18019,7 +18072,7 @@ msgstr ""
 msgid "More for this table"
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "More rows"
 msgstr ""
 
@@ -19020,6 +19073,10 @@ msgstr ""
 
 #: src/renderer/views/notes/NotesShell.tsx
 msgid "No notes yet"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "no number"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
@@ -20704,6 +20761,7 @@ msgstr ""
 msgid "Numbered list"
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
 #: src/renderer/views/files/check/words.ts
@@ -21914,6 +21972,11 @@ msgstr ""
 msgid "Part"
 msgstr ""
 
+#. placeholder {0}: at + 1
+#: src/renderer/viewers/fits/FitsViewer.tsx
+msgid "Part {0}"
+msgstr ""
+
 #: src/renderer/outputs/HtmlOutput.tsx
 msgid "Part of it is on the network, which it has no access to here. JupyterLab shows it whole."
 msgstr ""
@@ -22145,6 +22208,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Pictures"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Pictures and tables"
 msgstr ""
 
 #: src/renderer/views/agent/WorkRows.tsx
@@ -23044,6 +23111,7 @@ msgstr ""
 msgid "Ready. Every version is written down, so it can be made again."
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
 msgid "Real size"
 msgstr ""
@@ -23993,7 +24061,7 @@ msgstr ""
 #: src/renderer/outputs/Outputs.tsx
 #: src/renderer/viewers/csv/CsvTable.tsx
 #: src/renderer/viewers/csv/sheetMenus.ts
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 #: src/renderer/views/analysis/Variables.tsx
 msgid "Row"
 msgstr ""
@@ -24031,7 +24099,7 @@ msgstr ""
 msgid "Rows"
 msgstr ""
 
-#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 msgid "Rows {fromRow} to {toRow} of {rows}"
 msgstr ""
 
@@ -24612,6 +24680,7 @@ msgstr ""
 msgid "Save this view"
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
 msgid "Save this view as a picture"
 msgstr ""
@@ -26324,6 +26393,7 @@ msgstr ""
 msgid "Split. Both records are in {0}."
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Square root"
 msgstr ""
@@ -28383,6 +28453,7 @@ msgstr ""
 msgid "The file ends before what it says it has. It may be cut, or still being written."
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 msgid "The file holds more than is named here."
 msgstr ""
@@ -30877,6 +30948,7 @@ msgstr ""
 msgid "This file cannot be read."
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
 msgid "This file cannot be shown"
@@ -30908,6 +30980,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This file has something that cannot be drawn here: {what}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file has something that cannot be shown here: {what}."
 msgstr ""
 
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
@@ -30956,6 +31032,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This file is only to read here."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file is too large to be shown here."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -31266,6 +31346,18 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "This paragraph begins with no space"
+msgstr ""
+
+#: src/renderer/viewers/fits/FitsViewer.tsx
+msgid "This part has no numbers. What its header says is in Details."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This part of the file has no numbers."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This part of the file is not a picture."
 msgstr ""
 
 #: src/renderer/views/reader/EvidenceCard.tsx
@@ -32542,6 +32634,10 @@ msgstr ""
 msgid "View"
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsPicture.tsx
+msgid "Viridis"
+msgstr ""
+
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Visualization"
 msgstr ""
@@ -32894,7 +32990,9 @@ msgstr ""
 msgid "What is different?"
 msgstr ""
 
+#: src/renderer/viewers/fits/FitsViewer.tsx
 #: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+#: src/renderer/viewers/shared/TablePage.tsx
 #: src/renderer/views/agent/Suggested.tsx
 msgid "What is in the file"
 msgstr ""
