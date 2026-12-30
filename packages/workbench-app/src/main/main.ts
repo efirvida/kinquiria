@@ -158,6 +158,19 @@ async function start(): Promise<void> {
     return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
   });
 
+  // The library a person has in EndNote. On some computers it is a folder that the dialog shows as a file.
+  ipcMain.handle("dialog.chooseEndnote", async (event) => {
+    if (event.sender !== window.webContents) return null;
+    const chosen = await dialog.showOpenDialog(window, {
+      properties: ["openFile"],
+      filters: [
+        { name: "EndNote", extensions: ["enl", "enlx", "xml"] },
+        { name: "All files", extensions: ["*"] },
+      ],
+    });
+    return chosen.canceled || chosen.filePaths[0] === undefined ? null : chosen.filePaths[0];
+  });
+
   // A full text the person holds, to attach to a reference: the window asks, main shows the dialog.
   ipcMain.handle("dialog.chooseDocument", async (event) => {
     if (event.sender !== window.webContents) return null;

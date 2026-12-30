@@ -13,7 +13,7 @@ export * from "./acquisitions.js";
 export * from "./adapters.js";
 export * from "./admission.js";
 export * from "./annotations.js";
-export { raised } from "./article-text.js";
+export { raised, type XmlElement } from "./article-text.js";
 export * from "./assets.js";
 export * from "./authors.js";
 export * from "./bibliometrics.js";

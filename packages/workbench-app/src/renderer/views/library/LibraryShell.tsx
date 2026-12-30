@@ -26,6 +26,7 @@ import { Bibliometrics } from "./Bibliometrics";
 import { BibliometricsDetails } from "./BibliometricsDock";
 import { activeLibrary } from "./bibliometrics-data";
 import { CompleteLibrary } from "./CompleteLibrary";
+import { EndnoteImport } from "./EndnoteImport";
 import { ImportDetails, ImportMain } from "./FolderImport";
 import { ImportsDock, ImportsMain, useImportsInbox } from "./ImportsInbox";
 import type { AgentContext } from "./LibraryAgent";
@@ -41,7 +42,7 @@ import { RetractionReview } from "./RetractionReview";
 import { NO_FILTERS } from "./reference-filters";
 import { TitleMatch } from "./TitleMatch";
 import type { SourceDetail, SourceRow } from "./types";
-import { useBibImport } from "./useBibImport";
+import { type Program, useBibImport } from "./useBibImport";
 import { useBibliometrics } from "./useBibliometrics";
 import { useFolderImport } from "./useFolderImport";
 import { useLibraryManager } from "./useLibraryManager";
@@ -130,7 +131,7 @@ export function LibraryShell() {
   // Nothing waits: Review has nothing to show. It is not left behind, for the next reference may have something.
   const dock = settled && wanted === "review" ? "reference" : wanted;
   const [about, setAbout] = useState<AgentContext>();
-  const [dialog, setDialog] = useState<"add" | "complete" | "zotero">();
+  const [dialog, setDialog] = useState<"add" | "complete" | Program>();
   const actions = useReferenceActions();
   const many = useManyReferences(
     picked,
@@ -237,7 +238,7 @@ export function LibraryShell() {
             onComplete={() => setDialog("complete")}
             onAddReference={() => setDialog("add")}
             onImportBib={bib.start}
-            onZotero={() => setDialog("zotero")}
+            onImportFrom={setDialog}
           />
         );
         break;
@@ -261,9 +262,7 @@ export function LibraryShell() {
         );
         break;
       case "imports":
-        screen = (
-          <ImportsMain inbox={inbox} path={path} bib={bib} onZotero={() => setDialog("zotero")} />
-        );
+        screen = <ImportsMain inbox={inbox} path={path} bib={bib} onImportFrom={setDialog} />;
         break;
       case "import":
         screen = (
@@ -344,6 +343,7 @@ export function LibraryShell() {
     </nav>
   );
 
+  const ImportFrom = dialog === "endnote" ? EndnoteImport : ZoteroImport;
   return (
     <>
       <ManagerDialogs manager={manager} />
@@ -355,7 +355,7 @@ export function LibraryShell() {
           workKind={scopeLocation === undefined ? undefined : workKind}
           onAddReference={() => setDialog("add")}
           onImportBib={bib.start}
-          onZotero={() => setDialog("zotero")}
+          onImportFrom={setDialog}
           waitingDocuments={waitingDocuments}
           keywordGroupCount={counted.loading ? undefined : counted.groups.length}
           pendingProposals={queue.waiting}
@@ -520,8 +520,8 @@ export function LibraryShell() {
           onClose={() => setDialog(undefined)}
         />
       )}
-      {dialog === "zotero" && (
-        <ZoteroImport
+      {(dialog === "zotero" || dialog === "endnote") && (
+        <ImportFrom
           path={path}
           libraryId={scopeLocation?.id ?? null}
           onRead={(report) => {

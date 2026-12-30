@@ -11,6 +11,7 @@
      #complete, #complete-running, #complete-waiting, #complete-done, #complete-cancelled, #complete-offline
                                   Complete this library. The older names #get-full-texts… and #enrich-library… open the same.
      #add-reference, #add-found, #add-known, #add-nothing         Add a reference, and the three answers
+     #endnote, #endnote-ready, #endnote-away, #endnote-old        Import from EndNote: before the file, what it has, its PDFs not beside it, a library of an older version
      #many, #many-menu            three references selected, and their right-click
      #many-delete                 deleting them
      #library-menu                the right-click on a library of the side panel
@@ -477,7 +478,24 @@
   const addRow = text => addMenu.find(item => item.textContent.includes(text));
   addRow('Add a reference')?.addEventListener('click', event => { event.preventDefault(); $('lib-add').click(); addReference(); });
   addRow('.bib')?.addEventListener('click', event => { event.preventDefault(); importBib(); });
-  $('empty-add').onclick = () => addReference(); $('empty-bib').onclick = importBib; $('empty-zotero').onclick = () => { location.hash = '#zotero'; };
+  $('empty-add').onclick = () => addReference(); $('empty-bib').onclick = importBib; $('empty-zotero').onclick = () => { location.hash = '#zotero'; }; $('empty-endnote').onclick = () => { location.hash = '#endnote'; };
+
+  /* ---------- Import from EndNote: first its file, then what it has; nothing is written in EndNote ---------- */
+  function endnote(state = 'start') {
+    const chosen = state === 'ready' || state === 'away';
+    const says = text => '<div class="notice is-warn" role="status">' + icon('alert') + '<div><p>' + text + '</p></div></div>';
+    const file = '<div class="lb-field"><span>Library of EndNote</span><span class="lb-folder"><span class="trunc" id="en-file"' + (chosen || state === 'old' ? ' title="~/Documents/Thesis.enl">~/Documents/Thesis.enl' : '>A file .enl or .enlx, or the XML that it exports') + '</span><button class="btn btn-sm" type="button" id="en-choose">Choose file…</button></span></div>';
+    const body = file + (state === 'old' ? says('This library was made by an older EndNote, which keeps it in another form. In EndNote: File › Export, as XML. Then choose that file here.') : '') +
+      (chosen ? '<div class="lb-field"><label for="en-to">Add to</label><select class="select" id="en-to"><option>thesis</option><option>Review 2024</option></select></div><div class="choices"><label class="choice"><input type="checkbox"' + (state === 'away' ? ' disabled' : ' checked') + '><span><b>Copy the PDFs</b><span class="meta">' + (state === 'away' ? '96 references have one, and they are not beside the file. Put the folder Thesis.Data next to it.' : '96 references have one. They stay in EndNote too.') + '</span></span></label></div>' : '');
+    const d = dialog('endnote', {
+      title: 'Import from EndNote', icon: 'book-open', body,
+      note: 'What is read waits in Documents to review. EndNote is not changed.',
+      actions: [{ label: 'Cancel' }].concat(chosen ? [{ label: 'Read 181 references', primary: true, act: () => { location.href = 'imports-inbox.html#from-zotero'; } }] : [])
+    });
+    d.openFrom($('lib-add'));
+    $('en-choose').addEventListener('click', () => { d.close(); setTimeout(() => endnote('ready')); });
+  }
+  addRow('EndNote')?.addEventListener('click', event => { event.preventDefault(); $('lib-add').click(); endnote(); });
 
   /* ---------- Import from Zotero: what is read waits in Documents to review; nothing is written in Zotero ---------- */
   function zotero(state = 'ready') {
@@ -534,6 +552,7 @@
     if (/^(complete|get-full-texts|enrich-library)/.test(hash)) complete({ running: 'running', waiting: 'waiting', done: 'done', cancelled: 'cancelled', failed: 'offline', offline: 'offline' }[hash.split('-').pop()] || (hash === 'complete' ? 'ready' : 'running'));
     if (hash.startsWith('add-')) addReference({ 'add-found': 'found', 'add-known': 'known', 'add-nothing': 'nothing' }[hash]);
     if (hash.startsWith('zotero')) zotero(hash.split('-')[1]);
+    if (hash.startsWith('endnote')) endnote(hash.split('-')[1]);
     if (hash === 'history') historyDialog();
     if (hash === 'merge') mergeDialog();
     if (hash === 'split') splitDialog();

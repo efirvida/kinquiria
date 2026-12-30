@@ -145,7 +145,7 @@ test("OpenAlex nulls, wrong types and blank PDF do not become assertions", () =>
 });
 
 test("Crossref hand-written reference, retraction, licence and other descriptors", () => {
-  // Hand-written item: live search fixtures have no reference array; updated-by is unverified live.
+  // Hand-written item: live search fixtures have no reference array.
   assert.deepEqual(
     fields("crossref", {
       "is-referenced-by-count": 12,
@@ -194,6 +194,16 @@ test("Crossref non-CC, non-vor and unrelated updates never assert false", () => 
       {},
     );
   }
+});
+
+test("a work that its journal withdrew or removed is marked like a retracted one", () => {
+  for (const [type, retracted] of Object.entries({
+    withdrawal: true,
+    Removal: true,
+    "expression-of-concern": undefined,
+    new_version: undefined,
+  }))
+    assert.equal(fields("crossref", { "updated-by": [{ type }] })?.retracted, retracted, type);
 });
 
 test("Crossref source types follow the declared type only", () => {

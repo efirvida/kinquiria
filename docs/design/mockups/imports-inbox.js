@@ -435,6 +435,7 @@
   menu(document.getElementById('inbox-more'), 'More', () => [
     { label: 'Import references (.bib, .ris)…', icon: 'upload', act: () => { location.hash = '#imported'; } },
     { label: 'Import from Zotero…', icon: 'book-open', act: () => { location.href = 'library.html#zotero'; } },
+    { label: 'Import from EndNote…', icon: 'book-open', act: () => { location.href = 'library.html#endnote'; } },
     { label: 'Import a folder of PDFs…', icon: 'folder-open', act: () => { location.href = 'folder-import.html'; } }
   ]);
 

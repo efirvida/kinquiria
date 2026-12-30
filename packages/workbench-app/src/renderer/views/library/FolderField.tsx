@@ -25,7 +25,7 @@ export function FolderField({
   /** "Choose folder…" when left out. */
   button?: string;
   /** The system's dialog that chooses it. */
-  dialog?: "dialog.chooseFolder" | "dialog.chooseLibrary";
+  dialog?: "dialog.chooseFolder" | "dialog.chooseLibrary" | "dialog.chooseEndnote";
   /** What it is, for who does not see it: "Folder" when left out. */
   name?: string;
   autofocus?: boolean;

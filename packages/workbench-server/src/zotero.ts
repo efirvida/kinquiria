@@ -7,9 +7,10 @@ import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
-import { type InboxDraft, ingest, MAX_ASSET_BYTES } from "@kinquiria/library";
+import { MAX_ASSET_BYTES } from "@kinquiria/library";
 import { domainAsync, refusal } from "./errors.js";
 import type { Methods } from "./methods.js";
+import { bringReferences, type Hold, isPdf } from "./reference-import.js";
 
 type Places = Methods["library.zotero.places"]["result"];
 type Place = Extract<Places, { state: "ready" }>["places"][number];
@@ -21,8 +22,6 @@ const ORIGIN = "http://127.0.0.1:23119";
 const PLACE = /^(users\/0|groups\/\d+)(?:\/collections\/([A-Z0-9]{8}))?$/;
 /** Zotero makes the text of every reference for one answer, so a large library takes its time. */
 const PATIENCE_MS = 120_000;
-/** How many documents, with their PDFs, are in memory at once. */
-const AT_ONCE = 20;
 type Query = readonly (readonly [name: string, value: string])[];
 /** Files and notes that belong to no reference are left where they are. */
 const REFERENCES: Query = [
@@ -39,11 +38,7 @@ export function createZotero(options: {
   readonly projectDir: string;
   readonly env: NodeJS.ProcessEnv;
   readonly now: () => Date;
-  /** Keeps documents to review for a library, and says which were there already. */
-  readonly hold: (
-    libraryId: string,
-    drafts: readonly InboxDraft[],
-  ) => { documentIds: readonly string[]; existing: number };
+  readonly hold: Hold;
 }) {
   const origin = options.env.KINQUIRIA_ZOTERO ?? ORIGIN;
   const seenFile = layoutPath(options.projectDir, "imports", "zotero.json");
@@ -140,7 +135,7 @@ export function createZotero(options: {
     if (!found?.isFile() || found.size > MAX_ASSET_BYTES) return undefined;
     const bytes = await readFile(file);
     // What answers on this port says which file to copy: only a PDF is taken from it.
-    return bytes.subarray(0, 1024).includes("%PDF-") ? bytes : undefined;
+    return isPdf(bytes) ? bytes : undefined;
   }
 
   async function read({ libraryId, place, what, pdfs }: Read["params"]): Promise<Read["result"]> {
@@ -156,32 +151,21 @@ export function createZotero(options: {
     const items = (await response.json()) as Json[];
     const source = `Zotero, ${await nameOf(library, collection)}`;
     const files = pdfs && items.length > 0 ? await pdfsOf(library) : new Map<string, string>();
-    const done = { documents: 0, alreadyInInbox: 0, pdfs: 0, withoutPdf: [] as string[] };
-    for (let from = 0; from < items.length; from += AT_ONCE) {
-      const drafts: InboxDraft[] = [];
-      for (const item of items.slice(from, from + AT_ONCE)) {
-        const ingested = ingest("csl-json", JSON.stringify([entryOf(item)]), { inputName: source });
-        const [entry] = ingested.entries;
-        if (entry === undefined) continue;
-        const attachment = files.get(String(item.key));
-        const bytes = attachment === undefined ? undefined : await bytesOf(attachment);
-        if (bytes !== undefined) done.pdfs++;
-        else if (attachment !== undefined)
-          done.withoutPdf.push(entry.fields.title ?? String(item.key));
-        drafts.push({
-          format: "csl-json",
-          source,
-          libraryId,
-          adapterVersion: ingested.adapterVersion,
-          payloadHash: ingested.payloadHash,
-          entry,
-          ...(bytes === undefined ? {} : { bytes }),
-        });
-      }
-      const held = options.hold(libraryId, drafts);
-      done.documents += held.documentIds.length;
-      done.alreadyInInbox += held.existing;
-    }
+    const done = await bringReferences({
+      items,
+      source,
+      libraryId,
+      hold: options.hold,
+      cslOf: entryOf,
+      async pdfsOf(some) {
+        const copied = new Map<Json, Buffer | undefined>();
+        for (const item of some) {
+          const attachment = files.get(String(item.key));
+          if (attachment !== undefined) copied.set(item, await bytesOf(attachment));
+        }
+        return copied;
+      },
+    });
     if (Number.isSafeInteger(version) && version > 0)
       writeWhole(
         seenFile,

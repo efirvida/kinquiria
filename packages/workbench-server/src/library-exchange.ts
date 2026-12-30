@@ -83,7 +83,13 @@ export function createLibraryExchange(options: LibraryServiceOptions, shelves: L
   async function headerOf(file: string, signal: AbortSignal): Promise<LibraryFileHeader> {
     const folder = await mkdtemp(join(tmpdir(), "kq-library-"));
     try {
-      await extractZip(file, folder, HEADER_LIMITS, signal, `${INSIDE}/library.json`);
+      await extractZip(
+        file,
+        folder,
+        HEADER_LIMITS,
+        signal,
+        (name) => name === `${INSIDE}/library.json`,
+      );
       return await readLibraryHeader(join(folder, INSIDE));
     } finally {
       await rm(folder, { recursive: true, force: true });

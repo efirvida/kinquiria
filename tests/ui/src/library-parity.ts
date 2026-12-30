@@ -1,12 +1,14 @@
 import { copyFileSync, mkdirSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
 import { recordRetractionCheck } from "../../../packages/library/dist/index.js";
 import { fixturePdf } from "../../../packages/workbench-server/dist/fixture.js";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
+import { type EndnoteItem, makeEndnote } from "../../../packages/workbench-server/dist/endnote-fixture.js";
 import { type LibraryApp, startLibraryApp } from "./library-app.ts";
+import { answerWith } from "./answer.ts";
 
 /**
  * The states of the Library mockups (library.html, library-manager.html, folder-import.html, imports-inbox.html and
@@ -64,6 +66,18 @@ export function zoteroOf(app: LibraryApp): void {
     ],
     collections: [{ key: "COLL0001", name: "Thesis" }],
   } satisfies Partial<LibraryApp["zotero"]>);
+}
+/** A library of EndNote with two references with their PDFs. */
+export const ENDNOTE: readonly EndnoteItem[] = [
+  { pdf: { address: "internal-pdf://0123456789/creep.pdf", file: "%PDF-1.4\nnot a whole one\n%%EOF\n" }, fields: { author: "Nkeng, E.", title: "Creep of bonded joints", year: "2018", keywords: "creep" } },
+  { type: 1, pdf: { address: "internal-pdf://9876543210/adhesion.pdf", file: "%PDF-1.4\nnot a whole one\n%%EOF\n" }, fields: { title: "Handbook of adhesion", year: "2005" } },
+];
+/** Opens the import of EndNote in the desktop application, whose dialog answers with this file, and chooses it. */
+async function fromEndnote(page: Page, file: string | null): Promise<void> {
+  await page.evaluate(() => Object.assign(window, { workbench: {} }));
+  await answerWith(page, (method) => (method === "dialog.chooseEndnote" ? file : undefined));
+  await addMenu(page, "Import from EndNote…");
+  if (file !== null) await page.getByRole("dialog").getByRole("button", { name: "Choose file…" }).click();
 }
 export const fromZotero = (page: Page): Promise<void> => addMenu(page, "Import from Zotero…");
 async function find(page: Page, text: string): Promise<void> {
@@ -399,6 +413,32 @@ const LIBRARY: Record<string, State> = {
       app.zotero.allowed = false;
       await fromZotero(page);
       await expect(page.getByRole("dialog").getByText("Zotero does not let other programs read it.")).toBeVisible();
+    },
+  },
+  endnote: { hash: "#endnote", drive: (page) => fromEndnote(page, null) },
+  "endnote ready": {
+    hash: "#endnote-ready",
+    async drive(page, app) {
+      await fromEndnote(page, await makeEndnote(app.fixture.projectDir, "Thesis", ENDNOTE));
+      await expect(page.getByRole("dialog").getByRole("button", { name: "Read 2 references" })).toBeVisible();
+    },
+  },
+  "endnote away": {
+    hash: "#endnote-away",
+    async drive(page, app) {
+      const library = await makeEndnote(app.fixture.projectDir, "Thesis", ENDNOTE);
+      await rename(library.replace(".enl", ".Data/PDF"), library.replace(".enl", ".Data/moved"));
+      await fromEndnote(page, library);
+      await expect(page.getByRole("dialog").getByRole("checkbox", { name: /^Copy the PDFs/ })).toBeDisabled();
+    },
+  },
+  "endnote old": {
+    hash: "#endnote-old",
+    async drive(page, app) {
+      const old = join(app.fixture.projectDir, "Older.enl");
+      await writeFile(old, "not a database of today");
+      await fromEndnote(page, old);
+      await expect(page.getByRole("dialog").getByRole("status")).toContainText("made by an older EndNote");
     },
   },
   retraction: { hash: "#retraction", drive: reviewRetraction },

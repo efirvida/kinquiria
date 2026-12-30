@@ -10,6 +10,7 @@ import {
   INBOX_FIELDS,
   ingestProviderJson,
   normalizeIdentifier,
+  noticeKind,
   type WorkNotice,
 } from "@kinquiria/library";
 import { type MethodError, refusal } from "./errors.js";
@@ -285,20 +286,6 @@ export type RetractionLookup =
   | { readonly status: "failed"; readonly reason: string }
   | { readonly status: "no_grant" };
 
-/** What each type of update of Crossref says about the work. */
-const NOTICES: Readonly<Record<string, WorkNotice["kind"] | "retraction">> = {
-  retraction: "retraction",
-  withdrawal: "retraction",
-  removal: "retraction",
-  partial_retraction: "partial_retraction",
-  expression_of_concern: "concern",
-  correction: "correction",
-  corrigendum: "correction",
-  erratum: "correction",
-  addendum: "correction",
-  clarification: "correction",
-};
-
 /** Publishers also write it before the title, and some send no other word of it: 13 of the 40 that had no notice (ADR-0020). */
 const SAID_IN_TITLE = /^\W*(?:retracted|withdrawn)(?: article)?\s*:/i;
 const saidInTitle = ({ title }: Record<string, unknown>): boolean =>
@@ -318,8 +305,7 @@ export async function checkRetraction(doi: string, http: HttpClient): Promise<Re
     const updates = crossref.work["updated-by"];
     const all = (Array.isArray(updates) ? (updates as Record<string, unknown>[]) : []).map(
       (update) => ({
-        // Publishers write the type by hand: "Erratum", "expression-of-concern".
-        kind: NOTICES[`${update?.type}`.toLowerCase().replaceAll("-", "_")],
+        kind: noticeKind(update?.type),
         ...(typeof update?.DOI === "string" ? { doi: update.DOI } : {}),
         on: dayOf(update?.updated),
       }),

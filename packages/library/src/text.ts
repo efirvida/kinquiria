@@ -399,8 +399,8 @@ const jatsText: TextExtractor = {
   },
 };
 
-/** A small, non-recovering XML reader: no DTDs or external entity resolution. */
-function parseElsevierXml(data: Buffer): XmlElement | undefined {
+/** A small, non-recovering XML reader: no DTDs or external entity resolution. Attributes are not kept. */
+export function parseXml(data: Buffer): XmlElement | undefined {
   const source = data.toString("utf8").replace(/^﻿/, "");
   const stack: XmlElement[] = [];
   let root: XmlElement | undefined;
@@ -437,7 +437,12 @@ function parseElsevierXml(data: Buffer): XmlElement | undefined {
       else if (token.trim() !== "") return undefined;
     }
   }
-  return stack.length === 0 && root?.name === "full-text-retrieval-response" ? root : undefined;
+  return stack.length === 0 ? root : undefined;
+}
+
+function parseElsevierXml(data: Buffer): XmlElement | undefined {
+  const root = parseXml(data);
+  return root?.name === "full-text-retrieval-response" ? root : undefined;
 }
 
 function descendant(node: XmlElement, name: string): XmlElement | undefined {

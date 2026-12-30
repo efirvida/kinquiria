@@ -18,6 +18,7 @@ import { Tree, TreeRow, Twisty } from "../../ui/Tree";
 import { kindLabel } from "./bibliometrics-data";
 import { useLibraryRows } from "./LibraryManager";
 import { isReadOnly, type Location, nameOf } from "./types";
+import type { Program } from "./useBibImport";
 import type { LibraryManagerState } from "./useLibraryManager";
 
 /** The pages that draw the library tree's selection: those whose mockup has data-current="references". */
@@ -50,7 +51,7 @@ export function LibrarySwitcher({
   onSaved,
   onAddReference,
   onImportBib,
-  onZotero,
+  onImportFrom,
   keywordGroupCount,
   pendingProposals,
   waitingDocuments,
@@ -68,7 +69,7 @@ export function LibrarySwitcher({
   onSaved?(id: string): void;
   onAddReference(): void;
   onImportBib(): void;
-  onZotero(): void;
+  onImportFrom(program: Program): void;
   keywordGroupCount?: number | undefined;
   /** Proposals waiting for a person in the project's vocabulary queue. */
   pendingProposals?: number | undefined;
@@ -128,7 +129,8 @@ export function LibrarySwitcher({
   const add: readonly MenuRow[] = [
     { label: t`Add a reference…`, icon: "plus", run: onAddReference },
     { label: t`Import references (.bib, .ris)…`, icon: "upload", run: onImportBib },
-    { label: t`Import from Zotero…`, icon: "book-open", run: onZotero },
+    { label: t`Import from Zotero…`, icon: "book-open", run: () => onImportFrom("zotero") },
+    { label: t`Import from EndNote…`, icon: "book-open", run: () => onImportFrom("endnote") },
     { label: t`Import a folder of PDFs…`, icon: "folder-open", run: () => goImport() },
     { label: t`Systematic review…`, icon: "list-checks", href: systematicHref("new") },
     "-",

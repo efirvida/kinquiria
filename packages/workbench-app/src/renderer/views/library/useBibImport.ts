@@ -8,12 +8,14 @@ import { fileName } from "./library-import";
 import { isWritable, type Location } from "./types";
 
 type Read = Methods["library.importFile"]["result"];
+/** The programs whose library is read as it is. */
+export type Program = "zotero" | "endnote";
 /** What an import brought to Documents to review, under the name of where it came from. */
 export type ImportReport = Pick<Read, "documents" | "alreadyInInbox"> & {
   readonly name: string;
   /** The entries of a file that could not be read. */
   readonly problems?: readonly string[];
-  /** The references of Zotero whose PDF could not be copied. */
+  /** The references of another program whose PDF could not be copied. */
   readonly withoutPdf?: readonly string[];
 };
 

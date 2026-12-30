@@ -387,6 +387,26 @@ function creativeCommonsUrl(value: unknown): boolean {
   }
 }
 
+/** What each type of update of Crossref says about the work. */
+const NOTICES = {
+  retraction: "retraction",
+  withdrawal: "retraction",
+  removal: "retraction",
+  partial_retraction: "partial_retraction",
+  expression_of_concern: "concern",
+  correction: "correction",
+  corrigendum: "correction",
+  erratum: "correction",
+  addendum: "correction",
+  clarification: "correction",
+} as const;
+
+/** Publishers write the type by hand: "Erratum", "expression-of-concern". Another version or edition is not a notice. */
+export function noticeKind(type: unknown): (typeof NOTICES)[keyof typeof NOTICES] | undefined {
+  const name = `${type}`.toLowerCase().replaceAll("-", "_");
+  return Object.hasOwn(NOTICES, name) ? NOTICES[name as keyof typeof NOTICES] : undefined;
+}
+
 function crossrefEntry(item: unknown, position: number): IngestedEntry {
   const record = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
   const crossref = crossrefAuthors(record.author);
@@ -424,8 +444,10 @@ function crossrefEntry(item: unknown, position: number): IngestedEntry {
       )
         ? true
         : undefined,
-      // updated-by retraction presence in the live API is UNVERIFIED; absence is not false.
-      retracted: objectList(record["updated-by"]).some((u) => u.type === "retraction")
+      // Seen in live answers of 2026-12-29. That there is no notice does not say that it was not retracted.
+      retracted: objectList(record["updated-by"]).some(
+        ({ type }) => noticeKind(type) === "retraction",
+      )
         ? true
         : undefined,
       pageCount:

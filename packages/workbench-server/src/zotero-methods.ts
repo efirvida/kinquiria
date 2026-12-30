@@ -1,4 +1,4 @@
-/** Reading a Zotero library that is in use, through the interface Zotero offers on this computer (ADR-0005, amendment of 2026-12-26). Browser-safe. */
+/** Reading the library that a person has in Zotero, in use, or in EndNote (ADR-0005, notes of 2026-12-26 and 2026-12-29). Browser-safe. */
 import { array, bool, int, lit, nonEmpty, object, oneOf, str, tagged } from "./schema.js";
 
 const place = object(
@@ -16,6 +16,16 @@ const place = object(
     read: object({ at: nonEmpty(), changed: int() }),
   },
 );
+
+/** What an import of another program brought to Documents to review. */
+const brought = object({
+  /** The references read, and how many of them were waiting already. */
+  documents: int(),
+  alreadyInInbox: int(),
+  pdfs: int(),
+  /** The titles of those whose PDF could not be copied. */
+  withoutPdf: array(str()),
+});
 
 export const ZOTERO_METHODS = {
   /** What Zotero has now. `closed`: nothing answers; `forbidden`: Zotero is open and does not let other programs read it. */
@@ -38,13 +48,22 @@ export const ZOTERO_METHODS = {
       what: oneOf(["all", "changed"]),
       pdfs: bool(),
     }),
+    result: brought,
+  },
+  /** What a library of EndNote has: a file `.enl` or `.enlx`, or the XML that EndNote exports. The file is only read. */
+  "library.endnote.look": {
+    params: object({ path: nonEmpty() }),
     result: object({
-      /** The references read, and how many of them were waiting already. */
-      documents: int(),
-      alreadyInInbox: int(),
+      name: str(),
+      references: int(),
+      /** How many references have a PDF that can be copied, and how many have one that is not beside the file. */
       pdfs: int(),
-      /** The titles of those whose PDF could not be copied. */
-      withoutPdf: array(str()),
+      pdfsAway: int(),
     }),
+  },
+  /** Reads all its references into Documents to review, never into a library. Nothing is written in EndNote. */
+  "library.endnote.read": {
+    params: object({ path: nonEmpty(), libraryId: nonEmpty(), pdfs: bool() }),
+    result: brought,
   },
 } as const;

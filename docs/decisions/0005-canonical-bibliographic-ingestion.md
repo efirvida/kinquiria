@@ -136,3 +136,12 @@ Built: *Import from Zotero…* in the "+" of the Library and in Documents to rev
 - **What is read enters as any import does**: each reference is a document to review, with its tags as keywords, its citation key when it has one, and a copy of its PDF if the person asks for it. No reference enters a library without the person.
 - **A place is read again by what changed.** The version of each item is kept in `.kinquiria/imports/zotero.json`, so the next time only what is new or changed since that day is offered.
 - **Nothing is written in Zotero.** Notes, tags and corrections made here stay here: two programs that write the same library need a rule for every conflict, and a mistake would damage a library the person also uses for other work.
+
+## Note 2026-12-29: a library of EndNote is read from its file
+
+Built: *Import from EndNote…*, beside the one of Zotero (`packages/workbench-server/src/endnote.ts`, `endnote-library.ts`). Both hand what they read to one piece, `reference-import.ts`, so a reference waits for review in the same way whatever program it comes from.
+
+- **It reads the file, not the program.** EndNote offers no local interface, and it keeps its library in a file of the person: `.enl` with its folder `.Data`, or both in one `.enlx`. Since version 20 that file is a SQLite database, which is opened for reading only.
+- **An older library is refused with the way out.** Before version 20 the file has a private form. The XML that every version exports is read instead.
+- **What comes**: references with their keywords, and a copy of their PDFs when they are there. What is in the bin of EndNote does not come.
+- **What does not come yet**: groups and notes. The one public library at hand has no groups, and their form is not taken as known until a real one confirms it.

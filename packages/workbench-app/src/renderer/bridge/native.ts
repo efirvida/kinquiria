@@ -6,6 +6,7 @@ interface Desktop {
     method:
       | "dialog.chooseFolder"
       | "dialog.chooseFile"
+      | "dialog.chooseEndnote"
       | "dialog.chooseDocument"
       | "dialog.chooseVocabulary"
       | "dialog.chooseReview"

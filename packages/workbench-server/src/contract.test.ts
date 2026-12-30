@@ -30,6 +30,7 @@ import {
 } from "@kinquiria/library";
 import { installFakeLtex } from "../test-fixtures/install-fake-ltex.mjs";
 import { scriptAgent } from "./agent-setup.js";
+import { makeEndnote } from "./endnote-fixture.js";
 import { fakeEngram } from "./fake-engram.js";
 import { createFixtureProject } from "./fixture.js";
 import { seedLedger } from "./ledger-test-fixture.js";
@@ -1366,6 +1367,15 @@ test("every method's real response and every emitted event pass the protocol val
           libraryId: "thesis",
           place: "users/0",
           what: "all",
+          pdfs: false,
+        });
+        const endnote = await makeEndnote(fixture.projectDir, "Contract", [
+          { fields: { title: "Read from EndNote", year: "2011" } },
+        ]);
+        await exercise("library.endnote.look", { path: endnote });
+        await exercise("library.endnote.read", {
+          path: endnote,
+          libraryId: "thesis",
           pdfs: false,
         });
         const inbox = (await exercise("library.importFile", {

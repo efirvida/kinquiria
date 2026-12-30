@@ -17,6 +17,7 @@
             <a class="menu-item" role="menuitem" href="library.html#add-reference"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a reference…</a>
             <a class="menu-item" role="menuitem" href="imports-inbox.html#imported"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Import references (.bib, .ris)…</a>
             <a class="menu-item" role="menuitem" href="library.html#zotero"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Import from Zotero…</a>
+            <a class="menu-item" role="menuitem" href="library.html#endnote"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg>Import from EndNote…</a>
             <a class="menu-item" role="menuitem" href="folder-import.html"><svg class="i" aria-hidden="true"><use href="#i-folder-open"/></svg>Import a folder of PDFs…</a>
             <a class="menu-item" role="menuitem" href="reviews.html#new"><svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg>Systematic review…</a>
             <div class="menu-sep" role="separator"></div>

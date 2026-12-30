@@ -39,7 +39,7 @@ import { ReferenceEditor } from "./ReferenceEditor";
 import { SelectedList } from "./SelectedList";
 import { TitleMatch, WhichWork } from "./TitleMatch";
 import type { InboxRow, Location } from "./types";
-import type { BibImport } from "./useBibImport";
+import type { BibImport, Program } from "./useBibImport";
 
 /** The documents to review and the person's place in them: one state for the list, the dock and the dialogs. */
 export interface InboxState {
@@ -214,12 +214,12 @@ export function ImportsMain({
   inbox,
   path,
   bib,
-  onZotero,
+  onImportFrom,
 }: {
   inbox: InboxState;
   path: readonly Location[];
   bib: BibImport;
-  onZotero(): void;
+  onImportFrom(program: Program): void;
 }) {
   const { t } = useLingui();
   const [group, setGroup] = useState<Readiness | "">("");
@@ -351,7 +351,16 @@ export function ImportsMain({
                 icon: "upload",
                 run: bib.start,
               },
-              { label: t`Import from Zotero…`, icon: "book-open", run: onZotero },
+              {
+                label: t`Import from Zotero…`,
+                icon: "book-open",
+                run: () => onImportFrom("zotero"),
+              },
+              {
+                label: t`Import from EndNote…`,
+                icon: "book-open",
+                run: () => onImportFrom("endnote"),
+              },
               {
                 label: t`Import a folder of PDFs…`,
                 icon: "folder-open",

@@ -22,6 +22,7 @@ import {
   storeColumns,
 } from "./reference-filters";
 import { type Location, nameOf, type SourceRow } from "./types";
+import type { Program } from "./useBibImport";
 import type { ManyActions } from "./useManyReferences";
 import { allSourceRows, useSourceRows } from "./useSourceRows";
 
@@ -42,7 +43,7 @@ export function LibraryContainer({
   onComplete,
   onAddReference,
   onImportBib,
-  onZotero,
+  onImportFrom,
 }: {
   path: readonly Location[];
   libraryId: string | null;
@@ -59,7 +60,7 @@ export function LibraryContainer({
   onComplete(): void;
   onAddReference(): void;
   onImportBib(): void;
-  onZotero(): void;
+  onImportFrom(program: Program): void;
 }) {
   const { t, i18n } = useLingui();
   const labels = useColumnLabels();
@@ -171,9 +172,23 @@ export function LibraryContainer({
             <Icon name="upload" />
             <Trans>Import references (.bib, .ris)…</Trans>
           </button>
-          <button className="btn" type="button" id="empty-zotero" onClick={onZotero}>
+          <button
+            className="btn"
+            type="button"
+            id="empty-zotero"
+            onClick={() => onImportFrom("zotero")}
+          >
             <Icon name="book-open" />
             <Trans>Import from Zotero…</Trans>
+          </button>
+          <button
+            className="btn"
+            type="button"
+            id="empty-endnote"
+            onClick={() => onImportFrom("endnote")}
+          >
+            <Icon name="book-open" />
+            <Trans>Import from EndNote…</Trans>
           </button>
           <a className="btn" href={HREF.import}>
             <Icon name="folder-open" />

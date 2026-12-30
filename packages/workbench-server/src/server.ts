@@ -54,6 +54,7 @@ import { createDispatcher, createListeners, type WorkbenchServer } from "./dispa
 import { createDocumentService } from "./documents.js";
 import { createDoiMatchService } from "./doi-matching.js";
 import { createEndedWork } from "./ended-work.js";
+import { createEndnote } from "./endnote.js";
 import { createEnrichmentService } from "./enrichment.js";
 import { createEnvironmentPacks } from "./environment-pack.js";
 import { createEquationTies } from "./equation-ties.js";
@@ -320,6 +321,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     now,
     hold: library.holdDocuments,
   });
+  const endnote = createEndnote({ hold: library.holdDocuments });
   const imports = createImportTasks({
     projectDir: options.projectDir,
     now,
@@ -1771,6 +1773,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     "library.importFile": (params) => library.importFile(params),
     "library.zotero.places": () => zotero.places(),
     "library.zotero.read": (params) => zotero.read(params),
+    "library.endnote.look": (params) => endnote.look(params),
+    "library.endnote.read": (params) => endnote.read(params),
     "imports.list": () => library.importsList(),
     "imports.update": (params) => library.importsUpdate(params),
     "imports.findWorks": (params) => library.importsFindWorks(params),

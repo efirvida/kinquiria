@@ -70,6 +70,7 @@ export function commandsOfTheApplication(): Command[] {
     there("library", t`Add a reference…`, library, t`DOI new source paper by hand`),
     there("library", t`Import references (.bib, .ris)…`, library, t`BibTeX Mendeley EndNote`),
     there("library", t`Import from Zotero…`, library, t`collections`),
+    there("library", t`Import from EndNote…`, library, "enl enlx"),
     there("library", t`Import a folder of PDFs…`, library, t`papers add documents`),
     place(t`Review imported documents`, library, "imports"),
     {

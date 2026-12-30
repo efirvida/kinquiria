@@ -584,6 +584,16 @@ msgstr "{0, plural, one {# referencia no tiene PDF} other {# referencias no tien
 msgid "{0, plural, one {# reference has none} other {# references have none}}"
 msgstr "{0, plural, one {# referencia no tiene} other {# referencias no tienen}}"
 
+#. placeholder {0}: found.pdfsAway
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "{0, plural, one {# reference has one, and it is not beside the file.} other {# references have one, and they are not beside the file.}} Put the folder {folder} next to it."
+msgstr "{0, plural, one {# referencia tiene uno, y no está junto al archivo.} other {# referencias tienen uno, y no están junto al archivo.}} Pon la carpeta {folder} a su lado."
+
+#. placeholder {0}: found.pdfs
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "{0, plural, one {# reference has one. It stays in EndNote too.} other {# references have one. They stay in EndNote too.}}"
+msgstr "{0, plural, one {# referencia tiene uno. También se queda en EndNote.} other {# referencias tienen uno. También se quedan en EndNote.}}"
+
 #. placeholder {0}: missingDetails.data.notEnriched
 #: src/renderer/views/library/CompleteLibrary.tsx
 msgid "{0, plural, one {# reference no source has answered for} other {# references no source has answered for}}"
@@ -813,6 +823,11 @@ msgstr "{0, plural, one {Un lugar no se pudo distinguir: está marcado con un c�
 #: src/renderer/views/library/ThemePage.tsx
 msgid "{0, plural, one {Only # reference about {about}} other {Only # references about {about}}}"
 msgstr "{0, plural, one {Solo # referencia sobre {about}} other {Solo # referencias sobre {about}}}"
+
+#. placeholder {0}: found.references
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "{0, plural, one {Read # reference} other {Read # references}}"
+msgstr "{0, plural, one {Leer # referencia} other {Leer # referencias}}"
 
 #. placeholder {0}: through.length
 #: src/renderer/ui/proof-words.ts
@@ -4823,6 +4838,10 @@ msgstr "Una figura, una tabla, una ecuación: escribe una barra invertida y su n
 msgid "A file"
 msgstr "Un archivo"
 
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "A file .enl or .enlx, or the XML that it exports"
+msgstr "Un archivo .enl o .enlx, o el XML que exporta"
+
 #: src/renderer/views/agent/DialogCard.tsx
 msgid "A file changed since you were asked. This is how it is now."
 msgstr "Un archivo cambió desde que se te preguntó. Así está ahora."
@@ -5929,6 +5948,7 @@ msgid "Add this PDF to a library first: evidence is a passage of a reference."
 msgstr "Añade antes este PDF a una biblioteca: la evidencia es un pasaje de una referencia."
 
 #: src/renderer/views/library/AddReference.tsx
+#: src/renderer/views/library/EndnoteImport.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "Add to"
@@ -7697,6 +7717,7 @@ msgstr "¿Puede responderlo el diseño?"
 #: src/renderer/views/library/AddReference.tsx
 #: src/renderer/views/library/ChangeDialog.tsx
 #: src/renderer/views/library/CompleteLibrary.tsx
+#: src/renderer/views/library/EndnoteImport.tsx
 #: src/renderer/views/library/LibraryChoice.tsx
 #: src/renderer/views/library/MergeReference.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
@@ -8365,6 +8386,7 @@ msgstr "Elegir otra…"
 msgid "Choose at least one source."
 msgstr "Elige al menos una fuente."
 
+#: src/renderer/views/library/EndnoteImport.tsx
 #: src/renderer/views/library/ExportedLibrary.tsx
 msgid "Choose file…"
 msgstr "Elegir archivo…"
@@ -9531,6 +9553,7 @@ msgstr "Copiar o mover"
 msgid "Copy path"
 msgstr "Copiar la ruta"
 
+#: src/renderer/views/library/EndnoteImport.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "Copy the PDFs"
 msgstr "Copiar los PDF"
@@ -13401,6 +13424,17 @@ msgstr "Importar un vocabulario"
 msgid "Import a vocabulary…"
 msgstr "Importar un vocabulario…"
 
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "Import from EndNote"
+msgstr "Importar de EndNote"
+
+#: src/renderer/shell/palette-commands.ts
+#: src/renderer/views/library/ImportsInbox.tsx
+#: src/renderer/views/library/LibraryContainer.tsx
+#: src/renderer/views/library/LibrarySwitcher.tsx
+msgid "Import from EndNote…"
+msgstr "Importar de EndNote…"
+
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "Import from Zotero"
 msgstr "Importar de Zotero"
@@ -15951,6 +15985,10 @@ msgstr "Biblioteca y fuentes"
 msgid "Library filters"
 msgstr "Filtros de la biblioteca"
 
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "Library of EndNote"
+msgstr "Biblioteca de EndNote"
+
 #: src/renderer/views/startup/Migrate.tsx
 msgid "Library selection"
 msgstr "Selección de bibliotecas"
@@ -16440,6 +16478,10 @@ msgstr "Consultado el {0}. No se sabe qué pasó después de ese día."
 #: src/renderer/views/agent/WorkRows.tsx
 msgid "Looking at the jobs on other computers"
 msgstr "Mirando los trabajos en otros ordenadores"
+
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "Looking at the library…"
+msgstr "Mirando la biblioteca…"
 
 #: src/renderer/views/settings/Permissions.tsx
 #: src/renderer/views/startup/Welcome.tsx
@@ -22299,6 +22341,7 @@ msgid "Reading the search index…"
 msgstr "Leyendo el índice de búsqueda…"
 
 #: src/renderer/ui/AskPicture.tsx
+#: src/renderer/views/library/EndnoteImport.tsx
 #: src/renderer/views/library/HowCited.tsx
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "Reading…"
@@ -27733,6 +27776,10 @@ msgstr "La carpeta en la que se ejecuta."
 msgid "the folder must be in the project"
 msgstr "La carpeta tiene que estar dentro del proyecto"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "The folder of this library is not beside it: it has its name and ends in .Data. Put both in the same folder, or choose the library in one file, .enlx."
+msgstr "La carpeta de esta biblioteca no está a su lado: tiene su nombre y acaba en .Data. Pon las dos en la misma carpeta, o elige la biblioteca en un solo archivo, .enlx."
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "The folder of your libraries"
 msgstr "La carpeta de tus bibliotecas"
@@ -29750,6 +29797,10 @@ msgid "Third level of section"
 msgstr "Tercer nivel de sección"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "This .enlx could not be read. In EndNote, open it and choose the library that it makes, the file .enl."
+msgstr "Este .enlx no se pudo leer. Ábrelo en EndNote y elige la biblioteca que crea, el archivo .enl."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "this answer has no citation {n}"
 msgstr "Esta respuesta no tiene la cita {n}"
 
@@ -29941,6 +29992,10 @@ msgid "This file is kept as it came, so it is not changed. Work on a copy of it.
 msgstr "Este archivo se conserva como llegó, así que no se cambia. Trabaja en una copia."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "This file is not a library of EndNote."
+msgstr "Este archivo no es una biblioteca de EndNote."
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "this file is not a PDF"
 msgstr "Este archivo no es un PDF"
 
@@ -29955,6 +30010,10 @@ msgstr "este archivo no es una tabla"
 #: src/renderer/views/files/FileGroup.tsx
 msgid "This file is not open as a text that can be changed."
 msgstr "Este archivo no está abierto como un texto que se pueda cambiar."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This file is not there any more."
+msgstr "Este archivo ya no está ahí."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This file is not there."
@@ -30113,6 +30172,10 @@ msgstr "Esta biblioteca es de solo lectura: la decisión se toma donde se guarda
 #: src/renderer/i18n/server-sentences.ts
 msgid "This library was exported by a later version of the application."
 msgstr "Esta biblioteca se exportó con una versión posterior de la aplicación."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "This library was made by an older EndNote, which keeps it in another form. In EndNote: File › Export, as XML. Then choose that file here."
+msgstr "Esta biblioteca la hizo un EndNote más antiguo, que la guarda de otra forma. En EndNote: File › Export, como XML. Después elige aquí ese archivo."
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "This makes version {next}. The checks have to be done again."
@@ -31890,6 +31953,10 @@ msgstr "Qué falta."
 #: src/renderer/views/ledger/ProblemDialogs.tsx
 msgid "What is not known?"
 msgstr "¿Qué no se sabe?"
+
+#: src/renderer/views/library/EndnoteImport.tsx
+msgid "What is read waits in Documents to review. EndNote is not changed."
+msgstr "Lo que se lee espera en Documentos por revisar. EndNote no se modifica."
 
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "What is read waits in Documents to review. Zotero is not changed."
