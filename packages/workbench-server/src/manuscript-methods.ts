@@ -718,7 +718,7 @@ export const MANUSCRIPT_METHODS = {
         labels: array(
           object({
             name: nonEmpty(),
-            kind: oneOf(["equation", "figure", "table", "section"]),
+            kind: oneOf(["equation", "figure", "table", "section", "statement"]),
             file: nonEmpty(),
             line: int(),
           }),

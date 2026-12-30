@@ -374,13 +374,14 @@ export function createSubmissionService(options: SubmissionOptions) {
   /** The equations that a person tied to a theorem: whether each of the two is still what they compared. */
   async function equations(text: Read): Promise<Finding[]> {
     const out: Finding[] = [];
-    let proved = 0;
+    const proved = { equations_proved: 0, statements_proved: 0 };
     for (const tie of await options.equationTies.tiesOf(text.path)) {
       const { label, name, path, equation, now, state, file, line } = tie;
       // Its label is in no file: the text does not have it any more.
       if (now === undefined || file === undefined || line === undefined) continue;
       const why = !sameEquation(equation, now) ? "equation" : state;
-      if (why === "proved") proved++;
+      if (why === "proved")
+        proved[tie.statement === true ? "statements_proved" : "equations_proved"]++;
       else
         out.push(
           finding(
@@ -392,7 +393,8 @@ export function createSubmissionService(options: SubmissionOptions) {
           ),
         );
     }
-    if (proved > 0) out.push(finding("equations_proved", "there", { n: `${proved}` }));
+    for (const kind of ["equations_proved", "statements_proved"] as const)
+      if (proved[kind] > 0) out.push(finding(kind, "there", { n: `${proved[kind]}` }));
     return out;
   }
 

@@ -567,6 +567,13 @@ export function wordsOf(finding: Finding): Words {
           other: "# equations are proved by their theorems",
         }),
       };
+    case "statements_proved":
+      return {
+        title: plural(n, {
+          one: "# statement of the text is proved by its theorem",
+          other: "# statements of the text are proved by their theorems",
+        }),
+      };
     case "equation_differs": {
       const why = v("why");
       return {

@@ -16,18 +16,19 @@ export type Tied = Methods["proofs.ties"]["result"]["ties"][number];
 /** The two texts a person compares: what the manuscript says and what Lean proves, with what its words mean. */
 function Pair({
   equation,
+  statement,
   states,
   terms,
 }: {
   equation: string;
+  /** It is a theorem or a lemma of the text. */
+  statement: boolean;
   states: string;
   terms: readonly string[];
 }) {
   return (
     <>
-      <h3>
-        <Trans>The equation</Trans>
-      </h3>
+      <h3>{statement ? <Trans>The statement</Trans> : <Trans>The equation</Trans>}</h3>
       <pre className="pick-code">{equation}</pre>
       <h3>
         <Trans>The theorem</Trans>
@@ -48,6 +49,7 @@ function Pair({
 /** Which theorem proves an equation, and whether the two state the same (files-manuscript.html #tie, ADR-0085). */
 export function TieTheorem({
   label,
+  statement,
   text,
   file,
   path,
@@ -57,6 +59,7 @@ export function TieTheorem({
   onClose,
 }: {
   label: string;
+  statement: boolean;
   /** The open file as it is on screen. */
   text: string;
   /** The file of the manuscript that has the equation, when it is another. */
@@ -93,11 +96,13 @@ export function TieTheorem({
         equation !== undefined && (
           <section
             className="ms-tied ms-pair"
-            aria-label={t`The equation and the theorem`}
+            aria-label={
+              statement ? t`The statement and the theorem` : t`The equation and the theorem`
+            }
             // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so the keyboard reaches it.
             tabIndex={0}
           >
-            <Pair equation={equation} states={states} terms={terms} />
+            <Pair equation={equation} statement={statement} states={states} terms={terms} />
           </section>
         )
       }
@@ -136,17 +141,24 @@ export function EquationDetails({
   const { t } = useLingui();
   const [failure, setFailure] = useState<string>();
   const { label, name, state, lean = "", states, terms, by } = tie;
+  const statement = tie.statement === true;
   const now = labelledText(text, label) ?? tie.now ?? tie.equation;
   const changed = !sameEquation(now, tie.equation);
   const day = dateText(new Date(tie.at));
   const warnings = [
-    ...(changed ? [t`The equation is not the one that was compared with the theorem`] : []),
+    ...(!changed
+      ? []
+      : [
+          statement
+            ? t`The statement is not the one that was compared with the theorem`
+            : t`The equation is not the one that was compared with the theorem`,
+        ]),
     ...(state === "proved" ? [] : [proofWords({ ...tie, state })]),
   ];
   return (
     <>
       <p className="meta">
-        <Trans>Equation {label}</Trans>
+        {statement ? <Trans>Statement {label}</Trans> : <Trans>Equation {label}</Trans>}
       </p>
       <p className="fx-title">{name}</p>
       <p className="meta">{tie.path}</p>
@@ -163,7 +175,7 @@ export function EquationDetails({
         </p>
       ))}
       <div className="ms-pair">
-        <Pair equation={now} states={states} terms={terms} />
+        <Pair equation={now} statement={statement} states={states} terms={terms} />
       </div>
       <p className="meta">
         <Trans>

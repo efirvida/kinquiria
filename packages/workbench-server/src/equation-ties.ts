@@ -1,7 +1,7 @@
 /**
- * The equations of the manuscripts and the theorem that proves each one (ADR-0085 decision 4). Lean says that a proof holds;
+ * The equations and the statements of the manuscripts and the theorem that proves each one (ADR-0085 decision 4). Lean says that a proof holds;
  * that the theorem states what the equation says, only a person does. So a tie keeps the two texts they compared, and when
- * one of them is another now, it is said until somebody compares them again. An equation is known by its label.
+ * one of them is another now, it is said until somebody compares them again. Each is known by its label; what is said here of an equation is said of a statement too.
  */
 
 import { layoutPath } from "@kinquiria/core";
@@ -49,6 +49,12 @@ const isTie = (value: unknown): value is Tie =>
   value.terms.every((term) => typeof term === "string");
 
 export type EquationTies = ReturnType<typeof createEquationTies>;
+/** An equation, or a statement, that its theorem proves. */
+export interface HeldEquation {
+  readonly manuscript: string;
+  readonly label: string;
+  readonly statement?: true;
+}
 export type TiedEquation = Methods["proofs.ties"]["result"]["ties"][number];
 
 export function createEquationTies(options: {
@@ -119,6 +125,7 @@ export function createEquationTies(options: {
           ...(where === undefined || now === undefined
             ? {}
             : { now, file: where.file, line: where.line }),
+          ...(where?.kind === "statement" ? { statement: true as const } : {}),
         };
       }),
     );
@@ -162,14 +169,17 @@ export function createEquationTies(options: {
         return {};
       }),
     /** Every equation whose theorem proves it as the two are now, by the theorem. */
-    async held(): Promise<ReadonlyMap<string, readonly { manuscript: string; label: string }[]>> {
-      const held = new Map<string, { manuscript: string; label: string }[]>();
+    async held(): Promise<ReadonlyMap<string, readonly HeldEquation[]>> {
+      const held = new Map<string, HeldEquation[]>();
       for (const manuscript of new Set(load().map((one) => one.manuscript))) {
         const ties = await tiesOf(manuscript).catch(() => []);
-        for (const { path, name, label, state, equation, now } of ties) {
+        for (const { path, name, label, state, equation, now, statement } of ties) {
           if (state !== "proved" || now === undefined || !sameEquation(equation, now)) continue;
           const key = theoremKey(path, name);
-          held.set(key, [...(held.get(key) ?? []), { manuscript, label }]);
+          held.set(key, [
+            ...(held.get(key) ?? []),
+            { manuscript, label, ...(statement && { statement }) },
+          ]);
         }
       }
       return held;

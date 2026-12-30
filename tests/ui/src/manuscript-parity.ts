@@ -114,7 +114,7 @@ export const keepNewerFigure = (app: LibraryApp): void =>
   void keepFigure({ fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0], { id: "R-5e71b0d3", file: "cycles-by-batch-2.png", bytes: png(96, 120), title: "Cycles to failure by batch", createdAt: "2026-12-05T10:00:00.000Z" });
 export async function seedManuscript(
   app: LibraryApp,
-  options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean; translated?: "waits" | "accepted"; chart?: boolean; own?: "kept" | "newer" | "old-data" | "changed" | "estimate" } = {},
+  options: { grammar?: GrammarParityState; defined?: boolean; proposals?: boolean; unresolved?: boolean; ownBib?: boolean; translated?: "waits" | "accepted"; chart?: boolean; lemma?: boolean; own?: "kept" | "newer" | "old-data" | "changed" | "estimate" } = {},
 ): Promise<void> {
   const project = app.fixture.projectDir;
   await seedFilesProject(app);
@@ -125,6 +125,7 @@ export async function seedManuscript(
     : paper;
   // The stand-in checker finds one mistake in the page's text; `clean` is the text without it.
   let text = lines.join("\n");
+  if (options.lemma) text = text.replace(PAPER.slice(20, 23).join("\n"), LEMMA);
   const h = { fixture: app.fixture } as unknown as Parameters<typeof keepFigure>[0];
   const { path: fit } = keepTable(h, { id: "R-6a2fd1b8", file: "basquin-fit.csv", title: "Basquin fit by batch", csv: FIT });
   if (options.chart || options.own === "estimate") keepChartTable(h);
@@ -436,6 +437,12 @@ const equation = (
     await openPaper(page, {});
     await act(page);
   },
+});
+/** A lemma where the equation is: the lines of the text are the same. */
+const LEMMA = "\\begin{lemma}\\label{lem:miner}\n  With no block over its share of the life, the damage of the joint is at most 1.\n\\end{lemma}";
+const statement = (name: string, tie: object | null, act: (page: Page) => Promise<void>): ManuscriptScreen => ({
+  ...equation(name, { tie: tie && { label: "lem:miner", equation: LEMMA, now: LEMMA, statement: true }, act }),
+  seed: { lemma: true },
 });
 const pressEquation = async (page: Page) => {
   await words(page, "eq:miner").click();
@@ -815,6 +822,15 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
   equation("menu-equation", { act: (page) => menuOn(page, 21, "eq:miner") }),
   equation("menu-equation-free", { tie: null, act: (page) => menuOn(page, 21, "eq:miner") }),
   equation("tie", { tie: null, act: tieDialog }),
+  statement("statement", {}, async (page) => {
+    await words(page, "lem:miner").click();
+    await button(page, "Untie them").waitFor();
+  }),
+  statement("tie-statement", null, async (page) => {
+    await menuOn(page, 21, "lem:miner");
+    await choose(page, "Tie it to a theorem…");
+    await page.getByRole("dialog").waitFor();
+  }),
   equation("tie-none", { tie: null, theorems: [], act: tieDialog }),
   state("complete", async (page) => {
     await caret(page, 20, 100);

@@ -3047,6 +3047,10 @@ msgid "{n, plural, one {# reference} other {# references}}"
 msgstr ""
 
 #: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# statement of the text is proved by its theorem} other {# statements of the text are proved by their theorems}}"
+msgstr ""
+
+#: src/renderer/views/files/check/words.ts
 msgid "{n, plural, one {# table comes from an analysis: its numbers were not checked} other {# tables come from an analysis: their numbers were not checked}}"
 msgstr ""
 
@@ -27328,6 +27332,10 @@ msgstr ""
 msgid "Statement"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "Statement {label}"
+msgstr ""
+
 #. placeholder {0}: v("name")
 #: src/renderer/views/files/check/words.ts
 msgid "Statement on “{0}”: there"
@@ -30804,6 +30812,18 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "The start of a whole article"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "The statement"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "The statement and the theorem"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/EquationProof.tsx
+msgid "The statement is not the one that was compared with the theorem"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

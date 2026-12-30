@@ -252,6 +252,7 @@ export {
   sameEquation,
   scanFloats,
   scanLabels,
+  statementsOf,
 } from "./latex-labels.js";
 export { declaredLanguage, languageCode } from "./latex-language.js";
 export {

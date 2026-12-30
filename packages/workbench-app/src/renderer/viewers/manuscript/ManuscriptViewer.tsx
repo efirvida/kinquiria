@@ -277,11 +277,11 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       hint: meta ?? "",
     })),
   };
-  const isEquation = (label: string) =>
-    [...labels, ...structure.labels].some(
-      ({ name, kind }) => name === label && kind === "equation",
-    );
-  const equations = [...labels, ...structure.labels].some(({ kind }) => kind === "equation");
+  /** What a theorem can prove: an equation, or a statement of the text. */
+  const provable = [...labels, ...structure.labels].filter(
+    ({ kind }) => kind === "equation" || kind === "statement",
+  );
+  const equations = provable.length > 0;
   const ties = useRequest("proofs.ties", equations ? { path } : null);
   useEvent("proofs.ties.changed", ties.reload);
   useEvent("proofs.changed", ({ state }) => state === "ended" && ties.reload());
@@ -1324,7 +1324,8 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
             rename: renameLabel,
             equation: (() => {
               const label = menu.object?.name;
-              if (label === undefined || !isEquation(label)) return undefined;
+              if (label === undefined || !provable.some(({ name }) => name === label))
+                return undefined;
               const tied = tieOf(label) !== undefined;
               return { tied, run: () => (tied ? show("equation", label) : setTying(label)) };
             })(),
@@ -1424,6 +1425,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       {tying !== undefined && (
         <TieTheorem
           label={tying}
+          statement={provable.some(({ name, kind }) => name === tying && kind === "statement")}
           text={text}
           file={
             labels.some(({ name }) => name === tying)

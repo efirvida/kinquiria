@@ -123,7 +123,7 @@ export const PROOFS_METHODS = {
     }),
   },
   /**
-   * The equations of the manuscript of a file and the theorem that proves each one. `equation` and `states` are the two texts
+   * The equations and the statements of the manuscript of a file and the theorem that proves each one. `equation` and `states` are the two texts
    * a person compared; `now` is the equation in the saved files, absent when no file has its label.
    */
   "proofs.ties": {
@@ -150,6 +150,8 @@ export const PROOFS_METHODS = {
             file: nonEmpty(),
             line: int(),
             theoremLine: int(),
+            /** It is a theorem or a lemma of the text, and not an equation. */
+            statement: lit(true),
           },
         ),
       ),

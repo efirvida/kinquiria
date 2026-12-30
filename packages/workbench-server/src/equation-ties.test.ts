@@ -57,7 +57,7 @@ test(
       const claims = async () => {
         const { check } = await call("submission.check", { path: "paper/article.tex" });
         return (check?.sections.find(({ id }) => id === "claims")?.findings ?? [])
-          .filter(({ kind }) => kind.startsWith("equation"))
+          .filter(({ kind }) => /^(equation|statement)s?_/.test(kind))
           .map(({ kind, values }) => [kind, values.why ?? values.n]);
       };
       assert.deepEqual(await claims(), [["equations_proved", "1"]]);
@@ -83,6 +83,30 @@ test(
       save(path, readFileSync(at(path), "utf8").replace("n  <  D", "n \\le D"));
       assert.deepEqual(await claims(), [["equation_differs", "equation"]]);
       assert.doesNotMatch(await readme(), /Its authors say/);
+      save(path, PART.replaceAll("eq:grows", "eq:more"));
+
+      // A lemma of the text, by the name that the main file gives to its environment.
+      const lemma = "\\begin{satz}\\label{s:grows} The damage grows. \\end{satz}";
+      save(path, `${PART.replaceAll("eq:grows", "eq:more")}${lemma}\n`);
+      save(
+        "paper/article.tex",
+        "\\documentclass{article}\\newtheorem{satz}{Satz}\\begin{document}\n\\input{part}\n\\end{document}\n",
+      );
+      await call("proofs.tie", { ...tie, label: "s:grows", equation: lemma });
+      const { ties } = await call("proofs.ties", { path });
+      assert.deepEqual(
+        ties.map(({ label, statement }) => [label, statement]),
+        [
+          ["eq:more", undefined],
+          ["s:grows", true],
+        ],
+      );
+      assert.deepEqual(await claims(), [
+        ["equations_proved", "1"],
+        ["statements_proved", "1"],
+      ]);
+      assert.match(await readme(), /the statement `s:grows` of `paper\/article\.tex`/);
+      await call("proofs.untie", { path, label: "s:grows" });
       save(path, PART.replaceAll("eq:grows", "eq:more"));
 
       save("grows.lean", LEAN.replace("n + 1", "n + 2"));

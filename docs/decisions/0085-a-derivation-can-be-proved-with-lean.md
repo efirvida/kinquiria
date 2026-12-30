@@ -87,6 +87,7 @@ On one file with an honest theorem, one with `sorry`, one that rests on it, one 
 ## An equation and its theorem, as built, 2026-12-28
 
 - **An equation is known by its label.** One with no label has nothing that stays when the text around it moves, so it is not offered. The menu of the label, or of a reference to it, asks which theorem proves it.
+- **A theorem or a lemma of the text is tied in the same way (2026-12-30)**, by its label. It is known by the usual names of its environment, or by the `\newtheorem` of the document or of a package beside it. A definition, a remark or a conjecture is not offered: nobody proves them. The check before submitting counts statements apart from equations.
 - **To tie them is to say that they state the same.** The window shows the equation, the statement and the definitions it uses, one over the other, and its button says it. So there is no "proved, not reviewed" for an equation: nobody ties one they have not compared.
 - **Both texts are kept as they were compared.** The Details of the equation say when it is written in another way, and when the theorem has a gap, is not there, or states something else. Another name of the label and spaces are no change. It is said of the text on screen, before it is saved.
 - **The check before submitting says it too**, with the place of the equation.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { scanFloats, scanLabels } from "./latex-labels.js";
+import { labelledText, scanFloats, scanLabels, statementsOf } from "./latex-labels.js";
 
 const TEXT = [
   "\\section{Introduction}\\label{sec:intro}",
@@ -21,6 +21,29 @@ test("the labels of a text, each with what it names, its line and its place; com
     ],
   );
   for (const label of labels) assert.equal(TEXT.slice(label.from, label.to), label.name);
+});
+
+test("a theorem is a statement, by its usual name or by the one that the document gives it", () => {
+  const text = [
+    "\\newtheorem{satz}{Satz}\\newtheorem{definition}{Definition}",
+    "% \\newtheorem{hidden}{Hidden}",
+    "\\begin{satz}[Miner]\\label{s:one} If \\begin{equation}\\label{eq:in} x \\end{equation} \\end{satz}",
+    "\\begin{lemma}\\label{s:two} It holds. \\end{lemma}",
+    "\\begin{definition}\\label{s:three} It is. \\end{definition}",
+    "\\begin{folgt}\\label{s:four} It follows. \\end{folgt}",
+  ].join("\n");
+  assert.deepEqual(statementsOf(text), ["satz"]);
+  assert.deepEqual(
+    scanLabels(text, ["folgt"]).labels.map(({ name, kind }) => [name, kind]),
+    [
+      ["s:one", "statement"],
+      ["eq:in", "equation"],
+      ["s:two", "statement"],
+      ["s:three", "section"],
+      ["s:four", "statement"],
+    ],
+  );
+  assert.equal(labelledText(text, "s:two"), "\\begin{lemma}\\label{s:two} It holds. \\end{lemma}");
 });
 
 test("every name a reference command gives is a use of it, with its place", () => {

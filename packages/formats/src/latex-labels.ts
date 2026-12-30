@@ -6,7 +6,20 @@ import { FLOATS } from "./latex-floats.js";
 import { maskHidden, scanLatex } from "./latex-macros.js";
 import { readableLatex } from "./latex-text.js";
 
-export type LabelKind = "equation" | "figure" | "table" | "section";
+export type LabelKind = "equation" | "figure" | "table" | "section" | "statement";
+
+/** The usual names of the environments that state something to be proved, in the languages of the application. */
+const STATEMENTS =
+  /^(theorem|thm|theo|lemma|lem|proposition|prop|corollary|cor|coro|fact|claim|teorema|teo|lema|proposicion|corolario)$/;
+/** What `\newtheorem` also numbers and nobody proves. */
+const NOT_PROVED =
+  /^(def|rem|exam|exmp|exer|ejem|ejer|note|nota|obs|assum|supo|hypo|hipo|axiom|conj|question|preg|problem)/;
+
+/** The environments that a text defines with `\newtheorem` for what is proved. */
+export const statementsOf = (text: string): readonly string[] =>
+  [...maskHidden(text).matchAll(/\\newtheorem\*?\s*\{([A-Za-z]+)\}/g)].flatMap(([, name = ""]) =>
+    NOT_PROVED.test(name.toLowerCase()) ? [] : [name],
+  );
 
 /** A name between braces: where it is written and which it is. */
 export interface NameUse {
@@ -37,11 +50,19 @@ const KINDS: Readonly<Record<string, LabelKind>> = {
   subtable: "table",
 };
 
-export function scanLabels(text: string): {
+/** `statements`: the environments that other files of the document define for what is proved. */
+export function scanLabels(
+  text: string,
+  statements: Iterable<string> = [],
+): {
   readonly labels: readonly LabelUse[];
   readonly refs: readonly NameUse[];
 } {
   const visible = maskHidden(text);
+  const proved = new Set([...statements, ...statementsOf(text)]);
+  const kindOf = (name: string): LabelKind | undefined =>
+    KINDS[name] ??
+    (proved.has(name) || STATEMENTS.test(name.toLowerCase()) ? "statement" : undefined);
   const labels: LabelUse[] = [];
   const refs: NameUse[] = [];
   const open: string[] = [];
@@ -72,7 +93,7 @@ export function scanLabels(text: string): {
         else
           labels.push({
             ...use,
-            kind: open.map((one) => KINDS[one]).findLast((kind) => kind !== undefined) ?? "section",
+            kind: open.map(kindOf).findLast((kind) => kind !== undefined) ?? "section",
           });
       }
     }

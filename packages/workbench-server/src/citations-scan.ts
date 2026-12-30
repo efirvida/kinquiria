@@ -22,6 +22,7 @@ import {
   scanFloats,
   scanLabels,
   scanLatex,
+  statementsOf,
   turnsOf,
 } from "@kinquiria/formats";
 import { packagesOf } from "./tex-lacks.js";
@@ -164,6 +165,8 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const outline: Section[] = [];
   const floats: Collected["floats"][number][] = [];
   const counters = new LatexCounters();
+  /** The environments for theorems of the files read until now, and of the packages of the person. */
+  const statements: string[] = [];
   let nociteAll = false;
   const read = new Set<string>();
   let own: OwnHeadings = new Map();
@@ -177,6 +180,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
           const source = await readFile(path, "utf8").catch(() => "");
           if (source.length > MAX_BYTES) return [];
           counters.read(source);
+          statements.push(...statementsOf(source));
           return definitionsOf(source);
         }),
       )
@@ -229,8 +233,6 @@ export async function collectCitations(projectDir: string, entry: string): Promi
     const found = scanLatex(text);
     const shown = slashed(relative(root, real));
     files.push(shown);
-    for (const { name: label, kind, line } of scanLabels(text).labels)
-      labels.push({ name: label, kind, file: shown, line });
     for (const { keys: cited, line } of found.cites)
       for (const key of cited) if (key !== "*") cites.push({ key, file: shown, line });
     for (const key of found.keys) if (!keys.includes(key)) keys.push(key);
@@ -246,6 +248,9 @@ export async function collectCitations(projectDir: string, entry: string): Promi
       for (const file of use.files) if (!bibliographies.includes(file)) bibliographies.push(file);
     // What the person defined in this file, or in a package of theirs beside it, also makes titles in the files after it.
     own = ownHeadings([...definitionsOf(text), ...(await definedBeside(text))], own);
+    statements.push(...statementsOf(text));
+    for (const { name: label, kind, line } of scanLabels(text, statements).labels)
+      labels.push({ name: label, kind, file: shown, line });
     const sections = headingsOf(text, own);
     // The document is read after its class and its packages, and has the last word.
     counters.read(text);

@@ -43,7 +43,7 @@ import {
   type Shared,
 } from "./deposit-words.js";
 import type { EnvironmentPackage, EnvironmentSummary } from "./environments.js";
-import { type EquationTies, theoremKey } from "./equation-ties.js";
+import { type EquationTies, type HeldEquation, theoremKey } from "./equation-ties.js";
 import { domainAsync, refusal, safeMessage } from "./errors.js";
 import { sha256OfFile } from "./file-io.js";
 import { readKept } from "./kept-file.js";
@@ -168,7 +168,7 @@ interface Result {
 }
 /** A theorem, and the equations of the manuscripts it proves. */
 type Theorem = AcceptedTheorem & {
-  readonly equations: readonly { readonly manuscript: string; readonly label: string }[];
+  readonly equations: readonly HeldEquation[];
 };
 interface Looked {
   readonly read: Read;
@@ -1020,7 +1020,11 @@ function readmeText({
                         words.equations(
                           listed(
                             equations.map((one) =>
-                              words.equation(file(one.label), file(one.manuscript)),
+                              words.equation(
+                                file(one.label),
+                                file(one.manuscript),
+                                one.statement === true,
+                              ),
                             ),
                             words,
                           ),
