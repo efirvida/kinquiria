@@ -1,14 +1,16 @@
 /**
  * What the metadata providers know about one DOI (ADR-0010 decision 2): Crossref first, as the DOI's own
- * registry, then OpenAlex, which knows DOIs of other agencies. Only the fields the library stores come
+ * registry, then OpenAlex, which knows DOIs of other agencies, and last the agency itself through doi.org, which knows what
+ * neither has: data sets, programs, theses (ADR-0028 decision 7). Only the fields the library stores come
  * back, and a record that does not know a field leaves it absent (ADR-0005). Nothing is written here; the
  * editor offers the answer to a person (S14) and enrichment records it (`enrichment.ts`).
  */
-import { type HttpClient, lookupCrossrefWork } from "@kinquiria/discovery";
+import { type HttpClient, lookupCrossrefWork, lookupDoiRecord } from "@kinquiria/discovery";
 import {
   type EnrichedPerson,
   type EnrichmentCoverage,
   INBOX_FIELDS,
+  ingestCslJson,
   ingestProviderJson,
   normalizeIdentifier,
   noticeKind,
@@ -49,7 +51,7 @@ function knownFields(source: Record<string, unknown>): LookupFields {
 }
 
 export const providerName = (provider: LookupProvider) =>
-  provider === "crossref" ? "Crossref" : "OpenAlex";
+  ({ crossref: "Crossref", openalex: "OpenAlex", doi: "doi.org" })[provider];
 
 /** The build may not go online: what every lookup of a DOI says then. */
 export const noNetworkGrant = (): MethodError =>
@@ -67,7 +69,8 @@ function providerFields(
   provider: LookupProvider,
   problems: string[],
 ): { readonly fields: LookupFields; readonly people: readonly EnrichedPerson[] } | undefined {
-  const ingested = ingestProviderJson(payload, { provider });
+  const ingested =
+    provider === "doi" ? ingestCslJson(payload) : ingestProviderJson(payload, { provider });
   for (const problem of ingested.problems) problems.push(`${providerName(provider)}: ${problem}`);
   const entry = ingested.entries[0];
   if (entry === undefined) return undefined;
@@ -213,6 +216,35 @@ export const doiOf = (source: {
   readonly externalIds: readonly { scheme: string; value: string }[];
 }) => source.externalIds.find((assertion) => assertion.scheme === "doi")?.value;
 
+type Answer =
+  | { readonly status: "found"; readonly body: string }
+  | { readonly status: "not_found" | "failed" | "invalid"; readonly detail: string };
+/** Who is asked about a DOI, one after the other until one knows it, each with its answer as its adapter reads it. */
+const IN_ORDER: readonly {
+  readonly provider: LookupProvider;
+  readonly ask: (doi: string, http: HttpClient) => Promise<Answer>;
+}[] = [
+  {
+    provider: "crossref",
+    async ask(doi, http) {
+      const answer = await lookupCrossrefWork(doi, http);
+      return answer.status === "found"
+        ? { status: "found", body: JSON.stringify({ message: { items: [answer.work] } }) }
+        : answer;
+    },
+  },
+  { provider: "openalex", ask: (doi, http) => lookupOpenAlexDoi(doi, http) },
+  {
+    provider: "doi",
+    async ask(doi, http) {
+      const answer = await lookupDoiRecord(doi, http);
+      return answer.status === "found"
+        ? { status: "found", body: JSON.stringify([answer.work]) }
+        : answer;
+    },
+  },
+];
+
 /** `doi` is already normal: lower case, without a resolver prefix. */
 export async function lookupDoiFields(doi: string, network: HttpClient): Promise<DoiLookup> {
   const problems: string[] = [];
@@ -220,62 +252,30 @@ export async function lookupDoiFields(doi: string, network: HttpClient): Promise
   const providers: LookupProvider[] = [];
   const coverage: EnrichmentCoverage[] = [];
   const asked = (): Asked => ({ providers, coverage, problems });
-  const said = (
-    provider: LookupProvider,
-    outcome: EnrichmentCoverage["outcome"],
-    detail?: string,
-  ) =>
-    coverage.push({
-      provider: providerName(provider),
-      outcome,
-      ...(detail === undefined ? {} : { detail }),
-    });
-
-  providers.push("crossref");
-  const crossref = await lookupCrossrefWork(doi, network);
-  if (crossref.status === "found") {
-    const answer = providerFields(
-      JSON.stringify({ message: { items: [crossref.work] } }),
-      "crossref",
-      problems,
-    );
-    said(
-      "crossref",
-      "answered",
-      answer === undefined ? "the record holds none of the library's fields" : undefined,
-    );
-    if (answer !== undefined)
-      return { status: "found", provider: "crossref", ...answer, ...asked() };
-    problems.push("Crossref: the record holds none of the library's fields");
-  } else if (crossref.status === "invalid") {
-    return { status: "invalid" };
-  } else if (NO_NETWORK.test(crossref.detail)) {
-    return { status: "no_grant" };
-  } else if (crossref.status === "failed") {
-    failures.push(`Crossref: ${crossref.detail}`);
-    said("crossref", "failed", crossref.detail);
-  } else {
-    said("crossref", "not_found", crossref.detail);
-  }
-
-  providers.push("openalex");
-  const openalex = await lookupOpenAlexDoi(doi, network);
-  if (openalex.status === "found") {
-    const answer = providerFields(openalex.body, "openalex", problems);
-    said(
-      "openalex",
-      "answered",
-      answer === undefined ? "the record holds none of the library's fields" : undefined,
-    );
-    if (answer !== undefined)
-      return { status: "found", provider: "openalex", ...answer, ...asked() };
-    problems.push("OpenAlex: the record holds none of the library's fields");
-  } else if (openalex.status === "failed") {
-    if (NO_NETWORK.test(openalex.detail)) return { status: "no_grant" };
-    failures.push(`OpenAlex: ${openalex.detail}`);
-    said("openalex", "failed", openalex.detail);
-  } else {
-    said("openalex", "not_found", openalex.detail);
+  for (const { provider, ask } of IN_ORDER) {
+    providers.push(provider);
+    const said = (outcome: EnrichmentCoverage["outcome"], detail?: string) =>
+      coverage.push({
+        provider: providerName(provider),
+        outcome,
+        ...(detail === undefined ? {} : { detail }),
+      });
+    const record = await ask(doi, network);
+    if (record.status === "invalid") return { status: "invalid" };
+    if (record.status === "found") {
+      const answer = providerFields(record.body, provider, problems);
+      if (answer !== undefined) {
+        said("answered");
+        return { status: "found", provider, ...answer, ...asked() };
+      }
+      const none = "the record holds none of the library's fields";
+      said("answered", none);
+      problems.push(`${providerName(provider)}: ${none}`);
+    } else if (record.status === "failed") {
+      if (NO_NETWORK.test(record.detail)) return { status: "no_grant" };
+      failures.push(`${providerName(provider)}: ${record.detail}`);
+      said("failed", record.detail);
+    } else said("not_found", record.detail);
   }
 
   return failures.length > 0
@@ -367,7 +367,7 @@ export async function checkRetraction(doi: string, http: HttpClient): Promise<Re
 
 /** A list of works one provider answers with, read through the same adapter as a DOI's record. */
 export async function lookupProviderList(
-  provider: LookupProvider,
+  provider: Exclude<LookupProvider, "doi">,
   url: URL,
   network: HttpClient,
 ): Promise<

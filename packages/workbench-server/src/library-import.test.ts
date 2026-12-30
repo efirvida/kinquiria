@@ -403,7 +403,7 @@ test("imports.lookupDoi answers nothing found when no provider knows the DOI, an
       assert.deepEqual(answer, {
         status: "nothing_found",
         doi: "10.5555/nobody.1",
-        providers: ["crossref", "openalex"],
+        providers: ["crossref", "openalex", "doi"],
         fields: {},
         problems: [],
       });
@@ -412,13 +412,41 @@ test("imports.lookupDoi answers nothing found when no provider knows the DOI, an
         [
           "https://api.crossref.org/works/10.5555%2Fnobody.1",
           "https://api.openalex.org/works?filter=doi%3A10.5555%2Fnobody.1&per_page=1",
+          "https://doi.org/10.5555/nobody.1",
         ],
-        "Crossref first, then OpenAlex",
+        "Crossref first, then OpenAlex, then the agency of the DOI",
       );
       assert.deepEqual(
         await ok<{ documents: unknown[] }>(raw, "imports.list", {}),
         { documents: [] },
         "no document was made",
+      );
+    },
+    { http: http.client },
+  );
+});
+
+test("imports.lookupDoi asks the agency of the DOI for what neither index has, such as a program", () => {
+  const http = fakeHttp({
+    "https://doi.org/10.5555/program.1": {
+      status: 200,
+      body: JSON.stringify({
+        type: "software",
+        title: "A thermal simulator",
+        author: [{ family: "Painter", given: "Scott" }, { literal: "The Simulator Team" }],
+        issued: { "date-parts": [[2020, 3, 25]] },
+        publisher: "Zenodo",
+        DOI: "10.5555/PROGRAM.1",
+      }),
+    },
+  });
+  return withHarness(
+    async ({ raw }) => {
+      const answer = await ok<DoiLookup>(raw, "imports.lookupDoi", { doi: "10.5555/program.1" });
+      assert.equal(answer.provider, "doi");
+      assert.deepEqual(
+        [answer.fields.title, answer.fields.authors, answer.fields.year, answer.fields.publisher],
+        ["A thermal simulator", ["Painter, Scott", "The Simulator Team"], "2020", "Zenodo"],
       );
     },
     { http: http.client },

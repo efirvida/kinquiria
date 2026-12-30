@@ -403,8 +403,8 @@ function NewReferences() {
           note={
             <Trans>
               What a new reference lacks, such as its abstract, its pages or the ORCID of its
-              authors, is asked of Crossref and OpenAlex. Only its DOI is sent, and nothing you
-              wrote is changed. For those you already had: Library, More, Complete this library.
+              authors, is asked of Crossref, OpenAlex and doi.org. Only its DOI is sent, and nothing
+              you wrote is changed. For those you already had: Library, More, Complete this library.
             </Trans>
           }
         />

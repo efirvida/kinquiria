@@ -36,7 +36,7 @@ function Coverage({ found, nameOf }: { found: FoundSet; nameOf(id: string): stri
   const hidden = found.hidden.length;
   return (
     <div className="lit-cov" id="cov-t">
-      <table className="table" aria-label={t`What each source gave`}>
+      <table className="table is-wrap" aria-label={t`What each source gave`}>
         <thead>
           <tr>
             <th scope="col">

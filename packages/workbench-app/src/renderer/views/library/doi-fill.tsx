@@ -208,8 +208,8 @@ export function useDoiFill({
           ? t`The network is off for this project, so nothing was looked up.`
           : doiShaped
             ? refresh
-              ? t`Ask Crossref and OpenAlex again; the fields you typed stay`
-              : t`Ask Crossref and OpenAlex for every field this DOI knows`
+              ? t`Ask Crossref, OpenAlex and doi.org again; the fields you typed stay`
+              : t`Ask Crossref, OpenAlex and doi.org for every field this DOI knows`
             : t`Fill is off until the DOI field holds a DOI`
       }
       disabled={shown === "busy" || noGrant || !doiShaped}

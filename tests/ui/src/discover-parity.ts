@@ -74,6 +74,7 @@ const BUILD = { route: "#/discover/build", hash: "#build", before: written };
 export const DISCOVER_STATES: Readonly<Record<string, State>> = {
   discover: RESULTS,
   "discover coverage": { ...RESULTS, drive: (page) => page.locator("#cov").click() },
+  "discover coverage untried": { ...RESULTS, hash: "#cov-untried", before: (page) => page.locator("#cov").click() },
   "discover new": { route: "#/discover/results/saved/S-0003", hash: "#new" },
   "discover save": { ...RESULTS, drive: (page) => page.locator("#save").click() },
   "discover more": { ...RESULTS, drive: (page) => page.locator("#more").click() },
@@ -187,7 +188,7 @@ const QUESTION =
   "Which fatigue models are validated for bonded composite joints under variable-amplitude loading?";
 
 /** The search the mockup shows, made by an agent's session, with two earlier ones. */
-export async function seedDiscoverParity(app: LibraryApp, watched = false): Promise<void> {
+export async function seedDiscoverParity(app: LibraryApp, watched = false, untried = false): Promise<void> {
   const dir = app.fixture.projectDir;
   const { sessionId } = (await app.call("discover.ask", { question: QUESTION, concepts: false })) as { sessionId: string };
   writeSessionConstraints(dir, sessionId, {
@@ -243,6 +244,7 @@ export async function seedDiscoverParity(app: LibraryApp, watched = false): Prom
     { provider: "arxiv", status: "ok", returned, kept: 6, total: 6 },
     { provider: "pubmed", status: "ok", returned, kept: 2, total: 2 },
     { provider: "semanticscholar", status: "rate_limited", returned: 0 },
+    ...(untried ? [{ provider: "wos", status: "ok", returned: 0, kept: 0, total: 0, liveCheck: { status: "not_verified_live" } }] : []),
   ];
   // What OpenAlex said a week ago of two of them: the first was a preprint of the year before, and the fourth had another title.
   if (watched)

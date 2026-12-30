@@ -252,7 +252,7 @@
     fillLabel.textContent = asking ? 'Asking…' : 'Fill the other fields';
     fillButton.title = state === 'unavailable'
       ? 'The network is off for this project'
-      : doiShaped() ? 'Ask Crossref and OpenAlex for every field this DOI knows' : 'Fill is off until the DOI field holds a DOI';
+      : doiShaped() ? 'Ask Crossref, OpenAlex and doi.org for every field this DOI knows' : 'Fill is off until the DOI field holds a DOI';
     fillButton.disabled = asking || state === 'unavailable' || !doiShaped();
     if (state === 'unavailable') fillButton.setAttribute('aria-disabled', 'true');
     else fillButton.removeAttribute('aria-disabled');

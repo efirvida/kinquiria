@@ -100,7 +100,11 @@ function sourceRows(coverage: readonly Coverage[], works: readonly Found[]): Sou
     const total = answers.every((answer) => answer.total !== undefined)
       ? sum(answers.map((answer) => answer.total))
       : undefined;
-    const read = howMuch(sum(answers.map((answer) => answer.kept ?? answer.returned)), total);
+    const much = howMuch(sum(answers.map((answer) => answer.kept ?? answer.returned)), total);
+    // Few works, or none, from a connection nobody tried says nothing of what the source has (ADR-0008).
+    const read = answers.some(({ liveCheck }) => liveCheck?.status === "not_verified_live")
+      ? `${much}. ${i18n._(msg`This connection was never tried with a real key: it may miss works`)}`
+      : much;
     const failed = asked.length - answers.length;
     return {
       id,

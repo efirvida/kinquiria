@@ -117,6 +117,7 @@ test("a database that fails leaves the entry not enriched and says why", () => {
         [
           ["Crossref", "failed"],
           ["OpenAlex", "failed"],
+          ["doi.org", "failed"],
         ],
       );
       const detail = await call("library.source", { qualifiedRef: "thesis:S-0001" });

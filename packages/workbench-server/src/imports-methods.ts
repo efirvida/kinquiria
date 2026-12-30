@@ -220,7 +220,7 @@ export const IMPORTS_METHODS = {
         /** The DOI as it was looked up: lower case, without a resolver prefix. */
         doi: nonEmpty(),
         /** The providers asked, in the order they were asked. */
-        providers: array(oneOf(["crossref", "openalex"])),
+        providers: array(oneOf(["crossref", "openalex", "doi"])),
         /** The fields the library model stores, and only the ones the record holds. */
         fields: inboxFields,
         /** A provider that answered with something unusable. It is never read as "nothing found". */
@@ -228,7 +228,7 @@ export const IMPORTS_METHODS = {
       },
       {
         /** Which provider answered. Absent when none did. */
-        provider: oneOf(["crossref", "openalex"]),
+        provider: oneOf(["crossref", "openalex", "doi"]),
       },
     ),
   },

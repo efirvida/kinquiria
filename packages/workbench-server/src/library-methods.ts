@@ -416,7 +416,7 @@ export const LIBRARY_METHODS = {
     result: object(
       { status: oneOf(["found", "known", "nothing_found"]), fields: inboxFields },
       {
-        provider: oneOf(["crossref", "openalex"]),
+        provider: oneOf(["crossref", "openalex", "doi"]),
         known: object({ qualifiedRef: nonEmpty(), libraryName: str(), title: str() }),
       },
     ),

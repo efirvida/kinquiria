@@ -1,6 +1,6 @@
 /**
  * Metadata for one known DOI, and the references a publisher deposited with it — ADR-0010
- * decision 2. Crossref only: free, no key. A deposit may be partial or absent, so an empty
+ * decision 2. Crossref, or the agency that registered the DOI (ADR-0028 decision 7): free, no key. A deposit may be partial or absent, so an empty
  * reference list is a fact about the deposit, never "no citations" (ADR-0005).
  */
 
@@ -25,22 +25,54 @@ export async function lookupCrossrefWork(
   if (!DOI.test(clean)) return { status: "invalid", detail: "not a DOI" };
   const url = new URL(`https://api.crossref.org/works/${encodeURIComponent(clean)}`);
   if (options.mailto !== undefined) url.searchParams.set("mailto", options.mailto);
-  const request = url.toString();
+  const answer = await record(
+    url.toString(),
+    http,
+    options.signal ? { signal: options.signal } : {},
+  );
+  if (answer.status === "not_found")
+    return { ...answer, detail: "Crossref does not know this DOI" };
+  if (answer.status !== "found") return answer;
+  const { message } = answer.work;
+  return typeof message === "object" && message !== null
+    ? { ...answer, work: message as Record<string, unknown> }
+    : { status: "failed", request: answer.request, detail: "the answer has no message" };
+}
+
+/**
+ * The record of the agency that registered a DOI, as CSL-JSON: doi.org sends the question on to it (Crossref, DataCite,
+ * mEDRA and others). It knows the data sets, programs and theses that no index of articles has.
+ */
+export async function lookupDoiRecord(doi: string, http: HttpClient): Promise<WorkLookup> {
+  if (!DOI.test(doi)) return { status: "invalid", detail: "not a DOI" };
+  const answer = await record(
+    `https://doi.org/${encodeURI(doi).replace(/[?#]/g, encodeURIComponent)}`,
+    http,
+    {
+      headers: { accept: "application/vnd.citationstyles.csl+json" },
+    },
+  );
+  return answer.status === "not_found"
+    ? { ...answer, detail: "No agency gives a record of this DOI" }
+    : answer;
+}
+
+/** One record in JSON. 406: the agency has no record in the form that was asked for. */
+async function record(
+  request: string,
+  http: HttpClient,
+  init: Parameters<HttpClient["get"]>[1],
+): Promise<WorkLookup> {
   try {
-    const response = await http.get(
-      request,
-      options.signal ? { signal: options.signal } : undefined,
-    );
-    if (response.status === 404)
-      return { status: "not_found", request, detail: "Crossref does not know this DOI" };
-    if (response.status < 200 || response.status >= 300) {
+    const response = await http.get(request, init);
+    if (response.status === 404 || response.status === 406)
+      return { status: "not_found", request, detail: `HTTP ${response.status}` };
+    if (response.status < 200 || response.status >= 300)
       return { status: "failed", request, detail: `HTTP ${response.status}` };
-    }
-    const message = (JSON.parse(response.body) as { message?: unknown }).message;
-    if (typeof message !== "object" || message === null) {
-      return { status: "failed", request, detail: "the answer has no message" };
-    }
-    return { status: "found", request, work: message as Record<string, unknown> };
+    const work: unknown = JSON.parse(response.body);
+    return typeof work === "object" && work !== null
+      ? { status: "found", request, work: work as Record<string, unknown> }
+      : { status: "failed", request, detail: "the answer is not a record" };
   } catch (error) {
     return {
       status: "failed",

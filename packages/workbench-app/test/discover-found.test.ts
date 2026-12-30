@@ -99,6 +99,27 @@ test("Discover each source says what it has, what was read and why it did not an
     answered: false,
     read: "Did not answer: it limited the requests",
   });
+  const untried = run("R1", {
+    queries: [
+      {
+        query: "a",
+        providers: ["wos"],
+        coverage: [
+          {
+            provider: "wos",
+            status: "ok",
+            returned: 0,
+            total: 0,
+            liveCheck: { status: "not_verified_live" },
+          },
+        ],
+      },
+    ],
+  });
+  assert.equal(
+    foundByRuns([result(untried, [])]).sources[0]?.read,
+    "All were read. This connection was never tried with a real key: it may miss works",
+  );
   // The sum of some totals would be a wrong number, and a part that failed is said.
   const partial = run("R1", {
     queries: [

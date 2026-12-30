@@ -35,6 +35,7 @@ export const isWritable = (location: Location): boolean =>
 const PROVIDERS: Record<string, string> = {
   crossref: "Crossref",
   openalex: "OpenAlex",
+  doi: "doi.org",
   datacite: "DataCite",
   pubmed: "PubMed",
   europepmc: "Europe PMC",

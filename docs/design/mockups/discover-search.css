@@ -81,6 +81,9 @@ button.qb-join { border: 1px solid var(--border-strong); border-radius: var(--ra
 .is-build .lit-go { margin-bottom: var(--s-6); }
 .lit-cov .table { max-width: 640px; margin-bottom: var(--s-2); }
 .lit-cov .num { text-align: right; }
+.lit-cov thead th:first-child { width: 24%; }
+.lit-cov thead .num { width: 15%; }
+.lit-cov .table td { padding-block: var(--s-1); }
 .qb-words { max-height: 190px; overflow: auto; padding: 0 var(--s-3) var(--s-1); }
 .qb-words .save-watch { padding: 2px 0; }
 #vdock:not([hidden]) { display: flex; flex-direction: column; min-height: 0; }

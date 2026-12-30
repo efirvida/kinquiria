@@ -273,7 +273,7 @@
       const doi = control('doi').value.trim();
       const shaped = DOI_SHAPE.test(doi);
       fillButton.disabled = !shaped || which === 'busy';
-      fillButton.title = shaped ? (accepted ? 'Ask Crossref and OpenAlex again; the fields you typed stay' : 'Ask Crossref and OpenAlex for every field this DOI knows') : 'Fill is off until the DOI field holds a DOI';
+      fillButton.title = shaped ? (accepted ? 'Ask Crossref, OpenAlex and doi.org again; the fields you typed stay' : 'Ask Crossref, OpenAlex and doi.org for every field this DOI knows') : 'Fill is off until the DOI field holds a DOI';
       const waiting = pending.size;
       const note = accepted && waiting > 0 ? ['is-warn', 'refresh', waiting + (waiting === 1 ? ' field was' : ' fields were') + ' updated from the record for DOI <code>' + esc(doi) + '</code>. Accept each change or keep the previous value; Save is off until every one is decided. <button class="btn btn-ghost btn-sm" type="button" data-accept-all>Accept all</button><button class="btn btn-ghost btn-sm" type="button" data-reject-all>Keep all previous</button>']
         : which === 'done' && accepted ? ['is-ok', 'check-circle', 'Crossref answered for DOI <code>' + esc(doi) + '</code>. Nothing differs from what the reference already holds.']
