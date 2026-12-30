@@ -158,7 +158,9 @@ const LitBuild = (() => {
     /* #build=Name|Name comes from Vocabulary: a theme or the keywords selected there, as the first concept. */
     const from = decodeURIComponent(location.hash.slice(7)).split('|').filter(Boolean); if (from.length) { rows = [{ terms: from.map((v) => (themeOf(v) && !entryOf(v) ? { v: themeOf(v).name, theme: true } : { v })) }]; draw(); } mode('words'); } else if (location.hash === '#start') mode('question');
     /* The project has no access to the network: why it cannot search is said beside the button. */
-    else if (location.hash === '#works-no-network') { mode('works'); $('#go').disabled = true; $('#go-why').hidden = false; } };
+    else if (location.hash === '#works-no-network') { mode('works'); $('#go').disabled = true; $('#go-why').hidden = false; }
+    /* From an open problem: only the works that state it, and not the library (ADR-0017). */
+    else if (location.hash === '#works-problem') { mode('works'); $('.lit-works').innerHTML = '<span class="chip chip-selected">Works that state P-002</span><button class="btn btn-ghost btn-sm" type="button">Use all my works</button>'; $('[data-mode="works"] .meta').textContent = 'Whether parameters calibrated in mode I hold in mixed-mode fatigue'; } };
   draw(); vocab(); mode('question'); hash(); addEventListener('hashchange', hash);
   return { mode };
 })();

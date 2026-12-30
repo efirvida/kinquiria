@@ -139,6 +139,30 @@ test("a work the agent proposes for a kept problem is kept alone", () =>
     );
   }));
 
+test("the agent is told where the claims of the project are weak, and that a claim is no problem by itself", () => {
+  const claim = (id: string, supporting: number, refuting: number, status = "promoted") => ({
+    id,
+    text: `Claim ${id}`,
+    status: status as "promoted",
+    supporting,
+    refuting,
+  });
+  const readable = [{ library: { id: "thesis", root: "/w/thesis" }, works: [], total: 1 }];
+  const told = (claims: ReturnType<typeof claim>[]) =>
+    buildProblemsPrompt("/w", readable, { known: [], claims });
+  const said = told([
+    claim("C-1", 2, 1),
+    claim("C-2", 1, 0),
+    claim("C-3", 3, 0),
+    claim("C-4", 1, 0, "draft"),
+  ]);
+  assert.match(said, /Works disagree about these claims[^\n]*\n- C-1: Claim C-1\n/);
+  assert.match(said, /rest on one piece of evidence[^\n]*\n- C-2: Claim C-2\n/);
+  assert.doesNotMatch(said, /C-3|C-4/);
+  assert.match(said, /A claim is not a problem by itself/);
+  assert.doesNotMatch(told([claim("C-3", 3, 0)]), /claim/i);
+});
+
 test("looking starts a task that names what can be read, and its end is announced", async () => {
   const prompts: string[] = [];
   let running: Harness | undefined;

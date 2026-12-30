@@ -314,7 +314,16 @@ export interface Recent {
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 /** What a run is called: the question, or the search itself when a person wrote it. */
 export const runTitle = (run: Run): string => oneLine(run.question ?? run.queries[0]?.query ?? "");
-export function linkedTitle(direction: Expansion["direction"], library: string): string {
+export function linkedTitle(
+  direction: Expansion["direction"],
+  library: string,
+  problem?: string,
+): string {
+  if (problem !== undefined) {
+    if (direction === "citations") return i18n._(msg`Works that cite those stating ${{ problem }}`);
+    if (direction === "references") return i18n._(msg`Works cited by those stating ${{ problem }}`);
+    return i18n._(msg`Works linked to those stating ${{ problem }}`);
+  }
   if (direction === "citations") return i18n._(msg`Works that cite ${{ library }}`);
   if (direction === "references") return i18n._(msg`Works that ${{ library }} cites`);
   return i18n._(msg`Works that cite ${{ library }}, and works it cites`);
@@ -390,7 +399,11 @@ export function recentSearches(
     }),
     ...expansions.map((expansion) => ({
       shown: { kind: "expansion" as const, id: expansion.id },
-      title: linkedTitle(expansion.direction, libraryName(expansion.libraryId)),
+      title: linkedTitle(
+        expansion.direction,
+        libraryName(expansion.libraryId),
+        expansion.about?.problem,
+      ),
       ts: expansion.ts,
       found: expansion.candidates,
       toDecide: expansion.undecided,

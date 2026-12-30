@@ -122,6 +122,15 @@ export interface DiscoverStateOptions {
   readonly credentialsPath?: string;
   readonly credentials?: CredentialStore;
   readonly libraryChanged: (libraryId: string) => void;
+  /** An open problem of the project, with the works that state it. */
+  readonly problem: (id: string) => Promise<
+    | {
+        readonly text: string;
+        readonly scope: string;
+        readonly statedBy: readonly string[];
+      }
+    | undefined
+  >;
   readonly changed: (data: Events["discover.changed"]) => void;
   /** One step of a search or walk that was given a `searchId`. */
   readonly progress?: (data: Events["discover.progress"]) => void;
@@ -179,6 +188,25 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     if (!expansion) throw refusal("not_found", "expansion not found");
     return expansion;
   };
+  /** What a walk from the works that state a problem starts from, and what its works are judged by. */
+  async function statedIn(id: string, libraryId: string, root: string) {
+    const problem = await options.problem(id);
+    if (problem === undefined) throw refusal("not_found", "no problem {id}", { id });
+    const stated = new Set(problem.statedBy);
+    const sources = LibraryCatalog.open(root).state.sources.filter((source) =>
+      stated.has(`${libraryId}:${source.id}`),
+    );
+    if (!sources.some(({ externalIds }) => externalIds.some(({ scheme }) => scheme === "doi")))
+      throw refusal("rejected", "None of the works that state {id} has a DOI to ask with.", { id });
+    return {
+      sourceIds: sources.map((source) => source.id),
+      about: {
+        problem: id,
+        text: problem.text,
+        question: `Does it solve, or try to solve, this open problem: ${problem.text.replace(/\.$/, "")}? It applies to: ${problem.scope}`,
+      },
+    };
+  }
   const savedOf = (id: string) => {
     const saved = readSavedSearch(workspace, id);
     if (!saved) throw refusal("not_found", "saved search not found");
@@ -324,7 +352,8 @@ export function createDiscoverState(options: DiscoverStateOptions) {
     expansion: ExpansionRecord,
   ): Methods["discover.expand"]["result"]["expansion"] {
     const { id, ts, direction, depth, budget, used, seeds, stoppedBy, detail } = expansion;
-    const { seedsDropped, frontierDropped, doiChecks, libraryId, yearFrom, yearTo } = expansion;
+    const { seedsDropped, frontierDropped, doiChecks, libraryId, yearFrom, yearTo, about } =
+      expansion;
     return {
       id,
       ts,
@@ -338,6 +367,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       ...(seedsDropped === undefined ? {} : { seedsDropped }),
       ...(frontierDropped === undefined ? {} : { frontierDropped }),
       ...(libraryId === undefined ? {} : { libraryId }),
+      ...(about === undefined ? {} : { about: { ...about } }),
       ...(yearFrom === undefined ? {} : { yearFrom }),
       ...(yearTo === undefined ? {} : { yearTo }),
       ...(doiChecks === undefined ? {} : { doiChecks }),
@@ -606,12 +636,14 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         problems: result.problems,
       };
     },
-    async expand(params: Methods["discover.expand"]["params"]) {
+    async expand({ problem, ...params }: Methods["discover.expand"]["params"]) {
       if (params.depth < 1 || params.depth > 3) throw new InvalidParams("depth must be 1 to 3");
       if (params.budget < 1 || params.budget > 500)
         throw new InvalidParams("budget must be 1 to 500");
       validateYears(params);
       const target = options.library.importTarget(params.libraryId);
+      const from: Partial<Awaited<ReturnType<typeof statedIn>>> =
+        problem === undefined ? {} : await statedIn(problem, params.libraryId, target.root);
       return domainAsync(async () => {
         checkDiscoverWorkspace(workspace);
         // Gated on the OpenAlex key exactly as the citations refresh is: nothing is sent without it.
@@ -620,6 +652,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           const gated = recordExpansion(workspace, {
             ts: options.now().toISOString(),
             libraryId: params.libraryId,
+            ...(from.about === undefined ? {} : { about: from.about }),
             direction: params.direction,
             depth: params.depth,
             budget: params.budget,
@@ -639,6 +672,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
             workspace,
             libraryRoot: target.root,
             libraryId,
+            ...from,
             ...walk,
             http: options.http,
             now: options.now,
@@ -691,6 +725,8 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         const last = listExpansions(workspace).find(
           (expansion) =>
             expansion.libraryId === libraryId &&
+            // One that started from a few of its references does not say what the rest cite.
+            expansion.about === undefined &&
             expansion.candidates.some((candidate) => candidate.citedByDois !== undefined),
         );
         if (last === undefined) return { works: 0 };

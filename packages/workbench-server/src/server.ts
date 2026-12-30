@@ -472,6 +472,16 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     projectDir: resolve(options.projectDir),
     library,
     libraryChanged: changed,
+    async problem(id) {
+      const found = (await ledger.problems.list()).find((one) => one.id === id);
+      return (
+        found && {
+          text: found.text,
+          scope: found.scope,
+          statedBy: found.works.flatMap(({ relation, ref }) => (relation === "poses" ? ref : [])),
+        }
+      );
+    },
     changed: (data) => emit({ event: "discover.changed", data }),
     progress: (data) => emit({ event: "discover.progress", data }),
   });
@@ -1579,6 +1589,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     themeName: (libraryId, themeId) =>
       readTaxonomy(scopes.read(libraryId).root).themes.find(({ id }) => id === themeId)?.label,
     problems: ledger.problems.list,
+    claims: async () => (await ledger.claims()).claims,
     ready: agentGate,
     async start({ text, shown, work, tools }) {
       const created = await agent.create({ kind: "research", work, tools });

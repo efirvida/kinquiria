@@ -20197,6 +20197,10 @@ msgstr "None of the included works has its text in your library."
 msgid "None of the themes"
 msgstr "None of the themes"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "None of the works that state {id} has a DOI to ask with."
+msgstr "None of the works that state {id} has a DOI to ask with."
+
 #: src/renderer/views/files/check/words.ts
 msgid "None of them is marked as supporting it."
 msgstr "None of them is marked as supporting it."
@@ -33465,6 +33469,10 @@ msgstr "Use again"
 msgid "Use again: {before} as {field}"
 msgstr "Use again: {before} as {field}"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "Use all my works"
+msgstr "Use all my works"
+
 #: src/renderer/views/files/Compare.tsx
 msgid "Use all of it"
 msgstr "Use all of it"
@@ -35044,6 +35052,10 @@ msgstr "works at most"
 msgid "Works by number of citations"
 msgstr "Works by number of citations"
 
+#: src/renderer/views/discover/found.ts
+msgid "Works cited by those stating {problem}"
+msgstr "Works cited by those stating {problem}"
+
 #: src/renderer/views/agent/SuggestedWorks.tsx
 msgid "works for your library"
 msgstr "works for your library"
@@ -35059,6 +35071,10 @@ msgstr "Works I have"
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Works in this project from its own window"
 msgstr "Works in this project from its own window"
+
+#: src/renderer/views/discover/found.ts
+msgid "Works linked to those stating {problem}"
+msgstr "Works linked to those stating {problem}"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Works of your library that it cites"
@@ -35096,9 +35112,17 @@ msgstr "Works that cite {library}, and works it cites"
 msgid "Works that cite it"
 msgstr "Works that cite it"
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Works that cite it…"
+msgstr "Works that cite it…"
+
 #: src/renderer/views/discover/Start.tsx
 msgid "Works that cite them"
 msgstr "Works that cite them"
+
+#: src/renderer/views/discover/found.ts
+msgid "Works that cite those stating {problem}"
+msgstr "Works that cite those stating {problem}"
 
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "Works that could be this file"
@@ -35107,6 +35131,10 @@ msgstr "Works that could be this file"
 #: src/renderer/views/discover/found.ts
 msgid "Works that several sources have are counted once in the {found}."
 msgstr "Works that several sources have are counted once in the {found}."
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Works that state {id}"
+msgstr "Works that state {id}"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Works they cite"

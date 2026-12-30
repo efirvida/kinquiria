@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useState } from "react";
-import { discoverHref, HREF } from "../../route";
+import { discoverHref, type FromProblem, HREF } from "../../route";
 import { NeedsModel, useHasModel } from "../../ui/AgentModel";
 import { Icon } from "../../ui/Icon";
 import { MenuButton, type MenuRow } from "../../ui/Menu";
@@ -294,17 +294,22 @@ function FromWorks({
   library,
   libraries,
   view,
+  problem,
   direction,
   bring,
   onLibrary,
+  onNoProblem,
   onDirection,
 }: {
   library: Location | undefined;
   libraries: readonly Location[];
   view: CitationsView | undefined;
+  /** Only the works that state this open problem, and not the library. */
+  problem: FromProblem | undefined;
   direction: Direction;
   bring: readonly MenuRow[];
   onLibrary(id: string): void;
+  onNoProblem(): void;
   onDirection(direction: Direction): void;
 }) {
   const { t } = useLingui();
@@ -314,10 +319,19 @@ function FromWorks({
       ? nameOf(location)
       : t`${nameOf(location)} · ${plural(count, { one: "# work", other: "# works" })}`;
   const without = view?.withoutDoi ?? 0;
+  const id = problem?.id;
   const label = library === undefined ? t`No library` : named(library, all);
   return (
     <div className="lit-mode">
-      <div className="lit-works">
+      <div className="lit-works" hidden={problem === undefined}>
+        <span className="chip chip-selected">
+          <Trans>Works that state {id}</Trans>
+        </span>
+        <button className="btn btn-ghost btn-sm" type="button" onClick={onNoProblem}>
+          <Trans>Use all my works</Trans>
+        </button>
+      </div>
+      <div className="lit-works" hidden={problem !== undefined}>
         <MenuButton
           className="btn"
           label={t`Library`}
@@ -351,7 +365,9 @@ function FromWorks({
         onChange={onDirection}
       />
       <p className="meta">
-        {view !== undefined &&
+        {problem?.text}
+        {problem === undefined &&
+          view !== undefined &&
           all !== undefined &&
           (without === 0 ? (
             <Trans>Every work has a DOI and can be asked about.</Trans>
@@ -442,6 +458,7 @@ export function Start({
   library,
   libraries,
   view,
+  problem,
   bring,
   recent,
   cannotSearch,
@@ -449,6 +466,7 @@ export function Start({
   children,
   onChange,
   onLibrary,
+  onNoProblem,
   onSearch,
   onOpen,
 }: {
@@ -464,6 +482,7 @@ export function Start({
   library: Location | undefined;
   libraries: readonly Location[];
   view: CitationsView | undefined;
+  problem: FromProblem | undefined;
   bring: readonly MenuRow[];
   recent: readonly Recent[];
   /** Why *Search* cannot be pressed now; empty when what is missing is on screen. */
@@ -473,6 +492,7 @@ export function Start({
   children?: ReactNode;
   onChange(change: Partial<Options>): void;
   onLibrary(id: string): void;
+  onNoProblem(): void;
   onSearch(): void;
   onOpen(item: Recent): void;
 }) {
@@ -548,9 +568,11 @@ export function Start({
           library={library}
           libraries={libraries}
           view={view}
+          problem={problem}
           direction={options.direction}
           bring={bring}
           onLibrary={onLibrary}
+          onNoProblem={onNoProblem}
           onDirection={(direction) => onChange({ direction })}
         />
       )}

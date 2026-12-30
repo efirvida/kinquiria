@@ -320,7 +320,7 @@ export const errorOf = (response: WorkbenchResponse) => {
 
 /** The words of the fixture's first PDF, or words it does not have, marked as a note or a highlight on its page. */
 export async function markPassage(
-  { call }: Harness,
+  { call }: Pick<Harness, "call">,
   quote: string,
   options: { text?: string; qualifiedRef?: string; path?: string } = {},
 ) {

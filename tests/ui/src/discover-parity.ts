@@ -13,6 +13,7 @@ import { ingestProviderJson } from "../../../packages/library/dist/index.js";
 import { importBibliography } from "./bibliography-seed.ts";
 import { FIXTURE_THEMES, libraryDir } from "./keyword-parity.ts";
 import { type LibraryApp, openSavedSearches, startLibraryApp } from "./library-app.ts";
+import { openProblems, seedProblems, selectProblem } from "./problems-parity.ts";
 import { normalizeKeyword } from "../../../packages/library/dist/index.js";
 
 /**
@@ -24,7 +25,7 @@ interface State {
   /** The mockup's hash. */
   readonly hash: string;
   /** What is done in the application only, to have what the mockup starts with. */
-  readonly before?: (page: Page) => Promise<void>;
+  readonly before?: (page: Page, app: LibraryApp) => Promise<void>;
   /** What is done in both. */
   readonly drive?: (page: Page) => Promise<void>;
 }
@@ -80,6 +81,19 @@ export const DISCOVER_STATES: Readonly<Record<string, State>> = {
   "discover start options": { ...START, drive: options },
   "discover works": { ...START, drive: works },
   "discover works no network": { route: "#/discover/works", hash: "#works-no-network", before: withNoNetwork },
+  "discover works problem": {
+    route: "#/discover/works",
+    hash: "#works-problem",
+    async before(page, app) {
+      await seedProblems(app);
+      await page.evaluate(() => { window.location.hash = "#/ledger"; });
+      await openProblems(page);
+      await selectProblem(page, "P-002");
+      await page.getByRole("button", { name: "Look for more" }).click();
+      await page.getByRole("menuitem", { name: "Works that cite it…" }).click();
+      await openSavedSearches(page);
+    },
+  },
   "discover works options": {
     ...START,
     async drive(page) {
@@ -321,11 +335,11 @@ export async function seedDiscoverVocabulary(app: LibraryApp): Promise<void> {
   });
 }
 
-export async function openDiscoverParity(page: Page, mockup: Page, state: State): Promise<void> {
+export async function openDiscoverParity(page: Page, mockup: Page, state: State, app: LibraryApp): Promise<void> {
   page.setDefaultTimeout(15_000);
   await openSavedSearches(page);
   if (state.route.includes("results")) await expect(page.getByRole("row", { name: /^Cohesive-zone calibration/ })).toBeVisible();
   if (state.route.endsWith("build")) await expect(page.locator("#vd-list")).toContainText("Fatigue models");
-  await state.before?.(page);
+  await state.before?.(page, app);
   for (const each of [page, mockup]) await state.drive?.(each);
 }

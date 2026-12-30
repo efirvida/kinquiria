@@ -20197,6 +20197,10 @@ msgstr "Ninguna de las obras incluidas tiene su texto en tu biblioteca."
 msgid "None of the themes"
 msgstr "Ninguno de los temas"
 
+#: src/renderer/i18n/server-sentences.ts
+msgid "None of the works that state {id} has a DOI to ask with."
+msgstr "Ninguna de las obras que plantean {id} tiene DOI con el que preguntar."
+
 #: src/renderer/views/files/check/words.ts
 msgid "None of them is marked as supporting it."
 msgstr "Ninguno está marcado como que la apoya."
@@ -33465,6 +33469,10 @@ msgstr "Usar otra vez"
 msgid "Use again: {before} as {field}"
 msgstr "Usar otra vez: {before} en {field}"
 
+#: src/renderer/views/discover/Start.tsx
+msgid "Use all my works"
+msgstr "Usar todas mis obras"
+
 #: src/renderer/views/files/Compare.tsx
 msgid "Use all of it"
 msgstr "Usarlo entero"
@@ -35044,6 +35052,10 @@ msgstr "obras como mucho"
 msgid "Works by number of citations"
 msgstr "Obras por número de citas"
 
+#: src/renderer/views/discover/found.ts
+msgid "Works cited by those stating {problem}"
+msgstr "Obras citadas por las que plantean {problem}"
+
 #: src/renderer/views/agent/SuggestedWorks.tsx
 msgid "works for your library"
 msgstr "obras para tu biblioteca"
@@ -35059,6 +35071,10 @@ msgstr "Obras que tengo"
 #: src/renderer/views/agent/SessionView.tsx
 msgid "Works in this project from its own window"
 msgstr "Trabaja en este proyecto desde su propia ventana"
+
+#: src/renderer/views/discover/found.ts
+msgid "Works linked to those stating {problem}"
+msgstr "Obras enlazadas con las que plantean {problem}"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Works of your library that it cites"
@@ -35096,9 +35112,17 @@ msgstr "Obras que citan {library}, y obras que cita"
 msgid "Works that cite it"
 msgstr "Obras que la citan"
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Works that cite it…"
+msgstr "Obras que lo citan…"
+
 #: src/renderer/views/discover/Start.tsx
 msgid "Works that cite them"
 msgstr "Obras que las citan"
+
+#: src/renderer/views/discover/found.ts
+msgid "Works that cite those stating {problem}"
+msgstr "Obras que citan a las que plantean {problem}"
 
 #: src/renderer/views/library/TitleMatch.tsx
 msgid "Works that could be this file"
@@ -35107,6 +35131,10 @@ msgstr "Obras que podrían ser este archivo"
 #: src/renderer/views/discover/found.ts
 msgid "Works that several sources have are counted once in the {found}."
 msgstr "Las obras que tienen varias fuentes cuentan una vez en las {found}."
+
+#: src/renderer/views/discover/Start.tsx
+msgid "Works that state {id}"
+msgstr "Obras que plantean {id}"
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Works they cite"

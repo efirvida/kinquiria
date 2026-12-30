@@ -134,6 +134,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "No work is included by its title and abstract yet.": msg({ message: "No work is included by its title and abstract yet." }),
   "Nobody else has work in its nodes.": msg({ message: "Nobody else has work in its nodes." }),
   "None of the included works has its text in your library.": msg({ message: "None of the included works has its text in your library." }),
+  "None of the works that state {id} has a DOI to ask with.": msg({ message: "None of the works that state {id} has a DOI to ask with." }),
   "None of these works can be read: add their PDFs to a library that can be changed.": msg({ message: "None of these works can be read: add their PDFs to a library that can be changed." }),
   "Not begun again if its node fails.": msg({ message: "Not begun again if its node fails." }),
   "Nothing can be run in a folder of {name}.": msg({ message: "Nothing can be run in a folder of {name}." }),

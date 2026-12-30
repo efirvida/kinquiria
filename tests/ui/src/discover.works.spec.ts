@@ -2,6 +2,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { addDialog, answer, dock, found, KEY, more, options, search, sent, withKey, work } from "./discover-app.ts";
 import { type LibraryApp, openApp, seedDiscover, startLibraryApp, test, watch } from "./library-app.ts";
+import { openProblems, seedProblems, selectProblem } from "./problems-parity.ts";
 
 /** "Works I have" (ADR-0074): who cites the works of a library, what they cite, or both. A stand-in OpenAlex answers. */
 const WORKS = "#/discover/works";
@@ -114,6 +115,35 @@ test("Works I have: a search of citations that fails keeps the earlier answer an
     await expect(found(page)).toHaveCount(3);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) }))).toEqual([]);
+  });
+});
+
+test("an open problem: only the works that state it are asked who cites them, and the list says so", async ({ page }) => {
+  await withApp(async (app, fake) => {
+    await seedProblems(app);
+    const id = "P-001";
+    const calls = sent(page);
+    const seen = await watch(page, app.origin);
+    await openApp(page, app, "#/ledger");
+    await openProblems(page);
+    await selectProblem(page, id);
+    await dock(page).getByRole("button", { name: "Look for more" }).click();
+    await page.getByRole("menuitem", { name: "Works that cite it…" }).click();
+    await expect(page.getByText(`Works that state ${id}`)).toBeVisible();
+    await expect(page.getByText("How the thickness of the bond line changes the life of a joint under variable loading")).toBeVisible();
+    await search(page).click();
+    await expect(page.getByRole("heading", { name: `Works that cite those stating ${id}` })).toBeVisible({ timeout: 20_000 });
+    await expect(found(page).first()).toBeVisible();
+    expect(calls.find(({ method }) => method === "discover.expand")?.params).toMatchObject({ libraryId: "thesis", direction: "citations", depth: 1, problem: id });
+    // One work states it, so one DOI is asked about.
+    const filter = new URL(fake.requests.find((url) => url.includes("filter=doi"))!).searchParams.get("filter");
+    expect(filter).not.toContain("|");
+    // What was asked opens again as it was, and the person can go back to the whole library.
+    await page.getByRole("button", { name: "See and edit the search" }).click();
+    await page.getByRole("button", { name: "Use all my works" }).click();
+    await expect(page.getByRole("button", { name: /^Thesis · \d+ works/ })).toBeVisible();
+    await expect(page.getByText(`Works that state ${id}`)).toBeHidden();
+    expect(seen).toEqual({ errors: [], forbidden: [], failed: [] });
   });
 });
 

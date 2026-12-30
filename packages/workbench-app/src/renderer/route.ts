@@ -338,6 +338,22 @@ export const takePendingQuestion = (): string | undefined => {
   pendingQuestion = undefined;
   return text;
 };
+/** An open problem whose stating works Discover starts from, to find what cites them (ADR-0017). */
+export interface FromProblem {
+  readonly id: string;
+  readonly text: string;
+  readonly libraryId: string;
+}
+let pendingProblem: FromProblem | undefined;
+export const goCiting = (problem: FromProblem): void => {
+  pendingProblem = problem;
+  window.location.hash = discoverHref("works");
+};
+export const takePendingProblem = (): FromProblem | undefined => {
+  const problem = pendingProblem;
+  pendingProblem = undefined;
+  return problem;
+};
 /** A question for the agent, written in the search box: a new session opens with it in its box, ready to be sent. */
 let pendingAsk: string | undefined;
 export const goAsk = (text: string): void => {

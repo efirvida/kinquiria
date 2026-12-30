@@ -216,6 +216,11 @@ const LOOK_TOOLS = [
 ] as const;
 const MAX_PROPOSALS = 8;
 const MAX_WORKS = 60;
+const MAX_CLAIMS = 8;
+type Claimed = Pick<
+  Methods["ledger.claims"]["result"]["claims"][number],
+  "id" | "text" | "status" | "supporting" | "refuting"
+>;
 
 interface Readable {
   readonly library: { readonly id: string; readonly root: string };
@@ -230,10 +235,13 @@ export function buildProblemsPrompt(
     theme,
     problem,
     known,
+    claims = [],
   }: {
     readonly theme?: { readonly id: string; readonly name: string } | undefined;
     readonly problem?: Listed[number] | undefined;
     readonly known: Listed;
+    /** The claims of the project: where they are weak is where something may not be known (ADR-0017 decision 6). */
+    readonly claims?: readonly Claimed[];
   },
 ): string {
   const quoting =
@@ -244,12 +252,30 @@ export function buildProblemsPrompt(
         `- ${library.id}: ${library.root}\n${works.map(({ ref, name }) => `  - ${ref} ${name}`).join("\n")}${total > works.length ? `\n  - and ${total - works.length} more that library_retrieve finds` : ""}`,
     )
     .join("\n");
+  const accepted = claims.filter(({ status }) => status === "promoted");
+  const listed = (rows: readonly Claimed[]) =>
+    rows.slice(0, MAX_CLAIMS).map(({ id, text }) => `- ${id}: ${text}`);
+  const disputed = listed(
+    accepted.filter(({ supporting, refuting }) => supporting > 0 && refuting > 0),
+  );
+  const alone = listed(
+    accepted.filter(({ supporting, refuting }) => supporting === 1 && refuting === 0),
+  );
   const task =
     problem === undefined
       ? [
           `Find what the works of this project${theme === undefined ? "" : ` about the theme “${theme.name}”`} say is not known: open questions, limits they admit and work they leave for the future.`,
           "Look in the introduction, the discussion and the conclusions of each work, and search with library_retrieve for the ways authors say it: “remains unclear”, “is not known”, “future work”, “has not been tested”, “further research”.",
           `For each problem call problems_propose once: what is not known in one sentence of your own, the conditions the work states it for (omit scope when it states none), and in works the words of the work that says so, with relation poses. When another of these works says something about the same problem, add it in the same call with its relation.${theme === undefined ? "" : ` Pass theme: ${theme.id}.`} Propose at most ${MAX_PROPOSALS}: the ones that a researcher could work on, not general phrases.`,
+          disputed.length === 0
+            ? undefined
+            : `Works disagree about these claims of the person. Look also for what the works say is not settled about them:\n${disputed.join("\n")}`,
+          alone.length === 0
+            ? undefined
+            : `These claims of the person rest on one piece of evidence. Look also for works that say more is needed about them:\n${alone.join("\n")}`,
+          disputed.length + alone.length === 0
+            ? undefined
+            : "A claim is not a problem by itself: without a work that says so in its own words, propose nothing about it.",
           "A problem that one of these works solves is still worth proposing: add the work that solves it.",
           known.length === 0
             ? undefined
@@ -291,6 +317,7 @@ export function createProblemSearch(options: {
   ) => Methods["library.sources"]["result"];
   readonly themeName: (libraryId: string, themeId: string) => string | undefined;
   readonly problems: () => Promise<Listed>;
+  readonly claims: () => Promise<readonly Claimed[]>;
   readonly ready: () => void;
   readonly start: (request: {
     text: string;
@@ -345,6 +372,7 @@ export function createProblemSearch(options: {
           theme: theme === undefined ? undefined : { id: theme.themeId, name: name ?? "" },
           problem: about,
           known,
+          claims: await options.claims(),
         }),
         shown:
           about !== undefined

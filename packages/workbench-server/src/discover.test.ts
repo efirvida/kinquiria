@@ -35,7 +35,7 @@ import {
   type WorkbenchEvent,
 } from "./protocol.js";
 import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
-import { errorOf, NOW } from "./test-support.js";
+import { errorOf, markPassage, NOW } from "./test-support.js";
 
 const REFS = fileURLToPath(new URL("../src/fixtures/refs.bib", import.meta.url));
 const FAKE_KEY = "fake-key-0123456789-abcdef";
@@ -1044,6 +1044,30 @@ test("Discover expands canned OpenAlex seeds into ranked candidates with reached
       assert.equal((await listed())?.undecided, 1);
       // Years are the person's: what is outside them was read, and is not listed.
       const ask = { libraryId: "thesis", direction: "both", depth: 1, budget: 5 } as const;
+      // From an open problem: only the works that state it, and what is found is judged by the problem.
+      assert.equal(
+        errorOf(await context.raw("discover.expand", { ...ask, problem: "P-009" })).code,
+        "not_found",
+      );
+      const note = await markPassage(context, "Fixture full text number 1 about wave");
+      const { id: problem } = await context.call("problems.save", {
+        text: "How waves cross a joint.",
+        scope: "Thin plates",
+        works: [{ note: note.id, relation: "poses" }],
+      });
+      const about = await context.call("discover.expand", { ...ask, problem });
+      assert.deepEqual(
+        [about.expansion.seeds, about.expansion.about],
+        [
+          1,
+          {
+            problem,
+            text: "How waves cross a joint.",
+            question:
+              "Does it solve, or try to solve, this open problem: How waves cross a joint? It applies to: Thin plates",
+          },
+        ],
+      );
       const narrow = await context.call("discover.expand", { ...ask, yearTo: 2023 });
       assert.deepEqual([narrow.candidates.length, narrow.expansion.yearTo], [0, 2023]);
       assert.equal(narrow.expansion.used, 3);

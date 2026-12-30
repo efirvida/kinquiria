@@ -221,11 +221,19 @@ export interface DoiChecks {
   readonly unverified: number;
 }
 
+/** The open problem whose works a walk started from (ADR-0017), and what a work found is judged by. */
+export interface ExpansionAbout {
+  readonly problem: string;
+  readonly text: string;
+  readonly question: string;
+}
 export interface ExpansionRecord {
   readonly rejected?: readonly RejectedWork[];
   readonly id: string;
   readonly ts: string;
   readonly libraryId?: string;
+  /** Absent when it started from all the references of the library. */
+  readonly about?: ExpansionAbout;
   readonly direction: "references" | "citations" | "both";
   readonly depth: number;
   readonly budget: number;

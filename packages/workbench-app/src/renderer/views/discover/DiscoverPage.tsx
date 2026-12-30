@@ -7,9 +7,11 @@ import {
   type DiscoverShown,
   discoverHref,
   discoverPlace,
+  type FromProblem,
   goImport,
   resultsHref,
   takePendingBuild,
+  takePendingProblem,
   takePendingQuestion,
   useHash,
 } from "../../route";
@@ -79,6 +81,7 @@ interface WorksSearch {
   readonly direction: Direction;
   readonly steps: number;
   readonly requests: number;
+  readonly problem?: FromProblem | undefined;
   readonly yearFrom?: number | undefined;
   readonly yearTo?: number | undefined;
 }
@@ -125,6 +128,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   // A keyword, a term or a theme that asks for its literature opens the builder with itself in it.
   const [asked] = useState(takePendingBuild);
   const [said] = useState(takePendingQuestion);
+  const [problem, setProblem] = useState(takePendingProblem);
   const operations = useOperation();
 
   const providersRead = useRequest("discover.providers", {});
@@ -175,7 +179,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   // The last question is there to go on from, until the person writes one.
   const [wrote, setWrote] = useState(said !== undefined);
   const question = wrote ? options.question : (lastQuestion ?? options.question);
-  const [chosenLibrary, setChosenLibrary] = useState<string>();
+  const [chosenLibrary, setChosenLibrary] = useState(problem?.libraryId);
   const libraries = path.filter(({ status }) => status === "ok" || status === "unnamed");
   const library =
     libraries.find(({ id }) => id === (chosenLibrary ?? libraryId)) ??
@@ -283,10 +287,10 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
       },
     );
   const searchWorks = (search: WorksSearch) => {
-    const title = linkedTitle(search.direction, libraryName(search.libraryId));
+    const title = linkedTitle(search.direction, libraryName(search.libraryId), search.problem?.id);
     const years = yearsWords(search.yearFrom, search.yearTo);
     // Who cites them, one step away, is kept for each library: it also says which of the works each one cites.
-    if (search.direction === "citations" && search.steps === 1)
+    if (search.problem === undefined && search.direction === "citations" && search.steps === 1)
       return running(
         { title, years, plain: true },
         "works",
@@ -322,6 +326,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
               depth: search.steps,
               budget: search.requests,
               ...inYears(search),
+              ...(search.problem === undefined ? {} : { problem: search.problem.id }),
               searchId,
             }),
         ),
@@ -376,6 +381,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
         direction: options.direction,
         steps: options.steps,
         requests: options.requests,
+        problem,
         ...years,
       });
     else if (from === "build")
@@ -486,13 +492,25 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
     ? live.title
     : (saved?.name ??
       (expansion !== undefined
-        ? linkedTitle(expansion.direction, libraryName(expansion.libraryId))
+        ? linkedTitle(
+            expansion.direction,
+            libraryName(expansion.libraryId),
+            expansion.about?.problem,
+          )
         : citations !== undefined
           ? linkedTitle("citations", libraryName(citations.libraryId))
           : newest === undefined
             ? (session?.title ?? "")
             : runTitle(newest)));
   const linked = expansion ?? citations;
+  const about: FromProblem | undefined =
+    expansion?.about === undefined || expansion.libraryId === undefined
+      ? undefined
+      : {
+          id: expansion.about.problem,
+          text: expansion.about.text,
+          libraryId: expansion.libraryId,
+        };
   const shownYears = isLive
     ? live.years
     : linked !== undefined
@@ -524,6 +542,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
           ...formYears(linked),
         });
       if (linked?.libraryId !== undefined) setChosenLibrary(linked.libraryId);
+      setProblem(about);
       openPage("works");
       return;
     }
@@ -570,6 +589,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
         direction: expansion?.direction ?? "citations",
         steps: expansion?.depth ?? 1,
         requests: linked.budget,
+        problem: about,
         ...inYears(linked),
       });
     } else if (query !== undefined) await searchWords(query, title);
@@ -583,7 +603,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
       fail(failure);
     }
   };
-  const helpQuestion = newest?.question ?? lastQuestion;
+  const helpQuestion = expansion?.about?.question ?? newest?.question ?? lastQuestion;
   const cannotAsk =
     helpQuestion === undefined
       ? t`The agent needs a question to judge by: search with one first`
@@ -740,6 +760,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
             library={library}
             libraries={libraries}
             view={view}
+            problem={problem}
             bring={[
               {
                 label: t`A file with references, or a PDF…`,
@@ -756,6 +777,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
               change(next);
             }}
             onLibrary={setChosenLibrary}
+            onNoProblem={() => setProblem(undefined)}
             onSearch={start}
             onOpen={(item: Recent) => {
               setLive((now) => (operations.running ? now : undefined));

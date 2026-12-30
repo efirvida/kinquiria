@@ -8,6 +8,7 @@ import { DOI_CHECK_BUDGET, verifyDiscoverWorks } from "./discover-doi.js";
 import { mergeFields } from "./discover-merge.js";
 import {
   DISCOVER_DIRECTORY,
+  type ExpansionAbout,
   type ExpansionRecord,
   recordExpansion,
   type StoredWork,
@@ -20,6 +21,10 @@ export interface ExpandFromSeedsRequest {
   readonly workspace: string;
   readonly libraryRoot: string;
   readonly libraryId?: string;
+  /** Only these references of the library, by id, and not all of them. */
+  readonly sourceIds?: readonly string[];
+  /** The open problem the walk is made for; it is kept with the walk. */
+  readonly about?: ExpansionAbout;
   readonly direction: "references" | "citations" | "both";
   readonly depth: number;
   readonly budget: number;
@@ -101,7 +106,12 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
   assertLedgerTree(request.workspace, workspacePath(request.workspace, DISCOVER_DIRECTORY));
   if (!existsSync(join(root, "library"))) throw new Error("an existing library is required");
   const catalog = LibraryCatalog.open(root);
-  const allSeeds = catalog.state.sources.flatMap((source) => {
+  const { sourceIds } = request;
+  const from =
+    sourceIds === undefined
+      ? catalog.state.sources
+      : catalog.state.sources.filter(({ id }) => sourceIds.includes(id));
+  const allSeeds = from.flatMap((source) => {
     const doi = source.externalIds.find((id) => id.scheme === "doi")?.value;
     return doi === undefined ? [] : [doi];
   });
@@ -341,6 +351,7 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
   const record = recordExpansion(request.workspace, {
     ts: (request.now ?? (() => new Date()))().toISOString(),
     ...(libraryId === undefined ? {} : { libraryId }),
+    ...(request.about === undefined ? {} : { about: request.about }),
     direction: request.direction,
     depth: request.depth,
     budget: request.budget,

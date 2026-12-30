@@ -250,6 +250,8 @@ const expansionOptional = {
   frontierDropped: int(),
   doiChecks,
   libraryId,
+  /** It started from the works that state this open problem; `question` is what a work found is judged by. */
+  about: object({ problem: nonEmpty(), text: str(), question: nonEmpty() }),
   yearFrom: int(),
   yearTo: int(),
 };
@@ -438,7 +440,8 @@ export const DISCOVER_METHODS = {
         depth: int(),
         budget: int(),
       },
-      { ...years, searchId: nonEmpty() },
+      /** `problem`: only from the works of the library that state this open problem (ADR-0017). */
+      { ...years, searchId: nonEmpty(), problem: nonEmpty() },
     ),
     result: expansionResult,
   },

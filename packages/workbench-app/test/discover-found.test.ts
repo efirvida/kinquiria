@@ -193,6 +193,7 @@ test("Discover the last searches: a session is one, the newest is first, whateve
     ],
   );
   assert.equal(linkedTitle("references", "Thesis"), "Works that Thesis cites");
+  assert.equal(linkedTitle("citations", "Thesis", "P-003"), "Works that cite those stating P-003");
 });
 
 test("Discover the last searches: one with a name is a row, of the run that it opens; the same words elsewhere are another", () => {

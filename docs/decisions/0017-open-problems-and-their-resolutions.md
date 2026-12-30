@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-25
 **Status:** Accepted (built in part, 2026-12-25). History: Proposed (no spike run); Accepted as intent (2026-12-10, acceptance review)
-**Implementation:** built in part. Built: the record kinds `problem` and `problem-link` with the relations `poses`, `reaffirms`, `addresses`, `resolves` and `disputes`, each link with its passage and its locator check (`packages/ledger/src/problems.ts`); what the agent proposes waits outside the ledger until a person keeps it (`problems_propose`, `packages/harness/src/problem-proposals.ts`); the server methods `problems.*` and the task that reads the library (`packages/workbench-server/src/problems.ts`); the page, beside the claims (`docs/design/mockups/problems.html`, `views/ledger/Problems.tsx`), which counts later works in words and stores no `open`/`solved` state. The page filters by the themes of the works that state a problem, and says under a work that solves one problem which others that work states (amendment of 2026-12-26). What the agent proposes as `resolves` or `disputes` is read again by a second model call. Two problems that are one are merged and separated by a person, and the agent can propose it (`problems_same`; amendment of 2026-12-30). Not built: the case family that measures the proposals. The trial of option D was done once on 2026-12-25 on a demonstration library: every proposal rested on its passage, and nine of twelve problems were missed, which the page says before the agent is asked.
+**Implementation:** built in part. Built: the record kinds `problem` and `problem-link` with the relations `poses`, `reaffirms`, `addresses`, `resolves` and `disputes`, each link with its passage and its locator check (`packages/ledger/src/problems.ts`); what the agent proposes waits outside the ledger until a person keeps it (`problems_propose`, `packages/harness/src/problem-proposals.ts`); the server methods `problems.*` and the task that reads the library (`packages/workbench-server/src/problems.ts`); the page, beside the claims (`docs/design/mockups/problems.html`, `views/ledger/Problems.tsx`), which counts later works in words and stores no `open`/`solved` state. The page filters by the themes of the works that state a problem, and says under a work that solves one problem which others that work states (amendment of 2026-12-26). What the agent proposes as `resolves` or `disputes` is read again by a second model call. Two problems that are one are merged and separated by a person, and the agent can propose it (`problems_same`; amendment of 2026-12-30). The works that cite those stating a problem are looked for from the problem itself, and the search for problems is told which claims are weak (amendment of 2026-12-30, second). Not built: the case family that measures the proposals. The trial of option D was done once on 2026-12-25 on a demonstration library: every proposal rested on its passage, and nine of twelve problems were missed, which the page says before the agent is asked.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0007](0007-grounded-retrieval.md); [ADR-0010](0010-acquisition-and-enrichment.md) decision 8; [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md); [ADR-0016](0016-ledger-and-code-harness.md); classification epic #162, cases #164, spike #165, taxonomy #174, assignments #175
 
@@ -216,3 +216,19 @@ Decision 8 is built as follows.
 - **Only problems of one library**, because a problem rests on the references of its library, and only those a person kept.
 - **The agent proposes, with its reason** (`problems_same`), as the first part of the task that looks for problems. It is asked whether a work that solves one under its conditions solves the other, and told that the same subject or the same words are not enough. The proposal is shown on both problems, with the other's sentence, its conditions and the reason, and is not part of the record until a person merges them.
 - **What was tried:** on the demonstration library, with one pair said in other words and one pair with the same words under other conditions, Haiku 5.5 and Opus 5.6 each proposed the first pair and not the second. One pair of each kind is a trial, not a measurement. Asked at the end of the task instead of at its start, Haiku proposed nothing.
+
+## Amendment (2026-12-30, second): coverage, weak claims and the works that cite
+
+**Coverage gaps (decision 1)** are in the page of a theme, part Coverage: the years with no reference, those with no full
+text, the works cited often and not in the library, and the keyword with few references. Each leads to its search. They are
+not given to the agent that looks for problems: it can only propose what a work says in its own words, and that a year has
+no reference is not said by any work.
+
+**Weak claims (decision 6)** are given to it: the accepted claims about which works disagree, and those with one piece of
+evidence. They say where to look. A claim is never a problem by itself.
+
+**Resolution candidates (decision 6)** come from *Look for more › Works that cite it…* on a problem. Discover opens with
+only the works that state it as the start; the person chooses steps, years and requests. The walk keeps the problem, its
+list is named by it, and when the agent assesses the list it judges each work by the problem and what it applies to. What
+the person adds to the library is then read whole by *Look in my library*, which is where a link is proposed with its
+passage: a title and an abstract do not say that a problem is solved (constraint 6).

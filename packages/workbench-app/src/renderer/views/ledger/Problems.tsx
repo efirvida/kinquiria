@@ -3,7 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Fragment, type KeyboardEvent, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { passageHref } from "../../pdf/target";
-import { goQuestion, HREF } from "../../route";
+import { goCiting, goQuestion, HREF } from "../../route";
 import { AgentButton, Reason } from "../../ui/AgentModel";
 import { copyText } from "../../ui/clipboard";
 import { Failure } from "../../ui/Failure";
@@ -16,6 +16,7 @@ import { LookForProblems, MergeProblem, useReadable } from "./ProblemDialogs";
 import {
   LATER,
   leftOpen,
+  libraryOf,
   mergeable,
   type Problem,
   type ProblemList,
@@ -333,6 +334,7 @@ function ProblemPanel({
   const [merging, setMerging] = useState(false);
   const [failure, setFailure] = useState<string>();
   const { id, text, scope, proposed, works, merged, same } = problem;
+  const from = libraryOf(problem);
   const act = async (request: () => Promise<unknown>) => {
     setBusy(true);
     setFailure(undefined);
@@ -482,6 +484,15 @@ function ProblemPanel({
             rows={[
               // Without a model that page says how a search is made by hand.
               { label: t`Search the literature…`, icon: "search", run: () => goQuestion(text) },
+              ...(from === undefined
+                ? []
+                : [
+                    {
+                      label: t`Works that cite it…`,
+                      icon: "link" as const,
+                      run: () => goCiting({ id, text, libraryId: from }),
+                    },
+                  ]),
               { label: t`Add a passage…`, icon: "quote", run: () => onEdit(true) },
               {
                 label: t`Look in my library`,
