@@ -81,7 +81,7 @@ export function keepCurve(app: LibraryApp): void {
   mkdirSync(layoutPath(app.fixture.projectDir, "keptOutputRecords"), { recursive: true });
   writeFileSync(layoutPath(app.fixture.projectDir, "keptOutputRecords", `${file}.artifact.json`), `${record}\n`);
 }
-/** Chooses for main.tex a journal whose rules say the sizes of a figure. */
+/** Chooses for the main manuscript a journal whose rules say the sizes of a figure. */
 export async function chooseJournal(app: LibraryApp): Promise<void> {
   const { id } = (await app.call("submission.rules.save", {
     name: "Composite Structures",
@@ -92,7 +92,9 @@ export async function chooseJournal(app: LibraryApp): Promise<void> {
     formats: [],
     figureSizes: JOURNAL_SIZES,
   })) as { id: string };
-  await app.call("submission.check", { path: "main.tex", rules: id });
+  const list = (await app.call("manuscript.list", {})) as { files: { path: string; document?: true }[]; main?: string };
+  const path = list.main ?? (list.files.find(({ document }) => document) ?? list.files[0])?.path;
+  await app.call("submission.check", { path, rules: id });
 }
 
 export const savedFigure = (app: LibraryApp) => JSON.parse(readFileSync(join(app.fixture.projectDir, FIGURE_PATH), "utf8"));
