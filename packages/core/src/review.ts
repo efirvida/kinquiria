@@ -171,6 +171,8 @@ export interface Review {
   readonly subject: ReviewSubject;
   /** Files of the project the person added to what is read. */
   readonly files: readonly string[];
+  /** A script or a notebook that repeats a case whose result is known: it is run with the calculation. */
+  readonly knownCase?: string;
   readonly reviewers: readonly Reviewer[];
   readonly judges: readonly Judge[];
   readonly rounds: readonly ReviewRound[];
@@ -232,10 +234,11 @@ export function createReview(input: {
 
 export function editReview(
   review: Review,
-  change: Partial<Pick<Review, "level" | "files" | "reviewers" | "judges">>,
+  change: Partial<Pick<Review, "level" | "files" | "reviewers" | "judges" | "knownCase">>,
 ): Review {
   at(review, "draft", "The review has started: who takes part can no longer change.");
-  return { ...review, ...change };
+  const { knownCase, ...next } = { ...review, ...change };
+  return knownCase === undefined || knownCase === "" ? next : { ...next, knownCase };
 }
 
 /** What a call to a model for the person used; it changes nothing else. */
@@ -306,6 +309,12 @@ export function startReview(
     step: "evidence",
     rounds: [newRound(1, input.now, input.frozen, [])],
   };
+}
+
+/** What is known before the calculations have run again: it is seen meanwhile, and the step goes on. */
+export function noteEvidence(review: Review, evidence: readonly Evidence[]): Review {
+  at(review, "evidence", "The evidence of this round has already been prepared.");
+  return inRound(review, { evidence });
 }
 
 /** Step 2: the checks that are no opinion are in. A later round goes to the author: its concerns are known. */

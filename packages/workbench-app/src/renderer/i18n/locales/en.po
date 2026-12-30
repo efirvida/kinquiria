@@ -1157,6 +1157,13 @@ msgstr "{0} has no colours for the text."
 msgid "{0} has no passage that supports it"
 msgstr "{0} has no passage that supports it"
 
+#. placeholder {0}: v("value")
+#. placeholder {1}: v("unit")
+#. placeholder {2}: v("said")
+#: src/renderer/views/files/check/words.ts
+msgid "{0} is in {1}, and the text says {2}"
+msgstr "{0} is in {1}, and the text says {2}"
+
 #. placeholder {0}: v("id")
 #: src/renderer/views/files/check/words.ts
 msgid "{0} is in the abstract and no panel reviewed it"
@@ -3033,6 +3040,10 @@ msgstr "{n, plural, one {# from another place} other {# from another place}}"
 #: src/renderer/views/systematic/Flow.tsx
 msgid "{n, plural, one {# from the references of other works} other {# from the references of other works}}"
 msgstr "{n, plural, one {# from the references of other works} other {# from the references of other works}}"
+
+#: src/renderer/views/files/check/words.ts
+msgid "{n, plural, one {# number has in the text the unit its table gives} other {# numbers have in the text the unit their table gives}}"
+msgstr "{n, plural, one {# number has in the text the unit its table gives} other {# numbers have in the text the unit their table gives}}"
 
 #: src/renderer/views/files/check/words.ts
 msgid "{n, plural, one {# percentage is the one its count gives} other {# percentages are the ones their counts give}}"
@@ -5660,6 +5671,10 @@ msgstr "A scan cannot be read on this computer"
 msgid "A script or a notebook"
 msgstr "A script or a notebook"
 
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out"
+msgstr "A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out"
+
 #: src/renderer/views/startup/Start.tsx
 msgid "A script or a notebook, in Python, R or Julia."
 msgstr "A script or a notebook, in Python, R or Julia."
@@ -8000,6 +8015,10 @@ msgstr "Bars of one colour"
 msgid "Before"
 msgstr "Before"
 
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Before anyone reads, this is run again in a copy of the project: {names}."
+msgstr "Before anyone reads, this is run again in a copy of the project: {names}."
+
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "Before each job"
 msgstr "Before each job"
@@ -9175,6 +9194,7 @@ msgstr "Choose the passage"
 msgid "Choose the passage: it could not be placed."
 msgstr "Choose the passage: it could not be placed."
 
+#: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/computers/ServiceFields.tsx
 #: src/renderer/views/ledger/EvidenceField.tsx
 #: src/renderer/views/library/SamePerson.tsx
@@ -16172,6 +16192,11 @@ msgstr "Its size is in <0>Appearance</0>."
 msgid "its sources"
 msgstr "its sources"
 
+#. placeholder {0}: v("unit")
+#: src/renderer/views/files/check/words.ts
+msgid "Its table gives it in {0}."
+msgstr "Its table gives it in {0}."
+
 #. placeholder {0}: v("now")
 #: src/renderer/views/files/check/words.ts
 msgid "Its table was kept again, and says {0}."
@@ -16716,6 +16741,18 @@ msgstr "Kinds of work"
 #: src/renderer/views/library/Bibliometrics.tsx
 msgid "Known"
 msgstr "Known"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Known case"
+msgstr "Known case"
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Known case: {knownCase}."
+msgstr "Known case: {knownCase}."
+
+#: src/renderer/views/agent/review/Draft.tsx
+msgid "Known case: none."
+msgstr "Known case: none."
 
 #: src/renderer/viewers/manuscript/insertKinds.ts
 msgid "Label"
@@ -20132,6 +20169,7 @@ msgstr "none"
 #: src/renderer/viewers/figure-panels/PanelsStep.tsx
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/views/agent/review/Draft.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
 #: src/renderer/views/library/ExportedLibrary.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
@@ -35538,6 +35576,14 @@ msgstr "You can close this. It goes on, and For you shows how far it is."
 #: src/renderer/views/environments/making.tsx
 msgid "You can go on working."
 msgstr "You can go on working."
+
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "You can go on working. The calculation is running again in a copy of the project, and then you answer what is still open."
+msgstr "You can go on working. The calculation is running again in a copy of the project, and then you answer what is still open."
+
+#: src/renderer/views/agent/review/UnderWay.tsx
+msgid "You can go on working. The calculation is running again in a copy of the project, and they begin to read when it ends."
+msgstr "You can go on working. The calculation is running again in a copy of the project, and they begin to read when it ends."
 
 #: src/renderer/views/agent/review/UnderWay.tsx
 msgid "You can go on working. When {count, plural, one {the report is} =2 {the two reports are} =3 {the three reports are} =4 {the four reports are} =5 {the five reports are} other {the # reports are}} ready you will find it in <0>For you</0>."

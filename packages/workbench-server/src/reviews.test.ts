@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from "node:path";
 import { test } from "node:test";
 import { layoutPath } from "@kinquiria/core";
+import { pythonKernelAvailability } from "./kernel.js";
 import { seedLedger } from "./ledger-test-fixture.js";
 import type { ReviewView } from "./review-methods.js";
 import { type Instead, type StandIn, standInModels } from "./review-test-models.js";
@@ -22,7 +23,7 @@ interface Bench extends Harness, StandIn {
 }
 const bench = (
   run: (bench: Bench) => Promise<void>,
-  options: { instead?: Instead; points?: string } = {},
+  options: { instead?: Instead; points?: string; pythonKernel?: { python: string } } = {},
 ) => {
   const models = standInModels(options.points ?? POINTS, options.instead);
   return withHarness(
@@ -35,7 +36,7 @@ const bench = (
       await set("reviewing", { models: FAMILIES });
       await set("judging", { models: FAMILIES.slice(0, 2) });
       const settled = async (id: string) => {
-        for (let i = 0; i < 400; i++) {
+        for (let i = 0; i < 6000; i++) {
           const review = await call("reviews.get", { id });
           if (!review.running) return review;
           await new Promise((resolve) => setTimeout(resolve, 10));
@@ -51,7 +52,10 @@ const bench = (
       await run(Object.assign(harness, models, { settled, panel }) as Bench);
       assert.equal(models.open, 0, "every session with the models is closed");
     },
-    { agent: models.agent },
+    {
+      agent: models.agent,
+      ...(options.pythonKernel === undefined ? {} : { pythonKernel: options.pythonKernel }),
+    },
   );
 };
 const states = (parts: readonly { state: string }[] | undefined) =>
@@ -569,3 +573,88 @@ test("the evidence says what the application knows: a run of this version, a quo
     );
     assert.deepEqual(of(claim, "quotation"), ["failed"], "the fixture's quotes are made up");
   }));
+
+const kernel = pythonKernelAvailability();
+const python = { skip: kernel.ok ? false : (kernel.reason ?? true) };
+const withKernel = { pythonKernel: { python: process.env.KINQUIRIA_PYTHON ?? "python3" } };
+test("the calculation is run again before anyone reads, and a known case with it", python, () =>
+  bench(async ({ call, settled, fixture, asked }) => {
+    const folder = join(fixture.projectDir, "analysis");
+    const cell = (source: string, text: string) => ({
+      cell_type: "code",
+      id: text.replace(/\W/g, ""),
+      metadata: {},
+      source,
+      execution_count: 1,
+      outputs: [{ output_type: "stream", name: "stdout", text: `${text}\n` }],
+    });
+    const notebook = (...cells: object[]) =>
+      JSON.stringify({ nbformat: 4, nbformat_minor: 5, metadata: {}, cells });
+    writeFileSync(
+      join(folder, "life.ipynb"),
+      notebook(cell("print('ratio', 13 / 10)", "ratio 1.3")),
+    );
+    writeFileSync(join(folder, "known.py"), "assert abs(2 * 2 - 4) < 0.01\n");
+    const { id } = await call("reviews.create", {
+      subject: { kind: "calculation", id: "analysis/life.ipynb" },
+      level: "second_look",
+    });
+    const draft = await call("reviews.edit", { id, knownCase: "analysis/known.py" });
+    assert.deepEqual(draft.before?.runs, ["analysis/life.ipynb", "analysis/known.py"]);
+    const begun = await call("reviews.start", { id });
+    assert.equal(begun.step, "evidence");
+    assert.equal(begun.running, true);
+    assert.equal(asked.length, 0, "nobody reads before the evidence is there");
+    const told = async (one: string) => {
+      const review = await settled(one);
+      assert.equal(review.step, "finished");
+      return new Map(
+        (review.rounds[0]?.evidence ?? []).map(({ kind, outcome, how }) => [
+          kind,
+          [outcome, how] as const,
+        ]),
+      );
+    };
+    const first = await told(id);
+    assert.equal(first.get("reproduction")?.[0], "passed", first.get("reproduction")?.[1]);
+    assert.equal(first.get("execution")?.[0], "passed");
+    assert.equal(first.get("known_case")?.[0], "passed", first.get("known_case")?.[1]);
+    assert.match(asked[0]?.user ?? "", /was run again, whole/, "the reviewer reads it");
+
+    writeFileSync(
+      join(folder, "life.ipynb"),
+      notebook(cell("print('ratio', 13 / 10)", "ratio 1.4")),
+    );
+    writeFileSync(join(folder, "known.py"), "assert 2 * 2 == 5\n");
+    const other = await call("reviews.create", {
+      subject: { kind: "calculation", id: "analysis/life.ipynb" },
+      level: "second_look",
+    });
+    await call("reviews.edit", { id: other.id, knownCase: "analysis/known.py" });
+    await call("reviews.start", { id: other.id });
+    const second = await told(other.id);
+    assert.deepEqual(second.get("reproduction")?.[0], "failed");
+    assert.match(second.get("reproduction")?.[1] ?? "", /1 of 1 values are others, by 7.1 %/);
+    assert.deepEqual(second.get("known_case")?.[0], "failed");
+    assert.match(second.get("known_case")?.[1] ?? "", /AssertionError/);
+    assert.match(
+      readFileSync(join(folder, "life.ipynb"), "utf8"),
+      /ratio 1.4/,
+      "the notebook of the person is as it was",
+    );
+  }, withKernel),
+);
+
+test("a review stopped while its calculation runs is cancelled", python, () =>
+  bench(async ({ call, fixture }) => {
+    writeFileSync(join(fixture.projectDir, "analysis/slow.py"), "import time\ntime.sleep(60)\n");
+    const { id } = await call("reviews.create", {
+      subject: { kind: "calculation", id: "analysis/slow.py" },
+      level: "second_look",
+    });
+    await call("reviews.start", { id });
+    const now = await call("reviews.cancel", { id });
+    assert.equal(now.step, "cancelled");
+    assert.equal(now.running, false);
+  }, withKernel),
+);

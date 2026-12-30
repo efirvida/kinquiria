@@ -30,6 +30,7 @@ export function UnderWay({ review }: { review: Review }) {
   const parts = partsOf(review);
   const judging = review.step === "judges";
   const count = parts.length;
+  const again = review.rounds.length > 1;
   const words = {
     waiting: t`Waiting`,
     reading: t`Reading`,
@@ -40,7 +41,17 @@ export function UnderWay({ review }: { review: Review }) {
     <>
       {review.step !== "cancelled" && (
         <p>
-          {judging ? (
+          {review.step === "evidence" && again ? (
+            <Trans>
+              You can go on working. The calculation is running again in a copy of the project, and
+              then you answer what is still open.
+            </Trans>
+          ) : review.step === "evidence" ? (
+            <Trans>
+              You can go on working. The calculation is running again in a copy of the project, and
+              they begin to read when it ends.
+            </Trans>
+          ) : judging ? (
             <Trans>
               You can go on working. When the judges have finished you will find it in{" "}
               <b>For you</b>.
@@ -67,37 +78,39 @@ export function UnderWay({ review }: { review: Review }) {
           )}
         </p>
       )}
-      <ul className="rows card" aria-label={judging ? t`Judges` : t`Reviewers`}>
-        {parts.map((part, at) => {
-          const reviewer = review.reviewers.find(({ id }) => id === part.from);
-          const judge = review.judges.find(({ id }) => id === part.from);
-          const number = at + 1;
-          return (
-            <li key={part.from}>
-              <div className="grow">
-                <p className="row-title">{reviewer?.name ?? t`Judge ${number}`}</p>
-                <p className="meta">
-                  {part.reason ??
-                    reviewer?.knows ??
-                    (judge === undefined ? "" : people.modelName(judge.model.id))}
-                </p>
-              </div>
-              {part.state === "reading" ? (
-                <span className="sess-run">
-                  <span className="adot" aria-hidden="true" />
-                  {words.reading}
-                </span>
-              ) : (
-                <span className={`st${part.state === "done" ? " is-on" : ""}`}>
-                  {part.state === "done" && <Icon name="check-circle" />}
-                  {words[part.state]}
-                </span>
-              )}
-              <Time part={part} startedAt={round?.startedAt ?? review.createdAt} />
-            </li>
-          );
-        })}
-      </ul>
+      {parts.length > 0 && (
+        <ul className="rows card" aria-label={judging ? t`Judges` : t`Reviewers`}>
+          {parts.map((part, at) => {
+            const reviewer = review.reviewers.find(({ id }) => id === part.from);
+            const judge = review.judges.find(({ id }) => id === part.from);
+            const number = at + 1;
+            return (
+              <li key={part.from}>
+                <div className="grow">
+                  <p className="row-title">{reviewer?.name ?? t`Judge ${number}`}</p>
+                  <p className="meta">
+                    {part.reason ??
+                      reviewer?.knows ??
+                      (judge === undefined ? "" : people.modelName(judge.model.id))}
+                  </p>
+                </div>
+                {part.state === "reading" ? (
+                  <span className="sess-run">
+                    <span className="adot" aria-hidden="true" />
+                    {words.reading}
+                  </span>
+                ) : (
+                  <span className={`st${part.state === "done" ? " is-on" : ""}`}>
+                    {part.state === "done" && <Icon name="check-circle" />}
+                    {words[part.state]}
+                  </span>
+                )}
+                <Time part={part} startedAt={round?.startedAt ?? review.createdAt} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <EvidenceFold round={round} opened />
       <DetailsFold review={review} />
     </>

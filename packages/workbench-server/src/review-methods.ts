@@ -211,6 +211,8 @@ const review = object(
     used: object({ tokens: int() }, { cost: num() }),
   },
   {
+    /** A script or a notebook that repeats a case whose result is known; it is run with the calculation. */
+    knownCase: nonEmpty(),
     /** A draft: what it would read and take, or `problem`, why it cannot start. Nothing has been asked of a model. */
     before: object(
       {},
@@ -220,6 +222,8 @@ const review = object(
         tokens: range,
         frozen: array(frozen),
         evidence: array(evidence),
+        /** The analyses that are run again, in a copy of the project, before anyone reads. */
+        runs: array(nonEmpty()),
       },
     ),
     /** `reviews.resume` has something to do: a part was cut short by closing the application, or is missing. */
@@ -314,6 +318,8 @@ export const REVIEW_METHODS = {
       {
         level,
         files: array(nonEmpty()),
+        /** Empty for none. */
+        knownCase: str(),
         reviewers: array(
           object(profile, {
             id: nonEmpty(),

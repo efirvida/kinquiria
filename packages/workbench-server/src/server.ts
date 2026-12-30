@@ -149,7 +149,7 @@ import { type AppInfo, type Methods, PROTOCOL_VERSION, type WorkbenchEvent } fro
 import { assetFile, createReaderService } from "./reader.js";
 import { createReading } from "./reading.js";
 import { createBringing } from "./reference-import.js";
-import { readReferences } from "./reference-index.js";
+import { listReferences, readReferences } from "./reference-index.js";
 import { createMergeService } from "./reference-merge.js";
 import {
   apaText,
@@ -1475,9 +1475,17 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
       documents,
       structure: (path) => manuscript.structure({ path }),
       lastCleanRun: scripts.lastCleanRun,
+      numbers: (path) => submission.numbers(path),
+      keptOf: (ids) =>
+        listReferences(options.projectDir).flatMap((one) =>
+          (one.type === "figure" || one.type === "table") && ids.includes(one.id)
+            ? [one.anchor.artifact]
+            : [],
+        ),
       ledgers: () => library.ledgers(),
       citable: () => library.citable(),
     },
+    again: resultsCheck,
     library: (limit) =>
       library
         .sources({ limit })

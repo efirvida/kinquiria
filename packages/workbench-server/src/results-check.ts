@@ -6,13 +6,14 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { isKeptFile, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import { compareTables, numberColumns, parseCsv, placeOutput } from "@kinquiria/formats";
 import { MethodError, refusal, safeMessage } from "./errors.js";
-import type { NbOutput } from "./ipynb.js";
+import { type NbOutput, parseNotebook } from "./ipynb.js";
 import type { JobCode } from "./jobs.js";
 import { type KernelInfo, type KernelSessions, NO_KERNEL_REASON } from "./kernel-sessions.js";
 import type { Methods } from "./methods.js";
@@ -56,6 +57,32 @@ export interface ResultsCheckOptions {
   readonly changed: (state: ResultsCheck) => void;
 }
 
+/** How a result came out again. */
+type CameAgain = Pick<CheckedResult, "values" | "changed" | "most"> & {
+  readonly outcome: NonNullable<CheckedResult["outcome"]>;
+};
+/** One thing an analysis made before, beside what it makes now. */
+export type Again = CameAgain & {
+  readonly name: string;
+  readonly type: "figure" | "table" | "text";
+};
+/** An analysis run once more on its own, for who has to say whether it gives the same. */
+export interface RunAgain {
+  readonly path: string;
+  readonly state: "ok" | "failed" | "missing" | "stopped";
+  readonly seconds: number;
+  /** The revision of the file that ran. */
+  readonly revision?: string;
+  readonly error?: string;
+  readonly cell?: number;
+  readonly results: readonly Again[];
+}
+export interface AskedAgain {
+  readonly analyses: readonly string[];
+  /** Kept results: their analyses run, and only these results are compared. */
+  readonly kept: readonly string[];
+}
+
 type FromAnalysis = CellProvenance | ScriptProvenance;
 interface Wanted {
   readonly record: ArtifactRecord & { readonly source: FromAnalysis };
@@ -67,6 +94,20 @@ interface CameOut {
   readonly cell?: NonNullable<JobCode["parts"][number]["cell"]>;
   readonly outputs: readonly NbOutput[];
 }
+
+/** The files an analysis writes that can be laid beside what they were. */
+const WRITTEN: Readonly<Record<string, Omit<Kept, "bytes">>> = {
+  ".csv": { extension: "csv", mime: "text/csv", kind: "table" },
+  ".png": { extension: "png", mime: "image/png", kind: "figure" },
+  ".svg": { extension: "svg", mime: "image/svg+xml", kind: "figure" },
+  ".txt": { extension: "txt", mime: "text/plain", kind: "text" },
+  ".json": { extension: "txt", mime: "text/plain", kind: "text" },
+};
+const MOST_BYTES = 20_000_000;
+const outcomeOf = (mime: Kept["mime"], was: Buffer, now: Kept): CameAgain => {
+  const compared = compareKept(mime, was, now);
+  return compared.same ? { outcome: "same" } : { ...compared, outcome: "different" };
+};
 
 const analysisOf = (source: ArtifactRecord["source"]): string | undefined =>
   "notebook" in source ? source.notebook : "script" in source ? source.script : undefined;
@@ -219,12 +260,13 @@ export function createResultsCheck(options: ResultsCheckOptions) {
     );
   }
 
-  async function compare(one: Wanted, out: readonly CameOut[]): Promise<Partial<CheckedResult>> {
+  async function compare(one: Wanted, out: readonly CameOut[], keep = true): Promise<CameAgain> {
     const now = inPlaceOf(one, out);
     if (now === undefined) return { outcome: "absent" };
     const bytes = await readFile(layoutPath(projectDir, "keptOutputs", one.record.file));
     const compared = compareKept(one.record.mime, bytes, now);
     if (compared.same) return { outcome: "same" };
+    if (!keep) return { ...compared, outcome: "different" };
     await mkdir(others, { recursive: true });
     await writeFile(join(others, `${one.record.file}.${now.extension}`), now.bytes);
     const { same: _, ...how } = compared;
@@ -319,6 +361,169 @@ export function createResultsCheck(options: ResultsCheckOptions) {
     });
   }
 
+  /** Runs one of the copy: what came out, and how it ended. */
+  const runIn = (
+    sessions: KernelSessions,
+    path: string,
+    stop: AbortSignal,
+  ): ReturnType<typeof runOne> =>
+    // The code is read from the project and is the copy's: both are the same until something writes in the copy.
+    options
+      .code(path)
+      .then((code) => runOne(sessions, path, code, stop))
+      .catch((failure: unknown) => ({
+        out: [],
+        status: "error",
+        error: safeMessage(failure, "It could not be read."),
+      }));
+
+  /** What an analysis has that no kept result stands for: what its cells show, and the files it writes. */
+  async function shownBy(
+    path: string,
+    out: readonly CameOut[],
+    into: string,
+    written: readonly string[],
+    kept: readonly Wanted[],
+  ): Promise<Again[]> {
+    const found: Again[] = [];
+    if (extname(path).toLowerCase() === ".ipynb") {
+      const { cells } = parseNotebook(await readFile(join(projectDir, path), "utf8"));
+      for (const [index, cell] of cells.entries()) {
+        if (cell.cell_type !== "code") continue;
+        const now = out.find((one) => one.cell?.index === index)?.outputs ?? [];
+        for (const [at, output] of cell.outputs.entries()) {
+          const was = keepable(output);
+          if (was === undefined || was.bytes.length === 0) continue;
+          // It was compared as a kept result.
+          const held = kept.some(
+            ({ record: { source } }) =>
+              "notebook" in source &&
+              source.output === at &&
+              (source.cellId === undefined
+                ? source.cellIndex === index
+                : source.cellId === cell.id),
+          );
+          if (held) continue;
+          const there = now[at] === undefined ? undefined : keepable(now[at]);
+          const name = `cell ${index + 1}`;
+          if (there?.kind !== was.kind) found.push({ name, type: was.kind, outcome: "absent" });
+          else found.push({ name, type: was.kind, ...outcomeOf(was.mime, was.bytes, there) });
+        }
+      }
+    }
+    for (const file of written) {
+      const as = WRITTEN[extname(file).toLowerCase()];
+      const was = await readFile(join(projectDir, file)).catch(() => undefined);
+      if (as === undefined || was === undefined || was.length > MOST_BYTES) continue;
+      const now = await readFile(join(into, file)).catch(() => undefined);
+      found.push({
+        name: file,
+        type: as.kind,
+        ...(now === undefined
+          ? { outcome: "absent" as const }
+          : outcomeOf(as.mime, was, { ...as, bytes: now })),
+      });
+    }
+    return found;
+  }
+
+  function targetsOf(asked: AskedAgain): { mine: Wanted[]; targets: string[] } {
+    const kept = new Set(asked.kept.map((path) => basename(path)));
+    const mine = wanted().results.filter(
+      ({ record, path }) => kept.has(record.file) || asked.analyses.includes(path),
+    );
+    return { mine, targets: [...new Set([...asked.analyses, ...mine.map(({ path }) => path)])] };
+  }
+
+  /**
+   * Runs these again and says what each gives, with no page and nothing kept of it: the evidence of a review (ADR-0079).
+   * The check of the page, if one runs, ends first.
+   */
+  async function again(
+    asked: AskedAgain,
+    stop: AbortSignal,
+  ): Promise<{ readonly runs: readonly RunAgain[]; readonly reason?: string }> {
+    const { mine, targets } = targetsOf(asked);
+    if (targets.length === 0) return { runs: [] };
+    const over = new Promise<void>((resolve) =>
+      stop.addEventListener("abort", () => resolve(), { once: true }),
+    );
+    await Promise.race([ending, over]);
+    const info = kernel();
+    if (!info.available) return { runs: [], reason: info.reason ?? NO_KERNEL_REASON };
+    const files = await filesOf();
+    const order = inOrder(targets, files);
+    const made = madeAgain(order, files).filter((path) => !options.isOriginal(path));
+    const into = await mkdtemp(`${copy}-`).catch(async () => {
+      await mkdir(options.copies, { recursive: true });
+      return mkdtemp(`${copy}-`);
+    });
+    const runs: RunAgain[] = [];
+    let sessions: KernelSessions | undefined;
+    try {
+      await copyProject(projectDir, into, stop);
+      for (const path of made) await rm(join(into, path), { force: true });
+      sessions = options.kernelsIn(into);
+      for (const path of order) {
+        if (stop.aborted || !existsSync(join(into, path))) {
+          if (targets.includes(path))
+            runs.push({
+              path,
+              state: stop.aborted ? "stopped" : "missing",
+              seconds: 0,
+              results: [],
+            });
+          continue;
+        }
+        const revision = contentHash(await readFile(join(into, path)));
+        const from = performance.now();
+        const { out, status, error, cell } = await runIn(sessions, path, stop);
+        if (!targets.includes(path) && status === "ok") continue;
+        const results: Again[] = [];
+        if (!stop.aborted) {
+          const own = mine.filter((one) => one.path === path);
+          for (const one of own)
+            results.push({
+              name: one.reference.title ?? one.record.name,
+              type: one.record.kind,
+              ...(await compare(one, out, false)),
+            });
+          // Of an analysis asked for by its kept results, only those are in question.
+          if (asked.analyses.includes(path))
+            results.push(
+              ...(await shownBy(
+                path,
+                out,
+                into,
+                made.filter((file) =>
+                  (files.get(path) ?? []).some(
+                    (one) => one.path === file && one.role === "written",
+                  ),
+                ),
+                own,
+              )),
+            );
+        }
+        runs.push({
+          path,
+          state: stop.aborted ? "stopped" : status === "ok" ? "ok" : "failed",
+          seconds: (performance.now() - from) / 1000,
+          revision,
+          ...(error === undefined ? {} : { error }),
+          ...(cell === undefined ? {} : { cell }),
+          results,
+        });
+      }
+      return { runs };
+    } catch (error) {
+      if (stop.aborted) return { runs };
+      return { runs, reason: safeMessage(error, "The project could not be copied.") };
+    } finally {
+      sessions?.close();
+      await rm(into, { recursive: true, force: true }).catch(() => undefined);
+    }
+  }
+
   async function run(
     { order, made, results }: Awaited<ReturnType<typeof plan>>,
     stop: AbortSignal,
@@ -338,16 +543,7 @@ export function createResultsCheck(options: ResultsCheckOptions) {
         }
         putAnalysis(path, { state: "running" });
         const from = performance.now();
-        // The code is read from the project and is the copy's: both are the same until something writes in the copy.
-        const { out, status, error, cell } = await options
-          .code(path)
-          .then((code) => runOne(sessions, path, code, stop))
-          .catch((failure: unknown) => ({
-            out: [] as CameOut[],
-            status: "error" as const,
-            error: safeMessage(failure, "It could not be read."),
-            cell: undefined,
-          }));
+        const { out, status, error, cell } = await runIn(sessions, path, stop);
         if (stop.aborted) break;
         const mine = results.filter((one) => one.path === path);
         const compared = new Map<string, Partial<CheckedResult>>();
@@ -424,6 +620,9 @@ export function createResultsCheck(options: ResultsCheckOptions) {
 
   return {
     start,
+    again,
+    /** Which analyses would run for this. */
+    analysesOf: (asked: AskedAgain): string[] => targetsOf(asked).targets,
     async read(): Promise<Methods["results.check.read"]["result"]> {
       const { results, left } = wanted();
       const last = stored();

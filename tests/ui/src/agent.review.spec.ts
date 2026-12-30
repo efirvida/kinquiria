@@ -67,6 +67,21 @@ test.describe("a claim is reviewed by a panel", () => {
     expect(claim.checks.filter(({ id }) => id.startsWith("R-0001")).length).toBeGreaterThan(4);
   });
 
+  test("the author names a script that repeats a known case, and the draft says what runs first", async ({ page, app }) => {
+    await seedReviewers(app);
+    const { id } = await app.call("reviews.create", { subject: { kind: "calculation", id: "analysis/coupons.ipynb" }, level: "second_look" }) as { id: string };
+    const { path } = await app.call("scripts.create", {}) as { path: string };
+    await openApp(page, app, `#/agent/review/${id}`);
+    await expect(main(page)).toContainText("this is run again in a copy of the project: analysis/coupons.ipynb.");
+    await expect(main(page)).toContainText("Known case: none.");
+    await main(page).getByRole("button", { name: "Choose…" }).click();
+    await page.getByRole("menuitemradio", { name: path }).click();
+    await expect(main(page)).toContainText(`Known case: ${path}.`);
+    const kept = await app.call("reviews.get", { id }) as { knownCase?: string; before?: { runs?: string[] } };
+    expect(kept.knownCase).toBe(path);
+    expect(kept.before?.runs).toEqual(["analysis/coupons.ipynb", path]);
+  });
+
   test("a review that is cancelled before it starts leaves nothing", async ({ page, app }) => {
     await seedReviewers(app);
     await openApp(page, app, "#/agent");

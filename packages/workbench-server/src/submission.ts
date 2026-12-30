@@ -192,6 +192,36 @@ export function createSubmissionService(options: SubmissionOptions) {
       passages: passages.map((span) => passageOf(text, span)),
     }));
 
+  /** The numbers of the text done again, and beside those the project keeps. */
+  const numbers = async (text: Read): Promise<Finding[]> => {
+    const values = (await valueChoices(options.projectDir, options.ledgerRoots)).map(
+      ({ name, value, reason, own }) => ({
+        name,
+        ...(value === undefined ? {} : { value }),
+        ...(reason === undefined ? {} : { reason }),
+        // What is said of the number is not said again of how sure it is.
+        ...(own === undefined || !name.endsWith("/value")
+          ? {}
+          : {
+              ...(own.unit === undefined ? {} : { unit: own.unit }),
+              ...(own.newer === undefined ? {} : { newer: own.newer }),
+              ...(own.oldData === undefined ? {} : { oldData: own.oldData }),
+            }),
+      }),
+    );
+    const results = [
+      ...(await figureChoices(options.projectDir)),
+      ...(await tableChoices(options.projectDir)),
+    ].flatMap(({ id, title, newer, oldData }): NewerResult[] =>
+      newer !== undefined
+        ? [{ id, title, newer: newer.title }]
+        : oldData !== undefined
+          ? [{ id, title, oldData }]
+          : [],
+    );
+    return placed(text, checkNumbers(text.document, values, results));
+  };
+
   /** Where the passage of an answer is in the text there is now. */
   const placeOf = (text: Read, { path, anchor }: ItemAnswer): Passage | undefined => {
     const own = path === undefined ? undefined : text.texts.get(path);
@@ -597,6 +627,9 @@ export function createSubmissionService(options: SubmissionOptions) {
     Object.fromEntries(Object.entries(from).filter(([name]) => name !== key));
 
   return {
+    /** The numbers of a manuscript, for who only asks for them: nothing is kept (the evidence of a review). */
+    numbers: async (path: string): Promise<readonly Finding[]> => numbers(await read(path)),
+
     get: ({ path, check }: Params<"submission.get">) =>
       serial(() =>
         domainAsync(async () => {
@@ -630,36 +663,7 @@ export function createSubmissionService(options: SubmissionOptions) {
             withList === undefined
               ? []
               : checklist(text, withList, record.items[withList.id] ?? {}),
-          numbers: placed(
-            text,
-            checkNumbers(
-              text.document,
-              (await valueChoices(options.projectDir, options.ledgerRoots)).map(
-                ({ name, value, reason, own }) => ({
-                  name,
-                  ...(value === undefined ? {} : { value }),
-                  ...(reason === undefined ? {} : { reason }),
-                  // What is said of the number is not said again of how sure it is.
-                  ...(own?.newer === undefined || !name.endsWith("/value")
-                    ? {}
-                    : { newer: own.newer }),
-                  ...(own?.oldData === undefined || !name.endsWith("/value")
-                    ? {}
-                    : { oldData: own.oldData }),
-                }),
-              ),
-              [
-                ...(await figureChoices(options.projectDir)),
-                ...(await tableChoices(options.projectDir)),
-              ].flatMap(({ id, title, newer, oldData }): NewerResult[] =>
-                newer !== undefined
-                  ? [{ id, title, newer: newer.title }]
-                  : oldData !== undefined
-                    ? [{ id, title, oldData }]
-                    : [],
-              ),
-            ),
-          ),
+          numbers: await numbers(text),
           references: [...(await references(text)), ...(await copiedWords(text))],
           claims: await claims(text),
           review: concerns,

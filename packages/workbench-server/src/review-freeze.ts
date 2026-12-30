@@ -24,6 +24,7 @@ import { refusal } from "./errors.js";
 import type { Notebook } from "./ipynb.js";
 import { listValues } from "./kq-values.js";
 import type { Methods } from "./methods.js";
+import { knownCaseOf, RUN_AGAIN, runsToItsEnd, type ToRun } from "./review-again.js";
 import type { ScriptRunRecord } from "./scripts.js";
 
 /** Characters: about 50,000 tokens for the work, 75,000 with its data, code and sources. */
@@ -36,6 +37,10 @@ export interface FreezeOptions {
   readonly documents: Pick<ReturnType<typeof createDocumentService>, "read">;
   structure(path: string): Promise<Methods["manuscript.structure"]["result"]>;
   lastCleanRun(path: string): ScriptRunRecord | undefined;
+  /** The numbers of a manuscript done again, and beside those the project keeps (ADR-0023). */
+  numbers(path: string): Promise<readonly NumberFinding[]>;
+  /** The kept files that a manuscript names as its figures and tables. */
+  keptOf(ids: readonly string[]): readonly string[];
   /** The libraries of the project, in path order; each may keep a ledger. */
   ledgers(): readonly { readonly id: string; readonly root: string }[];
   citable(): {
@@ -47,12 +52,20 @@ export interface FreezeOptions {
     readonly labels: ReadonlyMap<string, string>;
   };
 }
+/** A finding on the numbers of a manuscript, with the words of the text it speaks of. */
+interface NumberFinding {
+  readonly kind: string;
+  readonly values: Readonly<Record<string, string>>;
+  readonly passages: readonly { readonly quote: string }[];
+}
 export interface Frozen {
   readonly title: string;
   /** Without `file`: the caller keeps the texts. */
   readonly items: readonly FrozenItem[];
   readonly texts: ReadonlyMap<string, string>;
   readonly evidence: readonly Evidence[];
+  /** What has to be run for the rest of the evidence. */
+  readonly toRun: ToRun;
 }
 
 interface Part extends Omit<FrozenItem, "id" | "given" | "file"> {
@@ -88,13 +101,108 @@ function notebookText(notebook: Notebook): string {
     .join("\n\n");
 }
 
+const TO_RUN = "It is run again in a copy of the project, before anyone reads.";
+
+/** Arithmetic that is wrong whatever the author meant; the others are questions, and are given as not settled. */
+const WRONG = new Set(["test_differs", "percent_differs", "parts_differ"]);
+const ASKED: Readonly<Record<string, (values: Readonly<Record<string, string>>) => string>> = {
+  test_differs: ({ reported, again }) =>
+    `the text says p ${reported}, and the statistic gives ${again}`,
+  percent_differs: ({ part, whole, again, written }) =>
+    `${part} of ${whole} is ${again} %, and the text says ${written} %`,
+  parts_differ: ({ table, total }) => `the parts of Table ${table} add up to ${total} %`,
+  mean_impossible: ({ mean, n }) =>
+    `a mean of ${mean} is not possible with n = ${n} if the answers are whole numbers`,
+  sizes_differ: ({ abstract, place, number, other }) =>
+    `the abstract says ${abstract}, and ${place === "table" ? `Table ${number}` : place === "figure" ? `Figure ${number}` : "the methods"} ${place === "table" || place === "figure" ? "says" : "say"} ${other}`,
+};
+const MOST_SAID = 8;
+const withWords = (said: string, one: NumberFinding): string =>
+  one.passages[0] === undefined ? said : `${said} (“${one.passages[0].quote.slice(0, 200)}”)`;
+
+/** What the numbers of a manuscript say: those done again, those typed by hand, and the units beside them. */
+export function numberFacts(found: readonly NumberFinding[]): Fact[] {
+  const count = (kind: string) => Number(found.find((one) => one.kind === kind)?.values["n"] ?? 0);
+  const facts: Fact[] = [];
+  const typed = (what: string, how: string, outcome: Fact["outcome"]) =>
+    facts.push({ kind: "typed_numbers", what, how, outcome });
+  const asked = (wrong: boolean) =>
+    found.flatMap((one) => {
+      const words = ASKED[one.kind];
+      return words === undefined || WRONG.has(one.kind) !== wrong
+        ? []
+        : [withWords(words(one.values), one)];
+    });
+  const [bad, open] = [asked(true), asked(false)];
+  if (bad.length > 0)
+    typed("The arithmetic of the text", `${bad.slice(0, MOST_SAID).join("; ")}.`, "failed");
+  const again = count("tests_agree") + count("percents_agree");
+  if (again > 0)
+    typed(
+      "The arithmetic of the text",
+      `${again} p-values and percentages were done again and are the ones their statistics and counts give.`,
+      "passed",
+    );
+  if (open.length > 0)
+    typed(
+      "Numbers of the text to ask about",
+      `${open.slice(0, MOST_SAID).join("; ")}.`,
+      "not_checked",
+    );
+  const same = count("typed_same");
+  if (same > 0)
+    typed(
+      "Numbers typed by hand agree with the results",
+      `${same} are values of the claims or of the tables that the project keeps.`,
+      "passed",
+    );
+  const alone = count("typed_unlinked");
+  if (alone > 0)
+    typed(
+      "Numbers typed by hand that nothing in the project stands for",
+      `${alone} numbers of the text are in no claim and no kept table, so nothing says where they come from.`,
+      "not_checked",
+    );
+  const figures = count("figures_unread");
+  if (figures > 0)
+    typed(
+      "Numbers of the text and of the figures",
+      "What a figure shows is not read, so it was not compared with the text.",
+      "not_checked",
+    );
+  const units = found.filter((one) => one.kind === "unit_differs");
+  const unit = (how: string, outcome: Fact["outcome"]) =>
+    facts.push({ kind: "units", what: "The units agree with those of the tables", how, outcome });
+  if (units.length > 0)
+    unit(
+      `${units
+        .slice(0, MOST_SAID)
+        .map((one) =>
+          withWords(
+            `${one.values["value"]} is in ${one.values["unit"]}, and the text says ${one.values["said"]}`,
+            one,
+          ),
+        )
+        .join("; ")}.`,
+      "failed",
+    );
+  else if (count("units_same") > 0)
+    unit(`${count("units_same")} numbers have in the text the unit their table gives.`, "passed");
+  else unit("No number of the text comes from a kept table that gives its unit.", "not_checked");
+  return facts;
+}
+
 export async function freezeSubject(
   options: FreezeOptions,
   subject: Pick<ReviewSubject, "kind" | "id">,
   files: readonly string[],
   reviewers: readonly Reviewer[],
+  knownCase?: string,
 ): Promise<Frozen> {
   const facts: Fact[] = [];
+  /** Kept files, and calculations, that have to come out again. */
+  const kept = new Set<string>();
+  const analyses: string[] = [];
   const { keys, where, labels } = options.citable();
 
   /** A file of the project as text. A file that is not there is said when it is the subject and listed otherwise. */
@@ -191,7 +299,7 @@ export async function freezeSubject(
     const same = run?.source === revision;
     facts.push({
       kind: "execution",
-      what: `${path} runs to its end`,
+      what: runsToItsEnd(path),
       how: !same
         ? "This version has not been run whole in a clean session, so nothing says that it runs."
         : `The project's record of runs: this version, whole, in a clean session, on ${run.at.slice(0, 10)} (${run.status}).`,
@@ -278,15 +386,19 @@ export async function freezeSubject(
         outcome: outcome === "pass" ? "passed" : outcome === "fail" ? "failed" : "not_checked",
       });
     }
+    for (const { target } of claim.evidence)
+      if (target.file !== undefined && target.proof === undefined) kept.add(target.file);
     const reproduced = claim.checks.find(
       (check) => check.current && check.dimension === "execution-reproduction",
     );
     facts.push({
       kind: "reproduction",
-      what: "The calculation gives the same result when it is run again",
+      what: RUN_AGAIN,
       how:
         reproduced === undefined
-          ? "No reproduction is recorded for this version, and the application does not yet run a calculation again to compare its numbers."
+          ? kept.size > 0
+            ? TO_RUN
+            : "The claim rests on no result that an analysis of the project made, and no reproduction is recorded for this version."
           : `Recorded in the ledger by ${reproduced.by}: ${reproduced.reason}`,
       outcome:
         reproduced?.outcome === "pass"
@@ -326,6 +438,7 @@ export async function freezeSubject(
     const names = new Set(
       uses.filter(({ macro }) => macro === "kqvalue").map((one) => one.argument),
     );
+    const ownFiles = new Set<string>();
     if (names.size > 0) {
       const values = new Map(
         (await listValues(() => options.ledgers().map((one) => one.root))).map((one) => [
@@ -333,6 +446,10 @@ export async function freezeSubject(
           one,
         ]),
       );
+      for (const name of names) {
+        const file = values.get(name)?.own?.file;
+        if (file !== undefined) ownFiles.add(file);
+      }
       const bad = [...names].filter((name) => values.get(name)?.ok !== true);
       if (names.size > bad.length)
         facts.push({
@@ -349,12 +466,16 @@ export async function freezeSubject(
           outcome: "failed",
         });
     }
-    facts.push({
-      kind: "typed_numbers",
-      what: "Numbers typed by hand agree between the text, the tables and the figures",
-      how: "The application has no check for this yet.",
-      outcome: "not_checked",
-    });
+    facts.push(...numberFacts(await options.numbers(root)));
+    for (const path of options.keptOf(
+      uses
+        .filter(({ macro }) => macro === "kqfigure" || macro === "kqtable")
+        .map((one) => one.argument),
+    ))
+      kept.add(path);
+    for (const file of ownFiles) kept.add(file);
+    if (kept.size > 0)
+      facts.push({ kind: "reproduction", what: RUN_AGAIN, how: TO_RUN, outcome: "not_checked" });
     // Every work cited, by its abstract; a reviewer who needs one whole has it in their profile.
     parts.push(...(await readSources([...cited], { abstracts: true })).values());
     return { title: outline.find((one) => one.level === 0)?.title || root, parts };
@@ -372,7 +493,7 @@ export async function freezeSubject(
         );
         facts.push({
           kind: "execution",
-          what: `${own.title} runs to its end`,
+          what: runsToItsEnd(own.title),
           how:
             broken.length > 0
               ? `The saved result of ${broken.length === 1 ? "cell" : "cells"} ${broken.join(", ")} is an error.`
@@ -383,10 +504,12 @@ export async function freezeSubject(
       const run = execution(own.title, own.revision);
       for (const { path } of (run?.files?.entries ?? []).slice(0, MAX_RUN_FILES))
         if (path !== own.title && !files.includes(path)) parts.push(await other(path));
+      const runs = [".py", ".ipynb"].includes(extname(own.title).toLowerCase());
+      if (runs) analyses.push(own.title);
       facts.push({
         kind: "reproduction",
-        what: "The calculation gives the same result when it is run again",
-        how: "The application does not yet run a calculation again to compare its numbers.",
+        what: RUN_AGAIN,
+        how: runs ? TO_RUN : "Only Python scripts and notebooks are run again.",
         outcome: "not_checked",
       });
     }
@@ -405,19 +528,31 @@ export async function freezeSubject(
     if (part.role === "code" && part.text !== undefined) execution(part.title, part.revision);
     parts.push(part);
   }
+  if (knownCase !== undefined && !parts.some((part) => part.title === knownCase))
+    parts.push(await other(knownCase));
+  if (subject.kind === "claim" || subject.kind === "calculation")
+    facts.push(
+      knownCase === undefined
+        ? {
+            kind: "known_case",
+            what: "The calculation gives the known result of a known case",
+            how: "The author named no script or notebook that repeats a case whose result is known.",
+            outcome: "not_checked",
+          }
+        : {
+            kind: "known_case",
+            what: knownCaseOf(knownCase),
+            how: TO_RUN,
+            outcome: "not_checked",
+          },
+    );
   if (subject.kind !== "manuscript")
     facts.push({
-      kind: "known_case",
-      what: "The calculation gives the known result of a known case",
-      how: "The application has no check for this yet.",
+      kind: "units",
+      what: "The units agree",
+      how: "Units are compared between the text of a manuscript and the tables that the project keeps; this is not a manuscript.",
       outcome: "not_checked",
     });
-  facts.push({
-    kind: "units",
-    what: "The units agree",
-    how: "The application has no check for this yet.",
-    outcome: "not_checked",
-  });
 
   // ---- what fits -------------------------------------------------------------------------------------------
   const own = parts.filter((part) => part.role === "subject");
@@ -481,5 +616,10 @@ export async function freezeSubject(
     items,
     texts,
     evidence: facts.map((fact, index) => ({ id: `e${index + 1}`, ...fact })),
+    toRun: {
+      analyses,
+      kept: [...kept],
+      ...(knownCase === undefined ? {} : { knownCase }),
+    },
   };
 }

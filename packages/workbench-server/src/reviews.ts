@@ -22,6 +22,7 @@ import {
   expectedWork,
   JUDGES,
   majorConcerns,
+  noteEvidence,
   notReady,
   notRevisable,
   openConcerns,
@@ -79,6 +80,8 @@ import {
 } from "./errors.js";
 import type { Methods, WorkKind } from "./methods.js";
 import type { WorkbenchEvent } from "./protocol.js";
+import type { ResultsCheckService } from "./results-check.js";
+import { comparesByItself, type ToRun, withRuns } from "./review-again.js";
 import { type FreezeOptions, type Frozen, freezeSubject } from "./review-freeze.js";
 import type { PartView, ReviewView, RoundView } from "./review-methods.js";
 import { chosenOf, type createRoutingService, routeOf } from "./routing.js";
@@ -93,6 +96,9 @@ const GENERAL = {
   ],
   reads: [],
 };
+/** What the calculations of a review have to end; after it the review goes on and says that they had not. */
+const MOST_MINUTES = 30;
+const NOTHING_RAN = { runs: [], minutes: MOST_MINUTES, frozen: new Map(), compares: false };
 const MAX_LIBRARY = 200;
 const PROPOSAL_CHARS = 20_000;
 const MAX_CHANGE_LINES = 400;
@@ -108,6 +114,8 @@ export interface ReviewServiceOptions {
   /** Grows with every change of the project. */
   revision(): number;
   readonly freeze: FreezeOptions;
+  /** Runs calculations again in a copy of the project, and which these are. */
+  readonly again: Pick<ResultsCheckService, "again" | "analysesOf">;
   /** Works that a reviewer could read, for the proposal of a panel. */
   library(limit: number): readonly { readonly ref: string; readonly title: string }[];
   /** Whether the ledger at this root may be written. */
@@ -279,8 +287,15 @@ export function createReviewsService(options: ReviewServiceOptions) {
 
   // ---- the frozen subject --------------------------------------------------------------------------------------
 
-  const freeze = (review: Pick<Review, "subject" | "files" | "reviewers">): Promise<Frozen> =>
-    freezeSubject(options.freeze, review.subject, review.files, review.reviewers);
+  const freeze = (
+    review: Pick<Review, "subject" | "files" | "reviewers" | "knownCase">,
+  ): Promise<Frozen> =>
+    freezeSubject(options.freeze, review.subject, review.files, review.reviewers, review.knownCase);
+  /** The evidence that is known, and whether the step ends with it or waits for what has to run. */
+  const evidenceIn = (review: Review, { evidence, toRun }: Frozen): Review =>
+    runsOf(toRun).length > 0
+      ? noteEvidence(review, evidence)
+      : addEvidence(review, withRuns(evidence, toRun, NOTHING_RAN));
   const keep = (id: string, round: number, frozen: Frozen) =>
     frozen.items.map((item) => {
       const text = frozen.texts.get(item.id);
@@ -295,6 +310,12 @@ export function createReviewsService(options: ReviewServiceOptions) {
         return text === undefined ? [] : [[item.id, text] as const];
       }),
     );
+  /** What is run for the evidence, a path once. */
+  const asked = ({ analyses, kept, knownCase }: ToRun) => ({
+    analyses: [...new Set([...analyses, ...(knownCase === undefined ? [] : [knownCase])])],
+    kept,
+  });
+  const runsOf = (toRun: ToRun): string[] => options.again.analysesOf(asked(toRun));
   /** What a draft would read, kept while nothing of the project changes: a page asks for it often. */
   const previews = new Map<
     string,
@@ -305,7 +326,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
     const of = options.revision();
     if (held?.of === of) return held.before;
     const made = freeze(review).then(
-      ({ items, texts, evidence }): NonNullable<ReviewView["before"]> => {
+      ({ items, texts, evidence, toRun }): NonNullable<ReviewView["before"]> => {
         const size = [...texts.values()].reduce((total, text) => total + text.length, 0);
         const problem = notReady(review);
         return {
@@ -313,6 +334,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
           ...expectedWork(review, size),
           frozen: items.map(frozenView),
           evidence,
+          runs: runsOf(toRun),
         };
       },
       (error: unknown) => {
@@ -390,6 +412,39 @@ export function createReviewsService(options: ReviewServiceOptions) {
       return model === undefined ? [] : [{ id, model }];
     });
 
+  /** Step 2: the calculations run again, and what they give goes with the rest of the evidence. */
+  const prepare = async (id: string, job: Job): Promise<void> => {
+    const review = read(id);
+    const { toRun } = await freeze(review);
+    const over = new AbortController();
+    const end = () => over.abort();
+    job.runs.add(end);
+    if (job.stopped) end();
+    const limit = setTimeout(end, MOST_MINUTES * 60_000);
+    try {
+      const { runs, reason } = await options.again.again(asked(toRun), over.signal);
+      if (job.stopped) return;
+      const round = currentRound(review);
+      const texts = textsOf(review);
+      const known = round.frozen.find(({ title }) => title === review.knownCase);
+      update(id, (now) =>
+        addEvidence(
+          now,
+          withRuns(currentRound(now).evidence, toRun, {
+            runs,
+            ...(reason === undefined ? {} : { reason }),
+            minutes: MOST_MINUTES,
+            frozen: new Map(round.frozen.map((item) => [item.title, item.revision])),
+            compares: known !== undefined && comparesByItself(texts.get(known.id) ?? ""),
+          }),
+        ),
+      );
+    } finally {
+      clearTimeout(limit);
+      job.runs.delete(end);
+    }
+  };
+
   /** Runs what is awaited of models, step after step, until it needs a person or ends. */
   const work = async (id: string, job: Job, models: OpenModels): Promise<void> => {
     const service = delegation(id, models);
@@ -439,8 +494,8 @@ export function createReviewsService(options: ReviewServiceOptions) {
       running.again = true;
       return;
     }
-    const wanted = owed(read(id));
-    if (wanted.length === 0) return;
+    const preparing = read(id).step === "evidence";
+    if (!preparing && owed(read(id)).length === 0) return;
     const job: Job = {
       stopped: false,
       again: false,
@@ -449,6 +504,21 @@ export function createReviewsService(options: ReviewServiceOptions) {
       done: Promise.resolve(),
     };
     jobs.set(id, job);
+    const ended = async (): Promise<void> => {
+      jobs.delete(id);
+      if (job.again && !job.stopped) await advance(id).catch(() => undefined);
+      if (!closing && store.read(id) !== undefined)
+        options.emit({ event: "review.changed", data: { id } });
+    };
+    if (preparing) {
+      job.done = prepare(id, job)
+        .then(() => {
+          job.again = true;
+        })
+        .catch(() => undefined) // It is still at this step, and the page offers to go on.
+        .finally(ended);
+      return;
+    }
     let models: OpenModels;
     try {
       models = await openModels();
@@ -460,10 +530,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
       .catch(() => undefined) // What was written stands; what was not is still awaited, and the page offers to go on.
       .finally(async () => {
         await models.close().catch(() => undefined);
-        jobs.delete(id);
-        if (job.again && !job.stopped) await advance(id).catch(() => undefined);
-        if (!closing && store.read(id) !== undefined)
-          options.emit({ event: "review.changed", data: { id } });
+        await ended();
       });
   };
   const stop = async (id: string): Promise<void> => {
@@ -576,7 +643,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
   const resumable = (review: Review): ReviewView["resumable"] | undefined =>
     jobs.has(review.id)
       ? undefined
-      : owed(review).length > 0
+      : review.step === "evidence" || owed(review).length > 0
         ? "interrupted"
         : askAgain(review) === undefined
           ? undefined
@@ -611,6 +678,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
         roundView(review, round, i === review.rounds.length - 1),
       ),
       running: jobs.has(review.id),
+      ...(review.knownCase === undefined ? {} : { knownCase: review.knownCase }),
       used: usedBy(review),
       ...(review.step === "draft" ? { before: await before(review) } : {}),
       ...(again === undefined ? {} : { resumable: again }),
@@ -782,7 +850,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
         );
       }),
 
-    edit: ({ id, level, files, reviewers, judges }: Params<"reviews.edit">) =>
+    edit: ({ id, level, files, knownCase, reviewers, judges }: Params<"reviews.edit">) =>
       domainAsync(async () => {
         const review = update(id, (now) => {
           const next = level ?? now.level;
@@ -790,6 +858,7 @@ export function createReviewsService(options: ReviewServiceOptions) {
           return editReview(now, {
             level: next,
             ...(files === undefined ? {} : { files }),
+            ...(knownCase === undefined ? {} : { knownCase }),
             ...(reviewers !== undefined
               ? { reviewers: seated(now.reviewers, reviewers) }
               : changed
@@ -825,9 +894,9 @@ export function createReviewsService(options: ReviewServiceOptions) {
         for (const text of frozen.texts.values()) options.agent.guardPrompt?.(text);
         const items = keep(id, 1, frozen);
         update(id, (now) =>
-          addEvidence(
+          evidenceIn(
             startReview(now, { by: personActorId(), now: stamp(), frozen: items }),
-            frozen.evidence,
+            frozen,
           ),
         );
         previews.delete(id);
@@ -947,10 +1016,8 @@ export function createReviewsService(options: ReviewServiceOptions) {
           throw saidRefusal(error);
         }
         const items = keep(id, review.rounds.length + 1, frozen);
-        update(id, (now) =>
-          addEvidence(reviseReview(now, { ...input, frozen: items }), frozen.evidence),
-        );
-        return get(id);
+        update(id, (now) => evidenceIn(reviseReview(now, { ...input, frozen: items }), frozen));
+        return moved(id);
       }),
 
     record: ({ id }: Params<"reviews.record">) =>

@@ -73,11 +73,11 @@
     <script src="agent-sidepanel.js"></script>
 
     <main class="agent-main" aria-label="Reviewer panel">
-      <!-- States by address: #answer (the default), #new, #running, #outcome. Drawn by reviewer-panel.js. -->
+      <!-- States by address: #answer (the default), #new, #checking, #running, #outcome. Drawn by reviewer-panel.js. -->
       <section class="session" aria-labelledby="rp-title">
         <header class="s-head"><div class="col rv-col"><div class="s-row"><a class="btn btn-ghost btn-icon btn-sm" href="agent.html#review" aria-label="Back to the session" title="Back to the session"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></a><div class="s-title-wrap"><h1 class="s-title" id="rp-title">Reviewer panel</h1><p class="s-sub" id="rp-sub"></p></div></div></div></header>
         <div class="convo" tabindex="0" role="region" aria-label="Review"><div class="col rv-col">
-          <div class="rp-view" id="rp-new" hidden></div><div class="rp-view" id="rp-running" hidden></div><div class="rp-view" id="rp-answer"></div><div class="rp-view" id="rp-outcome" hidden></div>
+          <div class="rp-view" id="rp-new" hidden></div><div class="rp-view" id="rp-checking" hidden></div><div class="rp-view" id="rp-running" hidden></div><div class="rp-view" id="rp-answer"></div><div class="rp-view" id="rp-outcome" hidden></div>
         </div></div>
       </section>
     </main>

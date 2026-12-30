@@ -15,6 +15,7 @@ import {
 import { finding, type SubmissionFinding, sentenceAt } from "./finding.js";
 import { pValue, type TestName } from "./probability.js";
 import { COUNTED, sameHeading } from "./requirements.js";
+import { unitBeside } from "./units.js";
 
 export type NumberKind =
   | "test_differs"
@@ -32,6 +33,8 @@ export type NumberKind =
   | "values_same"
   | "typed_same"
   | "typed_unlinked"
+  | "unit_differs"
+  | "units_same"
   | "table_image"
   | "tables_kept"
   | "figures_unread";
@@ -334,6 +337,8 @@ export interface ClaimValue {
   /** `C-004/mean`, `V-3f1a09c2/value`. */
   readonly name: string;
   readonly value?: string;
+  /** The unit its table gives it. */
+  readonly unit?: string;
   /** Why it cannot be printed, in words. */
   readonly reason?: string;
   /** Its table was kept again since, and says this in its place; no `value` when it does not have the number. */
@@ -346,6 +351,71 @@ export type NewerResult = { readonly id: string; readonly title: string } & (
   | { readonly newer: string }
   | { readonly oldData: readonly string[] }
 );
+/** The numbers written in the text itself, in the order they come. */
+function numbersTyped(document: LatexDocument, prose: string): (Span & { text: string })[] {
+  const { from, to } = environmentsOf(document.visible, ["document"])[0] ?? {
+    from: 0,
+    to: document.visible.length,
+  };
+  return [
+    ...prose.slice(from, to).matchAll(/(?<![\p{L}\d.,/-])\d+(?:[,.]\d+)*(?![\p{L}\d/-])/gu),
+  ].map((match) => ({
+    text: match[0],
+    from: from + match.index,
+    to: from + match.index + match[0].length,
+  }));
+}
+
+/** Digits that make a number its own: 30 is also a count of other things, 27.4 hardly is. */
+const OWN_DIGITS = 3;
+/** The unit written beside the numbers that come from a table which gives one. */
+function checkUnits(
+  document: LatexDocument,
+  values: readonly ClaimValue[],
+  named: readonly (Span & { readonly at: number })[],
+): Found[] {
+  const { visible } = document;
+  // Formulas too: a number with its unit is often one.
+  const typed = numbersTyped(document, proseOf(visible, { formulas: true }));
+  const withUnit = values.filter((one) => one.unit !== undefined && one.value !== undefined);
+  const digits = (text: string) => text.replace(/\D/g, "").replace(/^0+/, "").length;
+  const plain = (text: string) => text.replace(/[\s,]/g, "");
+  const places = [
+    ...named.map((span) => ({
+      of: withUnit.filter(({ name }) => name === visible.slice(span.from, span.to).trim()),
+      span: { from: span.at, to: span.to + 1 },
+    })),
+    ...typed
+      .filter(({ text }) => digits(text) >= OWN_DIGITS)
+      .map((span) => ({
+        of: withUnit.filter(({ value }) => plain(value as string) === plain(span.text)),
+        span: { from: span.from, to: span.to },
+      })),
+  ];
+  let same = 0;
+  const wrong = places.flatMap(({ of, span }) => {
+    const beside = of.map((one) => ({
+      one,
+      said: unitBeside(visible.slice(span.to), one.unit as string),
+    }));
+    if (beside.some(({ said }) => said?.same === true)) {
+      same++;
+      return [];
+    }
+    const [first] = beside;
+    if (first?.said === undefined || first.said.same) return [];
+    const { value = "", unit = "", name } = first.one;
+    return [
+      finding(
+        "unit_differs" as const,
+        "look",
+        { value, said: first.said.said, unit },
+        { key: `${name}/${first.said.said}`, passages: [sentenceAt(document.text, span)] },
+      ),
+    ];
+  });
+  return [...wrong, ...(same === 0 ? [] : [finding("units_same" as const, "there", { n: same })])];
+}
 const apart = (spans: readonly Span[]): Span[] =>
   spans.filter(({ from }, i) => spans.findIndex((one) => one.from === from) === i);
 function checkValues(document: LatexDocument, values: readonly ClaimValue[]): Found[] {
@@ -390,24 +460,16 @@ function checkValues(document: LatexDocument, values: readonly ClaimValue[]): Fo
   if (same > 0) out.push(finding("values_same", "there", { n: same }));
 
   // Numbers typed by hand: those a claim has too, and those nothing in the project stands for.
-  const prose = proseOf(visible);
-  const { from, to } = environmentsOf(visible, ["document"])[0] ?? { from: 0, to: visible.length };
   const plain = new Set(
     values.flatMap(({ value }) => (value === undefined ? [] : [value.replace(/[\s,]/g, "")])),
   );
-  const typed = [
-    ...prose.slice(from, to).matchAll(/(?<![\p{L}\d.,/-])\d+(?:[,.]\d+)*(?![\p{L}\d/-])/gu),
-  ]
-    .map((match) => ({
-      text: match[0],
-      from: from + match.index,
-      to: from + match.index + match[0].length,
-    }))
+  const typed = numbersTyped(document, proseOf(visible))
     // A count of a few, a year and a number of the text itself are not results.
     .filter(({ text }) => text.replace(/\D/g, "").length >= 2 && !/^(19|20)\d\d$/.test(text));
   const alike = typed.filter(({ text }) => plain.has(text.replace(/,/g, "")));
   const alone = typed.filter((one) => !alike.includes(one));
   if (alike.length > 0) out.push(finding("typed_same", "there", { n: alike.length }));
+  out.push(...checkUnits(document, values, used));
   if (alone.length > 0)
     out.push(
       finding(

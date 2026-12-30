@@ -198,3 +198,28 @@ test("sentences that read like a claim and rest on nothing", () => {
   );
   assert.deepEqual(found, ["These results show that the layup is robust."]);
 });
+
+test("the unit beside a number is the one its table gives, however it is written", () => {
+  const values = [
+    { name: "V-1/value", value: "27.4", unit: "MPa" },
+    { name: "V-2/value", value: "30", unit: "%" },
+    { name: "V-3/value", value: "118", unit: "°C" },
+  ];
+  const units = (body: string) =>
+    numbers(body, values)
+      .filter(({ kind }) => kind.startsWith("unit"))
+      .map(({ kind, values: said }) => [kind, said["n"] ?? said["said"]]);
+  for (const body of [
+    "It was \\kqvalue{V-1/value}~MPa.",
+    "It was 27.4\\,MPa here.",
+    "It was \\SI{27.4}{\\mega\\pascal}.",
+    "It was $27.4\\,\\mathrm{MPa}$.",
+    "It was \\kqvalue{V-2/value}\\,\\% more.",
+    "At 118 $^\\circ$C it broke.",
+  ])
+    assert.deepEqual(units(body), [["units_same", "1"]], body);
+  assert.deepEqual(units("It was \\kqvalue{V-1/value}~kPa."), [["unit_differs", "kPa"]]);
+  assert.deepEqual(units("It was 27.4 \\% more."), [["unit_differs", "%"]]);
+  // A word is no unit, and a short number is also a count of something else.
+  assert.deepEqual(units("It was 27.4 in the end. The joint has 30 mm."), []);
+});

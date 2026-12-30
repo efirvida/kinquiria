@@ -86,6 +86,27 @@ function compareRecords(compared: ComparedTable | undefined): Comparison {
     : { same: false, values: compared.values, changed, ...(words ? {} : { most }) };
 }
 
+const NUMBERS = /[-−+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g;
+/** What was printed: the same words with the same numbers. An address in the memory of the computer is another each time. */
+function compareWords(was: string, now: string): Comparison {
+  const plain = (text: string) => text.replace(/\b0x[0-9a-fA-F]+\b/g, "0x").trim();
+  const [before, after] = [plain(was), plain(now)];
+  if (before.replace(NUMBERS, "#") !== after.replace(NUMBERS, "#")) return { same: false };
+  const other = after.match(NUMBERS) ?? [];
+  const moved = (before.match(NUMBERS) ?? []).map((one, i) =>
+    apart(one.replace("−", "-"), (other[i] as string).replace("−", "-")),
+  );
+  const changed = moved.filter((by) => by === undefined || by > SAME);
+  return changed.length === 0
+    ? { same: true }
+    : {
+        same: false,
+        values: moved.length,
+        changed: changed.length,
+        most: Math.max(...changed.map((by) => by ?? 0)),
+      };
+}
+
 export function compareKept(was: Kept["mime"], kept: Buffer, now: Kept): Comparison {
   if (was !== now.mime) return { same: false };
   if (kept.equals(now.bytes)) return { same: true };
@@ -98,5 +119,5 @@ export function compareKept(was: Kept["mime"], kept: Buffer, now: Kept): Compari
     return compareRecords(
       compareTables(parseCsv(kept.toString("utf8")), parseCsv(now.bytes.toString("utf8"))),
     );
-  return { same: false };
+  return compareWords(kept.toString("utf8"), now.bytes.toString("utf8"));
 }

@@ -80,7 +80,60 @@ function WhatIsReviewed({ review, act }: { review: Review; act: Act }) {
           {t`Change…`}
         </MenuButton>
       </p>
+      <RunFirst review={review} act={act} />
     </div>
+  );
+}
+
+/** What runs again before anyone reads, and the case with a known result that runs with it (ADR-0079 decision 5). */
+function RunFirst({ review, act }: { review: Review; act: Act }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const { kind } = review.subject;
+  const asks = kind === "claim" || kind === "calculation";
+  const scripts = useRequest("scripts.list", asks ? {} : null);
+  const notebooks = useRequest("notebook.list", asks ? {} : null);
+  const { knownCase } = review;
+  const names = listOf((review.before?.runs ?? []).filter((path) => path !== knownCase));
+  const files = [...(scripts.data?.scripts ?? []), ...(notebooks.data?.notebooks ?? [])]
+    .map(({ path }) => path)
+    .filter((path) => path !== review.subject.id);
+  const choose = (path: string) =>
+    void act(() => bridge.request("reviews.edit", { id: review.id, knownCase: path }));
+  return (
+    <>
+      {names !== "" && (
+        <p className="meta">
+          {t`Before anyone reads, this is run again in a copy of the project: ${names}.`}
+        </p>
+      )}
+      {asks && files.length > 0 && (
+        <p className="meta">
+          {knownCase === undefined ? t`Known case: none.` : t`Known case: ${knownCase}.`}{" "}
+          <MenuButton
+            className="btn btn-ghost btn-sm"
+            label={t`Known case`}
+            title={t`A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out`}
+            rows={() => [
+              {
+                label: t`None`,
+                radio: "end" as const,
+                checked: knownCase === undefined,
+                run: () => choose(""),
+              },
+              ...files.map((path) => ({
+                label: path,
+                radio: "end" as const,
+                checked: path === knownCase,
+                run: () => choose(path),
+              })),
+            ]}
+          >
+            {knownCase === undefined ? t`Choose…` : t`Change…`}
+          </MenuButton>
+        </p>
+      )}
+    </>
   );
 }
 

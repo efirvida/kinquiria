@@ -91,6 +91,8 @@ export const SUBMISSION_KINDS = [
   "values_same",
   "typed_same",
   "typed_unlinked",
+  "unit_differs",
+  "units_same",
   "table_image",
   "tables_kept",
   "figures_unread",

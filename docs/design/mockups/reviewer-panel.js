@@ -1,5 +1,5 @@
 /* The reviewer panel (ADR-0079): several specialists read one subject, as for a journal; the person answers; judges weigh what stays disputed.
-   One page, one moment at a time: #answer (the default), #new, #running, #outcome. Sample data: every name, figure and cost. */
+   One page, one moment at a time: #answer (the default), #new, #checking, #running, #outcome. Sample data: every name, figure and cost. */
 (() => {
   const icon = AgentUI.icon, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const small = (id) => icon(id).replace('class="i"', 'class="i i-sm twisty"');
@@ -40,7 +40,9 @@
   const LEVELS = [['Second look', 'One reviewer. It is one opinion.', 'about $0.30'], ['Review', 'Two reviewers on the same questions.', 'about $1'], ['Panel', 'Several specialists, your answer, and judges.', '$8 to $14, about 40 minutes']];
   $('#rp-new').innerHTML = `
     <div class="rp-block"><h2 class="rp-h">What is reviewed</h2>
-      <p class="claim-statement">Fatigue life of the stepped joint exceeds the baseline by 30 %.</p><p class="meta">Claim C-004, with its data, its code and its sources. <button class="btn btn-ghost btn-sm" type="button">Change…</button></p></div>
+      <p class="claim-statement">Fatigue life of the stepped joint exceeds the baseline by 30 %.</p><p class="meta">Claim C-004, with its data, its code and its sources. <button class="btn btn-ghost btn-sm" type="button">Change…</button></p>
+      <p class="meta">Before anyone reads, this is run again in a copy of the project: analysis/fit_sn.py.</p>
+      <p class="meta">Known case: none. <button class="btn btn-ghost btn-sm" type="button" aria-haspopup="menu" aria-expanded="false" title="A script or a notebook that repeats a case whose result is known, and stops with an error when it does not come out">Choose…</button></p></div>
     <div class="rp-block"><h2 class="rp-h" id="rp-level">How thoroughly</h2>
       <div class="rp-levels" role="radiogroup" aria-labelledby="rp-level">${LEVELS.map(([name, what, cost], i) => `<label class="choice"><input type="radio" name="rp-level" value="${i}"${i === 2 ? ' checked' : ''}><span><b>${name}</b><span class="meta">${what} ${cost[0].toUpperCase() + cost.slice(1)}.</span></span></label>`).join('')}</div></div>
     <div class="rp-block" id="rp-who"><h2 class="rp-h">Who reads it</h2><p class="meta">Suggested for this subject. Each one reads everything and writes a report, without seeing the others.</p>
@@ -49,13 +51,20 @@
     ${shared}
     <div class="msg-actions rp-end"><button class="btn btn-primary" type="button" id="rp-start">Start the review</button><a class="btn" href="agent.html#review">Cancel</a></div>`;
 
-  /* ---- 2. Under way ---- */
+  /* ---- 2. The checks that need no opinion, while a calculation runs again ---- */
+  const TO_COME = [['s-notrun', 'The fit gives the same result when it is run again', 'It is run again in a copy of the project, before anyone reads.', 'Not checked'], ['s-supported', 'Units and numbers agree', '14 numbers in the text, 14 in the results', 'Passed']];
+  $('#rp-checking').innerHTML = `<p>You can go on working. The calculation is running again in a copy of the project, and they begin to read when it ends.</p>
+    <ul class="rows card" aria-label="Reviewers">${PANEL.map(([name, what]) => `<li><div class="grow"><p class="row-title">${name}</p><p class="meta">${what}</p></div><span class="st">Waiting</span><span class="meta tnum rp-time"></span></li>`).join('')}</ul>
+    <details class="ref-fold" open><summary>${small('chevron-right')}<span class="label">Checked before anyone gave an opinion</span><span class="meta">1 passed, 0 failed, 1 not checked</span></summary>
+    <ul class="rp-list" aria-label="Checks">${TO_COME.map(([dot, what, how, said]) => `<li><span class="dot ${dot}"></span><span class="grow">${what}<span class="meta">${how}</span></span><span>${said}</span></li>`).join('')}</ul></details>${about}`;
+
+  /* ---- 3. Under way ---- */
   const STATE = [['Report ready', 'is-on', '4 min'], ['Report ready', 'is-on', '6 min'], ['Reading', 'is-run', '3 min'], ['Reading', 'is-run', '3 min'], ['Waiting', '', '']];
   $('#rp-running').innerHTML = `<p>You can go on working. When the five reports are ready you will find it in <b>For you</b>.</p>
     <ul class="rows card" aria-label="Reviewers">${PANEL.map(([name, what], i) => `<li><div class="grow"><p class="row-title">${name}</p><p class="meta">${what}</p></div><span class="${STATE[i][1] === 'is-run' ? 'sess-run' : `st ${STATE[i][1]}`}">${STATE[i][1] === 'is-run' ? '<span class="adot" aria-hidden="true"></span>' : STATE[i][1] ? icon('check-circle') : ''}${STATE[i][0]}</span><span class="meta tnum rp-time">${STATE[i][2]}</span></li>`).join('')}</ul>
     ${evidence(true)}${about}`;
 
-  /* ---- 3. The person answers ---- */
+  /* ---- 4. The person answers ---- */
   $('#rp-answer').innerHTML = `<p>The five reports are in: <b>5 major concerns</b> and 5 minor ones. Answer the major ones; each reviewer then reads your answer and the other reports. The ones that say the same are answered together.</p>
     <div class="rp-concerns" aria-label="Major concerns" role="group">${MAJOR.map((c, i) => `
       <details class="rp-concern"${c.answer || i !== 2 ? '' : ' open'}><summary>${small('chevron-right')}<span class="grow"><b>${c.title}</b><span class="meta">${c.by}</span></span><span class="st st-sm" data-state></span></summary>
@@ -83,7 +92,7 @@
   });
   count();
 
-  /* ---- 4. The outcome: an editor's letter ---- */
+  /* ---- 5. The outcome: an editor's letter ---- */
   const settled = MAJOR.filter((c) => c.settled), open = MAJOR.find((c) => !c.settled);
   $('#rp-outcome').innerHTML = `<p><b>One major concern is still open.</b> Three were settled with your answers. The reviewers agree that the fit is sound and that the design compares what it says, inside one resin lot.</p>
     <section class="rp-block"><h2 class="rp-h">Still open</h2>
@@ -101,7 +110,7 @@
     ${minor}${evidence(false)}${reports}${about}`;
   const record = AgentUI.flow($('[data-flow="panel"]'));
 
-  const VIEWS = { new: ['Have it reviewed', 'Nothing starts until you say so.'], running: ['Reviewer panel', 'C-004 · 2 of 5 reports ready'], answer: ['Reviewer panel', 'C-004 · Waiting for your answers'], outcome: ['Reviewer panel', 'C-004 · Finished today, 11:20'] };
+  const VIEWS = { new: ['Have it reviewed', 'Nothing starts until you say so.'], checking: ['Reviewer panel', 'C-004 · Making the checks that need no opinion'], running: ['Reviewer panel', 'C-004 · 2 of 5 reports ready'], answer: ['Reviewer panel', 'C-004 · Waiting for your answers'], outcome: ['Reviewer panel', 'C-004 · Finished today, 11:20'] };
   function route() {
     const view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'answer';
     Object.keys(VIEWS).forEach((id) => { $(`#rp-${id}`).hidden = id !== view; });

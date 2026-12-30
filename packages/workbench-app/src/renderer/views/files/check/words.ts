@@ -344,6 +344,18 @@ export function wordsOf(finding: Finding): Words {
           other: "# typed numbers are the same as values of the claims",
         }),
       };
+    case "unit_differs":
+      return {
+        title: say(msg`${v("value")} is in ${v("unit")}, and the text says ${v("said")}`),
+        body: [say(msg`Its table gives it in ${v("unit")}.`)],
+      };
+    case "units_same":
+      return {
+        title: plural(n, {
+          one: "# number has in the text the unit its table gives",
+          other: "# numbers have in the text the unit their table gives",
+        }),
+      };
     case "typed_unlinked":
       return {
         title: plural(n, {
