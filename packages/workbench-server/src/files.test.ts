@@ -577,6 +577,7 @@ test("files.find looks in every folder, nearest first, and never in hidden or ap
     for (const folder of ["ledger", "library", "problems"])
       await mkdir(join(dir, "libs/thesis", folder), { recursive: true });
     await writeFile(join(dir, "libs/thesis/problems/coupons-1.json"), "{}");
+    await writeFile(join(dir, "libs/thesis/library.json"), "{}");
     await writeFile(join(dir, "libs/thesis/coupons.bib"), "a");
     assert.deepEqual(
       (await files.find({ query: "coupons" })).files.map(({ path }) => path),
@@ -585,4 +586,25 @@ test("files.find looks in every folder, nearest first, and never in hidden or ap
     // Every word must be in the path; a limit that cuts the list says so.
     assert.equal((await files.find({ query: "raw csv" })).files.length, 1);
     assert.equal((await files.find({ query: "coupons", limit: 1 })).truncated, true);
+  }));
+
+test("find looks in every folder but the records of a library, which has its file", () =>
+  withProject(async ({ dir, files }) => {
+    for (const at of [
+      "code/ledger",
+      "code/library",
+      "libs/a/ledger",
+      "libs/a/library",
+      "libs/a/papers",
+    ]) {
+      await mkdir(join(dir, at), { recursive: true });
+      await writeFile(join(dir, at, "one.txt"), "x");
+    }
+    await writeFile(join(dir, "libs/a/library.json"), "{}");
+    const found = await files.find({ query: "one.txt" });
+    assert.deepEqual(found.files.map(({ path }) => path).sort(), [
+      "code/ledger/one.txt",
+      "code/library/one.txt",
+      "libs/a/papers/one.txt",
+    ]);
   }));

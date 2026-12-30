@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { lazy, Suspense } from "react";
-import { useRequest } from "../../../bridge/bridge";
+import { useEvent, useRequest } from "../../../bridge/bridge";
 import { languageOf } from "../../../languages";
 import { Failure } from "../../../ui/Failure";
 import type { OldText } from "../page-tab";
@@ -17,19 +17,31 @@ export function VersionPage({ version, onOpen }: { version: OldText; onOpen(): v
   const { t } = useLingui();
   const { path, id, at } = version;
   const { data, error } = useRequest("history.read", { path, id });
+  const there = useRequest("files.exists", { paths: [path] });
+  useEvent("files.changed", there.reload);
+  const gone = there.data?.paths.length === 0;
   const name = baseName(path);
   const when = changedAt(at);
   return (
     <>
       <div className="hs-bar">
         <span className="grow trunc">
-          <Trans>
-            {name} as it was: <b>{when}</b>. You can read it and copy from it.
-          </Trans>
+          {gone ? (
+            <Trans>
+              {name} as it was: <b>{when}</b>. The file is not in the project any more. You can copy
+              from this.
+            </Trans>
+          ) : (
+            <Trans>
+              {name} as it was: <b>{when}</b>. You can read it and copy from it.
+            </Trans>
+          )}
         </span>
-        <button className="btn btn-sm" type="button" onClick={onOpen}>
-          <Trans>Open the text of now</Trans>
-        </button>
+        {!gone && (
+          <button className="btn btn-sm" type="button" onClick={onOpen}>
+            <Trans>Open the text of now</Trans>
+          </button>
+        )}
       </div>
       {error !== undefined && <Failure>{error}</Failure>}
       {data !== undefined && (

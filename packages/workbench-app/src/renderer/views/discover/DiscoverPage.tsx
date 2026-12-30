@@ -423,14 +423,17 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
           .join(" "));
 
   // ---------- What is shown ----------
-  const wanted = place.page === "results" ? place.shown : undefined;
+  const named = place.page === "results" ? place.shown : undefined;
+  // With none named, the one that runs now; or the last there was.
+  const wanted =
+    named ?? (place.page === "results" && live === undefined ? recent[0]?.shown : undefined);
   const saved =
     wanted?.kind === "saved"
       ? savedRead.data?.saved.find((item) => item.id === wanted.id)
       : undefined;
   const target = ((): DiscoverShown | undefined => {
     if (place.page !== "results") return undefined;
-    if (wanted === undefined) return live === undefined ? recent[0]?.shown : undefined;
+    if (wanted === undefined) return undefined;
     const runId = wanted.kind === "saved" ? saved?.lastRunId : wanted.id;
     if (wanted.kind !== "run" && wanted.kind !== "saved") return wanted;
     // A run of an agent's search is shown with the others of that search.

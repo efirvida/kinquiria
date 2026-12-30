@@ -20,6 +20,7 @@ import type {
   Found,
   Run,
   RunResult,
+  Saved,
   Session,
 } from "../src/renderer/views/discover/types.ts";
 import {
@@ -192,6 +193,32 @@ test("Discover the last searches: a session is one, the newest is first, whateve
     ],
   );
   assert.equal(linkedTitle("references", "Thesis"), "Works that Thesis cites");
+});
+
+test("Discover the last searches: one with a name is a row, of the run that it opens; the same words elsewhere are another", () => {
+  const asked = (providers: readonly string[]) => ({
+    queries: [{ query: "a", providers, coverage: [] }],
+  });
+  const list = recentSearches(
+    [
+      run("R1", { ...asked(["arxiv"]), found: 7 }),
+      run("R2", { ...asked(["openalex", "arxiv"]), ts: "2026-12-21T10:00:00.000Z" }),
+    ],
+    [],
+    [],
+    [],
+    () => "",
+    [
+      { id: "S1", name: "Mine", query: "a", providers: ["arxiv"], lastRunId: "R1" },
+    ] as unknown as Saved[],
+  );
+  assert.deepEqual(
+    list.map(({ shown, title, found }) => [shown.kind, title, found]),
+    [
+      ["run", "a", 3],
+      ["saved", "Mine", 7],
+    ],
+  );
 });
 
 test("Discover days and years are said in words", () => {

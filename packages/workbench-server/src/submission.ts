@@ -297,7 +297,9 @@ export function createSubmissionService(options: SubmissionOptions) {
     const front = new Map<string, "abstract" | "conclusions">();
     const { visible } = text.document;
     const abstract = abstractOf(visible);
-    const conclusions = sectionsOf(visible).filter(({ title }) => /^conclu/i.test(title.trim()));
+    const conclusions = sectionsOf(visible).filter(({ title }) =>
+      /\bconclu/i.test(title.replace(/\\[A-Za-z]+\*?/g, " ")),
+    );
     const within = (index: number) => (span: Span) => index >= span.from && index < span.to;
     for (const match of text.document.visible.matchAll(/\\kqvalue\s*\{([^}/]+)\/[^}]*\}/g)) {
       const id = (match[1] as string).trim();

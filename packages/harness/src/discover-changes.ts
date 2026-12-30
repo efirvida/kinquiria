@@ -90,8 +90,6 @@ export function noticeChanges(
   readonly said: readonly Said[];
   readonly changes: readonly WorkChange[];
   readonly fresh: readonly WorkChange[];
-  /** The DOI that this source gave it before, when it gives another one now. */
-  readonly formerDoi?: string;
 } {
   const now = saidOf(incoming.provider, incoming.adapterVersion, fields);
   // A work kept before this was remembered has the entry of the source that gave it first.
@@ -111,10 +109,5 @@ export function noticeChanges(
     said: [...known.filter((one) => one !== before), { ...before, ...now }],
     changes: [...(earlier?.changes ?? []), ...fresh],
     fresh,
-    ...(before?.doi !== undefined &&
-    now.doi !== undefined &&
-    before.doi.toLowerCase() !== now.doi.toLowerCase()
-      ? { formerDoi: before.doi }
-      : {}),
   };
 }

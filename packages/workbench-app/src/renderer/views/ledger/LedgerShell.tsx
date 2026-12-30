@@ -88,6 +88,8 @@ export function LedgerShell() {
   const [opened] = useState(takePendingClaim);
   const [selected, setSelected] = useState(opened);
   const [problem, setProblem] = useState(opened);
+  /** A problem that another view asked for: which list it is in is known when they are read. */
+  const [sought, setSought] = useState(opened);
   const [theme, setTheme] = useState(() => themeOf(opened));
   const known = data?.claims.some(({ id }) => id === selected) === true;
   const detail = useRequest(
@@ -133,6 +135,7 @@ export function LedgerShell() {
       if (id === undefined) return;
       setSelected(id);
       setProblem(id);
+      setSought(id);
       setTheme(themeOf(id));
       setFilters(NO_FILTERS);
       setShown(listOf(id));
@@ -141,6 +144,12 @@ export function LedgerShell() {
     window.addEventListener("kinquiria-claim", onClaim);
     return () => window.removeEventListener("kinquiria-claim", onClaim);
   }, []);
+  const isProposed = problems.data?.problems.find(({ id }) => id === sought)?.proposed;
+  useEffect(() => {
+    if (isProposed === undefined) return;
+    if (isProposed) setShown({ problems: "proposed" });
+    setSought(undefined);
+  }, [isProposed]);
   const show = (next: Shown) => {
     setShown(next);
     if ("part" in next) setFilters({ ...filters, view: next.part });

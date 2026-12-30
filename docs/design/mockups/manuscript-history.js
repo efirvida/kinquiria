@@ -48,6 +48,8 @@
     $('#details').innerHTML = '<p class="fx-title">main.tex</p><dl class="fx-facts"><dt>Place</dt><dd>main.tex</dd><dt>As it was</dt><dd>yesterday, 18:40</dd></dl>'; FilesDock('details');
     $('#hs-now').onclick = () => { location.hash = 'versions'; };
   }
+  /* Its file was deleted: the text that was kept can still be copied. */
+  const orphan = () => { opened(); bar('<span class="grow trunc">main.tex as it was: <b>yesterday, 18:40</b>. The file is not in the project any more. You can copy from this.</span>'); $('.fx-tabs .tab').remove(); };
   const closed = () => { $('h1').textContent = 'main.tex'; $$('.sidepanel .fx-outline').forEach((o) => { o.hidden = false; }); $('#old-tab')?.remove(); const tab = $('.fx-tabs .tab'); tab.setAttribute('aria-selected', 'true'); tab.tabIndex = 0; $('.tab-close', tab).hidden = false; $('#page').hidden = false; $('#old').hidden = true; $('#ms-more').hidden = false; $('#tab-review').hidden = false; $('#details').innerHTML = '<p class="fx-empty">Select something in the text.</p>'; };
   const menu = (id, named) => () => [{ label: 'What changed since then', run: () => pick(id) }, { label: 'Open it in another tab', run: () => { location.hash = 'opened'; } }, { label: named ? 'Change its name…' : 'Give it a name…', icon: 'pencil', run: name }, '-', { label: 'Go back to it…', run: () => back('this version') }, ...(named ? [{ label: 'Remove the name' }] : [])];
   let onlyNamed = false;
@@ -96,7 +98,7 @@
   popup($('#ms-more'), () => copy ? [{ label: 'Give it back…', run: give }, '-', { label: 'Find', key: 'Ctrl+F' }, { label: 'Export', sub: [{ label: 'The PDF…' }] }] : [{ label: 'Save', key: 'Ctrl+S', say: 'Saved' }, { label: 'Find and replace', key: 'Ctrl+F' }, '-', { label: 'Versions', icon: 'history', run: () => { location.hash = 'versions'; } }, { label: 'Name this version…', run: name }], 'More for this manuscript');
 
   Files.states({
-    versions: () => pick('d'), opened, named: () => { onlyNamed = true; versions(); pick('d'); }, name, back: () => { pick('d'); back('Sent to Priya'); }, space,
+    versions: () => pick('d'), opened, 'opened-deleted': orphan, named: () => { onlyNamed = true; versions(); pick('d'); }, name, back: () => { pick('d'); back('Sent to Priya'); }, space,
     first: () => { $('#versions').innerHTML = '<p class="fx-empty">Each time you save, the text of that moment is kept here. You can compare it and go back to it.</p>'; plain(); },
     outside: () => { V[0][1].splice(1, 0, ['o', '11:50', 'Changed outside Kinquiria', '3 words added', false]); versions(); V[0][1].splice(1, 1); plain(); },
     send, 'send-pdf': () => { send(); $$('.fx-ask [name="s"]')[1].click(); }, sent: () => { onlyNamed = false; notice('check-circle', 'The review copy is in <b>main-review.kqreview</b>. This version is kept as “Sent for review”.'); plain(); },

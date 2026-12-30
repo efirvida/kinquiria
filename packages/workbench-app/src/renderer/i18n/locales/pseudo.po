@@ -3117,6 +3117,10 @@ msgid "{name} as a page"
 msgstr ""
 
 #: src/renderer/views/files/version/VersionPage.tsx
+msgid "{name} as it was: <0>{when}</0>. The file is not in the project any more. You can copy from this."
+msgstr ""
+
+#: src/renderer/views/files/version/VersionPage.tsx
 msgid "{name} as it was: <0>{when}</0>. You can read it and copy from it."
 msgstr ""
 

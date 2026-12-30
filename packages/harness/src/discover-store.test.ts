@@ -10,6 +10,7 @@ import { noticeChanges } from "./discover-changes.js";
 import { importWorks } from "./discover-import.js";
 import {
   DISCOVER_DIRECTORY,
+  findWork,
   joinedOrder,
   judge,
   listRuns,
@@ -23,6 +24,7 @@ import {
   recordExpansion,
   recordRun,
   removeSavedSearch,
+  type StoredWork,
   saveSavedSearch,
   saveWork,
   updateSavedSearch,
@@ -477,6 +479,34 @@ test("what a source says of a work otherwise than before is kept, and shown as i
   }
 });
 
+test("a published preprint is one work also when it comes by its citations, or was kept before DOIs were compared", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "discover-published-"));
+  try {
+    const preprint = { title: "Crack growth in a joint", doi: "10.1101/a", providerId: "W1" };
+    const { keys } = recordRun(workspace, {
+      ts: "2026-11-01T12:00:00.000Z",
+      origin: "person",
+      queries: [
+        { query: "crack", providers: ["openalex"], coverage: [], works: [found(preprint)] },
+      ],
+    });
+    const key = keys[0] as string;
+    const first = readWork(workspace, key) as StoredWork;
+    const again = { ...found({ ...preprint, doi: "10.5555/b" }), key: "doi:10.5555/b" };
+    const { said: _, fields: _own, ...rest } = first;
+    const cited = saveWork(workspace, {
+      ...rest,
+      ...again,
+      foundBy: [],
+      reachedBy: [],
+    } as StoredWork);
+    assert.deepEqual([cited.key, cited.doi, cited.formerDois], [key, "10.5555/b", ["10.1101/a"]]);
+    assert.equal(findWork(workspace, { title: "", doi: "10.5555/b" })?.key, key);
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
 test("a preprint that a journal published is the work it was, by the number its source gives it", async () => {
   const workspace = await mkdtemp(join(tmpdir(), "discover-published-"));
   try {
@@ -514,6 +544,8 @@ test("a preprint that a journal published is the work it was, by the number its 
       [now?.doi, now?.formerDois],
       ["10.5555/journal", ["10.1101/2025.01.02.000001"]],
     );
+    // A source that goes back to the first one has said nothing new.
+    assert.deepEqual(run(2, found(preprint))?.formerDois, ["10.1101/2025.01.02.000001"]);
     // Another source finds it by either DOI.
     for (const doi of ["10.5555/journal", "10.1101/2025.01.02.000001"])
       assert.equal(run(3, found({ title: "", doi }, "crossref"))?.key, first?.key);

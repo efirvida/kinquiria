@@ -192,6 +192,10 @@ export async function isGenerated(root: string, path: string, absolute: string):
 /** The most entries one search looks at: a project folder can hold a whole data set. */
 const FIND_BUDGET = 50_000;
 const FIND_SKIPS = new Set(["node_modules", "__pycache__"]);
+/** The records of a library, one small file each: what is in them is found by its name in the pages, and not as a file. */
+const LIBRARY_RECORDS = new Set(
+  "artifacts checks claims evidence-links ledger library problems vocabulary".split(" "),
+);
 /** How many folders are read at once: a library has thousands of small ones. */
 const FOLDERS_AT_ONCE = 64;
 
@@ -216,17 +220,14 @@ export async function* projectFiles(
     );
     for (const { folder, entries } of read) {
       entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-      // The folders of a library are its records, one small file each: what is in them is found by its name in the pages.
-      const library = ["ledger", "library"].every((name) =>
-        entries.some((entry) => entry.name === name && entry.isDirectory()),
-      );
+      const library = entries.some((entry) => entry.name === "library.json" && entry.isFile());
       for (const entry of entries) {
         if (++seen > FIND_BUDGET) return void (yield undefined);
         if (hiddenName(entry.name) || FIND_SKIPS.has(entry.name)) continue;
         const path = folder === "." ? entry.name : `${folder}/${entry.name}`;
         if (isInsideApplicationFolder(path)) continue;
         if (entry.isDirectory()) {
-          if (!library) folders.push(path);
+          if (!library || !LIBRARY_RECORDS.has(entry.name)) folders.push(path);
         } else if (entry.isFile()) yield { path, name: entry.name };
       }
     }

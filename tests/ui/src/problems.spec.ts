@@ -151,6 +151,12 @@ test.describe("with an agent", () => {
     await seedProblems(app);
     const seen = await watch(page, app.origin);
     await openApp(page, app, "#/ledger");
+    // Looked for by its number, it is found in the list that it is in.
+    await page.keyboard.press("Control+k");
+    await page.getByRole("combobox").last().fill("P-004");
+    await page.getByRole("option", { name: /Open problem/ }).first().click();
+    await expect(rows(page)).toHaveCount(3);
+    await expect(dock(page).getByRole("region", { name: "Proposal" })).toBeVisible();
     await openProblems(page, "Proposed by the agent");
     await expect(rows(page)).toHaveCount(3);
     await selectProblem(page, "P-004");

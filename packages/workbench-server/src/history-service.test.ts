@@ -103,6 +103,15 @@ test("a suggestion that is accepted is a version", () =>
     assert.match((await h.call("history.read", { path, id })).text, /60 coupons/);
   }));
 
+test("a version is read by the new name of its file as soon as the file has it", () =>
+  withHarness(async (h) => {
+    const path = h.fixture.manuscript;
+    await h.call("history.name", { path, name: "Sent" });
+    const id = (await versions(h)).named[0]?.id as string;
+    await h.call("files.rename", { from: path, to: "renamed.tex" });
+    assert.notEqual((await h.call("history.read", { path: "renamed.tex", id })).text, "");
+  }));
+
 test("a version that is not there, or a path outside the project, is refused", () =>
   withHarness(async (h) => {
     const path = h.fixture.manuscript;

@@ -383,7 +383,7 @@ test("a claim in the abstract or the conclusions that no panel reviewed is said,
         .replace("The slope held", `The slope held at \\kqvalue{${second}/value}`)
         .replace(
           "\\bibliographystyle",
-          `\\section{Conclusions}\nLife is \\kqvalue{${third}/value}, and \\kqvalue{${first}/value} again.\n\n\\bibliographystyle`,
+          `\\section{\\textbf{Summary and conclusions}}\nLife is \\kqvalue{${third}/value}, and \\kqvalue{${first}/value} again.\n\n\\bibliographystyle`,
         ),
     );
     const view = await h.call("submission.check", { path });

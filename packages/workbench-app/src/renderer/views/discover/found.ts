@@ -320,6 +320,9 @@ export function linkedTitle(direction: Expansion["direction"], library: string):
   return i18n._(msg`Works that cite ${{ library }}, and works it cites`);
 }
 
+const sameSet = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((one) => b.includes(one));
+
 /** Every search that was kept, the newest first. The runs of one agent session are one search. */
 export function recentSearches(
   runs: readonly Run[],
@@ -333,16 +336,21 @@ export function recentSearches(
   const named = (run: Run): Saved | undefined =>
     run.sessionId === undefined && run.queries.length === 1
       ? saved.find(
-          ({ query, yearFrom, yearTo }) =>
+          ({ query, yearFrom, yearTo, providers }) =>
             run.queries[0]?.query === query &&
+            sameSet(run.queries[0].providers, providers) &&
             run.queries[0]?.yearFrom === yearFrom &&
             run.queries[0]?.yearTo === yearTo,
         )
       : undefined;
   const last = new Map<string, Run>();
   for (const run of runs) {
-    const id = named(run)?.id;
-    if (id !== undefined && run.ts > (last.get(id)?.ts ?? "")) last.set(id, run);
+    const one = named(run);
+    if (one === undefined) continue;
+    // What its row says is of the run that it opens.
+    const opens = runs.find(({ id }) => id === one.lastRunId);
+    if (opens !== undefined) last.set(one.id, opens);
+    else if (run.ts > (last.get(one.id)?.ts ?? "")) last.set(one.id, run);
   }
   const bySession = new Map<string, Run[]>();
   for (const run of runs)
@@ -360,7 +368,7 @@ export function recentSearches(
       })),
     ...[...last].map(([id, run]) => ({
       shown: { kind: "saved" as const, id },
-      title: named(run)?.name ?? runTitle(run),
+      title: saved.find((one) => one.id === id)?.name ?? runTitle(run),
       ts: run.ts,
       found: run.found,
       toDecide: run.notAssessed,

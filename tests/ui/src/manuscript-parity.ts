@@ -1,6 +1,6 @@
 import { layoutPath } from "@kinquiria/workbench-server";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -665,6 +665,15 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     await button(page, "More for Sent to Priya").click();
     await choose(page, "Open it in another tab");
     await page.getByRole("textbox", { name: "main.tex, read only" }).waitFor();
+  }),
+  versions("opened-deleted", async (page, app) => {
+    await dock(page).getByRole("tab", { name: "Versions" }).click();
+    await button(page, "More for Sent to Priya").click();
+    await choose(page, "Open it in another tab");
+    await button(page, "Open the text of now").waitFor();
+    await page.getByRole("tablist", { name: "Open files" }).getByRole("tab").first().click({ button: "middle" });
+    rmSync(join(app.fixture.projectDir, "main.tex"));
+    await page.getByText("The file is not in the project any more").waitFor({ timeout: 15_000 });
   }),
   versions("named", async (page) => {
     await compareWith(page);

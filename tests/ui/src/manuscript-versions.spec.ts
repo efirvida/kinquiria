@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { button, choose, openFiles } from "./files-parity.ts";
@@ -135,6 +135,13 @@ test("a version opens in a tab of its own, to read and to copy from beside the t
   await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
   await source(page).waitFor({ state: "attached" });
   expect(saved(app)).toBe(now);
+  // Its file is deleted: the text that was kept is still there, and there is no text of now to open.
+  await tabs.nth(1).click();
+  rmSync(join(app.fixture.projectDir, "main.tex"));
+  await expect(page.locator(".hs-bar")).toContainText("The file is not in the project any more", { timeout: 15_000 });
+  await expect(button(page, "Open the text of now")).toHaveCount(0);
+  writeFileSync(join(app.fixture.projectDir, "main.tex"), now);
+  await expect(button(page, "Open the text of now")).toBeVisible({ timeout: 15_000 });
   // It is a look at the past, not a file that was left open.
   await page.waitForTimeout(500);
   await page.reload();

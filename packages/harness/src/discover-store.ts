@@ -530,10 +530,14 @@ function saveInStore(workspace: string, work: StoredWork, asked?: string): Store
   for (const { field, was, now } of noticed?.fresh ?? [])
     if (field !== "retracted" && was !== undefined && sameValue(field, fields[field] ?? "", was))
       (fields as Record<string, unknown>)[field] = now;
-  const former = noticed?.formerDoi;
-  const journalDoi =
-    former !== undefined && workKey({ doi: former }) === workKey({ doi: fields.doi });
-  if (journalDoi) (fields as Record<string, unknown>).doi = incoming.doi;
+  // Known by the number of its source and with another DOI: a journal published it. One it had before is no news.
+  const former =
+    earlier !== undefined &&
+    !compatibleDoi(incoming, fieldsOf(earlier)) &&
+    !hadDoi(earlier, incoming)
+      ? fieldsOf(earlier).doi
+      : undefined;
+  if (former !== undefined) (fields as Record<string, unknown>).doi = incoming.doi;
   const conflicts = [...(earlier?.conflicts ?? [])];
   for (const found of combined.conflicts) {
     const at = conflicts.findIndex((item) => item.field === found.field);
@@ -568,7 +572,7 @@ function saveInStore(workspace: string, work: StoredWork, asked?: string): Store
     ),
     ...(fields.container === undefined ? {} : { venue: fields.container }),
     ...(noticed === undefined ? {} : { said: noticed.said }),
-    ...(journalDoi ? { formerDois: [...(earlier?.formerDois ?? []), former] } : {}),
+    ...(former !== undefined ? { formerDois: [...(earlier?.formerDois ?? []), former] } : {}),
     ...(noticed === undefined || noticed.changes.length === 0 ? {} : { changes: noticed.changes }),
     foundBy: [
       ...(earlier?.foundBy ?? []),

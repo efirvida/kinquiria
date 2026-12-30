@@ -304,6 +304,17 @@ test("what comes back is checked against the points of that conversation, and on
   assert.equal(record({ points: 0, missing: [{ point: "2" }] }).length, 2);
 });
 
+test("a list that goes on from the reviewer before keeps its points when one of them has a small list", () => {
+  const text =
+    "Reviewer 1\n1. One.\n2. Two.\n\nReviewer 2\n3. Three.\n4. Say:\n\n1. the ratio\n2. the frequency\n5. Five.";
+  assert.deepEqual(
+    reviewerPoints(text)
+      .filter(({ by }) => by === "Reviewer 2")
+      .map(({ text: words }) => words),
+    ["Three.", "Say:\n\n1. the ratio\n2. the frequency", "Five."],
+  );
+});
+
 test("a line of the introduction that begins with the next number is no point when the list begins at one", () => {
   const text =
     "Reviewer 1\n1. One.\n2. Two.\n3. Three.\n\nReviewer 2\nAs seen in Fig.\n4. The paper is good.\n1. First.\n2. Second.";

@@ -330,6 +330,8 @@ export function createHistory(options: {
     },
     /** The bytes of `path` in a version of it, with a name or without. */
     async read(path: string, id: string): Promise<Buffer> {
+      // A file that has just been renamed has its versions under its new name after what is waiting.
+      await serial.settled();
       const hash =
         (await versionsOf(path)).find((one) => one.id === id)?.content ??
         (await allNamed()).find((one) => one.id === id)?.files.find((f) => f.path === path)
