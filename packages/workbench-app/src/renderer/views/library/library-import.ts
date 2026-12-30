@@ -96,7 +96,10 @@ export function documentTitle(row: InboxRow): string {
     : (row.entryKey ?? fileName(row.source));
 }
 
-/** The line under the title: authors, year and venue, with what was not read said in words. */
+/**
+ * The line under the title: authors, year and venue, with what was not read said in words. An entry of a .bib was read
+ * whole: a book has no venue, and nothing is missing there.
+ */
 export function documentMeta(row: InboxRow): string {
   const { title, authors, year, container } = row.fields;
   if (title === undefined || title.trim() === "")
@@ -110,7 +113,7 @@ export function documentMeta(row: InboxRow): string {
   return [
     noAuthor ? i18n._(msg`author not read`) : authorsText(authors),
     noYear ? i18n._(msg`year not read`) : year,
-    noVenue ? i18n._(msg`venue not read`) : container,
+    ...(noVenue ? (row.entryKey === undefined ? [i18n._(msg`venue not read`)] : []) : [container]),
   ].join(" · ");
 }
 

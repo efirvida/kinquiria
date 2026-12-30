@@ -8267,7 +8267,7 @@ msgstr ""
 msgid "Brackets as tall as what they hold"
 msgstr ""
 
-#: src/renderer/viewers/fits/FitsPicture.tsx
+#: src/renderer/viewers/shared/Limits.tsx
 msgid "Brightest"
 msgstr ""
 
@@ -10748,7 +10748,7 @@ msgstr ""
 msgid "Dark background"
 msgstr ""
 
-#: src/renderer/viewers/fits/FitsPicture.tsx
+#: src/renderer/viewers/shared/Limits.tsx
 msgid "Darkest"
 msgstr ""
 
@@ -25836,6 +25836,7 @@ msgid "Scale: 99.5 %"
 msgstr ""
 
 #: src/renderer/viewers/fits/FitsPicture.tsx
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 msgid "Scale: min–max"
 msgstr ""
 
@@ -31760,7 +31761,7 @@ msgid "There is already a connector named {name}."
 msgstr ""
 
 #: src/renderer/views/startup/StartupDialog.tsx
-msgid "There is already a folder with this name there."
+msgid "There is already a folder with this name there. To work on what it has, use Open project."
 msgstr ""
 
 #: src/renderer/views/library/taxonomy-editor.ts
@@ -33281,7 +33282,7 @@ msgid "To install it, run this in a terminal and come back:"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/build.ts
-msgid "To install what is missing, run this in a terminal. It is looked for again when you come back."
+msgid "To install what is missing, run this in a terminal. It is looked for again when you come back. One that cannot be installed may have been withdrawn: its page on ctan.org names what took its place."
 msgstr ""
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx

@@ -83,6 +83,17 @@ test("a document with a title reads its authors, year and venue; a missing venue
     ),
     "Smith, J. · 2019 · venue not read",
   );
+  // The entry of a book has none, and it was read whole.
+  assert.equal(
+    documentMeta(
+      row({
+        format: "bibtex",
+        entryKey: "smith2019",
+        fields: { title: "Fatigue of joints", authors: ["Smith, J."], year: "2019" },
+      }),
+    ),
+    "Smith, J. · 2019",
+  );
   assert.equal(
     documentMeta(row({ fields: { title: "Fatigue model draft, version 3" } })),
     "Title only: no author, year or venue read",

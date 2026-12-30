@@ -184,12 +184,18 @@ test("the XML of EndNote is read like the library, and what is not one is refuse
       assert.equal(row?.fields.title, "Fatigue & wear of H2O pumps");
       assert.deepEqual(row?.fields.authors, ["Ruiz, Ana", "Lee, B."]);
 
-      const refused = async (name: string, content: string) => {
+      const refused = async (name: string, content: string | Buffer) => {
         await writeFile(join(dir, name), content);
         return errorOf(await raw("library.endnote.look", { path: join(dir, name) })).message;
       };
       assert.match(await refused("Older.enl", "not a database of today"), /older EndNote/);
       assert.match(await refused("Page.xml", "<html></html>"), /not a library of EndNote/);
       assert.match(await refused("Broken.enlx", "nothing"), /could not be read/);
+      // A copy that was cut or changed on its way: nothing of it is taken as if it were whole.
+      const whole = await readFile(await packEndnote(await makeEndnote(dir, "Whole", []), []));
+      const hurt = Buffer.from(whole);
+      hurt.fill(0x55, 200, 260);
+      assert.match(await refused("Hurt.enlx", hurt), /could not be read/);
+      assert.match(await refused("Cut.enlx", whole.subarray(0, 300)), /could not be read/);
     }),
   ));

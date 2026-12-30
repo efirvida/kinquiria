@@ -8267,7 +8267,7 @@ msgstr "Diagrama de cajas"
 msgid "Brackets as tall as what they hold"
 msgstr "Paréntesis tan altos como lo que encierran"
 
-#: src/renderer/viewers/fits/FitsPicture.tsx
+#: src/renderer/viewers/shared/Limits.tsx
 msgid "Brightest"
 msgstr "Lo más claro"
 
@@ -10748,7 +10748,7 @@ msgstr "Oscuro"
 msgid "Dark background"
 msgstr "Fondo oscuro"
 
-#: src/renderer/viewers/fits/FitsPicture.tsx
+#: src/renderer/viewers/shared/Limits.tsx
 msgid "Darkest"
 msgstr "Lo más oscuro"
 
@@ -25836,6 +25836,7 @@ msgid "Scale: 99.5 %"
 msgstr "Escala: 99,5 %"
 
 #: src/renderer/viewers/fits/FitsPicture.tsx
+#: src/renderer/viewers/mesh/MeshViewer.tsx
 msgid "Scale: min–max"
 msgstr "Escala: mín.–máx."
 
@@ -31760,8 +31761,8 @@ msgid "There is already a connector named {name}."
 msgstr "Ya hay un conector llamado {name}."
 
 #: src/renderer/views/startup/StartupDialog.tsx
-msgid "There is already a folder with this name there."
-msgstr "Ya hay una carpeta con ese nombre ahí."
+msgid "There is already a folder with this name there. To work on what it has, use Open project."
+msgstr "Ya hay ahí una carpeta con este nombre. Para trabajar con lo que tiene, usa Abrir proyecto."
 
 #: src/renderer/views/library/taxonomy-editor.ts
 msgid "There is already a theme named “{name}” at this level."
@@ -33281,8 +33282,8 @@ msgid "To install it, run this in a terminal and come back:"
 msgstr "Para instalarlo, ejecuta esto en una terminal y vuelve:"
 
 #: src/renderer/viewers/manuscript/build.ts
-msgid "To install what is missing, run this in a terminal. It is looked for again when you come back."
-msgstr "Para instalar lo que falta, ejecuta esto en una terminal. Se vuelve a buscar cuando regreses."
+msgid "To install what is missing, run this in a terminal. It is looked for again when you come back. One that cannot be installed may have been withdrawn: its page on ctan.org names what took its place."
+msgstr "Para instalar lo que falta, ejecuta esto en una terminal. Se vuelve a buscar cuando regreses. Uno que no se puede instalar quizá se retiró: su página en ctan.org dice cuál lo sustituye."
 
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "To prove at line {line}"

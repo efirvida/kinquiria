@@ -89,6 +89,7 @@ export function LibraryChoice({
           disabled={picked === undefined || busy}
           onClick={() => {
             if (picked === undefined) return;
+            chooseLibrary(picked);
             setBusy(true);
             void onAdd(picked, setDone).finally(() => {
               setBusy(false);

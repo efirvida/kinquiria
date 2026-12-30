@@ -93,6 +93,12 @@ describe("the state of the build in the header", () => {
   it("counts the problems of a failed build, and says why a build stopped", () => {
     assert.equal(stateOf(state(failed)).text, "Build failed, 3 problems");
     assert.equal(stateOf(state(failed)).said, "latexmk stopped after 1.3 s. No new PDF was made.");
+    // The citations with no number are what a stopped build leaves, not more problems.
+    const cited = {
+      ...failed,
+      unresolvedCitations: [{ key: "ruiz2020", file: "main.tex", line: 3 }],
+    } as Answer;
+    assert.equal(stateOf(state(cited)).text, "Build failed, 3 problems");
     const cut = { ...failed, cause: "timeout", errors: [], durationMs: 300_000 } as Answer;
     assert.equal(stateOf(state(cut)).text, "Build stopped");
     assert.match(stateOf(state(cut)).said, /^It was stopped after 300 s/);

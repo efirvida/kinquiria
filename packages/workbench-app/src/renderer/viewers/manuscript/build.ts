@@ -570,7 +570,7 @@ export function remedyOf(
   if (lacks === undefined && before?.command !== undefined)
     return {
       text: say(
-        msg`To install what is missing, run this in a terminal. It is looked for again when you come back.`,
+        msg`To install what is missing, run this in a terminal. It is looked for again when you come back. One that cannot be installed may have been withdrawn: its page on ctan.org names what took its place.`,
       ),
       line: before.command,
     };

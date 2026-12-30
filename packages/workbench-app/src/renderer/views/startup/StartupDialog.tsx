@@ -105,7 +105,12 @@ function NewProject({ state, controller }: { state: StartupState; controller: St
         : (session?.home ?? ""),
   );
   const [error, setError] = useState<{ at: "name" | "folder"; text: string } | undefined>(
-    again ? { at: "name", text: t`There is already a folder with this name there.` } : undefined,
+    again
+      ? {
+          at: "name",
+          text: t`There is already a folder with this name there. To work on what it has, use Open project.`,
+        }
+      : undefined,
   );
   const input = useRef<HTMLInputElement>(null);
   const choose = async () => {
