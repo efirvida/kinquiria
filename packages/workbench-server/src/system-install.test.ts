@@ -43,7 +43,7 @@ test("what a LaTeX lacks is installed by who keeps that LaTeX: the system, or Te
   const files = ["biblatex.sty", "IEEEtran.cls"];
   assert.equal(
     installTexFiles(fedora, { path: "/usr/bin/pdflatex" }, files),
-    "sudo dnf install 'tex(biblatex.sty)' 'tex(IEEEtran.cls)'",
+    "sudo dnf install --setopt=strict=0 'tex(biblatex.sty)' 'tex(IEEEtran.cls)'",
   );
   const own = { path: "/usr/local/texlive/2026/bin/x86_64-linux/pdflatex" };
   assert.match(installTexFiles(fedora, own, files) ?? "", /^sudo tlmgr install collection-/);
@@ -55,6 +55,14 @@ test("what a LaTeX lacks is installed by who keeps that LaTeX: the system, or Te
     "tlmgr install biber",
   );
   assert.equal(installTexFiles(windows, { path: "C:\\miktex\\pdflatex.exe" }, files), undefined);
+  // A language is in a collection of its own, and a font in none of those that a paper usually needs.
+  const debian = { family: "debian", name: "Ubuntu 26.04" } as const;
+  const tex = { path: "/usr/bin/pdflatex" };
+  assert.equal(
+    installTexFiles(debian, tex, ["spanish.ldf", "brazil.ldf", "polish.ldf"]),
+    "sudo apt install texlive-lang-spanish texlive-lang-portuguese texlive-lang-european",
+  );
+  assert.match(installTexFiles(debian, tex, ["x.tfm"]) ?? "", / texlive-fonts-extra$/);
 });
 
 test("a file name from a document never writes the command", () => {

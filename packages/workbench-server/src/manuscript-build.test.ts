@@ -808,6 +808,14 @@ test("the files a LaTeX does not have are read from its log, once each; a figure
     ),
     ["biblatex.sty", "plainnat.bst"],
   );
+  // What babel and TeX say of a language and of a font names no file.
+  assert.deepEqual(
+    lackedTexFiles(
+      "/tex/babel.sty:4330: Package babel Error: Unknown option 'spanish'.\n" +
+        "./two.tex:124: Font \\csname\\endcsname=DSSerifUni at 12.24pt not loadable: Metric (TFM) file not found.\n",
+    ),
+    ["spanish.ldf", "DSSerifUni.tfm"],
+  );
 });
 
 test("a package the LaTeX does not have is said with the command that installs it", async () => {

@@ -299,13 +299,28 @@ export const TECTONIC_NETWORK =
 export const TECTONIC_BIBER =
   /Running external tool biber\b[\s\S]*(?:\berror: [^\n]*\(os error 2\)|\bversions are incompatible)/;
 
-const MAX_FILES = 20;
+/** TeX cuts what it says at 79 columns, in the middle of a word: with these it does not. BibTeX stops at a longer line than this one. */
+export const LONG_LINES = {
+  max_print_line: "10000",
+  error_line: "254",
+  half_error_line: "238",
+} as const;
+
+const MAX_FILES = 40;
 
 /** The files of LaTeX packages, classes and styles that a build asked for and this LaTeX does not have. */
 export function lackedTexFiles(log: string): string[] {
   const files = [
     ...log.matchAll(/File [`']([^'`\s]+\.(?:sty|cls|def|fd|bbx|cbx|lbx))' not found/g),
     ...log.matchAll(/I couldn't open style file ([^\s]+\.bst)/g),
+    // A language of babel is a file too, and babel only says that it does not know the option.
+    ...[...log.matchAll(/Package babel Error: Unknown option [`']([A-Za-z]+)'/g)].map(
+      ([, language]) => ["", `${language}.ldf`],
+    ),
+    ...[...log.matchAll(/Font [^\n]*?=([\w-]+)[^\n=]* not loadable: Metric/g)].map(([, font]) => [
+      "",
+      `${font}.tfm`,
+    ]),
   ].map((found) => found[1] as string);
   return [...new Set(files)].slice(0, MAX_FILES);
 }

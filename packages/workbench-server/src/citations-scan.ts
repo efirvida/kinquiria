@@ -10,14 +10,18 @@ import { lstat, readFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { slashed } from "@kinquiria/core/slashes";
 import {
+  definitionsOf,
   type Float,
+  headingsOf,
   type KqUse,
   type LabelKind,
-  outlineOf,
+  type OwnHeadings,
+  ownHeadings,
   scanFloats,
   scanLabels,
   scanLatex,
 } from "@kinquiria/formats";
+import { packagesOf } from "./tex-lacks.js";
 
 export interface CiteScan {
   /** The keys, each once, in order of appearance. `*` of `\nocite{*}` is not among them. */
@@ -151,6 +155,19 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const numberOf = numbering();
   let nociteAll = false;
   const read = new Set<string>();
+  let own: OwnHeadings = new Map();
+  /** The commands of the packages and the class of the person that a file loads: those that are beside the manuscript. */
+  const definedBeside = async (text: string) =>
+    (
+      await Promise.all(
+        packagesOf(text).map(async (name) => {
+          const path = resolve(folder, name);
+          if (!inside(root, path)) return [];
+          const source = await readFile(path, "utf8").catch(() => "");
+          return source.length > MAX_BYTES ? [] : definitionsOf(source);
+        }),
+      )
+    ).flat();
 
   async function visit(path: string, written: string | undefined): Promise<void> {
     const name = written ?? path;
@@ -216,7 +233,9 @@ export async function collectCitations(projectDir: string, entry: string): Promi
       for (const file of use.files) if (!bibliographies.includes(file)) bibliographies.push(file);
     const lines = text.split("\n");
     const appendix = lines.findIndex((line) => /^\s*\\appendix(?![A-Za-z])/.test(line)) + 1;
-    const sections = outlineOf(text);
+    // What the person defined in this file, or in a package of theirs beside it, also makes titles in the files after it.
+    own = ownHeadings([...definitionsOf(text), ...(await definedBeside(text))], own);
+    const sections = headingsOf(text, own);
     const drawn = [...scanFloats(text)];
     if (appendix > 0) {
       const after = sections.findIndex(({ line }) => line > appendix);
@@ -224,6 +243,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
         level: APPENDIX,
         title: "",
         line: appendix,
+        numbered: false,
       });
     }
     const upTo = (line: number) => {
@@ -236,9 +256,8 @@ export async function collectCitations(projectDir: string, entry: string): Promi
         });
       }
       while (sections[0] !== undefined && sections[0].line <= line) {
-        const { level, title, line: at } = sections.shift() as (typeof sections)[number];
-        const starred = /\\(?:part|chapter|(?:sub){0,2}section)\*/.test(lines[at - 1] ?? "");
-        const number = starred ? undefined : numberOf(level);
+        const { level, title, line: at, numbered } = sections.shift() as (typeof sections)[number];
+        const number = numbered || level === APPENDIX ? numberOf(level) : undefined;
         if (level !== APPENDIX)
           outline.push({
             level,

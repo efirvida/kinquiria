@@ -7,6 +7,7 @@
  * becomes a recorded problem: no throw, no silently dropped entry.
  */
 
+import { latexLetters } from "@kinquiria/formats";
 import {
   ADAPTER_VERSION,
   compactFields,
@@ -198,24 +199,6 @@ function declared(fields: ReadonlyMap<string, string>, name: string): string | u
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-/** Decode only a declared accent alphabet. Unknown commands/groups stay visible. */
-function decodeText(raw: string): string {
-  const accents: Readonly<Record<string, string>> = {
-    '"': "\u0308",
-    "'": "\u0301",
-    "`": "\u0300",
-    "^": "\u0302",
-    "~": "\u0303",
-    "=": "\u0304",
-  };
-  const accent = (_match: string, mark: string, letter: string): string =>
-    (letter + accents[mark]).normalize("NFC");
-  return raw
-    .replace(/\{\\(["'`^~=])([A-Za-z])\}/g, accent)
-    .replace(/\\(["'`^~=])\{([A-Za-z])\}/g, accent)
-    .replace(/\\(["'`^~=])([A-Za-z])/g, accent);
-}
-
 /** BibTeX's `and` separator is active only outside brace-protected names. */
 function bibtexAuthors(raw: string): readonly string[] {
   const authors: string[] = [];
@@ -236,7 +219,7 @@ function bibtexAuthors(raw: string): readonly string[] {
     start = index + 1;
   }
   authors.push(raw.slice(start).trim());
-  return authors.filter((name) => name.length > 0 && name !== "others").map(decodeText);
+  return authors.filter((name) => name.length > 0 && name !== "others").map(latexLetters);
 }
 
 /** LaTeX logos a title may spell as a macro; each one reads as its plain name. */
@@ -286,7 +269,7 @@ function unprotect(raw: string): string {
 /** A text field as a person reads it: accents decoded, protective braces and logo macros removed. */
 function textField(fields: ReadonlyMap<string, string>, name: string): string | undefined {
   const value = declared(fields, name);
-  return value === undefined ? undefined : unprotect(decodeText(value));
+  return value === undefined ? undefined : unprotect(latexLetters(value));
 }
 
 function mapFields(

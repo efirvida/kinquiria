@@ -208,6 +208,7 @@ export {
   validateContent,
 } from "./formats.js";
 export { bibliographyPlace, type MissingBibliography } from "./latex-bibliography.js";
+export { definitionsOf } from "./latex-definitions.js";
 export {
   abstractOf,
   argumentsOf,
@@ -274,7 +275,14 @@ export {
   writeMacro,
 } from "./latex-macros.js";
 export { withNumbers, withPlainColumns } from "./latex-numbered.js";
-export { type OutlineItem, outlineOf, titleOf } from "./latex-outline.js";
+export {
+  headingsOf,
+  type OutlineItem,
+  type OwnHeadings,
+  outlineOf,
+  ownHeadings,
+  titleOf,
+} from "./latex-outline.js";
 export {
   citedIn,
   type Look,
@@ -285,6 +293,7 @@ export {
   partsOf,
   piecesOf,
 } from "./latex-reading.js";
+export { latexLetters, readableLatex } from "./latex-text.js";
 export { leanNameBefore } from "./lean-name.js";
 export { sameLanguage } from "./number-conventions.js";
 export { displayIdOf, placeOutput, settleText, stored } from "./outputs.js";

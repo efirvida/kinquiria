@@ -59,7 +59,7 @@ test("the figures and tables of a text: their caption, what they draw, and which
     {
       kind: "figure",
       line: 2,
-      caption: "Life in \\textbf{batch} two.",
+      caption: "Life in batch two.",
       numbered: true,
       kept: ["R-3f9a1c72"],
       pictures: [],

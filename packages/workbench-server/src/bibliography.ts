@@ -30,7 +30,7 @@ export interface Citable {
 }
 
 export interface BibliographyOutcome {
-  /** Keys cited that name no source of the project's libraries, in order of appearance, each with the first place it is cited. */
+  /** Keys cited that name no source of the project's libraries and no entry of the manuscript's own `.bib`, in order of appearance, each with the first place it is cited. */
   readonly unresolved: { readonly key: string; readonly file?: string; readonly line?: number }[];
   /** In words, what else the person should know. */
   readonly notes: string[];
@@ -136,6 +136,7 @@ export async function writeBibliography(options: {
     const ref = resolveKey(keys, typed);
     const place = ref === undefined ? undefined : where.get(ref);
     if (place === undefined) {
+      if (others.has(typed.toLowerCase())) continue;
       const at = found.places.find((one) => one.key === typed);
       unresolved.push(
         at === undefined ? { key: typed } : { key: typed, file: at.file, line: at.line },
@@ -149,6 +150,9 @@ export async function writeBibliography(options: {
     if (place !== undefined) request(typed, place);
   }
 
+  // A manuscript whose own bibliographies hold all it cites is left with nothing of ours beside it.
+  if (requests.length === 0 && !named && found.bibliographies.length > 0 && existing === undefined)
+    return { unresolved, notes };
   if (requests.length > 0 && !named && found.bibliographies.length > 0) notes.push(UNNAMED);
   if (foreign) {
     notes.push(BLOCKED);

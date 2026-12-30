@@ -344,3 +344,22 @@ test(
       ]);
     }),
 );
+
+test("a manuscript with its own .bib is left as it was brought: nothing beside it, and none of its keys is missing", () =>
+  withBuild(async (h) => {
+    const folder = join(h.fixture.projectDir, "manuscript");
+    await writeFile(
+      MAIN(h),
+      "\\documentclass{article}\\begin{document}\\cite{Mine2020,nowhere}\\bibliography{references}\\end{document}",
+    );
+    await writeFile(join(folder, "references.bib"), "@book{mine2020,\n title = {Mine}\n}\n");
+    rmSync(REFS(h), { force: true });
+    const built = await h.call("manuscript.build", { path: h.fixture.manuscript });
+    assert.equal(built.status, "built");
+    if (built.status !== "built") return;
+    assert.deepEqual(
+      built.unresolvedCitations?.map(({ key }) => key),
+      ["nowhere"],
+    );
+    assert.equal(existsSync(REFS(h)), false);
+  }));

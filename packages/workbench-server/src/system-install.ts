@@ -62,6 +62,40 @@ const COLLECTIONS = {
     "collection-latexextra collection-bibtexextra collection-mathscience collection-publishers",
 } as const;
 
+/** What holds fonts, which is large and only some documents need. */
+const FONTS = {
+  debian: "texlive-fonts-extra",
+  arch: "texlive-fontsextra",
+  tlmgr: "collection-fontsextra",
+} as const;
+/** The languages of babel that have a collection to themselves; the others are in the one of Europe. */
+const LANGUAGES: Readonly<Record<string, string>> = {
+  spanish: "spanish",
+  galician: "spanish",
+  catalan: "spanish",
+  portuguese: "portuguese",
+  brazil: "portuguese",
+  brazilian: "portuguese",
+  french: "french",
+  german: "german",
+  ngerman: "german",
+  italian: "italian",
+};
+type Manager = keyof typeof COLLECTIONS;
+const PREFIX = { debian: "texlive-lang-", arch: "texlive-lang", tlmgr: "collection-lang" } as const;
+
+/** The collections where these files are looked for: nothing on a computer says which one a file is in. */
+function collectionsFor(manager: Manager, files: readonly string[]): string {
+  const languages = files.flatMap((file) =>
+    file.endsWith(".ldf") ? [LANGUAGES[file.slice(0, -4)] ?? "european"] : [],
+  );
+  const others = languages.length < files.length;
+  return [
+    ...(others ? [COLLECTIONS[manager], FONTS[manager]] : []),
+    ...[...new Set(languages)].map((language) => `${PREFIX[manager]}${language}`),
+  ].join(" ");
+}
+
 /** A whole LaTeX, with latexmk and Biber. */
 export function installLatex({ family }: SystemName): string | undefined {
   switch (family) {
@@ -138,18 +172,19 @@ export function installTexFiles(
   tex: OwnTex,
   files: readonly string[],
 ): string | undefined {
-  if (byTlmgr(system, tex)) return tlmgr(system, COLLECTIONS.tlmgr);
+  if (byTlmgr(system, tex)) return tlmgr(system, collectionsFor("tlmgr", files));
   switch (system.family) {
     case "fedora": {
       const named = files.filter((file) => PLAIN.test(file));
       return named.length === 0
         ? undefined
-        : `sudo dnf install ${named.map((file) => `'tex(${file})'`).join(" ")}`;
+        : // One that no package holds must not stop the others from being installed.
+          `sudo dnf install ${named.length > 1 ? "--setopt=strict=0 " : ""}${named.map((file) => `'tex(${file})'`).join(" ")}`;
     }
     case "debian":
-      return `sudo apt install ${COLLECTIONS.debian}`;
+      return `sudo apt install ${collectionsFor("debian", files)}`;
     case "arch":
-      return `sudo pacman -S ${COLLECTIONS.arch}`;
+      return `sudo pacman -S ${collectionsFor("arch", files)}`;
     default:
       return undefined;
   }

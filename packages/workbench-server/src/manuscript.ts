@@ -77,6 +77,7 @@ import {
   type Engine,
   errorLines,
   includeFolders,
+  LONG_LINES,
   lackedTexFiles,
   magicEngine,
   type Route,
@@ -102,6 +103,7 @@ import {
 import { forward, inverse, parseSyncTex, type SyncTex } from "./synctex.js";
 import { installBiber, installTexFiles, type SystemName, thisSystem } from "./system-install.js";
 import type { TectonicTool } from "./tectonic-tool.js";
+import { allLacked } from "./tex-lacks.js";
 import { readViewerSettings } from "./viewers.js";
 import { makeWord, pandocAt, wordNameOf } from "./word-manuscript.js";
 
@@ -672,14 +674,29 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
   }
 
   /** What the LaTeX of a build lacks for the document, and the command that installs it on this system. */
-  function lacksOf(
+  async function lacksOf(
     route: Route,
     program: "bibtex" | "biber" | undefined,
     log: string,
-  ): Failed["lacks"] {
+    target: string,
+  ): Promise<Failed["lacks"]> {
     const tectonic = route.tool === "tectonic";
     // Tectonic fetches the packages there are: a file it does not find is in none of them.
-    const files = tectonic ? [] : lackedTexFiles(log);
+    const first = tectonic ? [] : lackedTexFiles(log);
+    // LaTeX stops at the first one: the others are looked for now, so that one command brings them all.
+    const files =
+      first.length === 0
+        ? first
+        : await allLacked({
+            main: target,
+            files: (await collectCitations(options.projectDir, target)).files.map((file) =>
+              join(options.projectDir, file),
+            ),
+            first,
+            find: toolchain.find,
+            run: toolchain.run,
+            env: options.env ?? process.env,
+          });
     if (program === undefined && files.length === 0) return undefined;
     const tex = { path: route.command };
     // The Biber a system installs does not work with Tectonic (`TECTONIC_BIBER`), so no command is given for it.
@@ -862,10 +879,13 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
           cwd: dirname(target),
           outDir,
           // The managed Tectonic keeps its packages in the application's own folder, never in one the person may share.
-          env:
-            managedRoute && options.managed !== undefined
-              ? { ...(options.env ?? process.env), TECTONIC_CACHE_DIR: options.managed.cacheDir }
-              : (options.env ?? process.env),
+          env: {
+            ...(options.env ?? process.env),
+            ...LONG_LINES,
+            ...(managedRoute && options.managed !== undefined
+              ? { TECTONIC_CACHE_DIR: options.managed.cacheDir }
+              : {}),
+          },
           timeoutMs: options.timeoutMs ?? BUILD_TIMEOUT_MS,
           maxLogBytes: options.maxLogBytes ?? BUILD_LOG_BYTES,
           ...(options.signal === undefined ? {} : { signal: options.signal }),
@@ -884,7 +904,7 @@ export function createManuscriptService(options: ManuscriptServiceOptions) {
             (info) => info.isFile(),
             () => false,
           ));
-        const lacks = made ? undefined : lacksOf(found, missing, run.log);
+        const lacks = made ? undefined : await lacksOf(found, missing, run.log, target);
         const fail = (cause: Failed["cause"], reason: string): Failed => ({
           status: "failed",
           cause,

@@ -30,14 +30,14 @@ test("commented lines and the commented tail of a line are skipped, an escaped p
     "   %\\section{Also gone}",
     "\\section{Kept 50\\% off} % \\section{tail}",
   ].join("\n");
-  assert.deepEqual(outlineOf(text), [{ level: 2, title: "Kept 50\\% off", line: 3 }]);
+  assert.deepEqual(outlineOf(text), [{ level: 2, title: "Kept 50% off", line: 3 }]);
 });
 
 test("starred forms, optional short titles and nested braces read the full title", () => {
   const text = "\\section*{Preface}\n\\section[Short]{A {nested} title}\n\\chapter {Spaced}";
   assert.deepEqual(outlineOf(text), [
     { level: 2, title: "Preface", line: 1 },
-    { level: 2, title: "A {nested} title", line: 2 },
+    { level: 2, title: "A nested title", line: 2 },
     { level: 1, title: "Spaced", line: 3 },
   ]);
 });

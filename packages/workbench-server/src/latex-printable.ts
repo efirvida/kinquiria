@@ -20,7 +20,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Route, Toolchain } from "./manuscript-build.js";
+import { LONG_LINES, type Route, type Toolchain } from "./manuscript-build.js";
 
 const PROBE_TIMEOUT_MS = 30_000;
 const PROBE_LOG_BYTES = 8 * 1024 * 1024;
@@ -139,7 +139,7 @@ async function ask(
       ],
       cwd: folder,
       // A long line keeps each marker and each error on a line of its own in the log.
-      env: { ...deps.env, max_print_line: "100000", error_line: "254", half_error_line: "238" },
+      env: { ...deps.env, ...LONG_LINES },
       timeoutMs: PROBE_TIMEOUT_MS,
       maxLogBytes: PROBE_LOG_BYTES,
     });

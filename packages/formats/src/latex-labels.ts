@@ -1,7 +1,10 @@
 /** The labels of a LaTeX text and the places that refer to them, by the same reading of comments as `scanLatex`. */
+
+import { balanced } from "./latex-braces.js";
+import { maskDefinitions } from "./latex-definitions.js";
 import { FLOATS } from "./latex-floats.js";
 import { maskHidden, scanLatex } from "./latex-macros.js";
-import { balanced } from "./latex-outline.js";
+import { readableLatex } from "./latex-text.js";
 
 export type LabelKind = "equation" | "figure" | "table" | "section";
 
@@ -131,7 +134,7 @@ export interface Float {
 
 /** The figures and the tables of a text, in the order they are written. */
 export function scanFloats(text: string): readonly Float[] {
-  const visible = maskHidden(text);
+  const visible = maskDefinitions(maskHidden(text));
   const { macros } = scanLatex(text);
   const floats: Float[] = [];
   let open: { name: string; from: number } | undefined;
@@ -158,11 +161,7 @@ export function scanFloats(text: string): readonly Float[] {
     const captions = [...inside.matchAll(/\\caption(\*?)\s*(?:\[[^\]]*\])?\s*\{/g)];
     const last = captions.at(-1);
     const caption =
-      last === undefined
-        ? undefined
-        : balanced(inside, last.index + last[0].length)
-            .replace(/\s+/g, " ")
-            .trim();
+      last === undefined ? undefined : readableLatex(balanced(inside, last.index + last[0].length));
     floats.push({
       kind,
       line,
