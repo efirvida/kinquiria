@@ -14,6 +14,8 @@ import { resolve } from "node:path";
  * What changed is kept by its path (`changedSince`), so who keeps many files of a folder looks again at those alone.
  */
 export const TRUST_MS = 30_000;
+/** macOS begins to watch a folder a moment after it is asked for, and never tells what changed in that moment. */
+const WARMING_MS = process.platform === "darwin" ? 2_000 : 0;
 const MAX_WATCHED = 8;
 /** Beyond these, what changed is no longer told by its path: all of it may have. */
 const MAX_CHANGES = 50_000;
@@ -22,6 +24,8 @@ export const PASSING = /^ledger[\\/](staging|snapshots|writer\.lock)([\\/]|$)/;
 
 interface Watched {
   readonly watcher: FSWatcher;
+  /** When what changes is told for sure: a mark from before is not trusted beyond it. */
+  readonly warm: number;
   version: number;
   /** The path of each of the last changes, with `/`; `undefined` when it is not known. The last one made `version`. */
   changes: (string | undefined)[];
@@ -74,6 +78,7 @@ export function treeMark(rootPath: string, since?: TreeMark): TreeMark | undefin
             if (kind === "rename" && !existsSync(root)) forget(root);
           },
         ),
+        warm: Date.now() + WARMING_MS,
         version: 0,
         changes: [],
       };
@@ -103,6 +108,7 @@ export function changedSince(mark: TreeMark | undefined): ReadonlySet<string> | 
   if (mark === undefined || Date.now() - mark.at >= TRUST_MS) return undefined;
   const entry = watched.get(mark.root);
   if (entry === undefined || entry !== mark.by) return undefined;
+  if (mark.at < entry.warm && Date.now() >= entry.warm) return undefined;
   const count = entry.version - mark.version;
   if (count < 0 || count > entry.changes.length) return undefined;
   // On macOS a folder begins to be watched a moment after it is asked for: one removed in that moment is never told.
