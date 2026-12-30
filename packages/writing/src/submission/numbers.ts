@@ -382,18 +382,20 @@ function checkUnits(
   const plain = (text: string) => text.replace(/[\s,]/g, "");
   const places = [
     ...named.map((span) => ({
+      linked: true,
       of: withUnit.filter(({ name }) => name === visible.slice(span.from, span.to).trim()),
       span: { from: span.at, to: span.to + 1 },
     })),
     ...typed
       .filter(({ text }) => digits(text) >= OWN_DIGITS)
       .map((span) => ({
+        linked: false,
         of: withUnit.filter(({ value }) => plain(value as string) === plain(span.text)),
         span: { from: span.from, to: span.to },
       })),
   ];
   let same = 0;
-  const wrong = places.flatMap(({ of, span }) => {
+  const wrong = places.flatMap(({ of, linked, span }) => {
     const beside = of.map((one) => ({
       one,
       said: unitBeside(visible.slice(span.to), one.unit as string),
@@ -402,14 +404,15 @@ function checkUnits(
       same++;
       return [];
     }
-    const [first] = beside;
+    // Only its digits say that a typed number is the one of the table: 100 m has nothing to do with 100 %.
+    const first = beside.find(({ said }) => said?.same === false && (linked || said.kind));
     if (first?.said === undefined || first.said.same) return [];
     const { value = "", unit = "", name } = first.one;
     return [
       finding(
         "unit_differs" as const,
         "look",
-        { value, said: first.said.said, unit },
+        { value, said: first.said.said, unit, ...(linked ? {} : { typed: "yes" }) },
         { key: `${name}/${first.said.said}`, passages: [sentenceAt(document.text, span)] },
       ),
     ];

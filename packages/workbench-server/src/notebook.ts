@@ -756,10 +756,10 @@ export function createNotebookService(options: NotebookServiceOptions) {
     });
   }
 
-  /** The code cells among the first `cells`, or all, as a job runs them (jobs.ts). */
-  async function jobCode(path: string, most?: number): Promise<JobCode> {
+  /** The code cells among the first `cells`, or all, as a job runs them (jobs.ts); of `bytes` when they are not the file's. */
+  async function jobCode(path: string, most?: number, bytes?: Buffer): Promise<JobCode> {
     const { target } = confine(path);
-    const notebook = parseNotebook(decodeText(await readBytes(target)));
+    const notebook = parseNotebook(decodeText(bytes ?? (await readBytes(target))));
     const cells = most ?? notebook.cells.length;
     if (cells < 1 || cells > notebook.cells.length)
       throw refusal("not_found", "no cell at index {cellIndex}: the notebook has {count} cells", {

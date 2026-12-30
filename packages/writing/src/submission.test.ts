@@ -19,6 +19,8 @@ const numbers = (body: string, values: Parameters<typeof checkNumbers>[1] = []) 
 const of = (found: readonly { kind: string }[], kind: string) =>
   found.filter((one) => one.kind === kind);
 
+import { unitBeside } from "./submission/units.js";
+
 test("the probabilities are those of the tables", () => {
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 5e-4, `${a} is not ${b}`);
   near(pValue("t", 2.048, [28]), 0.05);
@@ -219,7 +221,45 @@ test("the unit beside a number is the one its table gives, however it is written
   ])
     assert.deepEqual(units(body), [["units_same", "1"]], body);
   assert.deepEqual(units("It was \\kqvalue{V-1/value}~kPa."), [["unit_differs", "kPa"]]);
-  assert.deepEqual(units("It was 27.4 \\% more."), [["unit_differs", "%"]]);
+  // Typed by hand, only its digits link them: another size of the same is asked about, another thing is another number.
+  assert.deepEqual(units("It was 27.4 kPa."), [["unit_differs", "kPa"]]);
+  assert.deepEqual(units("It was 27.4 \\% more."), []);
   // A word is no unit, and a short number is also a count of something else.
   assert.deepEqual(units("It was 27.4 in the end. The joint has 30 mm."), []);
+});
+
+test("a unit is read whole: its powers, what divides, and the others that are the same", () => {
+  const beside = (after: string, unit: string) => {
+    const said = unitBeside(after, unit);
+    return said === undefined || said.same ? said?.same : said.said;
+  };
+  for (const [text, unit] of [
+    [" m s$^{-1}$", "m/s"],
+    ["\\,kg m$^{-3}$", "kg/m3"],
+    [" N/mm²", "MPa"],
+    [" W/(m K)", "W m^{-1} K^{-1}"],
+    ["}{\\meter\\per\\second\\squared}", "m/s2"],
+    [" kWh", "kWh"],
+    [" cycles", "cycles"],
+    [" min.", "min"],
+    [" m, and 30 m", "m"],
+    [" m-30 m", "m"],
+  ] as const)
+    assert.equal(beside(text, unit), true, `${text} is ${unit}`);
+  for (const [text, unit, said] of [
+    [" m/s", "m", "m/s"],
+    [" kg/m³", "kg", "kg/m3"],
+    [" m$^{-2}$", "m", "m-2"],
+    [" W/(m K)", "W", "W/(m K)"],
+    [" mm", "min", "mm"],
+  ] as const)
+    assert.equal(beside(text, unit), said);
+  // What is not known whole says nothing.
+  for (const [text, unit] of [
+    [" m/year", "m"],
+    [" W/m2 K", "W/(m2 K)"],
+    [" cycles/s", "cycles"],
+    [" cyclesome", "cycles"],
+  ] as const)
+    assert.equal(beside(text, unit), undefined, text);
 });

@@ -145,6 +145,14 @@ export interface AuthorAnswer {
   readonly accepted?: boolean;
 }
 
+export interface EvidenceRuns {
+  readonly analyses: readonly string[];
+  /** Kept results: the analyses that made them run. */
+  readonly kept: readonly string[];
+  /** A script or a notebook that repeats a case whose result is known. */
+  readonly knownCase?: string;
+}
+
 export interface ReviewRound {
   readonly number: number;
   readonly startedAt: string;
@@ -152,6 +160,8 @@ export interface ReviewRound {
   /** After a revision: what changed since the round before, as text for the panel. */
   readonly changes?: string;
   readonly evidence: readonly Evidence[];
+  /** What runs again for the evidence, of the subject as it was read: the project can be another when it runs. */
+  readonly toRun?: EvidenceRuns;
   readonly reports: readonly Contribution<RefereeReport>[];
   /** What this round is about: what the reports raised, or what was still open when the revision came. */
   readonly concerns: readonly Concern[];
@@ -314,9 +324,13 @@ export function startReview(
 }
 
 /** What is known before the calculations have run again: it is seen meanwhile, and the step goes on. */
-export function noteEvidence(review: Review, evidence: readonly Evidence[]): Review {
+export function noteEvidence(
+  review: Review,
+  evidence: readonly Evidence[],
+  toRun: EvidenceRuns,
+): Review {
   at(review, "evidence", "The evidence of this round has already been prepared.");
-  return inRound(review, { evidence });
+  return inRound(review, { evidence, toRun });
 }
 
 /** Step 2: the checks that are no opinion are in. A later round goes to the author: its concerns are known. */

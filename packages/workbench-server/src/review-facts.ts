@@ -119,6 +119,8 @@ export function numberFacts(found: readonly NumberFinding[]): Fact[] {
       how,
       outcome,
     });
+  // A number typed by hand is the one of the table only by its digits: a question, and not a mistake.
+  const linked = units.some(({ values }) => values["typed"] === undefined);
   if (units.length > 0)
     unit(
       units
@@ -126,7 +128,7 @@ export function numberFacts(found: readonly NumberFinding[]): Fact[] {
         .flatMap((one) =>
           withWords(factSays("{value} is in {unit}, and the text says {said}.", one.values), one),
         ),
-      "failed",
+      linked ? "failed" : "not_checked",
     );
   else if (count("units_same") > 0)
     unit(

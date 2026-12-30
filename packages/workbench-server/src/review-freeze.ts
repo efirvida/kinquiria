@@ -11,6 +11,7 @@ import { extname } from "node:path";
 import {
   countQuoteMatches,
   type Evidence,
+  type EvidenceRuns,
   type FrozenItem,
   type Reviewer,
   type ReviewSubject,
@@ -24,7 +25,7 @@ import { refusal } from "./errors.js";
 import type { Notebook } from "./ipynb.js";
 import { listValues } from "./kq-values.js";
 import type { Methods } from "./methods.js";
-import { knownCaseOf, RUN_AGAIN, runsToItsEnd, type ToRun } from "./review-again.js";
+import { knownCaseOf, RUN_AGAIN, runsToItsEnd } from "./review-again.js";
 import {
   asEvidence,
   type Fact,
@@ -67,7 +68,7 @@ export interface Frozen {
   readonly texts: ReadonlyMap<string, string>;
   readonly evidence: readonly Evidence[];
   /** What has to be run for the rest of the evidence. */
-  readonly toRun: ToRun;
+  readonly toRun: EvidenceRuns;
 }
 
 interface Part extends Omit<FrozenItem, "id" | "given" | "file"> {

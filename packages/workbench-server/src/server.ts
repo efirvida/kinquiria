@@ -1022,7 +1022,10 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     projectDir: options.projectDir,
     copies: join(dataDir, "checks"),
     kernelsIn: (folder) => kernelsIn(folder),
-    code: (path) => (extname(path).toLowerCase() === ".py" ? scripts : notebook).jobCode(path),
+    code: (path, bytes) =>
+      extname(path).toLowerCase() === ".py"
+        ? scripts.jobCode(path, bytes)
+        : notebook.jobCode(path, undefined, bytes),
     analyses: async () => {
       const { files } = await scanner.scan();
       return [...files.script, ...files.notebook];

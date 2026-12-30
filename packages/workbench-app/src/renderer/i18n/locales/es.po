@@ -3748,6 +3748,10 @@ msgid "{path} changed after the reviewers' copy was made, so what ran is not wha
 msgstr "{path} cambió después de hacer la copia de los revisores, así que lo ejecutado no es lo que ellos leen."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{path} could not be run here: {error}"
+msgstr "{path} no se pudo ejecutar aquí: {error}"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{path} had not ended after {minutes} minutes."
 msgstr "{path} no había terminado a los {minutes} minutos."
 
@@ -15820,8 +15824,8 @@ msgid "It ran out of memory after {took}."
 msgstr "Se quedó sin memoria a los {took}."
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "It ran to its end, and its code compares nothing: it has no assertion that could fail."
-msgstr "Se ejecutó hasta el final, pero su código no compara nada: no tiene ninguna comprobación que pueda fallar."
+msgid "It ran to its end without an error. No assertion that runs was found in its code, so this does not say that it came out."
+msgstr "Terminó sin errores. En su código no se encontró ninguna comprobación que se ejecute, así que esto no dice que haya salido."
 
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "It reached its limit of {limit}."
@@ -20592,6 +20596,14 @@ msgstr "Sin comprobar: {0}."
 #: src/renderer/i18n/server-sentences.ts
 msgid "Not compared by their numbers, and not identical: {names}."
 msgstr "No comparados por sus números, y no idénticos: {names}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Not compared, because no analysis of the project is known to give it: {names}."
+msgstr "Sin comparar, porque no se sabe qué análisis del proyecto lo da: {names}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Not compared, because the project keeps a newer version: {names}."
+msgstr "Sin comparar, porque el proyecto guarda una versión más nueva: {names}."
 
 #: src/renderer/views/files/useSeveral.ts
 #: src/renderer/views/startup/Start.tsx
@@ -29019,6 +29031,10 @@ msgstr "Las órdenes del agente se ejecutan aisladas."
 #: src/renderer/views/startup/Welcome.tsx
 msgid "The agent's commands run isolated. Notebook cells run with your own rights."
 msgstr "Las órdenes del agente se ejecutan aisladas. Las celdas de los cuadernos se ejecutan con tus propios permisos."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The analyses run in a copy of the project, and {path} is a link to a folder that has the project inside."
+msgstr "Los análisis se ejecutan en una copia del proyecto, y {path} es un enlace a una carpeta que contiene el proyecto."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The analyses run in a copy of the project, and it does not fit on this disk: it needs {gigabytes} GB free."

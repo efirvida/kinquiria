@@ -4,19 +4,8 @@
  * project until one of them changes, so gigabytes of data cost nothing.
  */
 import { constants, existsSync } from "node:fs";
-import {
-  copyFile,
-  lstat,
-  mkdir,
-  readdir,
-  readlink,
-  realpath,
-  rm,
-  stat,
-  statfs,
-  symlink,
-} from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { copyFile, mkdir, readdir, realpath, rm, stat, statfs, symlink } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { layoutRelative } from "@kinquiria/core";
 import { refusal } from "./errors.js";
 import { skippedName } from "./project-scan.js";
@@ -26,7 +15,10 @@ const SPARE_BYTES = 512 * 1024 * 1024;
 
 interface Found {
   readonly path: string;
+  /** Where it is: somewhere else when a link leads out of the project. */
+  readonly from: string;
   readonly bytes: number;
+  readonly disk: number;
 }
 
 /** Copies the project into `target`, which is made again from nothing. `signal` ends it halfway. */
@@ -39,30 +31,64 @@ export async function copyProject(
   await rm(target, { recursive: true, force: true });
   await mkdir(target, { recursive: true });
   const files: Found[] = [];
-  const walk = async (folder: string): Promise<void> => {
-    for (const entry of await readdir(join(root, folder), { withFileTypes: true })) {
-      signal?.throwIfAborted();
-      if (skippedName(entry.name)) continue;
-      const path = join(folder, entry.name);
-      if (entry.isDirectory()) {
-        await mkdir(join(target, path));
-        await walk(path);
-      } else if (entry.isFile()) files.push({ path, bytes: (await lstat(join(root, path))).size });
-      else if (entry.isSymbolicLink()) await copyLink(root, target, path);
+  const add = async (from: string, path: string): Promise<void> => {
+    const { size, dev } = await stat(from);
+    files.push({ path, from, bytes: size, disk: dev });
+  };
+  /**
+   * A link to something of the project leads to the same thing of the copy. What is out of the project is copied too: a run
+   * that writes there would write on what is the person's.
+   */
+  const follow = async (link: string, path: string, within: readonly string[]): Promise<void> => {
+    const real = await realpath(link).catch(() => undefined);
+    if (real === undefined) return;
+    const kind = await stat(real);
+    if (isIn(root, real)) {
+      const place = join(target, path);
+      const to = join(target, relative(root, real));
+      await symlink(relative(dirname(place), to), place, kind.isDirectory() ? "dir" : "file");
+    } else if (kind.isFile()) await add(real, path);
+    else if (kind.isDirectory()) {
+      if (isIn(real, root) || real === root)
+        throw refusal(
+          "rejected",
+          "The analyses run in a copy of the project, and {path} is a link to a folder that has the project inside.",
+          { path },
+        );
+      // A folder that has a link to itself has no end.
+      if (within.includes(real)) return;
+      await mkdir(join(target, path));
+      await walk(real, path, [...within, real]);
     }
   };
-  await walk("");
+  const walk = async (folder: string, at: string, within: readonly string[]): Promise<void> => {
+    for (const entry of await readdir(folder, { withFileTypes: true })) {
+      signal?.throwIfAborted();
+      if (skippedName(entry.name)) continue;
+      const from = join(folder, entry.name);
+      const path = join(at, entry.name);
+      if (entry.isDirectory()) {
+        await mkdir(join(target, path));
+        await walk(from, path, within);
+      } else if (entry.isFile()) await add(from, path);
+      else if (entry.isSymbolicLink()) await follow(from, path, within);
+    }
+  };
+  await walk(root, "", []);
   // An analysis can read a result that was kept: those are in the application's folder, and go too.
   const kept = layoutRelative("keptOutputs");
   if (existsSync(join(root, kept))) {
     await mkdir(join(target, kept), { recursive: true });
-    await walk(kept);
+    await walk(join(root, kept), kept, []);
   }
   if (files.length === 0) return;
 
-  const shares = await canShare(root, target, files[0] as Found);
-  if (!shares) {
-    const bytes = files.reduce((sum, file) => sum + file.bytes, 0);
+  // Each disk that something comes from is asked with one of its files.
+  const shares = new Map<number, boolean>();
+  for (const file of files)
+    if (!shares.has(file.disk)) shares.set(file.disk, await canShare(target, file));
+  const bytes = files.reduce((sum, file) => sum + (shares.get(file.disk) ? 0 : file.bytes), 0);
+  if (bytes > 0) {
     const disk = await statfs(target);
     if (bytes + SPARE_BYTES > disk.bavail * disk.bsize)
       throw refusal(
@@ -71,31 +97,23 @@ export async function copyProject(
         { gigabytes: Math.ceil((bytes + SPARE_BYTES) / 1e8) / 10 },
       );
   }
-  for (const { path } of files) {
+  for (const { path, from } of files) {
     signal?.throwIfAborted();
-    await copyFile(join(root, path), join(target, path), constants.COPYFILE_FICLONE);
+    await copyFile(from, join(target, path), constants.COPYFILE_FICLONE);
   }
 }
 
 /** Whether the disk can share the bytes of two files: it is asked with one that has some. */
-async function canShare(root: string, target: string, file: Found): Promise<boolean> {
-  const trial = join(target, file.path);
+async function canShare(target: string, file: Found): Promise<boolean> {
   try {
-    await copyFile(join(root, file.path), trial, constants.COPYFILE_FICLONE_FORCE);
+    await copyFile(file.from, join(target, file.path), constants.COPYFILE_FICLONE_FORCE);
     return true;
   } catch {
     return false;
   }
 }
 
-/** A link to something of the project leads to the same thing of the copy; one that leaves the project leads where it did. */
-async function copyLink(root: string, target: string, path: string): Promise<void> {
-  const to = resolve(root, dirname(path), await readlink(join(root, path)));
-  const real = await realpath(to).catch(() => undefined);
-  if (real === undefined) return;
-  const inside = relative(root, real);
-  const mine = inside !== "" && !inside.startsWith("..") && !isAbsolute(inside);
-  const kind = (await stat(real)).isDirectory() ? "dir" : "file";
-  const place = join(target, path);
-  await symlink(mine ? relative(dirname(place), join(target, inside)) : real, place, kind);
-}
+const isIn = (folder: string, path: string): boolean => {
+  const inside = relative(folder, path);
+  return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside);
+};

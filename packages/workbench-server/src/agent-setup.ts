@@ -40,6 +40,8 @@ export interface AgentOptions {
   /** What the person's models can do now; absent, the agent is ready. */
   models?(): ModelState;
   guardPrompt?(text: string): void;
+  /** The text with no credential of the application in it. */
+  withoutKeys?(text: string): string;
   /** `session` asks Pi to keep the conversation in its own file, and to resume `file` when it is given. */
   createDriver(
     onDialog: DialogHandler,
@@ -206,6 +208,8 @@ export function configuredAgent(options: {
       if (options.credentials.secrets().some((secret) => text.includes(secret)))
         throw refusal("rejected", "A credential cannot be sent in a prompt.");
     },
+    withoutKeys: (text) =>
+      options.credentials.secrets().reduce((rest, secret) => rest.replaceAll(secret, "•••"), text),
     async createDriver(onDialog, session, work, grounded, choice, conversation, tools) {
       const { route, model: usual } = options.routing.usual(work ?? "conversation");
       const model = choice?.model ?? usual;

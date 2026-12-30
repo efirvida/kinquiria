@@ -3748,6 +3748,10 @@ msgid "{path} changed after the reviewers' copy was made, so what ran is not wha
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{path} could not be run here: {error}"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{path} had not ended after {minutes} minutes."
 msgstr ""
 
@@ -15820,7 +15824,7 @@ msgid "It ran out of memory after {took}."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "It ran to its end, and its code compares nothing: it has no assertion that could fail."
+msgid "It ran to its end without an error. No assertion that runs was found in its code, so this does not say that it came out."
 msgstr ""
 
 #: src/renderer/views/analysis/Jobs.tsx
@@ -20591,6 +20595,14 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Not compared by their numbers, and not identical: {names}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Not compared, because no analysis of the project is known to give it: {names}."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Not compared, because the project keeps a newer version: {names}."
 msgstr ""
 
 #: src/renderer/views/files/useSeveral.ts
@@ -29018,6 +29030,10 @@ msgstr ""
 
 #: src/renderer/views/startup/Welcome.tsx
 msgid "The agent's commands run isolated. Notebook cells run with your own rights."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The analyses run in a copy of the project, and {path} is a link to a folder that has the project inside."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts

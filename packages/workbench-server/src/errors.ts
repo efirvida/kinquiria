@@ -71,6 +71,8 @@ export const modelNotChosen = (): MethodError =>
  */
 export function safeMessage(error: unknown, fallback: string): string {
   if (!(error instanceof Error)) return fallback;
+  // A refusal of the application is written for the person, and its code is its own.
+  if (error instanceof MethodError) return error.message;
   if ("code" in error || error instanceof SyntaxError || error instanceof TypeError)
     return fallback;
   return error.message.length > 0 && error.message.length <= 200 ? error.message : fallback;

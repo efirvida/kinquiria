@@ -18,6 +18,7 @@ import {
   composeOutcome,
   createReview,
   currentRound,
+  type EvidenceRuns,
   editReview,
   expectedWork,
   JUDGES,
@@ -76,12 +77,13 @@ import {
   MethodError,
   modelNotChosen,
   refusal,
+  safeMessage,
   saidRefusal,
 } from "./errors.js";
 import type { Methods, WorkKind } from "./methods.js";
 import type { WorkbenchEvent } from "./protocol.js";
 import type { ResultsCheckService } from "./results-check.js";
-import { comparesByItself, type ToRun, withRuns } from "./review-again.js";
+import { withRuns } from "./review-again.js";
 import { type FreezeOptions, type Frozen, freezeSubject } from "./review-freeze.js";
 import type { PartView, ReviewView, RoundView } from "./review-methods.js";
 import { chosenOf, type createRoutingService, routeOf } from "./routing.js";
@@ -98,7 +100,8 @@ const GENERAL = {
 };
 /** What the calculations of a review have to end; after it the review goes on and says that they had not. */
 const MOST_MINUTES = 30;
-const NOTHING_RAN = { runs: [], minutes: MOST_MINUTES, frozen: new Map(), compares: false };
+const NO_RUNS: EvidenceRuns = { analyses: [], kept: [] };
+const NOTHING_RAN = { runs: [], left: [], minutes: MOST_MINUTES, frozen: new Map() };
 const MAX_LIBRARY = 200;
 const PROPOSAL_CHARS = 20_000;
 const MAX_CHANGE_LINES = 400;
@@ -115,7 +118,7 @@ export interface ReviewServiceOptions {
   revision(): number;
   readonly freeze: FreezeOptions;
   /** Runs calculations again in a copy of the project, and which these are. */
-  readonly again: Pick<ResultsCheckService, "again" | "analysesOf">;
+  readonly again: Pick<ResultsCheckService, "again" | "analysesOf" | "leftOf">;
   /** Works that a reviewer could read, for the proposal of a panel. */
   library(limit: number): readonly { readonly ref: string; readonly title: string }[];
   /** Whether the ledger at this root may be written. */
@@ -294,8 +297,11 @@ export function createReviewsService(options: ReviewServiceOptions) {
   /** The evidence that is known, and whether the step ends with it or waits for what has to run. */
   const evidenceIn = (review: Review, { evidence, toRun }: Frozen): Review =>
     runsOf(toRun).length > 0
-      ? noteEvidence(review, evidence)
-      : addEvidence(review, withRuns(evidence, toRun, NOTHING_RAN));
+      ? noteEvidence(review, evidence, toRun)
+      : addEvidence(
+          review,
+          withRuns(evidence, toRun, { ...NOTHING_RAN, left: options.again.leftOf(asked(toRun)) }),
+        );
   const keep = (id: string, round: number, frozen: Frozen) =>
     frozen.items.map((item) => {
       const text = frozen.texts.get(item.id);
@@ -311,11 +317,11 @@ export function createReviewsService(options: ReviewServiceOptions) {
       }),
     );
   /** What is run for the evidence, a path once. */
-  const asked = ({ analyses, kept, knownCase }: ToRun) => ({
+  const asked = ({ analyses, kept, knownCase }: EvidenceRuns) => ({
     analyses: [...new Set([...analyses, ...(knownCase === undefined ? [] : [knownCase])])],
     kept,
   });
-  const runsOf = (toRun: ToRun): string[] => options.again.analysesOf(asked(toRun));
+  const runsOf = (toRun: EvidenceRuns): string[] => options.again.analysesOf(asked(toRun));
   /** What a draft would read, kept while nothing of the project changes: a page asks for it often. */
   const previews = new Map<
     string,
@@ -414,35 +420,45 @@ export function createReviewsService(options: ReviewServiceOptions) {
 
   /** Step 2: the calculations run again, and what they give goes with the rest of the evidence. */
   const prepare = async (id: string, job: Job): Promise<void> => {
-    const review = read(id);
-    const { toRun } = await freeze(review);
     const over = new AbortController();
     const end = () => over.abort();
     job.runs.add(end);
     if (job.stopped) end();
-    const limit = setTimeout(end, MOST_MINUTES * 60_000);
-    try {
-      const { runs, reason } = await options.again.again(asked(toRun), over.signal);
-      if (job.stopped) return;
-      const round = currentRound(review);
-      const texts = textsOf(review);
-      const known = round.frozen.find(({ title }) => title === review.knownCase);
-      update(id, (now) =>
-        addEvidence(
-          now,
-          withRuns(currentRound(now).evidence, toRun, {
-            runs,
-            ...(reason === undefined ? {} : { reason }),
-            minutes: MOST_MINUTES,
-            frozen: new Map(round.frozen.map((item) => [item.title, item.revision])),
-            compares: known !== undefined && comparesByItself(texts.get(known.id) ?? ""),
-          }),
-        ),
-      );
-    } finally {
-      clearTimeout(limit);
-      job.runs.delete(end);
-    }
+    const round = currentRound(read(id));
+    // A record of before it was kept: what the project gives now.
+    const toRun =
+      round.toRun ??
+      (await freeze(read(id)).then(
+        (made) => made.toRun,
+        () => NO_RUNS,
+      ));
+    const ran = await options.again
+      .again(asked(toRun), over.signal, MOST_MINUTES * 60_000)
+      .catch((error: unknown) => ({
+        runs: [],
+        left: [],
+        reason: safeMessage(error, "The project could not be read."),
+      }));
+    job.runs.delete(end);
+    if (job.stopped) return;
+    // What a script prints can have a key: it is not written in the record, nor sent.
+    const clean = (text: string) => options.agent.withoutKeys?.(text) ?? text;
+    const runs = ran.runs.map((run) => ({
+      ...run,
+      ...(run.printed === undefined ? {} : { printed: clean(run.printed) }),
+      ...(run.error === undefined ? {} : { error: clean(run.error) }),
+    }));
+    update(id, (now) =>
+      addEvidence(
+        now,
+        withRuns(currentRound(now).evidence, toRun, {
+          ...ran,
+          runs,
+          minutes: MOST_MINUTES,
+          frozen: new Map(round.frozen.map((item) => [item.title, item.revision])),
+        }),
+      ),
+    );
   };
 
   /** Runs what is awaited of models, step after step, until it needs a person or ends. */

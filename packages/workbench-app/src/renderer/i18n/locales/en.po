@@ -3748,6 +3748,10 @@ msgid "{path} changed after the reviewers' copy was made, so what ran is not wha
 msgstr "{path} changed after the reviewers' copy was made, so what ran is not what they read."
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{path} could not be run here: {error}"
+msgstr "{path} could not be run here: {error}"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{path} had not ended after {minutes} minutes."
 msgstr "{path} had not ended after {minutes} minutes."
 
@@ -15820,8 +15824,8 @@ msgid "It ran out of memory after {took}."
 msgstr "It ran out of memory after {took}."
 
 #: src/renderer/i18n/server-sentences.ts
-msgid "It ran to its end, and its code compares nothing: it has no assertion that could fail."
-msgstr "It ran to its end, and its code compares nothing: it has no assertion that could fail."
+msgid "It ran to its end without an error. No assertion that runs was found in its code, so this does not say that it came out."
+msgstr "It ran to its end without an error. No assertion that runs was found in its code, so this does not say that it came out."
 
 #: src/renderer/views/analysis/Jobs.tsx
 msgid "It reached its limit of {limit}."
@@ -20592,6 +20596,14 @@ msgstr "Not checked: {0}."
 #: src/renderer/i18n/server-sentences.ts
 msgid "Not compared by their numbers, and not identical: {names}."
 msgstr "Not compared by their numbers, and not identical: {names}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Not compared, because no analysis of the project is known to give it: {names}."
+msgstr "Not compared, because no analysis of the project is known to give it: {names}."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "Not compared, because the project keeps a newer version: {names}."
+msgstr "Not compared, because the project keeps a newer version: {names}."
 
 #: src/renderer/views/files/useSeveral.ts
 #: src/renderer/views/startup/Start.tsx
@@ -29019,6 +29031,10 @@ msgstr "The agent’s commands run isolated."
 #: src/renderer/views/startup/Welcome.tsx
 msgid "The agent's commands run isolated. Notebook cells run with your own rights."
 msgstr "The agent's commands run isolated. Notebook cells run with your own rights."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "The analyses run in a copy of the project, and {path} is a link to a folder that has the project inside."
+msgstr "The analyses run in a copy of the project, and {path} is a link to a folder that has the project inside."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The analyses run in a copy of the project, and it does not fit on this disk: it needs {gigabytes} GB free."

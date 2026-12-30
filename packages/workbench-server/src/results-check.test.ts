@@ -111,6 +111,10 @@ test("a picture is its pixels, and a number is its value", () => {
     values: 2,
     changed: 1,
   });
+  // What adding in another order leaves is no change; a small number of its own is one.
+  const near = (other: string) =>
+    compareKept("text/csv", Buffer.from("v\n1\n0\n"), table(`v\n1\n${other}\n`)).same;
+  assert.deepEqual(["5.5e-17", "-1e-16", "1e-9"].map(near), [true, true, false]);
   assert.deepEqual(compareKept("text/csv", was, table("name,other\na,0.3\nb,2\n")), {
     same: false,
   });

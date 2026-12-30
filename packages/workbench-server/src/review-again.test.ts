@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Evidence, sayIt } from "@kinquiria/core";
 import type { Again, RunAgain } from "./results-check.js";
-import { comparesByItself, RUN_AGAIN, withRuns } from "./review-again.js";
+import { RUN_AGAIN, withRuns } from "./review-again.js";
 import { numberFacts } from "./review-facts.js";
 
 const run = (results: readonly Again[], more: Partial<RunAgain> = {}): RunAgain => ({
@@ -26,7 +26,7 @@ const said = (one: RunAgain, reason?: string) =>
       ...(reason === undefined ? {} : { reason }),
       minutes: 30,
       frozen: new Map([["fit.py", "sha256:1"]]),
-      compares: false,
+      left: [],
     },
   ).find(({ kind }) => kind === "reproduction");
 
@@ -62,12 +62,6 @@ test("what did not run is not checked, with the reason", () => {
   assert.match(failed?.how ?? "", /in cell 3\. The error: NameError: x/);
 });
 
-test("code that compares nothing is not a known case that came out", () => {
-  assert.equal(comparesByItself("assert abs(x - 2) < 0.01"), true);
-  assert.equal(comparesByItself("np.testing.assert_allclose(a, b)"), true);
-  assert.equal(comparesByItself("# assert nothing\nprint(1)"), false);
-});
-
 test("wrong arithmetic and units fail; what may have a reason is a question", () => {
   const one = (kind: string, values: Record<string, string>) => ({ kind, values, passages: [] });
   const outcomes = (...found: ReturnType<typeof one>[]) =>
@@ -94,4 +88,9 @@ test("wrong arithmetic and units fail; what may have a reason is a question", ()
   assert.deepEqual(outcomes(one("unit_differs", { value: "27.4", unit: "MPa", said: "kPa" })), [
     ["units", "failed"],
   ]);
+  // Only its digits say that it is the number of the table.
+  assert.deepEqual(
+    outcomes(one("unit_differs", { value: "27.4", unit: "MPa", said: "kPa", typed: "yes" })),
+    [["units", "not_checked"]],
+  );
 });

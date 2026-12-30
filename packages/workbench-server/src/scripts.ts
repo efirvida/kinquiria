@@ -8,6 +8,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { appendFile, mkdir } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
+import { contentHash } from "@kinquiria/core/content-hash";
 import { slashed } from "@kinquiria/core/slashes";
 import { createConsolePlots } from "./console-plots.js";
 import {
@@ -26,6 +27,7 @@ import type { JobCode } from "./jobs.js";
 import type { Methods } from "./methods.js";
 import type { RunFile, RunStatus } from "./notebook.js";
 import { defaultFolder, type ProjectScanner, skippedPath } from "./project-scan.js";
+import { decodeText } from "./read-text.js";
 import { runRecordOf, type StoredRun } from "./run-record.js";
 import { readConfiguration, writeConfiguration } from "./settings-store.js";
 
@@ -376,9 +378,12 @@ export function createScriptsService(options: ScriptsServiceOptions) {
     });
     return { started, end };
   }
-  /** The whole file as a job runs it (jobs.ts): from a clean start, with what is kept for it. */
-  async function jobCode(path: string): Promise<JobCode> {
-    const { text, revision } = await readScript(path);
+  /** The whole file, or `bytes` in its place, as a job runs it (jobs.ts): from a clean start, with what is kept for it. */
+  async function jobCode(path: string, bytes?: Buffer): Promise<JobCode> {
+    const { text, revision } =
+      bytes === undefined
+        ? await readScript(path)
+        : { text: decodeText(bytes), revision: contentHash(bytes) };
     const settings = settingsOf(path);
     const folder = folderOf(settings.folder);
     const args = splitArguments(settings.arguments);

@@ -8,6 +8,8 @@ import type { Kept } from "./notebook-notes.js";
 
 /** Two numbers closer than this, each to the size of the other, are the same one. */
 const SAME = 1e-9;
+/** What adding in another order leaves in a column, to the size of its largest number: 5e-17 where there was a 0. */
+const LEFT_OVER = 1e-13;
 
 export type Comparison =
   | { readonly same: true }
@@ -58,11 +60,14 @@ function plainSvg(bytes: Buffer): string {
 }
 
 /** How far two values are, each to the size of the other; nothing when one is not a number. */
-function apart(one: string, other: string): number | undefined {
+function apart(one: string, other: string, largest = 0): number | undefined {
+  if (one === other) return 0;
   const [a, b] = [Number(one), Number(other)];
   if (one.trim() === "" || other.trim() === "" || !Number.isFinite(a) || !Number.isFinite(b))
     return undefined;
-  return a === b ? 0 : Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b));
+  return Math.abs(a - b) <= largest * LEFT_OVER
+    ? 0
+    : Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b));
 }
 
 function compareRecords(compared: ComparedTable | undefined): Comparison {
@@ -70,11 +75,16 @@ function compareRecords(compared: ComparedTable | undefined): Comparison {
   let changed = 0;
   let most = 0;
   let words = false;
+  const largest: number[] = [];
+  for (const { cells } of compared.rows)
+    for (const [column, { text, was }] of cells.entries())
+      for (const size of [text, was ?? ""].map((one) => Math.abs(Number(one))))
+        if (Number.isFinite(size) && size > (largest[column] ?? 0)) largest[column] = size;
   for (const { cells, only } of compared.rows) {
     if (only !== undefined) return { same: false };
-    for (const { text, was } of cells) {
+    for (const [column, { text, was }] of cells.entries()) {
       if (was === undefined) continue;
-      const by = apart(was, text);
+      const by = apart(was, text, largest[column]);
       if (by !== undefined && by <= SAME) continue;
       changed += 1;
       if (by === undefined) words = true;
@@ -86,11 +96,18 @@ function compareRecords(compared: ComparedTable | undefined): Comparison {
     : { same: false, values: compared.values, changed, ...(words ? {} : { most }) };
 }
 
-const NUMBERS = /[-−+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g;
+const NUMBERS =
+  /[-−+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|(?<![\p{L}\d_])[-+]?(?:nan|inf(?:inity)?)(?![\p{L}\d_])/giu;
+/** Dates, hours and what something took: they are others each time, and one can also be a result. */
+const TIMES =
+  /\b\d{4}-\d\d-\d\d\b|\b\d{1,2}:\d\d(?::\d\d(?:\.\d+)?)?\b|\b\d+(?:\.\d+)?\s?(?:[nµμm]?s|sec(?:onds?)?|min(?:utes?)?|h(?:ours?)?|it\/s|s\/it)(?![\p{L}\d_])/gu;
 /** What was printed: the same words with the same numbers. An address in the memory of the computer is another each time. */
 function compareWords(was: string, now: string): Comparison {
   const plain = (text: string) => text.replace(/\b0x[0-9a-fA-F]+\b/g, "0x").trim();
-  const [before, after] = [plain(was), plain(now)];
+  const timeless = (text: string) => plain(text).replace(TIMES, "@");
+  // Only a time is another: whether it says something is not known.
+  if (plain(was) !== plain(now) && timeless(was) === timeless(now)) return { same: false };
+  const [before, after] = [timeless(was), timeless(now)];
   if (before.replace(NUMBERS, "#") !== after.replace(NUMBERS, "#")) return { same: false };
   const other = after.match(NUMBERS) ?? [];
   const moved = (before.match(NUMBERS) ?? []).map((one, i) =>
@@ -103,7 +120,7 @@ function compareWords(was: string, now: string): Comparison {
         same: false,
         values: moved.length,
         changed: changed.length,
-        most: Math.max(...changed.map((by) => by ?? 0)),
+        ...(changed.includes(undefined) ? {} : { most: Math.max(...changed.map((by) => by ?? 0)) }),
       };
 }
 

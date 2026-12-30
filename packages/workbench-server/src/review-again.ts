@@ -2,17 +2,9 @@
  * What running the calculations again says, as evidence of a review (ADR-0079 decision 5.2). They run in a copy of the
  * project; what they give is compared with what was kept, with what a notebook shows and with the files that they write.
  */
-import { type Evidence, type Sentence, sayIt } from "@kinquiria/core";
-import type { Again, RunAgain } from "./results-check.js";
+import { type Evidence, type EvidenceRuns, type Sentence, sayIt } from "@kinquiria/core";
+import type { Again, NotCompared, RunAgain } from "./results-check.js";
 import { asEvidence, type Fact, factSays, numbered } from "./review-facts.js";
-
-/** What a review asks to be run: the calculation it is about, or those that made the results it rests on. */
-export interface ToRun {
-  readonly analyses: readonly string[];
-  readonly kept: readonly string[];
-  /** A script or a notebook that repeats a case whose result is known. */
-  readonly knownCase?: string;
-}
 
 export const RUN_AGAIN = factSays("The calculation gives the same result when it is run again");
 export const runsToItsEnd = (path: string) => factSays("{path} runs to its end", { path });
@@ -49,6 +41,8 @@ function silent(run: RunAgain, minutes: number): Sentence | undefined {
   if (run.state === "missing") return factSays("{path} is not in the project now.", { path });
   if (run.state === "stopped")
     return factSays("{path} had not ended after {minutes} minutes.", { path, minutes });
+  if (run.state === "unavailable")
+    return factSays("{path} could not be run here: {error}", { path, error: run.error ?? "" });
   return undefined;
 }
 const failure = ({ path, cell, error }: RunAgain): readonly Sentence[] => [
@@ -75,7 +69,7 @@ function same(run: RunAgain): Fact {
   const others = run.results.filter(({ outcome }) => outcome !== "same");
   const wrong = others.filter(
     ({ type, outcome, changed }) =>
-      type === "table" || (type === "text" ? changed !== undefined : outcome === "absent"),
+      outcome === "absent" || type === "table" || (type === "text" && changed !== undefined),
   );
   const alike = equal.length === 0 ? [] : [factSays("The same: {names}.", { names: names(equal) })];
   if (wrong.length > 0)
@@ -118,14 +112,40 @@ export interface RanAgain {
   readonly minutes: number;
   /** The revisions the reviewers read, by path: another one that ran is not what they judge. */
   readonly frozen: ReadonlyMap<string, string>;
-  /** The code of the known case compares something by itself. */
-  readonly compares: boolean;
+  /** Kept results that it rests on and that were laid beside nothing. */
+  readonly left: readonly NotCompared[];
+}
+
+/** The results that were left aside, with why. */
+function notCompared(left: readonly NotCompared[]): Sentence[] {
+  const named = (why: NotCompared["why"]) =>
+    [...new Set(left.flatMap((one) => (one.why === why ? [one.name] : [])))].join(", ");
+  const [newer, unknown] = [named("newer"), named("unknown")];
+  return [
+    ...(newer === ""
+      ? []
+      : [
+          factSays("Not compared, because the project keeps a newer version: {names}.", {
+            names: newer,
+          }),
+        ]),
+    ...(unknown === ""
+      ? []
+      : [
+          factSays(
+            "Not compared, because no analysis of the project is known to give it: {names}.",
+            {
+              names: unknown,
+            },
+          ),
+        ]),
+  ];
 }
 
 /** The evidence with what the runs said in the place of what was still to be run. */
 export function withRuns(
   evidence: readonly Evidence[],
-  asked: ToRun,
+  asked: EvidenceRuns,
   ran: RanAgain,
 ): readonly Evidence[] {
   const own = ran.runs.filter(({ path }) => path !== asked.knownCase || isAsked(asked, path));
@@ -164,11 +184,17 @@ export function withRuns(
         outcome: run.state === "ok" ? "passed" : "failed",
       });
   }
-  if (own.length === 0 && (asked.analyses.length > 0 || asked.kept.length > 0))
+  const aside = notCompared(ran.left);
+  if (aside.length > 0 || (own.length === 0 && asked.analyses.length + asked.kept.length > 0))
     facts.push({
       kind: "reproduction",
       what: RUN_AGAIN,
-      how: why ?? factSays("No analysis of the project made what it rests on, so nothing was run."),
+      how:
+        own.length === 0 && why !== undefined
+          ? why
+          : aside.length > 0
+            ? aside
+            : factSays("No analysis of the project made what it rests on, so nothing was run."),
       outcome: "not_checked",
     });
   if (asked.knownCase !== undefined) {
@@ -181,20 +207,20 @@ export function withRuns(
           ? (no ?? factSays("It was not run."))
           : known.state === "failed"
             ? failure(known)
-            : ran.compares
+            : known.compares === true
               ? factSays(
                   "It was run in {seconds} s and ended without an error. What it compares, and how near it has to be, is in its code.",
                   { seconds: seconds(known) },
                 )
               : factSays(
-                  "It ran to its end, and its code compares nothing: it has no assertion that could fail.",
+                  "It ran to its end without an error. No assertion that runs was found in its code, so this does not say that it came out.",
                 ),
       outcome:
         known === undefined || no !== undefined
           ? "not_checked"
           : known.state === "failed"
             ? "failed"
-            : ran.compares
+            : known.compares === true
               ? "passed"
               : "not_checked",
     });
@@ -210,8 +236,4 @@ export function withRuns(
   );
   return numbered([...facts.map(asEvidence), ...left]);
 }
-const isAsked = (asked: ToRun, path: string): boolean => asked.analyses.includes(path);
-
-/** Code that stops when a number is not the expected one. */
-export const comparesByItself = (code: string): boolean =>
-  /\bassert\b|\bassert_\w+\s*\(|\braise\b|\bsys\.exit\s*\(/.test(code.replace(/#.*$/gm, ""));
+const isAsked = (asked: EvidenceRuns, path: string): boolean => asked.analyses.includes(path);
