@@ -5,7 +5,7 @@ import type { Structure } from "./useManuscript.ts";
 
 export interface FloatRow {
   readonly kind: "figure" | "table";
-  readonly number?: number | undefined;
+  readonly number?: string | undefined;
   /** Its caption, or what it draws when it has none; empty when neither is known. */
   readonly title: string;
   readonly file: string;
@@ -49,7 +49,7 @@ export function floatsOf(
 
   const rowOf = (
     float: Pick<Structure["floats"][number], "kind" | "file" | "line" | "kept" | "pictures"> & {
-      readonly number?: number;
+      readonly number?: string;
       readonly caption?: string;
     },
   ): FloatRow => {

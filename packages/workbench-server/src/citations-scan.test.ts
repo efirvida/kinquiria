@@ -215,4 +215,33 @@ describe("collecting across files", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it("reads the files of a folder that the package import brings in, and theirs from there", async () => {
+    const root = project();
+    try {
+      mkdirSync(join(root, "paper", "one", "deep"), { recursive: true });
+      put(
+        root,
+        "paper/one/index.tex",
+        "\\chapter{One}\n\\input{more}\n\\input{shared}\n\\subimport{deep}{end}\n",
+      );
+      put(root, "paper/one/more.tex", "\\section{More}\n");
+      put(root, "paper/one/deep/end.tex", "\\section{End}\n");
+      put(root, "paper/shared.tex", "\\section{Shared}\n");
+      put(root, "paper/main.tex", "\\import{one/}{index}\n");
+      const { outline, notes } = await collectCitations(root, join(root, "paper", "main.tex"));
+      assert.deepEqual(notes, []);
+      assert.deepEqual(
+        outline.map(({ number, title, file }) => [number, title, file]),
+        [
+          ["1", "One", "paper/one/index.tex"],
+          ["1.1", "More", "paper/one/more.tex"],
+          ["1.2", "Shared", "paper/shared.tex"],
+          ["1.3", "End", "paper/one/deep/end.tex"],
+        ],
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

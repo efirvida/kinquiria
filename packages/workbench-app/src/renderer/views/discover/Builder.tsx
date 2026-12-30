@@ -402,22 +402,21 @@ export function Builder({
           <Icon name="plus" />
           <Trans>Add a concept</Trans>
         </button>
-        <button
-          className="btn btn-sm"
-          type="button"
-          id="qb-not"
-          onClick={() => {
-            // There is one row of what is left out: the second press goes to it.
-            const row = groups.findIndex((group) => group.not);
-            if (row < 0) {
+        {/* There is one row of what is left out. */}
+        {!groups.some((group) => group.not) && (
+          <button
+            className="btn btn-sm"
+            type="button"
+            id="qb-not"
+            onClick={() => {
               change(addLeaveOut(groups));
               setFresh(groups.length);
-            } else document.querySelector<HTMLInputElement>(`.qb [data-new="${row}"]`)?.focus();
-          }}
-        >
-          <Icon name="ban" />
-          <Trans>Leave out…</Trans>
-        </button>
+            }}
+          >
+            <Icon name="ban" />
+            <Trans>Leave out…</Trans>
+          </button>
+        )}
         <span className="grow" />
         <label className="save-watch">
           <input

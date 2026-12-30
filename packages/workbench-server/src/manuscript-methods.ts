@@ -686,7 +686,7 @@ export const MANUSCRIPT_METHODS = {
               kept: array(nonEmpty()),
               pictures: array(nonEmpty()),
             },
-            { number: int(), caption: nonEmpty() },
+            { number: nonEmpty(), caption: nonEmpty() },
           ),
         ),
         // Where a source, a reference or a value of the project is written: `argument` is what is between the braces of the macro.

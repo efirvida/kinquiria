@@ -26,8 +26,8 @@ test("the figures and tables of a manuscript, with what the project keeps of eac
     {
       root: "paper/main.tex",
       floats: [
-        float(3, { number: 1, caption: "Life in \\textbf{batch}  two", kept: ["R-1"] }),
-        float(9, { number: 2, pictures: ["figures/drawn"] }),
+        float(3, { number: "1", caption: "Life in \\textbf{batch}  two", kept: ["R-1"] }),
+        float(9, { number: "2", pictures: ["figures/drawn"] }),
         float(12, { kind: "table" as const, kept: ["R-gone"] }),
       ],
       uses: [
@@ -49,8 +49,8 @@ test("the figures and tables of a manuscript, with what the project keeps of eac
   assert.deepEqual(
     rows.map(({ kind, number, title, line, unknown }) => [kind, number, title, line, unknown]),
     [
-      ["figure", 1, "Life in batch two", 3, []],
-      ["figure", 2, "Title of R-drawn", 9, []],
+      ["figure", "1", "Life in batch two", 3, []],
+      ["figure", "2", "Title of R-drawn", 9, []],
       ["table", undefined, "", 12, ["R-gone"]],
       ["table", undefined, "Title of R-loose", 20, []],
     ],

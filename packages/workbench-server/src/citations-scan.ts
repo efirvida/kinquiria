@@ -5,7 +5,7 @@
  * them from the folder it runs in, and never read from outside the project.
  */
 
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { slashed } from "@kinquiria/core/slashes";
@@ -15,11 +15,14 @@ import {
   headingsOf,
   type KqUse,
   type LabelKind,
+  LatexCounters,
+  maskHidden,
   type OwnHeadings,
   ownHeadings,
   scanFloats,
   scanLabels,
   scanLatex,
+  turnsOf,
 } from "@kinquiria/formats";
 import { packagesOf } from "./tex-lacks.js";
 
@@ -31,6 +34,32 @@ export interface CiteScan {
 
 const MAX_FILES = 200;
 const MAX_BYTES = 8 * 1024 * 1024;
+
+/** The package `import`: `\import{chapters/one/}{index}`, whose own files are named from that folder. */
+const IMPORTED =
+  /\\(import|subimport|inputfrom|includefrom|subinputfrom|subincludefrom)\*?\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g;
+
+/** The files a text brings in, in order: `from` is the folder that those of the package `import` have for theirs. */
+function broughtIn(
+  text: string,
+  found: ReturnType<typeof scanLatex>,
+  folder: string,
+  here: string,
+) {
+  const visible = maskHidden(text);
+  const imported = [...visible.matchAll(IMPORTED)].map((match) => {
+    const [, command = "", place = "", name = ""] = match;
+    return {
+      name: name.trim(),
+      line: visible.slice(0, match.index).split("\n").length,
+      from: resolve(command.startsWith("sub") ? here : folder, place.trim()),
+    };
+  });
+  return [
+    ...found.inputs.map(({ name, line }) => ({ name, line, from: undefined })),
+    ...imported,
+  ].sort((a, b) => a.line - b.line);
+}
 
 export function scanCitations(text: string): CiteScan {
   const { keys, nociteAll } = scanLatex(text);
@@ -80,7 +109,7 @@ export interface Collected extends CiteScan {
   /** The sections of the manuscript as a reader finds them: a file that is brought in is read where it is brought in. */
   readonly outline: Section[];
   /** The figures and tables, in the same order, with the number LaTeX gives them. */
-  readonly floats: (Float & { readonly file: string; readonly number?: number })[];
+  readonly floats: (Float & { readonly file: string; readonly number?: string })[];
 }
 
 export interface Section {
@@ -92,34 +121,6 @@ export interface Section {
   /** As LaTeX numbers it by default: absent for a part, and for a section written with a star. */
   readonly number?: string;
 }
-
-/** Numbers sections in order: `2.1`, and `A.1` after `\appendix`. */
-function numbering(): (level: number) => string | undefined {
-  const counts: number[] = [];
-  let top: number | undefined;
-  let letters = false;
-  const next = (level: number): string | undefined => {
-    if (level === APPENDIX) {
-      letters = true;
-      counts.length = 0;
-      return undefined;
-    }
-    if (level === 0) return undefined;
-    // A chapter is over the sections of its document; a document without chapters starts at its sections.
-    top = top === undefined ? level : Math.min(top, level);
-    const at = level - top;
-    counts.length = at + 1;
-    for (let index = 0; index < at; index++) counts[index] ??= 0;
-    counts[at] = (counts[at] ?? 0) + 1;
-    return counts
-      .map((count, index) =>
-        letters && index === 0 ? String.fromCharCode(64 + Math.min(count, 26)) : String(count),
-      )
-      .join(".");
-  };
-  return next;
-}
-const APPENDIX = -1;
 
 /** The folder of the generated files (ADR-0068 decision 7): never read as the person's source. */
 export const GENERATED_FOLDER = "kq-generated";
@@ -151,8 +152,7 @@ export async function collectCitations(projectDir: string, entry: string): Promi
   const labels: Collected["labels"][number][] = [];
   const outline: Section[] = [];
   const floats: Collected["floats"][number][] = [];
-  const counted = { figure: 0, table: 0 };
-  const numberOf = numbering();
+  const counters = new LatexCounters();
   let nociteAll = false;
   const read = new Set<string>();
   let own: OwnHeadings = new Map();
@@ -164,12 +164,14 @@ export async function collectCitations(projectDir: string, entry: string): Promi
           const path = resolve(folder, name);
           if (!inside(root, path)) return [];
           const source = await readFile(path, "utf8").catch(() => "");
-          return source.length > MAX_BYTES ? [] : definitionsOf(source);
+          if (source.length > MAX_BYTES) return [];
+          counters.read(source);
+          return definitionsOf(source);
         }),
       )
     ).flat();
 
-  async function visit(path: string, written: string | undefined): Promise<void> {
+  async function visit(path: string, written: string | undefined, here = folder): Promise<void> {
     const name = written ?? path;
     // Decided on the name first, so that whether a file outside the project exists is not told.
     if (!inside(root, resolve(path))) {
@@ -231,52 +233,60 @@ export async function collectCitations(projectDir: string, entry: string): Promi
       malformed.push({ macro: use.macro, file: shown, line: use.line });
     for (const use of found.bibliographies)
       for (const file of use.files) if (!bibliographies.includes(file)) bibliographies.push(file);
-    const lines = text.split("\n");
-    const appendix = lines.findIndex((line) => /^\s*\\appendix(?![A-Za-z])/.test(line)) + 1;
     // What the person defined in this file, or in a package of theirs beside it, also makes titles in the files after it.
     own = ownHeadings([...definitionsOf(text), ...(await definedBeside(text))], own);
     const sections = headingsOf(text, own);
+    // The document is read after its class and its packages, and has the last word.
+    counters.read(text);
     const drawn = [...scanFloats(text)];
-    if (appendix > 0) {
-      const after = sections.findIndex(({ line }) => line > appendix);
-      sections.splice(after < 0 ? sections.length : after, 0, {
-        level: APPENDIX,
-        title: "",
-        line: appendix,
-        numbered: false,
-      });
-    }
+    const turns = turnsOf(text);
+    /** What is written up to a line, in the order it is written: a figure belongs to the chapter before it. */
     const upTo = (line: number) => {
-      while (drawn[0] !== undefined && drawn[0].line <= line) {
-        const float = drawn.shift() as (typeof drawn)[number];
-        floats.push({
-          ...float,
-          file: shown,
-          ...(float.numbered ? { number: ++counted[float.kind] } : {}),
-        });
-      }
-      while (sections[0] !== undefined && sections[0].line <= line) {
-        const { level, title, line: at, numbered } = sections.shift() as (typeof sections)[number];
-        const number = numbered || level === APPENDIX ? numberOf(level) : undefined;
-        if (level !== APPENDIX)
+      for (;;) {
+        const [turn, section, float] = [turns[0], sections[0], drawn[0]];
+        const next = Math.min(
+          turn?.line ?? Number.POSITIVE_INFINITY,
+          section?.line ?? Number.POSITIVE_INFINITY,
+          float?.line ?? Number.POSITIVE_INFINITY,
+        );
+        if (next > line || next === Number.POSITIVE_INFINITY) return;
+        if (turn?.line === next) {
+          turns.shift();
+          counters.turn(turn.turn);
+        } else if (section?.line === next) {
+          sections.shift();
+          const { level, title, numbered } = section;
+          const number = numbered ? counters.heading(level) : undefined;
           outline.push({
             level,
             title,
             file: shown,
-            line: at,
+            line: next,
             ...(number === undefined ? {} : { number }),
           });
+        } else if (float !== undefined) {
+          drawn.shift();
+          floats.push({
+            ...float,
+            file: shown,
+            ...(float.numbered ? { number: counters.float(float.kind) } : {}),
+          });
+        }
       }
     };
-    for (const { name: input, line: at } of found.inputs) {
+    for (const { name: input, line: at, from } of broughtIn(text, found, folder, here)) {
       upTo(at);
       const file = extname(input) === "" ? `${input}.tex` : input;
-      if (!inputs.includes(file)) inputs.push(file);
+      // LaTeX looks beside the main document, and in a folder that was imported before that.
+      const base = from ?? (here !== folder && existsSync(resolve(here, file)) ? here : folder);
+      const path = resolve(base, file);
+      const named = base === folder ? file : slashed(relative(folder, path));
+      if (!inputs.includes(named)) inputs.push(named);
       // Only TeX sources can cite; a figure or a package named by \input is not read.
       if (extname(file).toLowerCase() !== ".tex") continue;
       // What the build generated is not the person's text: its macro definitions are not uses.
-      if (inside(resolve(folder, GENERATED_FOLDER), resolve(folder, file))) continue;
-      await visit(resolve(folder, file), file);
+      if (inside(resolve(folder, GENERATED_FOLDER), path)) continue;
+      await visit(path, named, base);
     }
     upTo(Number.POSITIVE_INFINITY);
   }

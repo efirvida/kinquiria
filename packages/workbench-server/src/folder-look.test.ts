@@ -29,7 +29,7 @@ test("a thesis: the document that brings in the others, its own list of referenc
         "\\documentclass[12pt]{own}\\begin{document}\\input{one/text}\\include{two}\\bibliography{refs-of-mine}\\end{document}",
       "one/text.tex": "\\chapter{One}",
       "two.tex": "% \\documentclass{article}\n\\chapter{Two}",
-      "one/draft.tex": "\\documentclass{book}",
+      "one/draft.tex": "\\documentclass{book}\\begin{document}",
       "refs-of-mine.bib": "@comment{x}\n@string{a = {b}}\n@article{a,}\n  @Book(b,)\n",
       "pdf/new/other.bib": "@article{z,}",
       "pdf/a.pdf": "",
@@ -43,6 +43,16 @@ test("a thesis: the document that brings in the others, its own list of referenc
         bibliographies: [{ path: "refs-of-mine.bib", references: 2 }],
         pdfs: 2,
       }),
+  ));
+
+test("the document is the one that begins, also when its class is in a file of settings", () =>
+  withFolder(
+    {
+      "a-settings.tex": "\\documentclass{report}",
+      "report.tex": "\\input{a-settings}\\begin{document}\\input{one}\\end{document}",
+      "one.tex": "\\chapter{One}",
+    },
+    async (root) => assert.equal((await lookAtFolder(root)).manuscript, "report.tex"),
   ));
 
 test("a folder with no document still says its references, and an empty one says nothing", async () => {

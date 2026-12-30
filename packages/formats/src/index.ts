@@ -208,6 +208,7 @@ export {
   validateContent,
 } from "./formats.js";
 export { bibliographyPlace, type MissingBibliography } from "./latex-bibliography.js";
+export { LatexCounters, turnsOf } from "./latex-counters.js";
 export { definitionsOf } from "./latex-definitions.js";
 export {
   abstractOf,
