@@ -106,7 +106,7 @@ const NO_MODEL = [
   "environments", "reader", "reader selection", "reader figure", "reader extract equation",
 ] as const;
 /** The screens of work that goes on, which ends on its own while the page is compared; and of the check of a manuscript, where opening a part closes the others. */
-const AS_FOUND = /(^check .*|running|installing|adding|asking|new-colab|building|building-first|writing-checking|scan reading)$/;
+const AS_FOUND = /(^check .*|running|installing|adding|asking|new-colab|building|building-first|writing-checking|scan reading|citing reading)$/;
 /** Opens every fold, and those that were inside: what a closed one has is compared too. */
 async function openFolds(page: Page): Promise<void> {
   for (let depth = 0; depth < 4; depth++) {
