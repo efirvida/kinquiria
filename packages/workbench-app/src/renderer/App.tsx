@@ -149,7 +149,8 @@ function Workbench({
     // Where a project opens is chosen once: what comes to an empty one afterwards moves nobody.
     if (!projectPath || !files.data || !about || opened.current === projectPath) return;
     opened.current = projectPath;
-    if (window.location.hash && !empty) return;
+    // Who went somewhere while the files were being read stays there, also in an empty project.
+    if (window.location.hash) return;
     // A copy to review is one manuscript: it opens there.
     if (about.reviewCopy !== undefined) goFile(about.reviewCopy);
     else go(empty ? "start" : "files");
