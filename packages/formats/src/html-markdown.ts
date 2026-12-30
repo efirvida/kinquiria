@@ -4,29 +4,7 @@
  * and a script, a style or a comment leaves nothing.
  */
 
-const NAMED: Readonly<Record<string, string>> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  ndash: "–",
-  mdash: "—",
-  hellip: "…",
-  laquo: "«",
-  raquo: "»",
-  ldquo: "“",
-  rdquo: "”",
-  lsquo: "‘",
-  rsquo: "’",
-};
-const plain = (text: string): string =>
-  text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, decimal, hex, name) => {
-    if (name !== undefined) return NAMED[String(name).toLowerCase()] ?? whole;
-    const code = decimal === undefined ? Number.parseInt(hex, 16) : Number(decimal);
-    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-  });
+import { decodeEntities as plain } from "./entities.js";
 
 interface Node {
   readonly name: string;
@@ -82,7 +60,7 @@ const BLOCKS = new Set(
   ),
 );
 /** Signs that Markdown would read as marks. */
-const escaped = (text: string): string => text.replace(/[\\`*_[\]]/g, "\\$&");
+const escaped = (text: string): string => text.replace(/[\\`*_[\]$]/g, "\\$&");
 const around = (mark: string, text: string): string => {
   const [, before = "", words = "", after = ""] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text) ?? [];
   return words === "" ? text : `${before}${mark}${words}${mark}${after}`;
@@ -115,7 +93,7 @@ function inline(node: Node | string): string {
       const to = attribute(node, "href");
       const said = words();
       return /^(?:https?|mailto|zotero):/i.test(to) && said.trim() !== ""
-        ? `[${said.trim()}](${to.replace(/[\s()]/g, encodeURIComponent)})`
+        ? `[${said.trim()}](${to.replace(/[\s()]/g, (sign) => `%${sign.charCodeAt(0).toString(16).padStart(2, "0")}`)})`
         : said;
     }
     default:
@@ -129,22 +107,30 @@ const indented = (text: string, first: string, rest: string): string =>
     .map((line, at) => (at === 0 ? first + line : line === "" ? "" : rest + line))
     .join("\n");
 
+/** The words of a cell in one line: what is in blocks of its own is set apart by a space. */
+const inCell = (cell: Node): string =>
+  cell.children
+    .map((child) =>
+      typeof child !== "string" && BLOCKS.has(child.name) ? ` ${inCell(child)} ` : inline(child),
+    )
+    .join("")
+    .replace(/\s*\\?\n\s*/g, " ")
+    .replace(/ {2,}/g, " ")
+    .trim();
+
 function table(node: Node): string {
   const rows: string[][] = [];
+  const above: string[] = [];
   const walk = (one: Node) => {
     for (const child of one.children) {
-      if (typeof child === "string") continue;
-      if (child.name === "tr")
+      // Words that are in no row are over it: its caption, or what was written in the wrong place.
+      if (typeof child === "string" || child.name === "caption") {
+        const words = typeof child === "string" ? inline(child).trim() : inCell(child);
+        if (words !== "") above.push(words);
+      } else if (child.name === "tr")
         rows.push(
           child.children.flatMap((cell) =>
-            typeof cell === "string"
-              ? []
-              : [
-                  inline(cell)
-                    .replace(/\s*\\?\n\s*/g, " ")
-                    .replaceAll("|", "\\|")
-                    .trim(),
-                ],
+            typeof cell === "string" ? [] : [inCell(cell).replaceAll("|", "\\|")],
           ),
         );
       else walk(child);
@@ -152,17 +138,24 @@ function table(node: Node): string {
   };
   walk(node);
   const wide = Math.max(0, ...rows.map(({ length }) => length));
-  if (wide === 0) return "";
+  if (wide === 0) return above.join("\n\n");
   const line = (cells: readonly string[]) =>
     `| ${Array.from({ length: wide }, (_, at) => cells[at] ?? "").join(" | ")} |`;
   const [head = [], ...body] = rows;
-  return [line(head), line(Array(wide).fill("---")), ...body.map(line)].join("\n");
+  const drawn = [line(head), line(Array(wide).fill("---")), ...body.map(line)].join("\n");
+  return [...above, drawn].join("\n\n");
 }
 
 function list(node: Node): string {
-  const items = node.children.filter(
-    (child): child is Node => typeof child !== "string" && child.name === "li",
-  );
+  const items: Node[] = [];
+  for (const child of node.children) {
+    if (typeof child === "string" && child.trim() === "") continue;
+    const last = items.at(-1);
+    if (typeof child !== "string" && child.name === "li") items.push(child);
+    // What is written between two points, as a list directly inside another, is of the one before.
+    else if (last === undefined) items.push({ name: "li", attributes: "", children: [child] });
+    else last.children.push(child);
+  }
   return items
     .map((item, at) => {
       const mark = node.name === "ol" ? `${at + 1}. ` : "- ";

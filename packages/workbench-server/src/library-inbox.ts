@@ -24,6 +24,7 @@ import {
   normalizeIdentifier,
   parseQualifiedRef,
   qualifyRef,
+  readAsset,
   recordInboxApart,
   recordInboxDocuments,
   recordInboxEdit,
@@ -414,18 +415,32 @@ export function createLibraryInbox(
       /** Keeps entries read elsewhere as documents to review for a library that takes them (S14). */
       holdWithPdfs,
 
-      /** Where a document went, with the PDF it came with; `waits`: it is still here. */
-      whereIs(id: string) {
-        const record = inboxRecord(workspace, id);
-        if (record === undefined) return undefined;
-        if (record.promotion === undefined) return "waits" as const;
-        const { libraryId, sourceId } = record.promotion;
-        const bytes = inboxAssetBytes(workspace, record.document);
-        const asset = record.document.asset?.byteHash;
-        return {
-          libraryId,
-          ref: qualifyRef(libraryId, sourceId),
-          ...(bytes === undefined || asset === undefined ? {} : { pdf: { asset, bytes } }),
+      /**
+       * Where the documents went, as things are now, with the PDFs that the reference has there; `waits`: it is still here, or
+       * its library cannot be opened.
+       */
+      whereabouts() {
+        const records = new Map(inboxRecords(workspace).map((one) => [one.document.id, one]));
+        const { path } = pathState();
+        const open = new Map<string, LibraryCatalog>();
+        return (id: string) => {
+          const record = records.get(id);
+          if (record === undefined) return undefined;
+          const { libraryId, sourceId } = record.promotion ?? {};
+          const location = path.find((one) => one.id === libraryId);
+          if (libraryId === undefined || sourceId === undefined) return "waits" as const;
+          if (location === undefined || !usable(location)) return "waits" as const;
+          const { root } = location;
+          const catalog = open.get(libraryId) ?? LibraryCatalog.open(root);
+          open.set(libraryId, catalog);
+          return {
+            libraryId,
+            ref: qualifyRef(libraryId, sourceId),
+            pdfs: filesOf(catalog, sourceId).flatMap(({ kind, byteHash }) =>
+              kind === "PDF" ? [byteHash] : [],
+            ),
+            bytesOf: (hash: string): Uint8Array => readAsset(root, hash),
+          };
         };
       },
 

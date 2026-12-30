@@ -1,7 +1,7 @@
 /** `kinquiria mcp <folder of a project>`: the Model Context Protocol over this program's own input and output (ADR-0083). */
 import { dirname, join, resolve } from "node:path";
-import { createInterface } from "node:readline";
 import { applicationFolders } from "./application.js";
+import { linesOf } from "./outside-door.js";
 import { createOutsideProgram } from "./outside-program.js";
 
 const given = process.argv[2];
@@ -34,8 +34,6 @@ const program = createOutsideProgram({
     });
   },
 });
-const input = createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY });
-input.on("line", (line) => void program.receive(line));
-input.on("close", () => {
-  void program.close().finally(() => process.exit(0));
-});
+linesOf(process.stdin, (line) => void program.receive(line));
+const end = () => void program.close().finally(() => process.exit(0));
+process.stdin.once("end", end).once("close", end);

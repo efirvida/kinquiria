@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { test } from "node:test";
 import { componentsOf, packageOf, withDependencies } from "../scripts/licences.ts";
 import { componentsWith, noticesOf } from "../src/renderer/views/settings/components.ts";
@@ -69,11 +69,14 @@ test("the components are those a package needs, each text once, and one with no 
   }
 });
 
+/** A path as this system writes it. */
+const here = (path: string): string => path.split("/").join(sep);
+
 test("the package of a module of the bundle", () => {
   assert.equal(
     packageOf("/w/node_modules/.pnpm/k@1/node_modules/@x/k/dist/a.js?v=1"),
-    "/w/node_modules/.pnpm/k@1/node_modules/@x/k",
+    here("/w/node_modules/.pnpm/k@1/node_modules/@x/k"),
   );
-  assert.equal(packageOf("\0/w/node_modules/react/index.js"), "/w/node_modules/react");
+  assert.equal(packageOf("\0/w/node_modules/react/index.js"), here("/w/node_modules/react"));
   assert.equal(packageOf("/w/src/main.tsx"), undefined);
 });

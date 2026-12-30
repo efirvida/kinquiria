@@ -193,6 +193,7 @@ test.describe("errors", () => {
     await page.keyboard.insertText("X");
     await page.keyboard.press("Control+z");
     await consoleOf(page).getByRole("button", { name: "Clear" }).click();
+    await expect(output(page)).toHaveText("");
     await toLine(page, 4);
     await page.keyboard.press("Control+Enter");
     await expect(output(page)).toContainText("at line 5 of fit_sn.py");

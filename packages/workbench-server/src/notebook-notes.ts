@@ -17,6 +17,7 @@ import { basename, join, posix } from "node:path";
 import { formatNote, layoutPath, layoutRelative, type Reference } from "@kinquiria/core";
 import { contentHash } from "@kinquiria/core/content-hash";
 import { personActorId } from "@kinquiria/core/person";
+import { decodeEntities } from "@kinquiria/formats";
 import { listNotes, projectIdOf } from "@kinquiria/harness";
 import type { NoteOrigin } from "@kinquiria/library";
 import type { CameFrom } from "./came-from.js";
@@ -45,25 +46,13 @@ export function slug(text: string, fallback: string): string {
   return base === "" ? fallback : base;
 }
 
-const ENTITIES: Record<string, string> = {
-  "&lt;": "<",
-  "&gt;": ">",
-  "&amp;": "&",
-  "&quot;": '"',
-  "&#x27;": "'",
-  "&#39;": "'",
-  "&nbsp;": " ",
-};
-const decode = (text: string): string =>
-  text.replace(/&(?:lt|gt|amp|quot|nbsp|#x27|#39);/g, (e) => ENTITIES[e] ?? e);
-
 /** The first table of an HTML string as CSV (pandas writes plain `<table>`s): its text, and nothing else. */
 export function tableCsv(html: string): string | undefined {
   const table = /<table[\s\S]*?<\/table>/i.exec(html)?.[0];
   if (table === undefined) return undefined;
   const rows = [...table.matchAll(/<tr[\s\S]*?<\/tr>/gi)].map((row) =>
     [...row[0].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((cell) =>
-      decode((cell[1] ?? "").replace(/<[^>]*>/g, ""))
+      decodeEntities((cell[1] ?? "").replace(/<[^>]*>/g, ""))
         .replace(/\s+/g, " ")
         .trim(),
     ),

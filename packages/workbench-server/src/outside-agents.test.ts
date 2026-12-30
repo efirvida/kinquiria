@@ -115,7 +115,28 @@ test("a library that is not shown is not searched, listed or read, and no folder
     const { result } = await claude.ask("tools/list");
     assert.doesNotMatch(
       JSON.stringify(result?.tools?.map(({ inputSchema }) => inputSchema)),
-      /"(workspace|libraryRoot|registry)":/,
+      /"(workspace|libraryRoot|registry|notesDir|proposalsRoot|ledgerRoot)":/,
+    );
+    const notes = await claude.use("workspace_search", { query: "a", notesDir: "/" });
+    assert.match(notes.text, /notesDir is not yours to say/);
+  }));
+
+test("a library that is hidden says nothing by another way, and stays hidden when the project is closed and opened", () =>
+  withHarness(async ({ call, server }) => {
+    const claude = served(server.outside);
+    const refs = async () => (await claude.use("reading_list")).text;
+    for (const qualifiedRef of ["lab-shared:S-0001", "thesis:S-0001"])
+      await call("reading.set", { qualifiedRef, state: "to_read" });
+    await call("agent.outside.set", { does: "reads", hidden: [] });
+    assert.match(await refs(), /lab-shared:/);
+    await call("agent.outside.set", { does: "reads", hidden: ["lab-shared", "away"] });
+    assert.doesNotMatch(await refs(), /lab-shared:/);
+    assert.match(await refs(), /thesis:S-0001/);
+    await call("agent.outside.set", { hidden: ["lab-shared"] });
+    const { libraries } = await call("agent.outside.get", {});
+    assert.deepEqual(
+      libraries.filter(({ shown }) => !shown).map(({ id }) => id),
+      ["lab-shared"],
     );
   }));
 
@@ -234,6 +255,87 @@ test("the program finds the application by its door, and works with nobody in fr
       undefined,
       "a door that closed is not there",
     );
+  }));
+
+test("two programs with the application closed work through one server, and a call that was stopped keeps nobody waiting", () =>
+  withHarness(async (h) => {
+    const { call, fixture, server } = h;
+    const configDir = configOf(h);
+    await call("agent.outside.set", { does: "reads", hidden: [] });
+    await server.close();
+    let opened = 0;
+    let closed = 0;
+    const start = () => {
+      let hear: (line: string) => void = () => {};
+      const outside = createOutsideProgram({
+        configDir,
+        projectDir: fixture.projectDir,
+        idleMs: 500,
+        say: (line) => hear(line),
+        async open() {
+          opened++;
+          const own = createWorkbenchServer({
+            projectDir: fixture.projectDir,
+            registry: fixture.registry,
+            unattended: true,
+            watch: false,
+            env: {},
+            memory: fakeEngram(),
+          });
+          return {
+            outside: own.outside,
+            outsideBusy: own.outsideBusy,
+            async close() {
+              closed++;
+              await own.close();
+            },
+          };
+        },
+      });
+      const speak = program((said) => {
+        hear = said;
+        return (line) => void outside.receive(line);
+      });
+      return { outside, ...speak };
+    };
+    const one = start();
+    const two = start();
+    // The words have the two signs at which the reader of lines of Node cuts, and a letter of several bytes.
+    const query = "caf\u00e9\u2028flutter\u2029";
+    const answers = await Promise.all([
+      one.use("library_search_across", { query }),
+      two.use("library_search_across", { query }),
+    ]);
+    assert.deepEqual(
+      answers.map(({ refused }) => refused),
+      [false, false],
+    );
+    assert.equal(opened, 1);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    assert.equal(closed, 0, "the other program is still there");
+    await two.outside.close();
+    await one.outside.close();
+
+    const alone = start();
+    void alone.outside.receive(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 900,
+        method: "tools/call",
+        params: { name: "library_search_across", arguments: { query } },
+      }),
+    );
+    await alone.outside.receive(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        method: "notifications/cancelled",
+        params: { requestId: 900 },
+      }),
+    );
+    for (let tries = 0; closed < 2 && tries < 200; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(closed, 2, "it closed when nothing was left to answer");
+    await alone.outside.close();
   }));
 
 test("a project that cannot be opened says why, and the other program is not left with a failure", async () => {

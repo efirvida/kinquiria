@@ -168,6 +168,15 @@ test("Alt+F12 shows what a label names under the line, Escape puts it away, and 
   const peek = page.getByRole("group", { name: "What fig:life names" });
   await expect(peek).toContainText("\\caption{Cycles to failure by batch.}");
   await expect(peek).toContainText("main.tex, line 29");
+  // It goes on saying what the text says while the person writes.
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.type("% one\n% two\n");
+  await expect(peek).toContainText("main.tex, line 31");
+  await page.keyboard.press("Shift+ArrowUp");
+  await page.keyboard.press("Shift+ArrowUp");
+  await page.keyboard.press("Delete");
+  await expect(peek).toContainText("main.tex, line 29");
+  await onReference(page);
   await expect(page.getByTitle("Place in the text and kind of file")).toHaveText(/^Ln 24,/);
   await page.keyboard.press("Escape");
   await expect(peek).toHaveCount(0);

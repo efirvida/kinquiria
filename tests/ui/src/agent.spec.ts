@@ -247,7 +247,7 @@ test.describe("with a scripted agent", () => {
     await expect(tool).toContainText("1 step");
     await tool.locator("summary").click();
     await expect(tool).toHaveAttribute("open", "");
-    await expect(tool).toContainText("3 passages from 2 sources");
+    await expect(tool).toContainText("Looked in your library: mesh refinement");
 
     await convo(page).getByRole("button", { name: "Allow", exact: true }).click();
     // The dialog is gone; what was allowed is said where it was, and the answer goes on.

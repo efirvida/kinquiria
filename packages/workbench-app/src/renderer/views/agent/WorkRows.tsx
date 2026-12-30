@@ -206,8 +206,8 @@ export function StepLines({
             </Fragment>
           ) : (
             <li key={step.id}>
-              <code>{step.tool}</code>
-              {step.summary !== "" && ` ${step.summary}`}
+              {wordsOf(sort, [step], step.state === "running")}
+              {step.summary !== "" && `: ${step.summary}`}
               {step.state === "error" && <> {t`It failed.`}</>}
             </li>
           ),

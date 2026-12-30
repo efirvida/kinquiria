@@ -190,6 +190,6 @@
           - paragraph: 3 are not available
         - listitem:
           - link /Independent review of C-\d+ finished/:
-            - /url: agent-review.html
+            - /url: reviewer-panel.html
           - text: /8:\d+/
           - paragraph: 6 checks to record

@@ -41,14 +41,14 @@ import {
   createApplicationServices,
 } from "./application.js";
 import { attach } from "./attachments.js";
-import { createBrought, NOTHING } from "./brought.js";
+import { createBrought, sizeOf } from "./brought.js";
 import { createCameFrom } from "./came-from.js";
 import { createCharts } from "./charts.js";
 import { createCitationCountService } from "./citation-counts.js";
 import { createCitationsService } from "./citations.js";
 import { citedWho, familyName } from "./cite-name.js";
 import { createCitingService } from "./citing.js";
-import { createClaimPort } from "./claim-port.js";
+import { createClaimPort, withoutHidden } from "./claim-port.js";
 import { createColumns, type DescribedTable } from "./columns.js";
 import { consoleOf } from "./consoles.js";
 import { checkCrate } from "./crate-check.js";
@@ -234,6 +234,8 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
 /** The server of a project, which also answers the agents of other programs (ADR-0083). */
 export interface ProjectServer extends WorkbenchServer {
   readonly outside: Serve;
+  /** Whether another program is connected through the door. */
+  outsideBusy(): Promise<boolean>;
 }
 export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectServer {
   // Opening writes the descriptor (ADR-0067 d.2): in a folder of the layout before ADR-0067 that would make it read
@@ -336,14 +338,12 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     embedding: embeddingSupport,
     // A metadata-provider lookup (imports.lookupDoi) goes through the app's client; absent, nobody is asked.
     ...(options.http === undefined ? {} : { http: options.http }),
-    async left(documentId) {
-      const now = library.whereIs(documentId);
-      if (now === undefined) await brought.forget(documentId);
-      else if (now !== "waits") await brought.give(documentId);
-    },
+    left: (documentIds) => brought.left(documentIds),
     comesWith(documentId) {
-      const { notes, marks, collections } = brought.of(documentId) ?? NOTHING;
-      return notes.length + marks.length + collections.length === 0
+      const with_ = brought.of(documentId);
+      if (with_ === undefined) return undefined;
+      const { notes, marks, collections } = with_;
+      return sizeOf(with_) === 0
         ? undefined
         : {
             notes: notes.length,
@@ -356,11 +356,14 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     projectDir: options.projectDir,
     now,
     origin: () => noteOrigin(options.projectDir),
-    arrived(documentId) {
-      const now = library.whereIs(documentId);
-      return now === undefined || now === "waits"
-        ? undefined
-        : { ...now, name: nameOfSource(now.ref, false) ?? now.ref };
+    where() {
+      const whereabouts = library.whereabouts();
+      return (documentId) => {
+        const now = whereabouts(documentId);
+        return now === undefined || now === "waits"
+          ? now
+          : { ...now, name: nameOfSource(now.ref, false) ?? now.ref };
+      };
     },
     bind: (labels) => noteTags.bind(labels),
     taken: () =>
@@ -1261,11 +1264,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
       suggestions.waitingFile,
       createResultsCheckPort(resultsCheck),
     ),
-    readingTools: (conversation?: ConversationFacts) => [
+    /** `shows`: whether what a reference says can be given; a program of outside is not shown every library. */
+    readingTools: (
+      conversation?: ConversationFacts,
+      shows: (qualifiedRef: string) => boolean = () => true,
+    ) => [
       ...claimTools(
         createClaimPort({
           claims: () => ledger.claims(),
-          claim: (id) => ledger.claim(id),
+          claim: async (id) => withoutHidden(await ledger.claim(id), shows),
           waiting: () => ledger.waiting(),
           checked: (check) =>
             ledger.checked(check, conversation?.model() ?? "a model that was not named"),
@@ -1277,12 +1284,15 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
         describe: async (path, said) => columns.save({ path, columns: said }),
       }),
       ...readingListTools(async () =>
-        reading.marks().map(({ qualifiedRef, state, takeaway }) => ({
-          ref: qualifiedRef,
-          title: sourceTitle(qualifiedRef),
-          ...(state === undefined ? {} : { state }),
-          ...(takeaway === undefined ? {} : { takeaway }),
-        })),
+        reading
+          .marks()
+          .filter(({ qualifiedRef }) => shows(qualifiedRef))
+          .map(({ qualifiedRef, state, takeaway }) => ({
+            ref: qualifiedRef,
+            title: sourceTitle(qualifiedRef),
+            ...(state === undefined ? {} : { state }),
+            ...(takeaway === undefined ? {} : { takeaway }),
+          })),
       ),
       ...depositTools(() => deposit.read()),
       ...fileSearchTools((asked) => files.search(asked)),
@@ -1342,27 +1352,32 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     command: options.outsideCommand,
     attended: options.unattended !== true,
     converse: (program) => agent.outside(program),
-    extensionsFor: (facts) =>
+    extensionsFor: (facts, shows) =>
       piExtension({
         notebook: agentPorts.notebookPort(facts),
         scripts: agentPorts.scriptPort,
         manuscript: agentPorts.manuscriptPort(facts.said, facts.model),
         suggestions: agentPorts.suggestionPort(() => facts.id),
-        reading: agentPorts.readingTools(facts),
+        reading: agentPorts.readingTools(facts, shows),
       }) as ToolExtension,
     changed: () => emit({ event: "agent.outside.changed", data: {} }),
   });
-  // The door is open only while the person lets other programs in, and only in the application that they have in front.
-  let door: Promise<{ close(): void } | undefined> = Promise.resolve(undefined);
+  // The door is open only while the person lets other programs in. With nobody in front it is for a second program, so that two
+  // of them do not write in the same project each on its own.
+  let door: Promise<Awaited<ReturnType<typeof openDoor>> | undefined> = Promise.resolve(undefined);
   const attendDoor = () => {
-    if (options.unattended === true) return;
     door = door
       .then(async (open) => {
-        const wanted = !closed && outside.get().does !== undefined;
+        const wanted = !closed && (options.unattended === true || outside.get().does !== undefined);
         if (wanted === (open !== undefined)) return open;
         open?.close();
         return wanted
-          ? openDoor({ configDir, projectDir: options.projectDir, serve: outside.serve })
+          ? openDoor({
+              configDir,
+              projectDir: options.projectDir,
+              serve: outside.serve,
+              attended: options.unattended !== true,
+            })
           : undefined;
       })
       .catch(() => undefined);
@@ -2418,6 +2433,7 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     handle: createDispatcher({ table, closed: () => closed, read: named }),
     subscribe: listeners.subscribe,
     outside: outside.serve,
+    outsideBusy: async () => (await door)?.busy() ?? false,
     async close() {
       closed = true;
       (await door)?.close();

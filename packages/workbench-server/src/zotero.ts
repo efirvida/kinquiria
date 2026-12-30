@@ -30,7 +30,13 @@ const KEYS_AT_ONCE = 50;
 type Query = readonly (readonly [name: string, value: string])[];
 interface Seen {
   /** By instance of Zotero and place: the versions of one say nothing about another. */
-  readonly [key: string]: { readonly version: number; readonly at: string };
+  readonly [key: string]: {
+    readonly version: number;
+    readonly at: string;
+    /** What was read of what is around the references: what was not is all new when it is asked for. */
+    readonly notes?: boolean;
+    readonly collections?: boolean;
+  };
 }
 
 export function createZotero(options: {
@@ -83,12 +89,12 @@ export function createZotero(options: {
    * What is not a reference: files and notes. They are taken out here: asked for the top items that are not files, Zotero 11
    * answers with the files of its references too.
    */
-  const othersIn = async (library: string): Promise<ReadonlySet<string>> => {
+  const othersIn = async (library: string) => {
     const [files, notes] = [
       await keysAt(`${library}/items`, [["itemType", "attachment"]]),
       await keysAt(`${library}/items`, [["itemType", "note"]]),
     ];
-    return new Set([...files.keys, ...notes.keys]);
+    return { files: new Set(files.keys), notes: new Set(notes.keys) };
   };
 
   /** The references whose notes, or marks on their PDFs, are new or changed: Zotero does not count that as a change of them. */
@@ -104,7 +110,7 @@ export function createZotero(options: {
     return parents;
   }
 
-  /** The references of a place that are new or changed, or have something new around them. */
+  /** The references of a place that are new or changed, or have something new around them; and its notes of no reference. */
   async function changedSince(place: string, library: string, version: number): Promise<string[]> {
     const others = await othersIn(library);
     const { keys } = await keysAt(`${place}/items/top`, [["since", String(version)]]);
@@ -113,7 +119,7 @@ export function createZotero(options: {
     if (around.size > 0)
       for (const key of (await keysAt(`${place}/items/top`)).keys)
         if (around.has(key)) changed.add(key);
-    return [...changed].filter((key) => !others.has(key));
+    return [...changed].filter((key) => !others.files.has(key));
   }
 
   async function places(): Promise<Places> {
@@ -135,7 +141,8 @@ export function createZotero(options: {
             id: at,
             name: called,
             depth,
-            references: all.keys.filter((key) => !others.has(key)).length,
+            references: all.keys.filter((key) => !others.files.has(key) && !others.notes.has(key))
+              .length,
             ...(last === undefined || changed === undefined
               ? {}
               : { read: { at: last.at, changed } }),
@@ -228,7 +235,11 @@ export function createZotero(options: {
     const [, library, collection] = PLACE.exec(place) ?? [];
     if (library === undefined) throw refusal("not_found", "Zotero has no such place.");
     const last = what === "changed" ? await lastOf(place) : undefined;
-    const only = last === undefined ? undefined : await changedSince(place, library, last.version);
+    const whole =
+      last === undefined ||
+      (params.notes && last.notes !== true) ||
+      (params.collections && last.collections !== true);
+    const only = whole ? undefined : await changedSince(place, library, last.version);
     const found: Json[] = [];
     // All at once, or those that changed: Zotero takes an address of a certain length.
     const parts: Query[] =
@@ -237,10 +248,7 @@ export function createZotero(options: {
         : Array.from({ length: Math.ceil(only.length / KEYS_AT_ONCE) }, (_, at) => [
             ["itemKey", only.slice(at * KEYS_AT_ONCE, (at + 1) * KEYS_AT_ONCE).join(",")],
           ]);
-    const response = await get(`${place}/items/top`, [
-      ["format", "keys"],
-      ["limit", "1"],
-    ]);
+    const response = await oneOf(place);
     const version = Number(response.headers.get("Last-Modified-Version"));
     for (const part of parts)
       found.push(
@@ -275,6 +283,7 @@ export function createZotero(options: {
       withIt: (item): Brought => {
         const { collections } = object(item.data);
         return {
+          item: keyOf(item, instance(response), library),
           ...(written.get(String(item.key)) ?? { notes: [], marks: [] }),
           collections: (Array.isArray(collections) ? collections : []).flatMap((key) => {
             const path = paths.get(String(key));
@@ -305,18 +314,27 @@ export function createZotero(options: {
         seenFile,
         jsonText({
           ...(await seen()),
-          [`${instance(response)} ${place}`]: { version, at: options.now().toISOString() },
+          [`${instance(response)} ${place}`]: {
+            version,
+            at: options.now().toISOString(),
+            notes: params.notes,
+            collections: params.collections,
+          },
         }),
       );
     return done;
   }
 
-  /** The last time a place was read; nothing when it was not, or it was that of another Zotero. */
-  async function lastOf(place: string): Promise<Seen[string] | undefined> {
-    const response = await get(`${place}/items/top`, [
+  /** The shortest answer about a place, for what its head says: which Zotero it is, and its version. */
+  const oneOf = (place: string) =>
+    get(`${place}/items/top`, [
       ["format", "keys"],
       ["limit", "1"],
     ]);
+
+  /** The last time a place was read; nothing when it was not, or it was that of another Zotero. */
+  async function lastOf(place: string): Promise<Seen[string] | undefined> {
+    const response = await oneOf(place);
     return (await seen())[`${instance(response)} ${place}`];
   }
 
@@ -356,6 +374,9 @@ const object = (value: unknown): Json =>
 const textOf = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim() !== "" ? value : undefined;
 
+const tagsOf = (data: Json): string[] =>
+  (Array.isArray(data.tags) ? data.tags : []).flatMap((tag) => textOf(object(tag).tag) ?? []);
+
 /**
  * The reference in CSL, as Zotero writes it, with what CSL has no place for: the tags of the person, and the key they cite it by.
  * Zotero's own address of the item is not a key to cite by, so it is kept beside it and not as its `id`.
@@ -364,9 +385,7 @@ function entryOf(item: Json): Json {
   const data = object(item.data);
   const given: unknown = typeof item.csljson === "string" ? JSON.parse(item.csljson) : item.csljson;
   const { id: _address, ...csl } = object(Array.isArray(given) ? given[0] : given);
-  const tags = (Array.isArray(data.tags) ? data.tags : []).flatMap(
-    (tag) => textOf(object(tag).tag) ?? [],
-  );
+  const tags = tagsOf(data);
   const key = textOf(data.citationKey);
   return {
     ...(key === undefined ? {} : { id: key }),
@@ -417,9 +436,7 @@ function noteOf(item: Json, instanceId: string, library: string): BroughtNote | 
 function taggedAt(data: Json): Pick<BroughtNote, "tags" | "created"> {
   const created = Date.parse(textOf(data.dateAdded) ?? "");
   return {
-    tags: (Array.isArray(data.tags) ? data.tags : []).flatMap(
-      (tag) => textOf(object(tag).tag) ?? [],
-    ),
+    tags: tagsOf(data),
     ...(Number.isNaN(created) ? {} : { created: new Date(created).toISOString() }),
   };
 }
@@ -441,7 +458,8 @@ function markOf(
   writer: string | undefined,
 ): Omit<BroughtMark, "key" | "placed"> | undefined {
   const quote = textOf(data.annotationText);
-  const text = markdownOfHtml(textOf(data.annotationComment) ?? "");
+  // A comment has a few marks of HTML, and its lines are those of a text.
+  const text = markdownOfHtml((textOf(data.annotationComment) ?? "").replace(/\r?\n/g, "<br>"));
   if (quote === undefined && text === "") return undefined;
   let position: Json = {};
   try {

@@ -163,7 +163,11 @@ test("a scripted run streams ordered items and the transcript matches them", () 
     assert.ok(tool?.kind === "tool");
     assert.equal(tool.tool, "library_retrieve");
     assert.equal(tool.state, "done");
-    assert.match(tool.summary, /3 passages from 2 sources/);
+    assert.equal(
+      tool.summary,
+      "mesh refinement",
+      "what was asked, not the answer that the agent reads",
+    );
     assert.deepEqual(
       {
         label: (items[3] as { label: string }).label,

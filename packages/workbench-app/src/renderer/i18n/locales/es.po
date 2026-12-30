@@ -18553,10 +18553,6 @@ msgstr "No hay ninguna propuesta decidida para “{keyword}”."
 msgid "No decided theme proposal {id}."
 msgstr "No hay ninguna propuesta de tema decidida {id}."
 
-#: src/renderer/views/agent/Conversation.tsx
-msgid "No details were reported."
-msgstr "No se dieron detalles."
-
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "No document matches."
 msgstr "Ningún documento coincide."
@@ -27361,6 +27357,7 @@ msgstr "El agente ejecuta sus órdenes donde solo pueden tocar tu proyecto. Sin 
 msgid "The agent says what kind of chart it is, what the axes read and what each series is called. The points are still measured on this computer. Only this picture is sent, once."
 msgstr "El agente dice qué tipo de gráfico es, qué leen los ejes y cómo se llama cada serie. Los puntos se siguen midiendo en este ordenador. Solo se envía esta imagen, una vez."
 
+#: src/renderer/views/agent/SessionTranscript.tsx
 #: src/renderer/views/agent/SessionView.tsx
 msgid "The agent stopped unexpectedly."
 msgstr "El agente se detuvo de forma inesperada."

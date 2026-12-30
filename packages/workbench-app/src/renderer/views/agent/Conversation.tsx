@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { noteHref } from "../../route";
 import { copyText } from "../../ui/clipboard";
-import { Icon, type IconName } from "../../ui/Icon";
+import { Icon } from "../../ui/Icon";
 import { clock } from "../../ui/when";
 import { AttachedList } from "./Attach";
 import type { NoteDraft } from "./answer-notes";
@@ -19,7 +19,6 @@ import {
 import { lookedInLibraries, MeaningOffer } from "./MeaningOffer";
 import { type MadeNote, NoteFromAnswer } from "./NoteFromAnswer";
 import { OwnText } from "./OwnText";
-import { RunStateLabel } from "./SessionState";
 import { Suggested } from "./Suggested";
 import { SuggestedWorks } from "./SuggestedWorks";
 import type {
@@ -35,16 +34,6 @@ import type {
 import { useAnswerSelection } from "./useAnswerSelection";
 import { useFollowEnd } from "./useFollowEnd";
 import { StepLines, TaskLine, type ToolItem, WorkLine } from "./WorkRows";
-
-/** The icon of a tool row of a dock, chosen from the tool's name. */
-function toolIcon(tool: string): IconName {
-  if (/review|receipt/i.test(tool)) return "file-check";
-  if (/claim|trace|check|verify/i.test(tool)) return "list-checks";
-  if (/write|edit|patch|create|propose/i.test(tool)) return "pencil";
-  if (/run|bash|exec|test|shell|terminal|python/i.test(tool)) return "terminal";
-  if (/library|retriev|passage|reference/i.test(tool)) return "library";
-  return "search";
-}
 
 /** The caret goes to the box as it opens, once. */
 const BEGIN = {};
@@ -177,29 +166,6 @@ function When({ ts }: { ts: string | undefined }) {
   );
 }
 
-/** One tool call of a dock whose mockup draws them one by one. */
-function ToolRow({ item }: { item: ToolItem }) {
-  const { t } = useLingui();
-  return (
-    <details className="trace">
-      <summary>
-        <Icon name="chevron-right" className="twisty" />
-        <Icon name={toolIcon(item.tool)} className="tool-ico" />
-        <span className="trunc">
-          <code>{item.tool}</code>
-          {item.summary !== "" && ` · ${item.summary}`}
-        </span>
-        <span className="end">
-          <RunStateLabel state={item.state} />
-        </span>
-      </summary>
-      <div className="detail">
-        <p>{item.summary !== "" ? item.summary : t`No details were reported.`}</p>
-      </div>
-    </details>
-  );
-}
-
 type AgentPiece = Exclude<Item, { kind: "user_text" }>;
 
 /** One turn of the agent: a single head, then its text and its rows in the order they came. */
@@ -207,7 +173,6 @@ export function AgentTurn({
   pieces,
   grounded,
   outside,
-  lines = false,
   onCancel,
   after,
 }: {
@@ -215,8 +180,6 @@ export function AgentTurn({
   grounded?: GroundedContext | undefined;
   /** The other program that did it, when it was not the agent of the application. */
   outside?: string | undefined;
-  /** Say the work in lines, the calls being their steps; without it a dock draws each call. */
-  lines?: boolean;
   /** Stops the agent: offered beside what runs. */
   onCancel?: (() => void) | undefined;
   /** What can be done with the answer, under it. */
@@ -234,16 +197,12 @@ export function AgentTurn({
     const say = () => {
       if (calls.length > 0)
         parts.push(
-          lines ? (
-            <StepLines
-              key={`steps-${calls[0]?.id}`}
-              tools={calls}
-              grounded={grounded !== undefined}
-              onCancel={onCancel}
-            />
-          ) : (
-            calls.map((call) => <ToolRow key={call.id} item={call} />)
-          ),
+          <StepLines
+            key={`steps-${calls[0]?.id}`}
+            tools={calls}
+            grounded={grounded !== undefined}
+            onCancel={onCancel}
+          />,
         );
       calls = [];
     };
@@ -322,25 +281,65 @@ export function groupTurns(
   return turns;
 }
 
-/** The turns of a dock, in the order they came: a grounded session's as agent-dock-grounded.html, any other call by call. */
+/** What is drawn while the agent works and nothing it does has a line of its own. */
+function WorkingLine({
+  items,
+  working,
+  onCancel,
+}: {
+  items: readonly Item[];
+  working: boolean;
+  onCancel: (() => void) | undefined;
+}) {
+  const { t } = useLingui();
+  const running = items.some(
+    (item) => (item.kind === "tool" || item.kind === "work") && item.state === "running",
+  );
+  if (!working || running) return null;
+  return (
+    <WorkLine
+      icon="sparkle"
+      words={t`Working`}
+      state="running"
+      since={items.at(-1)?.ts}
+      onCancel={onCancel}
+    >
+      <li>
+        <Trans>What the agent writes appears in this conversation.</Trans>
+      </li>
+    </WorkLine>
+  );
+}
+
+/** The turns of a dock, in the order they came, and what the agent does now. */
 export function DockTurns({
   items,
   grounded,
+  working,
+  onCancel,
 }: {
   items: readonly Item[];
   grounded: GroundedContext | undefined;
+  working: boolean;
+  /** Stops the agent. */
+  onCancel(): void;
 }) {
-  return groupTurns(items).map((turn) =>
-    turn.kind === "user" ? (
-      <UserMessage key={turn.item.id} item={turn.item} />
-    ) : (
-      <AgentTurn
-        key={turn.pieces[0]?.id}
-        pieces={turn.pieces}
-        grounded={grounded}
-        lines={grounded !== undefined}
-      />
-    ),
+  return (
+    <>
+      {groupTurns(items).map((turn) =>
+        turn.kind === "user" ? (
+          <UserMessage key={turn.item.id} item={turn.item} />
+        ) : (
+          <AgentTurn
+            key={turn.pieces[0]?.id}
+            pieces={turn.pieces}
+            grounded={grounded}
+            onCancel={onCancel}
+          />
+        ),
+      )}
+      <WorkingLine items={items} working={working} onCancel={onCancel} />
+    </>
   );
 }
 
@@ -421,10 +420,6 @@ export function Conversation({
           onLook: working ? undefined : grounded.onLook,
         };
   const turns = groupTurns(items);
-  const running = items.some(
-    (item) => (item.kind === "tool" || item.kind === "work") && item.state === "running",
-  );
-  const last = items.at(-1);
   const ended = turns.at(-1);
   const byWords = !working && ended?.kind === "agent" && ended.pieces.some(lookedInLibraries);
 
@@ -448,7 +443,6 @@ export function Conversation({
                 pieces={turn.pieces}
                 grounded={context}
                 outside={outside}
-                lines
                 onCancel={onCancel}
                 after={at === turns.length - 1 && !working ? after : undefined}
               />
@@ -456,19 +450,7 @@ export function Conversation({
           )}
         </AskedFiles>
         {byWords && <MeaningOffer />}
-        {working && !running && (
-          <WorkLine
-            icon="sparkle"
-            words={t`Working`}
-            state="running"
-            since={last?.ts}
-            onCancel={onCancel}
-          >
-            <li>
-              <Trans>What the agent writes appears in this conversation.</Trans>
-            </li>
-          </WorkLine>
-        )}
+        <WorkingLine items={items} working={working} onCancel={onCancel} />
         {(said.length > 0 || dialogs.length > 0 || asking !== undefined) && (
           <div className="ag-flow">
             {said.map(({ key, words, allowed }) => (

@@ -639,6 +639,8 @@ test.describe("with a scripted agent", () => {
           text: 'About this passage of page 1 of the PDF of papers/okonkwo-2019.pdf, "okonkwo-2019":\n\n> conditioned for 28 days before testing\n\nExplain this passage: what it claims, what it rests on, and anything in it that needs checking.',
         },
         { action: "event", event: { type: "turn_start" } },
+        { action: "event", event: { type: "tool_start", id: "r1", name: "library_read", input: { sourceId: "S-0001" } } },
+        { action: "event", event: { type: "tool_end", id: "r1", name: "library_read", isError: false, result: '{"status":"ok","sourceId":"S-0001"}' } },
         { action: "event", event: { type: "text", text: "The coupons were conditioned for 28 days before testing, so the humidity history is fixed." } },
         { action: "event", event: { type: "turn_end" } },
       ],
@@ -654,6 +656,8 @@ test.describe("with a scripted agent", () => {
     await page.getByRole("menuitem", { name: "Explain this passage" }).click();
     await expect(dock(page).getByRole("tab", { name: "Agent" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tabpanel", { name: "Agent" })).toContainText("the humidity history is fixed");
+    // The work is said in words, as on the agent's own page, and never as the call and its answer.
+    await expect(page.getByRole("tabpanel", { name: "Agent" })).not.toContainText(/library_read|sourceId/);
     await page.screenshot({ path: info.outputPath("reader-agent-explain.png") });
   });
 

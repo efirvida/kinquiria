@@ -134,7 +134,9 @@ export function Voice() {
             }),
     };
   };
-  const held = view === undefined ? undefined : heldFor(view, manuscript);
+  const saved = view === undefined ? undefined : heldFor(view, manuscript);
+  // One that begins empty is kept when something is written in it: an empty text is none.
+  const held = saved ?? (view !== undefined && writing ? { text: "", sections: {} } : undefined);
   const text = (part: Part, label: string, lines: number, focused = false) =>
     held !== undefined && (
       <SavedText
@@ -208,11 +210,14 @@ export function Voice() {
     </Row>
   );
   /** Gives the manuscript a text of its own, which begins as that of all of them, or takes it away. */
-  const setOwn = (content: Pick<VoiceView, "text" | "sections">, base: number) =>
+  const setOwn = (content: Pick<VoiceView, "text" | "sections">, base: number) => {
+    const empty = content.text === "" && Object.keys(content.sections).length === 0;
+    if (empty && saved === undefined) return setWriting(!writing);
     void run(async () => {
       setAnswered(await bridge.request("voice.save", { ...content, ...about, base }));
-      setWriting(content.text !== "");
+      setWriting(!empty);
     });
+  };
 
   let card = <Say bad>{request.error}</Say>;
   if (view !== undefined && manuscript !== undefined)
@@ -253,6 +258,7 @@ export function Voice() {
   else if (view !== undefined && !writing && !isWritten(view))
     card = (
       <div className="card rows">
+        {usedFor}
         <Row
           label={few ? tooFew.title : t`Nothing is written here yet`}
           note={few ? tooFew.note : canLearn}

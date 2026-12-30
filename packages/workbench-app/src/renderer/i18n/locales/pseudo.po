@@ -18553,10 +18553,6 @@ msgstr ""
 msgid "No decided theme proposal {id}."
 msgstr ""
 
-#: src/renderer/views/agent/Conversation.tsx
-msgid "No details were reported."
-msgstr ""
-
 #: src/renderer/views/library/ImportsInbox.tsx
 msgid "No document matches."
 msgstr ""
@@ -27361,6 +27357,7 @@ msgstr ""
 msgid "The agent says what kind of chart it is, what the axes read and what each series is called. The points are still measured on this computer. Only this picture is sent, once."
 msgstr ""
 
+#: src/renderer/views/agent/SessionTranscript.tsx
 #: src/renderer/views/agent/SessionView.tsx
 msgid "The agent stopped unexpectedly."
 msgstr ""

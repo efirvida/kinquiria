@@ -82,7 +82,15 @@ export function createLibraryService(given: LibraryServiceOptions) {
     try {
       return await work();
     } finally {
-      await options.left?.(id);
+      await options.left?.([id]);
+    }
+  };
+  /** As `leaving`, for many: where they went is read once, after the last. */
+  const leavingAll = async <T>(ids: readonly string[], work: () => Promise<T>): Promise<T> => {
+    try {
+      return await work();
+    } finally {
+      await options.left?.(ids);
     }
   };
   const one =
@@ -109,25 +117,25 @@ export function createLibraryService(given: LibraryServiceOptions) {
         inboxRecords(options.projectDir).map((record) => [record.document.id, record]),
       );
       snapshots.add(records);
-      return quiet
-        .each([...new Set(ids)], (id) =>
-          alone(id, () =>
-            leaving(id, () =>
-              inbox.methods.importsPromote({ id, libraryId }, { location, records }),
-            ),
-          ),
-        )
-        .finally(() => snapshots.delete(records));
+      return leavingAll(ids, () =>
+        quiet
+          .each([...new Set(ids)], (id) =>
+            alone(id, () => inbox.methods.importsPromote({ id, libraryId }, { location, records })),
+          )
+          .finally(() => snapshots.delete(records)),
+      );
     },
     importsJoinMany({ ids }: Methods["imports.joinMany"]["params"]) {
       const rows = new Map(inbox.methods.importsList().documents.map((row) => [row.id, row]));
-      return quiet.each([...new Set(ids)], (id) =>
-        alone(id, () => leaving(id, () => inbox.methods.joinToReference(id, rows.get(id)?.heldBy))),
+      return leavingAll(ids, () =>
+        quiet.each([...new Set(ids)], (id) =>
+          alone(id, () => inbox.methods.joinToReference(id, rows.get(id)?.heldBy)),
+        ),
       );
     },
     importsDiscardMany({ ids }: Methods["imports.discardMany"]["params"]) {
-      return quiet.each(ids, (id) =>
-        alone(id, () => leaving(id, () => removal.methods.importsDiscard({ id }))),
+      return leavingAll(ids, () =>
+        quiet.each(ids, (id) => alone(id, () => removal.methods.importsDiscard({ id }))),
       );
     },
     /** A whole library as a file. */

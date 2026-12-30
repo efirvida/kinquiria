@@ -134,7 +134,8 @@ test("Themes: confirmed and proposed references of each theme", async ({ page, a
   const counts = async (label: string) => {
     const row = page.getByRole("row").filter({ has: page.locator(".cell-title").getByText(label, { exact: true }) }).first();
     await expect(row).toBeVisible();
-    return row.locator("td.r.tnum").allTextContents();
+    // The open problems of its works are counted beside them.
+    return (await row.locator("td.r.tnum").allTextContents()).slice(0, 2);
   };
   expect(await counts("Loads")).toEqual(["3", String(loads.length - 3)]);
   expect(await counts("Ageing")).toEqual(["0", String(ageing.length)]);

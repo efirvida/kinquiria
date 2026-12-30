@@ -160,6 +160,24 @@ test("a manuscript has a text of its own, and goes back to that of all of them",
   expect(await own()).toBeUndefined();
 });
 
+test("a manuscript can have a text of its own when there is none for all of them", async ({ page, app }) => {
+  chapter(app);
+  await open(page, app);
+  await page.getByRole("combobox", { name: "Used for" }).selectOption("chapter.tex");
+  await page.getByRole("button", { name: "Write one of its own" }).click();
+  await expect(whole(page)).toHaveValue("");
+  // Nothing was written: it goes back with nothing kept.
+  await page.getByRole("button", { name: "Use the text of all the manuscripts" }).click();
+  await expect(whole(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Write one of its own" }).click();
+  await whole(page).fill("Short sentences.");
+  await whole(page).blur();
+  await expect
+    .poll(async () => ((await app.call("voice.get", { manuscript: "chapter.tex" })) as { manuscript?: object }).manuscript)
+    .toEqual({ path: "chapter.tex", text: "Short sentences.", sections: {} });
+  expect(await held(app)).toMatchObject({ text: "" });
+});
+
 test("the manner of one journal is learned from its articles only", async ({ page, app }) => {
   const rows = [["S-1", "Bone"], ["S-2", "PLOS ONE"], ["S-3", "Bone"]].map(([sourceId, venue]) => ({
     libraryId: "main", libraryName: "Main", sourceId, citeKey: "key", pdf: "attached", searchable: "full_text", workKind: "article", attachments: [],

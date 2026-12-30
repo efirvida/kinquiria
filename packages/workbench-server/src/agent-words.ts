@@ -42,10 +42,31 @@ export const PLUMBING_TOOLS: ReadonlySet<string> = new Set([
   "capability_call",
 ]);
 
+/** What a call is about, in the words the person would know it by; an identifier or a folder of the program is not one. */
+const ASKED = [
+  "query",
+  "question",
+  "command",
+  "path",
+  "file",
+  "pattern",
+  "title",
+  "name",
+  "statement",
+  "text",
+];
 export function describeInput(input: unknown): string {
   if (!isPlainObject(input)) return "";
-  const text = Object.values(input).find((value) => typeof value === "string");
-  return typeof text === "string" ? clean(shorten(text, 120)) : "";
+  const text = ASKED.map((key) => input[key]).find(
+    (value) => typeof value === "string" && value.trim() !== "",
+  );
+  return typeof text === "string" ? clean(shorten(text.trim().replace(/\s+/g, " "), 120)) : "";
+}
+
+/** Why a call failed, when its answer says it in words: what is written for the agent to read is not shown. */
+export function describeFailure(result: unknown): string {
+  const text = describeResult(result).trim();
+  return /^[{[]/.test(text) ? "" : text;
 }
 
 export function describeResult(result: unknown): string {

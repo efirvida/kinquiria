@@ -1,5 +1,5 @@
 /** References of another program, with their PDFs, as documents to review: what every import of a reference manager shares. */
-import { type InboxDraft, ingest } from "@kinquiria/library";
+import { type InboxDraft, ingest, sha256Bytes } from "@kinquiria/library";
 import type { BroughtService, Brought as With } from "./brought.js";
 
 /** How many documents, with their PDFs, are in memory at once. */
@@ -85,7 +85,10 @@ export async function bringReferences<Item>(options: {
         new Map(
           held.documentIds.flatMap((id, at) => {
             const item = read[at];
-            return item === undefined ? [] : [[id, withIt(item)] as const];
+            if (item === undefined) return [];
+            const bytes = files.get(item);
+            const pdf = bytes === undefined ? {} : { pdf: sha256Bytes(bytes) };
+            return [[id, { ...withIt(item), ...pdf }] as const];
           }),
         ),
       );

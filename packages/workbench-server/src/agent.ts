@@ -32,6 +32,7 @@ import {
   clean,
   cleanRequest,
   conversationSoFar,
+  describeFailure,
   describeInput,
   describeResult,
   FALLBACK_LABEL,
@@ -752,14 +753,14 @@ export function createAgentService(options: {
           return;
         }
         const before = itemOf(session, `tool:${event.id}`);
-        const summary = describeResult(event.result);
+        const asked = before?.kind === "tool" ? before.summary : "";
         put(session, {
           kind: "tool",
           id: `tool:${event.id}`,
           ...toolOf(event.name),
           ...(before?.kind === "tool" && before.does !== undefined ? { does: before.does } : {}),
           state: event.isError ? "error" : "done",
-          summary: summary !== "" ? summary : before?.kind === "tool" ? before.summary : "",
+          summary: (event.isError && describeFailure(event.result)) || asked,
         });
         return;
       }

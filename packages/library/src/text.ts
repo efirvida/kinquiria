@@ -11,6 +11,7 @@
  * `not_extracted` with the reason. Nothing is guessed and nothing is dropped.
  */
 
+import { decodeEntities } from "@kinquiria/formats";
 import {
   articleBlocks,
   ELSEVIER_DIALECT,
@@ -104,36 +105,7 @@ function assemble(pending: readonly PendingBlock[]): { text: string; blocks: Tex
   return { text, blocks };
 }
 
-const NAMED_ENTITIES: Readonly<Record<string, string>> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  euro: "€",
-  copy: "©",
-  hellip: "…",
-  ndash: "–",
-  mdash: "—",
-  laquo: "«",
-  raquo: "»",
-  minus: "−",
-  times: "×",
-};
-
-export function decodeEntities(raw: string): string {
-  return raw.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
-    if (body.startsWith("#")) {
-      const code =
-        body[1]?.toLowerCase() === "x" ? Number.parseInt(body.slice(2), 16) : Number(body.slice(1));
-      return Number.isInteger(code) && code > 0 && code <= 0x10ffff
-        ? String.fromCodePoint(code)
-        : whole;
-    }
-    return NAMED_ENTITIES[body.toLowerCase()] ?? whole;
-  });
-}
+export { decodeEntities };
 
 interface Token {
   readonly kind: "open" | "close" | "text";

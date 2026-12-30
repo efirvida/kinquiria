@@ -29,23 +29,32 @@ export function createOutsideAccess(options: {
   readonly projectDir: string;
 }) {
   const file = join(options.configDir, "outside", `${projectKey(options.projectDir)}.json`);
+  const read = (): Partial<Record<keyof OutsideAccess, unknown>> => {
+    try {
+      return (JSON.parse(readFileSync(file, "utf8")) ?? {}) as object;
+    } catch {
+      return {};
+    }
+  };
+  /** The libraries that the person hid, also while nothing is open: what was hidden is hidden when it is opened again. */
+  const without = (): readonly string[] => {
+    const saved = read().without;
+    return (Array.isArray(saved) ? saved : []).filter((id) => typeof id === "string");
+  };
   return {
+    without,
     /** Nothing: the person has not opened the project to any. What cannot be read does not open it either. */
     get(): OutsideAccess | undefined {
-      try {
-        const saved = JSON.parse(readFileSync(file, "utf8")) as Partial<OutsideAccess>;
-        if (saved.does === undefined || !OUTSIDE_DOES.includes(saved.does)) return undefined;
-        const { does, without, last } = saved;
-        return {
-          does,
-          without: (Array.isArray(without) ? without : []).filter((id) => typeof id === "string"),
-          ...(typeof last?.name === "string" && typeof last.at === "string" ? { last } : {}),
-        };
-      } catch {
-        return undefined;
-      }
+      const saved = read() as Partial<OutsideAccess>;
+      if (saved.does === undefined || !OUTSIDE_DOES.includes(saved.does)) return undefined;
+      const { does, last } = saved;
+      return {
+        does,
+        without: without(),
+        ...(typeof last?.name === "string" && typeof last.at === "string" ? { last } : {}),
+      };
     },
-    set(access: OutsideAccess | undefined): void {
+    set(access: Omit<OutsideAccess, "does"> & { readonly does?: OutsideDoes }): void {
       writeConfiguration(file, { folder: folderOf(options.projectDir), ...access });
     },
   };

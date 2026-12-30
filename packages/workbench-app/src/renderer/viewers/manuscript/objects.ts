@@ -70,6 +70,16 @@ export const objectAt = (objects: readonly TextObject[], offset: number): TextOb
       : offset >= one.from && offset <= one.to,
   );
 
+/** The reference or label with this name that is nearest to where one was, now that the text may be another. */
+export const nearestNamed = (
+  objects: readonly TextObject[],
+  name: string,
+  from: number,
+): TextObject | undefined =>
+  objects
+    .filter((one) => (one.kind === "ref" || one.kind === "label") && one.name === name)
+    .sort((a, b) => Math.abs(a.from - from) - Math.abs(b.from - from))[0];
+
 /** The most lines of LaTeX a label is shown with. */
 const SHOWN = 14;
 

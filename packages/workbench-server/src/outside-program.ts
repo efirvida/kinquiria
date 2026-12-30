@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { createMcpPeer } from "./mcp.js";
-import { type Line, reachDoor, type Serve } from "./outside-door.js";
+import { claimPlace, type Line, reachDoor, type Serve } from "./outside-door.js";
 
 const { version } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -22,13 +22,20 @@ export function createOutsideProgram(options: {
   /** Writes one line to the other program. */
   readonly say: (line: string) => void;
   /** Opens the project with nobody in front. */
-  readonly open: () => Promise<{ readonly outside: Serve; close(): Promise<void> }>;
+  readonly open: () => Promise<{
+    readonly outside: Serve;
+    /** Another program works through this server. */
+    outsideBusy?(): Promise<boolean>;
+    close(): Promise<void>;
+  }>;
   readonly idleMs?: number;
 }) {
   let client: string | undefined;
   /** The application, or our own server: one at a time. */
   let app: Line | undefined;
-  let own: { readonly peer: ReturnType<Serve>; close(): Promise<void> } | undefined;
+  let own:
+    | { readonly peer: ReturnType<Serve>; busy(): Promise<boolean>; close(): Promise<void> }
+    | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
   /** What was asked and has no answer yet. */
   const asked = new Set<string | number>();
@@ -63,30 +70,79 @@ export function createOutsideProgram(options: {
     clearTimeout(idle);
     if (own === undefined) return;
     idle = setTimeout(() => {
-      turn = turn.then(() => (asked.size === 0 ? closeOwn() : rest()));
+      turn = turn.then(async () =>
+        asked.size === 0 && !(await own?.busy()) ? closeOwn() : rest(),
+      );
     }, options.idleMs ?? IDLE_MS);
     idle.unref();
   };
 
+  const reach = (attended: boolean): Promise<Line | undefined> => {
+    // A line that is left for a better one says nothing of its end.
+    let line: Line | undefined;
+    const closed = () => {
+      if (line === undefined || app === line) lost();
+    };
+    return reachDoor({
+      configDir: options.configDir,
+      projectDir: options.projectDir,
+      client,
+      attended,
+      line: hear,
+      closed,
+    }).then((found) => {
+      line = found;
+      return found;
+    });
+  };
+  /** The place of the one server with nobody in front. Nothing: another program has it, and its door is open now. */
+  const claimed = async (): Promise<(() => void) | undefined> => {
+    for (let tries = 0; tries < 100; tries++) {
+      const free = claimPlace(options);
+      if (free !== undefined) return free;
+      const door = await reach(false);
+      if (door !== undefined) {
+        app = door;
+        return undefined;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    throw new Error("another program is opening it and does not finish");
+  };
+
   async function answering(): Promise<{ take(line: string): void }> {
-    // A call that our server is answering ends there.
-    if (app === undefined && (own === undefined || asked.size === 0)) {
-      app = await reachDoor({
-        configDir: options.configDir,
-        projectDir: options.projectDir,
-        client,
-        line: hear,
-        closed: lost,
-      });
-      if (app !== undefined) await closeOwn();
+    // A call that a server is answering ends there. Only the application takes the place of one that answers already.
+    const there = app !== undefined || own !== undefined;
+    if (app?.attended !== true && (!there || asked.size === 0)) {
+      const found = await reach(there);
+      if (found !== undefined) {
+        const before = app;
+        app = found;
+        before?.close();
+        await closeOwn();
+      }
     }
     if (app !== undefined) {
       const { send } = app;
       return { take: send };
     }
     if (own === undefined) {
-      const server = await options.open();
-      own = { peer: server.outside(hear, client), close: () => server.close() };
+      const mine = await claimed();
+      if (mine === undefined) return answering();
+      try {
+        const server = await options.open();
+        own = {
+          peer: server.outside(hear, client),
+          busy: async () => (await server.outsideBusy?.()) ?? false,
+          async close() {
+            await server.close();
+            mine();
+          },
+        };
+      } catch (error) {
+        mine();
+        throw error;
+      }
     }
     const { peer } = own;
     return { take: (line) => peer.receive(line) };
@@ -98,6 +154,8 @@ export function createOutsideProgram(options: {
       turn = turn.then(async () => {
         const { id, method, params } = messageOf(line);
         try {
+          if (method === "notifications/cancelled" && params?.requestId !== undefined)
+            asked.delete(params.requestId);
           const { take } = await answering();
           // Its name is told again to whoever answers next, which did not hear the beginning.
           client = params?.clientInfo?.name ?? client;
@@ -134,7 +192,10 @@ export function createOutsideProgram(options: {
 interface Said {
   readonly id?: string | number;
   readonly method?: string;
-  readonly params?: { readonly clientInfo?: { readonly name?: string } };
+  readonly params?: {
+    readonly clientInfo?: { readonly name?: string };
+    readonly requestId?: string | number;
+  };
 }
 function messageOf(line: string): Said {
   try {

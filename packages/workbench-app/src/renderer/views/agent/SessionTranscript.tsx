@@ -163,6 +163,13 @@ export function SessionTranscript({
         ...(about === undefined ? {} : { about }),
       }),
     );
+  const problem =
+    error ??
+    (session?.state === "error"
+      ? (session.message ?? t`The agent stopped unexpectedly.`)
+      : undefined) ??
+    conversation.error ??
+    sessions.error;
   return (
     <>
       {grounded && <DockHead session={session} />}
@@ -176,7 +183,12 @@ export function SessionTranscript({
       >
         {children}
         <AskedFiles value={askedFiles(conversation.dialogs)}>
-          <DockTurns items={conversation.items} grounded={grounded ? IN_DOCK : undefined} />
+          <DockTurns
+            items={conversation.items}
+            grounded={grounded ? IN_DOCK : undefined}
+            working={session?.state === "working"}
+            onCancel={() => void attempt(() => bridge.request("agent.abort", { sessionId }))}
+          />
         </AskedFiles>
         {conversation.dialogs.map((dialog) => (
           <DialogCard
@@ -206,9 +218,9 @@ export function SessionTranscript({
           </p>
         )}
         {/* Why there is no agent is said under the conversation, in place of the message box. */}
-        {connected && (error ?? conversation.error ?? sessions.error) !== undefined && (
+        {connected && problem !== undefined && (
           <Failure>
-            <Reason text={error ?? conversation.error ?? sessions.error} />
+            <Reason text={problem} />
           </Failure>
         )}
       </section>

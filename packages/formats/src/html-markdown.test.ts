@@ -40,3 +40,21 @@ test("words are never lost, what is not text gives nothing, and no word becomes 
   );
   assert.equal(markdownOfHtml(""), "");
 });
+
+test("what is in a place that it should not be is kept, and a line of money is not a formula", () => {
+  assert.equal(
+    markdownOfHtml("<ul><li>a</li><ul><li>b</li></ul></ul><ul><p>x</p></ul>"),
+    "- a\n  - b\n\n- x",
+  );
+  assert.equal(
+    markdownOfHtml(
+      "<table><caption>Loads</caption><tr><td><p>first</p><p>second</p></td></tr></table>",
+    ),
+    "Loads\n\n| first second |\n| --- |",
+  );
+  assert.equal(markdownOfHtml("<p>costs $5 and $6</p>"), "costs \\$5 and \\$6");
+  assert.equal(
+    markdownOfHtml('<a href="https://example.org/a_(b">x</a>'),
+    "[x](https://example.org/a_%28b)",
+  );
+});

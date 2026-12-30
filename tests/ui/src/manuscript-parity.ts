@@ -784,6 +784,11 @@ export const MANUSCRIPT_SCREENS: readonly ManuscriptScreen[] = [
     }, { seed: { own: name === "own" ? "kept" : name } }),
   ),
   state("citation", async (page) => {
+    const rests = [
+      { id: "C-004", text: "The mean life to failure of the 48 coupons is 231 400 cycles.", states: {} },
+      { id: "C-011", text: "Linear damage sums overestimate the life under spectrum loading.", states: {} },
+    ];
+    await answerWith(page, (method) => (method === "library.source.uses" ? { claims: rests, maps: [], manuscripts: [], passages: [] } : undefined));
     await words(page, "okonkwo2019").click();
     await button(page, "Open the PDF").waitFor();
   }),

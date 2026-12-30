@@ -43,3 +43,26 @@ export function createClaimPort(ledger: {
     },
   };
 }
+
+/** The claim as it can be given to who is not shown every library: what comes from another one is said to be there, and no more. */
+export function withoutHidden(
+  claim: Methods["ledger.claim"]["result"],
+  shows: (qualifiedRef: string) => boolean,
+): Methods["ledger.claim"]["result"] {
+  return {
+    ...claim,
+    evidence: claim.evidence.map((line) => {
+      const { kind, ref } = line.target;
+      if (kind !== "source" || (ref !== undefined && shows(ref))) return line;
+      const { page: _page, quote: _quote, ...rest } = line;
+      return {
+        ...rest,
+        target: {
+          kind,
+          id: "not shown",
+          title: "A source of a library that the person does not show you",
+        },
+      };
+    }),
+  };
+}

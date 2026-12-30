@@ -45,6 +45,7 @@ export async function serveZotero(library: ZoteroLibrary) {
             version,
             ...[...notes, ...marks].map((one) => one.version ?? 0),
           ]),
+          ...(library.loose ?? []).map((one) => one.version ?? 0),
         ),
       ),
     };
@@ -103,9 +104,11 @@ export async function serveZotero(library: ZoteroLibrary) {
         ...(kind === "note" ? loose.map((one) => written(one, "note")) : []),
       ]);
     if (rest !== "items/top") return send("Not found", 404);
+    const asked = ({ key }: { readonly key: string }) =>
+      searchParams.get("itemKey")?.split(",").includes(key) ?? true;
     const items = library.items.filter(
       ({ key, version, collections = [] }) =>
-        (searchParams.get("itemKey")?.split(",").includes(key) ?? true) &&
+        asked({ key }) &&
         version > since &&
         (collection === undefined || collections.includes(collection)),
     );
@@ -121,9 +124,7 @@ export async function serveZotero(library: ZoteroLibrary) {
         },
         csljson: JSON.stringify([{ id: `http://zotero.org/users/0/items/${key}`, ...csl }]),
       })),
-      ...(collection === undefined && !searchParams.has("itemKey")
-        ? loose.map((one) => written(one, "note"))
-        : []),
+      ...(collection === undefined ? loose.filter(asked).map((one) => written(one, "note")) : []),
     ]);
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));

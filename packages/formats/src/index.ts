@@ -160,6 +160,7 @@ export {
   TEXT_ENCODINGS,
   type TextEncoding,
 } from "./encoding.js";
+export { decodeEntities } from "./entities.js";
 export {
   FIGURE_DPI,
   FIGURE_FOLDER,

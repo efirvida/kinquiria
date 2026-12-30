@@ -59,7 +59,7 @@ import { AnswerDialog, LetterDialog } from "./LetterDialogs";
 import { packagePlace } from "./latex-offers";
 import { moreRows, runMarkKey, shareRows, type Target, textMenu } from "./menus";
 import { Outline } from "./Outline";
-import { objectAt, objectsOf, type TextObject } from "./objects";
+import { nearestNamed, objectAt, objectsOf, type TextObject } from "./objects";
 import { PdfPane } from "./PdfPane";
 import { type PanelTab, ProblemsPanel } from "./ProblemsPanel";
 import { RecordsDialog } from "./RecordsDialog";
@@ -385,11 +385,16 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
 
   /** What the pointer rests on: a mistake says what it is, a figure shows itself, a value says where it comes from. */
   const [resting, setResting] = useState<Resting>();
-  const [peeked, setPeeked] = useState<{
-    name: string;
-    from: number;
-    label: ComponentProps<typeof LabelPeek>["label"];
-  }>();
+  const [peeked, setPeeked] = useState<{ readonly name: string; readonly from: number }>();
+  /** Where the peeked name is in the text of now: the nearest one to where it was. */
+  const peekedAt = peeked && nearestNamed(objects, peeked.name, peeked.from);
+  const peekedFrom = peekedAt?.from;
+  useEffect(() => {
+    if (peekedFrom !== undefined)
+      setPeeked((was) =>
+        was === undefined || was.from === peekedFrom ? was : { ...was, from: peekedFrom },
+      );
+  }, [peekedFrom]);
   const timer = useRef<number>(undefined);
   const overTip = useRef(false);
   const shown = useRef(resting);
@@ -456,11 +461,12 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
     return other && (() => host.openAt(other.file, other.line));
   };
   /** Shows what a label names under the line of `object`. */
-  const peekOf = ({ name, from }: TextObject): (() => void) | undefined => {
+  const labelNamed = (name: string) => {
     const own = labels.find((one) => one.name === name);
-    const label = own ? { ...own, file: path } : structure.labels.find((one) => one.name === name);
-    return label && (() => setPeeked({ name, from, label }));
+    return own ? { ...own, file: path } : structure.labels.find((one) => one.name === name);
   };
+  const peekOf = ({ name, from }: TextObject): (() => void) | undefined =>
+    labelNamed(name) && (() => setPeeked({ name, from }));
   const labelAtCaret = (): TextObject | undefined => {
     const offset = editor.current?.offset();
     const object = offset === undefined ? undefined : objectAt(objects, offset);
@@ -929,7 +935,7 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
       setInserting({ kind: "citation" });
       return true;
     }
-    if (event.key === "Escape" && peeked !== undefined) {
+    if (event.key === "Escape" && peekedAt !== undefined) {
       setPeeked(undefined);
       return true;
     }
@@ -1021,20 +1027,21 @@ function Manuscript({ document, host, goTo }: ViewerProps) {
           },
         ];
   });
-  if (peeked !== undefined)
+  const peekedLabel = peekedAt && labelNamed(peekedAt.name);
+  if (peekedAt !== undefined && peekedLabel !== undefined)
     blocks.push({
       id: "peek",
-      line: text.slice(0, peeked.from).split("\n").length,
+      line: peekedAt.line,
       node: (
         <LabelPeek
-          key={peeked.name}
-          label={peeked.label}
+          key={peekedAt.name}
+          label={peekedLabel}
           host={host}
           path={path}
           text={text}
           onGo={() => {
             setPeeked(undefined);
-            definitionOf(peeked.name)?.();
+            definitionOf(peekedAt.name)?.();
           }}
           onClose={() => {
             setPeeked(undefined);

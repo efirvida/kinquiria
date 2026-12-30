@@ -68,7 +68,8 @@ export function RunDetails({ id, cell, run }: { id: string; cell: number; run: S
             <Icon name="file" size="sm" />
             <code>{file.path}</code>
             {role === "written" && file.bytes !== undefined && KEPT_AS.test(file.path) && (
-              <KeepFile path={file.path} />
+              // What a later run writes is another file, though it has the same name.
+              <KeepFile key={run.at} path={file.path} />
             )}
           </span>
         ))}

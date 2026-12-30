@@ -105,7 +105,11 @@ export function createOutsideAgents(options: {
   /** How another program starts this one for the project: the program and its arguments. Unknown outside the application. */
   readonly command: readonly string[] | undefined;
   /** The tools of the application for one conversation, as its own agent has them. */
-  readonly extensionsFor: (facts: ConversationFacts) => ToolExtension;
+  /** `shows`: whether what a reference says can be given, by the library it is in. */
+  readonly extensionsFor: (
+    facts: ConversationFacts,
+    shows: (qualifiedRef: string) => boolean,
+  ) => ToolExtension;
   readonly converse: (program: string) => OutsideSession;
   /** Whether a person is at the application to answer. */
   readonly attended: boolean;
@@ -115,6 +119,10 @@ export function createOutsideAgents(options: {
 
   const shown = (mine: OutsideAccess) =>
     options.sources.libraries().filter(({ id }) => !mine.without.includes(id));
+  const shows = (qualifiedRef: string): boolean => {
+    const mine = access.get();
+    return mine !== undefined && shown(mine).some(({ id }) => qualifiedRef.startsWith(`${id}:`));
+  };
   const scopeFor = (mine: OutsideAccess) => {
     const notes = options.sources.notes();
     return {
@@ -179,7 +187,7 @@ export function createOutsideAgents(options: {
     };
     const tools = () => {
       host ??= packageExtensions().then((ours) =>
-        createToolHost([...ours, options.extensionsFor(factsNow), within as ToolExtension]),
+        createToolHost([...ours, options.extensionsFor(factsNow, shows), within as ToolExtension]),
       );
       return host;
     };
@@ -293,16 +301,19 @@ export function createOutsideAgents(options: {
         ...(options.command === undefined ? {} : { command: [...options.command] }),
         libraries: options.sources
           .libraries()
-          .map(({ id, name }) => ({ id, name, shown: !(mine?.without ?? []).includes(id) })),
+          .map(({ id, name }) => ({ id, name, shown: !access.without().includes(id) })),
       };
     },
     set({ does, hidden }: Methods["agent.outside.set"]["params"]): Record<string, never> {
       const { last } = access.get() ?? {};
-      access.set(
-        does === undefined
-          ? undefined
-          : { does, without: [...hidden], ...(last === undefined ? {} : { last }) },
-      );
+      // A library that cannot be reached now is not on the page: what the person said of it stays.
+      const listed = new Set(options.sources.libraries().map(({ id }) => id));
+      const away = access.without().filter((id) => !listed.has(id));
+      access.set({
+        ...(does === undefined ? {} : { does }),
+        without: [...new Set([...away, ...hidden])],
+        ...(last === undefined ? {} : { last }),
+      });
       options.changed();
       return {};
     },
@@ -310,7 +321,15 @@ export function createOutsideAgents(options: {
 }
 
 /** Where things are is for the application to say: an agent of another program never points a tool at another folder. */
-const OURS = new Set(["workspace", "registry", "projectDir", "libraryRoot"]);
+const OURS = new Set([
+  "workspace",
+  "registry",
+  "projectDir",
+  "libraryRoot",
+  "notesDir",
+  "proposalsRoot",
+  "ledgerRoot",
+]);
 /** They take one library, which is said by its id. */
 const NAMES_ONE = new Set(["library_read", "library_sources"]);
 const idsOf = (libraries: readonly { readonly id: string }[]): string =>

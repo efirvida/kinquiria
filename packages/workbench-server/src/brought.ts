@@ -4,7 +4,7 @@
  * the person deletes here does not come back when the other program is read again.
  */
 import { randomBytes } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { layoutPath } from "@kinquiria/core";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
@@ -44,6 +44,10 @@ export interface BroughtMark extends BroughtNote {
   readonly placed: boolean;
 }
 export interface Brought {
+  /** What the reference is in the other program, always the same: there it may change, and is then a new document here. */
+  readonly item?: string;
+  /** The hash of the PDF that came with it, which is the one its marks are on. */
+  readonly pdf?: string;
   readonly notes: readonly BroughtNote[];
   readonly marks: readonly BroughtMark[];
   /** The collections it is in, each with those above it: `["Thesis", "Chapter 2"]`. */
@@ -60,15 +64,19 @@ export interface Arrived {
   readonly ref: string;
   /** What a person calls it. */
   readonly name: string;
-  readonly pdf?: { readonly asset: string; readonly bytes: Uint8Array };
+  /** The hashes of the PDFs that the reference has in the library, the one that is read first. */
+  readonly pdfs: readonly string[];
+  readonly bytesOf: (hash: string) => Uint8Array;
 }
+/** Where each document is: it waits, or it arrived; nothing when it is not here any more. */
+export type Whereabouts = (documentId: string) => Arrived | "waits" | undefined;
 
 export function createBrought(options: {
   readonly projectDir: string;
   readonly now: () => Date;
   readonly origin: () => NoteOrigin;
-  /** Where a document is now; nothing while it waits. */
-  arrived(documentId: string): Arrived | undefined;
+  /** As things are now: it is read once for many documents. */
+  where(): Whereabouts;
   bind(labels: readonly string[]): string[];
   /** The names that a note of the project cannot take. */
   taken(): ReadonlySet<string>;
@@ -93,23 +101,43 @@ export function createBrought(options: {
     mkdirSync(folder, { recursive: true });
     appendFileSync(givenFile, `${line}\n`);
   };
-  const waitingOf = (id: string): Brought | undefined =>
-    existsSync(fileOf(id)) ? (JSON.parse(readFileSync(fileOf(id), "utf8")) as Brought) : undefined;
+  /** What waits, by document: every list of documents to review asks for each of them. */
+  let held: Map<string, Brought> | undefined;
+  const waiting = (): Map<string, Brought> => {
+    held ??= new Map(
+      (existsSync(folder) ? readdirSync(folder) : [])
+        .filter((name) => name.endsWith(".json"))
+        .map((name) => [
+          name.slice(0, -".json".length),
+          JSON.parse(readFileSync(join(folder, name), "utf8")) as Brought,
+        ]),
+    );
+    return held;
+  };
+  const waitingOf = (id: string): Brought | undefined => waiting().get(id);
   const wait = (id: string, brought: Brought) => {
-    if (sizeOf(brought) === 0) rmSync(fileOf(id), { force: true });
-    else writeWhole(fileOf(id), jsonText(brought));
+    if (sizeOf(brought) === 0) {
+      waiting().delete(id);
+      rmSync(fileOf(id), { force: true });
+    } else {
+      waiting().set(id, brought);
+      writeWhole(fileOf(id), jsonText(brought));
+    }
   };
   const turn = inTurn();
-  const collectionKey = (id: string, collection: readonly string[]) =>
-    `${id} ${collection.join("\u001f").replace(/\n/g, " ")}`;
+  const collectionKey = (id: string, { item = id }: Brought, collection: readonly string[]) =>
+    `${item} ${collection.join("\u001f").replace(/\n/g, " ")}`;
 
   /** What of it was not given yet. */
   function left(id: string, brought: Brought): Brought {
     const before = given();
     return {
+      ...brought,
       notes: brought.notes.filter(({ key }) => !before.has(key)),
       marks: brought.marks.filter(({ key }) => !before.has(key)),
-      collections: brought.collections.filter((one) => !before.has(collectionKey(id, one))),
+      collections: brought.collections.filter(
+        (one) => !before.has(collectionKey(id, brought, one)),
+      ),
     };
   }
 
@@ -137,16 +165,16 @@ export function createBrought(options: {
   const keep = (called: string, text: string) =>
     writeNoteFile(options.projectDir, called, text, options.taken());
 
-  const freeNote = (one: BroughtNote, called: string, about?: string) =>
-    writeNote(
+  const freeNote = (one: BroughtNote, called: string, about?: string) => {
+    const title = titleOf(one.text) ?? called;
+    const [first = "", ...rest] = one.text.split("\n");
+    // A first line that the title says whole is not said twice: a heading, or a note of one line.
+    const told = first.replace(/^#{1,6} /, "") === title && (first !== title || rest.length === 0);
+    return writeNote(
       options.projectDir,
       {
-        title: titleOf(one.text) ?? called,
-        // A note of one line is its title.
-        text: [
-          one.text === titleOf(one.text) ? "" : one.text.replace(/^#{1,6} .*\n*/, ""),
-          ...(about === undefined ? [] : [about]),
-        ]
+        title,
+        text: [told ? rest.join("\n") : one.text, ...(about === undefined ? [] : [about])]
           .join("\n\n")
           .trim(),
         tags: cleanTags(options.bind(cleanTags(one.tags))),
@@ -156,31 +184,36 @@ export function createBrought(options: {
       },
       options.taken(),
     );
+  };
 
   /** A note on the source as a whole, on its PDF; without one there is nothing to be on, and it names the reference. */
   async function giveNote(arrived: Arrived, one: BroughtNote): Promise<void> {
-    if (arrived.pdf === undefined) {
+    const [asset] = arrived.pdfs;
+    if (asset === undefined) {
       await freeNote(one, arrived.name, `[[ref:${arrived.ref}]]`);
       return;
     }
     const title = titleOf(one.text) ?? arrived.name;
-    const anchor = buildAnchor({ asset: arrived.pdf.asset, page: 1, rects: [] });
+    const anchor = buildAnchor({ asset, page: 1, rects: [] });
     await keep(title, formatAnnotation({ ...record(arrived, one, "note", anchor), title }));
   }
 
-  /** Each mark on its page, as a person makes one here. */
+  /** Each mark on its page, as a person makes one here. Those of a PDF, or a page, that does not open stay without a place. */
   async function giveMarks(
     arrived: Arrived,
-    { asset, bytes }: NonNullable<Arrived["pdf"]>,
+    asset: string,
     marks: readonly BroughtMark[],
   ): Promise<void> {
     const { getDocument } = await loadPdfjs();
     // Its own copy: pdf.js takes the bytes it is given.
-    const task = getDocument({ data: new Uint8Array(bytes), disableFontFace: true, verbosity: 0 });
+    const data = new Uint8Array(arrived.bytesOf(asset));
+    const task = getDocument({ data, disableFontFace: true, verbosity: 0 });
     try {
-      const document = await task.promise;
+      const document = await task.promise.catch(() => undefined);
       for (const page of new Set(marks.map((mark) => mark.page))) {
-        const viewport = (await document.getPage(page)).getViewport({ scale: 1 });
+        const shownPage = await document?.getPage(page).catch(() => undefined);
+        if (shownPage === undefined) continue;
+        const viewport = shownPage.getViewport({ scale: 1 });
         for (const mark of marks.filter((one) => one.page === page)) {
           const rects = mark.boxes.map((box) => {
             const [x1, y1] = shown(viewport.transform, box[0], box[1]);
@@ -229,32 +262,53 @@ export function createBrought(options: {
     tags: marks.flatMap(({ tags }) => tags),
   });
 
-  /** Gives a document what waits for it, when it is in a library. What could not be given goes on waiting. */
-  async function give(id: string): Promise<void> {
+  /**
+   * Gives a document that is in a library what waits for it. What could not be given goes on waiting, until the other program is
+   * read again: it never undoes what was done with the document, nor stops the ones after it.
+   */
+  async function give(id: string, arrived: Arrived): Promise<void> {
     const waits = waitingOf(id);
-    const arrived = waits && options.arrived(id);
-    if (waits === undefined || arrived === undefined) return;
+    if (waits === undefined) return;
     const now = left(id, waits);
     try {
       for (const note of now.notes) {
         await giveNote(arrived, note);
         gave(note.key);
       }
-      const placed = arrived.pdf === undefined ? [] : now.marks.filter((mark) => mark.placed);
-      const others = now.marks.filter((mark) => !placed.includes(mark));
+      // Its places are those of one PDF: on another edition of the same work they would be over other words.
+      const { pdf } = now;
+      if (pdf !== undefined && arrived.pdfs.includes(pdf))
+        await giveMarks(
+          arrived,
+          pdf,
+          now.marks.filter((mark) => mark.placed),
+        );
+      const others = left(id, now).marks;
       if (others.length > 0) {
         await giveNote(arrived, listed(others, arrived.name));
         for (const { key } of others) gave(key);
       }
-      if (arrived.pdf !== undefined && placed.length > 0)
-        await giveMarks(arrived, arrived.pdf, placed);
       if (now.collections.length > 0) {
         await options.file(arrived, now.collections);
-        for (const one of now.collections) gave(collectionKey(id, one));
+        for (const one of now.collections) gave(collectionKey(id, now, one));
       }
+    } catch (error) {
+      console.error(`What came with ${arrived.ref} from the other program was not given:`, error);
     } finally {
       wait(id, left(id, now));
       options.changed();
+    }
+  }
+
+  /** Gives those that are in a library, and forgets what came with those that are not here any more. */
+  async function settle(ids: Iterable<string>): Promise<void> {
+    const waits = [...ids].filter((id) => waitingOf(id) !== undefined);
+    if (waits.length === 0) return;
+    const where = options.where();
+    for (const id of waits) {
+      const place = where(id);
+      if (place === undefined) wait(id, NOTHING);
+      else if (place !== "waits") await give(id, place);
     }
   }
 
@@ -272,8 +326,9 @@ export function createBrought(options: {
           const known = new Set([...notes, ...marks].map(({ key }) => key));
           fresh += [...now.notes, ...now.marks].filter(({ key }) => !known.has(key)).length;
           wait(id, now);
-          await give(id);
         }
+        // Those of before that could not be given are tried again.
+        await settle([...waiting().keys()]);
         return fresh;
       }),
     /** Notes of no reference: free notes of the project, each once. Answers how many were not here. */
@@ -287,11 +342,10 @@ export function createBrought(options: {
         if (fresh.length > 0) options.changed();
         return fresh.length;
       }),
-    give: (id: string): Promise<void> => turn(() => give(id)),
+    /** These documents went to a library, or away. */
+    left: (ids: readonly string[]): Promise<void> => turn(() => settle(ids)),
     /** What comes with a document that waits. */
     of: waitingOf,
-    /** A document that is no longer here takes with it what waited. */
-    forget: (id: string): Promise<void> => turn(() => wait(id, NOTHING)),
   };
 }
 export type BroughtService = ReturnType<typeof createBrought>;
