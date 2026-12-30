@@ -303,6 +303,7 @@ export function ReviewQueueMain({
   decisions,
   word,
   without,
+  total,
 }: {
   queue: ReviewQueue;
   path: readonly Location[];
@@ -310,6 +311,7 @@ export function ReviewQueueMain({
   word: WordToKeep;
   /** References without keywords, for *Suggest missing keywords*. */
   without: number;
+  total: number;
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
@@ -481,6 +483,7 @@ export function ReviewQueueMain({
         <SuggestKeywords
           libraryId={queue.libraryId ?? null}
           without={without}
+          total={total}
           onClose={() => setSuggesting(false)}
         />
       )}

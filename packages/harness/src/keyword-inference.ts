@@ -73,7 +73,9 @@ type Event =
       readonly ts: string;
     }
   /** The person undid the decision: the proposal waits again. */
-  | { readonly type: "reopened"; readonly id: string; readonly by: string; readonly ts: string };
+  | { readonly type: "reopened"; readonly id: string; readonly by: string; readonly ts: string }
+  /** The agent read these sources, whether it found a keyword for them or not. */
+  | { readonly type: "read"; readonly refs: readonly string[]; readonly ts: string };
 
 const pathOf = (root: string) => workspacePath(root, INFERRED_FILE);
 
@@ -94,6 +96,7 @@ function fold(all: readonly Event[]): InferredProposal[] {
       proposals.set(event.id, { ...facts, state: "pending" });
       continue;
     }
+    if (event.type === "read") continue;
     const target = proposals.get(event.id);
     if (target !== undefined && event.type === "reopened") {
       const { decidedBy: _by, decidedTs: _ts, ...waiting } = target;
@@ -111,6 +114,14 @@ function fold(all: readonly Event[]): InferredProposal[] {
 
 /** Every inferred-keyword proposal of the library with its state, oldest first. */
 export const listInferredProposals = (root: string): InferredProposal[] => fold(events(root));
+
+/** The sources the agent has read already, so that the next ones it is given are others. */
+export const readForInference = (root: string): ReadonlySet<string> =>
+  new Set(
+    events(root).flatMap((event) =>
+      event.type === "read" ? event.refs : event.type === "proposed" ? [event.ref] : [],
+    ),
+  );
 
 const squash = (text: string) => text.toLowerCase().replace(/\s+/gu, " ").trim();
 
@@ -176,8 +187,8 @@ export async function proposeInferredKeywords(
         refuse(`the quote is not in the ${input.field} of this source`);
       else if (source.keywords.some((declared) => normalizeKeyword(declared) === form))
         refuse("the source declares this keyword itself");
-      else if (known.some((p) => p.form === form && p.ref === item.ref && p.state !== "rejected"))
-        continue; // Already proposed or accepted: not asked twice.
+      else if (known.some((p) => p.form === form && p.ref === item.ref))
+        continue; // Already proposed, whatever was decided: a person is not asked twice.
       else {
         count += 1;
         const proposal: Event = {
@@ -198,6 +209,11 @@ export async function proposeInferredKeywords(
         recorded.push({ id: proposal.id, label, ref: item.ref });
       }
     }
+  }
+  const read = [...new Set(request.items.map(({ ref }) => ref))].filter((ref) => byRef.has(ref));
+  if (read.length > 0) {
+    const event: Event = { type: "read", refs: read, ts: now().toISOString() };
+    appendFileSync(pathOf(root), `${JSON.stringify(event)}\n`, { mode: 0o600 });
   }
   return { recorded, rejected, abstained };
 }

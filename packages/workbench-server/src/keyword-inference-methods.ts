@@ -1,5 +1,5 @@
 /** The "infer keywords" and "propose preferred terms" protocol schemas. Browser-safe: no Node or harness import (the renderer bundles the protocol). */
-import { array, int, nonEmpty, object, oneOf } from "./schema.js";
+import { array, int, lit, nonEmpty, object, oneOf } from "./schema.js";
 
 const libraryId = nonEmpty();
 const proposalState = oneOf(["pending", "accepted", "rejected"] as const);
@@ -9,15 +9,16 @@ export const KEYWORD_INFERENCE_METHODS = {
    * Starts a background agent task that reads the title, abstract, venue and subjects of sources and
    * proposes keywords they do not declare, each citing the field and the words that support it (an
    * abstention is allowed). Nothing is accepted: proposals wait in `keywords.infer.list`.
-   * `refs` (at most 25 qualified refs) names the sources; absent, the first 25 sources of the library
-   * that declare no keyword. `batch` is how many sources the task was given, `remaining` how many more
-   * lack keywords and are not in this batch. `taskId` is the agent session: progress arrives as
+   * `refs` (at most 25 qualified refs) names the sources; absent, 25 sources of the library that declare
+   * no keyword, or of all of them with `all`: those the agent has not read yet, and when it has read
+   * them all, the first ones again. `batch` is how many sources the task was given, `remaining` how many
+   * more it has not read. `taskId` is the agent session: progress arrives as
    * `agent.state` / `agent.item`, the proposals as `vocabulary.proposals.changed`. Errors:
    * `agent_unavailable` (no model reachable; the message says what to do in Settings), `not_found`
    * (no source to read), `read_only_library`, `invalid_params` (more than 25 refs).
    */
   "keywords.infer.ask": {
-    params: object({}, { refs: array(nonEmpty()), libraryId }),
+    params: object({}, { refs: array(nonEmpty()), all: lit(true), libraryId }),
     result: object({ taskId: nonEmpty(), batch: int(), remaining: int() }),
   },
   /** The inferred-keyword proposals of one library (absent: every library), one row per keyword and source. */

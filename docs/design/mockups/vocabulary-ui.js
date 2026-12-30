@@ -126,7 +126,7 @@
   const suggestDialog = from => (suggester = suggester || dialog({
     title: 'Suggest missing keywords', ok: 'Start',
     note: 'The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them.',
-    body: '<div class="choices" role="radiogroup" aria-label="Which references">' + choice('which', 'none', '12 references without keywords', '9 have the full text, 3 only the abstract.', true)
+    body: '<div class="choices" role="radiogroup" aria-label="Which references">' + choice('which', 'none', '12 references without keywords', 'It reads their title and abstract, 25 references at a time.', true)
       + choice('which', 'all', 'All 214 references', 'Takes longer. It never repeats a suggestion you rejected.') + '</div>',
     onOk: () => say('The agent is reading 12 references. Its suggestions will wait in the <a href="keyword-review.html">review queue</a>.'),
   }))(from);

@@ -400,6 +400,7 @@ export function Keywords({
         <SuggestKeywords
           libraryId={vocabulary.libraryId}
           without={without}
+          total={index?.sourceCount ?? 0}
           onClose={() => setDialog(undefined)}
         />
       )}

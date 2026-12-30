@@ -1,9 +1,49 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { useState } from "react";
+import { messageOf, useBridge } from "../../bridge/bridge";
+import { Failure } from "../../ui/Failure";
 import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 import { when } from "../../ui/when";
 import { runtime } from "./language";
 import { duration, memory, type RunFile, type StoredRun } from "./runrecord";
+
+/** What `manuscript.file.keep` takes: a table or a picture. */
+const KEPT_AS = /\.(csv|tsv|png|jpe?g|svg)$/i;
+
+/** Keeps a copy of a file as it is now, to put it in a manuscript and to use it as evidence. */
+function KeepFile({ path }: { path: string }) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [state, setState] = useState<"busy" | "kept" | { readonly reason: string }>();
+  if (state === "kept")
+    return (
+      <span className="st st-sm is-on" role="status">
+        <Icon name="check-circle" />
+        <Trans>Kept</Trans>
+      </span>
+    );
+  return (
+    <>
+      <button
+        className="btn btn-sm"
+        type="button"
+        aria-label={t`Keep ${path}`}
+        disabled={state === "busy"}
+        onClick={() => {
+          setState("busy");
+          bridge.request("manuscript.file.keep", { path }).then(
+            () => setState("kept"),
+            (error) => setState({ reason: messageOf(error) }),
+          );
+        }}
+      >
+        <Trans>Keep</Trans>
+      </button>
+      {typeof state === "object" && <Failure>{state.reason}</Failure>}
+    </>
+  );
+}
 
 /**
  * The record of a cell's last run (notebook.html#details, ADR-0043), folded under the cell until its time is pressed: when and by whom,
@@ -27,6 +67,9 @@ export function RunDetails({ id, cell, run }: { id: string; cell: number; run: S
           >
             <Icon name="file" size="sm" />
             <code>{file.path}</code>
+            {role === "written" && file.bytes !== undefined && KEPT_AS.test(file.path) && (
+              <KeepFile path={file.path} />
+            )}
           </span>
         ))}
       </div>

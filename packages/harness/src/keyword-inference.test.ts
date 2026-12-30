@@ -10,6 +10,7 @@ import {
   listInferredProposals,
   MAX_INFERENCE_BATCH,
   proposeInferredKeywords,
+  readForInference,
 } from "./keyword-inference.js";
 
 const NOW = () => new Date("2026-10-31T10:00:00.000Z");
@@ -174,6 +175,16 @@ describe("decideInferredKeyword", () => {
       ts: NOW().toISOString(),
     });
     assert.equal(listInferredProposals(root)[0]?.state, "rejected");
+    // What a person rejected is not proposed again, and the source counts as read.
+    const again = await proposeInferredKeywords(
+      root,
+      { model: MODEL, items: [good] },
+      sources,
+      NOW,
+    );
+    assert.deepEqual(again.recorded, []);
+    assert.equal(listInferredProposals(root).length, 1);
+    assert.deepEqual([...readForInference(root)], ["thesis:S-1"]);
     assert.deepEqual(listKeywordAssertions(root), []);
   });
 

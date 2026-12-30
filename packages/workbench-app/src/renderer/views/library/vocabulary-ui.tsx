@@ -248,28 +248,31 @@ export function Choice({
 export function SuggestKeywords({
   libraryId,
   without,
+  total,
   onClose,
 }: {
   libraryId: string | null;
-  /** How many references print no keyword. */
+  /** How many references print no keyword, of how many there are. */
   without: number;
+  total: number;
   onClose(): void;
 }) {
   const { t } = useLingui();
   const bridge = useBridge();
   const { say } = useSay();
+  const [all, setAll] = useState(without === 0);
   return (
     <VocabularyDialog
       title={t`Suggest missing keywords`}
       ok={t`Start`}
       note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in the review queue until you accept them.`}
-      disabled={without === 0}
+      disabled={(all ? total : without) === 0}
       onClose={onClose}
       onOk={async () => {
-        const { batch, remaining } = await bridge.request(
-          "keywords.infer.ask",
-          libraryId === null ? {} : { libraryId },
-        );
+        const { batch, remaining } = await bridge.request("keywords.infer.ask", {
+          ...(libraryId === null ? {} : { libraryId }),
+          ...(all ? { all } : {}),
+        });
         say(
           <>
             <Trans>
@@ -287,8 +290,15 @@ export function SuggestKeywords({
           name="which"
           title={t`${plural(without, { one: "# reference without keywords", other: "# references without keywords" })}`}
           text={t`It reads their title and abstract, 25 references at a time.`}
-          checked
-          onChoose={() => undefined}
+          checked={!all}
+          onChoose={() => setAll(false)}
+        />
+        <Choice
+          name="which"
+          title={t`${plural(total, { one: "The only reference", other: "All # references" })}`}
+          text={t`Takes longer. It never repeats a suggestion you rejected.`}
+          checked={all}
+          onChoose={() => setAll(true)}
         />
       </div>
     </VocabularyDialog>

@@ -49,9 +49,7 @@ export function ignoredHere(line: string): IgnoredHere | undefined {
   if (typeof rule !== "string" || !RULE_ID.test(rule) || typeof sentence !== "string")
     return undefined;
   // `^\Qwords \E(?:Dummy|…)[0-9]+\Q more words.\E$`: a formula or a citation stands between `\E` and `\Q`.
-  const words = sentence
-    .replace(/^\^?(\\Q)?|(\\E)?\$?$/g, "")
-    .replace(/\\E.*?\\Q/g, "…");
+  const words = sentence.replace(/^\^?(\\Q)?|(\\E)?\$?$/g, "").replace(/\\E.*?\\Q/g, "…");
   return { rule, sentence: words };
 }
 
@@ -67,7 +65,11 @@ const listsOf = (value: unknown): Record<string, string[]> => {
 export function createGrammarStore(options: { projectDir: string }) {
   const path = layoutPath(options.projectDir, "applicationFolder", "grammar.json");
   const read = (): GrammarFile => {
-    const data = readConfiguration(path) as { dictionary?: unknown; ignoredRules?: unknown; ignoredHere?: unknown };
+    const data = readConfiguration(path) as {
+      dictionary?: unknown;
+      ignoredRules?: unknown;
+      ignoredHere?: unknown;
+    };
     if (!data || typeof data !== "object" || Array.isArray(data))
       throw refusal("rejected", "The grammar file of this project is not valid.");
     return {

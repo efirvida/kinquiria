@@ -10,6 +10,7 @@ import {
   type InferenceSource,
   listInferredProposals,
   MAX_INFERENCE_BATCH,
+  readForInference,
   readInferenceSources,
   reopenInferredKeyword,
 } from "@kinquiria/harness";
@@ -103,14 +104,15 @@ export function createKeywordInferenceService(
           });
         chosen = wanted.flatMap((ref) => known.get(ref) ?? []);
       } else {
-        const lacking = all
-          .filter((source) => source.keywords.length === 0)
+        const wanted = all
+          .filter((source) => params.all === true || source.keywords.length === 0)
           .sort((a, b) => (a.qualifiedRef < b.qualifiedRef ? -1 : 1));
-        chosen = lacking.slice(0, MAX_INFERENCE_BATCH);
-        remaining = lacking.length - chosen.length;
+        const read = readForInference(scope.root);
+        const unread = wanted.filter(({ qualifiedRef }) => !read.has(qualifiedRef));
+        chosen = (unread.length > 0 ? unread : wanted).slice(0, MAX_INFERENCE_BATCH);
+        remaining = Math.max(0, unread.length - chosen.length);
       }
-      if (chosen.length === 0)
-        throw refusal("not_found", "No source without declared keywords to read.");
+      if (chosen.length === 0) throw refusal("not_found", "There is no reference here to read.");
       const taskId = await options.start({
         text: buildInferencePrompt(options.workspace, scope, chosen),
         shown: `Ask for keywords of ${chosen.length} source${chosen.length === 1 ? "" : "s"}`,

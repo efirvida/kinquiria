@@ -3395,20 +3395,6 @@
     "reason": "The list of completions is the one of the editor (Monaco), which names it."
   },
   {
-    "screen": "notebook details",
-    "item": "button \"Keep fit-params.json\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
-    "reason": "Not built: an output of a cell can be kept; a file that a run wrote cannot yet."
-  },
-  {
-    "screen": "notebook details",
-    "item": "button \"Keep residuals.csv\" in main \"Notebook fatigue-sn-fit\" > region \"Code cell #, run #, selected\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0043-notebook-provenance-jobs-and-environment-state-not-built.md#decision",
-    "reason": "Not built: an output of a cell can be kept; a file that a run wrote cannot yet."
-  },
-  {
     "screen": "notebook first-use",
     "item": "searchbox \"Add a package\" in main \"Create an environment\" {} icons=[]",
     "kind": "missing",
@@ -8670,7 +8656,7 @@
     "item": "button \"Open the notebook\" in complementary \"Dock\" {} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0068-manuscript-preprocessor-makes-references-usable-in-latex.md#decision-9",
-    "reason": "Not built: the notebook a value was computed in; an accepted claim does not record it."
+    "reason": "Drawn when the claim rests on a result that came out of a notebook; the claims of the example rest on passages."
   },
   {
     "screen": "files manuscript value",
@@ -10269,27 +10255,6 @@
     "reason": "ADR-0075 decision 6: the status bar shows only what runs, and nothing runs in the parity project; the mockup draws two tasks running."
   },
   {
-    "screen": "keywords suggest",
-    "item": "radio \"# references without keywords # have the full text, # only the abstract.\" in page {\"checked\":\"true\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The line under the choice says what the project has: how many of these references have a full text. In the parity project none has, so it says that the agent reads titles and abstracts."
-  },
-  {
-    "screen": "keywords suggest",
-    "item": "radio \"All # references Takes longer. It never repeats a suggestion you rejected.\" in page {\"checked\":\"false\"} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0011-authors-institutions-and-keywords.md#keywords",
-    "reason": "Not built: the server asks the agent only about references without keywords; no method reads all of them again."
-  },
-  {
-    "screen": "keywords suggest",
-    "item": "radio \"# references without keywords It reads their title and abstract, # references at a time.\" in page {\"checked\":\"true\"} icons=[]",
-    "kind": "extra",
-    "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The line under the choice says what the project has: how many of these references have a full text. In the parity project none has, so it says that the agent reads titles and abstracts."
-  },
-  {
     "screen": "taxonomy keyword",
     "item": "button \"Add to <project>\" in complementary \"Dock\" > region \"spectrum loading\" {} icons=[\"i-pin\"]",
     "kind": "extra",
@@ -10932,139 +10897,6 @@
     "kind": "missing",
     "adr": "docs/design/identity.md#workbench-layout",
     "reason": "The tests run without a desktop bridge, and only the application can open a file or a folder of the computer; there the buttons are drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "columnheader \"Read more\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Privacy at Crossref\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Privacy at IEEE Xplore\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Privacy at OpenAlex\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Privacy at PubMed\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Privacy at Scopus\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Privacy at Semantic Scholar\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Privacy at Springer Open Access\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Privacy at Web of Science\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Privacy at arXiv\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Terms of Crossref\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Terms of IEEE Xplore\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Terms of OpenAlex\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Terms of PubMed\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Terms of Scopus\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Terms of Semantic Scholar\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Terms of Springer Open Access\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Terms of Web of Science\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
-  },
-  {
-    "screen": "Settings sources advanced",
-    "item": "link \"Terms of arXiv\" in main \"Settings\" {} icons=[]",
-    "kind": "missing",
-    "adr": "docs/decisions/0010-acquisition-and-enrichment.md#provider-descriptors-2026-10-24-after-reading-findpapers",
-    "reason": "Not built: no descriptor of a service holds the checked addresses of its terms and of its privacy page, and a guessed one is not drawn."
   },
   {
     "screen": "Settings about",

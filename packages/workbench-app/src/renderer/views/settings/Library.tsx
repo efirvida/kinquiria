@@ -37,6 +37,9 @@ interface Service {
   readonly connector?: string;
   readonly licence: MessageDescriptor;
   readonly wait: string;
+  /** Its own pages, looked at on 2026-12-30. */
+  readonly terms: string;
+  readonly privacy: string;
 }
 const YOURS = msg`Licence of your institution`;
 const SERVICES: readonly Service[] = [
@@ -48,6 +51,8 @@ const SERVICES: readonly Service[] = [
     connector: "openalex",
     licence: msg({ message: "CC0" }),
     wait: "150 ms",
+    terms: "https://openalex.org/OpenAlex_termsofservice.pdf",
+    privacy: "https://openalex.org/privacy",
   },
   {
     name: "Crossref",
@@ -55,6 +60,8 @@ const SERVICES: readonly Service[] = [
     connector: "crossref",
     licence: msg`Facts, free to reuse`,
     wait: "100 ms",
+    terms: "https://www.crossref.org/documentation/retrieve-metadata/rest-api/",
+    privacy: "https://www.crossref.org/operations-and-sustainability/privacy/",
   },
   {
     name: "arXiv",
@@ -62,6 +69,8 @@ const SERVICES: readonly Service[] = [
     connector: "arxiv",
     licence: msg`CC0 for the records`,
     wait: "3 s",
+    terms: "https://info.arxiv.org/help/api/tou.html",
+    privacy: "https://info.arxiv.org/help/policies/privacy_policy.html",
   },
   {
     name: "Semantic Scholar",
@@ -71,6 +80,8 @@ const SERVICES: readonly Service[] = [
     connector: "semanticscholar",
     licence: msg({ message: "ODC-BY" }),
     wait: "1.1 s",
+    terms: "https://www.semanticscholar.org/product/api/license",
+    privacy: "https://allenai.org/privacy-policy",
   },
   {
     name: "PubMed",
@@ -80,6 +91,8 @@ const SERVICES: readonly Service[] = [
     connector: "pubmed",
     licence: msg`NLM terms`,
     wait: "340 ms",
+    terms: "https://www.ncbi.nlm.nih.gov/home/about/policies/",
+    privacy: "https://www.nlm.nih.gov/privacy.html",
   },
   {
     name: "IEEE Xplore",
@@ -88,6 +101,8 @@ const SERVICES: readonly Service[] = [
     connector: "ieee",
     licence: msg`Licence of your key`,
     wait: "500 ms",
+    terms: "https://developer.ieee.org/API_Terms_of_Use2",
+    privacy: "https://www.ieee.org/security-privacy.html",
   },
   {
     name: "Web of Science",
@@ -97,6 +112,8 @@ const SERVICES: readonly Service[] = [
     connector: "wos",
     licence: YOURS,
     wait: "1 s",
+    terms: "https://clarivate.com/legal-center/terms-of-business/",
+    privacy: "https://clarivate.com/privacy-center/",
   },
   {
     name: "Scopus",
@@ -106,6 +123,8 @@ const SERVICES: readonly Service[] = [
     connector: "scopus",
     licence: YOURS,
     wait: "500 ms",
+    terms: "https://dev.elsevier.com/api_service_agreement.html",
+    privacy: "https://www.elsevier.com/legal/privacy-policy",
   },
   {
     name: "Springer Open Access",
@@ -113,6 +132,8 @@ const SERVICES: readonly Service[] = [
     key: "SPRINGER_OA_API_KEY",
     licence: msg`CC BY, by article`,
     wait: "—",
+    terms: "https://datasolutions.springernature.com/terms-conditions/",
+    privacy: "https://link.springer.com/privacystatement",
   },
 ];
 
@@ -513,6 +534,7 @@ function Terms() {
             <col style={{ width: "190px" }} />
             <col />
             <col style={{ width: "110px" }} />
+            <col style={{ width: "150px" }} />
           </colgroup>
           <thead>
             <tr>
@@ -525,14 +547,31 @@ function Terms() {
               <th scope="col">
                 <Trans>Wait between</Trans>
               </th>
+              <th scope="col">
+                <Trans>Read more</Trans>
+              </th>
             </tr>
           </thead>
           <tbody>
-            {SERVICES.map(({ name, licence, wait }) => (
+            {SERVICES.map(({ name, licence, wait, terms, privacy }) => (
               <tr key={name}>
                 <td>{name}</td>
                 <td>{t(licence)}</td>
                 <td>{wait}</td>
+                <td>
+                  <a href={terms} target="_blank" rel="noreferrer" aria-label={t`Terms of ${name}`}>
+                    <Trans>Terms</Trans>
+                  </a>
+                  {" · "}
+                  <a
+                    href={privacy}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={t`Privacy at ${name}`}
+                  >
+                    <Trans>Privacy</Trans>
+                  </a>
+                </td>
               </tr>
             ))}
           </tbody>

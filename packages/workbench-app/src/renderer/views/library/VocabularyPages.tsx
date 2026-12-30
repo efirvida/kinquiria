@@ -169,6 +169,7 @@ function Pages({ route, path, libraryId, everything, queue, failure, onFullTexts
             decisions={decisions}
             word={word}
             without={everything.index?.withoutKeywords ?? 0}
+            total={everything.index?.sourceCount ?? 0}
           />
         ) : route === "taxonomy" ? (
           <TaxonomyMain

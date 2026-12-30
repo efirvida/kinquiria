@@ -9,6 +9,8 @@ import {
   listConcepts,
   listInferredProposals,
   listKeywordAssertions,
+  proposeInferredKeywords,
+  readInferenceSources,
 } from "@kinquiria/harness";
 import type { AgentOptions } from "./agent-setup.js";
 import { buildGroupingsPrompt, buildInferencePrompt } from "./keyword-inference.js";
@@ -168,6 +170,40 @@ test("inference: only sources without declared keywords are sent, bounded; refs 
         "read_only_library",
       );
       assert.deepEqual(seen.pins, []);
+    },
+    { agent: fakeAgent(seen, async () => undefined) },
+  );
+});
+
+test("inference: all the references, and the next ones are those the agent has not read", async () => {
+  const seen = { pins: [] as unknown[], prompts: [] as string[] };
+  await withHarness(
+    async (h) => {
+      await seed(h);
+      const refs = Array.from(
+        { length: 24 },
+        (_, n) =>
+          `@article{m${n},\n  title={More ${n}},\n  author={Researcher, Example},\n  year={2020},\n  doi={10.5555/more.${n}}\n}`,
+      );
+      writeFileSync(join(h.fixture.projectDir, "more.bib"), refs.join("\n\n"));
+      await importBibliography(h.call, "more.bib", "thesis");
+      const total = (await h.call("library.sources", { libraryId: "thesis", limit: 500 })).total;
+      const first = await h.call("keywords.infer.ask", { all: true });
+      assert.deepEqual([first.batch, first.remaining], [25, total - 25]);
+      for (let i = 0; i < 200 && seen.prompts.length === 0; i++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      const named = (text = "") =>
+        [...text.matchAll(/^- (thesis:S-\S+)$/gm)].map(([, ref]) => ref ?? "");
+      const read = named(seen.prompts[0]);
+      assert.equal(read.length, 25);
+      await proposeInferredKeywords(
+        h.fixture.thesisRoot,
+        { model: HAIKU, items: read.map((ref) => ({ ref, keywords: [] })) },
+        readInferenceSources(h.fixture.projectDir, h.fixture.thesisRoot),
+        () => new Date(),
+      );
+      const second = await h.call("keywords.infer.ask", { all: true });
+      assert.deepEqual([second.batch, second.remaining], [total - 25, 0]);
     },
     { agent: fakeAgent(seen, async () => undefined) },
   );

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { ASK_RUN, askInDock, dock, menu, notebookAgent, openNotebook, seedAnalysis } from "./analysis-parity.ts";
@@ -152,6 +152,11 @@ test.describe("what a run leaves", () => {
     await cellAt(page, 3).getByRole("button", { name: /Run details$/ }).click();
     await expect(details).toContainText("fatigue-fe, Python 3.12.4, packages e7f3a91c");
     await expect(details).toContainText("residuals.csv");
+    // What the cell wrote is a table, so a copy of it is kept as it is now, once it is there to be read.
+    mkdirSync(join(app.fixture.projectDir, "notebooks"), { recursive: true });
+    for (const folder of ["", "notebooks"]) writeFileSync(join(app.fixture.projectDir, folder, "residuals.csv"), "joint,residual\nS01,0.2\n");
+    await details.getByRole("button", { name: /^Keep .*residuals\.csv$/ }).click();
+    await expect(details.getByRole("status")).toHaveText("Kept");
     await cellAt(page, 3).focus();
     await cellMenu(page, 3, "Output", "Run details");
     await expect(details).toHaveCount(0);

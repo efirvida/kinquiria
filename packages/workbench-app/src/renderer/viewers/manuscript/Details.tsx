@@ -247,6 +247,9 @@ function ValueDetails({
   );
   if (values === undefined) return null;
   const done = claim ? checksDone(claim) : 0;
+  // The claim records what its result came out of; with several results, the first that names a notebook.
+  const made = claim?.evidence.find(({ target }) => target.notebook !== undefined)?.target;
+  const notebook = made?.notebook;
   return (
     <>
       <p className="meta">
@@ -270,7 +273,10 @@ function ValueDetails({
           {entity !== undefined && (
             <>
               <Facts
-                facts={[[t`Claim`, claim ? t`${entity}, ${done} of 4 checks done` : entity]]}
+                facts={[
+                  [t`Claim`, claim ? t`${entity}, ${done} of 4 checks done` : entity],
+                  ...(made?.from === undefined ? [] : [[t`From`, made.from] as const]),
+                ]}
               />
               <div className="det-actions">
                 <button
@@ -280,6 +286,15 @@ function ValueDetails({
                 >
                   <Trans>Show the claim</Trans>
                 </button>
+                {notebook !== undefined && (
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    type="button"
+                    onClick={() => host.leaveTo("analysis", notebook)}
+                  >
+                    <Trans>Open the notebook</Trans>
+                  </button>
+                )}
               </div>
             </>
           )}
