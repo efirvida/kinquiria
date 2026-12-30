@@ -172,6 +172,8 @@ test.describe("with no agent", () => {
     await expect(page.getByText("The agent needs a model.")).toBeVisible();
     await log.settle();
     expect([...new Set(log.exchanges.map((e) => e.method))].sort()).toEqual([
+      // Those of a program that works from its own window need no model here (ADR-0083).
+      "agent.sessions",
       "agent.status",
       "app.info",
       "environments.status",

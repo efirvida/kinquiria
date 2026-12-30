@@ -5,6 +5,7 @@ import { outsideCommand, outsideFolder } from "../src/main/outside-program.ts";
 test("only the word mcp in its place starts the application for another program", () => {
   assert.equal(outsideFolder(["kinquiria", "mcp", "/work"], true), "/work");
   assert.equal(outsideFolder(["electron", ".", "mcp", "/work"], false), "/work");
+  assert.equal(outsideFolder(["kinquiria", "--no-sandbox", "mcp", "/work"], true), "/work");
   assert.equal(outsideFolder(["kinquiria", "mcp"], true), "");
   assert.equal(outsideFolder(["kinquiria", "--project", "mcp"], true), undefined);
   assert.equal(outsideFolder(["kinquiria"], true), undefined);

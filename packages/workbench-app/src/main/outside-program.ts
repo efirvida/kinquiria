@@ -6,9 +6,11 @@ import { fileURLToPath } from "node:url";
  * same executable runs the entry as a plain program, with the input and output it was given.
  */
 export function outsideFolder(argv: readonly string[], packaged: boolean): string | undefined {
+  // The launcher of the AppImage puts this before what it was given, where the system does not let the window be isolated.
+  const given = argv.filter((one) => one !== "--no-sandbox");
   // Unpacked, the first argument is the folder of the application.
   const at = packaged ? 1 : 2;
-  return argv[at] === "mcp" ? (argv[at + 1] ?? "") : undefined;
+  return given[at] === "mcp" ? (given[at + 1] ?? "") : undefined;
 }
 
 /** The program and the arguments that start it for a project. */

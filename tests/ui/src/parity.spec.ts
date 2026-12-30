@@ -112,6 +112,8 @@ const NO_MODEL = [
 async function stubNoModel(page: Page): Promise<void> {
   await page.route("**/rpc", async (route) => {
     const { id, method } = route.request().postDataJSON() as { id: string; method: string };
+    // The server lists then only the conversations of other programs, and there are none here.
+    if (method === "agent.sessions") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ id, ok: true, result: { sessions: [] } }) });
     if (method !== "agent.status") return route.fallback();
     await route.fulfill({ contentType: "application/json", body: JSON.stringify({ id, ok: true, result: { available: false, setUp: false, reason: "No agent is connected." } }) });
   });

@@ -1,13 +1,12 @@
-import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { createFixtureProject } from "@kinquiria/workbench-server";
 import { _electron as electron, expect, test } from "@playwright/test";
 import { makeProjectFolder, root } from "./fixtures.ts";
 import { opened } from "./startup-electron.ts";
+import { startedByAnother } from "./started-by-another.ts";
 
 const appDir = `${root}packages/workbench-app`;
 const executablePath: string = createRequire(`${appDir}/package.json`)("electron");
@@ -243,29 +242,6 @@ test("files and folders dropped by the system on the tree are copied into the fo
   }
 });
 
-/** The application as another program starts it: `kinquiria mcp <folder>`, spoken to over its input and output. */
-function startedByAnother(projectDir: string, env: Record<string, string>, headless: string[]) {
-  const child = spawn(executablePath, [appDir, "mcp", projectDir, ...headless], { env, stdio: ["pipe", "pipe", "ignore"] });
-  const answers = new Map<number, (answer: { result?: { tools?: { name: string }[]; content?: { text: string }[] } }) => void>();
-  const other: string[] = [];
-  createInterface({ input: child.stdout }).on("line", (line) => {
-    try {
-      const { id, ...answer } = JSON.parse(line);
-      answers.get(id)?.(answer);
-    } catch {
-      other.push(line);
-    }
-  });
-  let last = 0;
-  const ask = (method: string, params: object = {}) =>
-    new Promise<{ result?: { tools?: { name: string }[]; content?: { text: string }[] } }>((done) => {
-      answers.set(++last, done);
-      child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: last, method, params })}\n`);
-    });
-  const ended = new Promise<number | null>((done) => child.on("exit", (code) => done(code)));
-  return { ask, other, async close() { child.stdin.end(); return ended; } };
-}
-
 test("another program works with the project through the real app, closed and open", { tag: "@real" }, async ({}, info) => {
   test.skip(info.project.name === "dark", "one launch is enough");
   const dir = await mkdtemp(join(tmpdir(), "wb-electron-mcp-"));
@@ -275,7 +251,7 @@ test("another program works with the project through the real app, closed and op
   const open = () => electron.launch({ executablePath, args: [appDir, "--project", fixture.projectDir, ...headless], env, timeout: 60_000 });
   const claims = { name: "ledger_claims", arguments: {} };
   try {
-    const before = startedByAnother(fixture.projectDir, env, headless);
+    const before = startedByAnother(executablePath, ["--no-sandbox", appDir, "mcp", fixture.projectDir, ...headless], env);
     expect((await before.ask("tools/list")).result?.tools, "the person has let nobody in").toEqual([]);
 
     const app = await open();

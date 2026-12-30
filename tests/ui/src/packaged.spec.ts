@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createFixtureProject } from "@kinquiria/workbench-server";
 import { _electron as electron, expect, test } from "@playwright/test";
 import { root } from "./fixtures.ts";
+import { startedByAnother } from "./started-by-another.ts";
 
 /**
  * The packaged app (T2.3): the same journey as `electron.spec.ts`, but the executable is the one electron-builder
@@ -41,6 +42,21 @@ test.describe("packaged app", { tag: "@real" }, () => {
     !existsSync(packaged),
     `no packaged binary at ${packaged}; build one with package:linux:dir or set KINQUIRIA_PACKAGED`,
   );
+
+  test("another program starts it to work with a project, and no window opens (ADR-0083)", async ({}, info) => {
+    test.skip(info.project.name === "dark", "one launch is enough; the package is not theme-specific");
+    const dir = await mkdtemp(join(tmpdir(), "wb-packaged-mcp-"));
+    const fixture = await createFixtureProject(join(dir, "fixture"), { now: () => new Date("2026-10-25T10:00:00.000Z") });
+    const headless = process.platform === "linux" ? ["--ozone-platform=headless"] : [];
+    const other = startedByAnother(packaged, ["mcp", fixture.projectDir, ...headless], { ...isolatedEnvironment(dir), WORKBENCH_REGISTRY: fixture.registry });
+    try {
+      expect((await other.ask("tools/list")).result?.tools, "the person has let nobody in").toEqual([]);
+      expect(other.other, "nothing but the protocol is written").toEqual([]);
+    } finally {
+      expect(await other.close()).toBe(0);
+      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  });
 
   test("starts from the package, opens a project, and shows the Library, a text file, a PDF, a notebook and IBM Plex", async ({}, info) => {
     test.skip(info.project.name === "dark", "one launch is enough; the package is not theme-specific");
