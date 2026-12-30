@@ -857,7 +857,7 @@ test("every method's real response and every emitted event pass the protocol val
         tables.close();
         await exercise("hdf5.tree", { path: "run.h5" });
         await exercise("hdf5.window", { path: "run.h5", dataset: "run/strain", rows: 2 });
-        await exercise("hdf5.attributes", { path: "run.h5", dataset: "run/strain" });
+        await exercise("hdf5.attributes", { path: "run.h5", of: "run/strain" });
         await exercise("files.read2", { path: "run.h5" });
         await copyFile(
           new URL("../src/fixtures/fits/field.fits", import.meta.url),

@@ -275,6 +275,8 @@ export const FILES_METHODS = {
           { shape: array(int()), type: nonEmpty(), attributes: int() },
         ),
       ),
+      /** How many attributes the file itself has. */
+      attributes: int(),
       truncated: bool(),
     }),
   },
@@ -298,12 +300,12 @@ export const FILES_METHODS = {
     }),
   },
   /**
-   * The attributes of one table of an HDF5 file, each as text: 100 at most, and `more` says how many are left. One
+   * The attributes of a table, of a group (`of`, its path) or of an HDF5 file itself (without `of`), each as text: 100 at most, and `more` says how many are left. One
    * that is not shown says why in `notShown`: it holds no value (`empty`), values of a `kind` that is not numbers or
    * text (`type` names it), more than 32 kB (`large`), or it could not be read (`unreadable`).
    */
   "hdf5.attributes": {
-    params: object({ path: nonEmpty(), dataset: nonEmpty() }),
+    params: object({ path: nonEmpty() }, { of: nonEmpty() }),
     result: object({
       attributes: array(
         object(

@@ -1,6 +1,6 @@
 /**
  * What is in an HDF5 file of the project, for its viewer (ADR-0060 §10): the groups and the tables it holds, one page
- * of rows and columns of a table, and the attributes of a table. The file is read where it is, a piece at a time, by the HDF5 library compiled
+ * of rows and columns of a table, and the attributes of a table, of a group and of the file. The file is read where it is, a piece at a time, by the HDF5 library compiled
  * to WebAssembly (`h5wasm`, ADR-0069): a file of many GB is never held in memory and never sent to the page.
  *
  * Nothing outside the file is read. The library has a file system of its own, in memory, and the one thing put in it
@@ -25,7 +25,7 @@ export const HDF5_COLUMNS = 20;
 const MAX_WINDOW_BYTES = 8 * 1024 * 1024;
 /** A longer text in a cell, or in an attribute, is cut. */
 const MAX_CELL_CHARS = 200;
-/** The most attributes of a table one answer holds, and the most bytes one of them may take to be read. */
+/** The most attributes one answer holds, and the most bytes one of them may take to be read. */
 export const HDF5_MAX_ATTRIBUTES = 100;
 const MAX_ATTRIBUTE_BYTES = 32 * 1024;
 
@@ -298,28 +298,36 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
         }
       };
       walk("");
-      return { entries, truncated };
+      return { entries, attributes: attributesOf(file, h5, "/"), truncated };
     });
   }
 
-  /** The table a path names, reached one name at a time so that no link is gone through. */
-  function datasetAt(file: H5File, h5: H5, dataset: string): H5Dataset {
-    const names = dataset.split("/").filter((name) => name !== "");
+  /** What a path names, reached one name at a time so that no link is gone through. */
+  function kindAt(file: H5File, h5: H5, path: string): { at: string; kind: "group" | "dataset" } {
+    const names = path.split("/").filter((name) => name !== "");
     if (names.length === 0 || names.some((name) => name === "." || name === ".."))
       throw refusal("not_found", "not found");
     let at = "";
-    for (const [index, name] of names.entries()) {
+    let kind: "group" | "dataset" = "group";
+    for (const name of names) {
+      if (kind === "dataset") throw notATable(path);
       at = joined(at, name);
       const found = look(file, h5, at);
       if (found === undefined) throw refusal("not_found", "not found");
       if (found.kind === "link")
         throw refusal("rejected", "{dataset} is a link to another place. Links are not followed.", {
-          dataset,
+          dataset: path,
         });
-      const last = index === names.length - 1;
-      if (found.kind !== (last ? "dataset" : "group"))
-        throw refusal("rejected", "{dataset} is not a table of this file.", { dataset });
+      if (found.kind === "type") throw notATable(path);
+      kind = found.kind;
     }
+    return { at, kind };
+  }
+  const notATable = (dataset: string) =>
+    refusal("rejected", "{dataset} is not a table of this file.", { dataset });
+  function datasetAt(file: H5File, h5: H5, dataset: string): H5Dataset {
+    const { at, kind } = kindAt(file, h5, dataset);
+    if (kind !== "dataset") throw notATable(dataset);
     return new h5.Dataset(file.file_id, at);
   }
 
@@ -493,13 +501,13 @@ export function createHdf5Service(options: Hdf5ServiceOptions) {
     return { name, value: cut(`[${texts.join(", ")}]`) };
   }
 
-  /** `hdf5.attributes`: what is written about one table, in the file's own order. */
+  /** `hdf5.attributes`: what is written about a table, a group or the file, in the file's own order. */
   async function attributes({
     path,
-    dataset,
+    of,
   }: Methods["hdf5.attributes"]["params"]): Promise<AttributesResult> {
     return withFile(path, (file, h5) => {
-      const at = datasetAt(file, h5, dataset).path;
+      const at = of === undefined ? "/" : kindAt(file, h5, of).at;
       const names = h5.Module.get_attribute_names(file.file_id, at);
       return {
         attributes: names

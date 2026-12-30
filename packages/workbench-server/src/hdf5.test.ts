@@ -76,6 +76,7 @@ before(async () => {
   told.create_attribute("of", run.create_reference());
   const crowded = file.create_dataset({ name: "crowded", data: new Float32Array([1]) });
   for (let at = 0; at < HDF5_MAX_ATTRIBUTES + 3; at++) crowded.create_attribute(`a${at}`, at);
+  file.create_attribute("made by", "a test");
   file.create_soft_link("/run/strain", "by-name");
   file.create_external_link(join(outside, "secret.h5"), "/x", "elsewhere");
   file.close();
@@ -316,7 +317,7 @@ test("texts, whole numbers past 2^53, records and a table with no rows", async (
 });
 
 test("the attributes of a table are told as text, in the file's own order", async () => {
-  const result = await service.attributes({ path, dataset: "told" });
+  const result = await service.attributes({ path, of: "told" });
   assert.deepEqual(validateResult("hdf5.attributes", result), []);
   assert.equal(result.more, 0);
   const of = new Map(result.attributes.map((attribute) => [attribute.name, attribute]));
@@ -329,11 +330,11 @@ test("the attributes of a table are told as text, in the file's own order", asyn
   assert.equal(of.get("fixed")?.value, "ab");
   assert.equal(of.get("long")?.value, `${"x".repeat(200)}…`);
   assert.match(of.get("many")?.value ?? "", /^\[0, 0, .*…$/);
-  assert.deepEqual((await service.attributes({ path, dataset: "run/time" })).attributes, []);
+  assert.deepEqual((await service.attributes({ path, of: "run/time" })).attributes, []);
 });
 
 test("an attribute that is not shown is named with the reason, and no more than a hundred are told", async () => {
-  const { attributes } = await service.attributes({ path, dataset: "told" });
+  const { attributes } = await service.attributes({ path, of: "told" });
   assert.deepEqual(
     attributes.find(({ name }) => name === "of"),
     { name: "of", notShown: "kind", type: "reference" },
@@ -342,18 +343,27 @@ test("an attribute that is not shown is named with the reason, and no more than 
     attributes.find(({ name }) => name === "too many"),
     { name: "too many", notShown: "large" },
   );
-  const crowded = await service.attributes({ path, dataset: "crowded" });
+  const crowded = await service.attributes({ path, of: "crowded" });
   assert.equal(crowded.attributes.length, HDF5_MAX_ATTRIBUTES);
   assert.equal(crowded.more, 3);
 });
 
-test("the attributes of a link, a group or nothing are refused", async () => {
+test("the attributes of a group and those of the file itself are told too", async () => {
+  const names = async (of?: string) =>
+    (await service.attributes({ path, ...(of === undefined ? {} : { of }) })).attributes.map(
+      ({ name }) => name,
+    );
+  assert.equal((await names("run")).length, 1);
+  assert.equal((await service.tree({ path })).attributes, (await names()).length);
+  assert.deepEqual(await names(), ["made by"]);
+});
+
+test("the attributes of a link or of nothing are refused", async () => {
   await assert.rejects(
-    service.attributes({ path, dataset: "elsewhere" }),
+    service.attributes({ path, of: "elsewhere" }),
     refused("rejected", /is a link to another place/),
   );
-  await assert.rejects(service.attributes({ path, dataset: "run" }), refused("rejected"));
-  await assert.rejects(service.attributes({ path, dataset: "absent" }), refused("not_found"));
+  await assert.rejects(service.attributes({ path, of: "absent" }), refused("not_found"));
 });
 
 test("a kind of values that is not numbers, text or records is refused with the reason", async () => {

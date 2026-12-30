@@ -139,7 +139,7 @@ const CANVAS = JSON.stringify({
 });
 
 /** What data/strain-field.h5 holds: the tables of files-media.html#dataset, those of #dataset-axes, or those of a journey. */
-type StrainField = "two" | "axes" | "more";
+type StrainField = "two" | "group" | "axes" | "more";
 const strain = new Map<StrainField, Promise<Buffer>>();
 /**
  * data/strain-field.h5 with the numbers and the attributes files-media.html draws. `more` adds what a journey needs and
@@ -158,8 +158,14 @@ export function strainField(holds: StrainField = "two"): Promise<Buffer> {
     const field = run.create_dataset({ name: "strain", data: values, shape: [12_000, 48], chunks: [1000, 48], compression: 4, track_order: true });
     field.create_attribute("units", "mm/mm");
     field.create_attribute("gauge length", 25);
+    if (holds === "group") {
+      file.create_attribute("made by", "camera 2");
+      run.create_attribute("specimen", "B2-07");
+      run.create_attribute("load ratio", 0.1);
+      run.create_attribute("frequency, Hz", 5);
+    }
     run.create_dataset({ name: "time", data: Float64Array.from({ length: 12_000 }, (_, at) => at / 100), chunks: [12_000], compression: 4 });
-    if (holds !== "two") {
+    if (holds !== "two" && holds !== "group") {
       // Each image is the one before with 1 more in every place.
       const images = new Float32Array(40 * 256 * 256);
       for (let at = 0; at < images.length; at++)
@@ -867,6 +873,17 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
       await page.mouse.move(0, 0);
     },
     { prepare: async (_, app) => writeFile(join(app.fixture.projectDir, "data/strain-field.h5"), await strainField("axes")) },
+  ),
+  media(
+    "dataset-group",
+    async (page) => {
+      await openMedia("data/strain-field.h5")(page);
+      const main = page.getByRole("main", { name: "File viewer" });
+      await main.locator(".data-tree").getByRole("button", { name: "run", exact: true }).click();
+      await main.getByText("A group has no numbers of its own.").waitFor();
+      await page.mouse.move(0, 0);
+    },
+    { prepare: async (_, app) => writeFile(join(app.fixture.projectDir, "data/strain-field.h5"), await strainField("group")) },
   ),
   media("mesh", openMesh("specimen.vtu"), { prepare: meshes }),
   media(

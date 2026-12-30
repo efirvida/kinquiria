@@ -5188,6 +5188,10 @@ msgstr "una función"
 msgid "A function"
 msgstr "Una función"
 
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "A group has no numbers of its own. What is written about it is in Details."
+msgstr "Un grupo no tiene números propios. Lo que está escrito sobre él está en Detalles."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "a highlight has no text; make it a note"
 msgstr "un resaltado no tiene texto; conviértelo en una nota"
@@ -13540,6 +13544,7 @@ msgid "Grounded sessions are not available."
 msgstr "Las sesiones basadas en tus fuentes no están disponibles."
 
 #: src/renderer/shell/help-keys.ts
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/map/useCards.ts
@@ -30445,6 +30450,10 @@ msgstr "la voz cambió desde que se leyó: ahora es la versión {version}"
 msgid "The whole cell"
 msgstr "La celda entera"
 
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "The whole file"
+msgstr "Todo el archivo"
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "The whole log."
 msgstr "El registro completo."
@@ -33472,6 +33481,10 @@ msgstr "Lo que se va a revisar no tiene texto que un revisor pueda leer."
 #: src/renderer/i18n/server-sentences.ts
 msgid "What is to be reviewed is too long to be read whole ({size} characters, at most {most}). Review a part of it."
 msgstr "Lo que se va a revisar es demasiado largo para leerlo entero ({size} caracteres, como máximo {most}). Revisa una parte."
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "What is written about the whole file is in Details."
+msgstr "Lo que está escrito sobre todo el archivo está en Detalles."
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx
 msgid "What it always asks, one question on each line"

@@ -66,6 +66,26 @@ test("an HDF5 file opens from the tree with its tables, and the first of them is
   expect(seen.errors, "console and uncaught errors").toEqual([]);
 });
 
+test("what is written about a group and about the whole file is found beside its tables", async ({ page, app }) => {
+  await seeded(app);
+  writeFileSync(join(app.fixture.projectDir, "data", "strain-field.h5"), await strainField("group"));
+  await openApp(page, app, "#/files");
+  await openFiles(page, "data/strain-field.h5");
+  await dock(page).getByRole("tab", { name: "Details" }).click();
+  await expect(tables(page).getByRole("button")).toHaveText(["The whole file", "run", "run/strain", "run/time"]);
+  // The file opens with its first table all the same.
+  await expect(table(page, "run/strain")).toHaveAttribute("aria-pressed", "true");
+  await table(page, "run").click();
+  await expect(stage(page)).toHaveText("A group has no numbers of its own. What is written about it is in Details.");
+  await expect(facts(page).filter({ hasText: "specimen" })).toHaveText("specimenB2-07");
+  await expect(facts(page).filter({ hasText: "units" })).toHaveCount(0);
+  await table(page, "The whole file").click();
+  await expect(stage(page)).toHaveText("What is written about the whole file is in Details.");
+  await expect(facts(page).filter({ hasText: "made by" })).toHaveText("made bycamera 2");
+  await table(page, "run/time").click();
+  await expect(stage(page).locator("tbody tr")).toHaveCount(100);
+});
+
 test("choosing another table changes what is shown: its shape, its first page and its facts", async ({ page, app }) => {
   await seeded(app);
   const seen = await watch(page, app.origin);

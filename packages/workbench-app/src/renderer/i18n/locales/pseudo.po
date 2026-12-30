@@ -5188,6 +5188,10 @@ msgstr ""
 msgid "A function"
 msgstr ""
 
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "A group has no numbers of its own. What is written about it is in Details."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "a highlight has no text; make it a note"
 msgstr ""
@@ -13540,6 +13544,7 @@ msgid "Grounded sessions are not available."
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
 #: src/renderer/viewers/map-preview/MapPreview.tsx
 #: src/renderer/views/map/MapShell.tsx
 #: src/renderer/views/map/useCards.ts
@@ -30445,6 +30450,10 @@ msgstr ""
 msgid "The whole cell"
 msgstr ""
 
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "The whole file"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/ProblemsPanel.tsx
 msgid "The whole log."
 msgstr ""
@@ -33471,6 +33480,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "What is to be reviewed is too long to be read whole ({size} characters, at most {most}). Review a part of it."
+msgstr ""
+
+#: src/renderer/viewers/hdf5/Hdf5Viewer.tsx
+msgid "What is written about the whole file is in Details."
 msgstr ""
 
 #: src/renderer/views/agent/review/ReviewerDialog.tsx

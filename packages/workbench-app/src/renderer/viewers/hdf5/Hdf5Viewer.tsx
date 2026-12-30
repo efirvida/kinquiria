@@ -17,9 +17,12 @@ type Attributes = Methods["hdf5.attributes"]["result"];
 /** What was asked of the server and what it said: the answer, or why there is none, in words. */
 type Asked<T> = { readonly of: string; readonly answer?: T; readonly problem?: string };
 
+/** The file itself among what it holds: no group has this path. */
+const WHOLE = "/";
+
 /**
- * An HDF5 file (files-media.html #dataset, #dataset-axes): the tables it holds, and the one that is chosen, a page of
- * rows and columns at a time. The server reads the file where it is; only what is on screen comes here.
+ * An HDF5 file (files-media.html #dataset, #dataset-axes, #dataset-group): the tables it holds, and the one that is chosen, a
+ * page of rows and columns at a time; and the groups that say something of what they hold, which is in Details. The server reads the file where it is; only what is on screen comes here.
  */
 export default function Hdf5Viewer({ document, host }: ViewerProps) {
   const { t } = useLingui();
@@ -41,24 +44,30 @@ export default function Hdf5Viewer({ document, host }: ViewerProps) {
     };
   }, [host, path, file]);
 
-  const datasets =
-    tree?.of === file
-      ? (tree.answer?.entries.filter((entry) => entry.kind === "dataset") ?? [])
-      : [];
-  const entry = datasets.find(({ path: name }) => name === chosen) ?? datasets[0];
-  const dataset = entry?.path;
-  const inFile = JSON.stringify([file, dataset]);
+  const said = tree?.of === file ? tree.answer : undefined;
+  // A group with nothing written about it has nothing to show: the names of its tables say where they are.
+  const shown = [
+    ...((said?.attributes ?? 0) > 0 ? [{ path: WHOLE, kind: "group" as const }] : []),
+    ...(said?.entries.filter(
+      ({ kind, attributes = 0 }) => kind === "dataset" || (kind === "group" && attributes > 0),
+    ) ?? []),
+  ];
+  const datasets = shown.filter(({ kind }) => kind === "dataset");
+  const entry = shown.find(({ path: name }) => name === chosen) ?? datasets[0] ?? shown[0];
+  const looked = entry?.path;
+  const dataset = entry?.kind === "dataset" ? entry.path : undefined;
+  const inFile = JSON.stringify([file, looked]);
   useEffect(() => {
-    if (dataset === undefined) return;
+    if (looked === undefined) return;
     let current = true;
-    host.request("hdf5.attributes", { path, dataset }).then(
+    host.request("hdf5.attributes", { path, ...(looked === WHOLE ? {} : { of: looked }) }).then(
       (answer) => current && setAbout({ of: inFile, answer }),
       (error: unknown) => current && setAbout({ of: inFile, problem: messageOf(error) }),
     );
     return () => {
       current = false;
     };
-  }, [host, path, dataset, inFile]);
+  }, [host, path, looked, inFile]);
 
   const bytes = formatBytes(document.read.bytes);
   const count = datasets.length;
@@ -81,8 +90,9 @@ export default function Hdf5Viewer({ document, host }: ViewerProps) {
   };
   const facts: (readonly [string, string])[] = [];
   if (entry !== undefined) {
-    facts.push([t`Table`, entry.path]);
-    if (entry.type !== undefined && /^(?:u?int|float)\d+$/.test(entry.type))
+    if (entry.kind === "dataset") facts.push([t`Table`, entry.path]);
+    else facts.push([t`Group`, entry.path === WHOLE ? t`The whole file` : entry.path]);
+    if ("type" in entry && entry.type !== undefined && /^(?:u?int|float)\d+$/.test(entry.type))
       facts.push([t`Numbers`, entry.type]);
     if (about?.of === inFile) {
       for (const attribute of about.answer?.attributes ?? [])
@@ -103,16 +113,16 @@ export default function Hdf5Viewer({ document, host }: ViewerProps) {
     <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the mockup names the list of tables on the div */}
       <div className="data-tree" aria-label={t`What is in the file`}>
-        {datasets.map(({ path: name }) => (
+        {shown.map(({ path: name, kind }) => (
           <button
             key={name}
             className="btn btn-sm btn-ghost"
             type="button"
-            aria-pressed={name === dataset}
+            aria-pressed={name === looked}
             onClick={() => setChosen(name)}
           >
-            <Icon name="table" />
-            {name}
+            <Icon name={kind === "dataset" ? "table" : name === WHOLE ? "box" : "folder"} />
+            {name === WHOLE ? t`The whole file` : name}
           </button>
         ))}
         {tree?.of === file && tree.answer?.truncated === true && (
@@ -124,9 +134,13 @@ export default function Hdf5Viewer({ document, host }: ViewerProps) {
         name={dataset}
         ask={(page) => host.request("hdf5.window", { path, dataset: dataset ?? "", ...page })}
         nothing={
-          tree.answer !== undefined && dataset === undefined
-            ? t`This file holds no tables.`
-            : undefined
+          tree.answer === undefined || dataset !== undefined
+            ? undefined
+            : entry === undefined
+              ? t`This file holds no tables.`
+              : entry.path === WHOLE
+                ? t`What is written about the whole file is in Details.`
+                : t`A group has no numbers of its own. What is written about it is in Details.`
         }
       />
     </div>
