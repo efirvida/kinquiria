@@ -22488,8 +22488,12 @@ msgstr ""
 msgid "Open where it was made"
 msgstr ""
 
-#: src/renderer/views/discover/DiscoverPage.tsx
-msgid "OpenAlex answers this only with a key: add it in Settings, Sources."
+#: src/renderer/i18n/server-sentences.ts
+msgid "OpenAlex gives no more answers to your key today."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "OpenAlex gives no more free answers today to this network. A key of your own, added in Settings, Library and sources, gives more."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx

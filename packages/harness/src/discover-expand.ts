@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { budgeted, type HttpClient, type HttpResponse } from "@kinquiria/discovery";
+import { budgeted, type HttpClient, type HttpResponse, openAlexUsedUp } from "@kinquiria/discovery";
 import { ingestProviderJson, LibraryCatalog, readLibraryManifest } from "@kinquiria/library";
 import { DOI_CHECK_BUDGET, verifyDiscoverWorks } from "./discover-doi.js";
 import { mergeFields } from "./discover-merge.js";
@@ -35,7 +35,7 @@ export interface ExpandFromSeedsRequest {
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly now?: () => Date;
   readonly signal?: AbortSignal;
-  /** The OpenAlex key, sent as `api_key` on every request. Never stored in the record. */
+  /** The OpenAlex key, sent as `api_key` on every request. Never stored in the record. Without it the free answers are used. */
   readonly openAlexKey?: string;
   /** Waiting between retries; a test passes one that does not wait. */
   readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -174,6 +174,8 @@ export async function expandFromSeeds(request: ExpandFromSeedsRequest): Promise<
           if (request.signal?.aborted) throw new Cancelled();
           throw new Offline(error instanceof Error ? error.message : String(error));
         }
+        const usedUp = openAlexUsedUp(response, request.openAlexKey !== undefined);
+        if (usedUp !== undefined) throw new Error(usedUp);
         if (response.status !== 429 && response.status < 500) break;
         if (attempt < ATTEMPTS - 1) {
           try {

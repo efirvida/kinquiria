@@ -1579,27 +1579,26 @@ test("many imports asked at once into one library all land, one after another, n
     assert.ok(shown.results.every((work) => work.library?.libraryId === "thesis"));
   }));
 
-test("discover.expand without the OpenAlex key is gated like the citations refresh and sends nothing", () => {
+test("discover.expand without a key asks once when there are no more free answers, and says it", () => {
   const sent: string[] = [];
   return withDiscover(
     async (context) => {
-      const expanded = await context.call("discover.expand", {
+      const { expansion } = await context.call("discover.expand", {
         libraryId: "thesis",
         direction: "both",
         depth: 1,
         budget: 5,
       });
-      assert.equal(expanded.expansion.stoppedBy, "error");
-      assert.equal(expanded.expansion.detail, "OpenAlex needs an API key");
-      assert.equal(expanded.expansion.used, 0);
-      assert.deepEqual(expanded.candidates, []);
-      assert.deepEqual(sent, []);
+      assert.equal(expansion.stoppedBy, "error");
+      assert.match(expansion.detail ?? "", /no more free answers today/);
+      assert.equal(sent.length, 1);
+      assert.ok(!sent[0]?.includes("api_key"));
     },
     {
       http: {
         async get(url) {
           sent.push(url);
-          return { status: 200, headers: {}, body: "{}" };
+          return { status: 429, headers: { "x-ratelimit-remaining": "0" }, body: "{}" };
         },
       },
     },

@@ -356,7 +356,6 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   };
   const blockedWords = {
     "no-grant": t`There is no network access here.`,
-    "no-key": t`OpenAlex answers this only with a key: add it in Settings, Sources.`,
     "no-doi": t`None of these works has a DOI.`,
   };
   const cannotSearch = ((): string | undefined => {

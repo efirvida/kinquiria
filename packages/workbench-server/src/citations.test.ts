@@ -118,17 +118,29 @@ test("without a network grant the view says so, asks nothing and keeps the libra
     assert.equal(refreshed.asOf, null);
   }));
 
-test("OpenAlex without a key is a refusal, not an empty list, and sends nothing", async () => {
+test("without a key the free answers of OpenAlex are used, and when there are no more today the view says it", async () => {
   const seen: string[] = [];
+  const free = openAlex(() => [1], seen);
+  let left = true;
   await withCitations(
     async ({ call }) => {
       const view = await call("discover.citations.refresh", { libraryId: "thesis" });
-      assert.equal(view.blocked, "no-key");
-      assert.match(view.blockedReason ?? "", /API key/);
-      assert.equal(view.asOf, null);
-      assert.deepEqual(seen, []);
+      assert.equal(view.blocked, undefined);
+      assert.ok(view.works.length > 0);
+      assert.ok(seen.length > 0 && seen.every((url) => !url.includes("api_key")));
+      left = false;
+      const later = await call("discover.citations.refresh", { libraryId: "thesis" });
+      assert.match(later.failedReason ?? "", /no more free answers today/);
+      assert.equal(later.works.length, view.works.length, "what was found before stays");
     },
-    { http: openAlex(() => [], seen) },
+    {
+      http: {
+        get: async (url, init) =>
+          left
+            ? free.get(url, init)
+            : { status: 429, headers: { "x-ratelimit-remaining": "0" }, body: "{}" },
+      },
+    },
   );
 });
 

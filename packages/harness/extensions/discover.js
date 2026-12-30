@@ -3,7 +3,7 @@ import {
   DISCOVERY_PROVIDERS, VERDICTS, discoverStatus, discoverSummary, libraryLookup,
   expandFromSeeds, getDiscover, importDiscover, judgeDiscover, proposeWorks,
   MAX_RUN_QUERIES, MAX_RUN_REQUESTS, checkSource, readWork, runDiscover, screenRun,
-  credentialsFile,
+  credentialsFile, providerCredentials,
 } from "../dist/index.js";
 import { judgeModel } from "./judge-model.js";
 import { result } from "./_shared.js";
@@ -105,7 +105,9 @@ export function createDiscoverExtension(services = {}) {
     }, ["libraryRoot", "direction", "depth", "requestBudget"], false, true, async (params, signal, ctx) => {
       const { requestBudget, ...request } = params;
       const inLibrary = libraryLookup(params.workspace);
-      const expansion = await expandFromSeeds({ ...request, budget: requestBudget, ...context(signal, ctx) });
+      const from = context(signal, ctx);
+      const openAlexKey = providerCredentials(from).OPENALEX_API_KEY;
+      const expansion = await expandFromSeeds({ ...request, budget: requestBudget, ...from, ...(openAlexKey ? { openAlexKey } : {}) });
       return {
         expansionId: expansion.id, seeds: expansion.seeds, candidates: expansion.candidates.length,
         used: expansion.used, budget: expansion.budget, stoppedBy: expansion.stoppedBy,

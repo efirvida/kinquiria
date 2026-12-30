@@ -174,6 +174,23 @@ export interface SearchContext {
   readonly signal?: AbortSignal;
 }
 
+/** The keys of the providers, for the requests of this process: never returned to a model. */
+export const providerCredentials = (
+  context: Pick<SearchContext, "credentials" | "credentialsPath" | "env">,
+): Readonly<Record<string, string>> =>
+  resolveCredentials(
+    context.credentials
+      ? [{ label: "user", store: context.credentials }]
+      : [
+          { label: "environment", store: envCredentials(context.env) },
+          {
+            label: "file",
+            store: fileCredentials(context.credentialsPath, { env: context.env }),
+          },
+        ],
+    CREDENTIAL_NAMES,
+  ).values;
+
 /** What one provider was asked for and what became of it: nothing is dropped without a count. */
 export interface ProviderCount {
   readonly provider: string;
@@ -270,20 +287,7 @@ export async function searchProvidersDetailed(
       : workspacePath(request.workspace as string, request.savePath);
 
   const mailto = context.env.KINQUIRIA_MAILTO;
-  const { values } = resolveCredentials(
-    [
-      ...(context.credentials
-        ? [{ label: "user", store: context.credentials }]
-        : [
-            { label: "environment", store: envCredentials(context.env) },
-            {
-              label: "file",
-              store: fileCredentials(context.credentialsPath, { env: context.env }),
-            },
-          ]),
-    ],
-    CREDENTIAL_NAMES,
-  );
+  const values = providerCredentials(context);
   const run = await runDiscovery({
     query,
     connectors: ids.map((id) => (FACTORIES[id] as (m: string | undefined) => Connector)(mailto)),

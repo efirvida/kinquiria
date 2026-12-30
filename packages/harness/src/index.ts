@@ -81,6 +81,7 @@ export {
   CREDENTIAL_ACTIONS,
   credentialAction,
   DISCOVERY_PROVIDERS,
+  providerCredentials,
   SEARCH_RESULT_LIMIT,
   searchProviders,
   searchProvidersDetailed,

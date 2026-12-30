@@ -145,7 +145,7 @@ for (const [ltex, state, title] of [
       await download(page);
       await expect(row(page).getByRole("alert")).toHaveText(title);
       await expect(row(page)).toHaveAttribute("data-state", state);
-      expect(kept(before)).toEqual([]);
+      await expect.poll(() => kept(before)).toEqual([]);
       await row(page).getByRole("button", { name: "Try again" }).click();
       await expect(row(page).getByRole("alert")).toHaveText(title);
       expect((await status(app)).installed).toBe(false);

@@ -51,9 +51,6 @@ interface Stored {
   yearTo?: number;
 }
 
-/** The reason a refresh or an expansion gives when there is no OpenAlex key. */
-export const NO_KEY_REASON = "OpenAlex needs an API key";
-
 export interface CitationsOptions {
   readonly projectDir: string;
   readonly library: LibraryService;
@@ -222,9 +219,6 @@ export function createCitationsService(options: CitationsOptions) {
     } else if (!granted(options.http)) {
       blocked = "no-grant";
       blockedReason = "Needs a network grant";
-    } else if (apiKey() === undefined) {
-      blocked = "no-key";
-      blockedReason = NO_KEY_REASON;
     } else if (stored?.openalex.status === "out_of_budget") {
       blocked = "budget";
       blockedReason = "OpenAlex is out of budget";
@@ -267,12 +261,11 @@ export function createCitationsService(options: CitationsOptions) {
       ...(asked.yearFrom === undefined ? {} : { yearFrom: asked.yearFrom }),
       ...(asked.yearTo === undefined ? {} : { yearTo: asked.yearTo }),
     };
-    const key = apiKey() as string;
     const { seeds, withoutDoi } = seedsOf(libraryId);
     const budget = params.budget ?? budgetFor(seeds.length);
     const walked = await walkCiting({
       http: options.http,
-      apiKey: key,
+      apiKey: apiKey(),
       seeds,
       budget,
       cap: DEFAULT_CAP,
@@ -287,7 +280,7 @@ export function createCitationsService(options: CitationsOptions) {
         ...years,
         failed: {
           ts,
-          reason: `${walked.detail ?? "OpenAlex failed"}, so ${walked.failures.length} DOIs were not read`,
+          reason: walked.detail ?? "OpenAlex failed",
         },
       });
     } else {
@@ -333,7 +326,7 @@ export function createCitationsService(options: CitationsOptions) {
           ? {
               failed: {
                 ts,
-                reason: `${walked.detail ?? "OpenAlex failed"}, so ${walked.failures.length} DOIs were not read`,
+                reason: walked.detail ?? "OpenAlex failed",
               },
             }
           : {}),

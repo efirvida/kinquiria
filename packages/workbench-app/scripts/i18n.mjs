@@ -53,10 +53,15 @@ function serverSentences() {
   const TEXT = String.raw`\s*("(?:[^"\\\n]|\\.)*"|\x60)`;
   for (const [folder, calls] of [
     ["../ledger/src", ["new ClaimRefusal\\("]],
+    ["../discovery/src", ["\\{\\s*text:"]],
     ["../core/src", ["(?<![\\w.])refuse\\(", '(?<![\\w.])at\\(review, "\\w+",', "\\{\\s*text:"]],
   ]) {
     const from = resolve(app, folder);
-    const names = folder.includes("core") ? ["review.ts"] : readdirSync(from);
+    const names = folder.includes("core")
+      ? ["review.ts"]
+      : folder.includes("discovery")
+        ? ["openalex-limit.ts"]
+        : readdirSync(from);
     for (const name of names) {
       if (!name.endsWith(".ts") || name.endsWith(".test.ts")) continue;
       const code = readFileSync(join(from, name), "utf8");

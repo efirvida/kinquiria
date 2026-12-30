@@ -6,7 +6,7 @@
  * per article, bounded by its own request budget, and keeping a per-article failure list instead of
  * stopping on the first one. Reaching a work is never a relevance judgment.
  */
-import type { HttpClient, HttpResponse } from "@kinquiria/discovery";
+import { type HttpClient, type HttpResponse, openAlexUsedUp } from "@kinquiria/discovery";
 import { type StoredWork, workKey } from "@kinquiria/harness";
 import { ingestProviderJson } from "@kinquiria/library";
 
@@ -46,17 +46,18 @@ const idOf = (value: string): string => value.replace(/^https?:\/\/openalex\.org
 
 export interface WalkInput {
   readonly http: HttpClient;
-  readonly apiKey: string;
+  /** Without it the free answers of the day are used. */
+  readonly apiKey?: string | undefined;
   readonly seeds: readonly Seed[];
   readonly budget: number;
   readonly cap?: number;
   readonly signal?: AbortSignal;
 }
 
-function url(params: Record<string, string>, apiKey: string): string {
+function url(params: Record<string, string>, apiKey: string | undefined): string {
   const out = new URL("https://api.openalex.org/works");
   for (const [name, value] of Object.entries(params)) out.searchParams.set(name, value);
-  out.searchParams.set("api_key", apiKey);
+  if (apiKey !== undefined) out.searchParams.set("api_key", apiKey);
   return out.toString();
 }
 
@@ -101,6 +102,8 @@ export async function walkCiting(input: WalkInput): Promise<WalkResult> {
         message.replace(/api_key=[^&\s]+/g, "api_key=***"),
       );
     }
+    const usedUp = openAlexUsedUp(response, input.apiKey !== undefined);
+    if (usedUp !== undefined) throw new Stop("failed", usedUp);
     if (response.status === 401 || response.status === 403)
       throw new Stop("failed", `OpenAlex refused the key (HTTP ${response.status})`);
     if (response.status === 429) throw new Stop("failed", "OpenAlex was rate-limited (HTTP 429)");

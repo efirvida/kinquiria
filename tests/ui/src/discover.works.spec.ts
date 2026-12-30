@@ -37,7 +37,7 @@ async function withApp(run: (app: LibraryApp, fake: Fake) => Promise<void>, sett
 }
 const direction = (page: Page, name: string) => page.getByRole("group", { name: "Direction" }).getByRole("button", { name, exact: true });
 
-test("Works I have: without network or without a key, Search says why and nothing is asked", async ({ page }) => {
+test("Works I have: without network Search says why, and without a key the free answers are asked for", async ({ page }) => {
   await withApp(async (app) => {
     await openApp(page, app, WORKS);
     await expect(search(page)).toBeDisabled();
@@ -45,8 +45,10 @@ test("Works I have: without network or without a key, Search says why and nothin
   }, { grant: false });
   await withApp(async (app, fake) => {
     await openApp(page, app, WORKS);
-    await expect(search(page)).toHaveAccessibleDescription("OpenAlex answers this only with a key: add it in Settings, Sources.");
-    expect(fake.requests).toEqual([]);
+    await search(page).click();
+    await expect(found(page)).toHaveCount(3, { timeout: 20_000 });
+    expect(fake.requests.length).toBeGreaterThan(0);
+    expect(fake.requests.filter((url) => String(url).includes("api_key"))).toEqual([]);
   }, { key: false });
 });
 

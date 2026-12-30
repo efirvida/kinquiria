@@ -9,6 +9,9 @@ export function saysWith(say: (said: unknown) => string | undefined): void {
   sayHere = say;
 }
 
+/** A sentence that the server wrote in what it answers; one that is not of its list, or a name, stays as it came. */
+export const sayPlain = (text: string): string => sayHere({ text }) ?? text;
+
 /** A provider is connected and no model was chosen: `ui/AgentModel.tsx` says it with the link to where that is done. */
 export const MODEL_NOT_CHOSEN = "Choose a model for the agent in Settings.";
 

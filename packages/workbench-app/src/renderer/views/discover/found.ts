@@ -1,5 +1,6 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import { msg } from "@lingui/core/runtime-macro";
+import { sayPlain } from "../../bridge/refusal.ts";
 import { i18n } from "../../i18n/language.ts";
 import type { DiscoverShown } from "../../route";
 import type {
@@ -63,7 +64,7 @@ function whyNot({ status, detail }: { status: string; detail?: string | undefine
     default:
       return detail === undefined
         ? i18n._(msg`Did not answer`)
-        : i18n._(msg`Did not answer: ${{ detail }}`);
+        : i18n._(msg`Did not answer: ${{ detail: sayPlain(detail) }}`);
   }
 }
 /** How much of what a source has was read. */
@@ -244,7 +245,7 @@ export function foundByCitations(view: CitationsView): FoundSet {
       ...(stale
         ? [
             i18n._(
-              msg`The last try failed, so this is the earlier answer: ${{ why: failedReason ?? "" }}`,
+              msg`The last try failed, so this is the earlier answer: ${{ why: sayPlain(failedReason ?? "") }}`,
             ),
           ]
         : []),

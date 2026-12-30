@@ -22488,9 +22488,13 @@ msgstr "Abrir al lado"
 msgid "Open where it was made"
 msgstr "Abrir donde se hizo"
 
-#: src/renderer/views/discover/DiscoverPage.tsx
-msgid "OpenAlex answers this only with a key: add it in Settings, Sources."
-msgstr "OpenAlex solo responde a esto con una clave: añádela en Ajustes, Fuentes."
+#: src/renderer/i18n/server-sentences.ts
+msgid "OpenAlex gives no more answers to your key today."
+msgstr "OpenAlex no da más respuestas a tu clave hoy."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "OpenAlex gives no more free answers today to this network. A key of your own, added in Settings, Library and sources, gives more."
+msgstr "OpenAlex no da más respuestas gratuitas hoy a esta red. Con una clave tuya, que se añade en Ajustes, Biblioteca y fuentes, da más."
 
 #: src/renderer/views/ledger/ClaimDialogs.tsx
 msgid "OpenAlex, 84 works, or the papers of my library"

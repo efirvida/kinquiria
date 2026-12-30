@@ -90,3 +90,11 @@ Open question 3 is answered: yes, for one reference at a time and only when a pe
 5. The agent has one read-only tool, `library_how_cited`. It returns what the person read or, with a request budget, asks the provider itself without keeping the answer. Titles and sentences are bounded and are data, never instructions.
 
 Without a key the provider often refuses for too many requests, so a key in Settings makes this more reliable. It is not required.
+
+## Amendment, 2026-12-30: OpenAlex without a key
+
+Decision 1 said that a walk without a key is refused, because in November OpenAlex answered such requests with 409 and 429. It answers them again: everybody on one network shares a small daily amount (1,000 requests, read from its headers on 2026-12-30), and a free key has ten times more.
+
+1. **A walk without a key is asked.** The works that cite a library, the walk from the works that state an open problem and the agent's own walk send no `api_key` when there is none. Reason: most people have no key on their first day, and those buttons did nothing for them although the answer was there.
+2. **What decision 1 was for stays**: an empty list never stands for "we were not allowed to ask". When the amount of the day is used up, or OpenAlex refuses requests without a key again, the walk stops at once, without repeating the request, and says that and what a key gives. What was found before stays.
+3. The agent's walk uses the person's key when there is one, as its searches do.

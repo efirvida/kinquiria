@@ -11,11 +11,10 @@ const provider = object(
 );
 
 /**
- * Why a refresh cannot run now. `no-grant`: this build cannot reach any provider. `no-key`: OpenAlex refuses
- * keyless requests (a refusal, not an empty list). `no-doi`: no article has a DOI to ask about. `budget`: the last
+ * Why a refresh cannot run now. `no-grant`: this build cannot reach any provider. `no-doi`: no article has a DOI to ask about. `budget`: the last
  * refresh used all its requests.
  */
-const blocked = oneOf(["no-grant", "no-key", "no-doi", "budget"]);
+const blocked = oneOf(["no-grant", "no-doi", "budget"]);
 
 /** The Citations snapshot of one library, with the works it found. `work` is the Discover work schema. */
 export const citationsResult = <W>(work: Schema<W>) =>

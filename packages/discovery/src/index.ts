@@ -46,6 +46,7 @@ export type { LandingPage } from "./landing.js";
 export { readLandingPage } from "./landing.js";
 export type { DepositedReference, WorkLookup } from "./lookup.js";
 export { crossrefReferences, lookupCrossrefWork, lookupDoiRecord } from "./lookup.js";
+export { openAlexUsedUp } from "./openalex-limit.js";
 export type { OrcidEmployment, OrcidRecordLookup } from "./orcid.js";
 export { lookupOrcidRecord } from "./orcid.js";
 export { crossref, openalex } from "./providers.js";

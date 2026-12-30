@@ -187,6 +187,8 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "Only the review of a claim is recorded in the ledger; this one is kept as it is.": msg({ message: "Only the review of a claim is recorded in the ledger; this one is kept as it is." }),
   "Only two tables are compared.": msg({ message: "Only two tables are compared." }),
   "Open or create a project first": msg({ message: "Open or create a project first" }),
+  "OpenAlex gives no more answers to your key today.": msg({ message: "OpenAlex gives no more answers to your key today." }),
+  "OpenAlex gives no more free answers today to this network. A key of your own, added in Settings, Library and sources, gives more.": msg({ message: "OpenAlex gives no more free answers today to this network. A key of your own, added in Settings, Library and sources, gives more." }),
   "P-values and percentages done again, and the ones their statistics and counts give: {count}.": msg({ message: "P-values and percentages done again, and the ones their statistics and counts give: {count}." }),
   "Pandoc is not on this computer yet: download it first": msg({ message: "Pandoc is not on this computer yet: download it first" }),
   "Panel {letter} is the picture this figure writes.": msg({ message: "Panel {letter} is the picture this figure writes." }),

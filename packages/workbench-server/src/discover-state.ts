@@ -46,8 +46,6 @@ import {
   workKey,
 } from "@kinquiria/harness";
 import { LibraryCatalog, qualifyRef } from "@kinquiria/library";
-import { NO_KEY_REASON } from "./citations.js";
-import { granted } from "./discover.js";
 import { domain, domainAsync, InvalidParams, MethodError, refusal } from "./errors.js";
 import { worksInLibraries } from "./in-library.js";
 import type { LibraryService } from "./library-service.js";
@@ -646,25 +644,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
         problem === undefined ? {} : await statedIn(problem, params.libraryId, target.root);
       return domainAsync(async () => {
         checkDiscoverWorkspace(workspace);
-        // Gated on the OpenAlex key exactly as the citations refresh is: nothing is sent without it.
         const key = providerKey("OPENALEX_API_KEY", options);
-        if (granted(options.http) && key === undefined) {
-          const gated = recordExpansion(workspace, {
-            ts: options.now().toISOString(),
-            libraryId: params.libraryId,
-            ...(from.about === undefined ? {} : { about: from.about }),
-            direction: params.direction,
-            depth: params.depth,
-            budget: params.budget,
-            used: 0,
-            seeds: 0,
-            stoppedBy: "error",
-            detail: NO_KEY_REASON,
-            candidates: [],
-          });
-          options.changed({ expansionId: gated.id });
-          return expansionResult(gated);
-        }
         const { searchId, libraryId, ...walk } = params;
         const operation = begin(searchId);
         try {
