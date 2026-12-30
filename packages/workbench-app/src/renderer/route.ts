@@ -242,6 +242,11 @@ export const goImport = (folder = ""): void => {
   go("import");
   window.dispatchEvent(new Event("kinquiria-import"));
 };
+/** A link that says "Import a folder…" asks for the folder, as the menus do. */
+export const onImportLink = (event: { preventDefault(): void }): void => {
+  event.preventDefault();
+  goImport();
+};
 export const takeImportAsked = (): { folder: string } | undefined => {
   const asked = importAsked;
   importAsked = undefined;

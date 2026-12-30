@@ -133,6 +133,20 @@ test("the real app shows the fixture's references in the Library table, read thr
     await test.step("Choose folder… is offered, and asks main through the preload", async () => {
       await page.evaluate(() => { location.hash = "#/library/import"; });
       await expect(page.getByRole("button", { name: "Choose folder…" })).toBeVisible();
+      // What says "Import a folder…" in a menu asks for the folder at once.
+      await app.evaluate(({ dialog }) => {
+        const asked = globalThis as unknown as { folders: number };
+        asked.folders = 0;
+        dialog.showOpenDialog = (async () => {
+          asked.folders++;
+          return { canceled: true, filePaths: [] };
+        }) as never;
+      });
+      await page.getByRole("button", { name: "Add to the library" }).click();
+      await page.getByRole("menuitem", { name: "Import a folder of PDFs…" }).click();
+      const folders = () => app.evaluate(() => (globalThis as unknown as { folders: number }).folders);
+      await expect.poll(folders).toBe(1);
+      await expect(page.getByText("No folder chosen")).toBeVisible();
       // The bridge still has exactly two keys; the dialog travels as a request named dialog.chooseFolder.
       expect(await page.evaluate(() => Object.keys((window as unknown as { workbench: object }).workbench))).toEqual(["request", "subscribe"]);
     });

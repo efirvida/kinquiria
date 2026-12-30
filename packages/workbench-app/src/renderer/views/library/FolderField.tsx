@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { desktop, isDesktop } from "../../bridge/native";
 import { Failure } from "../../ui/Failure";
@@ -16,6 +16,7 @@ export function FolderField({
   dialog = "dialog.chooseFolder",
   name,
   autofocus = false,
+  asked,
   onChange,
 }: {
   id: string;
@@ -29,6 +30,8 @@ export function FolderField({
   /** What it is, for who does not see it: "Folder" when left out. */
   name?: string;
   autofocus?: boolean;
+  /** Given when what the person pressed asks for a folder already: the dialog opens by itself, once. */
+  asked?: (() => void) | undefined;
   onChange(folder: string): void;
 }) {
   const { t } = useLingui();
@@ -44,6 +47,13 @@ export function FolderField({
       setError(messageOf(failure));
     }
   };
+  const open = useRef(choose);
+  open.current = choose;
+  useEffect(() => {
+    if (asked === undefined) return;
+    asked();
+    if (isDesktop()) void open.current();
+  }, [asked]);
   if (!isDesktop())
     return (
       <span className="lb-folder">

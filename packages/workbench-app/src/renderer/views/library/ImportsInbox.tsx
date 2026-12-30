@@ -4,7 +4,7 @@ import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { refusedAs } from "../../bridge/refusal";
 import { readerHref } from "../../pdf/target";
-import { goImport, goReference, HREF } from "../../route";
+import { goImport, goReference, HREF, onImportLink } from "../../route";
 import { Icon } from "../../ui/Icon";
 import { Menu, MenuButton, type MenuRow } from "../../ui/Menu";
 import { rowTo } from "../../ui/roving";
@@ -591,7 +591,7 @@ export function ImportsMain({
               <Trans>What you import appears here until you choose its library.</Trans>
             </p>
             <div className="inbox-actions">
-              <a className="btn" href={HREF.import}>
+              <a className="btn" href={HREF.import} onClick={onImportLink}>
                 <Icon name="folder-open" />
                 <Trans>Import a folder of PDFs…</Trans>
               </a>

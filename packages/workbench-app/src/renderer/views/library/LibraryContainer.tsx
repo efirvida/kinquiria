@@ -2,7 +2,7 @@ import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
-import { HREF } from "../../route";
+import { HREF, onImportLink } from "../../route";
 import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/Menu";
@@ -210,7 +210,7 @@ export function LibraryContainer({
             <Icon name="book-open" />
             <Trans>Import from EndNote…</Trans>
           </button>
-          <a className="btn" href={HREF.import}>
+          <a className="btn" href={HREF.import} onClick={onImportLink}>
             <Icon name="folder-open" />
             <Trans>Import a folder of PDFs…</Trans>
           </a>

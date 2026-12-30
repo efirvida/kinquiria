@@ -81,6 +81,7 @@ function Setup({ state }: { state: FolderImportState }) {
           id="folder"
           value={folder}
           empty={t`No folder chosen`}
+          asked={state.asked}
           onChange={state.setFolder}
         />
       </div>

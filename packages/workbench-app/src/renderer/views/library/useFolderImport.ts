@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { messageOf, refusalOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { takeImportAsked } from "../../route";
 import { libraryNameIn } from "./AddToLibrary";
@@ -13,6 +13,8 @@ export interface FolderImportState {
   readonly stage: "setup" | "progress" | "result";
   readonly folder: string;
   setFolder(folder: string): void;
+  /** Present while a menu asked for a folder and the system's dialog has not been opened for it. */
+  readonly asked: (() => void) | undefined;
   readonly preview: Preview | undefined;
   /** Why the folder cannot be read, or the import not started. */
   readonly error: string | undefined;
@@ -71,6 +73,8 @@ export function useFolderImport(
   const bridge = useBridge();
   const [folder, setFolder] = useState("");
   const [fresh, setFresh] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const asked = useCallback(() => setAsking(false), []);
   const [error, setError] = useState<string>();
   const [selectedPath, setSelectedPath] = useState<string>();
   const [tasks, setTasks] = useState<Record<string, Task>>({});
@@ -88,9 +92,10 @@ export function useFolderImport(
   // A menu or the Files view asked for a new import: the page starts at its first stage again.
   useEffect(() => {
     const onAsked = () => {
-      const asked = takeImportAsked();
-      if (asked === undefined) return;
-      setFolder(asked.folder);
+      const wanted = takeImportAsked();
+      if (wanted === undefined) return;
+      setFolder(wanted.folder);
+      setAsking(wanted.folder === "");
       setError(undefined);
       setFresh(true);
     };
@@ -103,6 +108,8 @@ export function useFolderImport(
     .sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }))
     .at(-1);
   const running = task?.state === "queued" || task?.state === "running";
+  // The dialog is not opened by itself when an import that was going on ends.
+  if (running && asking) setAsking(false);
   const stage =
     running || (!fresh && (task?.state === "cancelled" || task?.state === "failed"))
       ? "progress"
@@ -153,6 +160,7 @@ export function useFolderImport(
   return {
     stage,
     folder,
+    asked: asking && !running ? asked : undefined,
     setFolder: (next) => {
       setError(undefined);
       setFolder(next);
