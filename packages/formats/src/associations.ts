@@ -22,6 +22,7 @@ export const DEFAULT_VIEWERS: Readonly<Record<FormatId, string>> = {
   chart: "chart-data",
   figure: "figure-panels",
   crate: "data-package",
+  molecule: "molecule",
   image: "image",
   pdf: "pdf",
   media: "media",

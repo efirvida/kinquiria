@@ -4,7 +4,7 @@
  * its own behind, so the list is a piece of the interface that is read when a person opens it (Settings, About).
  */
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import type { Plugin } from "vite";
 import type { Components } from "../src/renderer/views/settings/components.ts";
 
@@ -120,6 +120,8 @@ export function componentsOf(folders: Iterable<string>): Components {
   };
 }
 
+/** The packages that are taken as the file that they publish built. */
+const BUILT: ReadonlySet<string> = new Set(["3dmol"]);
 const NAME = "virtual:components";
 const PLACE = "__COMPONENTS__";
 
@@ -138,7 +140,11 @@ export function components(root: string): Plugin {
       );
       const bundled = [...this.getModuleIds(), ...files]
         .map(packageOf)
-        .filter((folder) => folder !== undefined);
+        .filter((folder) => folder !== undefined)
+        // What comes built has inside the packages it needs, and only it is seen here.
+        .flatMap((folder) =>
+          BUILT.has(basename(folder)) ? [...withDependencies(folder)] : folder,
+        );
       const electron = found(root, "electron");
       const list = componentsOf(
         new Set([

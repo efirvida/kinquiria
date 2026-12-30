@@ -50,7 +50,10 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
             : // The texts of the licences of all the application carries: data, read when a person opens that list.
               /^ComponentLicences-/.test(name)
               ? 600_000
-              : 500_000;
+              : // The drawing of molecules, which comes built and is loaded with the first of them.
+                /^3dmol-/.test(name)
+                ? 600_000
+                : 500_000;
         assert.ok(
           Buffer.byteLength(code) <= budget,
           `${path} exceeds its chunk budget (${budget} bytes)`,
@@ -69,5 +72,9 @@ test("production renderer builds without warnings or Node runtime modules", (t) 
       .join("\n");
   for (const letters of ["ibm-plex-mono", "ibm-plex-sans", "jetbrains-mono", "fira-code"])
     assert.ok(texts(/^ComponentLicences-/).includes(`@fontsource/${letters}`), letters);
+  // It comes built, with the packages it needs inside.
+  for (const inside of ["3dmol", "upng-js", "netcdfjs"])
+    assert.ok(texts(/^ComponentLicences-/).includes(inside), inside);
+  assert.doesNotMatch(texts(/^3dmol-/), /\beval\(/);
   assert.ok(!texts(/\.css$/).includes("data:font"));
 });

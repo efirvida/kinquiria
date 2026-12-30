@@ -12,7 +12,7 @@ import { DrawnTools } from "../shared/DrawnTools";
 import { lookMenu } from "../shared/fileMenu";
 import { floats } from "../shared/numbers";
 import { pictureOf } from "../shared/picture-of";
-import { RAMP } from "../shared/ramp";
+import { RampKey } from "../shared/RampKey";
 import { useContribution } from "../shared/useContribution";
 import { saveView, useCtrlKeys, useWheel, wheelNear } from "../shared/useDrawn";
 import type { ViewerProps } from "../types";
@@ -417,14 +417,7 @@ export default function MeshViewer({ document, host }: ViewerProps) {
               <option value="">{t`None`}</option>
             </select>
             {known !== undefined && (
-              <span className="tnum">
-                {short(known.min, i18n.locale)}
-                <i
-                  className="ch-ramp drawn-ramp"
-                  style={{ backgroundImage: `linear-gradient(to right, ${RAMP.join(", ")})` }}
-                />
-                {short(known.max, i18n.locale)}
-              </span>
+              <RampKey from={short(known.min, i18n.locale)} to={short(known.max, i18n.locale)} />
             )}
           </>
         )}

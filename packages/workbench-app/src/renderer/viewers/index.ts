@@ -77,6 +77,7 @@ export const VIEWERS: readonly ViewerDefinition[] = [
       "crate",
       "image",
       "mesh",
+      "molecule",
     ],
     priority: 1,
     scrolls: true,
@@ -267,6 +268,19 @@ export const VIEWERS: readonly ViewerDefinition[] = [
       size: formatBytes(read.bytes),
     }),
     load: () => import("./mesh/MeshViewer"),
+  },
+  {
+    // A molecule, or the atoms of a crystal (ADR-0060 §10): its file is text, and the page reads it.
+    id: "molecule",
+    label: () => i18n._(msg`Molecule in 3D`),
+    formats: ["molecule"],
+    priority: 10,
+    scrolls: false,
+    describe: ({ read, path }) => ({
+      kind: extension(path).toUpperCase(),
+      size: formatBytes(read.bytes),
+    }),
+    load: () => import("./molecule/MoleculeViewer"),
   },
   {
     // The pictures and the tables of a FITS file (ADR-0060 §10): the server reads what is seen of it.

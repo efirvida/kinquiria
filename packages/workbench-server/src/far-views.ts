@@ -27,7 +27,15 @@ const MOST_KEPT = 1024 * 1024 * 1024;
 const PART = 1024 * 1024;
 const TELL_EVERY_MS = 200;
 
-const SEEN: ReadonlySet<FormatId> = new Set(["csv", "markdown", "image", "hdf5", "mesh", "fits"]);
+const SEEN: ReadonlySet<FormatId> = new Set([
+  "csv",
+  "markdown",
+  "image",
+  "hdf5",
+  "mesh",
+  "molecule",
+  "fits",
+]);
 
 type Method = (typeof SEEN_THERE)[number];
 type Read = Methods["files.read2"]["result"];

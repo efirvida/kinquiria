@@ -8,22 +8,22 @@ export const wheelNear = (near: number, down: number): number =>
 
 /** The wheel over a drawing. It is listened to here: React's own cannot keep the page from moving. `ready`: its canvas is there. */
 export function useWheel(
-  canvas: RefObject<HTMLCanvasElement | null>,
+  drawing: RefObject<HTMLElement | null>,
   onTurn: (event: WheelEvent) => void,
   ready = true,
 ): void {
   const latest = useRef(onTurn);
   latest.current = onTurn;
   useEffect(() => {
-    const view = canvas.current;
+    const view = drawing.current;
     if (!ready || view === null) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       latest.current(event);
     };
-    view.addEventListener("wheel", onWheel, { passive: false });
-    return () => view.removeEventListener("wheel", onWheel);
-  }, [canvas, ready]);
+    view.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    return () => view.removeEventListener("wheel", onWheel, { capture: true });
+  }, [drawing, ready]);
 }
 
 /** The keys of a drawing with Ctrl, wherever the keyboard is while its file is the one in front: "0" to see all of it. */

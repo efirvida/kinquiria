@@ -19,6 +19,7 @@ export const FORMAT_IDS = [
   "chart",
   "figure",
   "crate",
+  "molecule",
   "image",
   "pdf",
   "media",
@@ -40,6 +41,7 @@ const TEXT_LIKE: ReadonlySet<FormatId> = new Set([
   "chart",
   "figure",
   "crate",
+  "molecule",
 ]);
 export const isTextFormat = (format: FormatId): boolean => TEXT_LIKE.has(format);
 
@@ -96,6 +98,20 @@ const BY_EXTENSION: ReadonlyMap<string, Known> = new Map([
     ".vts": "model/vnd.vtk",
     ".vtr": "model/vnd.vtk",
     ".vti": "model/vnd.vtk",
+  }),
+  ...kinds("molecule", {
+    ".pdb": "chemical/x-pdb",
+    ".ent": "chemical/x-pdb",
+    ".pdbqt": "chemical/x-pdbqt",
+    ".pqr": "chemical/x-pqr",
+    ".cif": "chemical/x-cif",
+    ".mcif": "chemical/x-mmcif",
+    ".mmcif": "chemical/x-mmcif",
+    ".sdf": "chemical/x-mdl-sdfile",
+    ".mol": "chemical/x-mdl-molfile",
+    ".mol2": "chemical/x-mol2",
+    ".xyz": "chemical/x-xyz",
+    ".gro": "chemical/x-gro",
   }),
   ...kinds("hdf5", { ".h5": "application/x-hdf5", ".hdf5": "application/x-hdf5" }),
   ...kinds("fits", {
@@ -166,6 +182,13 @@ export function formatOf(path: string, head?: Uint8Array): FormatId {
   // A compiler gives its results the ending that a mesh has: those are bytes, and a mesh in OBJ is text.
   if (head !== undefined && extensionOf(path) === ".obj" && sniff(head) === "binary")
     return "binary";
+  // The points of a scanner have that ending too: a molecule says first how many atoms it has.
+  if (
+    head !== undefined &&
+    extensionOf(path) === ".xyz" &&
+    !/^\s*\d+\s*\n/.test(decodeText(head.subarray(0, 200), true)?.text ?? "")
+  )
+    return "text";
   return format;
 }
 

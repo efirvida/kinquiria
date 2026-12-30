@@ -163,6 +163,8 @@ export const documentRead = variants("format", {
     { ...documentBase, facts: object({ files: int() }, { problem: str() }) },
     documentOptional,
   ),
+  /** A molecule: the page reads its text. */
+  molecule: object({ ...documentBase, facts: object({}) }, documentOptional),
   pdf: object({ ...documentBase, facts: object({ byteHash: nonEmpty() }) }, documentOptional),
   media: object({ ...documentBase, facts: object({}) }, documentOptional),
   /** An HDF5 file: what it holds is asked of `hdf5.tree`, never read with the file. */

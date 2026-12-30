@@ -1,3 +1,4 @@
+import { colourOf } from "../shared/colour-of";
 import { bytesOf, floats } from "../shared/numbers";
 import { RAMP_PARTS } from "../shared/ramp";
 import { type Camera, matrixOf } from "./camera";
@@ -186,18 +187,8 @@ export function drawingIn(canvas: HTMLCanvasElement) {
   ) as Record<Part, { array: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number }>;
   let dots = false;
 
-  /** A colour of the page, as the browser reads it. */
-  const colour = (name: string): Float32Array => {
-    const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    const asked = document.createElement("i");
-    asked.style.color = `var(${name})`;
-    canvas.after(asked);
-    if (probe !== null) probe.fillStyle = getComputedStyle(asked).color;
-    asked.remove();
-    probe?.fillRect(0, 0, 1, 1);
-    const [red = 128, green = 128, blue = 128] = probe?.getImageData(0, 0, 1, 1).data ?? [];
-    return Float32Array.of(red / 255, green / 255, blue / 255);
-  };
+  const colour = (name: string) =>
+    Float32Array.from(colourOf(name, canvas.parentElement ?? document.body));
   let colours = { bare: colour("--mesh-bare"), side: colour("--ink") };
 
   return {

@@ -8,6 +8,7 @@ import { expect, type Page } from "@playwright/test";
 import { type LibraryApp, TINY_PNG } from "./library-app.ts";
 import { field } from "./fits-fixture.ts";
 import { clamp, specimen } from "./mesh-fixture.ts";
+import { adhesin, binders } from "./molecule-fixture.ts";
 import { samplePdf } from "./manuscript-build-fake.ts";
 
 /** The first rows of files.html as files-table.js has them (columns: coupon_id … temp_c); an empty cell is shown as NA. */
@@ -402,6 +403,17 @@ const meshes = async (_: Page, app: LibraryApp) => {
   const data = join(app.fixture.projectDir, "data");
   writeFileSync(join(data, "specimen.vtu"), specimen());
   writeFileSync(join(data, "clamp.stl"), clamp());
+};
+const openMolecule = (name: string) => async (page: Page) => {
+  await openMedia(`data/${name}`)(page);
+  const main = page.getByRole("main", { name: "File viewer" });
+  await main.getByLabel("Shown as").waitFor();
+  await page.waitForTimeout(300);
+};
+const molecules = async (_: Page, app: LibraryApp) => {
+  const data = join(app.fixture.projectDir, "data");
+  writeFileSync(join(data, "adhesin.pdb"), adhesin());
+  writeFileSync(join(data, "binders.sdf"), binders());
 };
 const openFits = async (page: Page) => {
   await openMedia("data/m31-field.fits")(page);
@@ -874,6 +886,16 @@ export const FILES_SCREENS: readonly FilesScreen[] = [
       await more(page, "More for this file");
     },
     { prepare: meshes },
+  ),
+  media("molecule", openMolecule("adhesin.pdb"), { prepare: molecules }),
+  media("molecule-small", openMolecule("binders.sdf"), { prepare: molecules }),
+  media(
+    "menu-molecule",
+    async (page) => {
+      await openMolecule("adhesin.pdb")(page);
+      await more(page, "More for this file");
+    },
+    { prepare: molecules },
   ),
   media("fits", openFits, { prepare: stars }),
   media(

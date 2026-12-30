@@ -29,6 +29,7 @@
     "@kinquiria/workbench-server": "workspace:*"
   },
   "devDependencies": {
+    "3dmol": "3.0.0",
     "@fontsource/fira-code": "6.0.0",
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/ibm-plex-sans": "5.3.1",

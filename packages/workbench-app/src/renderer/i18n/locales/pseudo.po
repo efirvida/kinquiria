@@ -195,6 +195,11 @@ msgstr ""
 msgid "{0, plural, one {# article} other {# articles}}"
 msgstr ""
 
+#. placeholder {0}: structure.atoms.length
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "{0, plural, one {# atom} other {{count} atoms}}"
+msgstr ""
+
 #. placeholder {0}: data.representedAuthors
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{0, plural, one {# author} other {# authors}}, {times, plural, one {# time} other {# times}} in all. A work with two versions counts twice."
@@ -933,6 +938,11 @@ msgstr ""
 #. placeholder {0}: nameOf(location)
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} · {count, plural, one {# work} other {# works}}"
+msgstr ""
+
+#. placeholder {0}: words(under)
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "{0} · {distance} Å from {from}"
 msgstr ""
 
 #. placeholder {0}: nameOn(made.page, made.rects)
@@ -3084,6 +3094,7 @@ msgid "{name} has not answered since {since}"
 msgstr ""
 
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "{name} in 3D. The arrow keys turn it, + and − bring it near and far."
 msgstr ""
 
@@ -3448,6 +3459,10 @@ msgstr ""
 
 #: src/renderer/views/library/Keywords.tsx
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "{one} · chain {chain}"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
@@ -7590,6 +7605,10 @@ msgstr ""
 msgid "Axis {number}, of {length}"
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "B factor"
+msgstr ""
+
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Back"
 msgstr ""
@@ -7649,6 +7668,10 @@ msgstr ""
 
 #: src/renderer/views/library/HowCited.tsx
 msgid "Background"
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Balls and sticks"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
@@ -8156,6 +8179,10 @@ msgstr ""
 msgid "Cards"
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Cartoon"
+msgstr ""
+
 #: src/renderer/viewers/chart-data/words.ts
 msgid "Categories"
 msgstr ""
@@ -8253,6 +8280,14 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Centre"
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Chain"
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Chains"
 msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
@@ -9315,6 +9350,7 @@ msgstr ""
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/notes/NoteForm.tsx
 #: src/renderer/views/reader/Reader.tsx
@@ -11357,6 +11393,10 @@ msgstr ""
 msgid "Editor, keyboard, what LaTeX provides"
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Element"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Emphasis"
@@ -12511,6 +12551,7 @@ msgstr ""
 #: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 #: src/renderer/viewers/shared/DrawnTools.tsx
 msgid "Fit to the window"
 msgstr ""
@@ -13863,6 +13904,10 @@ msgstr ""
 msgid "How will you analyse it?"
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Hydrogens"
+msgstr ""
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "I reviewed the text and I take responsibility for it"
 msgstr ""
@@ -14859,6 +14904,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It has no .zip: it is too large for one."
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "It has no atoms that can be read. It can be opened as text."
 msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
@@ -16736,6 +16785,7 @@ msgid "Linear"
 msgstr ""
 
 #: src/renderer/viewers/chart-data/words.ts
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "Lines"
 msgstr ""
 
@@ -17893,6 +17943,15 @@ msgstr ""
 msgid "Model, and how long it thinks"
 msgstr ""
 
+#. placeholder {0}: written(models.length)
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Model, of {0}"
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Models"
+msgstr ""
+
 #: src/renderer/views/settings/WorkTable.tsx
 msgid "Models for {task}"
 msgstr ""
@@ -17933,6 +17992,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/far/Modules.tsx
 msgid "Modules of {name}"
+msgstr ""
+
+#: src/renderer/viewers/index.ts
+msgid "Molecule in 3D"
 msgstr ""
 
 #: src/renderer/views/settings/Notifications.tsx
@@ -22290,6 +22353,10 @@ msgstr ""
 msgid "Place in {name}"
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Place in the chain"
+msgstr ""
+
 #: src/renderer/viewers/fits/FitsViewer.tsx
 msgid "Place in the sky"
 msgstr ""
@@ -23777,6 +23844,10 @@ msgstr ""
 msgid "Reset"
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Residues"
+msgstr ""
+
 #: src/renderer/viewers/figure-panels/PictureStep.tsx
 msgid "Resolution"
 msgstr ""
@@ -24711,6 +24782,7 @@ msgstr ""
 
 #: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 #: src/renderer/viewers/shared/DrawnTools.tsx
 msgid "Save this view as a picture"
 msgstr ""
@@ -25187,6 +25259,10 @@ msgstr ""
 
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Second vertical axis"
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Secondary structure"
 msgstr ""
 
 #: src/renderer/viewers/manuscript/latex-words.ts
@@ -26078,6 +26154,10 @@ msgstr ""
 msgid "Show variants"
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Shown as"
+msgstr ""
+
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Side bar"
@@ -26400,6 +26480,10 @@ msgstr ""
 msgid "Spelling: “{words}”"
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Spheres"
+msgstr ""
+
 #: src/renderer/views/files/menus.ts
 msgid "Split"
 msgstr ""
@@ -26585,6 +26669,10 @@ msgstr ""
 #: src/renderer/views/discover/Start.tsx
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Steps"
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Sticks"
 msgstr ""
 
 #. placeholder {0}: placed.page
@@ -28738,6 +28826,7 @@ msgid "The grammar file of this project is not valid."
 msgstr ""
 
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "The graphics of this computer cannot draw in 3D here."
 msgstr ""
 
@@ -31008,12 +31097,24 @@ msgstr ""
 msgid "This file could not be read as HDF5."
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "This file does not say the cell of a crystal."
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "This file has no hydrogens."
+msgstr ""
+
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "This file has no theorems yet."
 msgstr ""
 
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "This file has no viewer"
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "This file has no water."
 msgstr ""
 
 #: src/renderer/views/scripts/dialogs.tsx
@@ -32202,6 +32303,10 @@ msgstr ""
 msgid "Unit"
 msgstr ""
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Unit cell"
+msgstr ""
+
 #: src/renderer/views/files/Columns.tsx
 msgid "Unit of {name}"
 msgstr ""
@@ -32802,6 +32907,10 @@ msgstr ""
 #. placeholder {0}: pending[name]
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Was: {0}"
+msgstr ""
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Water"
 msgstr ""
 
 #: src/renderer/views/analysis/toolbar.tsx

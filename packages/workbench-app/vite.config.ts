@@ -44,6 +44,22 @@ function pdfjsData(): Plugin {
   };
 }
 
+/**
+ * The library of the molecules takes a function that is written as text and runs it. The application never gives it one, its
+ * Content-Security-Policy would not run it, and what is not carried cannot be reached: the text is left as no function.
+ */
+function moleculesRunNoText(): Plugin {
+  const runs = 'eval("("+callback+")")';
+  return {
+    name: "molecules-run-no-text",
+    transform(code, id) {
+      if (!/3Dmol\.es6-min\.js/.test(id)) return undefined;
+      if (code.split(runs).length !== 2) this.error("3Dmol.js no longer runs text where it did");
+      return { code: code.replace(runs, "undefined"), map: null };
+    },
+  };
+}
+
 // The renderer is a plain static build: Electron loads it over file://, and browser mode serves it over HTTP.
 export default defineConfig({
   root: "src/renderer",
@@ -54,7 +70,12 @@ export default defineConfig({
     ),
   },
   // The sentences of the interface: the macros become catalog lookups and the .po files become modules (ADR-0076).
-  plugins: [pdfjsData(), components(import.meta.dirname), lingui({ macroTransform: true })],
+  plugins: [
+    pdfjsData(),
+    moleculesRunNoText(),
+    components(import.meta.dirname),
+    lingui({ macroTransform: true }),
+  ],
   // monaco-vim names the editor by a path of earlier versions of it.
   resolve: { alias: [{ find: /^monaco-editor\/esm\/vs\//, replacement: "monaco-editor/" }] },
   build: {
@@ -90,6 +111,7 @@ export default defineConfig({
               name: "markdown",
               test: /node_modules[\\/](?:react-markdown|remark-[^/\\]+|rehype-[^/\\]+|micromark[^/\\]*|mdast-[^/\\]+|hast-[^/\\]+|unist-[^/\\]+|unified)[\\/]/,
             },
+            { name: "3dmol", test: /node_modules[\\/]3dmol[\\/]/ },
             // Formulas are drawn by several places; the first of them to be named here would take the whole library in.
             { name: "math", test: /node_modules[\\/]katex[\\/]/ },
             // The world map's outlines are 119 kB of path data: they stay out of the library workspace chunk.

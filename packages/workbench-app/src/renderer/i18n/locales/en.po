@@ -195,6 +195,11 @@ msgstr "{0, plural, one {# already in a library} other {# already in a library}}
 msgid "{0, plural, one {# article} other {# articles}}"
 msgstr "{0, plural, one {# article} other {# articles}}"
 
+#. placeholder {0}: structure.atoms.length
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "{0, plural, one {# atom} other {{count} atoms}}"
+msgstr "{0, plural, one {# atom} other {{count} atoms}}"
+
 #. placeholder {0}: data.representedAuthors
 #: src/renderer/views/library/BibliometricsCharts.tsx
 msgid "{0, plural, one {# author} other {# authors}}, {times, plural, one {# time} other {# times}} in all. A work with two versions counts twice."
@@ -934,6 +939,11 @@ msgstr "{0, plural, other {# more}}"
 #: src/renderer/views/discover/Start.tsx
 msgid "{0} · {count, plural, one {# work} other {# works}}"
 msgstr "{0} · {count, plural, one {# work} other {# works}}"
+
+#. placeholder {0}: words(under)
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "{0} · {distance} Å from {from}"
+msgstr "{0} · {distance} Å from {from}"
 
 #. placeholder {0}: nameOn(made.page, made.rects)
 #. placeholder {0}: nameOn(part.page, part.rects)
@@ -3084,6 +3094,7 @@ msgid "{name} has not answered since {since}"
 msgstr "{name} has not answered since {since}"
 
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "{name} in 3D. The arrow keys turn it, + and − bring it near and far."
 msgstr "{name} in 3D. The arrow keys turn it, + and − bring it near and far."
 
@@ -3449,6 +3460,10 @@ msgstr "{older, plural, one {# result that a newer one replaced is not compared.
 #: src/renderer/views/library/Keywords.tsx
 msgid "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
 msgstr "{omitted, plural, one {# library is unavailable; the totals may be incomplete} other {# libraries are unavailable; the totals may be incomplete}}"
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "{one} · chain {chain}"
+msgstr "{one} · chain {chain}"
 
 #: src/renderer/viewers/manuscript/SharingDialogs.tsx
 msgid "{open, plural, one {{what} is open. It does not go into the document.} other {{what} are open. They do not go into the document.}}"
@@ -7590,6 +7605,10 @@ msgstr "Axes"
 msgid "Axis {number}, of {length}"
 msgstr "Axis {number}, of {length}"
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "B factor"
+msgstr "B factor"
+
 #: src/renderer/setup/SetupGuide.tsx
 msgid "Back"
 msgstr "Back"
@@ -7650,6 +7669,10 @@ msgstr "background"
 #: src/renderer/views/library/HowCited.tsx
 msgid "Background"
 msgstr "Background"
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Balls and sticks"
+msgstr "Balls and sticks"
 
 #: src/renderer/viewers/chart-data/ChartDataViewer.tsx
 msgid "Bar"
@@ -8156,6 +8179,10 @@ msgstr "Card actions"
 msgid "Cards"
 msgstr "Cards"
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Cartoon"
+msgstr "Cartoon"
+
 #: src/renderer/viewers/chart-data/words.ts
 msgid "Categories"
 msgstr "Categories"
@@ -8254,6 +8281,14 @@ msgstr "centre"
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Centre"
 msgstr "Centre"
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Chain"
+msgstr "Chain"
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Chains"
+msgstr "Chains"
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "Change"
@@ -9315,6 +9350,7 @@ msgstr "collections"
 #: src/renderer/viewers/chart-data/SeriesStep.tsx
 #: src/renderer/viewers/csv/ChartSide.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 #: src/renderer/views/library/BibliometricsNetwork.tsx
 #: src/renderer/views/notes/NoteForm.tsx
 #: src/renderer/views/reader/Reader.tsx
@@ -11357,6 +11393,10 @@ msgstr "Editor font size in pixels"
 msgid "Editor, keyboard, what LaTeX provides"
 msgstr "Editor, keyboard, what LaTeX provides"
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Element"
+msgstr "Element"
+
 #: src/renderer/viewers/manuscript/menus.ts
 #: src/renderer/viewers/shared/text/format.ts
 msgid "Emphasis"
@@ -12511,6 +12551,7 @@ msgstr "Fit to content (0)"
 #: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/image/ImageViewer.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 #: src/renderer/viewers/shared/DrawnTools.tsx
 msgid "Fit to the window"
 msgstr "Fit to the window"
@@ -13863,6 +13904,10 @@ msgstr "How to write a paper"
 msgid "How will you analyse it?"
 msgstr "How will you analyse it?"
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Hydrogens"
+msgstr "Hydrogens"
+
 #: src/renderer/views/files/check/CheckPage.tsx
 msgid "I reviewed the text and I take responsibility for it"
 msgstr "I reviewed the text and I take responsibility for it"
@@ -14860,6 +14905,10 @@ msgstr "It has more than {most} files. Copy one of its folders."
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It has no .zip: it is too large for one."
 msgstr "It has no .zip: it is too large for one."
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "It has no atoms that can be read. It can be opened as text."
+msgstr "It has no atoms that can be read. It can be opened as text."
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "It has no description."
@@ -16736,6 +16785,7 @@ msgid "Linear"
 msgstr "Linear"
 
 #: src/renderer/viewers/chart-data/words.ts
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "Lines"
 msgstr "Lines"
 
@@ -17893,6 +17943,15 @@ msgstr "Model providers"
 msgid "Model, and how long it thinks"
 msgstr "Model, and how long it thinks"
 
+#. placeholder {0}: written(models.length)
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Model, of {0}"
+msgstr "Model, of {0}"
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Models"
+msgstr "Models"
+
 #: src/renderer/views/settings/WorkTable.tsx
 msgid "Models for {task}"
 msgstr "Models for {task}"
@@ -17934,6 +17993,10 @@ msgstr "Modules of {computer}"
 #: src/renderer/views/analysis/far/Modules.tsx
 msgid "Modules of {name}"
 msgstr "Modules of {name}"
+
+#: src/renderer/viewers/index.ts
+msgid "Molecule in 3D"
+msgstr "Molecule in 3D"
 
 #: src/renderer/views/settings/Notifications.tsx
 msgid "Mon"
@@ -22290,6 +22353,10 @@ msgstr "Place each one at the corner where it is all there is, and say how much 
 msgid "Place in {name}"
 msgstr "Place in {name}"
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Place in the chain"
+msgstr "Place in the chain"
+
 #: src/renderer/viewers/fits/FitsViewer.tsx
 msgid "Place in the sky"
 msgstr "Place in the sky"
@@ -23777,6 +23844,10 @@ msgstr "Research sessions"
 msgid "Reset"
 msgstr "Reset"
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Residues"
+msgstr "Residues"
+
 #: src/renderer/viewers/figure-panels/PictureStep.tsx
 msgid "Resolution"
 msgstr "Resolution"
@@ -24711,6 +24782,7 @@ msgstr "Save this view"
 
 #: src/renderer/viewers/fits/FitsPicture.tsx
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 #: src/renderer/viewers/shared/DrawnTools.tsx
 msgid "Save this view as a picture"
 msgstr "Save this view as a picture"
@@ -25188,6 +25260,10 @@ msgstr "Second look"
 #: src/renderer/viewers/chart-data/AxesStep.tsx
 msgid "Second vertical axis"
 msgstr "Second vertical axis"
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Secondary structure"
+msgstr "Secondary structure"
 
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Section"
@@ -26078,6 +26154,10 @@ msgstr "Show themes"
 msgid "Show variants"
 msgstr "Show variants"
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Shown as"
+msgstr "Shown as"
+
 #: src/renderer/views/settings/Appearance.tsx
 #: src/renderer/views/settings/sections.ts
 msgid "Side bar"
@@ -26400,6 +26480,10 @@ msgstr "Spelling check stopped"
 msgid "Spelling: “{words}”"
 msgstr "Spelling: “{words}”"
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Spheres"
+msgstr "Spheres"
+
 #: src/renderer/views/files/menus.ts
 msgid "Split"
 msgstr "Split"
@@ -26586,6 +26670,10 @@ msgstr "Step by step…"
 #: src/renderer/views/library/VocabularyMigration.tsx
 msgid "Steps"
 msgstr "Steps"
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Sticks"
+msgstr "Sticks"
 
 #. placeholder {0}: placed.page
 #: src/renderer/views/reader/ReaderNotes.tsx
@@ -28738,6 +28826,7 @@ msgid "The grammar file of this project is not valid."
 msgstr "The grammar file of this project is not valid."
 
 #: src/renderer/viewers/mesh/MeshViewer.tsx
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
 msgid "The graphics of this computer cannot draw in 3D here."
 msgstr "The graphics of this computer cannot draw in 3D here."
 
@@ -31008,6 +31097,14 @@ msgstr "This file cannot run"
 msgid "This file could not be read as HDF5."
 msgstr "This file could not be read as HDF5."
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "This file does not say the cell of a crystal."
+msgstr "This file does not say the cell of a crystal."
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "This file has no hydrogens."
+msgstr "This file has no hydrogens."
+
 #: src/renderer/viewers/text/lean/GoalsPanel.tsx
 msgid "This file has no theorems yet."
 msgstr "This file has no theorems yet."
@@ -31015,6 +31112,10 @@ msgstr "This file has no theorems yet."
 #: src/renderer/viewers/binary/BinaryViewer.tsx
 msgid "This file has no viewer"
 msgstr "This file has no viewer"
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "This file has no water."
+msgstr "This file has no water."
 
 #: src/renderer/views/scripts/dialogs.tsx
 msgid "This file has not run yet."
@@ -32202,6 +32303,10 @@ msgstr "unit"
 msgid "Unit"
 msgstr "Unit"
 
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Unit cell"
+msgstr "Unit cell"
+
 #: src/renderer/views/files/Columns.tsx
 msgid "Unit of {name}"
 msgstr "Unit of {name}"
@@ -32803,6 +32908,10 @@ msgstr "Was it in the plan of the study?"
 #: src/renderer/views/library/ReferenceEditor.tsx
 msgid "Was: {0}"
 msgstr "Was: {0}"
+
+#: src/renderer/viewers/molecule/MoleculeViewer.tsx
+msgid "Water"
+msgstr "Water"
 
 #: src/renderer/views/analysis/toolbar.tsx
 msgid "Ways to run"

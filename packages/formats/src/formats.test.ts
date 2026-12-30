@@ -22,6 +22,7 @@ test("every format id of the MVP exists", () => {
       "chart",
       "figure",
       "crate",
+      "molecule",
       "image",
       "pdf",
       "media",
@@ -50,6 +51,9 @@ test("the extension decides the format, case-insensitively", () => {
     ["run.HDF5", "hdf5"],
     ["blade.STL", "mesh"],
     ["case_500.vtu", "mesh"],
+    ["1crn.pdb", "molecule"],
+    ["pdb1crn.ENT", "molecule"],
+    ["quartz.cif", "molecule"],
     ["m31.fits", "fits"],
     ["m31.FITS.gz", "fits"],
     ["m31_drz.fits.fz", "fits"],
@@ -91,6 +95,11 @@ test("a .fits is one when its first line says so or it is packed whole", () => {
   assert.equal(formatOf("m31.fits", Buffer.from("SIMPLE  =                    T")), "fits");
   assert.equal(formatOf("m31.fits", Buffer.from("not one")), "binary");
   assert.equal(formatOf("m31.fits.gz", Buffer.from([0x1f, 0x8b, 8, 0])), "fits");
+});
+
+test("an .xyz of the points of a scanner is text, and one of atoms is a molecule", () => {
+  assert.equal(formatOf("water.xyz", Buffer.from("3\nwater\nO 0 0 0\n")), "molecule");
+  assert.equal(formatOf("scan.xyz", Buffer.from("0.12 4.5 7.1\n0.13 4.6 7.0\n")), "text");
 });
 
 test("an .obj with the bytes of a compiler is no mesh", () => {
