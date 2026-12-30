@@ -20,6 +20,8 @@ export const runsToItsEnd = (path: string): string => `${path} runs to its end`;
 export const knownCaseOf = (path: string): string =>
   `${path} repeats a case whose result is known, and it comes out`;
 
+/** Characters of what a script printed that a reviewer reads. */
+const MOST_PRINTED = 1500;
 const seconds = (run: RunAgain): string =>
   run.seconds < 10 ? `${run.seconds.toFixed(1)} s` : `${Math.round(run.seconds)} s`;
 const percent = (share: number): string => `${Number((share * 100).toPrecision(2))} %`;
@@ -67,11 +69,16 @@ function same(run: RunAgain): Fact {
     others.length === 0
       ? ""
       : ` Not compared by their numbers, and not identical: ${names(others)}.`;
+  const text = run.printed ?? "";
+  const printed =
+    text === ""
+      ? ""
+      : ` It printed: “${text.slice(0, MOST_PRINTED)}${text.length > MOST_PRINTED ? "…" : ""}”`;
   return equal.length === 0
     ? {
         kind,
         what,
-        how: `${ran}, and it keeps no numbers to compare.${drawn}`,
+        how: `${ran}, and it keeps no numbers to compare.${drawn}${printed}`,
         outcome: "not_checked",
       }
     : { kind, what, how: `${ran}.${said}${drawn}`, outcome: "passed" };

@@ -37,7 +37,7 @@ A button that runs a script there does not answer it. On a cluster nothing runs 
 
 7. **A long run is the same work left alone.** *Run in the background* uses the environment of the file, wherever it is, and becomes a job there. It is not a way to choose another place.
 
-8. **It is tried when it is made.** The form connects, loads the modules, starts the Python and says its version, and says what is missing. A Python that cannot run cells for lack of `ipykernel` is offered a small environment beside it, in the folder of the application there. An environment that did not start is not saved as good.
+8. **It is tried when it is made.** The form connects, loads the modules, starts the Python and says its version, and says what is missing. A Python that cannot run cells for lack of `ipykernel` is offered a small environment beside it, in the folder of the application there. An environment that did not start is not saved as good. *(Built in another way, since the amendment below: the Python is the one that the modules of the folder give, so when `ipykernel` is missing its page says so and gives the line that adds it, for the person's own terminal there. An environment made beside it would belong to one version of that Python and stop working when the modules change, and the application installs nothing in an account that is not on this computer.)*
 
 9. **A session gives back what it takes.** It stops after the same time without use as here, and when the person stops it. It ends only by its own number, after asking the queue that it is ours.
 

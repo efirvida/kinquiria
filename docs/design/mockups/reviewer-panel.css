@@ -24,6 +24,7 @@
 .rp-body .field-label { margin: var(--s-1) 0 0; }
 .rp-todo { font-weight: 500; color: var(--agent); }
 .rp-open { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); }
+.rp-open + .rp-open { margin-top: var(--s-3); }
 .rp-report { margin-left: var(--s-4); }
 .rp-text { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2) 0 var(--s-2) var(--s-4); }
 .rp-view .msg-actions { gap: var(--s-2); }

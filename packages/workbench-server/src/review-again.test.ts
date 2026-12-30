@@ -39,6 +39,7 @@ test("a table that is another fails with by how much, and a picture alone does n
   assert.match(said(run([table, picture]))?.how ?? "", /not identical: S-N/);
   assert.equal(said(run([picture]))?.outcome, "not_checked");
   assert.equal(said(run([]))?.outcome, "not_checked");
+  assert.match(said(run([], { printed: "b = 0.75" }))?.how ?? "", /It printed: “b = 0\.75”/);
   const moved = said(
     run([{ ...table, outcome: "different", values: 40, changed: 3, most: 0.021 }]),
   );

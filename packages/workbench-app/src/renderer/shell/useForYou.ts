@@ -668,9 +668,10 @@ export function useForYou(): ForYou {
       ];
     }
     const review = panel.find(({ id }) => id === one.id);
-    if (review === undefined) return [];
+    // The list can be from before it finished: then what is open is not known, and nothing is said of it.
+    if (review?.open === undefined) return [];
     const what = shortOf(review.subject);
-    const open = review.open ?? 0;
+    const { open } = review;
     return [
       {
         key: one.key,

@@ -76,6 +76,8 @@ export interface RunAgain {
   readonly error?: string;
   readonly cell?: number;
   readonly results: readonly Again[];
+  /** What a script printed: it is kept nowhere, so it is not compared. */
+  readonly printed?: string;
 }
 export interface AskedAgain {
   readonly analyses: readonly string[];
@@ -504,6 +506,13 @@ export function createResultsCheck(options: ResultsCheckOptions) {
               )),
             );
         }
+        const printed = out
+          .filter((one) => one.cell === undefined)
+          .flatMap(({ outputs }) => outputs)
+          .map(keepable)
+          .flatMap((one) => (one?.kind === "text" ? [one.bytes.toString("utf8")] : []))
+          .join("\n")
+          .trim();
         runs.push({
           path,
           state: stop.aborted ? "stopped" : status === "ok" ? "ok" : "failed",
@@ -512,6 +521,7 @@ export function createResultsCheck(options: ResultsCheckOptions) {
           ...(error === undefined ? {} : { error }),
           ...(cell === undefined ? {} : { cell }),
           results,
+          ...(printed === "" ? {} : { printed }),
         });
       }
       return { runs };
