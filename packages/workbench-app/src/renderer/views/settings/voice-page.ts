@@ -21,6 +21,31 @@ export const withPart = (
 ): Pick<VoiceView, "text" | "sections"> =>
   part === "whole" ? { text: now, sections } : { text, sections: { ...sections, [part]: now } };
 
+/** The text of one manuscript, when it has its own; the one of the project when none is asked about. */
+export const heldFor = (
+  view: VoiceView,
+  manuscript: string | undefined,
+): Pick<VoiceView, "text" | "sections"> | undefined =>
+  manuscript === undefined ? view : view.manuscript;
+
+/** The journals the articles are of, those with most articles first; one written with other capitals is the same. */
+export function journalsOf(
+  sources: readonly { readonly venue?: string }[],
+): readonly { readonly key: string; readonly name: string; readonly articles: number }[] {
+  const all = new Map<string, { name: string; articles: number }>();
+  for (const { venue } of sources) {
+    const key = journalKey(venue);
+    if (key === "") continue;
+    const one = all.get(key);
+    all.set(key, { name: one?.name ?? venue?.trim() ?? "", articles: (one?.articles ?? 0) + 1 });
+  }
+  return [...all]
+    .map(([key, one]) => ({ key, ...one }))
+    .sort((a, b) => b.articles - a.articles || a.name.localeCompare(b.name));
+}
+export const journalKey = (venue: string | undefined): string =>
+  (venue ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
 export const isWritten = (view: Pick<VoiceView, "text" | "sections">): boolean =>
   view.text !== "" || SECTIONS.some((part) => partOf(view, part) !== "");
 
@@ -53,7 +78,12 @@ export function textsOf(
  * texts. When it is in this one nothing is saved, and `now` is what it says.
  */
 export async function savePart(
-  { part, text, was }: { part: Part; text: string; was: string },
+  {
+    part,
+    text,
+    was,
+    manuscript,
+  }: { part: Part; text: string; was: string; manuscript?: string | undefined },
   requests: {
     read(): Promise<VoiceView>;
     save(content: ReturnType<typeof withPart>, base: number): Promise<VoiceView | undefined>;
@@ -61,10 +91,11 @@ export async function savePart(
 ): Promise<{ saved: boolean; now: string; view: VoiceView }> {
   for (;;) {
     const view = await requests.read();
-    const now = partOf(view, part);
+    const held = heldFor(view, manuscript) ?? { text: "", sections: {} };
+    const now = partOf(held, part);
     if (now === text.trim()) return { saved: true, now, view };
     if (now !== was) return { saved: false, now, view };
-    const after = await requests.save(withPart(view, part, text), view.version);
-    if (after !== undefined) return { saved: true, now: partOf(after, part), view: after };
+    const after = await requests.save(withPart(held, part, text), view.version);
+    if (after !== undefined) return { saved: true, now: text.trim(), view: after };
   }
 }

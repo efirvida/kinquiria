@@ -10,6 +10,7 @@ import { SavedText } from "./SavedText";
 import { useWork } from "./useWork";
 import { type Learning, type Texts, VoiceTexts, voiceTexts } from "./VoiceTexts";
 import {
+  heldFor,
   isWritten,
   type Part,
   partOf,
@@ -36,10 +37,23 @@ function whenSaved(iso: string, all: readonly { readonly at: string }[]): string
 export function Voice() {
   const { t } = useLingui();
   const bridge = useBridge();
-  const request = useRequest("voice.get", {});
+  /** The manuscript that is chosen, none for all of them; its text is on the page when it has been read. */
+  const [chosen, setChosen] = useState<string>();
+  const [manuscript, setManuscript] = useState<string>();
+  const about = manuscript === undefined ? {} : { manuscript };
+  const request = useRequest("voice.get", chosen === undefined ? {} : { manuscript: chosen });
+  const listed = useRequest("manuscript.list", {});
   const [answered, setAnswered] = useState<VoiceView>();
   // The last answer is the one to draw, whether it came from reading or from saving.
-  useEffect(() => setAnswered(request.data), [request.data]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new answer is that of what is chosen
+  useEffect(() => {
+    setAnswered(request.data);
+    setManuscript(chosen);
+  }, [request.data]);
+  const showFor = (path: string | undefined) => {
+    setWriting(false);
+    setChosen(path);
+  };
   // Another window can have saved it.
   useEffect(() => {
     window.addEventListener("focus", request.reload);
@@ -120,24 +134,27 @@ export function Voice() {
             }),
     };
   };
+  const held = view === undefined ? undefined : heldFor(view, manuscript);
   const text = (part: Part, label: string, lines: number, focused = false) =>
-    view !== undefined && (
+    held !== undefined && (
       <SavedText
-        key={part}
-        stored={partOf(view, part)}
+        key={`${manuscript ?? ""}:${part}`}
+        stored={partOf(held, part)}
         label={label}
         lines={lines}
         focused={focused}
         write={async (written, was) => {
           const { view: after, ...answer } = await savePart(
-            { part, text: written, was },
+            { part, text: written, was, manuscript },
             {
-              read: () => bridge.request("voice.get", {}),
+              read: () => bridge.request("voice.get", about),
               save: (content, base) =>
-                bridge.request("voice.save", { ...content, base }).catch((error: unknown) => {
-                  if (refusalOf(error).code === "conflict") return undefined;
-                  throw error;
-                }),
+                bridge
+                  .request("voice.save", { ...content, ...about, base })
+                  .catch((error: unknown) => {
+                    if (refusalOf(error).code === "conflict") return undefined;
+                    throw error;
+                  }),
             },
           );
           setAnswered(after);
@@ -152,8 +169,88 @@ export function Voice() {
     discussion: t`Discussion`,
   };
 
+  const texts = (
+    <>
+      {text("whole", t`The whole text`, 5, writing)}
+      <Subject
+        id="written-sections"
+        label={t`By section`}
+        hint={t`Introduction, methods, results, discussion`}
+      >
+        {SECTIONS.map((part) => text(part, names[part], 2))}
+      </Subject>
+    </>
+  );
+  const own = view?.manuscripts ?? [];
+  const paths = [
+    ...new Set([...(listed.data?.files ?? []).map(({ path }) => path), ...own]),
+  ].sort();
+  // With one manuscript, the text of all of them is its own.
+  const usedFor = (paths.length > 1 || own.length > 0) && (
+    <Row
+      label={t`Used for`}
+      labelFor="voice-for"
+      note={t`A manuscript for another journal, or in another language, can have a text of its own.`}
+    >
+      <select
+        className="select"
+        id="voice-for"
+        value={chosen ?? ""}
+        onChange={(event) => showFor(event.target.value || undefined)}
+      >
+        <option value="">{t`All the manuscripts`}</option>
+        {paths.map((path) => (
+          <option key={path} value={path}>
+            {own.includes(path) ? t`${path} (its own)` : path}
+          </option>
+        ))}
+      </select>
+    </Row>
+  );
+  /** Gives the manuscript a text of its own, which begins as that of all of them, or takes it away. */
+  const setOwn = (content: Pick<VoiceView, "text" | "sections">, base: number) =>
+    void run(async () => {
+      setAnswered(await bridge.request("voice.save", { ...content, ...about, base }));
+      setWriting(content.text !== "");
+    });
+
   let card = <Say bad>{request.error}</Say>;
-  if (view !== undefined && !writing && !isWritten(view))
+  if (view !== undefined && manuscript !== undefined)
+    card = (
+      <div className="card rows">
+        {usedFor}
+        {held !== undefined && texts}
+        <Row
+          label={
+            held === undefined
+              ? t`This manuscript follows the text of all the manuscripts`
+              : t`This manuscript has its own text`
+          }
+          below={<Say bad>{problem}</Say>}
+        >
+          {held === undefined ? (
+            <button
+              className="btn btn-sm"
+              type="button"
+              aria-busy={busy}
+              onClick={() => setOwn({ text: view.text, sections: view.sections }, view.version)}
+            >
+              <Trans>Write one of its own</Trans>
+            </button>
+          ) : (
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              aria-busy={busy}
+              onClick={() => setOwn({ text: "", sections: {} }, view.version)}
+            >
+              <Trans>Use the text of all the manuscripts</Trans>
+            </button>
+          )}
+        </Row>
+      </div>
+    );
+  else if (view !== undefined && !writing && !isWritten(view))
     card = (
       <div className="card rows">
         <Row
@@ -172,14 +269,8 @@ export function Voice() {
     const { title, note } = source();
     card = (
       <div className="card rows">
-        {text("whole", t`The whole text`, 5, writing)}
-        <Subject
-          id="written-sections"
-          label={t`By section`}
-          hint={t`Introduction, methods, results, discussion`}
-        >
-          {SECTIONS.map((part) => text(part, names[part], 2))}
-        </Subject>
+        {usedFor}
+        {texts}
         <div className="set-row">
           <div>
             {title !== undefined && <p className="row-title">{title}</p>}

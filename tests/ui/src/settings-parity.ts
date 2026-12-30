@@ -40,6 +40,8 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings project long", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#long" },
   { screen: "Settings project broken", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#broken" },
   { screen: "Settings project voice", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice&written-sections", folds: ["written-sections"] },
+  { screen: "Settings project voice own", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice-own&written-sections-own", folds: ["written-sections"] },
+  { screen: "Settings project voice follows", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice-follows" },
   { screen: "Settings project voice few", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice-few" },
   { screen: "Settings project voice texts", mockup: "settings-project.html", route: "#/settings/project", mockupHash: "#voice-texts", press: "Learn from texts…" },
   { screen: "Settings sources", mockup: "settings-sources.html", route: "#/settings/sources" },
@@ -122,7 +124,7 @@ async function seedVoice(app: LibraryApp, state: "written" | "few" | "texts"): P
   };
   const nothing = { text: "", sections: {} };
   const record = {
-    schemaVersion: 1, kind: "voice", manuscripts: {}, own: [], leftOut: [], learned,
+    schemaVersion: 1, kind: "voice", manuscripts: state === "written" ? { "talk.tex": { text: "Short sentences, for slides.", sections: {} } } : {}, own: [], leftOut: [], learned,
     ...(state === "written"
       ? { version: 3, savedAt: at(21, 9, 0), ...written, earlier: [[1, at(18, 9, 12)], [2, at(20, 16, 40)]].map(([version, when]) => ({ version, at: when, ...written, manuscripts: {} })) }
       : { version: 0, ...nothing, earlier: [] }),
@@ -135,8 +137,8 @@ async function seedVoice(app: LibraryApp, state: "written" | "few" | "texts"): P
   const words: Record<string, number> = { "main.tex": 4180, "thesis-chapter-3.tex": 9640 };
   const row = { libraryId: "main", libraryName: "Fatigue of composites", sourceId: "S-0001", citeKey: "key", pdf: "attached", searchable: "full_text", workKind: "article", attachments: [] };
   const rows = [
-    { ...row, qualifiedRef: "main:S-0001", title: "Fatigue life prediction of composite joints under variable amplitude loading", firstAuthor: "Okonkwo, A.", year: 2019 },
-    { ...row, qualifiedRef: "main:S-0002", title: "Size effects in the static strength of adhesive joints", firstAuthor: "Brandt, L.", year: 2021 },
+    { ...row, qualifiedRef: "main:S-0001", title: "Fatigue life prediction of composite joints under variable amplitude loading", firstAuthor: "Okonkwo, A.", year: 2019, venue: "International Journal of Fatigue" },
+    { ...row, qualifiedRef: "main:S-0002", title: "Size effects in the static strength of adhesive joints", firstAuthor: "Brandt, L.", year: 2021, venue: "Journal of Adhesion" },
     { ...row, qualifiedRef: left.id, title: left.title, libraryName: "Lab library" },
   ];
   const handle = app.server.handle.bind(app.server);
@@ -272,6 +274,12 @@ export async function driveSettings(page: Page, screen: string, byHand?: () => P
   }
   if (state?.press !== undefined) await page.getByRole("button", { name: state.press, exact: true }).click();
   // The texts are counted before the dialog opens.
+  if (/voice (own|follows)$/.test(screen)) {
+    // The manuscripts of the project are listed apart from those that have a text of their own.
+    await expect(page.getByRole("combobox", { name: "Used for" }).getByRole("option")).toHaveCount(3);
+    await page.getByRole("combobox", { name: "Used for" }).selectOption({ index: screen.endsWith("own") ? 2 : 1 });
+    await expect(page.getByText(screen.endsWith("own") ? "This manuscript has its own text" : "This manuscript follows the text of all the manuscripts")).toBeVisible();
+  }
   if (screen === "Settings project voice texts") await expect(page.getByRole("dialog", { name: "Learn how it is written" })).toBeVisible();
   if (state?.item !== undefined) await page.getByRole("menuitem", { name: state.item }).click();
   if (screen === "Settings models find" || screen === "Settings models failed") {

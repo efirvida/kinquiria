@@ -1,7 +1,7 @@
 # ADR-0085 — A derivation can be proved with Lean
 
 **Date:** 2026-12-24
-**Status:** Accepted (2026-12-28), built in parts; what is left is at the end. The maintainer asked for integration with Lean on 2026-12-24 and left the decisions of the work to the one who does it on 2026-12-27.
+**Status:** Accepted (2026-12-28), built. The maintainer asked for integration with Lean on 2026-12-24 and left the decisions of the work to the one who does it on 2026-12-27.
 **Implementation:** the trial and what was built are told below, part by part.
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md), [ADR-0004](0004-local-first-scientific-extraction.md), [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md), [ADR-0068](0068-manuscript-preprocessor-makes-references-usable-in-latex.md), [ADR-0084](0084-a-result-of-the-person-is-evidence-of-a-claim.md)
 
@@ -99,9 +99,14 @@ On one file with an honest theorem, one with `sorry`, one that rests on it, one 
 - **A copy of Lean that the person installed is not used.** What says that a theorem is proved is a program written in Lean against one version of it; with another, its answer has not been tried, and "proved" is the one word here that must not be wrong. A project that has its own Lean goes on being checked with its own tools.
 - **When a download has arrived whole, its row says that it is being unpacked.** With Lean it takes more than a minute.
 
+## Two published derivations, 2026-12-30
+
+- **With a derivative:** the growth of an animal in the model of West, Brown and Enquist (2001). Opus 5.6 wrote the published curve and proved that it satisfies the differential equation for every time from the first, and that the exponent of the paper is the same as the shorter one. Three checks of Lean, two minutes.
+- **With an integral:** the life of a crack by the law of Paris, from its integral to the published formula. Haiku 5.5 did it in one minute.
+- Both answers said what was not proved: that the solution is the only one, that the formulas are those of the paper, that the model describes the world. The formulas came from the question, for the articles were not in the library.
+
 ## What is left
 
-- A derivation from a real paper, with derivatives or integrals.
 - Mac and Windows: built, not tried. There, the agent's texts are asked about one by one.
 
 ## Sources

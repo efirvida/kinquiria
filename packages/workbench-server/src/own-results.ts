@@ -54,18 +54,22 @@ export async function figureOf(
 const recordOf = (records: readonly ArtifactRecord[], file: string) =>
   records.find((record) => record.file === basename(file));
 
-export function madeIn(source: Provenance | undefined): string | undefined {
+/** What made it, in words. `named` says a file: by its name for a person, by its path for the agent, which opens it. */
+export function madeIn(
+  source: Provenance | undefined,
+  named: (path: string) => string = basename,
+): string | undefined {
   if (source === undefined) return undefined;
   if ("chart" in source) return [source.figure, source.work].filter(Boolean).join(", ");
-  if ("composed" in source) return basename(source.composed);
+  if ("composed" in source) return named(source.composed);
   if ("file" in source)
     return (
       [source.figure, source.work].filter(Boolean).join(", ") ||
-      [basename(source.file), source.came?.computer, source.came?.number].filter(Boolean).join(", ")
+      [named(source.file), source.came?.computer, source.came?.number].filter(Boolean).join(", ")
     );
   if ("there" in source) return farWords(source);
-  if ("notebook" in source) return `${basename(source.notebook)}, cell ${source.cellIndex + 1}`;
-  return source.script === undefined ? undefined : basename(source.script);
+  if ("notebook" in source) return `${named(source.notebook)}, cell ${source.cellIndex + 1}`;
+  return source.script === undefined ? undefined : named(source.script);
 }
 
 /** The notebook a kept file came out of, to open it there; nothing for what a script or a chart made. */

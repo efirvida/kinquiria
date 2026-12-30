@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   isWritten,
+  journalKey,
+  journalsOf,
   savePart,
   textsOf,
   type VoiceView,
@@ -38,6 +40,37 @@ test("one text changes and the others stay; a voice with only a section is writt
   });
   assert.equal(isWritten(view(0, "")), false);
   assert.equal(isWritten(view(1, "", { methods: "m" })), true);
+});
+
+test("the journals of the articles, the one with most first, whatever its capitals", () => {
+  const of = (...venues: (string | undefined)[]) =>
+    journalsOf(venues.map((venue) => (venue === undefined ? {} : { venue })));
+  assert.deepEqual(of("PLOS ONE", "Bone", undefined, " Plos  One", "", "Acta"), [
+    { key: "plos one", name: "PLOS ONE", articles: 2 },
+    { key: "acta", name: "Acta", articles: 1 },
+    { key: "bone", name: "Bone", articles: 1 },
+  ]);
+  assert.equal(journalKey(" Plos  One"), "plos one");
+});
+
+test("the text of a manuscript is saved whole, with its other sections and not those of the project", async () => {
+  const first = {
+    ...view(4, "a", { results: "r" }),
+    manuscript: { path: "t.tex", text: "t", sections: { methods: "m" } },
+  };
+  let sent: unknown;
+  const saved = await savePart(
+    { part: "whole", text: "short", was: "t", manuscript: "t.tex" },
+    {
+      read: async () => first,
+      save: async (content) => {
+        sent = content;
+        return first;
+      },
+    },
+  );
+  assert.equal(saved.saved, true);
+  assert.deepEqual(sent, { text: "short", sections: { methods: "m" } });
 });
 
 /** A voice another window saves over just before each of the first saves of the page. */

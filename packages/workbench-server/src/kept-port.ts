@@ -35,7 +35,7 @@ export function createKeptPort(projectDir: string): KeptPort {
     const { artifact, hash } = reference.anchor;
     const file = artifact.slice(artifact.lastIndexOf("/") + 1);
     const record = kept.records.find((one) => one.file === file);
-    const madeBy = madeIn(record?.source);
+    const madeBy = madeIn(record?.source, (path) => path);
     const read = await readKept(projectDir, artifact, hash, Number.POSITIVE_INFINITY);
     const newer = newerResult(projectDir, artifact, kept);
     const old = oldData(projectDir, artifact, kept);

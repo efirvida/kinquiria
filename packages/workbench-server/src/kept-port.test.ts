@@ -25,7 +25,7 @@ test("the agent reads the kept results: which there are, the newer one, and a ta
     const first = await keep('class,b\n"Aves, all",0.65\n', 1);
     await keep("class,b\nAves,0.66\n", 2);
     const [older, newer] = await port.list();
-    assert.equal(older?.madeBy, "fit.ipynb, cell 3");
+    assert.equal(older?.madeBy, "analysis/fit.ipynb, cell 3");
     assert.equal(older?.newer?.id, newer?.id);
     assert.equal(newer?.newer, undefined);
     const read = await port.read(older?.id as string);

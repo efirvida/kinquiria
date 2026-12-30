@@ -3479,6 +3479,10 @@ msgstr ""
 msgid "{passed} passed"
 msgstr ""
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "{path} (its own)"
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} cannot be read whole as a text."
 msgstr ""
@@ -5058,6 +5062,10 @@ msgstr ""
 msgid "A manuscript cannot show what this note is on"
 msgstr ""
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "A manuscript for another journal, or in another language, can have a text of its own."
+msgstr ""
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "A map has your notes, references and figures as cards, which you place and join as you see them."
 msgstr ""
@@ -6454,6 +6462,14 @@ msgstr ""
 
 #: src/renderer/shell/HelpDialog.tsx
 msgid "All the help"
+msgstr ""
+
+#: src/renderer/views/settings/VoiceTexts.tsx
+msgid "All the journals"
+msgstr ""
+
+#: src/renderer/views/settings/Voice.tsx
+msgid "All the manuscripts"
 msgstr ""
 
 #: src/renderer/views/library/vocabulary-migration.ts
@@ -15364,6 +15380,7 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
+#: src/renderer/views/settings/VoiceTexts.tsx
 msgid "Journal"
 msgstr ""
 
@@ -30475,6 +30492,14 @@ msgstr ""
 msgid "This manuscript"
 msgstr ""
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "This manuscript follows the text of all the manuscripts"
+msgstr ""
+
+#: src/renderer/views/settings/Voice.tsx
+msgid "This manuscript has its own text"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "This manuscript has no label yet."
 msgstr ""
@@ -31680,12 +31705,20 @@ msgstr ""
 msgid "Use the selected text as {label}"
 msgstr ""
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "Use the text of all the manuscripts"
+msgstr ""
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Use this folder"
 msgstr ""
 
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "Used"
+msgstr ""
+
+#: src/renderer/views/settings/Voice.tsx
+msgid "Used for"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -33271,6 +33304,10 @@ msgstr ""
 msgid "Write it yourself…"
 msgstr ""
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "Write one of its own"
+msgstr ""
+
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write or paste its items. The agent can look for the passage that answers each one, and you confirm it."
 msgstr ""
@@ -33999,6 +34036,10 @@ msgstr ""
 
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "Your vocabulary has “{word}”."
+msgstr ""
+
+#: src/renderer/views/settings/VoiceTexts.tsx
+msgid "Yours count first: leave them out to write in the manner of this journal."
 msgstr ""
 
 #: src/renderer/views/settings/VoiceTexts.tsx

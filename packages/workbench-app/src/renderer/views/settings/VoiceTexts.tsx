@@ -7,7 +7,7 @@ import { shortName } from "../../pdf/anchor";
 import { PickFile } from "../../ui/PickFile";
 import { Say, SetDialog } from "./page";
 import { useWork } from "./useWork";
-import type { VoiceView } from "./voice-page";
+import { journalKey, journalsOf, type VoiceView } from "./voice-page";
 
 type Own = Methods["voice.words"]["result"];
 type Source = Methods["library.sources"]["result"]["rows"][number];
@@ -83,13 +83,26 @@ export function VoiceTexts({
   const { t, i18n } = useLingui();
   const bridge = useBridge();
   const ids = useId();
-  const { sources } = texts;
+  /** The journal whose articles are the only ones that count, by its key; none for all of them. */
+  const [journal, setJournal] = useState("");
+  const journals = journalsOf(texts.sources);
+  const sources =
+    journal === ""
+      ? texts.sources
+      : texts.sources.filter(({ venue }) => journalKey(venue) === journal);
   const [own, setOwn] = useState(texts.own);
   const [chosen, setChosen] = useState(texts.chosen);
   const [picking, setPicking] = useState(false);
   const { busy, problem, run } = useWork();
   const choose = (id: string, on: boolean) =>
     setChosen((all) => new Set(on ? [...all, id] : [...all].filter((other) => other !== id)));
+  /** What was left out the last time does not leave out the articles of a journal that is chosen now. */
+  const only = (key: string) => {
+    setJournal(key);
+    if (key === "") return;
+    const its = texts.sources.filter(({ venue }) => journalKey(venue) === key);
+    setChosen((all) => new Set([...all, ...its.map(({ qualifiedRef }) => qualifiedRef)]));
+  };
   const add = (path: string) => {
     setPicking(false);
     return run(async () => {
@@ -100,7 +113,8 @@ export function VoiceTexts({
       choose(path, true);
     });
   };
-  const count = chosen.size;
+  const ownChosen = own.filter(({ path }) => chosen.has(path)).length;
+  const count = ownChosen + sources.filter(({ qualifiedRef }) => chosen.has(qualifiedRef)).length;
   const row = (id: string, title: string, meta: ReactNode, first: boolean) => (
     <label className="choice" key={id}>
       <input
@@ -152,6 +166,28 @@ export function VoiceTexts({
             <div className="field-label" id={`${ids}-field`}>
               <Trans>Articles of your library with their full text</Trans>
             </div>
+            {journals.length > 1 && (
+              <select
+                className="select"
+                aria-label={t`Journal`}
+                value={journal}
+                onChange={(event) => only(event.target.value)}
+              >
+                <option value="">{t`All the journals`}</option>
+                {journals.map(({ key, name, articles }) => (
+                  <option key={key} value={key}>
+                    {`${name} (${articles})`}
+                  </option>
+                ))}
+              </select>
+            )}
+            {journal !== "" && ownChosen > 0 && (
+              <p className="meta">
+                <Trans>
+                  Yours count first: leave them out to write in the manner of this journal.
+                </Trans>
+              </p>
+            )}
             {/* biome-ignore lint/a11y/useSemanticElements: the mockup draws the group as a div */}
             <div
               className="choices"
@@ -187,9 +223,9 @@ export function VoiceTexts({
               void run(() =>
                 onLearn({
                   own: own.map(({ path }) => path).filter((path) => chosen.has(path)),
-                  leaveOut: sources
-                    .map(({ qualifiedRef }) => qualifiedRef)
-                    .filter((id) => !chosen.has(id)),
+                  leaveOut: texts.sources
+                    .filter((one) => !sources.includes(one) || !chosen.has(one.qualifiedRef))
+                    .map(({ qualifiedRef }) => qualifiedRef),
                 }),
               )
             }

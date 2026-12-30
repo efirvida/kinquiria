@@ -131,3 +131,57 @@ test("a text changed in another window is not overwritten, and a change in anoth
   await expect.poll(async () => await held(app)).toMatchObject({ text: "Short sentences. No contractions.", sections: { methods: "In the passive." } });
   await expect(question).toHaveCount(0);
 });
+
+test("a manuscript has a text of its own, and goes back to that of all of them", async ({ page, app }) => {
+  chapter(app);
+  await app.call("voice.save", { text: "Long sentences.", sections: { methods: "In the passive." }, base: 0 });
+  await open(page, app);
+  const used = page.getByRole("combobox", { name: "Used for" });
+  await used.selectOption("chapter.tex");
+  await expect(page.getByText("This manuscript follows the text of all the manuscripts")).toBeVisible();
+  await expect(whole(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Write one of its own" }).press("Enter");
+  // It begins as that of all of them.
+  await expect(whole(page)).toHaveValue("Long sentences.");
+  await expect(whole(page)).toBeFocused();
+  await whole(page).fill("Short sentences, for slides.");
+  await whole(page).blur();
+  const own = async () => ((await app.call("voice.get", { manuscript: "chapter.tex" })) as { manuscript?: object }).manuscript;
+  await expect.poll(own).toEqual({ path: "chapter.tex", text: "Short sentences, for slides.", sections: { methods: "In the passive." } });
+  expect(await held(app)).toMatchObject({ text: "Long sentences.", sections: { methods: "In the passive." } });
+  await serious(page);
+
+  await used.selectOption("");
+  await expect(whole(page)).toHaveValue("Long sentences.");
+  await used.selectOption({ label: "chapter.tex (its own)" });
+  await expect(whole(page)).toHaveValue("Short sentences, for slides.");
+  await page.getByRole("button", { name: "Use the text of all the manuscripts" }).click();
+  await expect(page.getByText("This manuscript follows the text of all the manuscripts")).toBeVisible();
+  expect(await own()).toBeUndefined();
+});
+
+test("the manner of one journal is learned from its articles only", async ({ page, app }) => {
+  const rows = [["S-1", "Bone"], ["S-2", "PLOS ONE"], ["S-3", "Bone"]].map(([sourceId, venue]) => ({
+    libraryId: "main", libraryName: "Main", sourceId, citeKey: "key", pdf: "attached", searchable: "full_text", workKind: "article", attachments: [],
+    qualifiedRef: `main:${sourceId}`, title: `Article ${sourceId}`, venue,
+  }));
+  const asked: unknown[] = [];
+  const handle = app.server.handle.bind(app.server);
+  app.server.handle = async (request, ...rest) => {
+    const { method, params } = request as { method: string; params: { searchable?: string } };
+    if (method === "voice.learn") asked.push(params);
+    const answer = await handle(request, ...rest);
+    if (answer.ok && method === "library.sources" && params.searchable === "full_text") answer.result = { total: rows.length, rows };
+    return answer;
+  };
+  await open(page, app);
+  await learn(page).click();
+  await dialog(page).getByRole("combobox", { name: "Journal" }).selectOption({ label: "Bone (2)" });
+  await expect(dialog(page).getByRole("checkbox", { name: /Article/ })).toHaveCount(2);
+  const first = dialog(page).getByText("Yours count first: leave them out to write in the manner of this journal.");
+  await expect(first).toBeVisible();
+  await dialog(page).getByRole("checkbox", { name: /main\.tex/ }).uncheck();
+  await expect(first).toHaveCount(0);
+  await dialog(page).getByRole("button", { name: "Learn from 2 texts" }).click();
+  await expect.poll(() => asked).toEqual([{ own: [], leaveOut: ["main:S-2"] }]);
+});

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-25
 **Status:** Accepted (2026-12-28). Proposed on 2026-12-25, when the maintainer asked for it and left it for later; on 2026-12-28 the maintainer gave a cluster to build it against and asked for pages to manage these computers and to see the state of the jobs. The amendment of that day, below, comes before what it contradicts.
-**Implementation:** none against a real computer. `packages/compute` has the contract (grants, recoverable runs) and a simulated remote backend.
+**Implementation:** built for a cluster with Slurm, a computer by SSH with no queue, and Google Colab; see *State of 2026-12-28*.
 **Supersedes:** the closing of M5 "for lack of demand" (the milestone of extensions and remote compute, 2026-10-23): the maintainer's request is the demand.
 **Related:** [ADR-0003](0003-incremental-validation-roadmap.md); [ADR-0042](0042-execution-environment-and-isolation-provenance.md); [ADR-0043](0043-notebook-provenance-jobs-and-environment-state-not-built.md) (Jobs); [ADR-0046](0046-a-confirmation-shows-the-change-it-asks-for.md); [ADR-0061](0061-environments-are-made-with-pixi-and-notebooks-run-in-them.md); [ADR-0077](0077-an-analysis-role-instead-of-a-programming-agent.md); issue #35 (Slurm)
 
@@ -131,8 +131,8 @@ The first part is built: a cluster with Slurm, its page, and scripts and noteboo
 
 **What is left:**
 
-- An approval for several runs until a date (decision 8) is not offered: each one is asked about.
-- The remote kernel.
+- Nothing of the decision. **An approval for several runs until a date is withdrawn** (decision 8, 2026-12-30): what a job runs there has the whole account of the person, and the card with its code is the only thing between the two. A series of runs can be one script that goes through them, which is asked about once.
+- **The kernel on the other computer** is of [ADR-0108](0108-an-environment-is-where-and-with-what.md), where the whole analysis lives there.
 
 **Google Colab** was built the same day, as decision 2 says, and tried with a free account: a job on a CPU, one on a T4 and one that was stopped. Each job has a machine of its own.
 

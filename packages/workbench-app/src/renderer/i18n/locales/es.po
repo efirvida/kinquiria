@@ -3479,6 +3479,10 @@ msgstr "{passages} de {sources} en {libraries}"
 msgid "{passed} passed"
 msgstr "{passed} superadas"
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "{path} (its own)"
+msgstr "{path} (el suyo)"
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "{path} cannot be read whole as a text."
 msgstr "{path} no se puede leer entero como texto."
@@ -5058,6 +5062,10 @@ msgstr "Ya hay una máquina en camino."
 msgid "A manuscript cannot show what this note is on"
 msgstr "Un manuscrito no puede mostrar aquello sobre lo que es esta nota"
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "A manuscript for another journal, or in another language, can have a text of its own."
+msgstr "Un manuscrito para otra revista, o en otro idioma, puede tener un texto propio."
+
 #: src/renderer/views/map/MapShell.tsx
 msgid "A map has your notes, references and figures as cards, which you place and join as you see them."
 msgstr "Un mapa tiene tus notas, referencias y figuras como tarjetas, que colocas y unes como tú las ves."
@@ -6455,6 +6463,14 @@ msgstr "Todos los proyectos"
 #: src/renderer/shell/HelpDialog.tsx
 msgid "All the help"
 msgstr "Toda la ayuda"
+
+#: src/renderer/views/settings/VoiceTexts.tsx
+msgid "All the journals"
+msgstr "Todas las revistas"
+
+#: src/renderer/views/settings/Voice.tsx
+msgid "All the manuscripts"
+msgstr "Todos los manuscritos"
 
 #: src/renderer/views/library/vocabulary-migration.ts
 msgid "all the themes"
@@ -15364,6 +15380,7 @@ msgstr "Unir una palabra a un concepto de tu vocabulario"
 
 #: src/renderer/viewers/manuscript/LetterDialogs.tsx
 #: src/renderer/views/files/check/CheckDialogs.tsx
+#: src/renderer/views/settings/VoiceTexts.tsx
 msgid "Journal"
 msgstr "Revista"
 
@@ -30475,6 +30492,14 @@ msgstr "Esto crea la versión {next}. Hay que repetir las comprobaciones."
 msgid "This manuscript"
 msgstr "Este manuscrito"
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "This manuscript follows the text of all the manuscripts"
+msgstr "Este manuscrito sigue el texto de todos los manuscritos"
+
+#: src/renderer/views/settings/Voice.tsx
+msgid "This manuscript has its own text"
+msgstr "Este manuscrito tiene su propio texto"
+
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "This manuscript has no label yet."
 msgstr "Este manuscrito aún no tiene etiquetas."
@@ -31680,6 +31705,10 @@ msgstr "Usar la otra versión"
 msgid "Use the selected text as {label}"
 msgstr "Usar el texto seleccionado como {label}"
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "Use the text of all the manuscripts"
+msgstr "Usar el texto de todos los manuscritos"
+
 #: src/renderer/views/library/ManagerDialogs.tsx
 msgid "Use this folder"
 msgstr "Usar esta carpeta"
@@ -31687,6 +31716,10 @@ msgstr "Usar esta carpeta"
 #: src/renderer/views/notebook/RunDetails.tsx
 msgid "Used"
 msgstr "Usó"
+
+#: src/renderer/views/settings/Voice.tsx
+msgid "Used for"
+msgstr "Se usa para"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 #: src/renderer/views/library/KeywordDetails.tsx
@@ -33271,6 +33304,10 @@ msgstr "Escribirlo tú"
 msgid "Write it yourself…"
 msgstr "Escribirla tú…"
 
+#: src/renderer/views/settings/Voice.tsx
+msgid "Write one of its own"
+msgstr "Escribir uno propio"
+
 #: src/renderer/views/files/check/CheckDialogs.tsx
 msgid "Write or paste its items. The agent can look for the passage that answers each one, and you confirm it."
 msgstr "Escribe o pega sus puntos. El agente puede buscar el pasaje que responde a cada uno, y tú lo confirmas."
@@ -34000,6 +34037,10 @@ msgstr "Tu vocabulario"
 #: src/renderer/views/notes/NoteDetails.tsx
 msgid "Your vocabulary has “{word}”."
 msgstr "Tu vocabulario tiene «{word}»."
+
+#: src/renderer/views/settings/VoiceTexts.tsx
+msgid "Yours count first: leave them out to write in the manner of this journal."
+msgstr "Los tuyos cuentan primero: quítalos para escribir a la manera de esta revista."
 
 #: src/renderer/views/settings/VoiceTexts.tsx
 msgid "Yours count first. The text you have now is kept as an earlier version."
