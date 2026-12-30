@@ -257,6 +257,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       access: accessOf(work),
       details: detailsOf(work),
       relevance: judgedRelevance(readJudgment(workspace, key)),
+      ...(work.changes === undefined ? {} : { changes: [...work.changes] }),
       ...(f.title === undefined ? {} : { title: f.title }),
       ...(f.authors === undefined ? {} : { authors: f.authors }),
       ...(f.year === undefined ? {} : { year: f.year }),
@@ -437,6 +438,8 @@ export function createDiscoverState(options: DiscoverStateOptions) {
   interface Brought {
     readonly runId: string;
     readonly keys: readonly string[];
+    /** The works it had before that a source describes otherwise now. */
+    readonly changed?: readonly string[];
     readonly since?: string;
     /** Every work any run had, and the sources that ever answered: what a new work is told by. */
     readonly known?: readonly string[];
@@ -753,6 +756,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
             : {
                 ...saved,
                 newKeys: [...brought.keys],
+                changedKeys: [...(brought.changed ?? [])],
                 ...(brought.since === undefined ? {} : { newSince: brought.since }),
               };
         }),
@@ -793,8 +797,9 @@ export function createDiscoverState(options: DiscoverStateOptions) {
       }),
     savedSeen: ({ id }: Methods["discover.saved.seen"]["params"]) =>
       checked(() => {
-        if ((savedOf(id).newCount ?? 0) === 0) return {};
-        updateSavedSearch(workspace, id, { newCount: 0 });
+        const { newCount = 0, changedCount = 0 } = savedOf(id);
+        if (newCount + changedCount === 0) return {};
+        updateSavedSearch(workspace, id, { newCount: 0, changedCount: 0 });
         options.changed({});
         return {};
       }),
@@ -867,18 +872,29 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           )
           .map((work) => work.key);
         const listed = new Set(result.results.map((work) => work.key));
-        const unopened =
-          watched && (saved.newCount ?? 0) > 0
-            ? (brought?.keys ?? []).filter((key) => listed.has(key) && !fresh.includes(key))
-            : [];
-        const since = unopened.length > 0 ? brought?.since : previous?.ts;
+        // What waits to be opened goes on waiting, and is counted from when it began to.
+        const waits = watched && (saved.newCount ?? 0) + (saved.changedCount ?? 0) > 0;
+        const unopened = waits
+          ? (brought?.keys ?? []).filter((key) => listed.has(key) && !fresh.includes(key))
+          : [];
+        const since =
+          unopened.length > 0 || (waits && (brought?.changed ?? []).length > 0)
+            ? brought?.since
+            : previous?.ts;
         const keys = [...unopened, ...fresh];
+        const changed = result.results
+          .filter(
+            ({ key, changes = [] }) =>
+              since !== undefined && !keys.includes(key) && changes.some(({ at }) => at > since),
+          )
+          .map(({ key }) => key);
         mkdirSync(join(workspace, DISCOVER_DIRECTORY, "saved-new"), { recursive: true });
         writeFileSync(
           newKeysFile(id),
           `${JSON.stringify({
             runId,
             keys,
+            changed,
             ...(since === undefined ? {} : { since }),
             known: [...new Set([...known, ...listed])],
             answered: [
@@ -894,6 +910,7 @@ export function createDiscoverState(options: DiscoverStateOptions) {
           lastRunId: runId,
           count: result.unique,
           newCount: keys.length,
+          changedCount: changed.length,
         });
         options.changed({ runId });
       });

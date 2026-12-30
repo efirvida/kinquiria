@@ -1,12 +1,14 @@
 import type { AuthorDetail, IngestedFields } from "@kinquiria/library";
 
-const nameKey = (value: string): string =>
-  value
+/** A name or a title without what two sources write differently: accents, capitals and stops. */
+export function normalizedTitle(title: string | undefined): string {
+  return (title ?? "")
+    .toLowerCase()
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
-    .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+}
 const present = (value: unknown): boolean =>
   value !== undefined && !(typeof value === "string" && value.trim() === "");
 
@@ -91,11 +93,11 @@ export function mergeFieldsWithConflicts(
         const extra = source.authorDetails?.[index];
         // JSON round trips represent an absent aligned detail as null.
         if (extra == null) return;
-        const key = nameKey(name);
+        const key = normalizedTitle(name);
         const earlier = details.get(key);
         const affiliations = new Map<string, NonNullable<AuthorDetail["affiliations"]>[number]>();
         for (const item of [...(earlier?.affiliations ?? []), ...(extra.affiliations ?? [])]) {
-          const institution = nameKey(item.name);
+          const institution = normalizedTitle(item.name);
           const known = affiliations.get(institution);
           affiliations.set(institution, {
             ...item,
@@ -112,7 +114,7 @@ export function mergeFieldsWithConflicts(
             : {}),
         });
       });
-    out.authorDetails = authors.map((name) => details.get(nameKey(name)));
+    out.authorDetails = authors.map((name) => details.get(normalizedTitle(name)));
   }
   return { fields: out as IngestedFields, conflicts };
 }

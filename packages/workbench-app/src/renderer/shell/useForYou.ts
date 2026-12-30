@@ -380,13 +380,18 @@ export function useForYou(): ForYou {
 
   // The searches that are looked for every week (ADR-0074 decision 7): what they found, and a look that was not complete.
   const watched = (searches.data?.saved ?? []).filter((search) => search.weekly === true);
-  for (const { id, name, newCount = 0, checkedAt } of watched)
-    if (newCount > 0)
+  for (const { id, name, newCount = 0, changedCount = 0, checkedAt } of watched)
+    if (newCount + changedCount > 0)
       decide.push({
         key: `new works ${id}`,
         agent: false,
         icon: "bookmark",
-        title: t`${plural(newCount, { one: "# new work", other: "# new works" })}`,
+        title:
+          newCount === 0
+            ? t`${plural(changedCount, { one: "# work changed", other: "# works changed" })}`
+            : changedCount === 0
+              ? t`${plural(newCount, { one: "# new work", other: "# new works" })}`
+              : t`${plural(newCount, { one: "# new work", other: "# new works" })}, ${plural(changedCount, { one: "# changed", other: "# changed" })}`,
         meta: name,
         href: resultsHref({ kind: "saved", id }),
         since: latest(checkedAt === undefined ? [] : [checkedAt]),

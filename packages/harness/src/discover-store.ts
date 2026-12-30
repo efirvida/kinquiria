@@ -21,7 +21,13 @@ import { personActorId } from "@kinquiria/core/person";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { LiveCheck } from "@kinquiria/discovery";
 import type { ImportFormat, IngestedEntry, IngestedFields } from "@kinquiria/library";
-import { type FieldConflict, mergeFields, mergeFieldsWithConflicts } from "./discover-merge.js";
+import { noticeChanges, type Said, sameValue, type WorkChange } from "./discover-changes.js";
+import {
+  type FieldConflict,
+  mergeFields,
+  mergeFieldsWithConflicts,
+  normalizedTitle,
+} from "./discover-merge.js";
 import { workspacePath } from "./pdf.js";
 
 export const DISCOVER_DIRECTORY = layoutRelative("discover");
@@ -116,6 +122,9 @@ export interface StoredWork {
   readonly importedTo?: readonly ImportedDestination[];
   /** Providers disagreed on openAccess or retracted; the merged value is kept, the disagreement is listed. */
   readonly conflicts?: readonly FieldConflict[];
+  /** The last that each source said of what is compared, and what it said differently since (ADR-0020 decision 2). */
+  readonly said?: readonly Said[];
+  readonly changes?: readonly WorkChange[];
 }
 
 export interface ImportedDestination {
@@ -264,15 +273,6 @@ export function workKey(fields: {
   if (arxiv !== undefined && arxiv !== "") return `arxiv:${arxiv}`;
   const title = normalizedTitle(fields.title);
   return `title:${title}|${fields.year ?? ""}`;
-}
-
-function normalizedTitle(title: string | undefined): string {
-  return (title ?? "")
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
 }
 
 const fileOf = (key: string): string =>
@@ -464,7 +464,8 @@ export const findWork = (workspace: string, fields: IngestedFields): StoredWork 
 export const saveWork = (workspace: string, work: StoredWork): StoredWork =>
   inStore(workspace, () => saveInStore(workspace, work));
 
-function saveInStore(workspace: string, work: StoredWork): StoredWork {
+/** `asked`: when the source answered with this record. Then it is compared with what the source said before. */
+function saveInStore(workspace: string, work: StoredWork, asked?: string): StoredWork {
   const incoming = fieldsOf(work);
   const direct = readWork(workspace, work.key);
   const sameEntry =
@@ -485,7 +486,13 @@ function saveInStore(workspace: string, work: StoredWork): StoredWork {
           a: (earlier.providers ?? [earlier.provider]).join("+"),
           b: work.provider,
         });
-  const fields = combined.fields;
+  const noticed =
+    asked === undefined ? undefined : noticeChanges(earlier, work, work.entry.fields, asked);
+  const fields = { ...combined.fields };
+  // What is shown came from one source: when that source says otherwise now, it is shown as it is now.
+  for (const { field, was, now } of noticed?.fresh ?? [])
+    if (field !== "retracted" && was !== undefined && sameValue(field, fields[field] ?? "", was))
+      (fields as Record<string, unknown>)[field] = now;
   const conflicts = [...(earlier?.conflicts ?? [])];
   for (const found of combined.conflicts) {
     const at = conflicts.findIndex((item) => item.field === found.field);
@@ -519,6 +526,8 @@ function saveInStore(workspace: string, work: StoredWork): StoredWork {
       ),
     ),
     ...(fields.container === undefined ? {} : { venue: fields.container }),
+    ...(noticed === undefined ? {} : { said: noticed.said }),
+    ...(noticed === undefined || noticed.changes.length === 0 ? {} : { changes: noticed.changes }),
     foundBy: [
       ...(earlier?.foundBy ?? []),
       ...work.foundBy.filter(
@@ -680,11 +689,15 @@ function recordInStore(workspace: string, input: NewRun): RunRecord {
     const byProvider = new Map<string, string[]>();
     for (const found of query.works) {
       hits += 1;
-      const { key } = saveWork(workspace, {
-        ...found,
-        key: workKey(fieldsOf(found)),
-        foundBy: [{ runId: id, query: index + 1, provider: found.provider }],
-      });
+      const { key } = saveInStore(
+        workspace,
+        {
+          ...found,
+          key: workKey(fieldsOf(found)),
+          foundBy: [{ runId: id, query: index + 1, provider: found.provider }],
+        },
+        input.ts,
+      );
       if (!keys.includes(key)) keys.push(key);
       const list = byProvider.get(found.provider) ?? [];
       byProvider.set(found.provider, list);
@@ -930,6 +943,8 @@ export interface SavedSearch {
   readonly count?: number;
   /** The new works the person has not opened yet. */
   readonly newCount?: number;
+  /** The works that a source describes otherwise now, and the person has not opened yet. */
+  readonly changedCount?: number;
   /** New works are looked for every week, while the application is open (ADR-0020, ADR-0074 decision 7). */
   readonly weekly?: boolean;
   /** The last time it was run and every source answered. */

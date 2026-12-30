@@ -136,6 +136,8 @@ function Answered({
   );
 }
 
+type Shown = Show | "new" | "changed";
+
 /** A search that is saved already: whether it is watched every week, and when it was last looked at. */
 export interface Watch {
   readonly weekly: boolean;
@@ -144,6 +146,8 @@ export interface Watch {
   readonly failure?: { readonly at: string; readonly reason: string } | undefined;
   /** The works no earlier run had, and since when they are new. */
   readonly keys: ReadonlySet<string>;
+  /** The works it had that a source describes otherwise now. */
+  readonly changed: ReadonlySet<string>;
   readonly since?: string | undefined;
 }
 
@@ -303,14 +307,30 @@ export function Results({
   const { t, i18n } = useLingui();
   const words = useMarkWords();
   const [covered, setCovered] = useState(false);
-  const [show, setShow] = useState<Show | "new">("all");
+  const [show, setShow] = useState<Shown>("all");
   const body = useRef<HTMLTableSectionElement>(null);
   const works = found?.works ?? [];
   // What is in a library already is no news, wherever it came from.
   const isNew = (work: Found) => work.library === null && watch?.keys.has(work.key) === true;
   const fresh = watch?.since === undefined ? 0 : works.filter(isNew).length;
+  // Here a work of a library counts: what it says there is what the source said before.
+  const isChanged = (work: Found) => watch?.changed.has(work.key) === true;
+  const altered = watch?.since === undefined ? 0 : works.filter(isChanged).length;
   const since = watch?.since && dayWords(watch.since, new Date());
-  const listed = show === "new" ? works.filter(isNew) : shownWorks(works, show);
+  const news =
+    fresh > 0 && altered > 0
+      ? t`${fresh} new and ${altered} changed since ${since}`
+      : fresh > 0
+        ? t`${plural(fresh, { one: `# new since ${since}`, other: `# new since ${since}` })}`
+        : altered > 0
+          ? t`${plural(altered, { one: `# changed since ${since}`, other: `# changed since ${since}` })}`
+          : undefined;
+  const listed =
+    show === "new"
+      ? works.filter(isNew)
+      : show === "changed"
+        ? works.filter(isChanged)
+        : shownWorks(works, show);
   // What is selected can be out of what is shown: then the first row is the way in.
   const current = listed.some((work) => work.key === selected) ? selected : listed[0]?.key;
   const adding = toAdd(works);
@@ -338,7 +358,10 @@ export function Results({
       event.preventDefault();
       onJudge(work, verdict);
       const stays =
-        show === "all" || show === "new" || show === (verdict === "not_relevant" ? "not" : verdict);
+        show === "all" ||
+        show === "new" ||
+        show === "changed" ||
+        show === (verdict === "not_relevant" ? "not" : verdict);
       const after = stays ? work : (listed[at + 1] ?? listed[at - 1]);
       if (after !== undefined) goTo(after.key);
     } else if (next !== undefined) {
@@ -386,8 +409,7 @@ export function Results({
               <>
                 {" · "}
                 <Trans>{count.toLocaleString(i18n.locale)} found</Trans>
-                {fresh > 0 &&
-                  ` · ${t`${plural(fresh, { one: `# new since ${since}`, other: `# new since ${since}` })}`}`}
+                {news !== undefined && ` · ${news}`}
                 {found.sources.length > 0 && (
                   <>
                     {" · "}
@@ -415,9 +437,9 @@ export function Results({
       {covered && found !== undefined && <Coverage found={found} nameOf={nameOf} />}
       {children}
       <div className="lit-bar">
-        <Segment<Show | "new">
+        <Segment<Shown>
           label={t`Show`}
-          values={SHOWS.flatMap((value): { value: Show | "new"; label: string; count: number }[] =>
+          values={SHOWS.flatMap((value): { value: Shown; label: string; count: number }[] =>
             value === "all"
               ? [
                   { value, label: t`All`, count },
@@ -427,6 +449,15 @@ export function Results({
                           value: "new" as const,
                           label: t({ message: "New", context: "a work" }),
                           count: fresh,
+                        },
+                      ]
+                    : []),
+                  ...(altered > 0
+                    ? [
+                        {
+                          value: "changed" as const,
+                          label: t({ message: "Changed", context: "a work" }),
+                          count: altered,
                         },
                       ]
                     : []),
@@ -543,6 +574,11 @@ export function Results({
                       {fresh > 0 && isNew(work) && (
                         <span className="chip chip-selected is-new">
                           <Trans context="a work">New</Trans>
+                        </span>
+                      )}
+                      {altered > 0 && isChanged(work) && (
+                        <span className="chip is-changed">
+                          <Trans context="a work">Changed</Trans>
                         </span>
                       )}
                     </td>

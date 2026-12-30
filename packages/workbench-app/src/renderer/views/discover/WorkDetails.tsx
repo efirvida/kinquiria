@@ -5,7 +5,7 @@ import { AgentButton } from "../../ui/AgentModel";
 import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { KeywordPicker } from "../library/KeywordPicker";
-import { markOf, queryNumbers, type SentQuery, type Verdict, workMeta } from "./found";
+import { dayWords, markOf, queryNumbers, type SentQuery, type Verdict, workMeta } from "./found";
 import { MARK_ICON, useMarkWords } from "./marks";
 import type { Found } from "./types";
 
@@ -128,6 +128,41 @@ function Record({ work }: { work: Found }) {
         </ul>
       )}
     </Fold>
+  );
+}
+
+/** What a source says of the work now and did not say before; of each thing, the last (ADR-0020 decision 2). */
+function WhatChanged({ work, nameOf }: { work: Found; nameOf(id: string): string }) {
+  const { t, i18n } = useLingui();
+  const last = [...new Map((work.changes ?? []).map((one) => [one.field, one])).values()];
+  const newest = work.changes?.at(-1);
+  if (newest === undefined) return null;
+  const fields = {
+    title: t`Title`,
+    year: t`Year`,
+    container: t`Published in`,
+    retracted: t`Retracted`,
+  };
+  const who = new Intl.ListFormat(i18n.locale).format([
+    ...new Set(last.map(({ provider }) => nameOf(provider))),
+  ]);
+  const day = dayWords(newest.at, new Date());
+  return (
+    <section className="lit-changed" aria-label={t`What changed`}>
+      <h3 className="section-label">{t`What changed`}</h3>
+      <dl className="ref-dl is-wide">
+        {last.map(({ field, was, now }) => (
+          <div className="ref-dl-row" key={field}>
+            <dt>{fields[field]}</dt>
+            <dd>
+              {field === "retracted" ? t`Yes: this work was retracted` : now}
+              {was !== undefined && <span className="meta lit-was">{t`Before: ${was}`}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="meta">{t`Said by ${who} since ${day}.`}</p>
+    </section>
   );
 }
 
@@ -302,6 +337,7 @@ export function WorkDetails({
           <Trans>In your library</Trans>
         </p>
       )}
+      <WhatChanged work={work} nameOf={nameOf} />
       <h3 className="section-label">
         <Trans>Abstract</Trans>
       </h3>

@@ -61,6 +61,7 @@ export { byDifficulty, childThinking, listPrice, PANEL_MAX } from "./delegation/
 export type { RunResult, SubagentRuntime, TaskUsage, Thinking } from "./delegation/runtime.js";
 export { DelegationService } from "./delegation/service.js";
 export { type DepositRead, depositTools } from "./deposit-tools.js";
+export type { ChangingField, WorkChange } from "./discover-changes.js";
 export * from "./discover-doi.js";
 export * from "./discover-expand.js";
 export * from "./discover-import.js";

@@ -1633,7 +1633,7 @@ test("a saved search is new only against providers that answered in the earlier 
 
 /** OpenAlex as a week goes by, invented: one more work each time, unless it is down. */
 function weeks() {
-  const at = { now: new Date(NOW), works: 1, down: false };
+  const at = { now: new Date(NOW), works: 1, down: false, titled: "Paper 1" };
   const http: WorkbenchServerOptions["http"] = {
     async get(url) {
       if (new URL(url).hostname === "doi.org")
@@ -1645,7 +1645,8 @@ function weeks() {
         body: JSON.stringify({
           results: Array.from({ length: at.works }, (_, i) => ({
             id: `https://openalex.org/W${i + 1}`,
-            title: `Paper ${i + 1}`,
+            doi: `https://doi.org/10.5555/week.${i + 1}`,
+            title: i === 0 ? at.titled : `Paper ${i + 1}`,
             authorships: [],
           })),
         }),
@@ -1713,6 +1714,46 @@ test("a search watched every week runs when it is due, and its new works wait un
       forward(30);
       await new Promise((resolve) => setTimeout(resolve, 80));
       assert.equal((await watched())?.checkedAt, last);
+    },
+    { ...options, savedWatch: { first: 5, every: 5 } },
+  );
+});
+
+test("a watched search says which of its works a source describes otherwise now, until the list is opened", () => {
+  const { at, forward, options } = weeks();
+  return withDiscover(
+    async ({ call }) => {
+      const search = { query: "paper", providers: ["openalex"] };
+      const { runId } = await call("discover.search", search);
+      assert.ok(runId);
+      const first = NOW.toISOString();
+      const saved = { ...search, name: "Watched", runId, weekly: true };
+      const { id } = await call("discover.saved.save", saved);
+      const watched = async () => (await call("discover.saved.list", {})).saved[0];
+      const counts = async () => {
+        const { newCount, changedCount, newSince } = (await watched()) ?? {};
+        return [newCount, changedCount, newSince];
+      };
+      forward(7);
+      at.titled = "Paper one, corrected";
+      at.works = 2;
+      await until(async () => (await watched())?.changedCount === 1);
+      assert.deepEqual(await counts(), [1, 1, first]);
+      const [key] = (await watched())?.changedKeys ?? [];
+      const lastRunId = (await watched())?.lastRunId ?? "";
+      const { results } = await call("discover.run", { runId: lastRunId });
+      assert.deepEqual(
+        results.find((work) => work.key === key)?.changes?.map(({ was, now }) => [was, now]),
+        [["Paper 1", "Paper one, corrected"]],
+      );
+      // A week later nothing else changed: what was not opened waits, with the same date.
+      const { checkedAt } = (await watched()) ?? {};
+      forward(7);
+      await until(async () => (await watched())?.checkedAt !== checkedAt);
+      assert.deepEqual(await counts(), [1, 1, first]);
+      await call("discover.saved.seen", { id });
+      assert.deepEqual((await counts()).slice(0, 2), [0, 0]);
+      assert.deepEqual((await watched())?.changedKeys, [key]);
     },
     { ...options, savedWatch: { first: 5, every: 5 } },
   );

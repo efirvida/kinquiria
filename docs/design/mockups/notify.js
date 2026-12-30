@@ -35,7 +35,7 @@
       { origin: 'agent', icon: 'i-sparkle', title: '2 suggestions in results.tex', time: '14 min', href: 'files-manuscript.html#review' },
       { origin: 'app', icon: 'i-library', title: '14 documents to review', time: '1 h', href: 'imports-inbox.html' },
       { origin: 'agent', icon: 'i-tag', title: '16 keywords to review', time: 'yesterday', href: 'keyword-review.html' },
-      { origin: 'app', icon: 'i-bookmark', title: '3 new works', time: '2 h', meta: 'fatigue models, variable amplitude', href: 'discover-search.html#new' },
+      { origin: 'app', icon: 'i-bookmark', title: '3 new works, 2 changed', time: '2 h', meta: 'fatigue models, variable amplitude', href: 'discover-search.html#new' },
       { origin: 'app', icon: 'i-alert', title: 'A reference may be retracted', time: '3 d', meta: 'Haverkamp 2018: 2 claims rest on it', href: 'library.html#retraction' },
       { origin: 'app', icon: 'i-alert', title: '4 claims to look at again', time: '1 d', meta: '1 rests on a retracted source, 1 has a newer result, 1 rests on data that changed, 1 rests on a proof that changed', href: 'ledger.html' },
       { origin: 'agent', icon: 'i-sparkle', title: '3 open problems to review', time: '', href: 'problems.html#proposed' },

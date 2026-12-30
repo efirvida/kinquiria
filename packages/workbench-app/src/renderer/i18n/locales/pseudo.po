@@ -1761,6 +1761,10 @@ msgstr ""
 msgid "{allSize}. {theirs, plural, one {# of them belongs to who published it: share it} other {# of them belong to who published them: share them}} only with who may have them."
 msgstr ""
 
+#: src/renderer/views/discover/Results.tsx
+msgid "{altered, plural, one {# changed since {since}} other {# changed since {since}}}"
+msgstr ""
+
 #: src/renderer/views/library/doi-fill.tsx
 msgid "{answered} answered for DOI {shownDoi}. Every field it knows is marked From the record found; the ones you typed and the ones it does not know were left as they were."
 msgstr ""
@@ -1871,6 +1875,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/KeptResults.tsx
 msgid "{changed} of {values} values, by {by} at most"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "{changedCount, plural, one {# work changed} other {# works changed}}"
 msgstr ""
 
 #: src/renderer/views/startup/Migrate.tsx
@@ -2451,6 +2459,10 @@ msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
 msgid "{fresh, plural, one {# new since {since}} other {# new since {since}}}"
+msgstr ""
+
+#: src/renderer/views/discover/Results.tsx
+msgid "{fresh} new and {altered} changed since {since}"
 msgstr ""
 
 #: src/renderer/viewers/molecule/MoleculeViewer.tsx
@@ -3419,6 +3431,10 @@ msgstr ""
 
 #: src/renderer/shell/useForYou.ts
 msgid "{newCount, plural, one {# new work} other {# new works}}"
+msgstr ""
+
+#: src/renderer/shell/useForYou.ts
+msgid "{newCount, plural, one {# new work} other {# new works}}, {changedCount, plural, one {# changed} other {# changed}}"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -7757,6 +7773,10 @@ msgstr ""
 msgid "Before you deposit it"
 msgstr ""
 
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Before: {was}"
+msgstr ""
+
 #: src/renderer/viewers/manuscript/latex-words.ts
 msgid "Begins an environment"
 msgstr ""
@@ -8463,6 +8483,11 @@ msgstr ""
 #: src/renderer/views/environments/EnvironmentPage.tsx
 #: src/renderer/views/files/FileDetails.tsx
 #: src/renderer/views/settings/page.tsx
+msgid "Changed"
+msgstr ""
+
+#: src/renderer/views/discover/Results.tsx
+msgctxt "a work"
 msgid "Changed"
 msgstr ""
 
@@ -22851,6 +22876,10 @@ msgid "Publications per year"
 msgstr ""
 
 #: src/renderer/views/discover/WorkDetails.tsx
+msgid "Published in"
+msgstr ""
+
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/ReferenceEditor.tsx
 #: src/renderer/views/library/useFieldLabels.ts
 msgid "Publisher"
@@ -24638,6 +24667,10 @@ msgstr ""
 
 #: src/renderer/views/environments/PackageSuggestions.tsx
 msgid "Runs you already made keep the record of the versions they used."
+msgstr ""
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "Said by {who} since {day}."
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -32049,6 +32082,7 @@ msgstr ""
 
 #: src/renderer/ui/NoteFields.tsx
 #: src/renderer/views/analysis/Deposit.tsx
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/ImportsInbox.tsx
 #: src/renderer/views/library/LibraryTable.tsx
@@ -33190,6 +33224,10 @@ msgstr ""
 
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "What came from what"
+msgstr ""
+
+#: src/renderer/views/discover/WorkDetails.tsx
+msgid "What changed"
 msgstr ""
 
 #: src/renderer/views/agent/RecordCard.tsx
@@ -34572,6 +34610,7 @@ msgstr ""
 msgid "Wrote on another computer"
 msgstr ""
 
+#: src/renderer/views/discover/WorkDetails.tsx
 #: src/renderer/views/library/Bibliometrics.tsx
 #: src/renderer/views/library/BibliometricsCharts.tsx
 #: src/renderer/views/library/ImportsInbox.tsx

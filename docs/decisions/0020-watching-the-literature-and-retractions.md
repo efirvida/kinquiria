@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-26
 **Status:** Accepted (intent, 2026-12-10, acceptance review; built in part on 2026-12-24, see the note at the end). History: Proposed (no spike run)
-**Implementation:** partial (2026-12-24): retraction checks the person starts, and saved searches looked at every week. See the note at the end.
+**Implementation:** partial (2026-12-30): retraction checks the person starts, and saved searches looked at every week for what is new and what changed. See the notes at the end.
 **Supersedes:** —
 **Related:** [ADR-0001](0001-scoped-versioned-checks.md); [ADR-0005](0005-canonical-bibliographic-ingestion.md); [ADR-0008](0008-external-discovery-connector.md); [ADR-0010](0010-acquisition-and-enrichment.md); [ADR-0014](0014-agent-access-to-workspace-knowledge.md)
 
@@ -123,6 +123,16 @@ Not built, or not decided here:
 - **Checked live on 2026-12-26** with four works: a retraction with an earlier correction, a work with two expressions of concern, a corrected one and a withdrawn one. The shape of `updated-by` is the one the code expects; OpenAlex did not report the withdrawn work.
 
 Of the list above, the schedule and the records whose descriptors changed are still not built.
+
+## Note 2026-12-30: works whose details changed
+
+- **A saved search also says which works changed** since the run before: the title, the year, where it was published, or a retraction. The number of citations and the abstract are not compared: they change often, and nobody has to act on it.
+- **A source is only compared with itself**: the same source, the same record of it, and the same way of reading its answer. Two sources that describe a work differently have changed nothing, and a value that a source stops giving was not taken back (constraint 1). Other capitals or stops are not another title.
+- **What was there before is kept and shown** in the details of the work, with the source that says it and since when. The first entry stays as it came.
+- **A work that is in a library counts here**, though it never counts as new. Its reference is not changed: what the library says is the person's.
+- They wait in *For you* on the same row as the new works, and are no news once the list was opened.
+
+A source gives what it says of a work only when a search asks it, so a change is seen when a search that is watched finds the work again. The schedule of the retraction check is still not built.
 
 ## Measured on 2026-12-27 and 28: how often the databases report a retraction
 

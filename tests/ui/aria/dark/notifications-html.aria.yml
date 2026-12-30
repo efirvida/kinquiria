@@ -136,7 +136,7 @@
             - /url: keyword-review.html
           - text: yesterday
         - listitem:
-          - link "3 new works":
+          - link "3 new works, 2 changed":
             - /url: discover-search.html#new
           - text: 2 h
           - paragraph: fatigue models, variable amplitude

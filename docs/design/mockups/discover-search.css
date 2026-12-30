@@ -33,6 +33,9 @@
 .by-ai { color: var(--agent); margin-left: 6px; }
 .lit-v .meta { margin-left: 6px; }
 .lit-a { text-align: right; }
+.lit-a .meta:has(+ .chip) { display: block; margin-bottom: 2px; }
+.lit-changed dd { flex-wrap: wrap; min-height: 0; }
+.lit-was { flex-basis: 100%; }
 .lit-v .meta, .lit-v .by-ai { vertical-align: middle; }
 .verdict { vertical-align: middle; }
 .lit-dt { font: 600 var(--text-lg) / 1.35 var(--font-sans); margin-bottom: var(--s-1); }
@@ -41,7 +44,8 @@
 .why-h .i { color: var(--agent); vertical-align: -3px; margin-right: 6px; }
 .why-a { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-top: var(--s-3); }
 .lit-abs { font: 400 var(--text-md) / 1.6 var(--font-serif); margin: var(--s-2) 0 var(--s-4); }
-.dock-scroll > .section-label { margin-top: var(--s-4); padding-left: 0; }
+.dock-scroll > .section-label, .lit-changed > .section-label { margin-top: var(--s-4); padding-left: 0; }
+.lit-changed > .ref-dl { align-items: start; row-gap: var(--s-2); margin: var(--s-1) 0 var(--s-2); }
 #dock .dock-scroll { gap: var(--s-1); }
 .menu-form { width: 300px; padding: var(--s-3); }
 .save-form { display: flex; flex-direction: column; gap: var(--s-2); }

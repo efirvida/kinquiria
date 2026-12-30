@@ -417,3 +417,61 @@ test("the works of a run come in one order: what several answers give first, the
   );
   assert.deepEqual(joinedOrder([]), []);
 });
+
+test("what a source says of a work otherwise than before is kept, and shown as it says it now", async () => {
+  const workspace = await mkdtemp(join(tmpdir(), "discover-changes-"));
+  try {
+    const preprint: IngestedFields = {
+      title: "Crack growth in a long bonded joint",
+      doi: "10.5555/changes",
+      year: "2025",
+      providerId: "W1",
+    };
+    const printed = { ...preprint, year: "2026", container: "Int. J. Fatigue" };
+    const run = (day: number, ...works: NewRun["queries"][number]["works"]) => {
+      const { keys } = recordRun(workspace, {
+        ts: `2026-11-0${day}T12:00:00.000Z`,
+        origin: "person",
+        queries: [{ query: "crack", providers: ["openalex", "crossref"], coverage: [], works }],
+      });
+      return readWork(workspace, keys[0] as string);
+    };
+    const said = (work: ReturnType<typeof run>) =>
+      work?.changes?.map(({ at, field, was, now }) => [at.slice(8, 10), field, was, now]);
+    run(1, found(preprint));
+    // Another source, other capitals, another record of the same source, or a value left out: nothing changed.
+    run(2, found({ ...preprint, year: "2024", container: "arXiv" }, "crossref"));
+    run(2, found({ ...preprint, title: "Crack Growth in a Long Bonded Joint." }));
+    run(
+      2,
+      found({ ...preprint, title: "Crack growth, as deposited in a repository", providerId: "W2" }),
+    );
+    assert.equal(
+      run(2, found({ title: "", doi: "10.5555/changes", providerId: "W1" }))?.changes,
+      undefined,
+    );
+
+    const now = run(3, found(printed));
+    assert.deepEqual(said(now), [
+      ["03", "year", "2025", "2026"],
+      ["03", "container", undefined, "Int. J. Fatigue"],
+    ]);
+    assert.equal(now?.year, "2026");
+    // The journal on show is what Crossref gave, which has not changed it.
+    assert.equal(now?.venue, "arXiv");
+    // Said again it is no change; taken back by its journal, it is one.
+    assert.equal(said(run(4, found(printed)))?.length, 2);
+    const last = run(5, found({ ...printed, retracted: true }));
+    assert.deepEqual(said(last)?.at(-1), ["05", "retracted", undefined, "true"]);
+    // The first entry stays as the source gave it.
+    assert.equal(last?.entry.fields.year, "2025");
+    // Another reading of the same answers is not compared with this one.
+    const read = {
+      ...found({ ...printed, title: "Something else altogether" }),
+      adapterVersion: "2",
+    };
+    assert.equal(said(run(6, read))?.length, 3);
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});

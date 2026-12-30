@@ -466,7 +466,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
   // The new works of a saved search are no news once the person leaves its list; they stay marked until it runs again.
   const unread = useRef(new Set<string>());
   if (savedAs !== undefined && !isLive)
-    if ((savedAs.newCount ?? 0) > 0) unread.current.add(savedAs.id);
+    if ((savedAs.newCount ?? 0) + (savedAs.changedCount ?? 0) > 0) unread.current.add(savedAs.id);
     else unread.current.delete(savedAs.id);
   const onPage = savedAs?.id;
   // biome-ignore lint/correctness/useExhaustiveDependencies: leaving the list of this search is the reason
@@ -795,6 +795,7 @@ function Page({ path, libraryId, everything, onImportFile }: PageProps) {
               failure: savedAs.failure,
               since: savedAs.newSince,
               keys: new Set(savedAs.newKeys),
+              changed: new Set(savedAs.changedKeys),
             }
           }
           cannotSave={

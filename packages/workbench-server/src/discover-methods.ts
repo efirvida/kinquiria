@@ -103,6 +103,18 @@ export const discoverWork = object(
     arxiv: str(),
     abstract: str(),
     providers: array(str()),
+    /** What a source says of it now and did not say before, oldest first: `at` is when it was noticed. */
+    changes: array(
+      object(
+        {
+          field: oneOf(["title", "year", "container", "retracted"]),
+          now: str(),
+          provider: nonEmpty(),
+          at: nonEmpty(),
+        },
+        { was: str() },
+      ),
+    ),
     /** Everything else the providers said about the work, combined. */
     details: object(
       {},
@@ -270,7 +282,10 @@ const savedSearch = object(
     /** The new works the person has not opened yet; `newKeys` stay marked until it runs again. */
     newCount: int(),
     newKeys: array(str()),
-    /** Since when they are new: the time of the run they were not in. */
+    /** The same for the works that a source describes otherwise now: what changed is in `changes` of each. */
+    changedCount: int(),
+    changedKeys: array(str()),
+    /** Since when they are new, or changed: the time of the run before. */
     newSince: nonEmpty(),
     weekly: bool(),
     checkedAt: nonEmpty(),

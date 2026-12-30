@@ -230,6 +230,17 @@ export async function seedDiscoverParity(app: LibraryApp, watched = false): Prom
     { provider: "pubmed", status: "ok", returned, kept: 2, total: 2 },
     { provider: "semanticscholar", status: "rate_limited", returned: 0 },
   ];
+  // What OpenAlex said a week ago of two of them: the first was a preprint of the year before, and the fourth had another title.
+  if (watched)
+    recordRun(dir, {
+      ts: day(7),
+      origin: "person",
+      queries: [{ query: '"fatigue model"', ...years, providers: ["openalex"], coverage: [{ provider: "openalex", status: "ok", returned: 2 }], works: [0, 3].map((i) => {
+        const now = found[i]!;
+        const before = i === 0 ? { year: "2022", container: "arXiv" } : { title: "Rainflow counting versus cycle-block approaches" };
+        return { ...now, ...before, venue: i === 0 ? "arXiv" : now.venue, entry: { ...now.entry, fields: { ...now.entry.fields, ...before } } };
+      }) }],
+    } as never);
   const run = recordRun(dir, {
     ts: day(0),
     origin: "agent",
@@ -258,10 +269,11 @@ export async function seedDiscoverParity(app: LibraryApp, watched = false): Prom
   if (!watched) return;
   // `#new`: the same list, saved and watched, a week after it was first seen without three of its works.
   const { id } = (await app.call("discover.saved.save", { name: "fatigue models, variable amplitude", query: '"fatigue model"', providers: ["openalex"], runId: run.id, weekly: true })) as { id: string };
-  const news = [0, 5, 6].map((i) => run.keys[i]!);
+  const news = [1, 5, 6].map((i) => run.keys[i]!);
+  const changed = [0, 3].map((i) => run.keys[i]!);
   mkdirSync(join(dir, DISCOVER_DIRECTORY, "saved-new"), { recursive: true });
-  writeFileSync(join(dir, DISCOVER_DIRECTORY, "saved-new", `${id}.json`), JSON.stringify({ runId: run.id, keys: news, since: day(7) }));
-  updateSavedSearch(dir, id, { newCount: news.length });
+  writeFileSync(join(dir, DISCOVER_DIRECTORY, "saved-new", `${id}.json`), JSON.stringify({ runId: run.id, keys: news, changed, since: day(7) }));
+  updateSavedSearch(dir, id, { newCount: news.length, changedCount: changed.length });
 }
 
 /** The keywords, terms and themes of vocabulary-fixture.js, one reference for each keyword. */

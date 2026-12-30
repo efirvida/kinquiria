@@ -7,14 +7,14 @@ import { openApp, startLibraryApp, test } from "./library-app.ts";
  * item in For you, the marks in the list, and a source that does not answer. OpenAlex is invented here, and so is the clock.
  */
 async function start() {
-  const world = { now: new Date(), works: [100, 101], down: false };
+  const world = { now: new Date(), works: [100, 101], down: false, journal: {} };
   const app = await startLibraryApp({
     now: () => world.now,
     savedWatch: { first: 50, every: 50 },
     discoverHttp: {
       async get(url) {
         if (url.includes("doi.org/")) return { status: 200, headers: {}, body: JSON.stringify({ responseCode: 1 }) };
-        return world.down ? { status: 403, headers: {}, body: "" } : answer(world.works.map((id) => work(id)));
+        return world.down ? { status: 403, headers: {}, body: "" } : answer(world.works.map((id) => (id === 100 ? { ...work(id), ...world.journal } : work(id))));
       },
     },
   });
@@ -79,6 +79,36 @@ test("a watched search runs again a week later, and For you leads to what is new
     await weekly(page).uncheck();
     await saveMenu(page).getByRole("button", { name: "Save search" }).click();
     await expect.poll(async () => ((await app.call("discover.saved.list", {})) as { saved: { name: string; weekly?: boolean }[] }).saved.map(({ name, weekly }) => [name, weekly])).toEqual([["Mesh, weekly", false]]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a work that a journal published since is said to have changed, with what was there before", async ({ page }) => {
+  const { app, world, forward } = await start();
+  try {
+    await openApp(page, app, "#/discover/build");
+    await searchAndSave(page);
+    world.journal = { publication_year: 2025, primary_location: { source: { display_name: "Journal of Meshes" } } };
+    forward(7);
+    await bell(page).click();
+    const item = forYou(page).getByRole("listitem").filter({ hasText: "1 work changed" });
+    await expect(item).toContainText("Mesh, weekly", { timeout: 15_000 });
+    await item.getByRole("link").click();
+
+    await expect(page.locator(".lit-head")).toContainText("1 changed since");
+    await show(page, "Changed").click();
+    await expect(found(page)).toHaveCount(1);
+    await found(page).first().click();
+    const what = page.getByRole("region", { name: "What changed" });
+    await expect(what).toContainText("Published inJournal of Meshes");
+    await expect(what).toContainText("Year2025Before: 2024");
+    await expect(what).toContainText("Said by OpenAlex since");
+
+    // Seen, it is no news any more.
+    await page.getByRole("button", { name: "New search" }).click();
+    await bell(page).click();
+    await expect(forYou(page).getByRole("listitem").filter({ hasText: "changed" })).toHaveCount(0);
   } finally {
     await app.close();
   }
