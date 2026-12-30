@@ -110,3 +110,29 @@ export function permissionWords({
       .join(" "),
   };
 }
+
+/** What was allowed or not, once it is answered: the thing itself, as the person saw it in the question. */
+export function permissionSubject({
+  title,
+  permission,
+}: Extract<OpenDialog["request"], { kind: "confirm" }>): string {
+  switch (permission?.kind) {
+    case undefined:
+      return title;
+    case "site":
+      return permission.site;
+    case "connector": {
+      const { name, tool } = permission;
+      return t`${tool} of ${name}`;
+    }
+    case "command":
+      return permission.command;
+    case "analyses":
+      return permission.analyses.join(", ");
+    case "line":
+      return permission.line;
+    case "job":
+    case "copy":
+      return permission.path;
+  }
+}

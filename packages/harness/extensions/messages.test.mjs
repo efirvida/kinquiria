@@ -36,7 +36,7 @@ async function allTools() {
   harness.notebookExtension(port, {}, port)(pi);
   harness.manuscriptExtension(port)(pi);
   harness.suggestionExtension(port)(pi);
-  harness.readingExtension([...harness.claimTools(port), ...harness.keptTools(port), ...harness.connectorTools(port)])(pi);
+  harness.readingExtension([...harness.claimTools(port), ...harness.keptTools(port), ...harness.connectorTools({ known: [] })])(pi);
   return [...tools.values()];
 }
 

@@ -243,7 +243,7 @@ export function createConnectors(options: ConnectorsOptions) {
     }
   }
 
-  const port: ConnectorsPort = {
+  const port: Omit<ConnectorsPort, "known"> = {
     read: (signal) =>
       Promise.all(
         all().map(async ({ id, name }) => {
@@ -338,7 +338,10 @@ export function createConnectors(options: ConnectorsOptions) {
       },
     },
     /** What the agent can use; nothing while the person has added none. */
-    port: (): ConnectorsPort | undefined => (all().length === 0 ? undefined : port),
+    port: (): ConnectorsPort | undefined => {
+      const known = all().map(({ name, tools }) => ({ name, tools }));
+      return known.length === 0 ? undefined : { ...port, known };
+    },
     async close(): Promise<void> {
       signing?.cancel();
       const going = [...open.values()];

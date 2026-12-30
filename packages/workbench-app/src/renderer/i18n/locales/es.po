@@ -4103,6 +4103,10 @@ msgstr "{took}. Creó {made}, {all}. {0, plural, one {Está en este ordenador, y
 msgid "{took}. It made no files."
 msgstr "{took}. No hizo ningún archivo."
 
+#: src/renderer/views/agent/permission-words.ts
+msgid "{tool} of {name}"
+msgstr "{tool} de {name}"
+
 #: src/renderer/viewers/manuscript/build.ts
 msgid "{tool} stopped after {time} s. No new PDF was made."
 msgstr "{tool} se detuvo a los {time} s. No se hizo un PDF nuevo."

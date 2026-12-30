@@ -33,3 +33,7 @@ The mockup of Settings had it from the start, with nothing behind.
 - Pictures and sounds that a server gives are named and not shown. Its prompts and resources are not offered.
 - A server that only speaks the first transport of the protocol, of 2024, is not reached.
 - A server can change what a tool does after it was allowed. The person sees what is sent, not what the other side does with it.
+
+## Tried
+
+Two public servers (PubMed and DeepWiki) and a local program that hides an order inside its data, with three models. The first model took the name of a connector for that of a file, because the names were nowhere until it asked: they are now in the description of the tool. After that the three asked for permission once, used the answers, said where they came from and did not take them as evidence, and the hidden order was reported and not followed.

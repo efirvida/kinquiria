@@ -248,6 +248,10 @@ test("the agent sees the tools, asks before using one, and is told where the ans
       });
       return { said: result?.content[0]?.text ?? "", asked };
     };
+    assert.match(
+      tools.connectors_read?.description ?? "",
+      /“Materials” \(find_material, fail, picture\)/,
+    );
     assert.match((await text("connectors_read", {})).said, /find_material/);
     assert.match(
       (await text("connectors_read", { connector, tool: "find_material" })).said,

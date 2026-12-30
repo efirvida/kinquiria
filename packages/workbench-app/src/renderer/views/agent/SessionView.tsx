@@ -15,6 +15,7 @@ import { Composer } from "./Composer";
 import { Conversation, type Said } from "./Conversation";
 import { scopeWords } from "./citation-words";
 import { answeredWords } from "./DialogRemember";
+import { permissionSubject } from "./permission-words";
 import { setUpReview } from "./review/review-model";
 import { useSubjects } from "./review/useSubjects";
 import { type Answer, isBusy, type MessageExtras, type OpenDialog, type Session } from "./types";
@@ -68,14 +69,15 @@ export function SessionView({
       setSaid((before) => [...before, { key: dialogId, ...saidOf(request, given) }]);
     });
   const saidOf = (request: OpenDialog["request"], given: Answer): Omit<Said, "key"> => {
-    const { title } = request;
     if (request.kind === "confirm") {
+      const title = permissionSubject(request);
       const allowed =
         typeof given === "object" && given !== null ? given.approved === true : given === true;
       if (request.remember !== undefined)
         return { allowed, words: answeredWords(request.remember, allowed) };
       return { allowed, words: allowed ? t`Allowed: ${title}` : t`Not allowed: ${title}` };
     }
+    const { title } = request;
     const words = String(given);
     return given === null
       ? { allowed: false, words: t`You left it to the agent: ${title}` }
