@@ -1,8 +1,8 @@
 # ADR-0045 — An ACP v1 driver for external agents
 
 **Date:** 2026-11-01
-**Status:** Accepted (2026-11-24, the maintainer approved the audit). History: Proposed (implemented: `AcpDriver`, opt-in, not wired to any UI yet); still opt-in and not wired to a UI.
-**Implementation:** `packages/driver/src/acp.ts`, `packages/driver/src/acp.test.ts`, `packages/driver/src/acp-agent.fixture.mjs` (a fake agent for tests only)
+**Status:** Superseded by [ADR-0083](0083-an-outside-agent-can-work-with-a-project.md) (2026-12-30). It was accepted on 2026-11-24.
+**Implementation:** none. The driver was removed on 2026-12-30: no page ever used it.
 **Supersedes:** —
 **Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md) (drivers behind an adapter); [ADR-0044](0044-local-python-kernel-for-the-notebook.md)
 

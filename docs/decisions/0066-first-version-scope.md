@@ -39,7 +39,7 @@ Out of the first version, with the decisions that own each item:
 - Files units U4, U5, U7, U9, U10 and A1–A4 (ADR-0060); editor phases 2–4.
 - Notifications centre (ADR-0013 d.16), command palette, native context menus, auto-update.
 - Enrichment on every entry (ADR-0010 d.2), script-rendered full text (ADR-0028 d.3), ORCID/ROR lookups (ADR-0011), provider plugins (ADR-0013 d.27), subscription sign-in.
-- ACP external agents (ADR-0045), systematic review (ADR-0019), watching the literature (ADR-0020), bibliometric charts.
+- External agents (ADR-0045 then; ADR-0083 since 2026-12-30), systematic review (ADR-0019), watching the literature (ADR-0020), bibliometric charts.
 - Windows and macOS.
 
 Every element of these that a mockup draws stays drawn in the unavailable state ([the mockups are the specification](../../ARCHITECTURE.md#the-mockups-are-the-specification)). Nothing is removed from a screen.

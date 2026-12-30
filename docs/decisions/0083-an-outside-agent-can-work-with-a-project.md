@@ -3,7 +3,7 @@
 **Date:** 2026-12-24
 **Status:** Accepted 2026-12-30. The maintainer asked for it on 2026-12-24, to be built last; the two questions left open are decided in the last section, which prevails where it differs from the first proposal.
 **Implementation:** built (2026-12-30): `harness/src/tool-host.ts`, `workbench-server/src/{mcp,mcp-entry,outside-access,outside-agents,outside-door,outside-program}.ts`, `workbench-app/src/main/outside-program.ts`, Settings › Agent and models.
-**Extends:** [ADR-0045](0045-acp-driver-for-external-agents.md), which names an MCP server for the notebook tools and does not decide it
+**Supersedes:** [ADR-0045](0045-acp-driver-for-external-agents.md) (see the last section)
 **Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md), [ADR-0013](0013-desktop-workbench.md), [ADR-0052](0052-agent-notebook-changes-ask-with-a-remembered-choice.md), [ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md)
 
 ## Context
@@ -60,3 +60,11 @@ It gives much to a person who already works in an outside agent, and it can be b
 6. **Nothing is allowed at first,** instead of reading. The permission belongs to the person's computer and not to the folder: a project that somebody else sends does not come open. Libraries are left out one by one; there is no mark of a private library today.
 7. **No resources and one instruction** (*Bring what was done here to Kinquiria*). The tools already give what the resources would, and the programs tried did not use them. Bringing a folder with work is in the application (ADR-0113).
 8. **When the project cannot be opened,** the server connects all the same, with no tools and the reason, because the other programs show only that a server failed.
+
+### No outside agent inside the application, 2026-12-30
+
+The other direction, an agent like Claude Code answering in the page of this application through ACP, is given up, and its driver is removed.
+
+- **It would go round the cards.** Such an agent brings its own tools to write files and to run commands. In that protocol asking the person is a courtesy of the agent, and nothing here could stop a change that was not asked about. What a person is promised here is that nothing changes without their yes.
+- **What it was for is there.** Who wants that agent works in its own window, with the tools of the project and its checks. Who wants its model signs in to the provider in Settings, and the agent of the application uses it.
+- It would be a second way of having a conversation, with half of what the first one has: no sources under an answer, no correction while it writes.
