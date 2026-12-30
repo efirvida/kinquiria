@@ -3,20 +3,16 @@
  * tools, and uses the models and keys that this session already holds in memory. The extensions of the session ask for
  * them on the events of that session, which no helper has.
  */
-import {
-  type AgentSession,
-  createAgentSession,
-  createEventBus,
-  DefaultResourceLoader,
-  type EventBusController,
-  type ExtensionFactory,
-  type ExtensionUIDialogOptions,
-  type ModelRuntime,
-  SessionManager,
-  SettingsManager,
-  type ToolDefinition,
+import type {
+  AgentSession,
+  EventBusController,
+  ExtensionFactory,
+  ExtensionUIDialogOptions,
+  ModelRuntime,
+  ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { headlessUiCompat, usageCompat } from "./compat.js";
+import { pi } from "./pi.js";
 import type {
   DialogAnswer,
   DialogRequest,
@@ -35,7 +31,7 @@ export interface Helpers {
   stop(): Promise<void>;
 }
 
-export function helpers(options: {
+export async function helpers(options: {
   readonly agentDir: string;
   readonly modelRuntime: ModelRuntime;
   /** Tools that only the application has, by the name a helper's definition asks for: `application:<name>`. */
@@ -43,7 +39,8 @@ export function helpers(options: {
   ask(request: DialogRequest, dialog?: ExtensionUIDialogOptions): Promise<DialogAnswer>;
   emit(event: DriverEvent): void;
   assertNoSecrets(text: string): void;
-}): Helpers {
+}): Promise<Helpers> {
+  const { createEventBus } = await pi();
   const events = createEventBus();
   const open = new Set<HelperSession>();
   const stops = new Set<() => void>();
@@ -75,6 +72,7 @@ async function openHelper(
   request: HelperRequest,
   closed: () => void,
 ): Promise<HelperSession> {
+  const { createAgentSession, DefaultResourceLoader, SessionManager, SettingsManager } = await pi();
   const slash = request.model.indexOf("/");
   const model = options.modelRuntime.getModel(
     request.model.slice(0, slash),
@@ -96,8 +94,8 @@ async function openHelper(
     additionalExtensionPaths: request.extensions.filter((one) => !own.includes(one)),
     extensionFactories: [
       ...own.flatMap((one) => options.extensions[one.slice("application:".length)] ?? []),
-      (pi) => {
-        pi.on("tool_call", (event) => {
+      (session) => {
+        session.on("tool_call", (event) => {
           const reason = request.refuse(event.toolName, event.input as Record<string, unknown>);
           return reason === undefined ? undefined : { block: true, reason };
         });

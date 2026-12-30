@@ -1,10 +1,6 @@
-import {
-  DefaultResourceLoader,
-  ModelRuntime,
-  SettingsManager,
-} from "@earendil-works/pi-coding-agent";
 import { type CatalogEntry, catalogModel } from "./catalog.js";
 import { fileAuthCompat, inMemoryAuthCompat } from "./compat.js";
+import { pi } from "./pi.js";
 import { inChild } from "./plugins-child.js";
 
 export interface PluginCatalog {
@@ -23,6 +19,7 @@ export async function pluginRuntime(options: {
 }) {
   if (options.paths.some((path) => /^(npm:|git:|https?:)/.test(path)))
     throw new Error("Plugins must be installed local paths");
+  const { DefaultResourceLoader, ModelRuntime, SettingsManager } = await pi();
   const settingsManager = SettingsManager.inMemory({});
   const modelRuntime = await ModelRuntime.create({
     credentials: options.authPath

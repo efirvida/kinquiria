@@ -18,6 +18,9 @@ import { refusal } from "./errors.js";
 const WAIT_MS = 10 * 60_000;
 const PATH = "/signed-in";
 
+/** It asks the person to sign in. */
+export class NeedsSignIn extends Error {}
+
 /** What is kept of an account. */
 export interface Account {
   readonly redirect: string;

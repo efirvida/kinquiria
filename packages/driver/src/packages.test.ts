@@ -110,7 +110,7 @@ test("a package is installed with no npm on the computer, its scripts do not run
   process.env.PATH = "";
   try {
     await installPackage({ agentDir }, "npm:pi-acme");
-    const [one] = listPackages({ agentDir });
+    const [one] = await listPackages({ agentDir });
     assert.equal(one?.source, "npm:pi-acme");
     const at = one?.installedPath ?? "";
     assert.ok(existsSync(join(at, "index.js")));
@@ -122,7 +122,7 @@ test("a package is installed with no npm on the computer, its scripts do not run
       [["Acme AI", { input: 2, output: 8 }]],
     );
     await removePackage({ agentDir }, "npm:pi-acme");
-    assert.deepEqual(listPackages({ agentDir }), []);
+    assert.deepEqual(await listPackages({ agentDir }), []);
     assert.ok(!existsSync(at));
   } finally {
     process.env.PATH = path;
@@ -133,7 +133,7 @@ test("a failure says why: no such package, and what a plugin lacks, with no path
   const agentDir = join(root, "other");
   await assert.rejects(installPackage({ agentDir }, "npm:pi-nothing"), /E404/);
   await installPackage({ agentDir }, "npm:pi-broken");
-  const at = listPackages({ agentDir })[0]?.installedPath ?? "";
+  const at = (await listPackages({ agentDir }))[0]?.installedPath ?? "";
   const { errors } = await loadPluginCatalog({ paths: [at], agentDir, cwd: agentDir });
   assert.match(errors[0]?.message ?? "", /not-there/);
   assert.ok(!errors[0]?.message.includes(root), errors[0]?.message);

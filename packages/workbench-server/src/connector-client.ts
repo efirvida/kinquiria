@@ -16,8 +16,10 @@ import {
   UnauthorizedError,
 } from "@modelcontextprotocol/client";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { NeedsSignIn } from "./connector-sign-in.js";
 import type { ConnectorTarget } from "./connector-target.js";
 import { MethodError, refusal } from "./errors.js";
+import { unlessOver } from "./unless-over.js";
 
 /** A program that a package manager brings the first time takes a while to begin. */
 const START_MS = 120_000;
@@ -51,9 +53,6 @@ export interface Access {
   /** The account of the person there. */
   readonly account?: OAuthClientProvider;
 }
-
-/** It asks the person to sign in. */
-export class NeedsSignIn extends Error {}
 
 const silentLog = { debug() {}, info() {}, warn() {}, error() {} };
 
@@ -146,20 +145,6 @@ function answerOf({ content, structuredContent }: CallToolResult): Answer {
   if (text.length === 0 && structuredContent !== undefined)
     text.push(JSON.stringify(structuredContent));
   return { text: text.join("\n\n"), notShown };
-}
-
-/** What was asked for, or a failure as soon as nobody waits for it. */
-export async function unlessOver<T>(work: Promise<T>, over: AbortSignal | undefined): Promise<T> {
-  if (over === undefined) return work;
-  let stop: () => void = () => undefined;
-  const stopped = new Promise<never>((_, reject) => {
-    stop = () => reject(over.reason);
-    if (over.aborted) stop();
-    else over.addEventListener("abort", stop, { once: true });
-  });
-  // Whichever of them comes second has nobody to tell.
-  work.catch(() => undefined);
-  return Promise.race([work, stopped]).finally(() => over.removeEventListener("abort", stop));
 }
 
 export async function connect(

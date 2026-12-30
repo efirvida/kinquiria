@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
-import { DefaultPackageManager, SettingsManager } from "@earendil-works/pi-coding-agent";
+import type { DefaultPackageManager, SettingsManager } from "@earendil-works/pi-coding-agent";
+import { pi } from "./pi.js";
 import { inChild } from "./plugins-child.js";
 
 /** The app's own Pi environment: packages live in `agentDir`, never in a Pi that belongs to someone else. */
@@ -40,11 +41,12 @@ const NPM_COMMAND = [
 
 const managers = new Map<string, { manager: DefaultPackageManager; settings: SettingsManager }>();
 
-function manager(environment: PackageEnvironment) {
-  return managerFor(environment).manager;
+async function manager(environment: PackageEnvironment) {
+  return (await managerFor(environment)).manager;
 }
 
-function managerFor(environment: PackageEnvironment) {
+async function managerFor(environment: PackageEnvironment) {
+  const { DefaultPackageManager, SettingsManager } = await pi();
   const { agentDir } = environment;
   const existing = managers.get(agentDir);
   if (existing) return existing;
@@ -73,8 +75,8 @@ function managerFor(environment: PackageEnvironment) {
   return created;
 }
 
-export function listPackages(environment: PackageEnvironment): InstalledPackage[] {
-  return manager(environment)
+export async function listPackages(environment: PackageEnvironment): Promise<InstalledPackage[]> {
+  return (await manager(environment))
     .listConfiguredPackages()
     .filter((p) => p.scope === "user")
     .map((p) => ({ source: p.source, installedPath: p.installedPath }));
@@ -85,7 +87,7 @@ export async function addLocalPackage(
   environment: PackageEnvironment,
   path: string,
 ): Promise<void> {
-  const { manager: m, settings } = managerFor(environment);
+  const { manager: m, settings } = await managerFor(environment);
   m.addSourceToSettings(path);
   await settings.flush();
 }
@@ -95,7 +97,7 @@ export async function changePackageInProcess(
   { agentDir, source }: PackageEnvironment & { source: string },
   change: "install" | "remove",
 ): Promise<void> {
-  const { manager: m, settings } = managerFor({ agentDir });
+  const { manager: m, settings } = await managerFor({ agentDir });
   if (change === "install") await m.installAndPersist(source);
   else {
     await m.remove(source);
@@ -110,7 +112,7 @@ async function changePackage(
   source: string,
   change: "install" | "remove",
 ): Promise<void> {
-  managerFor(environment);
+  await managerFor(environment);
   try {
     await inChild(change, { ...environment, source }, 10 * 60_000);
   } finally {

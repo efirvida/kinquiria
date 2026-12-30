@@ -1,13 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import {
-  type AgentSession,
-  createAgentSession,
-  DefaultResourceLoader,
-  type ExtensionUIDialogOptions,
-  ModelRuntime,
+import type {
+  AgentSession,
+  ExtensionUIDialogOptions,
   SessionManager,
-  SettingsManager,
 } from "@earendil-works/pi-coding-agent";
 import {
   combinedAuthCompat,
@@ -18,6 +14,7 @@ import {
 } from "./compat.js";
 import { sameAnswer } from "./confirm.js";
 import { type Helpers, helpers } from "./helpers.js";
+import { pi } from "./pi.js";
 import type {
   AgentScript,
   DialogAnswer,
@@ -163,7 +160,8 @@ abstract class SessionDriver implements PiDriver {
 const WHO =
   "You help a researcher with a project of theirs, in a desktop application. You act through the tools you are given.";
 
-function conversationOf({ session, cwd }: SdkDriverOptions): SessionManager {
+async function conversationOf({ session, cwd }: SdkDriverOptions): Promise<SessionManager> {
+  const { SessionManager } = await pi();
   if (session === undefined) return SessionManager.inMemory(cwd);
   if (session.file === undefined || !existsSync(session.file))
     return SessionManager.create(cwd, session.dir);
@@ -188,6 +186,7 @@ export class SdkDriver extends SessionDriver {
   private unsubscribe: (() => void) | undefined;
 
   static async create(options: SdkDriverOptions): Promise<SdkDriver> {
+    const { createAgentSession, DefaultResourceLoader, ModelRuntime, SettingsManager } = await pi();
     const driver = new SdkDriver(options.onDialog);
     for (const key of Object.values(options.credentials ?? {})) driver.rememberSecret(key);
     // Explicit local-only resources and in-memory settings/auth prevent accidental
@@ -241,7 +240,7 @@ export class SdkDriver extends SessionDriver {
     if (extensions.some((path) => /^(npm:|git:|https?:)/.test(path))) {
       throw new Error("Driver extensions must be installed local paths");
     }
-    driver.helpers = helpers({
+    driver.helpers = await helpers({
       agentDir: options.agentDir,
       modelRuntime,
       extensions: options.helperExtensions ?? {},
@@ -273,7 +272,7 @@ export class SdkDriver extends SessionDriver {
       agentDir: options.agentDir,
       modelRuntime,
       resourceLoader,
-      sessionManager: conversationOf(options),
+      sessionManager: await conversationOf(options),
       settingsManager,
       // Without an explicit list, nothing of Pi's own (read, bash, edit, write) is on; only our harness package's tools are.
       ...(options.tools

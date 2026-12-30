@@ -13,7 +13,6 @@ import {
 import { arch, platform, release, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import type { ComputeBackend, RemoteStatus, RunSpec } from "./compute.js";
 import {
   describeEnvironment,
@@ -43,6 +42,8 @@ export interface Sandbox {
   available(): Promise<boolean>;
   execute(request: SandboxRequest): Promise<SandboxResult>;
 }
+/** What isolates a command, loaded when one is run: a project is opened without it. */
+const sandboxed = async () => (await import("@anthropic-ai/sandbox-runtime")).SandboxManager;
 const hash = (bytes: string | Buffer) =>
   `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 const literal = (path: string) => ({ path, literal: true as const });
@@ -259,7 +260,7 @@ export class RuntimeSandbox implements Sandbox {
   }
   private async installed(): Promise<boolean> {
     if (process.platform !== "linux") return false;
-    const check = await SandboxManager.checkDependenciesAsync();
+    const check = await (await sandboxed()).checkDependenciesAsync();
     return check.errors.length === 0 && check.warnings.length === 0;
   }
   /** Computed once per instance: the platform layer, whether it is enforced, and the helper digests. */
@@ -284,7 +285,7 @@ export class RuntimeSandbox implements Sandbox {
     if (!(await this.installed())) throw new Error("sandbox unavailable");
     const isolation = await this.posture();
     try {
-      await SandboxManager.initialize({
+      await (await sandboxed()).initialize({
         network: {
           allowedDomains: [...request.networkHosts],
           deniedDomains: [],
@@ -313,7 +314,7 @@ export class RuntimeSandbox implements Sandbox {
         enableWeakerNetworkIsolation: false,
         allowNestedUserNamespaces: false,
       });
-      const wrapped = await SandboxManager.wrapWithSandbox(request.command, "/bin/bash");
+      const wrapped = await (await sandboxed()).wrapWithSandbox(request.command, "/bin/bash");
       // A fixed environment: no inherited credentials, shell startup hooks or proxy settings.
       return await new Promise<SandboxResult>((resolve, reject) => {
         const child = spawn("/bin/bash", ["--noprofile", "--norc", "-c", wrapped], {
@@ -370,7 +371,7 @@ export class RuntimeSandbox implements Sandbox {
         });
       });
     } finally {
-      await SandboxManager.reset();
+      await (await sandboxed()).reset();
     }
   }
 }

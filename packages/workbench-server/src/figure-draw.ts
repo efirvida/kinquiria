@@ -12,11 +12,13 @@ import {
   mmOfPoints,
   type PanelPicture,
 } from "@kinquiria/formats";
-import sharp from "sharp";
 import { refusal } from "./errors.js";
 import { errno } from "./file-io.js";
 import { confineToProject } from "./project-path.js";
 import { type SvgPart, svgPart, xmlText, xmlValue } from "./svg-part.js";
+
+/** What reads and writes pictures, loaded with the first one. */
+const sharp = async () => (await import("sharp")).default;
 
 /** The most a picture may be, and all of a figure: they are in memory together, and in the SVG as text. */
 const MAX_PICTURE_BYTES = 32 * 1024 * 1024;
@@ -78,7 +80,7 @@ export async function readPanel(projectDir: string, path: string, prefix = "p-")
       ...(text && { text }),
     };
   }
-  const read = await sharp(bytes, { limitInputPixels: MAX_PICTURE_PIXELS })
+  const read = await (await sharp())(bytes, { limitInputPixels: MAX_PICTURE_PIXELS })
     .metadata()
     .catch(() => undefined);
   // What the bytes are, whatever the name says: a drawing with the name of a picture of dots was not made safe.
@@ -114,7 +116,7 @@ export async function lookOf(panel: Panel): Promise<string> {
     );
   if (!panel.turned && Math.max(panel.width, panel.height) <= LOOK_SIDE)
     return dataUrl(panel.mime, panel.bytes);
-  const small = sharp(panel.bytes, { limitInputPixels: MAX_PICTURE_PIXELS })
+  const small = (await sharp())(panel.bytes, { limitInputPixels: MAX_PICTURE_PIXELS })
     .rotate()
     .resize(LOOK_SIDE, LOOK_SIDE, { fit: "inside", withoutEnlargement: true });
   return dataUrl(
@@ -128,7 +130,7 @@ const dotsOf = async ({ bytes, mime, turned }: Panel): Promise<string> =>
   dataUrl(
     mime,
     turned
-      ? await sharp(bytes, { limitInputPixels: MAX_PICTURE_PIXELS })
+      ? await (await sharp())(bytes, { limitInputPixels: MAX_PICTURE_PIXELS })
           .rotate()
           .jpeg({ quality: 95, chromaSubsampling: "4:4:4" })
           .toBuffer()

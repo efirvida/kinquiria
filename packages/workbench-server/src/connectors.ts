@@ -8,21 +8,18 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { jsonText, writeWhole } from "@kinquiria/core/write-file";
 import type { ConnectorsPort } from "@kinquiria/harness";
-import {
-  type Access,
-  type Connection,
-  connect,
-  NeedsSignIn,
-  unlessOver,
-  webTransport,
-} from "./connector-client.js";
-import { type Account, accountHolder, waitForBrowser } from "./connector-sign-in.js";
+import type { Access, Connection } from "./connector-client.js";
+import { type Account, accountHolder, NeedsSignIn, waitForBrowser } from "./connector-sign-in.js";
 import { targetOf, variablesOf } from "./connector-target.js";
 import type { ConnectorRow } from "./connectors-methods.js";
 import { MethodError, refusal } from "./errors.js";
 import type { Methods, WorkbenchEvent } from "./protocol.js";
 import { onThisComputer } from "./providers.js";
 import { configurationPath, readConfiguration, writeConfiguration } from "./settings-store.js";
+import { unlessOver } from "./unless-over.js";
+
+/** What speaks with them, loaded with the first one: a project without connectors is opened without it. */
+const client = () => import("./connector-client.js");
 
 const { version: VERSION } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -113,11 +110,11 @@ export function createConnectors(options: ConnectorsOptions) {
           }),
         }),
   });
-  const reach = (target: string, access: Access, gone?: () => void, over?: AbortSignal) => {
+  const reach = async (target: string, access: Access, gone?: () => void, over?: AbortSignal) => {
     const to = targetOf(target);
     if (to.where === "web" && !onThisComputer(target) && !options.online())
       throw refusal("offline", "There is no network, and this connector is on the web.");
-    return connect(to, access, VERSION, gone, over);
+    return (await client()).connect(to, access, VERSION, gone, over);
   };
 
   const drop = (id: string) => {
@@ -200,7 +197,7 @@ export function createConnectors(options: ConnectorsOptions) {
     signing = mine;
     const holder = accountHolder({ redirect: browser.redirect });
     browser.expect(holder.nonce);
-    const transport = webTransport(url, { account: holder });
+    const transport = (await client()).webTransport(url, { account: holder });
     try {
       await transport.start();
       // Any message makes the service say where the person signs in.
