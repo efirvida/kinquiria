@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { messageOf, useBridge } from "../../bridge/bridge";
 import { useOnline } from "../../ui/useOnline";
 import {
+  canFetch,
   EnvironmentNotice,
   MakingEnvironment,
   MakingProblem,
@@ -30,6 +31,7 @@ export function CarriedEnvironment({
   const [working, setWorking] = useState(false);
   const [failure, setFailure] = useState<string>();
   const { carried, carriedProblem, creating, pixi, platform = "" } = status.data ?? {};
+  const fetching = canFetch(pixi);
   const name = carried?.name ?? "";
 
   const ask = async (request: () => Promise<unknown>) => {
@@ -133,7 +135,7 @@ export function CarriedEnvironment({
           </p>
         </EnvironmentNotice>
       ) : (
-        <MakingProblem online={online} failure={failure} pixi={pixi?.found !== false} />
+        <MakingProblem online={online} failure={failure} pixi={pixi} />
       )}
       <div className="dialog-actions">
         <button className="btn" type="button" onClick={onNotNow}>
@@ -150,10 +152,14 @@ export function CarriedEnvironment({
           <button
             className="btn btn-primary"
             type="button"
-            disabled={!online || pixi?.found !== true}
-            onClick={() => void ask(() => bridge.request("environments.restore", {}))}
+            disabled={!online || (pixi?.found !== true && !fetching)}
+            onClick={() =>
+              void ask(() =>
+                bridge.request("environments.restore", fetching ? { fetchPixi: true } : {}),
+              )
+            }
           >
-            <Trans>Create</Trans>
+            {fetching ? t`Download pixi and create` : t`Create`}
           </button>
         )}
       </div>

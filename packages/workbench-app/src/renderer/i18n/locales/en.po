@@ -10675,6 +10675,11 @@ msgstr "Download {name}…"
 msgid "Download of {name}"
 msgstr "Download of {name}"
 
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Download pixi and create"
+msgstr "Download pixi and create"
+
 #: src/renderer/setup/SetupItem.tsx
 msgid "Download…"
 msgstr "Download…"
@@ -10702,6 +10707,10 @@ msgstr "Downloading its language…"
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Downloading its language… {done} of {total}"
 msgstr "Downloading its language… {done} of {total}"
+
+#: src/renderer/views/environments/making.tsx
+msgid "Downloading pixi"
+msgstr "Downloading pixi"
 
 #: src/renderer/shell/useForYou.ts
 msgid "Downloading the search model"
@@ -11242,6 +11251,10 @@ msgstr "Environments"
 #: src/renderer/views/settings/Disk.tsx
 msgid "Environments {environments}, tools {tools}, downloads kept {downloads}"
 msgstr "Environments {environments}, tools {tools}, downloads kept {downloads}"
+
+#: src/renderer/views/environments/making.tsx
+msgid "Environments are made with <0>pixi</0>, which this computer does not have. The application downloads it, {bytes} from {host}, and checks the file before using it."
+msgstr "Environments are made with <0>pixi</0>, which this computer does not have. The application downloads it, {bytes} from {host}, and checks the file before using it."
 
 #: src/renderer/views/environments/making.tsx
 msgid "Environments are made with pixi. Install it and come back to this window: it is looked for again."
@@ -20510,6 +20523,10 @@ msgstr "One file that another person opens in {PRODUCT_NAME} as a library: its r
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
 msgstr "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
+
+#: src/renderer/views/environments/making.tsx
+msgid "One more download, the first time"
+msgstr "One more download, the first time"
 
 #: src/renderer/views/systematic/Extraction.tsx
 msgid "one of {choices}"

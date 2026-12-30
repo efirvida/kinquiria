@@ -108,11 +108,13 @@ test.describe("a project with no environment", () => {
     await expect(page.getByRole("group", { name: "New environment" }).getByRole("button", { name: "Create", exact: true })).toBeEnabled();
   });
 
-  test("without pixi it says so and Create waits; once pixi is there, the form is ready", async ({ page, app }) => {
+  test("without pixi one press downloads it and makes the environment", async ({ page, app }) => {
     rmSync(app.pixiPath);
     await openApp(page, app, "#/notebook");
-    await expect(first(page).getByRole("alert")).toContainText("pixi");
-    await expect(first(page).getByRole("button", { name: "Create", exact: true })).toBeDisabled();
+    await expect(first(page).getByRole("status")).toContainText(/downloads it, \d+ MB from github\.com/);
+    await first(page).getByRole("button", { name: "Download pixi and create" }).press("Enter");
+    await expect(toolbar(page)).toContainText("idle");
+    expect((await status(app)).environments).toHaveLength(1);
   });
 });
 

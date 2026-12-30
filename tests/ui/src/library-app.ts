@@ -298,7 +298,7 @@ export async function startLibraryApp(
           writeFileSync(join(dir, "pixi"), "");
           return {
             pythonKernel: {},
-            environments: { exec: pixi.exec, env: { KINQUIRIA_PIXI: join(dir, "pixi") }, home: dir, fetchJson: fetchChanneldata },
+            environments: { exec: pixi.exec, env: { KINQUIRIA_PIXI: join(dir, "pixi") }, home: dir, fetchJson: fetchChanneldata, fetchPixi: async () => writeFileSync(join(dir, "pixi"), "") },
           };
         })()
       : {}),

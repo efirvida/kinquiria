@@ -71,7 +71,7 @@ export interface ApplicationOptions {
   /** How environments are found and made; a test passes a fake `exec` and its own folders. */
   readonly environments?: Pick<
     EnvironmentsOptions,
-    "exec" | "env" | "home" | "platform" | "arch" | "now" | "fetchJson"
+    "exec" | "env" | "home" | "platform" | "arch" | "now" | "fetchJson" | "fetchPixi"
   >;
 }
 
@@ -236,8 +236,16 @@ export function createApplicationServices(
       return typeof value === "string" && value !== "" ? value : undefined;
     },
     ...(project === undefined ? {} : { projectDir: project.projectDir }),
-    ...(options.environments ?? {}),
     changed: () => emit({ event: "environments.changed", data: {} }),
+    fetchPixi: async (signal) => {
+      const { taskId } = pixi.download({ consent: true });
+      const stop = () => void pixi.cancel({ taskId });
+      signal.addEventListener("abort", stop, { once: true });
+      const task = await pixi.wait(taskId);
+      signal.removeEventListener("abort", stop);
+      if (task.state === "failed") throw new Error(task.error ?? "pixi was not downloaded");
+    },
+    ...(options.environments ?? {}),
   });
   const environmentsStatus = async () => {
     const status = await environments.status();
@@ -381,6 +389,7 @@ export function createApplicationServices(
           packages: params.packages,
           makeDefault: params.makeDefault ?? true,
           ...(params.language === undefined ? {} : { language: params.language }),
+          ...(params.fetchPixi === undefined ? {} : { fetchPixi: true }),
         });
         return await environmentsStatus();
       }),
@@ -396,9 +405,9 @@ export function createApplicationServices(
         await environments.add({ name: params.name, packages: params.packages });
         return await environmentsStatus();
       }),
-    "environments.restore": () =>
+    "environments.restore": ({ fetchPixi }: P<"environments.restore">) =>
       domainAsync(async () => {
-        await environments.restore();
+        await environments.restore(fetchPixi);
         return await environmentsStatus();
       }),
     "environments.setDefault": (params: P<"environments.setDefault">) =>

@@ -224,6 +224,43 @@ describe("the environments", () => {
     assert.equal((await environments.status()).environments[0]?.sizeBytes, 1500);
   });
 
+  it("fetch pixi first when the person agreed to it, and only then", async () => {
+    const root = mkdtempSync(join(dir, "fetch-"));
+    const program = join(root, "pixi");
+    let fetched = 0;
+    const environments = createEnvironments({
+      dataDir: join(root, "data"),
+      home: join(root, "home"),
+      env: { KINQUIRIA_PIXI: program },
+      platform: "linux",
+      exec: fakePixi().exec,
+      fetchPixi: async (signal) => {
+        fetched++;
+        if (fetched === 1) throw new Error("the host cannot be reached");
+        if (fetched === 2)
+          await new Promise<void>((resolve) => {
+            signal.addEventListener("abort", () => resolve());
+            environments.cancel();
+          });
+        else writeFileSync(program, "");
+      },
+    });
+    const input = { name: "sn", packages: ["python"], makeDefault: false };
+    await assert.rejects(environments.create(input), /pixi was not found/);
+    assert.equal(fetched, 0);
+    const agreed = { ...input, fetchPixi: true };
+    await assert.rejects(environments.create(agreed), /the host cannot be reached/);
+    await assert.rejects(environments.create(agreed), /cancelled/);
+    assert.deepEqual((await environments.status()).environments, []);
+    await environments.create(agreed);
+    assert.deepEqual(
+      (await environments.status()).environments.map(({ name }) => name),
+      ["sn"],
+    );
+    await environments.create({ ...agreed, name: "two" });
+    assert.equal(fetched, 3);
+  });
+
   it("leave nothing behind when pixi fails, and say what pixi said", async () => {
     const fake = fakePixi({ failAdd: "error: no match for `nosuchpackage`" });
     const root = mkdtempSync(join(dir, "fail-"));

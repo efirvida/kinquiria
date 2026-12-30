@@ -164,7 +164,7 @@ export interface FoundPackage {
 
 export interface Creation {
   readonly name: string;
-  readonly phase: "preparing" | "installing" | "finishing";
+  readonly phase: "fetching" | "preparing" | "installing" | "finishing";
   /** The last lines pixi printed, for the person who waits. */
   readonly lines: readonly string[];
 }
@@ -207,6 +207,8 @@ export interface EnvironmentsOptions {
   readonly fetchJson?: (url: string) => Promise<unknown>;
   /** Called when the state a view shows changed (a creation began, advanced or ended). */
   readonly changed?: () => void;
+  /** Downloads the application's own pixi, once the person has agreed to it; it throws when it was not brought. */
+  readonly fetchPixi?: (signal: AbortSignal) => Promise<void>;
 }
 
 /** The languages an environment can be made for. Julia's kernel is not on conda-forge, the only place packages come from. */
@@ -559,6 +561,8 @@ export function createEnvironments(options: EnvironmentsOptions) {
     readonly makeDefault: boolean;
     /** What it is for; Python when it is not said. */
     readonly language?: EnvironmentLanguage;
+    /** The person agreed to download pixi first, when this computer has none. */
+    readonly fetchPixi?: boolean;
   }): Promise<void> {
     const { name } = input;
     if (!NAME.test(name))
@@ -570,7 +574,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
     for (const pkg of asked)
       if (!PACKAGE.test(pkg)) throw refusal("rejected", "not a package: {pkg}", { pkg });
     const packages = withRequired(asked, input.language);
-    await making(name, async ({ pixi, directory, advance, signal }) => {
+    await making(name, input.fetchPixi, async ({ pixi, directory, advance, signal }) => {
       await mkdir(directory, { recursive: true });
       const init = await pixiRun(pixi, ["init", "--channel", "conda-forge", directory], {
         onLine: (line) => advance("preparing", line),
@@ -593,9 +597,15 @@ export function createEnvironments(options: EnvironmentsOptions) {
     if (defaultFile !== undefined && (input.makeDefault || first)) await setDefault(name);
   }
 
+  const notFound = ({ reason }: PixiInfo) =>
+    reason === undefined
+      ? refusal("rejected", "pixi was not found")
+      : new MethodError("rejected", reason);
+
   /** Makes one environment at a time, and leaves nothing half made. `make` says what is written about it. */
   async function making(
     name: string,
+    fetchPixi: boolean | undefined,
     make: (how: {
       readonly pixi: PixiInfo;
       readonly directory: string;
@@ -606,11 +616,9 @@ export function createEnvironments(options: EnvironmentsOptions) {
     if (creating !== undefined)
       throw refusal("conflict", "an environment is being created: {name}", { name: creating.name });
     if (existsSync(dirOf(name))) throw refusal("conflict", "{name} already exists", { name });
-    const pixi = await locatePixi();
-    if (!pixi.found || pixi.path === undefined)
-      throw pixi.reason === undefined
-        ? refusal("rejected", "pixi was not found")
-        : new MethodError("rejected", pixi.reason);
+    let pixi = await locatePixi();
+    const fetching = !pixi.found && fetchPixi === true && options.fetchPixi !== undefined;
+    if (!pixi.found && !fetching) throw notFound(pixi);
     const lines: string[] = [];
     const advance = (phase: Creation["phase"], line?: string) => {
       if (line !== undefined) lines.push(line);
@@ -618,9 +626,16 @@ export function createEnvironments(options: EnvironmentsOptions) {
       options.changed?.();
     };
     stopping = new AbortController();
-    advance("preparing");
+    advance(fetching ? "fetching" : "preparing");
     const directory = dirOf(name);
     try {
+      if (fetching) {
+        await options.fetchPixi?.(stopping.signal);
+        if (stopping.signal.aborted) throw new Error(CANCELLED);
+        pixi = await locatePixi(true);
+        if (!pixi.found) throw notFound(pixi);
+        advance("preparing");
+      }
       const meta = await make({ pixi, directory, signal: stopping.signal, advance });
       advance("finishing");
       if (!existsSync(interpreterOf(name)))
@@ -645,7 +660,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
    * system, and with the nearest ones otherwise. The manifest is written again from the names and the versions that were read,
    * so nothing else a received project says is run or downloaded.
    */
-  async function restore(): Promise<void> {
+  async function restore(fetchPixi?: boolean): Promise<void> {
     const kept =
       options.projectDir === undefined ? undefined : readProjectEnvironment(options.projectDir);
     if (kept === undefined || defaultFile === undefined)
@@ -661,7 +676,7 @@ export function createEnvironments(options: EnvironmentsOptions) {
     let name = kept.name;
     for (let n = 2; existsSync(dirOf(name)); n++) name = `${kept.name.slice(0, 36)}-${n}`;
     const exact = kept.platforms[system()] !== undefined;
-    await making(name, async ({ pixi, directory, advance, signal }) => {
+    await making(name, fetchPixi, async ({ pixi, directory, advance, signal }) => {
       await mkdir(directory, { recursive: true });
       await writeFile(join(directory, "pixi.toml"), manifestFor(kept, name, system()));
       if (exact) await writeFile(join(directory, "pixi.lock"), kept.lock);

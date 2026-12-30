@@ -5,7 +5,7 @@ import { messageOf, useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
 import { useOnline } from "../../ui/useOnline";
 import { languageName } from "../notebook/language";
-import { MakingEnvironment, MakingProblem, useEnvironments } from "./making";
+import { canFetch, MakingEnvironment, MakingProblem, useEnvironments } from "./making";
 import { usePackageSearch } from "./usePackageSearch";
 
 /** The version of each language an environment is made with. */
@@ -75,6 +75,7 @@ export function EnvironmentForm({
 
   const pixi = status.data?.pixi;
   const creating = status.data?.creating;
+  const fetching = canFetch(pixi);
   const rows = [
     ...offered,
     ...added.map((pkg) => ({ name: pkg, label: pkg, use: "", checked: true })),
@@ -107,6 +108,7 @@ export function EnvironmentForm({
           ),
         makeDefault,
         language,
+        ...(fetching ? { fetchPixi: true } : {}),
       });
       onCreated?.(name);
     } catch (error) {
@@ -243,7 +245,7 @@ export function EnvironmentForm({
           </Trans>
         </p>
       </details>
-      <MakingProblem online={online} failure={failure} pixi={pixi?.found !== false} />
+      <MakingProblem online={online} failure={failure} pixi={pixi} />
       <div className="dialog-actions">
         <button className="btn" type="button" onClick={onCancel}>
           {cancelLabel}
@@ -251,10 +253,10 @@ export function EnvironmentForm({
         <button
           className="btn btn-primary"
           type="button"
-          disabled={!online || pixi?.found !== true || name.trim() === ""}
+          disabled={!online || (pixi?.found !== true && !fetching) || name.trim() === ""}
           onClick={() => void create()}
         >
-          <Trans>Create</Trans>
+          {fetching ? t`Download pixi and create` : t`Create`}
         </button>
       </div>
     </section>

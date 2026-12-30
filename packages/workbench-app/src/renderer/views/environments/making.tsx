@@ -2,6 +2,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useEffect, useId } from "react";
 import { useBridge, useEvent, useRequest } from "../../bridge/bridge";
+import { size } from "../../ui/file-size";
 import { Icon } from "../../ui/Icon";
 
 /** The environments of this computer, read again when one changes and when the person comes back, who may have installed pixi. */
@@ -22,6 +23,12 @@ export function useEnvironments() {
   }, [bridge, reload]);
   return status;
 }
+
+type Pixi = NonNullable<ReturnType<typeof useEnvironments>["data"]>["pixi"];
+
+/** pixi is not here and the application can bring it: the press that makes the environment agrees to both. */
+export const canFetch = (pixi: Pixi | undefined): boolean =>
+  pixi?.found === false && pixi.release !== undefined;
 
 type Creating = NonNullable<ReturnType<typeof useEnvironments>["data"]>["creating"];
 
@@ -45,11 +52,13 @@ export function MakingEnvironment({
       </h2>
       <div className="env-prog">
         <span className="meta" role="status">
-          {creating?.phase === "installing"
-            ? t`Downloading and installing the packages`
-            : creating?.phase === "finishing"
-              ? t`Almost done`
-              : t`Choosing the versions`}
+          {creating?.phase === "fetching"
+            ? t`Downloading pixi`
+            : creating?.phase === "installing"
+              ? t`Downloading and installing the packages`
+              : creating?.phase === "finishing"
+                ? t`Almost done`
+                : t`Choosing the versions`}
         </span>
       </div>
       <p className="meta">
@@ -77,7 +86,7 @@ export function MakingProblem({
 }: {
   online: boolean;
   failure: string | undefined;
-  pixi: boolean;
+  pixi: Pixi | undefined;
 }) {
   const { t } = useLingui();
   if (!online)
@@ -96,7 +105,21 @@ export function MakingProblem({
         <p>{failure}</p>
       </EnvironmentNotice>
     );
-  if (pixi) return null;
+  if (pixi?.found !== false) return null;
+  const { release } = pixi;
+  if (release !== undefined) {
+    const [bytes, host] = [size(release.bytes), release.host];
+    return (
+      <EnvironmentNotice title={t`One more download, the first time`} role="status">
+        <p>
+          <Trans>
+            Environments are made with <b>pixi</b>, which this computer does not have. The
+            application downloads it, {bytes} from {host}, and checks the file before using it.
+          </Trans>
+        </p>
+      </EnvironmentNotice>
+    );
+  }
   return (
     <EnvironmentNotice look="is-warn" title={t`pixi is not on this computer`}>
       <p>
@@ -115,14 +138,15 @@ export function EnvironmentNotice({
   role = "alert",
   children,
 }: {
-  look: "is-warn" | "is-error";
+  /** None: it only tells something. */
+  look?: "is-warn" | "is-error";
   title: string;
   role?: "alert" | "status";
   children: ReactNode;
 }) {
   return (
-    <div className={`notice ${look}`} role={role}>
-      <Icon name="alert" />
+    <div className={`notice ${look ?? ""}`} role={role}>
+      <Icon name={look === undefined ? "download" : "alert"} />
       <div className="conflict-body">
         <h3 className="conflict-title">{title}</h3>
         {children}

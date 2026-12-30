@@ -10675,6 +10675,11 @@ msgstr ""
 msgid "Download of {name}"
 msgstr ""
 
+#: src/renderer/views/environments/CarriedEnvironment.tsx
+#: src/renderer/views/environments/EnvironmentForm.tsx
+msgid "Download pixi and create"
+msgstr ""
+
 #: src/renderer/setup/SetupItem.tsx
 msgid "Download…"
 msgstr ""
@@ -10701,6 +10706,10 @@ msgstr ""
 
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Downloading its language… {done} of {total}"
+msgstr ""
+
+#: src/renderer/views/environments/making.tsx
+msgid "Downloading pixi"
 msgstr ""
 
 #: src/renderer/shell/useForYou.ts
@@ -11241,6 +11250,10 @@ msgstr ""
 
 #: src/renderer/views/settings/Disk.tsx
 msgid "Environments {environments}, tools {tools}, downloads kept {downloads}"
+msgstr ""
+
+#: src/renderer/views/environments/making.tsx
+msgid "Environments are made with <0>pixi</0>, which this computer does not have. The application downloads it, {bytes} from {host}, and checks the file before using it."
 msgstr ""
 
 #: src/renderer/views/environments/making.tsx
@@ -20509,6 +20522,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "One folder that a repository and other programs can read, and its .zip. You deposit it: nothing is sent from here."
+msgstr ""
+
+#: src/renderer/views/environments/making.tsx
+msgid "One more download, the first time"
 msgstr ""
 
 #: src/renderer/views/systematic/Extraction.tsx

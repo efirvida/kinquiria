@@ -52,7 +52,7 @@ const environmentsResult = object(
     default: nonEmpty(),
     creating: object({
       name: nonEmpty(),
-      phase: oneOf(["preparing", "installing", "finishing"]),
+      phase: oneOf(["fetching", "preparing", "installing", "finishing"]),
       lines: array(str()),
     }),
     // What the project brings and this computer does not have: with the same lock when `exact`.
@@ -89,16 +89,20 @@ export const ENVIRONMENTS_METHODS = {
   },
   // Deletes the application's own pixi; the environments stay. Refused while it downloads or while an environment is being made.
   "environments.pixi.remove": { params: empty, result: environmentsResult },
-  // Creates an environment from the packages asked for, plus the kernel's; answers when it is done.
+  // Creates an environment from the packages asked for, plus the kernel's; answers when it is done. `fetchPixi`: the person
+  // agreed that the application downloads its own pixi first, when this computer has none.
   "environments.create": {
     params: object(
       { name: nonEmpty(), packages: array(nonEmpty()) },
-      { makeDefault: bool(), language: oneOf(["python", "r"]) },
+      { makeDefault: bool(), language: oneOf(["python", "r"]), fetchPixi: lit(true) },
     ),
     result: environmentsResult,
   },
   // Makes on this computer the environment the project brings, and answers when it is done.
-  "environments.restore": { params: empty, result: environmentsResult },
+  "environments.restore": {
+    params: object({}, { fetchPixi: lit(true) }),
+    result: environmentsResult,
+  },
   "environments.setDefault": { params: object({ name: nonEmpty() }), result: environmentsResult },
   // The packages on conda-forge that match a query (at most 20, the ones the environment has left out).
   "environments.search": {
