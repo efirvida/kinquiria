@@ -94,7 +94,7 @@ export function Ranking({
   empty: ReactNode;
   /** What a full bar is. */
   of: number;
-  unit: string;
+  unit(count: number): string;
   open: boolean;
   onToggle(): void;
   onChoose(row: RankRow): void;
@@ -130,7 +130,7 @@ export function Ranking({
               </span>
             </span>
             <b>{row.count}</b>
-            <span className="rank-unit">{unit}</span>
+            <span className="rank-unit">{unit(row.count)}</span>
           </li>
         ))}
       </ol>

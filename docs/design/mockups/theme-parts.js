@@ -7,7 +7,7 @@
      ThemeParts.references(host, theme, { state, limit, readOnly, onChange })
                                             a list of references with Confirm and Move… on each row (hover, focus or the first one).
      ThemeParts.edit / add / move / remove  the dialogs; each takes (theme or reference, from, done) and gives an Undo.
-     ThemeParts.ask(from)                   the agent suggests themes; they wait in Suggested keywords. */
+     ThemeParts.ask(from)                   the agent suggests themes; they wait in Suggestions. */
 (() => {
   const {icon, esc, plural, say, dialog} = VocabularyUI, fixture = VocabularyFixture;
   const T = (name, parent, confirmed, proposed, problems, project, cited = '', extra = {}) => ({ name, parent, confirmed, proposed, problems, project, cited, excludes: [], includes: [], log: [['2026-08-20', 'Theme created']], definition: '', ...extra,
@@ -126,9 +126,9 @@
       } });
     remover(from, { theme, done });
   }
-  const ask = from => (asker = asker || dialog({ title: 'Suggest themes', ok: 'Start', note: 'The agent looks for groups of references that no theme covers. Its suggestions wait in Suggested keywords until you accept them.',
+  const ask = from => (asker = asker || dialog({ title: 'Suggest themes', ok: 'Start', note: 'The agent looks for groups of references that no theme covers. What it finds waits in Suggestions until you accept it.',
     body: '<div class="choices" role="radiogroup" aria-label="Which references">' + VocabularyUI.choice('scope', 'left', '95 references without a theme', '63 with no theme found and 32 still to sort.', true) + VocabularyUI.choice('scope', 'all', 'All 214 references', 'It can also suggest to split a large theme.') + '</div>',
-    onOk: () => say('The agent is reading your keywords and a sample of references. Its themes will wait in <a href="keyword-review.html">Suggested keywords</a>.') }))(from);
+    onOk: () => say('The agent is reading your keywords and a sample of references. Its themes will wait in <a href="keyword-review.html">Suggestions</a>.') }))(from);
 
   window.ThemeParts = { themes, refs, log, references, edit, add, move, remove, ask, openRef };
 })();

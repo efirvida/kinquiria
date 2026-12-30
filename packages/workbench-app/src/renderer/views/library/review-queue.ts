@@ -75,7 +75,7 @@ export const subjectOf = (pair: ProposalView) => ({
   term: pair.rules.find((rule) => rule.conceptLabel !== undefined)?.conceptLabel,
 });
 
-/** Suggested keywords, one entry per keyword and library, in the order they first appear. A withdrawn one is not kept. */
+/** Suggestions, one entry per keyword and library, in the order they first appear. A withdrawn one is not kept. */
 function keywordItems(views: readonly InferredView[]): QueueItem[] {
   const groups = new Map<string, { first: InferredView; grounds: InferredGround[] }>();
   for (const view of views) {

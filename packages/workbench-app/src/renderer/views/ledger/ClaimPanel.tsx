@@ -558,6 +558,7 @@ function History({ claim }: { claim: ClaimDetail }) {
 export function ClaimPanel({
   claim,
   onEdit,
+  onEvidence,
   onCompare,
   onCheck,
   onSearched,
@@ -568,6 +569,7 @@ export function ClaimPanel({
 }: {
   claim: ClaimDetail;
   onEdit(): void;
+  onEvidence(): void;
   /** A piece of evidence that is a theorem, to be read beside the claim. */
   onCompare(evidence: string): void;
   onCheck(): void;
@@ -633,7 +635,7 @@ export function ClaimPanel({
             label={t`Claim options`}
             rows={[
               { label: t`Edit…`, icon: "pencil", run: onEdit },
-              { label: t`Add evidence…`, icon: "quote", run: onEdit },
+              { label: t`Add evidence…`, icon: "quote", run: onEvidence },
               { label: t`Make a note`, icon: "comment", run: onNote },
               { label: t`Copy the text`, icon: "copy", run: () => void copyText(claim.text) },
               ...(cited?.target.ref === undefined
@@ -704,7 +706,7 @@ export function ClaimPanel({
       <section aria-label={t`Evidence`}>
         <div className="lg-sec">
           <h2 className="ref-label">{t`Evidence`}</h2>
-          <button className="btn btn-sm" type="button" onClick={onEdit}>
+          <button className="btn btn-sm" type="button" onClick={onEvidence}>
             {t`Add evidence…`}
           </button>
         </div>

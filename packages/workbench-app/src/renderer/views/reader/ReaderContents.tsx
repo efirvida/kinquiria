@@ -164,6 +164,7 @@ export function ReaderContents({
       title: string,
       icon: IconName,
       items: readonly DetectedObject[],
+      ownOf: (item: DetectedObject) => IconName = () => icon,
     ): ContentsRow[] =>
       items.length === 0
         ? []
@@ -171,12 +172,15 @@ export function ReaderContents({
             { id, title, level: 0, page: undefined, parent: true, icon, trail: items.length },
             ...items.map((item, at) => ({
               id: `${id}.${at}`,
-              title: item.caption === undefined ? nameOf(item) : captionOnce(item.caption),
+              title:
+                item.caption === undefined
+                  ? t`${nameOf(item)} on page ${item.page}`
+                  : captionOnce(item.caption),
               level: 1,
               page: item.page,
               object: item,
               parent: false,
-              icon,
+              icon: ownOf(item),
               trail: item.page,
             })),
           ];
@@ -184,10 +188,13 @@ export function ReaderContents({
       ...(sections ?? []),
       ...group("figures", t`Figures`, "image", figures),
       ...group("tables", t`Tables`, "table", tables),
-      ...group(UNNAMED, t`Without a caption`, "image", [
-        ...uncaptioned.figures,
-        ...uncaptioned.tables,
-      ]),
+      ...group(
+        UNNAMED,
+        t`Without a caption`,
+        "image",
+        [...uncaptioned.figures, ...uncaptioned.tables].sort((a, b) => a.page - b.page),
+        (item) => (uncaptioned.tables.includes(item) ? "table" : "image"),
+      ),
     ];
   }, [sections, found, nameOf, t]);
 

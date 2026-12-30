@@ -22,6 +22,7 @@ import { useRelationNames } from "./useRelationNames";
 export function EditClaim({
   claim,
   proof,
+  adding = false,
   plan,
   onDone,
   onCancel,
@@ -29,6 +30,8 @@ export function EditClaim({
   claim?: ClaimDetail | undefined;
   /** The theorem a new claim is begun from. */
   proof?: ProofPlace | undefined;
+  /** The window is for its evidence, and opens there. */
+  adding?: boolean;
   plan: Plan | undefined;
   onDone(id: string): void;
   onCancel(): void;
@@ -72,7 +75,13 @@ export function EditClaim({
   const next = claim?.status === "promoted" ? claim.revision + 1 : undefined;
   return (
     <Asking
-      title={claim === undefined ? t`New claim` : t`Edit ${claim.id}`}
+      title={
+        claim === undefined
+          ? t`New claim`
+          : adding
+            ? t`Add evidence to ${claim.id}`
+            : t`Edit ${claim.id}`
+      }
       note={
         next === undefined
           ? t`One sentence that evidence can support or contradict.`
@@ -102,7 +111,7 @@ export function EditClaim({
       }}
     >
       <StatementFields
-        text={{ value: text, onChange: setText, label: t`What do you claim?`, box }}
+        text={{ value: text, onChange: setText, label: t`What do you claim?`, box, waits: adding }}
         scope={{
           value: scope,
           onChange: setScope,
@@ -153,6 +162,7 @@ export function EditClaim({
         kinds={["passage", "note", "result", "proof"]}
         lines={lines}
         fixed={next !== undefined}
+        focused={adding}
         onLines={setLines}
       />
     </Asking>

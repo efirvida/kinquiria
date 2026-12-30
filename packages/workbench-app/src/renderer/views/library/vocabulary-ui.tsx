@@ -187,7 +187,7 @@ export function SayLine() {
 export function QueueLink() {
   return (
     <a href={HREF["review-queue"]}>
-      <Trans>Suggested keywords</Trans>
+      <Trans>Suggestions</Trans>
     </a>
   );
 }
@@ -310,7 +310,7 @@ export function SuggestKeywords({
     <VocabularyDialog
       title={t`Suggest missing keywords`}
       ok={t`Start`}
-      note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in Suggested keywords until you accept them.`}
+      note={t`The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in Suggestions until you accept them.`}
       disabled={(all ? total : without) === 0}
       onClose={onClose}
       onOk={async () => {
@@ -366,7 +366,7 @@ export function useImportVocabulary(
       ? t`No library here can be changed`
       : libraryId == null || libraryId === reviewed.id
         ? undefined
-        : t`Suggested keywords holds the suggestions for ${nameOf(reviewed)} only`;
+        : t`Suggestions holds those for ${nameOf(reviewed)} only`;
   return {
     row: { label: t`Import a vocabulary…`, icon: "book-open", run: () => setOpen(true), reason },
     dialog: open && reviewed !== undefined && (
@@ -396,7 +396,7 @@ function ImportVocabulary({ libraryId, onClose }: { libraryId: string; onClose()
     <VocabularyDialog
       title={t`Import a vocabulary`}
       ok={t`Look for matches`}
-      note={t`A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in Suggested keywords until you accept it.`}
+      note={t`A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in Suggestions until you accept it.`}
       disabled={file === undefined}
       onClose={onClose}
       onOk={async () => {

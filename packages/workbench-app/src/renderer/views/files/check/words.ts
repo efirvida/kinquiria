@@ -545,7 +545,12 @@ export function wordsOf(finding: Finding): Words {
           v("where") === "abstract"
             ? say(msg`${v("id")} is in the abstract and no panel reviewed it`)
             : say(msg`${v("id")} is in the conclusions and no panel reviewed it`),
-        body: [v("text"), say(msg`You see how many calls a review takes before it starts.`)],
+        body: [
+          v("text"),
+          say(
+            msg`A panel is several AI reviewers who read the claim without seeing each other, and you answer them. Nothing starts until you say so.`,
+          ),
+        ],
       };
     case "claims_supported":
       return {

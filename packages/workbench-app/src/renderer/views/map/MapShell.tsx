@@ -628,6 +628,11 @@ function Shell({ session, notes: noteSession }: { session: MapSession; notes: No
                 }}
               />
             )}
+            {loaded && map.nodes.length === 0 && (
+              <p className="map-hint">
+                {t`Add a note, a reference, a claim or a figure with Add, and connect them as you see them.`}
+              </p>
+            )}
             {loaded && !suggested.waiting && (
               <MapActionsContext.Provider value={actions}>
                 <MapCanvas

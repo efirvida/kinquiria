@@ -51,7 +51,7 @@
           <summary class="section-label"><svg class="i i-sm twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="label">Vocabulary</span><span class="chip chip-selected" title="16 proposals wait for a person">16</span></summary>
           <nav class="tree" aria-label="Vocabulary">
             <a class="tree-row" href="keywords.html"><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg><span class="label">Keywords</span><span class="trail"><span class="badge-count" title="318 keywords">318</span></span></a>
-            <a class="tree-row" href="keyword-review.html"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Suggested keywords</span><span class="trail"><span class="chip chip-selected" title="16 proposals wait for a person">16</span></span></a>
+            <a class="tree-row" href="keyword-review.html"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg><span class="label">Suggestions</span><span class="trail"><span class="chip chip-selected" title="16 proposals wait for a person">16</span></span></a>
             <a class="tree-row" href="vocabulary-map.html"><svg class="i" aria-hidden="true"><use href="#i-scatter"/></svg><span class="label">Vocabulary map</span></a>
           </nav>
         </details>

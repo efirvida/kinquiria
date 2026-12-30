@@ -106,7 +106,7 @@
       if ($('#kd-project-toggle')) $('#kd-project-toggle').onclick = () => { fixture().toggleProject([row.name]); onChange({kind: 'project'}); };
       $('#edit-term').onclick = () => editTerm([row], onChange);
       $('#kd-copy').onclick = () => say('Copied: <code>[[' + (isTerm ? 'term' : 'kw') + ':' + name + ']]</code>');
-      if ($('#kd-ask')) $('#kd-ask').onclick = () => say('The agent is reading ' + plural(row.count, 'reference') + ' of ' + name + '. The variants it finds will wait in <a href="keyword-review.html">Suggested keywords</a>.');
+      if ($('#kd-ask')) $('#kd-ask').onclick = () => say('The agent is reading ' + plural(row.count, 'reference') + ' of ' + name + '. The variants it finds will wait in <a href="keyword-review.html">Suggestions</a>.');
       if ($('#kd-split')) $('#kd-split').onclick = () => {
         const {terms} = fixture(), at = terms.indexOf(row.term), term = row.term;
         terms.splice(at, 1); onChange({kind: 'term'});

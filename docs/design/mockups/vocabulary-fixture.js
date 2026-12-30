@@ -29,7 +29,7 @@
     {form: 'spectrum loading', extracted: 9, inferred: 2, manual: 0, printed: ['spectrum loading', 'Spectrum loading']},
     {form: 'stiffness degradation', extracted: 3, inferred: 5, manual: 0, printed: ['stiffness degradation']},
     {form: 'bond line thickness', extracted: 7, inferred: 0, manual: 0, printed: ['bond line thickness', 'Bond-line thickness']},
-    {form: 'wohler curve', extracted: 5, inferred: 1, manual: 0, printed: ['Wöhler curve', 'Wohler curve'], pending: 'A proposal to make it a variant of “s-n curve” waits in Suggested keywords'},
+    {form: 'wohler curve', extracted: 5, inferred: 1, manual: 0, printed: ['Wöhler curve', 'Wohler curve'], pending: 'A proposal to make it a variant of “s-n curve” waits in Suggestions'},
     {form: 'scarf repair', extracted: 0, inferred: 0, manual: 3, printed: []},
     {form: 'damage accumulation', extracted: 0, inferred: 4, manual: 0, printed: []},
     {form: 'rainflow counting', extracted: 9, inferred: 0, manual: 0, printed: ['rainflow counting', 'Rainflow counting']},

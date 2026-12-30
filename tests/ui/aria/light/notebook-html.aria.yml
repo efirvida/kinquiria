@@ -63,7 +63,7 @@
   - text: Reproduce and share
   - list "Reproduce and share":
     - listitem:
-      - link "Run again and compare":
+      - link "Kept results":
         - /url: analysis-results.html
     - listitem:
       - link "Package to deposit":
@@ -171,6 +171,7 @@
     - text: "/B4 requested: data\\/coupons_b4\\.csv FileNotFoundError: no such file: 'data\\/coupons_b4\\.csv' at line \\d+ of this cell/"
     - button /Go to line \d+/
     - button "Ask the agent to fix it"
+    - group: Details
   - region "Code cell 4, written by the agent, not run":
     - button "Run cell"
     - text: "[ ] not run Written by the agent in"

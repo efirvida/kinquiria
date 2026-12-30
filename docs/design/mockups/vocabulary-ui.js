@@ -113,7 +113,7 @@
   let importer, suggester;
   const importDialog = from => (importer = importer || dialog({
     title: 'Import a vocabulary', ok: 'Look for matches',
-    note: 'A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in Suggested keywords until you accept it.',
+    note: 'A published list of subjects can show that two of your keywords mean the same. Your references keep their own keywords, and each match waits in Suggestions until you accept it.',
     body: '<div class="vt-file"><button class="btn" type="button" data-choose>' + icon('folder-open') + 'Choose a file…</button><span class="meta trunc" data-file role="status">No file chosen</span></div>'
       + '<p class="field-help">A SKOS file (.rdf, .ttl, .nt), or a table (.csv, .tsv) with the name of each subject and, if it has them, its code and its other names.</p>',
     onOpen: root => {
@@ -121,16 +121,16 @@
       ok.disabled = true; file.textContent = 'No file chosen';
       choose.onclick = () => { file.textContent = 'MSC2020.ttl'; ok.disabled = false; };
     },
-    onOk: () => say('MSC2020: 6,206 subjects read, 2 suggestions. They wait in <a href="keyword-review.html">Suggested keywords</a>.'),
+    onOk: () => say('MSC2020: 6,206 subjects read, 2 suggestions. They wait in <a href="keyword-review.html">Suggestions</a>.'),
   }))(from);
   const suggestDialog = from => (suggester = suggester || dialog({
     title: 'Suggest missing keywords', ok: 'Start',
-    note: 'The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in Suggested keywords until you accept them.',
+    note: 'The agent reads references that have no keywords and suggests some, with the sentence each one comes from. They wait in Suggestions until you accept them.',
     body: '<div class="choices" role="radiogroup" aria-label="Which references">' + choice('which', 'none', '12 references without keywords', 'It reads their title and abstract, 25 references at a time.', true)
       + choice('which', 'all', 'All 214 references', 'Takes longer. It never repeats a suggestion you rejected.') + '</div>',
     onOk: () => {
-      say('The agent is reading 12 references. Its suggestions will wait in <a href="keyword-review.html">Suggested keywords</a>.');
-      setTimeout(() => say('The agent finished. 9 new suggestions wait in <a href="keyword-review.html">Suggested keywords</a>.'), 6000);
+      say('The agent is reading 12 references. Its suggestions will wait in <a href="keyword-review.html">Suggestions</a>.');
+      setTimeout(() => say('The agent finished. 9 new suggestions wait in <a href="keyword-review.html">Suggestions</a>.'), 6000);
     },
   }))(from);
 

@@ -240,7 +240,7 @@ for (const pair of [...screens, ...withoutModel]) {
       await seedLiteratureParity(app, { includeImport: library.page === "folder import" });
     }
     if (library?.page === "library") await seedReference(app);
-    // Every Library mockup draws the same side panel, with a count on Suggested keywords and on Taxonomy.
+    // Every Library mockup draws the same side panel, with a count on Suggestions and on Taxonomy.
     if (library !== undefined || reader !== undefined) await seedPanelCounts(app);
     const result: Result = { screen: titleOf(pair), theme: info.project.name, status: "error", missing: 0, extra: 0, unavailable: 0, honestUnavailable: [], differences: [] };
     const server = await startServer();

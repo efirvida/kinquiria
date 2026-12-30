@@ -1,6 +1,6 @@
 import type { Methods } from "@kinquiria/workbench-server/protocol";
 import type { useBridge } from "../../../bridge/bridge";
-import { reviewHref } from "../../../route";
+import { HREF, parseRoute, reviewHref } from "../../../route";
 
 export type Review = Methods["reviews.get"]["result"];
 export type Round = Review["rounds"][number];
@@ -42,5 +42,25 @@ export async function setUpReview(
   const { reviews } = await bridge.request("reviews.list", { subject });
   const waiting = reviews.find(({ step }) => step === "draft");
   const { id } = waiting ?? (await bridge.request("reviews.create", { subject, level: "panel" }));
+  goReview(id);
+}
+
+/** Where the person was when they opened each review, to go back to it. */
+const from = new Map<string, string>();
+
+export function goReview(id: string): void {
+  from.set(id, window.location.hash);
   window.location.hash = reviewHref(id);
+}
+
+/** The way back from a review: the place the person came from when it is not the Agent, and its start page when it is. */
+export function wayBack(id: string): {
+  readonly href: string;
+  readonly place?: "files" | "ledger";
+} {
+  const hash = from.get(id);
+  const place = hash === undefined ? undefined : parseRoute(hash);
+  return hash !== undefined && (place === "files" || place === "ledger")
+    ? { href: hash, place }
+    : { href: HREF.agent };
 }

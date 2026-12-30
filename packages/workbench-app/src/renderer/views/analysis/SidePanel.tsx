@@ -163,7 +163,7 @@ export function SidePanel({
                 >
                   <Icon name="refresh" />
                   <span className="label">
-                    <Trans>Run again and compare</Trans>
+                    <Trans>Kept results</Trans>
                   </span>
                 </a>
               </li>

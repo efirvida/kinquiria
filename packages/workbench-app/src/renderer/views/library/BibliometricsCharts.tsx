@@ -158,6 +158,8 @@ export function BibliometricsCharts({
   const nothing = (lacks: string, completes = true): ReactNode => (
     <NothingToDraw completes={completes}>{lacks}</NothingToDraw>
   );
+  const asWorks = (count: number) => t`${plural(count, { one: "work", other: "works" })}`;
+  const asTimes = (count: number) => t`${plural(count, { one: "time", other: "times" })}`;
   const nowhere = t`It is not known where the authors of these works work.`;
   const rankBlock = (
     id: string,
@@ -186,7 +188,7 @@ export function BibliometricsCharts({
           rows={rows}
           empty={nothing(lacks, kind !== "keyword" && kind !== "institution")}
           of={unit === "works" ? works : times}
-          unit={unit === "works" ? t`works` : t`times`}
+          unit={unit === "works" ? asWorks : asTimes}
           open={open.has(id)}
           onToggle={() => toggle(id)}
           onChoose={drill(kind)}
@@ -325,7 +327,7 @@ export function BibliometricsCharts({
                   rows={countries}
                   empty={null}
                   of={times}
-                  unit={t`times`}
+                  unit={asTimes}
                   open={open.has("countries")}
                   onToggle={() => toggle("countries")}
                   onChoose={drill("country")}

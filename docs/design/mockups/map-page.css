@@ -11,3 +11,5 @@
 /* The answer to a suggested card is on the card when it is pointed at, focused or selected; Details has it too. */
 .nd.is-proposed:not(.is-selected, :hover, :focus-within) .nd-actions { visibility: hidden; }
 .cv-minimap.is-collapsed .mm-toggle svg { display: block; width: 16px; height: 16px; }
+/* On a map with no cards yet: how it is begun. */
+.map-hint { position: absolute; z-index: 1; inset-inline: 0; top: 40%; margin: 0 auto; max-width: 46ch; padding: 0 var(--s-4); text-align: center; color: var(--ink-muted); pointer-events: none; }

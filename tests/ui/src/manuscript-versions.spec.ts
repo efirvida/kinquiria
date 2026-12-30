@@ -1,4 +1,4 @@
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { button, choose, openFiles } from "./files-parity.ts";
@@ -130,7 +130,7 @@ test("a version opens in a tab of its own, to read and to copy from beside the t
   await expect(page.locator(".view-lines").filter({ hasText: "In our tests" })).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "Open files" }).getByRole("tab");
   await expect(tabs).toHaveCount(2);
-  await expect(tabs.nth(1)).toContainText("main.tex, yesterday, 18:40");
+  await expect(tabs.nth(1)).toContainText("main.tex, Sent to Priya");
   await button(page, "Open the text of now").click();
   await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
   await source(page).waitFor({ state: "attached" });
@@ -140,11 +140,24 @@ test("a version opens in a tab of its own, to read and to copy from beside the t
   rmSync(join(app.fixture.projectDir, "main.tex"));
   await expect(page.locator(".hs-bar")).toContainText("The file is not in the project any more", { timeout: 15_000 });
   await expect(button(page, "Open the text of now")).toHaveCount(0);
-  writeFileSync(join(app.fixture.projectDir, "main.tex"), now);
+  await button(page, "Bring the file back with this text").click();
+  await expect.poll(() => existsSync(join(app.fixture.projectDir, "main.tex"))).toBe(true);
+  expect(saved(app)).toContain("In our tests");
+  await tabs.nth(1).click();
   await expect(button(page, "Open the text of now")).toBeVisible({ timeout: 15_000 });
   // It is a look at the past, not a file that was left open.
   await page.waitForTimeout(500);
   await page.reload();
   await source(page).waitFor({ state: "attached" });
   await expect(tabs).toHaveCount(1);
+});
+
+test("a version opens beside the text of now, to compare them", async ({ page, app }) => {
+  await seedVersions(app);
+  await open(page, app);
+  await button(page, "More for Sent to Priya").click();
+  await choose(page, "Open it beside the text");
+  const side = (name: string) => page.getByRole("region", { name });
+  await expect(side("Files on the right").getByRole("tab", { name: /main\.tex, Sent to Priya/ })).toHaveAttribute("aria-selected", "true");
+  await expect(side("Files on the left").getByRole("tab", { name: "main.tex" })).toHaveAttribute("aria-selected", "true");
 });

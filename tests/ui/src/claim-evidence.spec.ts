@@ -69,7 +69,8 @@ test("a claim is written with a passage, the passage is found, and the person ac
   // An accepted claim takes more evidence, against it too, and keeps what it has.
   await dock(page).getByRole("button", { name: "Claim options" }).click();
   await page.getByRole("menuitem", { name: "Add evidence…" }).click();
-  const edit = page.getByRole("dialog", { name: /^Edit C-/ });
+  const edit = page.getByRole("dialog", { name: /^Add evidence to C-/ });
+  await expect(edit.getByRole("button", { name: "From a passage…" })).toBeFocused();
   await expect(edit.getByRole("button", { name: /^Remove / })).toHaveCount(0);
   await choose(page, "note", "frequency");
   await edit.getByRole("combobox", { name: "How it bears on the claim" }).selectOption({ label: "Against" });
@@ -119,7 +120,7 @@ test("a passage that is not in the text is kept with the draft and said, and the
   await expect(accept(page)).toBeDisabled();
   await expect(accept(page)).toHaveAttribute("title", "Every passage has to be found in its source first.");
   await dock(page).getByRole("button", { name: "Claim options" }).click();
-  await page.getByRole("menuitem", { name: "Add evidence…" }).click();
+  await page.getByRole("menuitem", { name: "Edit…" }).click();
   const edit = page.getByRole("dialog", { name: /^Edit C-/ });
   await edit.getByRole("button", { name: /^Remove / }).nth(1).click();
   await edit.getByRole("button", { name: "Save as a draft" }).click();

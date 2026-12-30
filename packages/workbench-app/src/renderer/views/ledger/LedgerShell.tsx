@@ -62,7 +62,13 @@ const listOf = (opened: string | undefined): Shown =>
       : { part: "all" };
 
 type Asked =
-  | { readonly kind: "edit"; readonly claim?: ClaimDetail; readonly proof?: ProofPlace }
+  | {
+      readonly kind: "edit";
+      readonly claim?: ClaimDetail;
+      readonly proof?: ProofPlace;
+      /** It opens at its evidence. */
+      readonly adding?: true;
+    }
   | { readonly kind: "compare"; readonly evidence: string }
   | { readonly kind: "check" | "searched"; readonly id: string }
   | { readonly kind: "note"; readonly claim: ClaimDetail }
@@ -188,6 +194,7 @@ export function LedgerShell() {
         <EditClaim
           claim={asked.claim}
           proof={asked.proof}
+          adding={asked.adding === true}
           plan={plan.data}
           onCancel={close}
           onDone={(id) => {
@@ -425,6 +432,7 @@ export function LedgerShell() {
             key={claim.id}
             claim={claim}
             onEdit={() => setAsked({ kind: "edit", claim })}
+            onEvidence={() => setAsked({ kind: "edit", claim, adding: true })}
             onCompare={(evidence) => setAsked({ kind: "compare", evidence })}
             onCheck={() => setAsked({ kind: "check", id: claim.id })}
             onSearched={() => setAsked({ kind: "searched", id: claim.id })}

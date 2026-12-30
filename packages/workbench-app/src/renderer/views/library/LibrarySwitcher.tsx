@@ -184,7 +184,7 @@ export function LibrarySwitcher({
         </span>
       ),
     },
-    { label: t`Suggested keywords`, icon: "inbox", route: "review-queue", end: proposals },
+    { label: t`Suggestions`, icon: "inbox", route: "review-queue", end: proposals },
     { label: t`Vocabulary map`, icon: "scatter", route: "vocabulary-map", end: undefined },
   ] as const;
   const section = { className: "panel-section is-folded", summaryClass: "section-label" };

@@ -41,7 +41,7 @@
     - navigation "Vocabulary":
       - link /Keywords \d+/:
         - /url: keywords.html
-      - link /Suggested keywords \d+/:
+      - link /Suggestions \d+/:
         - /url: keyword-review.html
       - link "Vocabulary map":
         - /url: vocabulary-map.html

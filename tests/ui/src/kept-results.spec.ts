@@ -11,7 +11,7 @@ test("from Analysis one runs everything, sees how it went, and goes to the analy
   await openApp(page, app);
   await page.getByRole("link", { name: "Analysis", exact: true }).click();
   const side = page.getByRole("complementary", { name: "Analysis side panel" });
-  await side.getByRole("link", { name: "Run again and compare" }).click();
+  await side.getByRole("link", { name: "Kept results" }).click();
   await expect(page).toHaveURL(/#\/kept-results$/);
   const main = page.getByRole("main", { name: "Kept results" });
   await expect(main.getByRole("status")).toContainText("the 4 analyses behind your 5 kept results");
@@ -41,6 +41,14 @@ test("from Analysis one runs everything, sees how it went, and goes to the analy
   await expect(page).toHaveURL(/#\/notebook$/);
   await expect(page.getByRole("tab", { name: /^bootstrap\.py/ })).toBeVisible();
   await expect(side.getByRole("link", { name: "bootstrap.py" })).toHaveAttribute("aria-current", "page");
+});
+
+test("with nothing kept it says what to do and leads to the documents", async ({ page, app }) => {
+  await openApp(page, app, "#/kept-results");
+  const main = page.getByRole("main", { name: "Kept results" });
+  await expect(main.getByRole("heading", { name: "Keep a figure or a table" })).toBeVisible();
+  await main.getByRole("link", { name: "Open Analysis" }).click();
+  await expect(page).toHaveURL(/#\/notebook/);
 });
 
 test("with no environment nothing can be pressed that would not run, and it says why", async ({ page, app }) => {

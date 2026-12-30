@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1440">
-<title>Suggested keywords — Library — Kinquiria</title>
+<title>Suggestions — Library — Kinquiria</title>
 <script src="theme.js"></script>
 <script src="shared-ui.js"></script>
 <!-- Mockup only: fonts load from Google Fonts. The real app bundles IBM Plex locally (SIL Open Font License). -->
@@ -132,8 +132,8 @@
     <aside class="sidepanel" aria-label="Library side panel" data-current="review"></aside>
     <script src="library-sidepanel.js"></script>
 
-    <main class="main" aria-label="Suggested keywords">
-      <h1 class="sr-only">Suggested keywords</h1>
+    <main class="main" aria-label="Suggestions">
+      <h1 class="sr-only">Suggestions</h1>
       <div class="toolbar vt-toolbar" role="toolbar" aria-label="Queue filters">
         <div class="menu-anchor"><button class="btn btn-sm" type="button" id="rq-filter" aria-haspopup="menu" aria-expanded="false" aria-controls="rq-filter-menu"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><span>Filters</span></button>
           <div class="menu vt-menu-start" id="rq-filter-menu" role="menu" aria-label="Filters" hidden>
@@ -235,7 +235,7 @@
     const none = !items.some(shows);
     $('#rq-list').hidden = none; $('#rq-empty').hidden = !none;
     $('#rq-empty').innerHTML = n ? '<p>Nothing matches these filters.</p><button class="btn" type="button" id="rq-clear">Clear filters</button>'
-      : '<p><b>Nothing to review.</b></p><p>What the agent suggests about your keywords and themes waits here until you accept or reject it.</p><button class="btn" type="button" id="rq-ask">' + icon('sparkle', 'i ico-agent') + 'Suggest missing keywords…</button>';
+      : '<p><b>Nothing to review.</b></p><p>What is suggested about your keywords and themes, and the names that may be one person, waits here until you accept or reject it.</p><button class="btn" type="button" id="rq-ask">' + icon('sparkle', 'i ico-agent') + 'Suggest missing keywords…</button>';
     if ($('#rq-clear')) $('#rq-clear').onclick = () => { filters.clear(); paintFilters(); draw(); };
     if ($('#rq-ask')) $('#rq-ask').onclick = event => VocabularyUI.suggestDialog(event.currentTarget);
     $$('.rq-group').forEach(g => g.addEventListener('toggle', () => { if (g.open) folded.delete(g.dataset.kind); else folded.add(g.dataset.kind); }));

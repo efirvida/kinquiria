@@ -60,8 +60,8 @@
     closed: () => draw({ meta: 'The application was closed while they ran, today 11:52, with 1 of 4 done.', button: START('Run again'), runs: blank('not run', 1) }),
     failed: () => draw({ meta: 'It could not run today 11:52. The analyses run in a copy of the project, and it does not fit on this disk: it needs 3.4 GB free.', button: START('Run again'), runs: blank('waiting') }),
     empty() {
-      draw({ meta: 'Nothing to run yet. Keep a figure or a table that a script or a notebook makes, and here you can run it again and compare.', button: '', runs: [] });
-      $('.rc-list', page).textContent = '';
+      draw({ meta: 'Nothing to run yet.', button: '', runs: [] });
+      $('.rc-list', page).innerHTML = '<div class="empty-place"><h2>Keep a figure or a table</h2><p>Press Keep under what a script or a notebook makes. Here you run it again and see whether it comes out the same.</p><p class="empty-acts"><a class="btn" href="notebook.html">Open Analysis</a></p></div>';
     },
     'no-environment': () => draw({ meta: LEAD, button: START('Run', ' disabled aria-describedby="rc-why"'), runs: blank(''), notice: `<div class="notice" id="rc-why">${icon('alert')}<p>There is no environment they can run in. <a class="cite" href="environments.html">Manage environments</a></p></div>` }),
     table: both(0),

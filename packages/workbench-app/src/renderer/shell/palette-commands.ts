@@ -84,7 +84,12 @@ export function commandsOfTheApplication(): Command[] {
       },
     },
     place(t`Open the vocabulary`, library, "keywords", t`keywords tags`),
-    place(t`Suggested keywords`, library, "review-queue", t`review accept suggestions synonyms`),
+    place(
+      t`Suggestions`,
+      library,
+      "review-queue",
+      t`review accept keywords synonyms authors same person`,
+    ),
     there("library", t`Check for retractions…`, library, t`retracted withdrawn correction`),
     place(t`Open the themes`, library, "taxonomy", t`taxonomy collections classify folders`),
     place(t`Open the vocabulary map`, library, "vocabulary-map", t`network graph keywords`),
@@ -120,7 +125,7 @@ export function commandsOfTheApplication(): Command[] {
       t`remote server cluster SSH jobs queue Slurm HPC Colab`,
     ),
     place(t`Manage environments`, analysis, "environments", t`packages conda pixi kernel install`),
-    place(t`Run again and compare`, analysis, "kept-results", t`reproduce results`),
+    place(t`Kept results`, analysis, "kept-results", t`run again compare reproduce`),
     place(
       t`Package to deposit`,
       analysis,

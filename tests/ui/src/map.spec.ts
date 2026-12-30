@@ -662,6 +662,7 @@ test("a new map is an empty canvas file that opens; it is renamed and deleted fr
   expect(disk(app, "maps/ideas.canvas")).toMatchObject({ nodes: [], edges: [] });
   await expect(sideMaps(page).getByRole("treeitem", { name: "ideas" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".react-flow__node")).toHaveCount(0);
+  await expect(page.getByText("Add a note, a reference, a claim or a figure with Add")).toBeVisible();
 
   await tool(page, "More").click();
   await item(page, "Rename map…").click();

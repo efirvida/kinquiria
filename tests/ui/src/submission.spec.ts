@@ -5,6 +5,7 @@ import { modelServer } from "../../../packages/workbench-server/src/test-model-s
 import { button, openFiles } from "./files-parity.ts";
 import { type LibraryApp, openApp, test } from "./library-app.ts";
 import { fakeLatexmk } from "./manuscript-build-fake.ts";
+import { panelModels } from "./review-parity.ts";
 import { dock, saved, seedManuscript, source, statusBar } from "./manuscript-parity.ts";
 
 /** What a person does with the check before submitting (submission-check.html; ADR-0023). */
@@ -205,4 +206,23 @@ test("the check is read beside its manuscript: a finding is shown in the text on
   await page.keyboard.press("Control+w");
   await expect(right.getByRole("tab", { name: "Check before submitting" })).toHaveCount(0);
   await expect(left.getByRole("heading", { name: "Check before submitting" })).toBeVisible();
+});
+
+test.describe("with models", () => {
+  test.use({ agent: { each: [{ version: 1, steps: [] }], openModels: panelModels() } });
+
+  test("without a journal it checks too, and a review begun from it comes back to the same finding", async ({ page, app }) => {
+    await app.call("routing.set", { scope: "project", kind: "conversation", model: { provider: "anthropic", id: "claude-sonnet", family: "Claude" } });
+    const reviewer = { provider: "anthropic", id: "claude-opus", family: "Claude" };
+    for (const kind of ["reviewing", "judging"]) await app.call("routing.set", { scope: "project", kind, models: [reviewer] });
+    await open(page, app);
+    await viewer(page).getByRole("button", { name: "Check without a journal" }).click();
+    await expect(viewer(page)).toContainText("checked");
+    await openSection(page, "Claims");
+    await row(page, /no panel/i).first().click();
+    await dock(page).getByRole("button", { name: "Have it reviewed…" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Open in Agent" }).click();
+    await page.getByRole("link", { name: "Back to Files" }).click();
+    await expect(viewer(page).locator(".sc-row[aria-current=true]")).toContainText(/no panel/i);
+  });
 });

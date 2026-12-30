@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useState } from "react";
-import { messageOf } from "../../bridge/bridge";
+import { messageOf, useRequest } from "../../bridge/bridge";
 import { Ask } from "../../ui/Ask";
 import { useTrash } from "../../ui/useTrash";
 import { extensionOf } from "./menus";
@@ -12,6 +12,7 @@ export function DeleteAsk({
   dir,
   others = [],
   unsaved,
+  path,
   onCancel,
   onConfirm,
 }: {
@@ -21,6 +22,8 @@ export function DeleteAsk({
   others?: readonly string[];
   /** The file, or one of the folder, is open with text that is not saved: it goes too. */
   unsaved: boolean;
+  /** The file, when it is only one: its versions are asked for. */
+  path?: string | undefined;
   onCancel(): void;
   /** Deletes it; it throws what the server refused. */
   onConfirm(how: { readonly forGood?: true }): Promise<void>;
@@ -34,6 +37,8 @@ export function DeleteAsk({
   const count = others.length + 1;
   const named = [shown, ...others];
   const folders = named.some((one) => one.endsWith("/"));
+  const history = useRequest("history.list", path === undefined ? null : { path });
+  const kept = (history.data?.versions.length ?? 0) + (history.data?.named.length ?? 0) > 0;
   const names = new Intl.ListFormat(i18n.locale).format(
     named.length > 5
       ? [...named.slice(0, 4), t`${plural(named.length - 4, { other: "# more" })}`]
@@ -120,7 +125,16 @@ export function DeleteAsk({
         { label: t`Cancel`, focus: true, run: onCancel },
         { label: trash.action, look: "danger", icon: "trash", busy, run: confirm },
       ]}
-    />
+    >
+      {kept && (
+        <p className="meta">
+          <Trans>
+            The versions of its text stay in the project. A new file with this name and in this
+            place has them.
+          </Trans>
+        </p>
+      )}
+    </Ask>
   );
 }
 

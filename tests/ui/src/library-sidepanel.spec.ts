@@ -34,7 +34,7 @@ test("the Vocabulary section lists the rows of the mockup, and Vocabulary map is
   await seedPanelCounts(app);
   await openApp(page, app, "#/library/keywords");
   const vocabulary = side(page).getByRole("navigation", { name: "Vocabulary", exact: true });
-  await expect(vocabulary.getByRole("link")).toHaveText([/^Keywords/, /^Suggested keywords/, /^Vocabulary map$/]);
+  await expect(vocabulary.getByRole("link")).toHaveText([/^Keywords/, /^Suggestions/, /^Vocabulary map$/]);
   const map = vocabulary.getByRole("link", { name: "Vocabulary map", exact: true });
   await expect(map).toHaveAttribute("href", "#/library/vocabulary-map");
   await expect(map).not.toHaveAttribute("aria-disabled", "true");

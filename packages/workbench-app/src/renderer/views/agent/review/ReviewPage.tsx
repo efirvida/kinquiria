@@ -1,7 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../../bridge/bridge";
-import { HREF } from "../../../route";
 import { AgentButton, NeedsModel, Reason } from "../../../ui/AgentModel";
 import { Failure } from "../../../ui/Failure";
 import { Icon } from "../../../ui/Icon";
@@ -9,7 +8,7 @@ import { clock } from "../../../ui/when";
 import { Answers } from "./Answers";
 import { Draft } from "./Draft";
 import { Outcome } from "./Outcome";
-import { isUnderWay, partsOf, type Review, shortOf } from "./review-model";
+import { isUnderWay, partsOf, type Review, shortOf, wayBack } from "./review-model";
 import { UnderWay } from "./UnderWay";
 
 /** What the page says under its title: what is reviewed, and where the review is. */
@@ -62,6 +61,13 @@ export function ReviewPage({ id }: { id: string }) {
       return false;
     }
   };
+  const back = wayBack(id);
+  const backTo =
+    back.place === "files"
+      ? t`Back to Files`
+      : back.place === "ledger"
+        ? t`Back to Claims`
+        : t`Back to the session`;
   let body: ReactNode = null;
   if (review?.step === "draft") body = <Draft review={review} act={act} />;
   else if (review?.step === "answers")
@@ -75,9 +81,9 @@ export function ReviewPage({ id }: { id: string }) {
           <div className="s-row">
             <a
               className="btn btn-ghost btn-icon btn-sm"
-              href={HREF.agent}
-              aria-label={t`Back to the session`}
-              title={t`Back to the session`}
+              href={back.href}
+              aria-label={backTo}
+              title={backTo}
             >
               <Icon name="arrow-left" />
             </a>

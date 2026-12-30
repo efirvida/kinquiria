@@ -25,6 +25,7 @@ export function EvidenceField<R extends string>({
   lines,
   fixed,
   opened,
+  focused = false,
   first,
   onLines,
 }: {
@@ -40,6 +41,8 @@ export function EvidenceField<R extends string>({
   fixed: boolean;
   /** The window opens with this choice open. */
   opened?: EvidenceKind | undefined;
+  /** The window opens on the choices of evidence. */
+  focused?: boolean;
   /** What a passage is until the person says something else; without it, they are asked. */
   first?: R;
   onLines(lines: readonly Line<R>[]): void;
@@ -102,8 +105,14 @@ export function EvidenceField<R extends string>({
         </ul>
       )}
       <div className="card-actions">
-        {kinds.map((kind) => (
-          <button key={kind} className="btn btn-sm" type="button" onClick={() => setPicking(kind)}>
+        {kinds.map((kind, at) => (
+          <button
+            key={kind}
+            className="btn btn-sm"
+            type="button"
+            {...(focused && at === 0 ? { "data-autofocus": true } : {})}
+            onClick={() => setPicking(kind)}
+          >
             <Icon name={offers[kind].icon} />
             {offers[kind].label}
           </button>

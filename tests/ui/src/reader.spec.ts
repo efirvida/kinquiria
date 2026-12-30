@@ -884,7 +884,7 @@ test("reader: the contents stand beside the pages when there is room, and take t
   await expect(unnamed).toHaveText(/1$/);
   await expect(unnamed).toHaveAttribute("aria-expanded", "false");
   await unnamed.click();
-  await contents.getByRole("treeitem", { name: /^Table\s*1$/ }).click();
+  await contents.getByRole("treeitem", { name: /^Table on page 1/ }).click();
   await expect(figureBar(page, "Table")).toBeVisible();
   await contents.getByRole("treeitem", { name: /Table 2/ }).click();
   await expect(figureBar(page, "Table 2")).toBeVisible();

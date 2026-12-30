@@ -44,8 +44,8 @@ export function OfferTagDialog({ tag, onClose }: { tag: string; onClose(): void 
     >
       <p>
         <Trans>
-          It goes to Suggested keywords as a new keyword. If it is accepted there, every note with
-          this tag follows it.
+          It goes to Suggestions as a new keyword. If it is accepted there, every note with this tag
+          follows it.
         </Trans>
       </p>
     </AskDialog>

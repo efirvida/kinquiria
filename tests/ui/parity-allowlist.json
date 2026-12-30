@@ -9892,14 +9892,14 @@
   },
   {
     "screen": "keyword review",
-    "item": "heading \"lap shear strength and single-lap shear strength\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
+    "item": "heading \"lap shear strength and single-lap shear strength\" in main \"Suggestions\" {\"level\":3} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
   },
   {
     "screen": "keyword review",
-    "item": "heading \"hygrothermal ageing and environmental ageing\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
+    "item": "heading \"hygrothermal ageing and environmental ageing\" in main \"Suggestions\" {\"level\":3} icons=[]",
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
@@ -9913,21 +9913,21 @@
   },
   {
     "screen": "keyword review",
-    "item": "heading \"crack growth and crack propagation\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
+    "item": "heading \"crack growth and crack propagation\" in main \"Suggestions\" {\"level\":3} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
   },
   {
     "screen": "keyword review",
-    "item": "heading \"bonded joint and adhesive bonded joint\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
+    "item": "heading \"bonded joint and adhesive bonded joint\" in main \"Suggestions\" {\"level\":3} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
   },
   {
     "screen": "keyword review",
-    "item": "heading \"stiffness degradation and stiffness loss\" in main \"Suggested keywords\" {\"level\":3} icons=[]",
+    "item": "heading \"stiffness degradation and stiffness loss\" in main \"Suggestions\" {\"level\":3} icons=[]",
     "kind": "extra",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
     "reason": "The title of a suggestion is data: the parity project holds other pairs than the mockup."
@@ -9962,17 +9962,17 @@
   },
   {
     "screen": "keywords empty",
-    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "keywords empty",
-    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0055-parity-scope-label-and-shell-chrome.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "migration plan",
@@ -11145,17 +11145,17 @@
   },
   {
     "screen": "discover build",
-    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build",
-    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build text",
@@ -11166,17 +11166,17 @@
   },
   {
     "screen": "discover build text",
-    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build text",
-    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build words",
@@ -11194,17 +11194,17 @@
   },
   {
     "screen": "discover build term",
-    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build term",
-    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build suggestions",
@@ -11215,17 +11215,17 @@
   },
   {
     "screen": "discover build suggestions",
-    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build suggestions",
-    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build ticked",
@@ -11236,17 +11236,17 @@
   },
   {
     "screen": "discover build ticked",
-    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build ticked",
-    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build theme",
@@ -11257,17 +11257,17 @@
   },
   {
     "screen": "discover build theme",
-    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build theme",
-    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build words",
@@ -11285,17 +11285,17 @@
   },
   {
     "screen": "discover build words",
-    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "discover build words",
-    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "reader",
@@ -16864,17 +16864,17 @@
   },
   {
     "screen": "taxonomy empty",
-    "item": "link \"Suggested keywords #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions #\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "missing",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "taxonomy empty",
-    "item": "link \"Suggested keywords\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
+    "item": "link \"Suggestions\" in complementary \"Library side panel\" > navigation \"Vocabulary\" {} icons=[\"i-inbox\"]",
     "kind": "extra",
     "adr": "docs/decisions/0075-a-simpler-shell-and-nothing-dead-on-screen.md#decision",
-    "reason": "The number beside Suggested keywords is data: nothing waits in this project."
+    "reason": "The number beside Suggestions is data: nothing waits in this project."
   },
   {
     "screen": "reader details",

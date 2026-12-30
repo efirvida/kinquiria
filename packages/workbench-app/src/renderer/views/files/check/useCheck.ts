@@ -15,6 +15,8 @@ interface Place {
   readonly earlier?: string | undefined;
 }
 const NEW: Place = {};
+/** The places of each project that is open, so that who goes to another part of the application comes back to them. */
+const PLACES = new WeakMap<object, ByPath<Place>>();
 
 /** The finding that says something now of the item another one was about: an answer changes what is found, and not the item. */
 const sameItem = (before: CheckView | undefined, after: CheckView, picked: string | undefined) => {
@@ -58,7 +60,10 @@ export function useChecks(shown: readonly string[]): (path: string) => CheckStat
   const [views, setViews] = useState<ByPath<CheckView>>({});
   const [failures, setFailures] = useState<ByPath<string>>({});
   const [busy, setBusy] = useState<ByPath<Action>>({});
-  const [places, setPlaces] = useState<ByPath<Place>>({});
+  const [places, setPlaces] = useState<ByPath<Place>>(() => PLACES.get(bridge) ?? {});
+  useEffect(() => {
+    PLACES.set(bridge, places);
+  }, [bridge, places]);
   /** Only the last question to the server about each one is shown. */
   const asked = useRef<Record<string, number>>({});
   const next = useCallback((path: string): number => {

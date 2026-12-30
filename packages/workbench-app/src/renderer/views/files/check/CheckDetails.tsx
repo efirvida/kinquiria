@@ -1,9 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { messageOf, useBridge } from "../../../bridge/bridge";
-import { goClaim, reviewHref } from "../../../route";
+import { goClaim } from "../../../route";
+import { AgentButton, NeedsModel } from "../../../ui/AgentModel";
 import { Icon } from "../../../ui/Icon";
 import type { HostApi } from "../../../viewers/types";
-import { setUpReview } from "../../agent/review/review-model";
+import { goReview, setUpReview } from "../../agent/review/review-model";
 import type { Asking } from "./CheckPage";
 import type { CheckState } from "./useCheck";
 import { type Finding, type Passage, SECTION_NAMES, sumOf, wordsOf } from "./words";
@@ -66,6 +67,7 @@ export function CheckDetails({
           </Trans>
         </p>
       )}
+      {finding.kind === "claim_unreviewed" && !readOnly && <NeedsModel />}
       <div className="det-actions">
         {at !== undefined && (
           <button
@@ -86,9 +88,8 @@ export function CheckDetails({
           </button>
         )}
         {finding.kind === "claim_unreviewed" && claim !== undefined && !readOnly && (
-          <button
+          <AgentButton
             className="btn btn-sm"
-            type="button"
             onClick={() =>
               leaveFor(
                 t`Agent`,
@@ -100,17 +101,13 @@ export function CheckDetails({
             }
           >
             <Trans>Have it reviewed…</Trans>
-          </button>
+          </AgentButton>
         )}
         {section.id === "review" && check.review !== undefined && (
           <button
             className="btn btn-sm"
             type="button"
-            onClick={() =>
-              leaveFor(t`Agent`, () => {
-                window.location.hash = reviewHref(check.review as string);
-              })
-            }
+            onClick={() => leaveFor(t`Agent`, () => goReview(check.review as string))}
           >
             <Trans>Open the review</Trans>
           </button>

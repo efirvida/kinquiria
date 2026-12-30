@@ -11,7 +11,12 @@ export function StatementFields({
   text,
   scope,
 }: {
-  text: Said & { label: ReactNode; box: Ref<HTMLTextAreaElement> };
+  text: Said & {
+    label: ReactNode;
+    box: Ref<HTMLTextAreaElement>;
+    /** The window opens on another field. */
+    waits?: boolean;
+  };
   scope: Said & { help: ReactNode; box?: Ref<HTMLInputElement> };
 }) {
   const { t } = useLingui();
@@ -26,7 +31,7 @@ export function StatementFields({
           id="e-text"
           rows={3}
           ref={text.box}
-          data-autofocus
+          {...(text.waits ? {} : { "data-autofocus": true })}
           value={text.value}
           onChange={(event) => text.onChange(event.target.value)}
         />

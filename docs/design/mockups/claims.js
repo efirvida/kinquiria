@@ -180,10 +180,10 @@
     var item = function (glyph, name, attr) { return '<button class="menu-item" type="button" role="menuitem" ' + attr + '>' + icon(glyph) + '<span class="grow">' + name + '</span></button>'; };
     $('detail').innerHTML =
       '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + c.id + '</span>' + status(c) + '<span class="grow"></span><div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Claim options" title="Claim options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Claim options" hidden>' +
-      item('pencil', 'Edit…', 'data-edit') + item('quote', 'Add evidence…', 'data-edit') + item('comment', 'Make a note', '') + item('copy', 'Copy the text', '') + (c.ev.length && !c.retracted ? '<div class="menu-sep" role="separator"></div>' + item('minus-circle', 'A source was retracted…', 'data-retract="' + c.ev[0][1] + '"') : '') + '</div></div></div>' +
+      item('pencil', 'Edit…', 'data-edit') + item('quote', 'Add evidence…', 'data-edit data-adding') + item('comment', 'Make a note', '') + item('copy', 'Copy the text', '') + (c.ev.length && !c.retracted ? '<div class="menu-sep" role="separator"></div>' + item('minus-circle', 'A source was retracted…', 'data-retract="' + c.ev[0][1] + '"') : '') + '</div></div></div>' +
       '<h2 class="claim-statement">' + c.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + c.scope + (c.more ? ', ' + c.more : '') + '</p>' + (c.falseIf ? '<p class="lg-scope"><b>False if</b> ' + c.falseIf + '</p>' : '') + planned(c) + '</section>' +
       (c.draft ? '<section class="' + (c.draft === 'agent' ? 'proposal' : 'card') + '" aria-label="Draft">' + (c.draft === 'agent' ? '<div class="proposal-head"><svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="label">Agent proposes</span><span class="what">this claim</span></div>' : '') + '<p class="lg-draft-note">Once accepted, with your name, you can cite it in a manuscript. Its checks stay as they are.</p><div class="card-actions"><button class="btn btn-primary" type="button" data-accept' + (c.outs[0] === 'p' ? '' : ' disabled title="' + (c.ev.length ? 'Every passage has to be found in its source first.' : 'It needs a passage that was found in its source first.') + '"') + '>Accept</button><button class="btn" type="button" data-reject>' + (c.draft === 'agent' ? 'Reject' : 'Discard') + '</button></div></section>' : '') +
-      '<section aria-label="Evidence"><div class="lg-sec"><h2 class="ref-label">Evidence</h2><button class="btn btn-sm" type="button" data-act="edit">Add evidence…</button></div>' + evidence(c) + '</section>' +
+      '<section aria-label="Evidence"><div class="lg-sec"><h2 class="ref-label">Evidence</h2><button class="btn btn-sm" type="button" data-act="evidence">Add evidence…</button></div>' + evidence(c) + '</section>' +
       '<section aria-label="Checks"><div class="lg-sec"><h2 class="ref-label">Checks</h2><div class="menu-anchor"><button class="btn btn-sm" type="button" id="do" aria-haspopup="menu" aria-expanded="false" aria-controls="do-menu">Check' + icon('chevron-down').replace('class="i"', 'class="i i-sm"') + '</button><div class="menu" id="do-menu" role="menu" aria-label="Check" hidden>' +
       item('search', 'Look for the passages again', 'data-again') + item('pencil', 'Record what you checked…', 'data-check') + item('target', 'Record a search against it…', 'data-looked') + '<button class="menu-item" type="button" role="menuitem" data-ask>' + '<svg class="i ico-agent" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="grow">Have it reviewed…</span></button></div></div></div>' + checks(c) + '</section>' +
       '<div class="lg-folds">' + findings(c) + fold('used', 'Used in', c.used ? String(c.used.length) : 'nowhere yet', '<ul class="lg-hist">' + (c.used || []).map(function (u) { return '<li>' + u + '</li>'; }).join('') + '</ul>') + history(c) + '</div>';
@@ -232,11 +232,11 @@
   $('e-note').addEventListener('click', function () { openPick('note'); });
   $('e-result').addEventListener('click', function () { openPick('result'); });
   $('e-proof').addEventListener('click', function () { openPick('proof'); });
-  function openEdit(c) {
+  function openEdit(c, adding) {
     editing = c || null;
     lines = c ? c.ev.map(function (ev) { return { ev: ev }; }) : [];
     drawLines();
-    $('edit-title').textContent = c ? 'Edit ' + c.id : 'New claim';
+    $('edit-title').textContent = c ? (adding ? 'Add evidence to ' : 'Edit ') + c.id : 'New claim';
     $('edit-note').textContent = c && !c.draft ? 'This makes version ' + (c.ver + 1) + '. The checks have to be done again.' : 'One sentence that evidence can support or contradict.';
     $('e-text').value = c ? c.text : '';
     $('e-scope').value = c ? c.scope + (c.more ? ', ' + c.more : '') : '';
@@ -309,7 +309,7 @@
     var c = CLAIMS.find(function (x) { return x.id === state.selected; }), d = b.dataset;
     if ('accept' in d) { delete c.draft; c.accepted = true; refresh(); }
     else if ('reject' in d) { CLAIMS.splice(CLAIMS.indexOf(c), 1); state.selected = ''; refresh(); }
-    else if ('edit' in d) openEdit(c);
+    else if ('edit' in d) openEdit(c, 'adding' in d);
     else if ('check' in d) check.open();
     else if ('looked' in d) looking.open();
     else if ('readProof' in d) openSame();
@@ -386,7 +386,7 @@
     if (name === 'filters') $('filters').click();
     if (['new', 'pick-passage', 'pick-note', 'pick-result', 'pick-proof', 'no-passages', 'no-results', 'no-proofs', 'new-evidence', 'new-proof'].indexOf(name) >= 0) openEdit();
     if (name === 'edit-planned') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));
-    if (name === 'edit-evidence') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }));
+    if (name === 'edit-evidence') openEdit(CLAIMS.find(function (c) { return c.id === 'C-019'; }), true);
     if (['pick-passage', 'pick-note', 'pick-result', 'pick-proof'].indexOf(name) >= 0) openPick(name.slice(5));
     if (name === 'no-passages') openPick('passage', true);
     if (name === 'no-results') openPick('result', true);

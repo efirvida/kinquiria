@@ -41,7 +41,7 @@
     - navigation "Vocabulary":
       - link /Keywords \d+/:
         - /url: keywords.html
-      - link /Suggested keywords \d+/:
+      - link /Suggestions \d+/:
         - /url: keyword-review.html
       - link "Vocabulary map":
         - /url: vocabulary-map.html
@@ -53,8 +53,8 @@
     - link "Systematic review…":
       - /url: reviews.html#new
   - group: Saved searches 3 new, 2 changed
-- main "Suggested keywords":
-  - heading "Suggested keywords" [level=1]
+- main "Suggestions":
+  - heading "Suggestions" [level=1]
   - toolbar "Queue filters":
     - button "Filters"
     - status: /\d+ to review/

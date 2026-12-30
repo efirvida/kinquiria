@@ -10,7 +10,7 @@ import { type LibraryApp, openApp, standInDesktop, test } from "./library-app.ts
 // The review queue (keyword-review.html): one list of what waits for the person, in groups; Review in the dock explains
 // one suggestion and decides it. Only the person decides, and every decision can be undone.
 const QUEUE = "#/library/review-queue";
-const main = (page: Page) => page.getByRole("main", { name: "Suggested keywords", exact: true });
+const main = (page: Page) => page.getByRole("main", { name: "Suggestions", exact: true });
 const dock = (page: Page) => page.getByRole("complementary", { name: "Dock", exact: true });
 const rows = (page: Page) => main(page).getByRole("article");
 const item = (page: Page, text: string) => rows(page).filter({ hasText: text });
@@ -50,13 +50,13 @@ async function seedInferred(app: LibraryApp): Promise<void> {
   );
 }
 
-test("Suggested keywords: one count, groups that fold, filters in a menu, and Review explains the suggestion selected", async ({ page, app }) => {
+test("Suggestions: one count, groups that fold, filters in a menu, and Review explains the suggestion selected", async ({ page, app }) => {
   await seedReviewQueueParity(app);
   await seedInferredParity(app);
   await seedTaxonomyParity(app);
   await openApp(page, app, QUEUE);
   await expect(count(page)).toHaveText("17 to review");
-  const link = page.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /Suggested keywords/ });
+  const link = page.getByRole("navigation", { name: "Vocabulary", exact: true }).getByRole("link", { name: /Suggestions/ });
   await expect(link).toContainText("17");
   await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(["Words that mean the same", "New keywords", "New themes", "From an imported vocabulary", "People"]);
   await expect(rows(page)).toHaveCount(17);
@@ -80,7 +80,7 @@ test("Suggested keywords: one count, groups that fold, filters in a menu, and Re
   await expect(dock(page).locator("details[open]")).toContainText("titles");
 });
 
-test("Suggested keywords: a pair is accepted with the word to keep, the next is rejected with a key, Undo brings each back", async ({ page, app }) => {
+test("Suggestions: a pair is accepted with the word to keep, the next is rejected with a key, Undo brings each back", async ({ page, app }) => {
   await seedProposalGroups(app);
   await openApp(page, app, QUEUE);
   await expect(rows(page)).toHaveCount(2);
@@ -118,7 +118,7 @@ test("Suggested keywords: a pair is accepted with the word to keep, the next is 
   await expect(count(page)).toHaveText("1 to review");
 });
 
-test("Suggested keywords: a pair can be edited before it is accepted, or kept apart", async ({ page, app }) => {
+test("Suggestions: a pair can be edited before it is accepted, or kept apart", async ({ page, app }) => {
   await seedProposalGroups(app);
   await openApp(page, app, QUEUE);
   await item(page, "FEM").click();
@@ -143,7 +143,7 @@ test("Suggested keywords: a pair can be edited before it is accepted, or kept ap
   expect(split.proposals).toHaveLength(1);
 });
 
-test("Suggested keywords: a suggested keyword shows the words that ground it; accepted, it is marked as suggested", async ({ page, app }) => {
+test("Suggestions: a suggested keyword shows the words that ground it; accepted, it is marked as suggested", async ({ page, app }) => {
   await seedInferred(app);
   await openApp(page, app, QUEUE);
   await item(page, "Stiffness degradation").click();
@@ -164,7 +164,7 @@ test("Suggested keywords: a suggested keyword shows the words that ground it; ac
   expect(rejected.proposals[0]?.decidedBy).toMatch(/^human:/);
 });
 
-test("Suggested keywords: several are chosen with Ctrl, Shift or Ctrl+A, decided at once, and one Undo brings them all back", async ({ page, app }) => {
+test("Suggestions: several are chosen with Ctrl, Shift or Ctrl+A, decided at once, and one Undo brings them all back", async ({ page, app }) => {
   await seedInferred(app);
   await seedReviewQueueParity(app);
   await openApp(page, app, QUEUE);
@@ -203,7 +203,7 @@ test("Suggested keywords: several are chosen with Ctrl, Shift or Ctrl+A, decided
 
 test.describe("with a model", () => {
   test.use({ agent: { each: [] } });
-  test("Suggested keywords: the line that says the agent is reading says when it finished, and how many wait", async ({ page, app }) => {
+  test("Suggestions: the line that says the agent is reading says when it finished, and how many wait", async ({ page, app }) => {
     await answerWith(page, (method) => (method === "keywords.infer.ask" ? { taskId: "asked", batch: 2, remaining: 0 } : undefined));
     await holdEvents(page);
     await openApp(page, app, "#/library/keywords");
@@ -216,11 +216,11 @@ test.describe("with a model", () => {
     await seedInferred(app);
     await tellPage(page, "keywords.changed", {});
     await tellPage(page, "agent.state", { sessionId: "asked", state: "idle" });
-    await expect(page.locator("#vt-say")).toHaveText(/The agent finished\. 2 new suggestions wait in Suggested keywords\./);
+    await expect(page.locator("#vt-say")).toHaveText(/The agent finished\. 2 new suggestions wait in Suggestions\./);
   });
 });
 
-test("Suggested keywords: with no model set up, nobody is offered to look for words, and an empty queue says what it needs", async ({ page, app }) => {
+test("Suggestions: with no model set up, nobody is offered to look for words, and an empty queue says what it needs", async ({ page, app }) => {
   await openApp(page, app, QUEUE);
   const needs = page.getByRole("status").filter({ hasText: "The agent needs a model." });
   await expect(needs).toContainText("What a vocabulary you import matches with your keywords waits here too.");
@@ -230,7 +230,7 @@ test("Suggested keywords: with no model set up, nobody is offered to look for wo
   await expect(page.getByRole("menuitem", { name: /the agent/ })).toHaveCount(0);
 });
 
-test("Suggested keywords: a vocabulary the person chose is matched with the keywords; its subject is accepted, and Undo takes it back", async ({ page, app }) => {
+test("Suggestions: a vocabulary the person chose is matched with the keywords; its subject is accepted, and Undo takes it back", async ({ page, app }) => {
   await seedProposalGroups(app);
   const file = join(app.fixture.projectDir, "msc.ttl");
   await writeFile(file, `@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
@@ -248,9 +248,9 @@ test("Suggested keywords: a vocabulary the person chose is matched with the keyw
   await expect(dialog.getByRole("status")).toHaveText("msc.ttl");
   await dialog.getByRole("button", { name: "Look for matches" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator("#vt-say")).toContainText("MSC2020: 2 subjects read, 1 suggestion. They wait in Suggested keywords.");
+  await expect(page.locator("#vt-say")).toContainText("MSC2020: 2 subjects read, 1 suggestion. They wait in Suggestions.");
   expect(await concepts(app)).toEqual([]);
-  await page.locator("#vt-say").getByRole("link", { name: "Suggested keywords" }).click();
+  await page.locator("#vt-say").getByRole("link", { name: "Suggestions" }).click();
 
   const group = main(page).locator("details[data-kind=import]");
   await expect(group.getByRole("heading", { level: 2 })).toHaveText("From an imported vocabulary");

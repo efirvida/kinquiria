@@ -63,7 +63,7 @@
   - text: Reproduce and share
   - list "Reproduce and share":
     - listitem:
-      - link "Run again and compare":
+      - link "Kept results":
         - /url: analysis-results.html
     - listitem:
       - link "Package to deposit":
@@ -130,6 +130,7 @@
     - link "Add meshio to fatigue-fe…":
       - /url: environments.html#add
     - button "Go to line 1"
+    - group: Details
   - region "Code cell 6, not run":
     - button "Run cell"
     - text: "[ ] not run"

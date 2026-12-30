@@ -393,7 +393,7 @@ export function ReviewQueueMain({
   return (
     <>
       <h1 className="sr-only">
-        <Trans>Suggested keywords</Trans>
+        <Trans>Suggestions</Trans>
       </h1>
       <div className="toolbar vt-toolbar" role="toolbar" aria-label={t`Queue filters`}>
         <MenuButton
@@ -507,8 +507,8 @@ export function ReviewQueueMain({
           </p>
           <p>
             <Trans>
-              What the agent suggests about your keywords and themes waits here until you accept or
-              reject it.
+              What is suggested about your keywords and themes, and the names that may be one
+              person, waits here until you accept or reject it.
             </Trans>
           </p>
           <NeedsModel>

@@ -506,7 +506,7 @@ export function SuggestThemes({ view, onClose }: { view: TaxonomyView; onClose()
     <VocabularyDialog
       title={t`Suggest themes`}
       ok={t`Start`}
-      note={t`The agent looks for groups of references that no theme covers. Its suggestions wait in Suggested keywords until you accept them.`}
+      note={t`The agent looks for groups of references that no theme covers. What it finds waits in Suggestions until you accept it.`}
       onClose={onClose}
       onOk={async () => {
         const outcome = await askThemes((params) => bridge.request("taxonomy.themes.ask", params), {

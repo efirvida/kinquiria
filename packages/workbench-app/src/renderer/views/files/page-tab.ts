@@ -13,13 +13,20 @@ export interface OldText {
   readonly path: string;
   readonly id: string;
   readonly at: string;
+  /** The name it has, when somebody gave it one. */
+  readonly name?: string;
 }
-export const versionTab = ({ path, id, at }: OldText): string => `${VERSION}${id}/${at}/${path}`;
+export const versionTab = ({ path, id, at, name }: OldText): string =>
+  `${VERSION}${id}/${at}${name === undefined ? "" : `~${encodeURIComponent(name)}`}/${path}`;
 /** The version a tab shows; `undefined` for any other tab. */
 export function versionIn(tab: string | undefined): OldText | undefined {
   if (!tab?.startsWith(VERSION)) return undefined;
-  const [id = "", at = "", ...path] = tab.slice(VERSION.length).split("/");
-  return { id, at, path: path.join("/") };
+  const [id = "", moment = "", ...path] = tab.slice(VERSION.length).split("/");
+  const [at = "", name] = moment.split("~");
+  return {
+    ...{ id, at, path: path.join("/") },
+    ...(name === undefined ? {} : { name: decodeURIComponent(name) }),
+  };
 }
 
 /** The file a tab is about, whether it shows the file or a page about it. */

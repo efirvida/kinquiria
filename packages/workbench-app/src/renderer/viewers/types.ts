@@ -184,8 +184,16 @@ export interface HostApi {
   leaveFor(place: string, go: () => void): void;
   /** Opens the check before submitting of a manuscript, beside the tab of its file. */
   openCheck(path: string): void;
-  /** Opens a file as it was in one of its versions, to read, in a tab of its own. */
-  openVersion(version: { readonly path: string; readonly id: string; readonly at: string }): void;
+  /** Opens a file as it was in one of its versions, to read, in a tab of its own; `beside`: at the other side of the text. */
+  openVersion(
+    version: {
+      readonly path: string;
+      readonly id: string;
+      readonly at: string;
+      readonly name?: string;
+    },
+    beside?: boolean,
+  ): void;
   /** Looks for these words in the files of the project. */
   search(words: string): void;
   /** Asks the person for a name, in the one field a name is typed in (over the tree of the files). */

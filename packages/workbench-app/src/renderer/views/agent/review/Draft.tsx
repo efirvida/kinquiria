@@ -9,7 +9,7 @@ import { Icon } from "../../../ui/Icon";
 import { MenuButton } from "../../../ui/Menu";
 import { SharedError, usePeople } from "./pieces";
 import { ReviewerDialog } from "./ReviewerDialog";
-import { type Review, type Reviewer, type Subject, setUpReview } from "./review-model";
+import { type Review, type Reviewer, type Subject, setUpReview, wayBack } from "./review-model";
 import { useSubjects } from "./useSubjects";
 
 type Act = (work: () => Promise<unknown>) => Promise<boolean>;
@@ -250,7 +250,7 @@ export function Draft({ review, act }: { review: Review; act: Act }) {
         </AgentButton>
         <a
           className="btn"
-          href={HREF.agent}
+          href={wayBack(id).href}
           onClick={() => void act(() => bridge.request("reviews.discard", { id }))}
         >
           {t`Cancel`}

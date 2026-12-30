@@ -232,7 +232,7 @@ export function FilesShell({
         openAt: (path, line) => page.current?.openAt(path, line),
         insertInto: (path, what) => page.current?.insertInto(path, what),
         openCheck: (path) => page.current?.openCheck(path),
-        openVersion: (version) => page.current?.openVersion(version),
+        openVersion: (version, beside) => page.current?.openVersion(version, beside),
         leaveTo: (place, path, make) => page.current?.leaveTo(place, path, make),
         leaveFor: (place, go) => page.current?.leaveFor(place, go),
         search: (words) => page.current?.search(words),
@@ -714,7 +714,7 @@ export function FilesShell({
       setGoTo({ path, at: { insert }, group: now().current });
     },
     openCheck: (path) => openPath(checkTab(path)),
-    openVersion: (version) => openPath(versionTab(version)),
+    openVersion: (version, beside) => (beside ? openAside : openPath)(versionTab(version)),
     leaveTo: actions.leaveTo,
     leaveFor,
     search: (words) => {
@@ -1087,6 +1087,11 @@ export function FilesShell({
           dir={deleting.entry.kind === "dir"}
           others={deleting.others.map(({ name, kind }) => (kind === "dir" ? `${name}/` : name))}
           unsaved={deleting.unsaved}
+          path={
+            deleting.others.length === 0 && deleting.entry.kind !== "dir"
+              ? deleting.entry.path
+              : undefined
+          }
           onCancel={() => setDeleting(undefined)}
           onConfirm={confirmDelete}
         />

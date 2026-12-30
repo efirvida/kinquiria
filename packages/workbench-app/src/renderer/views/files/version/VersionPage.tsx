@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { lazy, Suspense } from "react";
-import { useEvent, useRequest } from "../../../bridge/bridge";
+import { lazy, Suspense, useState } from "react";
+import { messageOf, useBridge, useEvent, useRequest } from "../../../bridge/bridge";
 import { languageOf } from "../../../languages";
 import { Failure } from "../../../ui/Failure";
 import type { OldText } from "../page-tab";
@@ -11,17 +11,31 @@ const TextEditor = lazy(() =>
   import("../../../ui/TextEditor").then((m) => ({ default: m.TextEditor })),
 );
 const nothing = () => undefined;
+/** The name of a version, when it has one, and when it is of. */
+const whenOf = ({ name, at }: OldText) => listed(name, changedAt(at));
+const listed = (...words: readonly (string | undefined)[]) =>
+  words.filter((word) => word !== undefined).join(", ");
 
 /** A text as it was, to read and to copy from beside the text of now (manuscript-history.html#opened). */
 export function VersionPage({ version, onOpen }: { version: OldText; onOpen(): void }) {
   const { t } = useLingui();
+  const bridge = useBridge();
   const { path, id, at } = version;
   const { data, error } = useRequest("history.read", { path, id });
   const there = useRequest("files.exists", { paths: [path] });
   useEvent("files.changed", there.reload);
   const gone = there.data?.paths.length === 0;
   const name = baseName(path);
-  const when = changedAt(at);
+  const when = whenOf(version);
+  const [refusal, setRefusal] = useState<string>();
+  const bringBack = async (text: string) => {
+    try {
+      await bridge.request("files.create", { path, text });
+      onOpen();
+    } catch (problem) {
+      setRefusal(messageOf(problem));
+    }
+  };
   return (
     <>
       <div className="hs-bar">
@@ -37,13 +51,19 @@ export function VersionPage({ version, onOpen }: { version: OldText; onOpen(): v
             </Trans>
           )}
         </span>
-        {!gone && (
+        {!gone ? (
           <button className="btn btn-sm" type="button" onClick={onOpen}>
             <Trans>Open the text of now</Trans>
           </button>
+        ) : (
+          data !== undefined && (
+            <button className="btn btn-sm" type="button" onClick={() => void bringBack(data.text)}>
+              <Trans>Bring the file back with this text</Trans>
+            </button>
+          )
         )}
       </div>
-      {error !== undefined && <Failure>{error}</Failure>}
+      {(error ?? refusal) !== undefined && <Failure>{error ?? refusal}</Failure>}
       {data !== undefined && (
         <div className="ed-scroll">
           <Suspense>
@@ -75,7 +95,7 @@ export function VersionDetails({ version }: { version: OldText }) {
         <dt>{t`Place`}</dt>
         <dd>{version.path}</dd>
         <dt>{t`As it was`}</dt>
-        <dd>{changedAt(version.at)}</dd>
+        <dd>{whenOf(version)}</dd>
       </dl>
     </div>
   );

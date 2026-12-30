@@ -107,6 +107,27 @@ test("a ranking shows five and then all; what is pressed opens its works in the 
   await expect(dock(page).getByRole("heading", { level: 2, name: title })).toBeVisible();
 });
 
+test("two authors are said to be one person from the dock: they count as one, and apart again", async ({ page, app }) => {
+  const people = async () => (await summary(app)).byAuthor.rows;
+  const before = (await people()).length;
+  await openApp(page, app, "#/library/bibliometrics");
+  const authors = page.getByRole("article", { name: "Authors" });
+  await authors.getByRole("option", { name: / Alan Turing / }).click();
+  await dock(page).getByRole("button", { name: "Same person as…" }).click();
+  const asked = page.getByRole("dialog", { name: "Who else is Alan Turing?" });
+  const choice = asked.getByRole("combobox", { name: "The same person as" });
+  await expect(choice).toBeFocused();
+  await expect(asked.getByRole("button", { name: "Count as one" })).toBeDisabled();
+  await choice.selectOption({ index: 1 });
+  await asked.getByRole("button", { name: "Count as one" }).click();
+  await expect(asked).toBeHidden();
+  await expect(dock(page).getByText(/^Counted as one person: /)).toBeVisible();
+  await expect.poll(async () => (await people()).length).toBe(before - 1);
+  await dock(page).getByRole("button", { name: "Count them apart" }).click();
+  await expect(dock(page).getByText(/^Counted as one person: /)).toHaveCount(0);
+  await expect.poll(async () => (await people()).length).toBe(before);
+});
+
 test("Show all opens the whole ranking and closes it again", async ({ page, app }) => {
   await many(page);
   await openApp(page, app, "#/library/bibliometrics");

@@ -48,6 +48,9 @@ export function NotesSide({
     at: MenuPoint;
     from: HTMLElement;
   }>();
+  const newMap = making.flatMap((row) =>
+    typeof row === "object" && "run" in row && row.icon === "network" ? [row] : [],
+  )[0];
   const count = <span className="badge-count">{notes.length}</span>;
   return (
     <aside className="sidepanel" aria-label={t`Notes side panel`}>
@@ -106,6 +109,20 @@ export function NotesSide({
                 </a>
               </li>
             ))}
+            {maps.length === 0 && newMap !== undefined && (
+              <li role="none">
+                <button
+                  className="tree-row"
+                  role="treeitem"
+                  aria-level={1}
+                  type="button"
+                  onClick={newMap.run}
+                >
+                  <Icon name="plus" />
+                  <span className="label">{t`New map…`}</span>
+                </button>
+              </li>
+            )}
           </Tree>
         </div>
         <Fold

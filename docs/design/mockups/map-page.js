@@ -106,6 +106,8 @@
     if (pick) MapCanvas.select(pick);
     else if (hash === '#line') document.querySelector('.edge-label').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
     else if (hash === '#nothing') draw(null);
+    /* A map that was just made. */
+    else if (hash === '#blank') { document.querySelectorAll('.node, .edge, .edge-label').forEach((one) => one.remove()); document.querySelector('main .toolbar').insertAdjacentHTML('afterend', '<p class="map-hint">Add a note, a reference, a claim or a figure with Add, and connect them as you see them.</p>'); }
     else if (hash.startsWith('#add-')) choose(hash === '#add-image' ? 'figure' : hash.slice(5));
   }
   window.addEventListener('hashchange', route);

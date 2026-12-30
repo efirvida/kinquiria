@@ -15,7 +15,7 @@ export function tabName(tab: string): string {
   if (checkedBy(tab) !== undefined) return i18n._(msg`Check before submitting`);
   const version = versionIn(tab);
   if (version === undefined) return baseName(tab);
-  const [name, when] = [baseName(version.path), changedAt(version.at)];
+  const [name, when] = [baseName(version.path), version.name ?? changedAt(version.at)];
   return i18n._(msg`${name}, ${when}`);
 }
 

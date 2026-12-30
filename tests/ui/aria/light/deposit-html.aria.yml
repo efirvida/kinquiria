@@ -63,7 +63,7 @@
   - text: Reproduce and share
   - list "Reproduce and share":
     - listitem:
-      - link "Run again and compare":
+      - link "Kept results":
         - /url: analysis-results.html
     - listitem:
       - link "Package to deposit":

@@ -352,7 +352,7 @@ export function useForYou(): ForYou {
       key: "keywords",
       agent: true,
       icon: "tag",
-      title: t`${plural(pending, { one: "# suggestion about your keywords", other: "# suggestions about your keywords" })}`,
+      title: t`${plural(pending, { one: "# suggestion for your library", other: "# suggestions for your library" })}`,
       href: HREF["review-queue"],
     });
 

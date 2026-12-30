@@ -8,6 +8,7 @@ import { sayHere } from "../../i18n/server-said";
 import { HREF } from "../../route";
 import { TableCells, TableFoot } from "../../ui/ComparedTable";
 import { dayOf } from "../../ui/day";
+import { Empty } from "../../ui/Empty";
 import { Failure } from "../../ui/Failure";
 import { FileIcon } from "../../ui/FileIcon";
 import { Icon, type IconName } from "../../ui/Icon";
@@ -302,9 +303,7 @@ function Page({
             </h1>
           </div>
           <p className="meta" role="status">
-            {empty
-              ? t`Nothing to run yet. Press Keep under a figure or a table of a script or a notebook, and here you can run it again and compare.`
-              : said}
+            {empty ? t`Nothing to run yet.` : said}
           </p>
         </div>
         {running ? (
@@ -330,6 +329,18 @@ function Page({
           )
         )}
       </header>
+      {empty && (
+        <Empty
+          title={t`Keep a figure or a table`}
+          acts={
+            <a className="btn" href={HREF.notebook}>
+              {t`Open Analysis`}
+            </a>
+          }
+        >
+          {t`Press Keep under what a script or a notebook makes. Here you run it again and see whether it comes out the same.`}
+        </Empty>
+      )}
       <div className="rc-list">
         {blocked && (
           <div className="notice" id={why}>

@@ -6,6 +6,7 @@ import { Failure } from "../../ui/Failure";
 import { Icon } from "../../ui/Icon";
 import { kindLabel } from "./bibliometrics-data";
 import { DockScroll } from "./LibraryDock";
+import { SamePerson } from "./SamePerson";
 import type { BibliometricsState, Chosen } from "./useBibliometrics";
 
 /** How many works the Details list; References has them all. */
@@ -79,6 +80,13 @@ function Works({
               <Trans>Show only these</Trans>
             </button>
           </div>
+        )}
+        {chosen.kind === "author" && query?.key !== undefined && (
+          <SamePerson
+            key={query.key}
+            state={state}
+            author={{ key: query.key, name: chosen.title }}
+          />
         )}
         {linked !== undefined && (
           <>

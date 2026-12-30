@@ -186,6 +186,14 @@ export function CheckPage({
               >
                 <Trans>Choose the journal…</Trans>
               </button>
+              <button
+                className="btn"
+                type="button"
+                disabled={state.busy !== undefined}
+                onClick={() => void state.act("submission.check", {})}
+              >
+                <Trans>Check without a journal</Trans>
+              </button>
             </div>
           </div>
         </div>
