@@ -70,8 +70,8 @@
             - columnheader "File"
             - columnheader "Result"
         - rowgroup:
-          - row "broken.pdf This file is not a PDF, though its name says so. Open it to check, or leave it out. Not read" [selected]:
-            - gridcell "broken.pdf This file is not a PDF, though its name says so. Open it to check, or leave it out."
+          - row "broken.pdf This file is not a PDF, though its name says so. Check it in its folder, or leave it out. Not read" [selected]:
+            - gridcell "broken.pdf This file is not a PDF, though its name says so. Check it in its folder, or leave it out."
             - gridcell "Not read"
           - row "known.pdf The same file is in Thesis Already in a library":
             - gridcell "known.pdf The same file is in Thesis"
@@ -98,7 +98,7 @@
       - text: PDF
       - heading "broken.pdf" [level=2]
       - paragraph: papers/broken.pdf
-      - paragraph: Not read. This file is not a PDF, though its name says so. Open it to check, or leave it out.
+      - paragraph: Not read. This file is not a PDF, though its name says so. Check it in its folder, or leave it out.
   - button "Hide dock"
 - contentinfo "Status bar":
   - status: Connected · protocol 1 · project
