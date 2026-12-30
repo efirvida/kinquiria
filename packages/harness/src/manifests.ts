@@ -213,6 +213,25 @@ export const KEYWORD_CAPABILITIES: readonly CapabilityEntry[] = [
     },
   },
   {
+    tool: "problems_same",
+    manifest: {
+      capability: "lit.propose_same_problem",
+      namespace: "lit",
+      version: "0.0.0",
+      description:
+        "Propose that two open problems of the project are one said twice, and why. Pending until a person merges them.",
+      kind: "primitive",
+      consumes: [],
+      produces: [],
+      emitsDerivation: "none",
+      determinism: "stochastic",
+      network: "none",
+      cost: { model: "none", wallSeconds: 2 },
+      limitations:
+        "Only proposes: a person merges them or not, and can separate them later. Both must be problems the person kept, of the same library. Nobody checks the reason.",
+    },
+  },
+  {
     tool: "systematic_read",
     manifest: {
       capability: "lit.read_for_review",

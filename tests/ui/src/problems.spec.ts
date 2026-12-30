@@ -2,7 +2,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import { seedPassages } from "./ledger-parity.ts";
 import { openApp, test, watch } from "./library-app.ts";
-import { openProblems, seedProblems, selectProblem } from "./problems-parity.ts";
+import { openProblems, proposeSame, seedProblems, selectProblem } from "./problems-parity.ts";
 import { dock } from "./reader-app.ts";
 
 /** Open problems (ADR-0017): written by the person with the words of a work, or proposed by the agent and decided by the person. */
@@ -89,6 +89,52 @@ test("problems are filtered by the theme of the works that state them, and a sol
   await expect(rows(page)).toHaveCount(3);
   await expect(theme).toHaveValue("");
   expect(await serious(page)).toEqual([]);
+  expect(seen.errors).toEqual([]);
+});
+
+test("two problems that are one are merged and separated; what the agent says of them the person decides", async ({ page, app }) => {
+  await seedProblems(app);
+  await proposeSame(app, "P-003", "P-001");
+  const seen = await watch(page, app.origin);
+  await openApp(page, app, "#/ledger");
+  await openProblems(page);
+  const statement = dock(page).getByRole("region", { name: "Statement" });
+  const twin = dock(page).getByRole("region", { name: "Same problem" });
+  const also = dock(page).getByRole("region", { name: "Also said as" });
+  await expect(rows(page).nth(0)).toContainText("Same as P-003?");
+  await expect(rows(page).nth(2)).toContainText("Same as P-001?");
+  await selectProblem(page, "P-001");
+  await expect(twin).toContainText("What the humidity of service does to the fatigue threshold");
+  await expect(twin).toContainText("a model that answers one answers the other");
+  expect(await serious(page)).toEqual([]);
+  await twin.getByRole("button", { name: "Discard" }).click();
+  await expect(twin).toBeHidden();
+  await expect(rows(page)).toHaveCount(3);
+  await expect(page.getByRole("table", { name: "Open problems" })).not.toContainText("Same as");
+
+  // The person says it of another two: nothing is chosen for them.
+  await dock(page).getByRole("button", { name: "Problem options" }).click();
+  await page.getByRole("menuitem", { name: "Same problem as…" }).click();
+  const ask = dialog(page, "P-001 is the same problem as…");
+  await expect(ask.getByRole("radio")).toHaveCount(2);
+  await ask.getByRole("button", { name: "Merge" }).click();
+  await expect(ask.getByRole("radio").first()).toBeFocused();
+  await ask.getByRole("radio", { name: /mode I hold/ }).check();
+  expect(await serious(page)).toEqual([]);
+  await ask.getByRole("button", { name: "Merge" }).click();
+  await expect(ask).toBeHidden();
+  await expect(rows(page)).toHaveCount(2);
+  await expect(statement).toContainText("How the thickness of the bond line");
+  await expect(also).toContainText("P-002");
+  // The work proposed for the one that was merged is decided here.
+  const later = dock(page).getByRole("region", { name: "Later work" });
+  await expect(later.getByRole("heading", { name: /^Work on it/ })).toContainText("1");
+  await later.getByRole("button", { name: "Keep" }).click();
+  await expect(later.getByRole("heading", { name: /^Work on it/ })).toContainText("2");
+  await also.getByRole("button", { name: "Separate" }).click();
+  await expect(rows(page)).toHaveCount(3);
+  await expect(also).toBeHidden();
+  await expect(rows(page).nth(1)).toContainText("2 works try");
   expect(seen.errors).toEqual([]);
 });
 

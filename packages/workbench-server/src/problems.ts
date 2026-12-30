@@ -5,12 +5,15 @@ import {
   type CheckableLink,
   type ClaimActor,
   discardProposal,
+  discardSame,
   keepProposal,
+  mergeProblems,
   type NewProblemLink,
   nextProblemId,
   problemIds,
   readProblems,
   reviseProblem,
+  splitProblem,
   withdrawProblem,
   writeProblem,
 } from "@kinquiria/ledger";
@@ -72,11 +75,13 @@ export function createProblems(options: {
         return [...found.values()].map((one) => ({ libraryId: library.id, ...one }));
       };
       return (await all())
-        .map(({ library, problem: { id, text, scope, proposed, links } }) => ({
+        .map(({ library, problem: { id, text, scope, proposed, links, merged, same } }) => ({
           id,
           text,
           scope,
           proposed,
+          merged: merged.map(({ id, text, scope }) => ({ id, text, scope })),
+          same: [...same],
           themes: themesOf(
             library,
             links.flatMap(({ relation, target }) =>
@@ -162,9 +167,35 @@ export function createProblems(options: {
     async discard({
       id,
       work,
+      same,
     }: Methods["problems.discard"]["params"]): Promise<Record<string, never>> {
       const { root } = await holding(id);
-      await options.write(() => discardProposal(root, id, work));
+      await options.write(() =>
+        same === undefined ? discardProposal(root, id, work) : discardSame(root, id, same),
+      );
+      return {};
+    },
+    async merge({
+      id,
+      other,
+    }: Methods["problems.merge"]["params"]): Promise<Record<string, never>> {
+      const [library, second] = [await holding(id), await holding(other)];
+      if (library.id !== second.id)
+        throw refusal(
+          "rejected",
+          "{id} is in the library {one} and {other} in {two}: only problems of one library can be merged",
+          { id, other, one: library.id, two: second.id },
+        );
+      await options.write(() => mergeProblems(library.root, id, other, options.by()));
+      return {};
+    },
+    async split(id: string): Promise<Record<string, never>> {
+      const found = (await all()).find(({ problem }) =>
+        problem.merged.some((one) => one.id === id),
+      );
+      if (found === undefined) throw refusal("not_found", "no problem {id}", { id });
+      const { root } = options.writable(found.library);
+      await options.write(() => splitProblem(root, id, options.by()));
       return {};
     },
     async remove(id: string): Promise<Record<string, never>> {
@@ -177,7 +208,12 @@ export function createProblems(options: {
 
 /** Reading sources to record structured proposals is "Reading" in Settings › Models, as for keyword variants. */
 const LOOK_WORK = "reading" as const;
-const LOOK_TOOLS = ["library_retrieve", "library_read", "problems_propose"] as const;
+const LOOK_TOOLS = [
+  "library_retrieve",
+  "library_read",
+  "problems_propose",
+  "problems_same",
+] as const;
 const MAX_PROPOSALS = 8;
 const MAX_WORKS = 60;
 
@@ -224,7 +260,19 @@ export function buildProblemsPrompt(
           `It is ${problem.id}, and these works are already with it:\n${problem.works.map(({ ref, relation, quote }) => `- ${ref} (${relation}): “${quote ?? ""}”`).join("\n")}`,
           `Call problems_propose with problem ${problem.id} and one entry in works for each work that says something about it. resolves only when the work claims a solution that holds under those conditions; a solution under other conditions is addresses.`,
         ];
+  const kept = problem === undefined ? known.filter(({ proposed }) => !proposed) : [];
+  // First, and as a step of its own: said among the rest, a small model passes over it.
+  const twins =
+    kept.length < 2
+      ? undefined
+      : [
+          "This task has two parts. Part 1, before you search or read: are any two of these problems, which the person keeps, one problem said twice in other words? Compare each with each of the others, the question and what it applies to.",
+          ...kept.map(({ id, text, scope }) => `- ${id}: ${text} (applies to: ${scope})`),
+          "They are one when a work that solves one under its conditions solves the other. The same subject or the same words are not enough: when they ask it of different things, or under different conditions, they are two problems. For each pair that is one call problems_same with the two and why; when there is none, call nothing.",
+          "Part 2:",
+        ].join("\n");
   return [
+    ...(twins === undefined ? [] : [twins]),
     ...task.filter((line) => line !== undefined),
     quoting,
     `Use this absolute project directory as workspace: ${workspace}`,

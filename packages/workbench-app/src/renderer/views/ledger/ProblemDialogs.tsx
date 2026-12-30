@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useBridge, useRequest } from "../../bridge/bridge";
 import { Asking } from "../../ui/Asking";
 import { added, EvidenceField, type Line } from "./EvidenceField";
-import { type Problem, WORK_RELATIONS, type WorkRelation } from "./problems-model";
+import { mergeable, type Problem, WORK_RELATIONS, type WorkRelation } from "./problems-model";
 import { StatementFields } from "./StatementFields";
 
 /** A new open problem, or the sentence, the conditions and the works of one (problems.html #new, #edit). */
@@ -86,6 +86,56 @@ export function EditProblem({
         opened={adding ? "passage" : undefined}
         onLines={setLines}
       />
+    </Asking>
+  );
+}
+
+/** Which problem of the library is the same as this one (problems.html #merge). */
+export function MergeProblem({
+  problem,
+  problems,
+  onDone,
+}: {
+  problem: Problem;
+  problems: readonly Problem[];
+  onDone(): void;
+}) {
+  const { t } = useLingui();
+  const bridge = useBridge();
+  const [other, setOther] = useState<string>();
+  const { id } = problem;
+  const title = t`${id} is the same problem as…`;
+  return (
+    <Asking
+      title={title}
+      note={t`The works of both are read together, and ${id} keeps its sentence and what it applies to. You can separate them later.`}
+      go={t`Merge`}
+      onCancel={onDone}
+      onGo={async () => {
+        if (other === undefined) return;
+        await bridge.request("problems.merge", { id, other });
+        onDone();
+      }}
+    >
+      <div className="choices" role="radiogroup" aria-label={title}>
+        {mergeable(problems, problem).map((one) => (
+          <label className="choice" key={one.id}>
+            <input
+              type="radio"
+              name="same-as"
+              required
+              checked={other === one.id}
+              onChange={() => setOther(one.id)}
+            />
+            <span>
+              <b>{one.text}</b>
+              <span className="meta">
+                {one.id} · {one.scope}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
     </Asking>
   );
 }

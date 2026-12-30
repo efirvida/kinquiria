@@ -3,7 +3,9 @@
    What the agent proposes is apart: it is drawn only when asked for, with its own mark, and is never counted with the rest.
   The filter by theme shows the problems that works of the theme state. A work that solves one problem and states another is what
    chains them: it is said under its words (Leaves open).
+   Two problems can be one: a person says so and their works are read together, or separated again; the agent only proposes it.
    States: #P-01 (or any problem), #none-selected, #proposed, #new, #new-work (a passage chosen), #edit, #look,
+   #merge (which problem is the same), #merged (two read together), #same (the agent says two are one),
    #looking (the agent is reading), #empty. */
 (function () {
   'use strict';
@@ -52,7 +54,7 @@
     var rows = all().filter(shown);
     if (!rows.some(function (p) { return p.id === state.selected; })) state.selected = rows.length ? state.selected && find(state.selected) ? rows[0].id : '' : '';
     $('problems').querySelector('tbody').innerHTML = rows.map(function (p) {
-      return '<tr data-id="' + p.id + '" tabindex="' + (p.id === state.selected ? 0 : -1) + '" aria-selected="' + (p.id === state.selected) + '"><td><span class="lg-text">' + p.text + '</span><span class="lg-meta"><span class="mono">' + p.id + '</span><span>' + p.scope + '</span>' + (p.proposed ? tag : '') + '</span></td>' +
+      return '<tr data-id="' + p.id + '" tabindex="' + (p.id === state.selected ? 0 : -1) + '" aria-selected="' + (p.id === state.selected) + '"><td><span class="lg-text">' + p.text + '</span><span class="lg-meta"><span class="mono">' + p.id + '</span><span>' + p.scope + '</span>' + (p.proposed ? tag : '') + (p.same ? '<span class="tag tag-agent">Same as ' + p.same[0] + '?</span>' : '') + '</span></td>' +
         '<td>' + n(p.poses.length, 'work', 'works') + '<span class="lg-prog">' + p.poses.map(function (s) { return s[0].split(' ')[0] + ' ' + s[1]; }).join(', ') + '</span></td><td>' + summary(p) + '</td></tr>';
     }).join('');
     var none = !rows.length;
@@ -72,6 +74,21 @@
   function passage(s, proposed, p) {
     return '<div class="lg-ev"><blockquote class="quote">“' + s[3] + '”</blockquote><a href="reader.html">' + s[0] + ' ' + s[1] + '</a><span class="meta">, ' + s[2] + '</span>' + reading(s[5]) + (p ? leaves(p, s) : '') + (proposed ? tag + '<div class="card-actions"><button class="btn btn-sm" type="button" data-link="keep">Keep</button><button class="btn btn-sm btn-ghost" type="button" data-link="discard">Discard</button></div>' : '') + '</div>';
   }
+  /* The other sentence of a problem that was said twice. Its works are among those of the page, and it can be separated. */
+  function alsoSaid(p) {
+    return !p.merged ? '' : '<section aria-label="Also said as"><h2 class="ref-label">Also said as</h2>' + p.merged.map(function (m) { return '<div class="lg-ev"><p>' + m.text + '</p><span class="meta"><span class="mono">' + m.id + '</span> ' + m.scope + '</span><div class="card-actions"><button class="btn btn-sm" type="button" data-split="' + m.id + '">Separate</button></div></div>'; }).join('') + '</section>';
+  }
+  function sameAs(p) {
+    return !p.same ? '' : '<section class="proposal" aria-label="Same problem"><div class="proposal-head">' + agent + '<span class="label">Agent proposes</span><span class="what">that this is the same as ' + p.same[0] + '</span></div><p class="lg-other-text">' + find(p.same[0]).text + '</p><p class="lg-scope"><b>Applies to</b> ' + find(p.same[0]).scope + '</p><p class="lg-draft-note">' + p.same[1] + '</p><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-same="keep">Merge</button><button class="btn btn-sm btn-ghost" type="button" data-same="discard">Discard</button></div></section>';
+  }
+  /* The one that is open keeps its sentence, and the works of both are read together. */
+  function merge(p, other) {
+    PROBLEMS.splice(PROBLEMS.indexOf(other), 1);
+    p.before = { poses: p.poses, later: p.later }; p.other = other;
+    p.poses = p.poses.concat(other.poses); p.later = p.later.concat(other.later); p.merged = (p.merged || []).concat([other]);
+    delete p.same; delete other.same; refresh();
+  }
+  function split(p) { p.poses = p.before.poses; p.later = p.before.later; delete p.merged; PROBLEMS.push(p.other); PROBLEMS.sort(function (a, b) { return a.id < b.id ? -1 : 1; }); refresh(); }
   function detail() {
     var p = find(state.selected);
     $('about-id').textContent = p ? p.id : 'your open problems';
@@ -83,8 +100,8 @@
     }).join('');
     $('detail').innerHTML =
       '<section aria-label="Statement"><div class="lg-top"><span class="mono">' + p.id + '</span><span class="grow"></span>' + (p.proposed ? '' : '<div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opts" aria-haspopup="menu" aria-expanded="false" aria-controls="opts-menu" aria-label="Problem options" title="Problem options">' + icon('more') + '</button><div class="menu" id="opts-menu" role="menu" aria-label="Problem options" hidden>' +
-        item('pencil', 'Edit…', 'data-edit') + item('copy', 'Copy the text', '') + '<div class="menu-sep" role="separator"></div>' + item('trash', 'Remove', 'data-remove') + '</div></div>') + '</div>' +
-      '<h2 class="claim-statement">' + p.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + p.scope + '</p></section>' +
+        item('pencil', 'Edit…', 'data-edit') + item('copy', 'Copy the text', '') + item('merge', 'Same problem as…', 'data-merge') + '<div class="menu-sep" role="separator"></div>' + item('trash', 'Remove', 'data-remove') + '</div></div>') + '</div>' +
+      '<h2 class="claim-statement">' + p.text + '.</h2><p class="lg-scope"><b>Applies to</b> ' + p.scope + '</p></section>' + alsoSaid(p) + sameAs(p) +
       (p.proposed ? '<section class="proposal" aria-label="Proposal"><div class="proposal-head">' + agent + '<span class="label">Agent proposes</span><span class="what">this problem</span></div><p class="lg-draft-note">Read the words of the work first.</p><div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-keep>Keep</button><button class="btn btn-sm" type="button" data-edit>Edit…</button><button class="btn btn-sm btn-ghost" type="button" data-remove>Discard</button></div></section>' : '') +
       '<section aria-label="Stated by"><h2 class="ref-label">Stated by</h2>' + p.poses.map(function (s) { return passage(s); }).join('') + '</section>' +
       '<section aria-label="Later work"><div class="lg-sec"><h2 class="ref-label">Later work</h2><div class="menu-anchor"><button class="btn btn-sm" type="button" id="add" aria-haspopup="menu" aria-expanded="false" aria-controls="add-menu">Look for more' + icon('chevron-down').replace('class="i"', 'class="i i-sm"') + '</button><div class="menu" id="add-menu" role="menu" aria-label="Look for more" hidden>' +
@@ -98,7 +115,14 @@
   /* While the agent reads, the line says so and nothing asks it again. */
   function looking() { $('looking').hidden = false; $('look').style.display = 'none'; }
 
-  var edit = AgentUI.modal('edit'), look = AgentUI.modal('look-dialog');
+  var edit = AgentUI.modal('edit'), look = AgentUI.modal('look-dialog'), same = AgentUI.modal('merge');
+  function openMerge(p) {
+    $('merge-title').textContent = p.id + ' is the same problem as…';
+    $('merge-note').textContent = 'The works of both are read together, and ' + p.id + ' keeps its sentence and what it applies to. You can separate them later.';
+    $('merge-with').innerHTML = PROBLEMS.filter(function (o) { return o !== p; }).map(function (o) { return '<label class="choice"><input type="radio" name="same-as" value="' + o.id + '"><span><b>' + o.text + '</b><span class="meta">' + o.id + ' · ' + o.scope + '</span></span></label>'; }).join('');
+    same.open();
+  }
+  $('merge-go').addEventListener('click', function () { var on = document.querySelector('#merge-with input:checked'); if (!on) { document.querySelector('#merge-with input').focus(); return; } same.close(); merge(find(state.selected), find(on.value)); });
   function openLook() { look.open(); }
   $('look').addEventListener('click', openLook);
   $('empty-look').addEventListener('click', openLook);
@@ -137,6 +161,9 @@
     else if (event.target.closest('[data-look]')) { looking(); }
     else if (event.target.closest('[data-link]')) { var kept = event.target.closest('[data-link]').dataset.link === 'keep', q = find(state.selected); q.later = q.later.filter(function (l) { return kept || !l[5]; }); q.later.forEach(function (l) { l.length = 5; }); refresh(); }
     else if (event.target.closest('[data-search]')) location.href = 'discover-search.html';
+    else if (event.target.closest('[data-merge]')) openMerge(find(state.selected));
+    else if (event.target.closest('[data-split]')) split(find(state.selected));
+    else if (event.target.closest('[data-same]')) { var here = find(state.selected), twin = find(here.same[0]); if (event.target.closest('[data-same]').dataset.same === 'keep') merge(here, twin); else { delete here.same; delete twin.same; refresh(); } }
     else if (event.target.closest('[data-edit]')) openEdit(find(state.selected));
     else if (event.target.closest('[data-keep]')) { var p = find(state.selected); PROPOSED.splice(PROPOSED.indexOf(p), 1); p.proposed = false; PROBLEMS.push(p); refresh(); }
     else if (event.target.closest('[data-remove]')) { [PROBLEMS, PROPOSED].forEach(function (l) { var i = l.indexOf(find(state.selected)); if (i >= 0) l.splice(i, 1); }); refresh(); }
@@ -148,7 +175,10 @@
   if (hash === 'none-selected') state.selected = '';
   if (hash === 'proposed') { state.view = 'proposed'; state.selected = 'P-04'; }
   if (/^P-\d+$/.test(hash)) { state.selected = hash; if (find(hash) && find(hash).proposed) state.view = 'proposed'; }
+  if (hash === 'merged') merge(PROBLEMS[0], PROBLEMS[2]);
+  if (hash === 'same') { var why = 'Both ask what sets the life of a joint near its threshold, and a model that answers one answers the other.'; PROBLEMS[0].same = ['P-03', why]; PROBLEMS[2].same = ['P-01', why]; }
   refresh();
+  if (hash === 'merge') openMerge(find(state.selected));
   if (hash === 'none-selected') { state.selected = ''; document.querySelectorAll('#problems tr[aria-selected="true"]').forEach(function (r) { r.setAttribute('aria-selected', false); }); detail(); }
   if (hash === 'new') openEdit();
   if (hash === 'new-work') openEdit(null, true);

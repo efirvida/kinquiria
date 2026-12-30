@@ -2136,6 +2136,8 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectS
     "problems.save": (params) => domainAsync(() => ledger.problems.save(params)),
     "problems.keep": (params) => domainAsync(() => ledger.problems.keep(params)),
     "problems.discard": (params) => domainAsync(() => ledger.problems.discard(params)),
+    "problems.merge": (params) => domainAsync(() => ledger.problems.merge(params)),
+    "problems.split": (params) => domainAsync(() => ledger.problems.split(params.id)),
     "problems.remove": (params) => domainAsync(() => ledger.problems.remove(params.id)),
     "problems.look": (params) => domainAsync(() => lookForProblems(params)),
     "ledger.source.retract": (params) =>

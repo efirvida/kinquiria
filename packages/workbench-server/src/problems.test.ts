@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PiDriver } from "@kinquiria/driver";
-import { proposeProblemInLibrary } from "@kinquiria/harness";
+import { proposeProblemInLibrary, proposeSameProblemInLibrary } from "@kinquiria/harness";
 import type { AgentOptions } from "./agent-setup.js";
+import { buildProblemsPrompt } from "./problems.js";
 import { errorOf, type Harness, markPassage, withHarness } from "./test-support.js";
 
 const FIRST = "Fixture full text number 1 about wave propagation";
@@ -49,6 +50,8 @@ test("a problem is written from a passage, a later work is added, and both open 
         ...words,
         proposed: false,
         themes: [],
+        merged: [],
+        same: [],
         works: [
           {
             relation: "poses",
@@ -218,3 +221,73 @@ test("a second reader sees the page and the problem, and an answer that cannot b
       ],
     );
   }));
+
+test("two problems are merged and separated, and what the agent says of them waits for the person", () =>
+  withHarness(async (h) => {
+    const write = async (text: string, words: string, ref: string) => {
+      const note = await markPassage(h, words, { qualifiedRef: ref });
+      return h.call("problems.save", {
+        text,
+        scope: "Thin plates",
+        works: [{ note: note.id, relation: "poses" }],
+      });
+    };
+    const { id } = await write("How waves cross a joint", FIRST, "thesis:S-0001");
+    const { id: other } = await write("What a joint does to waves", SECOND, "thesis:S-0002");
+    const propose = () =>
+      proposeSameProblemInLibrary(
+        {
+          workspace: h.fixture.projectDir,
+          libraryRoot: h.fixture.thesisRoot,
+          problem: other,
+          other: id,
+          why: "A model of one is a model of the other.",
+        },
+        { model: "test" },
+      );
+    await propose();
+    const why = "A model of one is a model of the other.";
+    assert.deepEqual(
+      (await list(h)).map(({ same }) => same),
+      [[{ id: other, why }], [{ id, why }]],
+    );
+    await h.call("problems.discard", { id, same: other });
+    assert.deepEqual(
+      (await list(h)).flatMap(({ same }) => same),
+      [],
+    );
+
+    await h.call("problems.merge", { id, other });
+    const [one, ...rest] = await list(h);
+    assert.deepEqual(rest, []);
+    assert.equal(one?.works.length, 2);
+    assert.deepEqual(one?.merged, [
+      { id: other, text: "What a joint does to waves", scope: "Thin plates" },
+    ]);
+    assert.equal(errorOf(await h.raw("problems.merge", { id, other })).code, "not_found");
+    await h.call("problems.split", { id: other });
+    assert.equal((await list(h)).length, 2);
+    assert.equal(errorOf(await h.raw("problems.split", { id: other })).code, "not_found");
+  }));
+
+test("the agent is asked first which kept problems are one, and only when there are two", () => {
+  const problem = (id: string, proposed = false) => ({
+    id,
+    text: `What ${id} asks`,
+    scope: `Where ${id} holds`,
+    proposed,
+    themes: [],
+    works: [],
+    merged: [],
+    same: [],
+  });
+  const prompt = (...known: ReturnType<typeof problem>[]) =>
+    buildProblemsPrompt("/study", [], { known });
+  const asked = prompt(problem("P-001"), problem("P-002"), problem("P-003", true));
+  assert.ok(asked.startsWith("This task has two parts."));
+  const [first = "", second = ""] = asked.split("Part 2:");
+  assert.match(first, /P-002: What P-002 asks \(applies to: Where P-002 holds\)/);
+  assert.doesNotMatch(first, /P-003/);
+  assert.match(second, /P-003: What P-003 asks/);
+  assert.doesNotMatch(prompt(problem("P-001"), problem("P-003", true)), /problems_same|two parts/);
+});

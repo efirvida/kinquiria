@@ -112,6 +112,7 @@ summary.lg-check:hover { background: var(--sunken); }
 
 /* ---------- Open problems (problems.html) ---------- */
 .lg-read { margin-top: var(--s-3); }
+.lg-other-text { margin-top: var(--s-2); }
 .lg-ev .tag { margin-left: var(--s-1); }
 .lg-ev .card-actions { margin-top: var(--s-1); }
 

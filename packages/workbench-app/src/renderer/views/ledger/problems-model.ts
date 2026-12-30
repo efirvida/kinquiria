@@ -10,6 +10,16 @@ export const WORK_RELATIONS = ["poses", "resolves", "disputes", "addresses", "re
 /** What later works did, in the order it is read. */
 export const LATER = ["resolves", "disputes", "addresses", "reaffirms"] as const;
 
+/** The library a problem rests on: it is the one of its works. */
+export const libraryOf = ({ works }: Problem): string | undefined =>
+  works[0]?.ref.replace(/:[^:]*$/, "");
+/** The problems a person can say are the same as one: those kept in its library. */
+export const mergeable = (problems: readonly Problem[], problem: Problem): Problem[] =>
+  problems.filter(
+    (other) =>
+      other.id !== problem.id && !other.proposed && libraryOf(other) === libraryOf(problem),
+  );
+
 /** The works a person kept. In a proposal every work is still the agent's, and they are what is judged. */
 export const counted = ({ proposed, works }: Problem): readonly Work[] =>
   proposed ? works : works.filter((work) => !work.proposed);

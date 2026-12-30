@@ -2569,7 +2569,15 @@ msgid "{id} is already in a library"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{id} is in the library {one} and {other} in {two}: only problems of one library can be merged"
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}"
+msgstr ""
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "{id} is the same problem as…"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -6798,6 +6806,10 @@ msgstr ""
 
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "Also here, by the agent:"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Also said as"
 msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
@@ -17832,6 +17844,8 @@ msgstr ""
 msgid "Menus, lists and panels. What you read and write keeps its own."
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/MergeReference.tsx
 msgid "Merge"
 msgstr ""
@@ -24642,6 +24656,10 @@ msgstr ""
 msgid "Same {scheme} in {name}"
 msgstr ""
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Same as {id}?"
+msgstr ""
+
 #: src/renderer/views/settings/models.tsx
 #: src/renderer/views/settings/WorkTable.tsx
 msgid "Same as the agent"
@@ -24677,6 +24695,14 @@ msgstr ""
 
 #: src/renderer/views/settings/page.tsx
 msgid "Same in all projects"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Same problem"
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Same problem as…"
 msgstr ""
 
 #: src/renderer/views/library/review-queue.ts
@@ -25751,6 +25777,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "Sentences have about {middle} words; most have between {low} and {high}."
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Separate"
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -27734,6 +27764,11 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "That theme is not in the library any more."
+msgstr ""
+
+#. placeholder {0}: other.id
+#: src/renderer/views/ledger/Problems.tsx
+msgid "that this is the same as {0}"
 msgstr ""
 
 #: src/renderer/views/analysis/far/Modules.tsx
@@ -30402,6 +30437,10 @@ msgstr ""
 msgid "The works are being read."
 msgstr ""
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "The works of both are read together, and {id} keeps its sentence and what it applies to. You can separate them later."
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "the year differs"
 msgstr ""
@@ -31451,6 +31490,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "This library has no keywords to build themes from."
+msgstr ""
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "This library has no other problem."
 msgstr ""
 
 #: src/renderer/views/library/LibraryContainer.tsx

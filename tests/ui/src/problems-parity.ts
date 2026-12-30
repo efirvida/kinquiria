@@ -1,4 +1,4 @@
-import { proposeProblemInLibrary } from "../../../packages/harness/dist/index.js";
+import { proposeProblemInLibrary, proposeSameProblemInLibrary } from "../../../packages/harness/dist/index.js";
 import { expect, type Page } from "@playwright/test";
 import { seedLedger } from "../../../packages/workbench-server/dist/ledger-test-fixture.js";
 import { keepView } from "./ledger-parity.ts";
@@ -77,7 +77,7 @@ export async function openProblems(page: Page, part: "All problems" | "Proposed 
   await page.getByRole("tree", { name: "Open problems to show" }).getByRole("treeitem", { name: new RegExp(`^${part}`) }).click();
 }
 export async function selectProblem(page: Page, id: string): Promise<void> {
-  await page.getByRole("table", { name: "Open problems" }).getByRole("row").filter({ hasText: id }).click();
+  await page.getByRole("table", { name: "Open problems" }).getByRole("row").filter({ has: page.locator(".mono", { hasText: id }) }).click();
   await expect(page.getByRole("complementary", { name: "Dock" }).getByRole("region", { name: "Statement" })).toContainText(id);
 }
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
@@ -91,7 +91,15 @@ interface State {
   readonly works?: readonly Who[];
   drive?(page: Page): Promise<void>;
   mock?(mockup: Page): Promise<void>;
+  /** What is said of the problems once they are there. */
+  say?(app: LibraryApp): Promise<unknown>;
 }
+/** The agent says that two of them are one, with the words of the mockup. */
+export const proposeSame = (app: LibraryApp, problem: string, other: string) =>
+  proposeSameProblemInLibrary(
+    { workspace: app.fixture.projectDir, libraryRoot: app.fixture.thesisRoot, problem, other, why: "Both ask what sets the life of a joint near its threshold, and a model that answers one answers the other." },
+    { model: "test" },
+  );
 const pressed = (drive: (page: Page) => Promise<void>): State => ({ drive, mock: drive });
 const STATES: Record<string, State> = {
   "": {},
@@ -105,6 +113,14 @@ const STATES: Record<string, State> = {
       await page.getByRole("menuitem", { name: "Edit…" }).click();
     },
   },
+  merge: {
+    async drive(page) {
+      await press(page, "Problem options");
+      await page.getByRole("menuitem", { name: "Same problem as…" }).click();
+    },
+  },
+  merged: { say: (app) => app.call("problems.merge", { id: "P-001", other: "P-003" }) },
+  same: { say: (app) => proposeSame(app, "P-003", "P-001") },
   look: { drive: (page) => press(page, "Look in my library…") },
   empty: { empty: true, problem: null },
   "menu-options": pressed((page) => press(page, "Problem options")),
@@ -121,6 +137,7 @@ export const PROBLEM_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).ma
   async seed(app) {
     await nameWorks(app, state.works ?? AT_REST);
     if (state.empty !== true) await seedProblems(app);
+    await state.say?.(app);
     await seedLedger(app.fixture.thesisRoot, new Date());
   },
   async open(page) {

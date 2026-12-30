@@ -21,6 +21,10 @@ export const PROBLEMS_METHODS = {
           proposed: bool(),
           /** The themes of the works that state it: a problem has none of its own. */
           themes: array(object({ libraryId: nonEmpty(), id: nonEmpty(), name: str() })),
+          /** The problems the person said are this one. Their works are among `works`. */
+          merged: array(object({ id: nonEmpty(), text: str(), scope: str() })),
+          /** The problems of the list that the agent says are this one, and why; the person decides. */
+          same: array(object({ id: nonEmpty(), why: str() })),
           works: array(
             object(
               {
@@ -66,11 +70,21 @@ export const PROBLEMS_METHODS = {
     params: object({ id: nonEmpty() }, { work: nonEmpty() }),
     result: object({}),
   },
-  /** Discards what the agent proposed: a problem, or one work of one. */
+  /** Discards what the agent proposed: a problem, one work of one, or that it is the same as another (`same`). */
   "problems.discard": {
-    params: object({ id: nonEmpty() }, { work: nonEmpty() }),
+    params: object({ id: nonEmpty() }, { work: nonEmpty(), same: nonEmpty() }),
     result: object({}),
   },
+  /**
+   * The person says that two problems of one library are the same: `other` leaves the list and its works are read with those
+   * of `id`, which keeps its sentence and what it applies to. Nothing is lost: `problems.split` puts `other` back.
+   */
+  "problems.merge": {
+    params: object({ id: nonEmpty(), other: nonEmpty() }),
+    result: object({}),
+  },
+  /** Separates a problem (`id`) that was merged into another: it is in the list again with the works it had. */
+  "problems.split": { params: object({ id: nonEmpty() }), result: object({}) },
   /** Takes a problem that was kept off the list. The record says who removed it. */
   "problems.remove": { params: object({ id: nonEmpty() }), result: object({}) },
   /**

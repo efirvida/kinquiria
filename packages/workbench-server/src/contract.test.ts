@@ -1577,6 +1577,8 @@ test("every method's real response and every emitted event pass the protocol val
           );
           await exercise(page === 1 ? "problems.keep" : "problems.discard", { id });
         }
+        await exercise("problems.merge", { ...problem, other: "P-002" });
+        await exercise("problems.split", { id: "P-002" });
         await exercise("problems.remove", problem);
         await exercise("ledger.claim.accept", { id: "C-019" });
         await exercise("ledger.claim.check", {

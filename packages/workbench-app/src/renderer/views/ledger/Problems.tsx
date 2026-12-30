@@ -12,10 +12,11 @@ import { MenuButton } from "../../ui/Menu";
 import { onRowKey } from "../../ui/roving";
 import { type DockTab, LedgerDock } from "./LedgerDock";
 import type { ProblemsShown } from "./LedgerSidePanel";
-import { LookForProblems, useReadable } from "./ProblemDialogs";
+import { LookForProblems, MergeProblem, useReadable } from "./ProblemDialogs";
 import {
   LATER,
   leftOpen,
+  mergeable,
   type Problem,
   type ProblemList,
   problemsShown,
@@ -102,6 +103,9 @@ function ProblemsTable({
                   <span className="mono">{row.id}</span>
                   <span>{row.scope}</span>
                   {row.proposed && <ProposedTag />}
+                  {row.same.map(({ id }) => (
+                    <span className="tag tag-agent" key={id}>{t`Same as ${id}?`}</span>
+                  ))}
                 </span>
               </td>
               <td>
@@ -223,6 +227,89 @@ function WorkItem({
   );
 }
 
+/** The other sentences of a problem that was said twice (ADR-0017 decision 8): each can be a problem of its own again. */
+function AlsoSaid({
+  merged,
+  busy,
+  onSplit,
+}: {
+  merged: Problem["merged"];
+  busy: boolean;
+  onSplit(id: string): void;
+}) {
+  const { t } = useLingui();
+  return (
+    <section aria-label={t`Also said as`}>
+      <h2 className="ref-label">{t`Also said as`}</h2>
+      {merged.map(({ id, text, scope }) => (
+        <div className="lg-ev" key={id}>
+          <p>{text}</p>
+          <span className="meta">
+            <span className="mono">{id}</span> {scope}
+          </span>
+          <div className="card-actions">
+            <button
+              className="btn btn-sm"
+              type="button"
+              disabled={busy}
+              onClick={() => onSplit(id)}
+            >
+              {t`Separate`}
+            </button>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** The agent says that another problem is this one, and why; the person decides. */
+function SameProposal({
+  other,
+  why,
+  busy,
+  onDecide,
+}: {
+  other: Problem;
+  why: string;
+  busy: boolean;
+  onDecide(merge: boolean): void;
+}) {
+  const { t } = useLingui();
+  return (
+    <section className="proposal" aria-label={t`Same problem`}>
+      <div className="proposal-head">
+        <Icon name="sparkle" className="ico-agent" />
+        <span className="label">{t`Agent proposes`}</span>
+        <span className="what">{t`that this is the same as ${other.id}`}</span>
+      </div>
+      <p className="lg-other-text">{other.text}</p>
+      <p className="lg-scope">
+        <b>{t`Applies to`}</b> {other.scope}
+      </p>
+      <p className="lg-draft-note">{why}</p>
+      <div className="card-actions">
+        <button
+          className="btn btn-sm btn-primary"
+          type="button"
+          disabled={busy}
+          onClick={() => onDecide(true)}
+        >
+          {t`Merge`}
+        </button>
+        <button
+          className="btn btn-sm btn-ghost"
+          type="button"
+          disabled={busy}
+          onClick={() => onDecide(false)}
+        >
+          {t`Discard`}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function ProblemPanel({
   problem,
   problems,
@@ -240,8 +327,9 @@ function ProblemPanel({
   const bridge = useBridge();
   const readable = useReadable();
   const [busy, setBusy] = useState(false);
+  const [merging, setMerging] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const { id, text, scope, proposed, works } = problem;
+  const { id, text, scope, proposed, works, merged, same } = problem;
   const act = async (request: () => Promise<unknown>) => {
     setBusy(true);
     setFailure(undefined);
@@ -290,6 +378,13 @@ function ProblemPanel({
               rows={[
                 { label: t`Edit…`, icon: "pencil", run: () => onEdit(false) },
                 { label: t`Copy the text`, icon: "copy", run: () => void copyText(text) },
+                {
+                  label: t`Same problem as…`,
+                  icon: "merge",
+                  ...(mergeable(problems, problem).length === 0
+                    ? { reason: t`This library has no other problem.` }
+                    : { run: () => setMerging(true) }),
+                },
                 "-",
                 {
                   label: t`Remove`,
@@ -309,6 +404,36 @@ function ProblemPanel({
         <Failure>
           <Reason text={failure} />
         </Failure>
+      )}
+      {merged.length > 0 && (
+        <AlsoSaid
+          merged={merged}
+          busy={busy}
+          onSplit={(one) => void act(() => bridge.request("problems.split", { id: one }))}
+        />
+      )}
+      {same.map(({ id: one, why }) => {
+        const other = problems.find((other) => other.id === one);
+        return (
+          other !== undefined && (
+            <SameProposal
+              key={one}
+              other={other}
+              why={why}
+              busy={busy}
+              onDecide={(merge) =>
+                void act(() =>
+                  merge
+                    ? bridge.request("problems.merge", { id, other: one })
+                    : bridge.request("problems.discard", { id, same: one }),
+                )
+              }
+            />
+          )
+        );
+      })}
+      {merging && (
+        <MergeProblem problem={problem} problems={problems} onDone={() => setMerging(false)} />
       )}
       {proposed && (
         <section className="proposal" aria-label={t`Proposal`}>

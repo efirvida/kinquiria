@@ -15,3 +15,16 @@ test("problems_propose asks for the exact words, takes no model from the agent a
     /which model is working/,
   );
 });
+
+test("problems_same needs two problems and a reason, and takes no model from the agent", async () => {
+  const tools = [];
+  problems({ registerTool: (tool) => tools.push(tool) });
+  const tool = tools.find(({ name }) => name === "problems_same");
+  assert.equal(tool.defaultActive, false);
+  assert.deepEqual(tool.parameters.required, ["problem", "other", "why"]);
+  assert.match("P-012", new RegExp(tool.parameters.properties.problem.pattern));
+  await assert.rejects(
+    tool.execute("c", { workspace: "/nowhere", libraryRoot: "lib", problem: "P-001", other: "P-002", why: "x" }, undefined, undefined, { cwd: "/nowhere" }),
+    /which model is working/,
+  );
+});

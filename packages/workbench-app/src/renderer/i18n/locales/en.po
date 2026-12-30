@@ -2569,8 +2569,16 @@ msgid "{id} is already in a library"
 msgstr "{id} is already in a library"
 
 #: src/renderer/i18n/server-sentences.ts
+msgid "{id} is in the library {one} and {other} in {two}: only problems of one library can be merged"
+msgstr "{id} is in the library {one} and {other} in {two}: only problems of one library can be merged"
+
+#: src/renderer/i18n/server-sentences.ts
 msgid "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}"
 msgstr "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}"
+
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "{id} is the same problem as…"
+msgstr "{id} is the same problem as…"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "{id} may be a work that {libraryId} has: {why}"
@@ -6799,6 +6807,10 @@ msgstr "Also here, by the agent"
 #: src/renderer/views/reader/NoteCard.tsx
 msgid "Also here, by the agent:"
 msgstr "Also here, by the agent:"
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Also said as"
+msgstr "Also said as"
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Also the reasons given before"
@@ -17832,6 +17844,8 @@ msgstr "Mentions it"
 msgid "Menus, lists and panels. What you read and write keeps its own."
 msgstr "Menus, lists and panels. What you read and write keeps its own."
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+#: src/renderer/views/ledger/Problems.tsx
 #: src/renderer/views/library/MergeReference.tsx
 msgid "Merge"
 msgstr "Merge"
@@ -24642,6 +24656,10 @@ msgstr "Same {scheme} as a reference you have"
 msgid "Same {scheme} in {name}"
 msgstr "Same {scheme} in {name}"
 
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Same as {id}?"
+msgstr "Same as {id}?"
+
 #: src/renderer/views/settings/models.tsx
 #: src/renderer/views/settings/WorkTable.tsx
 msgid "Same as the agent"
@@ -24678,6 +24696,14 @@ msgstr "same first author"
 #: src/renderer/views/settings/page.tsx
 msgid "Same in all projects"
 msgstr "Same in all projects"
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Same problem"
+msgstr "Same problem"
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Same problem as…"
+msgstr "Same problem as…"
 
 #: src/renderer/views/library/review-queue.ts
 msgid "Same surname and initial."
@@ -25752,6 +25778,10 @@ msgstr "Sentence that shows it"
 #: src/renderer/i18n/server-sentences.ts
 msgid "Sentences have about {middle} words; most have between {low} and {high}."
 msgstr "Sentences have about {middle} words; most have between {low} and {high}."
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "Separate"
+msgstr "Separate"
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 msgid "Separator"
@@ -27735,6 +27765,11 @@ msgstr "That terminal ended."
 #: src/renderer/i18n/server-sentences.ts
 msgid "That theme is not in the library any more."
 msgstr "That theme is not in the library any more."
+
+#. placeholder {0}: other.id
+#: src/renderer/views/ledger/Problems.tsx
+msgid "that this is the same as {0}"
+msgstr "that this is the same as {0}"
 
 #: src/renderer/views/analysis/far/Modules.tsx
 msgid "That works."
@@ -30402,6 +30437,10 @@ msgstr "The work you select in the list is shown here."
 msgid "The works are being read."
 msgstr "The works are being read."
 
+#: src/renderer/views/ledger/ProblemDialogs.tsx
+msgid "The works of both are read together, and {id} keeps its sentence and what it applies to. You can separate them later."
+msgstr "The works of both are read together, and {id} keeps its sentence and what it applies to. You can separate them later."
+
 #: src/renderer/views/files/check/words.ts
 msgid "the year differs"
 msgstr "the year differs"
@@ -31452,6 +31491,10 @@ msgstr "This library has fewer than two keywords to group."
 #: src/renderer/i18n/server-sentences.ts
 msgid "This library has no keywords to build themes from."
 msgstr "This library has no keywords to build themes from."
+
+#: src/renderer/views/ledger/Problems.tsx
+msgid "This library has no other problem."
+msgstr "This library has no other problem."
 
 #: src/renderer/views/library/LibraryContainer.tsx
 msgid "This library is empty"

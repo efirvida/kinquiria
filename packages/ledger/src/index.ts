@@ -118,13 +118,17 @@ export type {
 export {
   addProblemLinks,
   discardProposal,
+  discardSame,
   keepProposal,
+  mergeProblems,
   nextProblemId,
   PROBLEM_RELATIONS,
   problemIds,
   proposeProblem,
+  proposeSameProblem,
   readProblems,
   reviseProblem,
+  splitProblem,
   withdrawProblem,
   writeProblem,
 } from "./problems.js";

@@ -622,6 +622,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "{id} is already in {libraryId} as {sourceId}": msg({ message: "{id} is already in {libraryId} as {sourceId}" }),
   "{id} is already in {libraryId} as {sourceId}: exclude or delete it from there": msg({ message: "{id} is already in {libraryId} as {sourceId}: exclude or delete it from there" }),
   "{id} is already in {libraryId} as {sourceId}; it is no longer edited here": msg({ message: "{id} is already in {libraryId} as {sourceId}; it is no longer edited here" }),
+  "{id} is in the library {one} and {other} in {two}: only problems of one library can be merged": msg({ message: "{id} is in the library {one} and {other} in {two}: only problems of one library can be merged" }),
   "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}": msg({ message: "{id} is kept in {holder}, and a claim rests on the references of its own library: that passage is in {library}" }),
   "{id} may be a work that {libraryId} has: {why}": msg({ message: "{id} may be a work that {libraryId} has: {why}" }),
   "{id} was added as {sourceId}, but its PDF could not be attached: {problem}": msg({ message: "{id} was added as {sourceId}, but its PDF could not be attached: {problem}" }),

@@ -22,6 +22,7 @@ import {
   type ProblemRelation,
   problemIds,
   proposeProblem,
+  proposeSameProblem,
 } from "@kinquiria/ledger";
 import { assetPath, LibraryCatalog, originalAsset } from "@kinquiria/library";
 import type { Complete } from "./discover-screen.js";
@@ -136,6 +137,38 @@ interface SecondReader {
   readonly signal?: AbortSignal | undefined;
 }
 
+/** The library a proposal is written in, and the model it is recorded with. */
+function proposing(
+  { workspace, libraryRoot }: Pick<ProblemProposalInput, "workspace" | "libraryRoot">,
+  asked: string | undefined,
+): { readonly model: string; readonly root: string } {
+  const model = asked?.trim() ?? "";
+  if (model === "") throw new Error("model: this session does not know which model is working");
+  const root = workspacePath(workspace, libraryRoot);
+  assertLedgerTree(workspace, root);
+  assertLibraryWritable(workspace, root);
+  return { model, root };
+}
+
+/** Says, for a person to decide, that two problems of the project are one (ADR-0017 decision 8). */
+export async function proposeSameProblemInLibrary(
+  request: {
+    readonly workspace: string;
+    readonly libraryRoot: string;
+    readonly problem: string;
+    readonly other: string;
+    readonly why: string;
+  },
+  context: { readonly model?: string | undefined; readonly now?: () => Date } = {},
+): Promise<Record<string, never>> {
+  const { model, root } = proposing(request, context.model);
+  await proposeSameProblem(root, request.problem, request.other, request.why, {
+    actor: `agent:${model}`,
+    now: (context.now ?? (() => new Date()))(),
+  });
+  return {};
+}
+
 export async function proposeProblemInLibrary(
   request: ProblemProposalInput,
   context: {
@@ -144,11 +177,7 @@ export async function proposeProblemInLibrary(
     readonly reader?: SecondReader | undefined;
   } = {},
 ): Promise<{ readonly id: string }> {
-  const model = context.model?.trim() ?? "";
-  if (model === "") throw new Error("model: this session does not know which model is working");
-  const root = workspacePath(request.workspace, request.libraryRoot);
-  assertLedgerTree(request.workspace, root);
-  assertLibraryWritable(request.workspace, root);
+  const { model, root } = proposing(request, context.model);
   const catalog = LibraryCatalog.open(root);
   const links = request.works.map(({ sourceId, relation, page, quote }): NewProblemLink => {
     // The searches name a source with its library: "thesis:S-0001".

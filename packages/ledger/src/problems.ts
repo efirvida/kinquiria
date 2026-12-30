@@ -2,6 +2,9 @@
  * Open problems (ADR-0017): what a source says is not known, in its words, and what later sources did about it. No status
  * is stored: a problem is not "open" or "solved" here, it has links, and a view says how many of each there are.
  *
+ * Two problems that are one are merged by marking one of them (`mergedInto`): its record and its links stay as they were,
+ * and are read with the other's. Taking the mark away separates them.
+ *
  * What the agent finds waits in `problems/proposed/`, one file per problem, outside the record: a new problem with its links,
  * or more links of a problem that is in the record. A person keeps it, and then it enters with their name.
  */
@@ -59,6 +62,14 @@ export interface Problem extends ProblemWords {
   /** The agent found it and nobody has kept it yet. */
   readonly proposed: boolean;
   readonly links: readonly ProblemLink[];
+  /** The problems that a person said are this one: their works are among its links. */
+  readonly merged: readonly (ProblemWords & { readonly id: string })[];
+  /** The problems that the agent says are this one, and why. */
+  readonly same: readonly SameProblem[];
+}
+export interface SameProblem {
+  readonly id: string;
+  readonly why: string;
 }
 
 interface ProposedLink {
@@ -74,6 +85,8 @@ interface Proposal {
   /** Absent when it only adds links to a problem of the record. */
   readonly problem?: ProblemWords;
   readonly links: readonly ProposedLink[];
+  /** The problem it is said to be the same as. */
+  readonly same?: SameProblem;
 }
 type Look = (link: CheckableLink) => Promise<CheckRecord>;
 /** What the second reader is given: the problem, what the work is said to do, and the solutions it may dispute. */
@@ -115,7 +128,11 @@ function readProposal(root: string, id: string): Proposal | undefined {
 }
 function storeProposal(root: string, proposal: Proposal): void {
   const file = proposalFile(root, proposal.id);
-  if (proposal.problem === undefined && proposal.links.length === 0) {
+  if (
+    proposal.problem === undefined &&
+    proposal.links.length === 0 &&
+    proposal.same === undefined
+  ) {
     rmSync(file, { force: true });
     return;
   }
@@ -159,7 +176,20 @@ const recordsOf = (ledger: FileLedger, kind: "problem" | "problem-link"): Kept[]
       ? []
       : [{ record: JSON.parse(bytes) as Kept["record"], byteHash: entity.byteHash }];
   });
-const inForce = ({ record }: Kept): boolean => record.withdrawn === undefined;
+const mergedInto = ({ record }: Kept): string | undefined =>
+  (record.mergedInto as { readonly id: string } | undefined)?.id;
+const inForce = (kept: Kept): boolean =>
+  kept.record.withdrawn === undefined && mergedInto(kept) === undefined;
+/** The problems that are read with one: those merged into it, and those merged into them before. */
+const mergedWith = (all: readonly Kept[], id: string): readonly Kept[] =>
+  all
+    .filter((one) => one.record.withdrawn === undefined && mergedInto(one) === id)
+    .flatMap((one) => [one, ...mergedWith(all, one.record.id)]);
+/** The same words of the same work, said to do the same: two problems that are one can both have them. */
+const once = (links: readonly ProblemLink[]): ProblemLink[] =>
+  [
+    ...new Map(links.toReversed().map((one) => [one.relation + place(one), one])).values(),
+  ].toReversed();
 
 const readingOf = ({ outcome, reason }: CheckRecord): LinkReading => ({ outcome, reason });
 
@@ -184,7 +214,20 @@ export async function readProblems(root: string): Promise<readonly Problem[]> {
     else found.set(check.subject.id, check.outcome);
   }
   const links = ledger === undefined ? [] : recordsOf(ledger, "problem-link");
-  const kept = ledger === undefined ? [] : recordsOf(ledger, "problem").filter(inForce);
+  const all = ledger === undefined ? [] : recordsOf(ledger, "problem");
+  const kept = all.filter(inForce);
+  const listed = new Set(kept.map(({ record }) => record.id));
+  /** Said of one of them, it is said of both; of one that is not in the list any more, of none. */
+  const sameAs = (id: string): SameProblem[] =>
+    waiting.flatMap(({ id: one, same }) =>
+      same === undefined || !listed.has(one) || !listed.has(same.id)
+        ? []
+        : one === id
+          ? [same]
+          : same.id === id
+            ? [{ id: one, why: same.why }]
+            : [],
+    );
   const linkOf = ({ link, check, reading }: ProposedLink): ProblemLink => ({
     ...link,
     ...(reading === undefined ? {} : { reading: readingOf(reading) }),
@@ -197,42 +240,53 @@ export async function readProblems(root: string): Promise<readonly Problem[]> {
     scope,
     ...(themes === undefined ? {} : { themes }),
   });
-  const problems: Problem[] = kept.map(({ record }) => ({
-    id: record.id,
-    ...words(record as unknown as ProblemWords),
-    proposed: false,
-    links: [
-      ...links
-        .filter((one) => one.record.problemId === record.id)
-        .map((one): ProblemLink => {
-          const { relation, target, locator, note, id } =
-            one.record as unknown as NewProblemLink & {
-              id: string;
+  const problems: Problem[] = kept.map(({ record }) => {
+    const merged = mergedWith(all, record.id).map((one) => one.record);
+    const ids = new Set([record.id, ...merged.map(({ id }) => id)]);
+    return {
+      id: record.id,
+      ...words(record as unknown as ProblemWords),
+      proposed: false,
+      merged: merged.map((one) => ({ id: one.id, ...words(one as unknown as ProblemWords) })),
+      same: sameAs(record.id),
+      links: once([
+        ...links
+          .filter((one) => ids.has(one.record.problemId as string))
+          .map((one): ProblemLink => {
+            const { relation, target, locator, note, id } =
+              one.record as unknown as NewProblemLink & {
+                id: string;
+              };
+            const reading = readings.get(id);
+            return {
+              ...(reading === undefined ? {} : { reading }),
+              id,
+              relation,
+              target,
+              locator,
+              ...(note === undefined ? {} : { note }),
+              found: found.get(id) ?? "not_run",
+              proposed: false,
+              retracted: retracted.has(target.id),
             };
-          const reading = readings.get(id);
-          return {
-            ...(reading === undefined ? {} : { reading }),
-            id,
-            relation,
-            target,
-            locator,
-            ...(note === undefined ? {} : { note }),
-            found: found.get(id) ?? "not_run",
-            proposed: false,
-            retracted: retracted.has(target.id),
-          };
-        }),
-      ...(
-        waiting.find(({ id, problem }) => id === record.id && problem === undefined)?.links ?? []
-      ).map(linkOf),
-    ],
-  }));
-  const taken = new Set(
-    ledger === undefined ? [] : recordsOf(ledger, "problem").map((one) => one.record.id),
-  );
+          }),
+        ...waiting
+          .filter(({ id, problem }) => ids.has(id) && problem === undefined)
+          .flatMap((one) => one.links.map(linkOf)),
+      ]),
+    };
+  });
+  const taken = new Set(all.map((one) => one.record.id));
   for (const { id, problem, links: own } of waiting)
     if (problem !== undefined && !taken.has(id))
-      problems.push({ id, ...words(problem), proposed: true, links: own.map(linkOf) });
+      problems.push({
+        id,
+        ...words(problem),
+        proposed: true,
+        merged: [],
+        same: [],
+        links: own.map(linkOf),
+      });
   return problems.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 }
 
@@ -410,6 +464,79 @@ export async function addProblemLinks(
   );
 }
 
+/** The person says that two problems are one: `other` is read with `id`, whose sentence and conditions stay. */
+export async function mergeProblems(
+  root: string,
+  id: string,
+  other: string,
+  by: ClaimActor,
+): Promise<void> {
+  if (id === other) throw new ClaimRefusal(`${id} is the same problem already`);
+  const ledger = await openLedger(root);
+  needed(ledger, id);
+  const { record, byteHash } = needed(ledger, other);
+  await commitRecords(ledger, by, { kind: "synthesis", instrument: PAGE }, [
+    {
+      kind: "problem",
+      record: { ...record, mergedInto: { id, by: by.actor, at: by.now.toISOString() } },
+      base: byteHash,
+    },
+  ]);
+  discardSame(root, id, other);
+}
+
+/** The person separates a problem that was merged: it is in the list again, with the works it had. */
+export async function splitProblem(root: string, id: string, by: ClaimActor): Promise<void> {
+  checkId(id);
+  const ledger = await openLedger(root);
+  const kept = recordsOf(ledger, "problem").find((one) => one.record.id === id);
+  if (kept === undefined || mergedInto(kept) === undefined || kept.record.withdrawn !== undefined)
+    throw new ClaimRefusal(`${id} is not merged with another problem`);
+  const { mergedInto: _mergedInto, ...record } = kept.record;
+  await commitRecords(ledger, by, { kind: "synthesis", instrument: PAGE }, [
+    { kind: "problem", record, base: kept.byteHash },
+  ]);
+}
+
+/** The agent says that two problems of the record are one, and why. A person decides. */
+export async function proposeSameProblem(
+  root: string,
+  id: string,
+  other: string,
+  why: string,
+  by: ClaimActor,
+): Promise<void> {
+  if (id === other) throw new ClaimRefusal("a problem is not compared with itself");
+  if (why.trim() === "") throw new ClaimRefusal("say why they are the same problem");
+  const kept = (await readProblems(root)).filter((one) => !one.proposed);
+  for (const one of [id, other])
+    if (!kept.some((problem) => problem.id === one))
+      throw new ClaimRefusal(`${one} is not a problem that the person kept`);
+  discardSame(root, id, other);
+  storeProposal(root, {
+    proposalVersion: 1,
+    id,
+    author: by.actor,
+    at: by.now.toISOString(),
+    links: [],
+    ...readProposal(root, id),
+    same: { id: other, why: why.trim() },
+  });
+}
+
+/** What was proposed of the two goes, whichever it was said of. */
+export function discardSame(root: string, id: string, other: string): void {
+  for (const [one, two] of [
+    [id, other],
+    [other, id],
+  ] as const) {
+    const proposal = readProposal(root, one);
+    if (proposal?.same?.id !== two) continue;
+    const { same: _same, ...rest } = proposal;
+    storeProposal(root, rest);
+  }
+}
+
 /** The person takes a problem off the list. The record keeps it, and says who removed it. */
 export async function withdrawProblem(root: string, id: string, by: ClaimActor): Promise<void> {
   const ledger = await openLedger(root);
@@ -485,9 +612,9 @@ export async function keepProposal(
   link: string | undefined,
   by: ClaimActor,
 ): Promise<void> {
-  const proposal = readProposal(root, id);
-  if (proposal === undefined) throw new ClaimRefusal(`nothing is proposed for ${id}`);
   const ledger = await openLedger(root);
+  const proposal = proposalWith(root, ledger, id, link);
+  if (proposal === undefined) throw new ClaimRefusal(`nothing is proposed for ${id}`);
   if (proposal.problem !== undefined) {
     if (link !== undefined) throw new ClaimRefusal(`${id} is kept whole`);
     stillThere(ledger, proposal.links);
@@ -498,7 +625,7 @@ export async function keepProposal(
   needed(ledger, id);
   const chosen = proposal.links.filter((one) => link === undefined || one.link.id === link);
   stillThere(ledger, chosen);
-  const [first, ...rest] = linkChanges(id, chosen);
+  const [first, ...rest] = linkChanges(proposal.id, chosen);
   if (first === undefined) throw new ClaimRefusal(`${id} has no proposed link ${link}`);
   await commitRecords(
     ledger,
@@ -512,6 +639,21 @@ export async function keepProposal(
     links: proposal.links.filter((one) => !chosen.includes(one)),
   });
 }
+/** What is proposed for a problem, or for one that is read with it: a work can have been found for either. */
+function proposalWith(
+  root: string,
+  ledger: FileLedger,
+  id: string,
+  link: string | undefined,
+): Proposal | undefined {
+  const own = readProposal(root, id);
+  if (link === undefined || own?.links.some((one) => one.link.id === link)) return own;
+  return (
+    mergedWith(recordsOf(ledger, "problem"), id)
+      .map(({ record }) => readProposal(root, record.id))
+      .find((one) => one?.links.some(({ link: { id } }) => id === link)) ?? own
+  );
+}
 /** A passage was looked for in the reference as it was then: one that was edited since has to be looked for again. */
 function stillThere(ledger: FileLedger, links: readonly ProposedLink[]): void {
   for (const { check } of links)
@@ -523,8 +665,11 @@ function stillThere(ledger: FileLedger, links: readonly ProposedLink[]): void {
 }
 
 /** The person discards a proposal, or one of its links. */
-export function discardProposal(root: string, id: string, link?: string): void {
-  const proposal = readProposal(root, id);
+export async function discardProposal(root: string, id: string, link?: string): Promise<void> {
+  const proposal =
+    link === undefined
+      ? readProposal(root, id)
+      : proposalWith(root, await openLedger(root), id, link);
   if (proposal === undefined) throw new ClaimRefusal(`nothing is proposed for ${id}`);
   if (link === undefined) {
     rmSync(proposalFile(root, id));

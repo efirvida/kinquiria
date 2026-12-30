@@ -353,7 +353,8 @@ export function useForYou(): ForYou {
     });
   }
   const offered = (problems.data?.problems ?? []).filter(
-    ({ proposed, works }) => proposed || works.some((work) => work.proposed),
+    ({ proposed, works, same }) =>
+      proposed || same.length > 0 || works.some((work) => work.proposed),
   );
   const [found] = offered;
   if (found !== undefined)
@@ -363,7 +364,7 @@ export function useForYou(): ForYou {
       icon: "sparkle",
       title: t`${plural(offered.length, { one: "# open problem to review", other: "# open problems to review" })}`,
       href: HREF.ledger,
-      // A work it proposed for a problem that is kept is in the list of those.
+      // A work it proposed for a problem that is kept, or another one that is the same, is in the list of those.
       open: () => goClaim(offered.some(({ proposed }) => proposed) ? PROPOSED_PROBLEMS : found.id),
     });
   for (const { id, name, waiting: works } of screening.data?.reviews ?? [])
