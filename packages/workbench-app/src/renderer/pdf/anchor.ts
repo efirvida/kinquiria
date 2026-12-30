@@ -47,6 +47,31 @@ export function buildPageText(
   return { text, starts, before };
 }
 
+/** The same items as the lines of the page: a wider space between two of them is an empty line. */
+export function linesOf(
+  items: readonly (TextItem & { readonly transform: readonly number[]; readonly height: number })[],
+): string {
+  let text = "";
+  let above: { readonly y: number; readonly height: number } | undefined;
+  for (const { str, transform, height } of items) {
+    if (str.trim() === "") {
+      if (str !== "" && text !== "" && !/\s$/.test(text)) text += " ";
+      continue;
+    }
+    const y = transform[5] ?? 0;
+    const down = above === undefined ? 0 : above.y - y;
+    const tall = Math.max(height, above?.height ?? 0);
+    // An exponent stands a little higher on the same line; a column to the right begins again at the top.
+    if (above !== undefined && Math.abs(down) > tall * 0.6) {
+      text = text.trimEnd();
+      text += down > tall * 1.9 || down < 0 ? "\n\n" : lineBreak(text, str) === "" ? "" : "\n";
+    }
+    text += str;
+    above = { y, height };
+  }
+  return text;
+}
+
 export interface TextPoint {
   readonly item: number;
   /** A character offset inside that item's string. */

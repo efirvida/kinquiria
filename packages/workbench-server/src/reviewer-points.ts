@@ -31,21 +31,29 @@ export function reviewerPoints(comments: string): ReviewerPoint[] {
     else sections.push({ by: by.replace(/\s+/g, " ").trim(), lines: rest ? [rest] : [] });
   }
   const count = new Map<string | undefined, number>();
-  return sections.flatMap(({ by, lines }) =>
-    pointsIn(lines).map((text) => {
+  // Some editors number all the comments in one list: the first of a reviewer goes on from the last of the one before.
+  let before = 0;
+  return sections.flatMap(({ by, lines }) => {
+    const { points, last } = pointsIn(lines, before);
+    before = last;
+    return points.map((text) => {
       const point = (count.get(by) ?? 0) + 1;
       count.set(by, point);
       return { ...(by === undefined ? {} : { by }), point, text };
-    }),
-  );
+    });
+  });
 }
 
-function pointsIn(lines: readonly string[]): string[] {
+function pointsIn(
+  lines: readonly string[],
+  before: number,
+): { readonly points: string[]; readonly last: number } {
   const numbered = lines.some((line) => NUMBERED.test(line));
   const indents = lines.flatMap((line) => BULLET.exec(line)?.[1]?.length ?? []);
   const outer = Math.min(...indents);
   const points: string[][] = [[]];
   let last = 0;
+  let highest = 0;
   for (const line of lines) {
     if (PART.test(line) && line.trim() !== "") {
       points.push([]);
@@ -55,16 +63,21 @@ function pointsIn(lines: readonly string[]): string[] {
     const [, word, plain, rest = ""] = (numbered && NUMBERED.exec(line)) || [];
     const number = Number(word ?? plain);
     // The numbers go up one by one: a line that begins with a year or a table's number is not a point.
-    if (number === last + 1 || (number === 1 && points.at(-1)?.at(-1)?.trim() === "")) {
+    const goesOn = highest === 0 && before > 0 && number === before + 1;
+    if (number === last + 1 || goesOn || (number === 1 && points.at(-1)?.at(-1)?.trim() === "")) {
       points.push([rest]);
       last = number;
+      highest = Math.max(highest, number);
       continue;
     }
     const [, indent, words = ""] = (!numbered && BULLET.exec(line)) || [];
     if (indent?.length === outer) points.push([words]);
     else points.at(-1)?.push(line);
   }
-  return points.map((point) => point.join("\n").trim()).filter((point) => point !== "");
+  return {
+    points: points.map((point) => point.join("\n").trim()).filter((point) => point !== ""),
+    last: last === 0 ? before : last,
+  };
 }
 
 /** Without what Markdown puts in a text to quote it, and with every space the same. */

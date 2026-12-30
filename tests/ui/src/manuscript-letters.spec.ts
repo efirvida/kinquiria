@@ -2,9 +2,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { zipTree } from "../../../packages/workbench-server/dist/managed-tool-fake.js";
 import { openFiles } from "./files-parity.ts";
 import { type AgentScript, type LibraryApp, openApp, test } from "./library-app.ts";
 import { askFor, chooseJournal, dock, REVIEWS, saved, seedManuscript, seedVersions, source } from "./manuscript-parity.ts";
+import { pdfOf } from "./reader-app.ts";
 import { offered, seedSuggestion } from "./suggestion-seed.ts";
 
 /** The letter to the editor and the answer to the reviewers (files-manuscript.html #letter, #answer; ADR-0023). */
@@ -28,6 +30,22 @@ async function accessible(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.filter(({ impact }) => ["serious", "critical"].includes(impact ?? ""))).toEqual([]);
 }
+
+/** A Word document as Word writes one: two lists that share a pattern, a deeper level, a tracked change, a run cut in two. */
+const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const item = (words: string, list?: number, level = 0) =>
+  `<w:p>${list === undefined ? "" : `<w:pPr><w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="${list}"/></w:numPr></w:pPr>`}${words}</w:p>`;
+const run = (words: string) => `<w:r><w:t xml:space="preserve">${words}</w:t></w:r>`;
+const WORD = zipTree([
+  {
+    name: "word/document.xml",
+    body: `<w:document ${W}><w:body>${item(run("Reviewer 1"))}${item(`${run("Give the number ")}<w:del><w:r><w:delText>and size </w:delText></w:r></w:del>${run("of coupons.")}`, 5)}${item(run("In the abstract"), 1, 1)}${item(run("Say why."), 1)}</w:body></w:document>`,
+  },
+  {
+    name: "word/numbering.xml",
+    body: `<w:numbering ${W}><w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl><w:lvl w:ilvl="1"><w:numFmt w:val="bullet"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num><w:num w:numId="5"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num></w:numbering>`,
+  },
+]);
 
 const ANSWER = `# Answer to the reviewers
 
@@ -90,6 +108,38 @@ test.describe("the answer to the reviewers", () => {
     await link.click();
     await source(page).waitFor({ state: "attached" });
     await expect(page.getByRole("contentinfo")).toContainText(/Ln 15|Line 15/);
+  });
+
+  test("the comments come from the files each reviewer sent, and what cannot be read says why", async ({ page, app }) => {
+    await open(page, app);
+    const dialog = await askFor(page, "Answer the reviewers…");
+    const box = dialog.getByRole("textbox", { name: "What the reviewers wrote" });
+    const choosing = page.waitForEvent("filechooser");
+    await dialog.getByRole("button", { name: "Add from a file…" }).click();
+    await (await choosing).setFiles([
+      { name: "one.docx", mimeType: "", buffer: WORD },
+      { name: "two.pdf", mimeType: "application/pdf", buffer: pdfOf([["Reviewer 2", "1. The scatter of batch B2", "is not discussed."]]) },
+      { name: "three.txt", mimeType: "text/plain", buffer: Buffer.from("Revisor 3\r\n1. Falta la tensi\xf3n.", "latin1") },
+    ]);
+    // Word keeps the numbers apart from the text; what was taken away by a tracked change is not there.
+    await expect(box).toHaveValue(
+      "Reviewer 1\n1. Give the number of coupons.\n  - In the abstract\n2. Say why.\n\nReviewer 2\n1. The scatter of batch B2\nis not discussed.\n\nRevisor 3\n1. Falta la tensión.",
+    );
+    await expect(box).toBeFocused();
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await accessible(page);
+
+    const kept = await box.inputValue();
+    for (const [name, buffer, why] of [
+      ["old.doc", Buffer.from("x"), "Only text, Word (.docx) and PDF files"],
+      ["broken.docx", WORD.subarray(0, 200), "damaged or has a password"],
+      ["scan.pdf", pdfOf([[]]), "There is no text in it."],
+    ] as const) {
+      await dialog.locator('input[type="file"]').setInputFiles({ name, mimeType: "", buffer });
+      await expect(dialog.getByRole("alert")).toContainText(`${name} was not read`);
+      await expect(dialog.getByRole("alert")).toContainText(why);
+      await expect(box).toHaveValue(kept);
+    }
   });
 
   test("what cannot be answered is said in the dialog, which keeps the comments", async ({ page, app }) => {

@@ -124,3 +124,6 @@ details.rv-fold > .stack { margin-top: var(--s-2); }
 .ms-tied h3:first-child { margin-top: 0; }
 .det-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .ms-err { display: inline-flex; margin-right: 4px; vertical-align: -2px; color: var(--refuted); }
+
+/* Under the box where the comments of the reviewers go: they can come from a file. */
+.lt-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }

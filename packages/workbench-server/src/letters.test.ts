@@ -60,6 +60,15 @@ test("no word of the comments is lost, whatever they look like", () => {
   assert.deepEqual(kept, ["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
 });
 
+test("comments numbered in one list for all the reviewers are told apart too", () => {
+  assert.deepEqual(split("Reviewer 1\n1. A.\n2. B.\nReviewer 2\n3. C.\n4. D."), [
+    ["Reviewer 1", 1, "A."],
+    ["Reviewer 1", 2, "B."],
+    ["Reviewer 2", 1, "C."],
+    ["Reviewer 2", 2, "D."],
+  ]);
+});
+
 test("a point that is not quoted whole is named; one that only has other line breaks is not", () => {
   const points = reviewerPoints(
     "Reviewer 1\n1. The number of coupons\ndiffers.\n2. Typo.\n3. Say why *this* spectrum.",

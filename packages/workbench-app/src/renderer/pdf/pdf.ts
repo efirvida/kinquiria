@@ -4,6 +4,7 @@
  */
 import type { Methods, WorkbenchBridge } from "@kinquiria/workbench-server/protocol";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { linesOf } from "./anchor";
 import type { ReaderTarget } from "./target";
 
 type Pdfjs = typeof import("pdfjs-dist");
@@ -82,20 +83,39 @@ const found = (bridge: Asking, target: ReaderTarget): Promise<Opened> =>
       : { path: target.path },
   );
 
+/** One thread for the readings of a file: a thread takes longer to start than most pages to read. */
+const reading = (worker: InstanceType<Pdfjs["PDFWorker"]>) => ({
+  worker,
+  standardFontDataUrl: dataUrl("standard_fonts"),
+  cMapUrl: dataUrl("cmaps"),
+  cMapPacked: true,
+  // The CSP allows no WebAssembly compilation, and nothing is fetched from outside the app.
+  isEvalSupported: false,
+  useWorkerFetch: window.location.protocol.startsWith("http"),
+});
+
+/** The words of a PDF line by line, as they stand on its pages, with an empty line where there is a wider space. */
+export async function linesOfPdf(data: Uint8Array): Promise<string> {
+  const pdfjs = await loadPdfjs();
+  const worker = new pdfjs.PDFWorker();
+  try {
+    const doc = await pdfjs.getDocument({ ...reading(worker), data }).promise;
+    let text = "";
+    for (let number = 1; number <= doc.numPages; number++) {
+      const { items } = await (await doc.getPage(number)).getTextContent();
+      text += `${text === "" ? "" : "\n"}${linesOf(items.filter((item) => "str" in item))}`;
+    }
+    return text;
+  } finally {
+    worker.destroy();
+  }
+}
+
 export async function openPdf(bridge: Asking, target: ReaderTarget): Promise<OpenedPdf> {
   // pdf.js loads while the server finds the file.
   const [pdfjs, opened] = await Promise.all([loadPdfjs(), found(bridge, target)]);
-  // One thread for the readings of a file: a thread takes longer to start than most pages to read.
   const worker = new pdfjs.PDFWorker();
-  const common = {
-    worker,
-    standardFontDataUrl: dataUrl("standard_fonts"),
-    cMapUrl: dataUrl("cmaps"),
-    cMapPacked: true,
-    // The CSP allows no WebAssembly compilation, and nothing is fetched from outside the app.
-    isEvalSupported: false,
-    useWorkerFetch: window.location.protocol.startsWith("http"),
-  };
+  const common = reading(worker);
   /** Each reading of the file takes its own bytes. */
   const read = async (more: { disableFontFace?: boolean; useSystemFonts?: boolean } = {}) => {
     const source = await sourceOf(pdfjs, bridge, opened);

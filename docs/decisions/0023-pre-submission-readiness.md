@@ -140,7 +140,8 @@ Accepted here means the design intent is accepted (README of this folder). By th
 4. **The agent suggests a new file, and nothing is written until the person accepts it.** What only the authors know is left in sight as `[to complete: …]`.
 5. **The answer is checked without a model:** each point has to be in its quotations, word for word. The suggestion names the points that are not. This says nothing about whether the answer is good, or whether a link is on the right change.
 6. **A link in a Markdown file to a file of the project opens it**, at the line after `#L`.
-7. **Not built:** taking the comments from a file (they are pasted), and the check of the points after the application was closed between the request and the draft.
+7. **The comments can come from files** (2026-12-30): text, Word (.docx) and PDF, one or several. Their words go into the box, after what is there, and the person reads and corrects them before the agent is asked. They are read in the window, and the file is not kept. Word keeps the numbers of a list apart from its text, so they are counted again: without them the points of a reviewer cannot be told apart. The comments in the margin of an annotated manuscript are not read.
+8. **Not built:** the check of the points after the application was closed between the request and the draft.
 
 ## Amendment (2026-12-27): the methods from the records
 

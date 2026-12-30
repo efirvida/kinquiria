@@ -3233,6 +3233,10 @@ msgstr "{name} no se copió: {0}"
 msgid "{name} was not moved: {0}"
 msgstr "{name} no se movió: {0}"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "{name} was not read"
+msgstr "No se ha leído {name}"
+
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "{name} was not saved"
 msgstr "{name} no se ha guardado"
@@ -6166,6 +6170,10 @@ msgstr "Añadir evidencia"
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Add evidence…"
 msgstr "Añadir evidencia…"
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Add from a file…"
+msgstr "Añadir desde un archivo…"
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
 msgid "Add from a folder…"
@@ -21310,6 +21318,10 @@ msgstr "En la sesión solo se ejecuta Python. folders_run ejecuta {path} allí."
 msgid "Only some files…"
 msgstr "Solo algunos archivos…"
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Only text, Word (.docx) and PDF files can be read here. You can also copy the comments and paste them."
+msgstr "Aquí solo se pueden leer archivos de texto, Word (.docx) y PDF. También puedes copiar los comentarios y pegarlos."
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Only the claim and its evidence"
 msgstr "Solo la afirmación y su evidencia"
@@ -27703,6 +27715,10 @@ msgstr "El texto es demasiado grande"
 msgid "Text, icons and buttons of the whole window. Ctrl + and Ctrl - do the same."
 msgstr "Texto, iconos y botones de toda la ventana. Ctrl + y Ctrl - hacen lo mismo."
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Text, Word or PDF. You can correct it here."
+msgstr "Texto, Word o PDF. Puedes corregirlo aquí."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "That address cannot be read."
 msgstr "Esa dirección no se entiende."
@@ -28786,6 +28802,10 @@ msgstr "El archivo tiene más de lo que se nombra aquí."
 msgid "The file is attached."
 msgstr "El archivo está adjunto."
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "The file is damaged or has a password. Copy the comments and paste them."
+msgstr "El archivo está dañado o tiene contraseña. Copia los comentarios y pégalos."
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the file is not text"
 msgstr "el archivo no es de texto"
@@ -28814,6 +28834,10 @@ msgstr "el archivo es demasiado grande para ir en un manuscrito"
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "The file is too large."
 msgstr "El archivo es demasiado grande."
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "The file is too large. Copy the comments and paste them."
+msgstr "El archivo es demasiado grande. Copia los comentarios y pégalos."
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "The file of the package to deposit cannot be read."
@@ -30823,6 +30847,10 @@ msgstr "Todavía no hay ninguna declaración"
 #: src/renderer/i18n/server-sentences.ts
 msgid "There is no such connector."
 msgstr "No existe ese conector."
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "There is no text in it. The pages may be pictures."
+msgstr "No contiene texto. Puede que las páginas sean imágenes."
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx
 msgid "There is no value yet. Accept a claim that has one, or keep a table in a notebook."

@@ -3233,6 +3233,10 @@ msgstr ""
 msgid "{name} was not moved: {0}"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "{name} was not read"
+msgstr ""
+
 #: src/renderer/views/files/CloseAsk.tsx
 msgid "{name} was not saved"
 msgstr ""
@@ -6165,6 +6169,10 @@ msgstr ""
 
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Add evidence…"
+msgstr ""
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Add from a file…"
 msgstr ""
 
 #: src/renderer/views/settings/ProviderPlugins.tsx
@@ -21310,6 +21318,10 @@ msgstr ""
 msgid "Only some files…"
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Only text, Word (.docx) and PDF files can be read here. You can also copy the comments and paste them."
+msgstr ""
+
 #: src/renderer/views/ledger/ClaimPanel.tsx
 msgid "Only the claim and its evidence"
 msgstr ""
@@ -27703,6 +27715,10 @@ msgstr ""
 msgid "Text, icons and buttons of the whole window. Ctrl + and Ctrl - do the same."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "Text, Word or PDF. You can correct it here."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "That address cannot be read."
 msgstr ""
@@ -28786,6 +28802,10 @@ msgstr ""
 msgid "The file is attached."
 msgstr ""
 
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "The file is damaged or has a password. Copy the comments and paste them."
+msgstr ""
+
 #: src/renderer/i18n/server-sentences.ts
 msgid "the file is not text"
 msgstr ""
@@ -28813,6 +28833,10 @@ msgstr ""
 #: src/renderer/i18n/server-sentences.ts
 #: src/renderer/viewers/data-package/DataPackageViewer.tsx
 msgid "The file is too large."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "The file is too large. Copy the comments and paste them."
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -30822,6 +30846,10 @@ msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "There is no such connector."
+msgstr ""
+
+#: src/renderer/viewers/manuscript/LetterDialogs.tsx
+msgid "There is no text in it. The pages may be pictures."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/InsertDialog.tsx

@@ -1,10 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Ask } from "../../ui/Ask";
 import { dateText } from "../../ui/day";
 import { Field } from "../../ui/Field";
+import { Icon } from "../../ui/Icon";
 import { clock } from "../../ui/when";
 import type { HostApi } from "../types";
+import { COMMENT_FILES, NoWordsError, wordsOfFile } from "./comments-file";
 import type { Versions } from "./useVersions";
 import { useWork } from "./useWork";
 
@@ -14,6 +16,7 @@ function Draft({
   path,
   title,
   note,
+  wrong,
   ready = true,
   send,
   onClose,
@@ -23,6 +26,8 @@ function Draft({
   path: string;
   title: string;
   note: string;
+  /** What could not be done in the dialog itself, before the agent is asked. */
+  wrong?: readonly [string, string] | undefined;
   ready?: boolean;
   send(sessionId: string): Promise<unknown>;
   onClose(): void;
@@ -41,7 +46,7 @@ function Draft({
       title={title}
       wide
       note={note}
-      error={failure === undefined ? undefined : [t`The agent was not asked`, failure]}
+      error={failure === undefined ? wrong : [t`The agent was not asked`, failure]}
       onCancel={onClose}
       actions={[
         { label: t`Cancel`, run: onClose },
@@ -152,6 +157,29 @@ export function AnswerDialog({
 }) {
   const { t } = useLingui();
   const [comments, setComments] = useState("");
+  const [wrong, setWrong] = useState<readonly [string, string]>();
+  const box = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  /** The words of each file go after what is there: every reviewer may have sent one. */
+  const add = async (files: readonly File[]) => {
+    setWrong(undefined);
+    for (const file of files)
+      try {
+        const words = await wordsOfFile(file);
+        setComments((there) => (there.trim() === "" ? words : `${there.trimEnd()}\n\n${words}`));
+      } catch (error) {
+        const { name } = file;
+        const why = error instanceof NoWordsError ? error.why : "damaged";
+        const said = {
+          kind: t`Only text, Word (.docx) and PDF files can be read here. You can also copy the comments and paste them.`,
+          large: t`The file is too large. Copy the comments and paste them.`,
+          damaged: t`The file is damaged or has a password. Copy the comments and paste them.`,
+          empty: t`There is no text in it. The pages may be pictures.`,
+        }[why];
+        setWrong([t`${name} was not read`, said]);
+      }
+    box.current?.focus();
+  };
   // Only a version with a name has the whole manuscript, and not one of its files.
   const named = versions.days.flatMap(({ rows }) => rows.filter((row) => row.named));
   const [chosen, setChosen] = useState<string>();
@@ -162,6 +190,7 @@ export function AnswerDialog({
       path={path}
       title={t`Answer the reviewers`}
       note={t`The agent drafts an answer to each point. You decide whether to keep it.`}
+      wrong={wrong}
       ready={comments.trim() !== ""}
       onClose={onClose}
       send={(sessionId) =>
@@ -176,15 +205,38 @@ export function AnswerDialog({
     >
       <Field label={t`What the reviewers wrote`}>
         {(id) => (
-          <textarea
-            className="textarea"
-            id={id}
-            rows={8}
-            data-autofocus=""
-            placeholder={t`Paste all their comments here`}
-            value={comments}
-            onChange={(event) => setComments(event.target.value)}
-          />
+          <>
+            <textarea
+              ref={box}
+              className="textarea"
+              id={id}
+              rows={8}
+              data-autofocus=""
+              placeholder={t`Paste all their comments here`}
+              value={comments}
+              onChange={(event) => setComments(event.target.value)}
+            />
+            <p className="lt-file">
+              <button className="btn btn-sm" type="button" onClick={() => picker.current?.click()}>
+                <Icon name="file-text" />
+                {t`Add from a file…`}
+              </button>
+              <span className="meta">{t`Text, Word or PDF. You can correct it here.`}</span>
+            </p>
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              hidden
+              accept={COMMENT_FILES}
+              aria-hidden="true"
+              tabIndex={-1}
+              onChange={(event) => {
+                void add([...(event.target.files ?? [])]);
+                event.target.value = "";
+              }}
+            />
+          </>
         )}
       </Field>
       <Field label={t`Changes since`}>
