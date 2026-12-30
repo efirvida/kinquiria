@@ -1114,3 +1114,20 @@ test("reader: a table with a head over several columns goes on with the next pag
   expect(read(".csv").split("\n")).toEqual(["Adhesive,Life Mean (cycles),Life Ratio", "Baseline,167700,1.00", "Toughened T1,231400,1.38", "Toughened T2,198900,1.19", ""]);
   expect(JSON.parse(read(".table.json"))).toMatchObject({ spans: [{ row: 0, column: 1, rows: 1, columns: 2 }], more: [{ page: 2 }] });
 });
+
+test("reader: what was written on the line that says that a table goes on is not of a row of the next page", async ({ page, app }) => {
+  await start(page, app);
+  await longTable(page, true);
+  const dialog = page.getByRole("dialog", { name: "Table 2" });
+  const values = () => dialog.getByRole("table").getByRole("textbox").evaluateAll((cells) => cells.map((cell) => (cell as HTMLInputElement).value));
+  const cells = await values();
+  await dialog.getByRole("table").getByRole("textbox").nth(cells.indexOf("Continued on next page")).fill("Mine");
+  await dialog.getByRole("table").getByRole("textbox").nth(cells.indexOf("Baseline")).fill("Base");
+  await dialog.getByRole("button", { name: "Add the rows of page 2" }).click();
+  await expect(dialog.getByRole("heading", { name: "On the page · p. 2" })).toBeVisible();
+  await expect(dialog.getByRole("row")).toHaveCount(5);
+  const now = await values();
+  expect(now).toContain("Base");
+  expect(now).toContain("Toughened T2");
+  expect(now).not.toContain("Mine");
+});

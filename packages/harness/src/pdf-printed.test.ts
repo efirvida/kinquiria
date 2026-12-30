@@ -72,6 +72,10 @@ describe("printedInBox", () => {
   });
 
   it("has nothing to give of a page that is not there", async () => {
-    assert.deepEqual(await printedInBox(pdf(""), { ...PAGE, page: 9 }), { texts: [], rules: [] });
+    assert.deepEqual(await printedInBox(pdf(""), { ...PAGE, page: 9 }), {
+      texts: [],
+      rules: [],
+      uprights: [],
+    });
   });
 });

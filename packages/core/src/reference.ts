@@ -160,6 +160,9 @@ function isHttpUrl(value: unknown): value is string {
   }
 }
 
+/** Files whose text is words; a file with no ending too. The rest are programs and data. */
+const PROSE = /(?:^|\/)[^./]*$|\.(?:md|markdown|txt|tex|rst|pdf|docx|html?)$/i;
+
 /**
  * What a manuscript may print of a note besides the person's words (ADR-0063 decision 4): what it quotes, and the address
  * of a link. Nothing for what has a rendering of its own: a figure, a table, an answer, and a passage of a source, which
@@ -167,23 +170,27 @@ function isHttpUrl(value: unknown): value is string {
  */
 export function printedOf(
   reference: Reference,
-): { readonly quote?: string; readonly url?: string } | undefined {
-  const quoted = (selectors: readonly Selector[] = []) => {
-    const exact = selectors.find((one) => one.type === "TextQuoteSelector")?.exact.trim() ?? "";
-    return exact === "" ? {} : { quote: exact };
+): { readonly quote?: string; readonly code?: true; readonly url?: string } | undefined {
+  const quoted = (path: string, selectors: readonly Selector[] = []) => {
+    const exact = selectors.find((one) => one.type === "TextQuoteSelector")?.exact ?? "";
+    if (exact.trim() === "") return {};
+    // The lines of a program, and where each begins, say something: they are not joined.
+    return PROSE.test(path)
+      ? { quote: exact.trim() }
+      : { quote: exact.replace(/^(?:[ \t]*\n)+|\s+$/g, ""), code: true as const };
   };
   switch (reference.type) {
     case "note":
     case "cell":
       return {};
     case "file":
-      return quoted(reference.anchor.selectors);
+      return quoted(reference.anchor.path, reference.anchor.selectors);
     case "link":
       return { url: reference.anchor.url };
     case "source-passage":
       return reference.anchor.target.file === undefined
         ? undefined
-        : quoted(reference.anchor.locator.selectors);
+        : quoted(reference.anchor.target.file, reference.anchor.locator.selectors);
     default:
       return undefined;
   }

@@ -138,7 +138,14 @@ function goesOn(
   objects: readonly DetectedObject[],
   page: number,
   name: string,
+  from?: number,
 ): Pending["rects"][number] | undefined {
+  // Only the last table of a page goes on after it.
+  if (
+    from !== undefined &&
+    objects.some((item) => item.kind === "table" && item.page === page && item.y > from + 1)
+  )
+    return undefined;
   const [first] = objects
     .filter((item) => item.kind === "table" && item.page === page + 1)
     .sort((a, b) => a.y - b.y);
@@ -809,7 +816,14 @@ export function Reader({
         {...shared}
         work={title}
         source={sourceOf(name, made.page, rect)}
-        nextOf={(on) => goesOn(content?.objects ?? NONE, on, name)}
+        nextOf={(on) =>
+          goesOn(
+            content?.objects ?? NONE,
+            on,
+            name,
+            on === made.page ? rect[1] + rect[3] : undefined,
+          )
+        }
         pictureOf={pictureOf}
       />
     );

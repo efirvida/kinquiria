@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { isFormula, latexOfPrinted, type PrintedText } from "./pdf-math.js";
-import { BLOCKS, MATRIX, PRINTED, type Sign, UNDER } from "./pdf-math-test-fixture.js";
+import { BLOCKS, MATRIX, PARTED, PRINTED, type Sign, UNDER } from "./pdf-math-test-fixture.js";
 
 const texts = (signs: readonly Sign[]): PrintedText[] =>
   signs.map(([text, x, y, width, size, font, code]) => ({ text, x, y, width, size, font, code }));
@@ -48,6 +48,12 @@ describe("latexOfPrinted", () => {
     it(`reads ${latex}`, () => {
       const read = latexOfPrinted(texts(JSON.parse(signs)), rules(JSON.parse(lines)));
       assert.deepEqual(read, { latex });
+    });
+
+  for (const [what, signs, lines, uprights] of PARTED)
+    it(`does not read as another formula ${what}`, () => {
+      const [own, across] = [texts(JSON.parse(signs)), rules(JSON.parse(lines))];
+      assert.deepEqual(latexOfPrinted(own, across, JSON.parse(uprights)), { unread: "lines" });
     });
 
   it("does not take what is put under a word for an index of its letters", () => {

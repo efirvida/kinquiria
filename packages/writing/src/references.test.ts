@@ -45,6 +45,21 @@ test("each type of reference has its own rendering, and what cannot be shown is 
       type: "file",
       anchor: { path: "a.md", selectors: [{ type: "TextQuoteSelector", exact: "Two\nlines" }] },
     },
+    "R-00000010": {
+      type: "file",
+      anchor: {
+        path: "a.md",
+        selectors: [{ type: "TextQuoteSelector", exact: "# *Not* a <b>\n\n2. $x$" }],
+      },
+    },
+    "R-00000011": {
+      type: "file",
+      anchor: {
+        path: "a.py",
+        selectors: [{ type: "TextQuoteSelector", exact: "  if x:\n    y = `1`\n" }],
+      },
+    },
+    "R-00000012": { type: "link", anchor: { url: "https://x/a b>c" } },
     "R-00000009": { type: "cell", anchor: { notebook: "a.ipynb", cell: "c1" } },
   };
   const render = (id: string) =>
@@ -63,6 +78,9 @@ test("each type of reference has its own rendering, and what cannot be shown is 
   assert.match(render("R-00000005").text, /> It drifts\.\n>\n> \(An answer of the agent/);
   assert.equal(render("R-00000007").text, "<https://x>");
   assert.equal(render("R-00000008").text, "\n\n> Two\n> lines\n\n");
+  assert.equal(render("R-00000010").text, "\n\n> \\# \\*Not\\* a \\<b>\n>\n> 2\\. \\$x\\$\n\n");
+  assert.equal(render("R-00000011").text, "\n\n> ```\n>   if x:\n>     y = `1`\n> ```\n\n");
+  assert.equal(render("R-00000012").text, "<https://x/a%20b%3Ec>");
   const codes = ["R-00000006", "R-00000009", "R-00000099"].map((id) => {
     const { problems, text } = render(id);
     assert.equal(text, `{{cite:${id}}}`, "what is not resolved stays visible");

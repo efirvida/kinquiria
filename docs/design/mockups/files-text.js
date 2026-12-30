@@ -67,7 +67,7 @@
     split: () => beside(false), 'split-down': () => beside(true),
     'too-large': () => { show('log'); notice(`${icon('lock')}<p><b>Read only.</b> Files over 2 MB open for reading. You can search and copy.</p>`); },
     rule: () => notice(`${icon('alert')}<p>.txt files should open in “Lab notebook”, which is not installed. This one opened as text.</p><button class="btn btn-sm" type="button" data-close>Change the rule…</button><button class="btn btn-sm btn-ghost" type="button" data-close>OK</button>`, 'is-warn'),
-    markdown: () => show('md'), 'markdown-source': () => show('md', 'source'), 'markdown-split': () => show('md', 'split'),
+    markdown: () => show('md'), 'markdown-empty': () => { show('md'); $('.md-page > div').innerHTML = '<p class="meta">Write here. # makes a heading, - a list and $ a formula.</p>'; }, 'markdown-source': () => show('md', 'source'), 'markdown-split': () => show('md', 'split'),
     'markdown-style': () => { show('md'); $('#md-style').click(); }, 'markdown-table': () => { show('md'); $('#md-style span').textContent = 'Text'; contextAt($('.md-page td'), pageRows(true), 'Text'); }, 'markdown-link': link, 'markdown-formula': formula,
     'menu-text': () => contextAt($('.is-cur .lc'), textRows(), 'Text'), 'menu-status': () => $('#sb-pos').click(), 'menu-more': () => $('#more').click(),
     details: () => FilesDock('details'), agent: () => FilesDock('agent'),

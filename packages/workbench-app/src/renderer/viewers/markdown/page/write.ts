@@ -2,7 +2,7 @@ import type { BlockContent, ListItem, PhrasingContent, TableCell } from "mdast";
 import { gfmToMarkdown } from "mdast-util-gfm";
 import { mathToMarkdown } from "mdast-util-math";
 import { type Options, toMarkdown } from "mdast-util-to-markdown";
-import type { Mark, Node } from "prosemirror-model";
+import { Fragment, type Mark, type Node } from "prosemirror-model";
 import { type Names, readAgain } from "./read.ts";
 import { sameEnds } from "./same-ends.ts";
 
@@ -288,6 +288,30 @@ export function canWrite(source: string, node: Node, manner: Manner, names: Name
   });
 }
 
+/** A row of a table that changed, written alone: a table of thousands of rows is not written again for a letter. */
+function oneRow(
+  source: string,
+  node: Node,
+  next: Node,
+  manner: Manner,
+  names: Names,
+): string | undefined {
+  if (node.type.name !== "table" || node.childCount !== next.childCount) return undefined;
+  const lines = source.split("\n");
+  if (lines.length !== node.childCount + 1) return undefined;
+  const { head, tail } = sameEnds(node.children, next.children, (one, other) => one === other);
+  if (head === 0 || head + tail !== node.childCount - 1) return undefined;
+  const small = next.copy(Fragment.from([next.child(0), next.child(head)]));
+  const [top = "", line = "", ...rest] = lines;
+  const text = written(small, manner, names).split("\n");
+  const own = text[2];
+  if (rest.length === 0 || own === undefined || text.length !== 3) return undefined;
+  const inset = /^ */.exec(lines[head + 1] ?? "")?.[0] ?? "";
+  if (!readAgain([top, line, inset + own].join("\n"), names)?.eq(small)) return undefined;
+  lines[head + 1] = inset + own;
+  return lines.join("\n");
+}
+
 /** The text of a block that changed: the lines that the change does not touch stay as they were written. */
 export function rewritten(
   { source, node }: { readonly source: string; readonly node: Node },
@@ -295,6 +319,8 @@ export function rewritten(
   manner: Manner,
   names: Names,
 ): string {
+  const quick = oneRow(source, node, next, manner, names);
+  if (quick !== undefined) return quick;
   // A block may start some spaces inside its line, and then all its lines do.
   const inset = /^ */.exec(source)?.[0] ?? "";
   const write = (one: Node, how?: How) => writeBlock(one, manner, how).replace(/^(?=.)/gm, inset);

@@ -22,6 +22,15 @@ const { table_header: head, ...cells } = tableNodes({
  * its list has. A list right under its words is not the same text as one with a line between them.
  */
 const over = { gap: { default: null } };
+const loose = (dom: HTMLElement) => ({ spread: "loose" in dom.dataset });
+/** The name a link was written with, of a page of this application. */
+function refOf(said: string | undefined): unknown {
+  try {
+    return said === undefined ? null : JSON.parse(said);
+  } catch {
+    return null;
+  }
+}
 const LEVELS = [1, 2, 3, 4, 5, 6] as const;
 
 const nodes = {
@@ -56,7 +65,7 @@ const nodes = {
     attrs: { ...over, spread: { default: false } },
     content: "list_item+",
     group: "block",
-    parseDOM: [{ tag: "ul" }],
+    parseDOM: [{ tag: "ul", getAttrs: loose }],
     toDOM: ({ attrs }) => ["ul", attrs.spread ? { "data-loose": "" } : {}, 0],
   },
   ordered_list: {
@@ -64,7 +73,10 @@ const nodes = {
     content: "list_item+",
     group: "block",
     parseDOM: [
-      { tag: "ol", getAttrs: (dom) => ({ start: Number(dom.getAttribute("start") ?? 1) || 1 }) },
+      {
+        tag: "ol",
+        getAttrs: (dom) => ({ ...loose(dom), start: Number(dom.getAttribute("start") ?? 1) || 1 }),
+      },
     ],
     toDOM: ({ attrs }) => [
       "ol",
@@ -79,8 +91,30 @@ const nodes = {
     attrs: { ...over, checked: { default: null }, spread: { default: false } },
     content: "paragraph block*",
     defining: true,
-    parseDOM: [{ tag: "li" }],
-    toDOM: () => ["li", 0],
+    parseDOM: [
+      {
+        tag: "li",
+        getAttrs: (dom) => {
+          // The pages of others have the box of a task among its words.
+          const box = dom.querySelector<HTMLInputElement>(
+            ":scope > input[type=checkbox], :scope > p:first-child > input[type=checkbox]",
+          );
+          const said = dom.dataset.checked;
+          return {
+            checked: said !== undefined ? said === "true" : box === null ? null : box.checked,
+            spread: "loose" in dom.dataset,
+          };
+        },
+      },
+    ],
+    toDOM: ({ attrs }) => [
+      "li",
+      {
+        ...(attrs.checked === null ? {} : { "data-checked": String(attrs.checked) }),
+        ...(attrs.spread ? { "data-loose": "" } : {}),
+      },
+      0,
+    ],
   },
   code_block: {
     attrs: { ...over, lang: { default: null }, meta: { default: null } },
@@ -89,8 +123,29 @@ const nodes = {
     group: "block",
     code: true,
     defining: true,
-    parseDOM: [{ tag: "pre", preserveWhitespace: "full" }],
-    toDOM: () => ["pre", ["code", 0]],
+    parseDOM: [
+      {
+        tag: "pre",
+        preserveWhitespace: "full",
+        getAttrs: (dom) => ({
+          lang:
+            dom.dataset.lang ??
+            /(?:^|\s)lang(?:uage)?-([^\s"`]+)/.exec(
+              dom.querySelector("code")?.className ?? "",
+            )?.[1] ??
+            null,
+          meta: dom.dataset.meta ?? null,
+        }),
+      },
+    ],
+    toDOM: ({ attrs }) => [
+      "pre",
+      {
+        ...(attrs.lang === null ? {} : { "data-lang": attrs.lang }),
+        ...(attrs.meta === null ? {} : { "data-meta": attrs.meta }),
+      },
+      ["code", 0],
+    ],
   },
   rule: { group: "block", parseDOM: [{ tag: "hr" }], toDOM: () => ["hr"] },
   /** What this page does not write: a formula of its own, HTML, a definition. It is drawn, and changed as text. */
@@ -154,14 +209,51 @@ const marks = {
     parseDOM: [
       {
         tag: "a[href]",
-        getAttrs: (dom) => ({ href: dom.dataset.href ?? dom.getAttribute("href") }),
+        getAttrs: (dom) => ({
+          href: dom.dataset.href ?? dom.getAttribute("href"),
+          title: dom.getAttribute("title") || null,
+          ref: refOf(dom.dataset.ref),
+        }),
       },
     ],
-    toDOM: ({ attrs }) => ["a", { href: attrs.href, title: attrs.title }, 0],
+    toDOM: ({ attrs }) => [
+      "a",
+      {
+        href: attrs.href,
+        title: attrs.title,
+        ...(attrs.ref === null ? {} : { "data-ref": JSON.stringify(attrs.ref) }),
+      },
+      0,
+    ],
   },
-  strong: { parseDOM: [{ tag: "strong" }, { tag: "b" }], toDOM: () => ["strong", 0] },
-  em: { parseDOM: [{ tag: "em" }, { tag: "i" }], toDOM: () => ["em", 0] },
-  strike: { parseDOM: [{ tag: "del" }, { tag: "s" }], toDOM: () => ["del", 0] },
+  // Some programs say it with a style, and wrap all that they copy in a `b` that is not bold.
+  strong: {
+    parseDOM: [
+      { tag: "strong" },
+      {
+        tag: "b",
+        getAttrs: (dom) => (/^(?:normal|400)$/.test(dom.style.fontWeight) ? false : null),
+      },
+      {
+        style: "font-weight",
+        getAttrs: (value) => (/^(?:bold(?:er)?|[6-9]\d\d)$/.test(value) ? null : false),
+      },
+    ],
+    toDOM: () => ["strong", 0],
+  },
+  em: {
+    parseDOM: [{ tag: "em" }, { tag: "i" }, { style: "font-style=italic" }],
+    toDOM: () => ["em", 0],
+  },
+  strike: {
+    parseDOM: [
+      { tag: "del" },
+      { tag: "s" },
+      { style: "text-decoration=line-through" },
+      { style: "text-decoration-line=line-through" },
+    ],
+    toDOM: () => ["del", 0],
+  },
   code: { code: true, parseDOM: [{ tag: "code" }], toDOM: () => ["code", 0] },
 } satisfies Record<string, MarkSpec>;
 

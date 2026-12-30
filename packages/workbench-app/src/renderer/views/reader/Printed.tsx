@@ -339,7 +339,10 @@ export function TableDialog({
   const table = printed?.table;
   const nextPage = (more.at(-1)?.page ?? box.page) + 1;
   const next = by === undefined ? nextOf(nextPage - 1) : undefined;
+  const [adding, setAdding] = useState(false);
   const goOn = async (rect: Rect) => {
+    if (adding) return;
+    setAdding(true);
     setFailure(undefined);
     try {
       const { table: rest } = await read({ ...box, page: nextPage, rect }, "table");
@@ -349,11 +352,15 @@ export function TableDialog({
         setFailure(t`The table on page ${nextPage} has other columns, so its rows were not added.`);
       else {
         setPrinted({ table: joined });
-        setChanged((known) => known.filter(({ row }) => joined.rows[row] !== undefined));
+        // The line that said that it goes on is no row any more, and what was written on it is of no other.
+        const kept = joined.rows.findIndex((row, at) => row !== table?.rows[at]);
+        setChanged((known) => known.filter(({ row }) => kept < 0 || row < kept));
         setMore((known) => [...known, { page: nextPage, box: rect }]);
       }
     } catch (error) {
       setFailure(messageOf(error));
+    } finally {
+      setAdding(false);
     }
   };
   const spanAt = (row: number, column: number) =>
@@ -472,7 +479,13 @@ export function TableDialog({
         )}
         {table !== undefined && next !== undefined && (
           <div className="rd-x-ask">
-            <button className="btn btn-sm" type="button" onClick={() => void goOn(next)}>
+            <button
+              className="btn btn-sm"
+              type="button"
+              aria-busy={adding}
+              disabled={adding}
+              onClick={() => void goOn(next)}
+            >
               <Icon name="plus" />
               <Trans>Add the rows of page {nextPage}</Trans>
             </button>

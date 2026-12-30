@@ -46,14 +46,17 @@
 .md-sheet > .ms-bar { flex-wrap: wrap; height: auto; min-height: 36px; padding-block: 3px; }
 .md-sheet > .ms-bar .sep { width: 1px; height: 18px; flex: none; margin: 0 var(--s-1); background: var(--border); }
 .md-sheet > .ms-bar .btn { min-width: 28px; justify-content: center; } .md-sheet > .ms-bar .btn[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
-.md-sheet > .ms-bar .md-style { justify-content: space-between; width: 116px; flex: none; }
+.md-sheet > .ms-bar .md-style { justify-content: space-between; width: 136px; flex: none; }
 .md-sheet > .ms-bar .md-style span { position: static; width: auto; height: auto; overflow: hidden; text-overflow: ellipsis; clip-path: none; }
 .md-page { flex: 1; min-height: 0; overflow: auto; background: var(--surface); }
-.md-page > div { max-width: 680px; margin: 0 auto; padding: var(--s-6) var(--s-5); font: 400 15px / 1.6 var(--font-serif); outline: none; }
+.md-page > div { max-width: 680px; margin: 0 auto; padding: var(--s-6) var(--s-5); font: 400 15px / 1.6 var(--font-serif); }
+/* The caret says where one writes: a frame around the whole page says no more. */
+.md-page > div:focus-visible { box-shadow: none; }
+.md-page pre { margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: var(--sunken); }
 .md-page h2 { font-size: 24px; } .md-page h3 { margin: var(--s-5) 0 var(--s-2); font-size: 17px; } .md-page p, .md-page ol, .md-page ul { margin: 0 0 var(--s-3); }
 .md-page ol, .md-page ul { padding-left: 24px; } .md-page ol { list-style: decimal; } .md-page ul { list-style: disc; }
 .md-page table { border-collapse: collapse; margin-bottom: var(--s-3); font-size: 14px; } .md-page td, .md-page th { padding: 4px 12px; border: 1px solid var(--border-strong); text-align: left; }
-.md-page li > p { margin: 0; } .md-page [data-loose] > li > p { margin-bottom: var(--s-2); }
+.md-page li > p, .md-page li.is-task > div > p { margin: 0; } .md-page [data-loose] > li > p, .md-page [data-loose] > li.is-task > div > p { margin-bottom: var(--s-2); }
 .md-page li.is-task { position: relative; list-style: none; } .md-page li.is-task > input { position: absolute; left: -22px; top: .4em; margin: 0; accent-color: var(--primary); }
 /* What is written in its own way (a formula, HTML, the lines at the head): it is drawn, and opens to be changed */
 .md-piece { margin: 0 0 var(--s-3); border-radius: var(--radius-control); cursor: pointer; } .md-piece.is-source { padding: var(--s-2) var(--s-3); background: var(--sunken); color: var(--ink-muted); font: 400 13px / 1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }

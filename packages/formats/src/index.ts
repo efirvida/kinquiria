@@ -309,6 +309,7 @@ export {
   type MathReading,
   type PrintedRule,
   type PrintedText,
+  type PrintedUpright,
 } from "./pdf-math.js";
 export {
   areaOf,

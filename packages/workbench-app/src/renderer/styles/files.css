@@ -70,3 +70,4 @@
 .md-page .ProseMirror-separator { display: none; }
 .md-page .selectedCell { background: var(--primary-soft); }
 .md-page .ProseMirror-gapcursor { display: none; }
+.md-page .is-hint::before { content: attr(data-hint); float: left; height: 0; color: var(--ink-muted); pointer-events: none; }

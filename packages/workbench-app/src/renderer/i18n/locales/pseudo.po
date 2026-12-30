@@ -35135,6 +35135,10 @@ msgstr ""
 msgid "Write from 1 to 1440 min. The value was not saved."
 msgstr ""
 
+#: src/renderer/viewers/markdown/page/PageEditor.tsx
+msgid "Write here. # makes a heading, - a list and $ a formula."
+msgstr ""
+
 #: src/renderer/viewers/chart-data/ReadMap.tsx
 msgid "Write how many, from 1 to {MOST}"
 msgstr ""

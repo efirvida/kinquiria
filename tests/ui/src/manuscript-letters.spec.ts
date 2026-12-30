@@ -109,7 +109,8 @@ test.describe("the answer to the reviewers", () => {
     await expect(link).toBeVisible();
     await accessible(page);
     await shot(page, "app-answer-file");
-    await link.click();
+    // On the page a link is a place to write in: Ctrl goes there, as in any word processor.
+    await link.click({ modifiers: ["Control"] });
     await source(page).waitFor({ state: "attached" });
     await expect(page.getByRole("contentinfo")).toContainText(/Ln 15|Line 15/);
   });

@@ -31,6 +31,26 @@ const inert = (text: string) => text.replaceAll("{{", "\\{\\{");
 /** The words of a note without its title, which the text around it has no place for. */
 const wordsOf = (body: string) => body.replace(/^\s*#\s+.*(?:\n|$)/, "").trim();
 
+/** Words of a file as a quote of Markdown, where its signs are signs; the lines of a program stay as they are. */
+function asQuoted(quote: string, code: boolean): string {
+  const lines = quote.split(/\r?\n/);
+  if (!code)
+    return lines
+      .map((line) =>
+        line
+          .trim()
+          .replace(/[\\`*_<[\]#|~$&]/g, "\\$&")
+          .replace(/^[-+=]/, "\\$&")
+          .replace(/^(\d+)([.)])/, "$1\\$2"),
+      )
+      .filter((line, at, all) => line !== "" || (at > 0 && all[at - 1] !== ""))
+      .map((line) => (line === "" ? ">" : `> ${line}`))
+      .join("\n");
+  const longest = Math.max(2, ...(quote.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longest + 1);
+  return [fence, ...lines, fence].map((line) => `> ${line}`.trimEnd()).join("\n");
+}
+
 function pageOf(reference: Extract<Reference, { type: "source-passage" }>): string {
   for (const one of reference.anchor.locator.selectors) {
     if (one.type !== "FragmentSelector" || one.conformsTo !== FRAGMENT_SPEC.pdf) continue;
@@ -94,12 +114,15 @@ export function renderReferences(
       }
     }
     const words = wordsOf(body);
-    const { quote, url } = printedOf(reference) ?? {};
-    if (url !== undefined) return inert(words === "" ? `<${url}>` : `${words} (<${url}>)`);
+    const { quote, code, url } = printedOf(reference) ?? {};
+    if (url !== undefined) {
+      const address = `<${url.replace(/[<>\s]/g, encodeURIComponent)}>`;
+      return inert(words === "" ? address : `${words} (${address})`);
+    }
     if (words !== "") return inert(words);
     return quote === undefined
       ? fail("field_missing", `${id} is a note without words`)
-      : inert(`\n\n> ${quote.replace(/\s*\n\s*/g, "\n> ")}\n\n`);
+      : inert(`\n\n${asQuoted(quote, code === true)}\n\n`);
   });
   return { text, problems, files };
 }

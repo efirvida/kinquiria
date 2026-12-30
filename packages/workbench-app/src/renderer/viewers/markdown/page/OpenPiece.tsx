@@ -1,28 +1,63 @@
 import { useLingui } from "@lingui/react/macro";
+import type { Node } from "prosemirror-model";
 import type { Command } from "prosemirror-state";
+import type { Mapping } from "prosemirror-transform";
 import type { EditorView } from "prosemirror-view";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { Field } from "../../../ui/Field";
 import { useDismiss } from "../../../ui/useDismiss";
 import { addBlock, setLink } from "./commands";
 import { drawnBlock, drawnInset, formulaOf } from "./drawn";
 import type { Opened } from "./PageEditor";
 import { docOfPage, readPage } from "./page-text";
+import type { Names } from "./read";
 import { pageSchema } from "./schema";
 
 const { nodes } = pageSchema;
 
+/** Where a piece is after the page changed under what was opened over it; nothing when it is no longer there. */
+function placeOf(doc: Node, { pos, source }: { pos: number; source: string }, moved: Mapping) {
+  const is = (node: Node | null) => node?.attrs.source === source;
+  const { pos: now, deleted } = moved.mapResult(pos);
+  if (!deleted && is(doc.nodeAt(now))) return now;
+  const same: number[] = [];
+  doc.descendants((node, at) => {
+    if (is(node)) same.push(at);
+  });
+  return same.length === 1 ? same[0] : undefined;
+}
+
 /** Puts other text in the place of a piece; none takes it out. */
 const changePiece =
-  (pos: number, source: string, alone: boolean): Command =>
+  (
+    opened: { pos: number; source: string; alone: boolean },
+    source: string,
+    { moved, names }: { moved: Mapping; names: Names },
+  ): Command =>
   (state, dispatch) => {
-    const node = state.doc.nodeAt(pos);
-    if (node === null) return false;
-    const to = pos + node.nodeSize;
+    const { alone } = opened;
+    const pos = placeOf(state.doc, opened, moved);
     const tr = state.tr;
-    if (source === "") tr.delete(pos, to);
     // It may be read as something the page does write now: then it is that.
-    else if (alone) tr.replaceWith(pos, to, docOfPage(readPage(source)).children);
+    const blocks = () => docOfPage(readPage(source, { outer: names })).children;
+    if (pos === undefined) {
+      // Another program took it out: what was written goes where it was, and over nothing else.
+      if (source === "") return false;
+      const near = state.doc.resolve(Math.min(moved.map(opened.pos), state.doc.content.size));
+      if (alone || !near.parent.isTextblock)
+        tr.insert(
+          near.depth === 0 ? near.pos : near.after(1),
+          alone
+            ? blocks()
+            : nodes.paragraph.create(null, nodes.inset.create({ source, as: "text" })),
+        );
+      else tr.insert(near.pos, nodes.inset.create({ source, as: "text" }));
+      dispatch?.(tr);
+      return true;
+    }
+    const to = pos + (state.doc.nodeAt(pos)?.nodeSize ?? 0);
+    if (source === "") tr.delete(pos, to);
+    else if (alone) tr.replaceWith(pos, to, blocks());
     else tr.setNodeAttribute(pos, "source", source);
     dispatch?.(tr);
     return true;
@@ -33,11 +68,16 @@ export function OpenPiece({
   opened,
   view,
   follow,
+  moved,
+  names,
   onClose,
 }: {
   opened: Opened;
   view: EditorView;
   follow(address: string): void;
+  /** How the page changed since this was opened. */
+  moved: RefObject<Mapping>;
+  names(): Names;
   onClose(command?: Command): void;
 }) {
   const { t } = useLingui();
@@ -83,15 +123,22 @@ export function OpenPiece({
   useDismiss(true, over, dismiss, box);
 
   const words = value.trim();
-  const apply = () => {
-    if (opened.kind === "link") return onClose(setLink(opened.from, opened.to, words));
+  const change = (source: string) => {
     if (opened.kind === "piece")
-      return onClose(
-        changePiece(
-          opened.pos,
-          words !== "" && formula ? formulaOf(words, opened.source, opened.alone) : words,
-          opened.alone,
-        ),
+      onClose(changePiece(opened, source, { moved: moved.current, names: names() }));
+  };
+  const address = (href: string) => {
+    if (opened.kind !== "link") return;
+    const [from, to] = [moved.current.map(opened.from, 1), moved.current.map(opened.to, -1)];
+    // The words it was of are no longer there.
+    if (from > to || (from === to && opened.from < opened.to)) return onClose();
+    onClose(setLink(from, to, href));
+  };
+  const apply = () => {
+    if (opened.kind === "link") return address(words);
+    if (opened.kind === "piece")
+      return change(
+        words !== "" && formula ? formulaOf(words, opened.source, opened.alone) : words,
       );
     if (words === "") return onClose();
     onClose((state, dispatch, own) => {
@@ -170,21 +217,15 @@ export function OpenPiece({
             >
               {t`Open`}
             </button>
-            <button
-              className="btn btn-sm btn-ghost"
-              type="button"
-              onClick={() => onClose(setLink(opened.from, opened.to, ""))}
-            >
-              {t`Remove link`}
-            </button>
+            {opened.bare !== true && (
+              <button className="btn btn-sm btn-ghost" type="button" onClick={() => address("")}>
+                {t`Remove link`}
+              </button>
+            )}
           </>
         )}
         {opened.kind === "piece" && (
-          <button
-            className="btn btn-sm btn-ghost"
-            type="button"
-            onClick={() => onClose(changePiece(opened.pos, "", opened.alone))}
-          >
+          <button className="btn btn-sm btn-ghost" type="button" onClick={() => change("")}>
             {t`Remove`}
           </button>
         )}

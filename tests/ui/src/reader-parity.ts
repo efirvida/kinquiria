@@ -70,14 +70,17 @@ const [, ...body] = TABLE.rows;
 const LONG = { headRows: 2, rows: [["", "Life", ""], ["Adhesive", "Mean (cycles)", "Ratio"], ...body.slice(0, 2)], spans: [{ row: 0, column: 1, rows: 1, columns: 2 }] };
 const REST = { headRows: 2, rows: [...LONG.rows.slice(0, 2), ...body.slice(2)], spans: LONG.spans };
 const LONG_READ = { table: LONG };
+/** The same, whose page ends saying that it goes on. */
+const SAID_READ = { table: { ...LONG, rows: [...LONG.rows, ["Continued on next page", "", ""]] } };
+const isLong = (read: object) => read === LONG_READ || read === SAID_READ;
 /** The table or the equation of the mockup, which the small PDF does not have, chosen by a press beside its words. */
 async function onPrinted(page: Page, kind: keyof typeof PRINTED = "table", read: object = { table: TABLE }): Promise<void> {
   const { box, name, caption } = PRINTED[kind];
   await page.route("**/rpc", async (route) => {
     const { id, method, params } = route.request().postDataJSON();
     const answers: Record<string, object> = {
-      "reader.objects": { objects: [{ page: 1, kind, x: 120, ...box, caption }, ...(read === LONG_READ ? [{ page: 2, kind, x: 120, ...box }] : [])], headings: [], engine: "liteparse", degraded: [] },
-      "reader.extract": read === LONG_READ && params?.page === 2 ? { table: REST } : read,
+      "reader.objects": { objects: [{ page: 1, kind, x: 120, ...box, caption }, ...(isLong(read) ? [{ page: 2, kind, x: 120, ...box }] : [])], headings: [], engine: "liteparse", degraded: [] },
+      "reader.extract": isLong(read) && params?.page === 2 ? { table: REST } : read,
       "pictures.looker": { provider: "Anthropic", local: false },
       "reader.transcribe": { by: "Haiku", latex: TEX },
     };
@@ -113,8 +116,8 @@ async function editInline(page: Page): Promise<void> {
 }
 
 /** The table with a head over two columns, read with what follows of it. */
-export async function longTable(page: Page): Promise<void> {
-  await extract(page, "table", LONG_READ);
+export async function longTable(page: Page, saying = false): Promise<void> {
+  await extract(page, "table", saying ? SAID_READ : LONG_READ);
 }
 
 export const READER_STATES: Record<string, ReaderState> = {

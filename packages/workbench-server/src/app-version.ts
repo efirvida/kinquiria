@@ -15,7 +15,7 @@ type Newest = Methods["app.versions.newest"]["result"];
 export const RELEASES = "https://api.github.com/repos/efirvida/kinquiria/releases/latest";
 const WAIT_MS = 10_000;
 /** Only a page of our own releases is opened: the address comes from outside. */
-const PAGE = /^https:\/\/github\.com\/efirvida\/kinquiria\/releases\/[\w./-]+$/;
+const PAGE = /^https:\/\/github\.com\/efirvida\/kinquiria\/releases\/(?:tag\/[\w.+-]+)?$/;
 
 const numbers = (version: string): number[] | undefined => {
   const found = /^v?(\d+)\.(\d+)\.(\d+)(-[\w.]+)?$/.exec(version);

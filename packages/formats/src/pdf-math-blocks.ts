@@ -98,6 +98,15 @@ const barsIn = (atoms: readonly Atom[], rules: readonly PrintedRule[]) => {
   );
 };
 
+/** Whether a line is drawn between two rows: the bar of a fraction is as wide as the wider of its parts, and no more. */
+export function isBetweenRows({ x, width }: PrintedRule, parts: readonly Atom[]): boolean {
+  const air = sizeOf(parts) * 0.3;
+  return (
+    x < Math.min(...parts.map((atom) => atom.x)) - air &&
+    x + width > Math.max(...parts.map((atom) => atom.right)) + air
+  );
+}
+
 /** The brackets that are taller than a line, each made of one sign or of its pieces. */
 function tallOf(atoms: readonly Atom[]): Tall[] {
   const tall: Tall[] = [];
@@ -391,6 +400,15 @@ export function alignedOf(
 ): string | undefined {
   const size = sizeOf(lines.flat());
   if (lines.length < 2 || lines.some((line) => sizeOf(line) < size * 0.85)) return undefined;
+  // A line that is of none of them parts one from the next, as that of an addition.
+  const signs = lines.flat();
+  const [top, foot] = [Math.min(...signs.map(topOf)), Math.max(...signs.map(footOf))];
+  const inside = rules.filter(
+    ({ x, y, width }) =>
+      y > top && y < foot && signs.some((atom) => middle(atom) > x && middle(atom) < x + width),
+  );
+  if (inside.some((rule) => !lines.some((line) => barsIn(line, [rule]).length > 0)))
+    return undefined;
   const place = meets(lines[0] ?? [])?.x;
   const part = (atoms: readonly Atom[]) =>
     atoms.length === 0 ? "" : read(atoms, barsIn(atoms, rules));

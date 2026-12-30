@@ -48,6 +48,16 @@ test("a note on a cell, a file, a link or a passage of a file of the project is 
     ok: true,
     body: "\\begin{quote}5\\% drift\\end{quote}",
   });
+  const several = { type: "TextQuoteSelector", exact: "# One\n\nTwo" };
+  assert.deepEqual(noteBody(of("file", { path: "a.md", selectors: [several] }), "", texEscape), {
+    ok: true,
+    body: "\\begin{quote}\\# One\\par Two\\end{quote}",
+  });
+  const lines = { type: "TextQuoteSelector", exact: "if a_b:\n  c = 1" };
+  assert.deepEqual(noteBody(of("file", { path: "a.py", selectors: [lines] }), "", texEscape), {
+    ok: true,
+    body: "\\begin{quote}\\ttfamily \\mbox{}if a\\_b:\\\\\\mbox{}~~c = 1\\end{quote}",
+  });
   const link = of("link", { url: "https://a.org/b_c" });
   const printed = "https:/\\allowbreak{}/\\allowbreak{}a.org/\\allowbreak{}b\\_c";
   assert.deepEqual(noteBody(link, "# T\n", texEscape), { ok: true, body: printed });

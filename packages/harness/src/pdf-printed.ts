@@ -13,6 +13,7 @@ import {
   type PageArea,
   type PrintedRule,
   type PrintedText,
+  type PrintedUpright,
   textOfGlyph,
   times,
   UNIT,
@@ -32,6 +33,8 @@ export interface Printed {
   readonly texts: readonly PrintedText[];
   /** The lines that lie flat in the box. */
   readonly rules: readonly PrintedRule[];
+  /** Those that stand. */
+  readonly uprights: readonly PrintedUpright[];
 }
 
 /** A line thicker than this, in points, is a box and not a line. */
@@ -86,12 +89,13 @@ export async function printedInBox(pdf: Uint8Array, box: PageBox): Promise<Print
   const timer = setTimeout(() => void task.destroy().catch(() => {}), PDF_LIMITS.timeoutMs * 6);
   try {
     const doc = await task.promise;
-    if (box.page < 1 || box.page > doc.numPages) return { texts: [], rules: [] };
+    if (box.page < 1 || box.page > doc.numPages) return { texts: [], rules: [], uprights: [] };
     const page = await doc.getPage(box.page);
     const viewport = matrixOf(page.getViewport({ scale: 1 }).transform);
     const list = await page.getOperatorList();
     const texts: PrintedText[] = [];
     const rules: PrintedRule[] = [];
+    const uprights: PrintedUpright[] = [];
     const unseen: PrintedText[] = [];
     let cutting = false;
     const inBox = (x: number, y: number) =>
@@ -219,6 +223,12 @@ export async function printedInBox(pdf: Uint8Array, box: PageBox): Promise<Print
           const [wide, high] = [area.right - area.left, area.bottom - area.top];
           if (high <= THICKEST && wide > THICKEST && inBox((area.left + area.right) / 2, area.top))
             rules.push({ x: area.left, y: (area.top + area.bottom) / 2, width: wide });
+          else if (
+            wide <= THICKEST &&
+            high > THICKEST &&
+            inBox((area.left + area.right) / 2, (area.top + area.bottom) / 2)
+          )
+            uprights.push({ x: (area.left + area.right) / 2, y: area.top, height: high });
         }
         // The path that cuts is the one drawn right after it was said.
         if (cutting && area !== undefined) state.shown = overlap(state.shown, area);
@@ -226,7 +236,7 @@ export async function printedInBox(pdf: Uint8Array, box: PageBox): Promise<Print
       }
     });
     page.cleanup();
-    return { texts: texts.length === 0 ? unseen : texts, rules };
+    return { texts: texts.length === 0 ? unseen : texts, rules, uprights };
   } finally {
     clearTimeout(timer);
     await task.destroy().catch(() => {});

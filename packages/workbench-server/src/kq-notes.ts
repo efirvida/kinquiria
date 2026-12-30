@@ -34,17 +34,34 @@ const address = (url: string, asTex: (text: string) => string) =>
     .map(asTex)
     .join("\\allowbreak{}");
 
+/** The lines of a program, each on its own and where it begins. */
+const linesAsTex = (code: string, asTex: (text: string) => string) =>
+  `\\ttfamily ${code
+    .replaceAll("\t", "    ")
+    .split(/\r?\n/)
+    .map((line) => `\\mbox{}${"~".repeat(/^ */.exec(line)?.[0].length ?? 0)}${asTex(line.trim())}`)
+    .join("\\\\")}`;
+
 /** The words of a note as they are printed: its own, or those that it quotes; and the address of a link. */
 export function wordsPrinted(
   reference: Reference,
   words: string,
-): { readonly own: readonly string[]; readonly quote?: string; readonly url?: string } | undefined {
+):
+  | {
+      readonly own: readonly string[];
+      readonly quote?: string;
+      readonly code?: true;
+      readonly url?: string;
+    }
+  | undefined {
   const printed = printedOf(reference);
   if (printed === undefined) return undefined;
   const own = paragraphsOf(words);
   return {
     own,
-    ...(own.length > 0 || printed.quote === undefined ? {} : { quote: printed.quote }),
+    ...(own.length > 0 || printed.quote === undefined
+      ? {}
+      : { quote: printed.quote, ...(printed.code ? { code: true as const } : {}) }),
     ...(printed.url === undefined ? {} : { url: printed.url }),
   };
 }
@@ -56,8 +73,11 @@ export function noteBody(
 ): Body {
   const printed = wordsPrinted(reference, words);
   if (printed !== undefined) {
-    const { own, quote, url } = printed;
-    if (quote !== undefined) return { ok: true, body: `\\begin{quote}${asTex(quote)}\\end{quote}` };
+    const { own, quote, code, url } = printed;
+    if (quote !== undefined) {
+      const text = code ? linesAsTex(quote, asTex) : quote.split(/\n\s*\n/).map(asTex).join("\\par ");
+      return { ok: true, body: `\\begin{quote}${text}\\end{quote}` };
+    }
     const text = own.map(asTex).join("\\par ");
     if (url !== undefined)
       return {

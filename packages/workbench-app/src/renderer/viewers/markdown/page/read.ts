@@ -38,6 +38,7 @@ export type Names = ReadonlyMap<string, Address | undefined>;
 interface From {
   readonly text: string;
   readonly names: Names;
+  readonly inCell?: boolean;
 }
 
 /** What the page has no way to write: the whole block is kept as it is. */
@@ -46,13 +47,20 @@ class NotOfThePage extends Error {}
 const WIKILINK = /(\[\[[^\]\n]+\]\])/;
 
 /** The words of a text: its line ends are places in it, and `[[a name]]` is one thing. */
-function wordsOf(value: string, held: readonly Mark[]): Node[] {
+function wordsOf(value: string, held: readonly Mark[], { inCell }: From): Node[] {
   return value.split("\n").flatMap((line, at) => [
     ...(at === 0 ? [] : [nodes.soft_break.create(null, null, held)]),
     ...line.split(WIKILINK).flatMap((part) => {
       if (part === "") return [];
       return WIKILINK.test(part)
-        ? [nodes.inset.create({ source: part, as: "wikilink" }, null, held)]
+        ? [
+            nodes.inset.create(
+              // A bar in a cell is written with its sign before it.
+              { source: inCell ? part.replaceAll("|", "\\|") : part, as: "wikilink" },
+              null,
+              held,
+            ),
+          ]
         : [pageSchema.text(part, held)];
     }),
   ]);
@@ -70,7 +78,7 @@ function inlineOf(from: readonly PhrasingContent[], file: From, held: readonly M
       "children" in one ? inlineOf(one.children, file, mark.addToSet(held)) : [];
     switch (one.type) {
       case "text":
-        return wordsOf(one.value, held);
+        return wordsOf(one.value, held, file);
       case "strong":
         return inside(marks.strong.create());
       case "emphasis":
@@ -162,7 +170,10 @@ function blockOf(from: RootContent, file: From): Node {
         return nodes.table_row.create(
           null,
           children.map((cell, column) =>
-            kind.create({ align: from.align?.[column] ?? null }, inlineOf(cell.children, file, [])),
+            kind.create(
+              { align: from.align?.[column] ?? null },
+              inlineOf(cell.children, { ...file, inCell: true }, []),
+            ),
           ),
         );
       });
@@ -194,12 +205,16 @@ export function namesOf(root: Root): Names {
   return names;
 }
 
+/** Lines that only give each name an address, for what has it in brackets to be read as what it is. */
+export const definitionsOf = (names: Iterable<string>) =>
+  [...names].map((name) => `[${name}]: x`).join("\n\n");
+
 /** A single block written alone, read again; nothing when it is another number of blocks. */
 export function readAgain(text: string, names: Names): Node | undefined {
   // Without its name in the file, a name in brackets is only words.
   const said = text.toLowerCase().replace(/\s+/g, " ");
   const named = [...names.keys()].filter((name) => said.includes(name));
-  const whole = `${text}\n\n${named.map((name) => `[${name}]: x`).join("\n\n")}`;
+  const whole = `${text}\n\n${definitionsOf(named)}`;
   const own = treeOf(whole).children.filter((one) => spanOf(one)[0] < text.length);
   return own.length === 1 && own[0] !== undefined && spanOf(own[0])[1] <= text.length
     ? pageBlock(own[0], whole, names)

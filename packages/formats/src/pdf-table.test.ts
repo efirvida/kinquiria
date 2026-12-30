@@ -117,11 +117,74 @@ describe("tableOfPrinted", () => {
     assert.equal(tableOfPrinted(rows("B1"), [rule(118), rule(136), rule(218)])?.spans, undefined);
   });
 
+  it("counts the rows of a name by its middle, one after the other, and marks none that does not fit", () => {
+    const COUNT = 8;
+    const named = (names: readonly (readonly [string, number])[]) =>
+      tableOfPrinted(
+        [
+          ...row(["Batch", "Life", "Ratio"], 130),
+          ...Array.from({ length: COUNT }, (_, at) =>
+            row(["", `${at}0`, `1.${at}`], 150 + at * 14),
+          ).flat(),
+          ...names.flatMap(([name, y]) => words(name, 100, y)),
+        ],
+        [rule(118), rule(136), rule(150 + COUNT * 14)],
+      );
+    const four = named([
+      ["B1", 171],
+      ["B2", 227],
+    ]);
+    assert.deepEqual(four?.spans, [
+      { row: 1, column: 0, rows: 4, columns: 1 },
+      { row: 5, column: 0, rows: 4, columns: 1 },
+    ]);
+    assert.deepEqual(
+      four?.rows.map(([name]) => name),
+      ["Batch", "B1", "", "", "", "B2", "", "", ""],
+    );
+    // More rows under it than over it: nothing says where they end.
+    assert.equal(named([["B1", 171]])?.spans, undefined);
+  });
+
+  it("does not give the name of the last row of a part to those over it", () => {
+    const table = tableOfPrinted(
+      [
+        ...row(["Batch", "Life", "Ratio"], 130),
+        ...row(["", "10", "1.0"], 150),
+        ...row(["", "20", "1.1"], 164),
+        ...row(["Total", "30", "1.2"], 178),
+      ],
+      [rule(118), rule(136), rule(184)],
+    );
+    assert.equal(table?.rows[3]?.[0], "Total");
+    assert.equal(table?.spans, undefined);
+  });
+
+  it("reads heads that are side by side over one short line as a head each", () => {
+    const table = tableOfPrinted(
+      [
+        ...row(["Name", "Load", "Life"], 130),
+        ...row(["", "kN", "cycles"], 146),
+        ...row(["B1", "10", "1.0"], 166),
+        ...row(["B2", "20", "1.1"], 180),
+      ],
+      [rule(118), rule(134, 215, 150), rule(150), rule(186)],
+    );
+    assert.deepEqual(table?.rows[0], ["Name", "Load", "Life"]);
+    assert.equal(table?.spans, undefined);
+  });
+
   it("goes on with the rows of the next page, without the heads printed again", () => {
     const heads = [["Adhesive", "Life"]];
     const first = { headRows: 1, rows: [...heads, ["A", "1"], ["Continued on next page", ""]] };
     const next = { headRows: 1, rows: [...heads, ["B", "2"]] };
     assert.deepEqual(joinedTable(first, next)?.rows, [...heads, ["A", "1"], ["B", "2"]]);
+    // What only says that it goes on is at the start of the page too.
+    const says = {
+      headRows: 1,
+      rows: [["Continued from previous page", ""], ...heads, ["B", "2"]],
+    };
+    assert.deepEqual(joinedTable(first, says)?.rows, joinedTable(first, next)?.rows);
     // Heads that are not printed again are rows.
     const bare = {
       headRows: 1,

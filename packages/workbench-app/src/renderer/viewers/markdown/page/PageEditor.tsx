@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { DOMSerializer, type Mark, type Node, Slice } from "prosemirror-model";
 import { type Command, EditorState, NodeSelection, TextSelection } from "prosemirror-state";
+import { Mapping } from "prosemirror-transform";
 import { EditorView, type MarkView, type NodeView } from "prosemirror-view";
 import {
   type RefObject,
@@ -12,11 +13,12 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { linkAt, pagePlugins } from "./commands";
+import { afterPiece, firstWords, linkAt, pagePlugins, writeAtEnd } from "./commands";
 import { DrawnPiece } from "./DrawnPiece";
-import { drawnBlock, drawnInset } from "./drawn";
 import { OpenPiece } from "./OpenPiece";
 import { changedPage, docOfPage, readPage, sameNodes, textOfPage, withEnds } from "./page-text";
+import { pastedHtml } from "./pasted";
+import type { Names } from "./read";
 import { sameEnds } from "./same-ends";
 import { pageSchema } from "./schema";
 import { mannerOf, written } from "./write";
@@ -37,7 +39,14 @@ export interface PageHandle {
 
 /** What is open to be changed: an address, or a piece that is written in its own way. */
 export type Opened =
-  | { readonly kind: "link"; readonly from: number; readonly to: number; readonly href: string }
+  | {
+      readonly kind: "link";
+      readonly from: number;
+      readonly to: number;
+      readonly href: string;
+      /** It is the address itself among the words: it is a link while it is written. */
+      readonly bare?: boolean;
+    }
   | {
       readonly kind: "piece";
       readonly pos: number;
@@ -54,8 +63,8 @@ interface Held {
 }
 
 /** The blocks of a text that is pasted as Markdown. */
-function sliceOf(text: string): Slice {
-  const doc = docOfPage(readPage(text.replaceAll("\r\n", "\n")));
+function sliceOf(text: string, outer: Names): Slice {
+  const doc = docOfPage(readPage(text.replaceAll("\r\n", "\n"), { outer }));
   const only = doc.childCount === 1 && doc.firstChild?.type === nodes.paragraph;
   return new Slice(doc.content, only ? 1 : 0, only ? 1 : 0);
 }
@@ -109,32 +118,52 @@ export function PageEditor({
   const known = useRef(page.current.blocks);
   /** The text this page last knew: another one comes from outside it. */
   const seen = useRef(text);
+  /** What was given last, and what this page said since: while the application has not given that back, it is not another's. */
+  const given = useRef(text);
+  const said = useRef<string[]>([]);
+  const isOutside = (next: string) => {
+    if (next === given.current) return false;
+    given.current = next;
+    const own = said.current.lastIndexOf(next);
+    said.current = own < 0 ? [] : said.current.slice(own + 1);
+    return own < 0 && next !== seen.current;
+  };
   const held = useRef(new Map<number, Held>());
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [opened, setOpened] = useState<Opened>();
+  const [names] = useState(() => (): Names => page.current?.names ?? new Map());
+  /** How the page changed since something was opened over it: what is opened stays with what it is of. */
+  const moved = useRef(new Mapping());
+  const [open] = useState(() => (what: Opened) => {
+    moved.current = new Mapping();
+    setOpened(what);
+  });
   const openLink = () => {
     const { current } = view;
     if (current === null || readOnly) return true;
     const { from, to, empty, $from } = current.state.selection;
     if ($from.parent.type.spec.code) return true;
     const link = linkAt(current.state, from);
-    setOpened({
+    open({
       kind: "link",
       ...(link && (empty || to <= link.to) ? link : { from, to, href: "" }),
     });
     return true;
   };
 
-  const now = useRef({ text, onText, readOnly, follow, onState, openLink });
-  now.current = { text, onText, readOnly, follow, onState, openLink };
+  const now = useRef({ text, onText, readOnly, follow, onState, openLink, open, names });
+  now.current = { text, onText, readOnly, follow, onState, openLink, open, names };
 
+  const [openAddress] = useState(() => (address: string) => now.current.follow(address));
   /** Takes what the file says now, when it was changed in another place. */
   const takeText = useRef(() => {});
   takeText.current = () => {
     const { current } = view;
-    if (current === null || page.current === null || seen.current === now.current.text) return;
+    if (current === null || page.current === null) return;
+    // Who is in the middle of a letter with an accent finishes it.
+    if (current.composing || !isOutside(now.current.text)) return;
     seen.current = now.current.text;
-    const next = sameNodes(page.current, readPage(seen.current));
+    const next = sameNodes(page.current, readPage(seen.current, { before: page.current }));
     const { doc } = current.state;
     const all = next.blocks.map(({ node }) => node);
     const { head, tail } = sameEnds(doc.children, all, (one, other) => one === other);
@@ -222,12 +251,22 @@ export function PageEditor({
       return { dom, ignoreMutation: ({ type }) => type === "attributes" };
     };
     const plain = DOMSerializer.fromSchema(pageSchema);
+    const takes = () => {
+      takeText.current();
+      return false;
+    };
+    const doc = docOfPage(page.current);
     const made = new EditorView(
       { mount },
       {
         state: EditorState.create({
-          doc: docOfPage(page.current),
-          plugins: pagePlugins(() => now.current.openLink()),
+          doc,
+          selection: firstWords(doc),
+          plugins: pagePlugins(
+            () => now.current.openLink(),
+            () => mount.dataset.hint ?? "",
+            () => now.current.names(),
+          ),
         }),
         editable: () => !now.current.readOnly,
         nodeViews: {
@@ -248,13 +287,19 @@ export function PageEditor({
         clipboardTextSerializer: textOf,
         // Text that is pasted is read as Markdown; "as plain text", as its words.
         clipboardTextParser: (pasted, _, asPlain) =>
-          asPlain ? (null as unknown as Slice) : sliceOf(pasted),
+          asPlain ? (null as unknown as Slice) : sliceOf(pasted, now.current.names()),
         handlePaste(own, event) {
           // An editor of code gives its colours as a page: its text is what was copied.
           if (!event.clipboardData?.types.includes("vscode-editor-data")) return false;
           return own.pasteText(event.clipboardData.getData("text/plain"));
         },
-        handleClick(_, __, event) {
+        transformPastedHTML: pastedHtml,
+        // A letter never takes a formula or another piece out: it goes after it.
+        handleTextInput: (own, _, __, words) => afterPiece(words)(own.state, own.dispatch, own),
+        handleClick(own, __, event) {
+          const end = own.dom.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+          if (event.target === own.dom && event.clientY > end && !now.current.readOnly)
+            return writeAtEnd(own.state, own.dispatch, own);
           const address =
             event.target instanceof Element
               ? event.target.closest<HTMLElement>("a[data-href]")?.dataset.href
@@ -267,7 +312,7 @@ export function PageEditor({
         handleClickOn(_, __, node, pos, event, direct) {
           if (!direct || event.button !== 0 || now.current.readOnly) return false;
           if (node.type !== nodes.piece && node.type !== nodes.inset) return false;
-          setOpened(pieceAt(node, pos));
+          now.current.open(pieceAt(node, pos));
           return false;
         },
         handleKeyDown(own, event) {
@@ -275,7 +320,7 @@ export function PageEditor({
           if (event.key !== "Enter" || !(selection instanceof NodeSelection)) return false;
           if (selection.node.type !== nodes.piece && selection.node.type !== nodes.inset)
             return false;
-          setOpened(pieceAt(selection.node, selection.from));
+          now.current.open(pieceAt(selection.node, selection.from));
           return true;
         },
         handleDOMEvents: {
@@ -285,14 +330,23 @@ export function PageEditor({
               event.preventDefault();
             return false;
           },
-          focus: () => {
-            takeText.current();
+          focus: takes,
+          // What another program wrote in the file is taken before a key changes it.
+          keydown: takes,
+          beforeinput: takes,
+          compositionstart(own) {
+            afterPiece("")(own.state, own.dispatch, own);
+            return false;
+          },
+          compositionend() {
+            setTimeout(() => takeText.current(), 50);
             return false;
           },
         },
         dispatchTransaction(tr) {
           const state = made.state.apply(tr);
           made.updateState(state);
+          moved.current.appendMapping(tr.mapping);
           if (tr.docChanged && page.current !== null) {
             if (tr.getMeta("outside"))
               page.current = {
@@ -304,8 +358,8 @@ export function PageEditor({
               };
             else {
               page.current = changedPage(page.current, state.doc, known.current);
-              seen.current = withEnds(now.current.text, textOfPage(page.current));
-              now.current.text = seen.current;
+              seen.current = withEnds(seen.current, textOfPage(page.current));
+              said.current.push(seen.current);
               now.current.onText(seen.current);
             }
           }
@@ -329,7 +383,7 @@ export function PageEditor({
 
   // The source beside it is written letter by letter: the page follows it when it rests.
   useEffect(() => {
-    if (seen.current === text) return;
+    if (given.current === text) return;
     const timer = setTimeout(() => takeText.current(), 120);
     return () => clearTimeout(timer);
   }, [text]);
@@ -346,7 +400,7 @@ export function PageEditor({
     link: () => void openLink(),
     formula() {
       const { current } = view;
-      if (current) setOpened({ kind: "formula", pos: current.state.selection.from });
+      if (current) open({ kind: "formula", pos: current.state.selection.from });
     },
     paste(asPlain) {
       const { current } = view;
@@ -380,6 +434,7 @@ export function PageEditor({
         aria-readonly={readOnly}
         aria-label={label}
         data-own-ctrl-k={!readOnly || undefined}
+        data-hint={t`Write here. # makes a heading, - a list and $ a formula.`}
         data-done={t`Done`}
         data-todo={t`To do`}
         data-follow={t`Ctrl+click goes there`}
@@ -411,11 +466,10 @@ export function PageEditor({
       {[...held.current.values()].map(({ id, dom, node }) =>
         createPortal(
           <DrawnPiece
-            drawn={node.isInline ? drawnInset(node.attrs.source) : drawnBlock(node.attrs.source)}
             source={node.attrs.source}
             inline={node.isInline}
             path={path}
-            onOpen={follow}
+            onOpen={openAddress}
           />,
           dom,
           id,
@@ -427,6 +481,8 @@ export function PageEditor({
           opened={opened}
           view={view.current}
           follow={follow}
+          moved={moved}
+          names={names}
           onClose={close}
         />
       )}

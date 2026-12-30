@@ -2,8 +2,8 @@
  * The text of a Markdown file and its page, kept as one (ADR-0060): the file is its text, and a change on the page is a change of
  * the lines it touches. Every block has the text it was read from, and a block that is not touched is never written again.
  */
-import type { Node } from "prosemirror-model";
-import { type Names, namesOf, pageBlock, spanOf, treeOf } from "./read.ts";
+import { Fragment, type Node } from "prosemirror-model";
+import { definitionsOf, type Names, namesOf, pageBlock, spanOf, treeOf } from "./read.ts";
 import { sameEnds } from "./same-ends.ts";
 import { pageSchema } from "./schema.ts";
 import { canWrite, type Manner, mannerOf, rewritten, written } from "./write.ts";
@@ -35,26 +35,53 @@ export function withEnds(file: string, text: string): string {
   if (!file.includes("\r\n")) return text;
   const own = file.split("\n");
   const [was, now] = [own.map((line) => line.replace(/\r$/, "")), text.split("\n")];
-  const { head, tail } = sameEnds(was, now, (one, other) => one === other);
-  const end = own[0]?.endsWith("\r") ? "\r" : "";
-  const from = own.length - tail;
-  const middle = now.slice(head, now.length - tail).map((line, at) =>
-    // The last line of a file has no end.
-    head + at === now.length - 1
-      ? line
-      : line + (own[head + at]?.endsWith("\r") === false ? "" : "\r"),
-  );
-  return [...own.slice(0, head), ...middle, ...own.slice(from)].join("\n");
+  const { tail } = sameEnds(was, now, (one, other) => one === other);
+  // The last line of a file has no end: when it is no longer the last it ends as the first one.
+  const endOf = (at: number) =>
+    at < 0 || at >= own.length - 1 ? own[0]?.endsWith("\r") : own[at]?.endsWith("\r");
+  return now
+    .map((line, at) => {
+      if (at === now.length - 1) return line;
+      const place = at < now.length - tail ? at : own.length - (now.length - at);
+      return endOf(place) ? `${line}\r` : line;
+    })
+    .join("\n");
 }
 
-/** The blocks of a text. */
-export function readPage(file: string): PageText {
+const sameNames = (one: Names, two: Names) =>
+  one.size === two.size &&
+  [...one].every(([name, to]) => {
+    const other = two.get(name);
+    return two.has(name) && other?.url === to?.url && other?.title === to?.title;
+  });
+
+/**
+ * The blocks of a text. The ones that `before` has as they are written keep their node; `outer` are the names of the file this text
+ * is to be put in.
+ */
+export function readPage(
+  file: string,
+  { before, outer }: { readonly before?: PageText; readonly outer?: Names } = {},
+): PageText {
   const text = file.replaceAll("\r\n", "\n");
   const front = FRONT_MATTER.exec(text)?.[0] ?? "";
   // Its place is kept: what is after it has the same offsets.
   const rest = front.replace(/[^\n]/g, " ") + text.slice(front.length);
-  const root = treeOf(rest);
-  const names = namesOf(root);
+  let root = treeOf(rest);
+  let names = namesOf(root);
+  const missing = new Map([...(outer ?? [])].filter(([name]) => !names.has(name)));
+  if (missing.size > 0) {
+    // Without its name in the text, a name in brackets is only words.
+    const whole = treeOf(`${rest}\n\n${definitionsOf(missing.keys())}`);
+    const children = whole.children.filter((one) => spanOf(one)[0] < rest.length);
+    if (children.every((one) => spanOf(one)[1] <= rest.length)) {
+      root = { ...whole, children };
+      names = new Map([...missing, ...names]);
+    }
+  }
+  const kept = new Map<string, Node>();
+  if (before !== undefined && sameNames(before.names, names))
+    for (const { source, node } of before.blocks) if (source !== "") kept.set(source, node);
   const manner = mannerOf(text);
   const blocks: Block[] = [];
   let at = 0;
@@ -70,6 +97,11 @@ export function readPage(file: string): PageText {
       start -
       (/ *$/.exec(rest.slice(rest.lastIndexOf("\n", start - 1) + 1, start))?.[0].length ?? 0);
     const source = text.slice(from, to);
+    const own = kept.get(source);
+    if (own !== undefined) {
+      add(own, from, to);
+      continue;
+    }
     const node = pageBlock(one, rest, names);
     add(
       node !== undefined && canWrite(source, node, mannerOf(source, manner), names)
@@ -92,7 +124,9 @@ export function readPage(file: string): PageText {
 /** The file the blocks make, with `\n` at the end of every line: `withEnds` gives it the ends it has. */
 export function textOfPage({ blocks, end, wasEmpty }: PageText): string {
   let text = "";
-  for (const { source, gap } of blocks) if (source !== "") text += gap + source;
+  // What is over the first block of a file is over the first that says something.
+  for (const { source, gap } of blocks)
+    if (source !== "") text += (text === "" ? (blocks[0]?.gap ?? "") : gap) + source;
   return text + (wasEmpty && text !== "" ? "\n" : end);
 }
 
@@ -102,6 +136,40 @@ export const docOfPage = ({ blocks }: PageText): Node =>
     blocks.map(({ node }) => node),
   );
 
+const SPACE = /^\s+$/;
+/** The words of a block neither begin nor end with a space or a break of line: that is only where somebody is about to write. */
+function closed(node: Node): Node {
+  if (!node.isBlock || node.isLeaf || node.type === nodes.code_block) return node;
+  if (!node.isTextblock) {
+    const inside = node.children.map(closed);
+    return inside.every((one, at) => one === node.child(at))
+      ? node
+      : node.copy(Fragment.from(inside));
+  }
+  const words = [...node.children];
+  const isNothing = (one: Node | undefined) =>
+    one?.type === nodes.hard_break ||
+    one?.type === nodes.soft_break ||
+    (one?.isText === true && !isCode(one) && SPACE.test(one.text ?? ""));
+  while (isNothing(words.at(-1))) words.pop();
+  while (isNothing(words[0])) words.shift();
+  const [first, last] = [words[0], words.at(-1)];
+  if (first?.isText && !isCode(first))
+    words[0] = first.cut(/^\s*/.exec(first.text ?? "")?.[0].length ?? 0);
+  const end = words.at(-1);
+  if (last?.isText && !isCode(last) && end)
+    words[words.length - 1] = end.cut(0, (end.text ?? "").trimEnd().length);
+  return words.length === node.childCount && words[0] === first && words.at(-1) === last
+    ? node
+    : node.copy(Fragment.from(words));
+}
+const isCode = ({ marks }: Node) => marks.some(({ type }) => type.name === "code");
+
+/** Whether two blocks are still two with only that between them. */
+const holds = (over: Block, gap: string, under: Block) =>
+  (gap.match(/\n/g)?.length ?? 0) > 1 ||
+  treeOf(over.source + gap + under.source).children.length === 2;
+
 /** The blocks after a change of the page. `known` are those of the file as it was opened: one that is again as it was has its text. */
 export function changedPage(page: PageText, doc: Node, known: readonly Block[] = []): PageText {
   const before = page.blocks;
@@ -110,35 +178,57 @@ export function changedPage(page: PageText, doc: Node, known: readonly Block[] =
   const were = before.slice(head, before.length - tail);
   const are = after.slice(head, after.length - tail);
   if (were.length === 0 && are.length === 0) return page;
-  const paired = were.length === are.length;
-  const sameKinds = paired && are.every((node, at) => node.type === were[at]?.node.type);
-  const parted = (gap: string | undefined, isFirst: boolean) =>
-    gap !== undefined && (isFirst || sameKinds || (gap.match(/\n/g)?.length ?? 0) > 1)
-      ? gap
-      : APART;
+  const backOf = (node: Node) => known.findIndex((one) => one.node.eq(node));
   const made = are.map((node, at): Block => {
-    const old = were[at];
-    const gap = parted(at === 0 || paired ? old?.gap : undefined, head + at === 0);
+    // One that goes on as it was is found also when there is another number of blocks.
+    const old =
+      were.length === are.length ? were[at] : (were.find((one) => one.node === node) ?? were[at]);
+    const gap = APART;
     if (old?.node.eq(node)) return { node, source: old.source, gap };
-    const back = known.find((one) => one.node.eq(node));
+    const back = known[backOf(node)];
     if (back !== undefined) return { node, source: back.source, gap };
     if (node.type === nodes.paragraph && node.content.size === 0) return { node, source: "", gap };
+    const next = closed(node);
     if (old === undefined || old.source === "" || old.node.type !== node.type)
-      return { node, source: written(node, page.manner, page.names), gap };
+      return { node, source: written(next, page.manner, page.names), gap };
     const manner = mannerOf(old.source, page.manner);
-    return { node, source: rewritten(old, node, manner, page.names), gap };
+    return { node, source: rewritten(old, next, manner, page.names), gap };
   });
-  const rest = before.slice(before.length - tail).map((block, at) => {
-    if (at > 0) return block;
-    // What was first in the file is no longer, or what is now first has no block over it.
-    const isFirst = head + made.length === 0;
-    if (isFirst) return { ...block, gap: before[0]?.gap ?? "" };
-    return { ...block, gap: head + were.length === 0 ? APART : parted(block.gap, false) };
-  });
-  const blocks = [...before.slice(0, head), ...made, ...rest];
-  if (head === 0 && were.length === 0 && made[0] !== undefined)
-    blocks[0] = { ...made[0], gap: before[0]?.gap ?? "" };
-  return { ...page, blocks };
+  const blocks = [...before.slice(0, head), ...made, ...before.slice(before.length - tail)];
+  // What is between two blocks stays while they are of the kinds they were: a list may be right under its words.
+  for (let at = head; at <= head + made.length && at < blocks.length; at++) {
+    const block = blocks[at] as Block;
+    const over = blocks[at - 1];
+    if (over === undefined) {
+      blocks[at] = { ...block, gap: before[0]?.gap ?? "" };
+      continue;
+    }
+    const back = known.findIndex(
+      ({ node }, index) => node.eq(block.node) && known[index - 1]?.node.eq(over.node),
+    );
+    // Where it was: counted from the start, or from the end for what is under the change.
+    const place = at < head + made.length ? at : before.length - (blocks.length - at);
+    const [was, wasOver] = [before[place], before[place - 1]];
+    const gap =
+      known[back]?.gap ??
+      (was?.node.type === block.node.type && wasOver?.node.type === over.node.type
+        ? was.gap
+        : APART);
+    const words = blocks.slice(0, at).findLast(({ source }) => source !== "");
+    const isKept =
+      block.source === "" || words === undefined || gap === APART || holds(words, gap, block);
+    blocks[at] = { ...block, gap: isKept ? gap : APART };
+  }
+  // A line across the page at its start is not the start of the data of a file.
+  const top = blocks.findIndex(({ source }) => source !== "");
+  const own = blocks[top];
+  const next = { ...page, blocks };
+  if (own?.node.type === nodes.rule && FRONT_MATTER.test(textOfPage(next)))
+    blocks[top] = { ...own, source: "***" };
+  // What gives a name to an address or to a note is a piece.
+  if ([...were, ...made].some(({ node }) => node.type === nodes.piece))
+    return { ...next, names: namesOf(treeOf(textOfPage(next))) };
+  return next;
 }
 
 /** Another text of the same file (the source beside it, another program): the blocks that are the same keep their node. */

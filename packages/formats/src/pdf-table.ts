@@ -140,13 +140,20 @@ function coveredBy(
     ({ x, width, y }) =>
       y > line.y - 1 && y < line.y + line.size * 1.2 && middle > x && middle < x + width,
   );
-  if (under !== undefined) {
-    const over = columns.flatMap((column, at) =>
-      shared(stretchOf(under), column) > (column.right - column.x) / 2 ? [at] : [],
-    );
+  const over =
+    under === undefined
+      ? []
+      : columns.flatMap((column, at) =>
+          shared(stretchOf(under), column) > (column.right - column.x) / 2 ? [at] : [],
+        );
+  const beside =
+    under === undefined ? [] : others.filter((other) => shared(stretchOf(under), other) > 0);
+  // A line under one head alone says what it covers; under several, it says only where they all end.
+  if (beside.length === 1) {
     const [first] = over;
     return first === undefined || over.length < 2 ? undefined : { first, count: over.length };
   }
+  if (beside.length > 1 && beside.length >= over.length) return undefined;
   // The words are often narrower than what they cover, and stand at its middle.
   const held = columns.flatMap((column, at) =>
     shared(piece, column) > line.size * 0.3 ? [at] : [],
@@ -168,7 +175,7 @@ function coveredBy(
 
 /**
  * The lines without those that stand between two rows: the name of several rows, printed at their middle, goes to the row over it.
- * `at` has the rows each of these names was found in, by its column.
+ * `names` has the columns of a row where such a name was found.
  */
 function namesOfRows(lines: readonly Line[], cells: readonly (readonly string[])[]) {
   const gaps = lines.slice(1).map(({ y }, at) => y - (lines[at] as Line).y);
@@ -195,6 +202,35 @@ function namesOfRows(lines: readonly Line[], cells: readonly (readonly string[])
   return kept;
 }
 
+/**
+ * The rows that each name printed between two rows is of, by the row over it: they begin where those of the name before end, and there
+ * are as many under it as over it. Nothing for one that does not fit so, because then nothing says where its rows end.
+ */
+function rowsOfNames(
+  cells: readonly (readonly string[])[],
+  names: readonly number[],
+  column: number,
+): Map<number, { readonly row: number; readonly rows: number }> {
+  const found = new Map<number, { row: number; rows: number }>();
+  const isFree = (at: number) => at < cells.length && (cells[at]?.[column] ?? "") === "";
+  let ended = 0;
+  for (const name of names) {
+    let row = name;
+    while (row - 1 >= ended && isFree(row - 1)) row--;
+    const rows = 2 * (name - row + 1);
+    let end = name + 1;
+    while (end < row + rows && isFree(end)) end++;
+    if (end < row + rows) continue;
+    // What is left without a name after it is of nobody known.
+    let next = end;
+    while (isFree(next)) next++;
+    if (next > end && !names.includes(next)) continue;
+    found.set(name, { row, rows });
+    ended = end;
+  }
+  return found;
+}
+
 /** The table in a box, or nothing when what is there has no columns. */
 export function tableOfPrinted(
   texts: readonly PrintedText[],
@@ -204,7 +240,18 @@ export function tableOfPrinted(
   const said: string[] = [];
   const isSentence = (line: Line) => piecesOf(line, line.size * 1.6).length === 1;
   const wide = Math.max(0, ...rules.map(({ width }) => width));
-  const across = rules.filter(({ width }) => width > wide * 0.8).map(({ y }) => y);
+  // A line that begins or ends well inside the longest ones is of a group of heads, however wide the group is.
+  const longest = rules.filter(({ width }) => width > wide * 0.98);
+  const [from, to] = [
+    Math.min(...longest.map(({ x }) => x)),
+    Math.max(...longest.map(({ x, width }) => x + width)),
+  ];
+  const usual = middleOf(texts.map(({ size }) => size));
+  const isAcross = (rule: PrintedRule) =>
+    rule.width > wide * 0.8 &&
+    rule.x < from + usual * 1.5 &&
+    rule.x + rule.width > to - usual * 1.5;
+  const across = rules.filter(isAcross).map(({ y }) => y);
   const [head, foot] = [Math.min(...across), Math.max(...across)];
   if (
     lines[0] !== undefined &&
@@ -234,7 +281,7 @@ export function tableOfPrinted(
   const columns = columnsOf(rows, size * 0.2);
   if (columns.length < 2) return undefined;
 
-  const short = rules.filter(({ width }) => width <= wide * 0.8);
+  const short = rules.filter((rule) => !isAcross(rule));
   // The heads are over the first line inside the table; without lines, over the first row with numbers.
   const inside = across
     .filter((y) => y > head + size * 0.8 && y < foot - size * 0.8)
@@ -252,7 +299,8 @@ export function tableOfPrinted(
         : undefined;
       if (over !== undefined) {
         made[over.first] = [made[over.first], piece.text].filter(Boolean).join(" ");
-        groups.push({ y, ...over });
+        if (!groups.some((one) => one.y === y && one.first === over.first))
+          groups.push({ y, ...over });
         continue;
       }
       let best = 0;
@@ -283,9 +331,23 @@ export function tableOfPrinted(
     const alone = cells[row]?.slice(first + 1, first + count).every((text) => text === "");
     return row < 0 || !alone ? [] : [{ row, column: first, rows: 1, columns: count }];
   });
-  kept.forEach(({ names }, row) => {
-    for (const column of names) spans.push({ row, column, rows: 2, columns: 1 });
-  });
+  for (const [from, until] of [
+    [0, headRows],
+    [headRows, cells.length],
+  ] as const) {
+    const own = cells.slice(from, until);
+    columns.forEach((_, column) => {
+      const names = kept
+        .slice(from, until)
+        .flatMap((line, at) => (line.names.includes(column) ? [at] : []));
+      for (const [name, { row, rows }] of rowsOfNames(own, names, column)) {
+        const text = own[name]?.[column] ?? "";
+        (own[name] as string[])[column] = "";
+        (own[row] as string[])[column] = text;
+        spans.push({ row: from + row, column, rows, columns: 1 });
+      }
+    });
+  }
   // Between two lines of the page, the only name in the first column is the name of all those rows.
   const first = columns[0] as Column;
   const parts = rules
@@ -300,6 +362,8 @@ export function tableOfPrinted(
       const named = own.filter((row) => cells[row]?.[0] !== "");
       const [top, name] = [own[0], named[0]];
       if (top === undefined || name === undefined || own.length < 2 || named.length !== 1) return;
+      // It is at their middle, or at their top: anywhere else it is the name of its own row.
+      if (name !== top && name !== top + Math.floor((own.length - 1) / 2)) return;
       const text = cells[name]?.[0] ?? "";
       const known = spans.findIndex((one) => one.row === name && one.column === 0);
       if (known >= 0) {
@@ -320,7 +384,13 @@ export function tableOfPrinted(
   };
 }
 
-const GOES_ON = /^\(?\s*(?:cont(?:inued|inúa|inua|inuação|inuación|inuacao|\.)|suite)/iu;
+const GOES_ON =
+  /^\(?\s*(?:(?:this |the |la |esta |a )?(?:table?|tabla|tabela)\s+(?:is\s+)?)?(?:cont(?:inue[sd]?|inúa|inua|inuação|inuación|inuacao|\.)|sigue|suite)/iu;
+/** Whether a row says only that the table goes on. */
+const onlyGoesOn = (row: readonly string[] = []) => {
+  const said = row.filter((text) => text !== "");
+  return said.length === 1 && GOES_ON.test(said[0] ?? "");
+};
 const plain = (row: readonly string[]) => row.join("\u0000").replace(/\s+/g, "").toLowerCase();
 
 /**
@@ -329,13 +399,13 @@ const plain = (row: readonly string[]) => row.join("\u0000").replace(/\s+/g, "")
  */
 export function joinedTable(table: PrintedTable, next: PrintedTable): PrintedTable | undefined {
   if (table.rows[0]?.length !== next.rows[0]?.length) return undefined;
-  const last = table.rows.at(-1)?.filter((text) => text !== "") ?? [];
-  const notes = last.length === 1 && GOES_ON.test(last[0] ?? "") ? 1 : 0;
+  const notes = onlyGoesOn(table.rows.at(-1)) ? 1 : 0;
+  const opens = onlyGoesOn(next.rows[0]) ? 1 : 0;
   const own = table.rows.slice(0, table.rows.length - notes);
   const heads = table.rows.slice(0, table.headRows);
   const again =
-    heads.length > 0 && heads.every((row, at) => plain(row) === plain(next.rows[at] ?? []));
-  const without = again ? heads.length : 0;
+    heads.length > 0 && heads.every((row, at) => plain(row) === plain(next.rows[at + opens] ?? []));
+  const without = opens + (again ? heads.length : 0);
   const spans = [
     ...(table.spans ?? []).filter(({ row }) => row < own.length),
     ...(next.spans ?? []).flatMap((span) =>

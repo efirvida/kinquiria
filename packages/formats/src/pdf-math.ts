@@ -9,6 +9,7 @@ import {
   alignedOf,
   bandsOf,
   heightOf,
+  isBetweenRows,
   pieceHeight,
   pieceOf,
   stretches,
@@ -33,6 +34,12 @@ export interface PrintedRule {
   readonly x: number;
   readonly y: number;
   readonly width: number;
+}
+/** A line drawn from above to below: the bar of an augmented matrix, the side of a box. `y` is its top. */
+export interface PrintedUpright {
+  readonly x: number;
+  readonly y: number;
+  readonly height: number;
 }
 export type MathReading =
   | { readonly latex: string; readonly label?: string }
@@ -517,7 +524,21 @@ function row(atoms: readonly Atom[], rules: readonly PrintedRule[]): string {
           atom.right > root.x - root.size * 0.3 &&
           Math.abs(atom.y - bar.y) < root.size * 1.2,
       );
-      const line = lineOf(under);
+      // What is in a fraction stands where its bar says, and not on its own line.
+      const inside = bars.filter(
+        (one) => one.y > bar.y + 1 && one.x > bar.x - 1 && one.x + one.width < end + 1,
+      );
+      const free = under.filter(
+        (atom) => !inside.some((one) => within(atom, one.x, one.x + one.width)),
+      );
+      const [widest] = inside;
+      const own = lineOf(under);
+      const line =
+        free.length > 0
+          ? lineOf(free)
+          : widest === undefined
+            ? own
+            : { y: widest.y + own.size * 0.25, size: own.size };
       made.push({
         latex: `\\sqrt${degree.length === 0 ? "" : `[${inner(degree)}]`}${group(inner(under))}`,
         x: Math.min(root.x, ...degree.map(({ x }) => x)),
@@ -533,8 +554,18 @@ function row(atoms: readonly Atom[], rules: readonly PrintedRule[]): string {
       rest.push(made.pop() as Atom);
       continue;
     }
-    const over = nextToBar(rest, bar, true);
-    const under = nextToBar(rest, bar, false);
+    // A tall bracket that is at both sides of the bar is of neither.
+    const parted = rest.filter(
+      ({ role, top, foot }) =>
+        role !== "fence" ||
+        top === undefined ||
+        foot === undefined ||
+        !(top < bar.y - 2 && foot > bar.y + 2),
+    );
+    const over = nextToBar(parted, bar, true);
+    const under = nextToBar(parted, bar, false);
+    if (over.length + under.length > 0 && isBetweenRows(bar, [...over, ...under]))
+      throw new Unread("lines");
     if (under.length === 0) continue;
     const size = Math.max(...under.map((atom) => atom.size));
     if (over.length === 0) {
@@ -785,6 +816,13 @@ function written(atoms: readonly Atom[]): string {
       throw new Unread("lines");
     end = Math.max(end, ...scripts.map(({ right }) => right));
     const { upper, lower } = sides(scripts, y);
+    // A script is near the line of its letter: what is further is of another row, as the parts of a small fraction are.
+    const most = Math.max(...scripts.map((one) => one.size));
+    if (
+      (before?.role === "letter" || before?.role === "digit") &&
+      scripts.some((one) => one.size > most * 0.85 && Math.abs(one.y - y) > size * 0.65)
+    )
+      throw new Unread("lines");
     // A small sign with nothing before it: what it belongs to was left out of the box.
     if (out.length === 0) throw new Unread("cut");
     // Nothing has scripts of its own after an equals sign: these are of what comes next, a limit that is set in.
@@ -929,8 +967,20 @@ function read(
 export function latexOfPrinted(
   printed: readonly PrintedText[],
   rules: readonly PrintedRule[],
+  uprights: readonly PrintedUpright[] = [],
 ): MathReading {
   try {
+    // A line that parts two columns says something that is not written here.
+    const parts = ({ x, y, height }: PrintedUpright) => {
+      const beside = printed.filter(
+        (one) => one.text.trim() !== "" && one.y > y && one.y - one.size * 0.7 < y + height,
+      );
+      return (
+        beside.some((one) => one.x + one.width / 2 < x) &&
+        beside.some((one) => one.x + one.width / 2 > x)
+      );
+    };
+    if (uprights.some(parts)) return { unread: "lines" };
     const { latex: whole, label } = read(printed, rules);
     const latex = whole.trim().replace(/[,.;]$|[,.;](?= \\end\{(?:aligned|gathered|cases)\}$)/, "");
     if (latex === "") return { unread: "empty" };

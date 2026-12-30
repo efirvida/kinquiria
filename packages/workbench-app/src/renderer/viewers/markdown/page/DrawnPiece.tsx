@@ -1,25 +1,25 @@
 import { useLingui } from "@lingui/react/macro";
+import { memo, useMemo } from "react";
 import { MarkdownText } from "../../../ui/Markdown";
 import { Equation } from "../../../ui/Math";
 import { ProjectImage } from "../../../ui/ProjectImage";
 import { ProjectLink } from "../../../ui/ProjectLink";
-import type { Drawn } from "./drawn";
+import { drawnBlock, drawnInset } from "./drawn";
 
-/** What the page shows of a piece that is written in its own way. */
-export function DrawnPiece({
-  drawn,
+/** What the page shows of a piece that is written in its own way. Its text is all that it depends on: a letter elsewhere is not its own. */
+export const DrawnPiece = memo(function DrawnPiece({
   source,
   inline,
   path,
   onOpen,
 }: {
-  drawn: Drawn;
   source: string;
   inline: boolean;
   path: string;
   onOpen(address: string): void;
 }) {
   const { t } = useLingui();
+  const drawn = useMemo(() => (inline ? drawnInset(source) : drawnBlock(source)), [inline, source]);
   if (drawn.kind === "break") return <br />;
   const Box = inline ? "span" : "div";
   const own = inline ? "md-inset" : "md-piece";
@@ -53,4 +53,4 @@ export function DrawnPiece({
       </Box>
     );
   return <Box className={`${own} is-source`}>{source}</Box>;
-}
+});

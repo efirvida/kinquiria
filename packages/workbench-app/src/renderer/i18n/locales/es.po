@@ -35135,6 +35135,10 @@ msgstr "Escribe cada variable como NOMBRE=valor, una en cada línea."
 msgid "Write from 1 to 1440 min. The value was not saved."
 msgstr "Escribe de 1 a 1440 min. El valor no se guardó."
 
+#: src/renderer/viewers/markdown/page/PageEditor.tsx
+msgid "Write here. # makes a heading, - a list and $ a formula."
+msgstr "Escribe aquí. # hace un título, - una lista y $ una fórmula."
+
 #: src/renderer/viewers/chart-data/ReadMap.tsx
 msgid "Write how many, from 1 to {MOST}"
 msgstr "Escribe cuántos, de 1 a {MOST}"

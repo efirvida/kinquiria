@@ -68,8 +68,8 @@ export async function readPrinted(
   box: PageBox,
   as: "table" | "equation",
 ): Promise<Methods["reader.extract"]["result"]> {
-  const { texts, rules } = await printedInBox(pdf, box);
-  if (as === "equation") return latexOfPrinted(texts, rules);
+  const { texts, rules, uprights } = await printedInBox(pdf, box);
+  if (as === "equation") return latexOfPrinted(texts, rules, uprights);
   const table = tableOfPrinted(texts, rules);
   return table === undefined ? { unread: texts.length === 0 ? "empty" : "lines" } : { table };
 }
