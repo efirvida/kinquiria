@@ -21,7 +21,6 @@ import {
   type NbOutput,
   scriptAgent,
   serveHttp,
-  type WorkbenchServer,
 } from "@kinquiria/workbench-server";
 import { test as base, type Page } from "@playwright/test";
 import { root } from "./fixtures.ts";
@@ -149,7 +148,7 @@ interface ScanStandIn {
 export interface LibraryApp {
   origin: string;
   fixture: FixtureProject;
-  server: WorkbenchServer;
+  server: ReturnType<typeof createWorkbenchServer>;
   /** The Zotero of this computer: closed until a test opens it, and never the real one. */
   zotero: ZoteroLibrary;
   /** The trash of the system: a folder of the test, which can refuse what it is given. */
@@ -269,6 +268,7 @@ export async function startLibraryApp(
       },
     }),
     projectDir: fixture.projectDir,
+    outsideCommand: ["/opt/Kinquiria.AppImage", "mcp", "/home/ana/fatigue"],
     registry: fixture.registry,
     now: options.now ?? (() => NOW),
     ...(options.savedWatch ? { savedWatch: options.savedWatch } : {}),

@@ -1,14 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import {
-  type ReactNode,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBridge } from "../../bridge/bridge";
 import { Icon } from "../../ui/Icon";
@@ -632,27 +624,32 @@ export function keyFrom(
  * window) to it and puts the keyboard there. A name with no place on the page is a question, which the page opens.
  */
 export function usePlace(scroller: RefObject<HTMLElement | null>, place: string | undefined) {
-  const go = useCallback((): boolean => {
-    const box = scroller.current;
-    const at =
-      place === undefined ? null : box?.querySelector<HTMLElement>(`#${CSS.escape(place)}`);
-    if (!box || !at) return place === undefined;
-    for (let up: HTMLElement | null = at; up !== null && up !== box; up = up.parentElement)
-      if (up instanceof HTMLDetailsElement) up.open = true;
-    box.scrollTop += at.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    (at.querySelector<HTMLElement>("summary, h2") ?? at).focus({ preventScroll: true });
-    return true;
-  }, [scroller, place]);
-  const done = useRef(false);
   useEffect(() => {
-    done.current = go();
     const box = scroller.current;
-    if (done.current || !box) return;
-    // The place is drawn when the server has answered.
-    const watch = new MutationObserver(() => {
-      if (go()) watch.disconnect();
-    });
+    if (!box || place === undefined) return;
+    let settled: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      const goal = box.querySelector<HTMLElement>(`#${CSS.escape(place)}`);
+      if (goal === null) return;
+      if (settled === undefined)
+        for (let up: HTMLElement | null = goal; up !== null && up !== box; up = up.parentElement)
+          if (up instanceof HTMLDetailsElement) up.open = true;
+      box.scrollTop += goal.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      if (settled !== undefined) return;
+      (goal.querySelector<HTMLElement>("summary, h2") ?? goal).focus({ preventScroll: true });
+      settled = setTimeout(leave, 3000);
+    };
+    const moved = ["wheel", "pointerdown", "keydown"] as const;
+    const leave = () => {
+      watch.disconnect();
+      clearTimeout(settled);
+      for (const name of moved) box.removeEventListener(name, leave);
+    };
+    for (const name of moved) box.addEventListener(name, leave, { passive: true });
+    // The place, and what is above it, are drawn as the server answers: it stays in view until the person moves or it settles.
+    const watch = new MutationObserver(show);
     watch.observe(box, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, [go, scroller]);
+    show();
+    return leave;
+  }, [place, scroller]);
 }

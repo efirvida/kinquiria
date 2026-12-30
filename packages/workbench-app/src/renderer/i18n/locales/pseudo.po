@@ -2615,6 +2615,10 @@ msgstr ""
 msgid "{languageLabel} source"
 msgstr ""
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "{last} used it {ago}. What it does is in the page Agent, in a conversation with its name."
+msgstr ""
+
 #: src/renderer/views/agent/SessionList.tsx
 msgid "{left, plural, one {# concern to answer} other {# concerns to answer}}"
 msgstr ""
@@ -3427,6 +3431,10 @@ msgstr ""
 msgid "{outside, plural, one {# is outside the package and was not looked at.} other {# are outside the package and were not looked at.}}"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "{outside} in this project"
+msgstr ""
+
 #: src/renderer/views/discover/found.ts
 msgid "{outsideYears} more are outside these years."
 msgstr ""
@@ -3598,6 +3606,10 @@ msgstr ""
 
 #: src/renderer/views/settings/About.tsx
 msgid "{PRODUCT_NAME}: from first question to scientific work. Human-led. AI-assisted."
+msgstr ""
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{program} works here from its own window: write to it there."
 msgstr ""
 
 #: src/renderer/views/computers/ComputerPage.tsx
@@ -5915,6 +5927,10 @@ msgstr ""
 msgid "Add an image or a file"
 msgstr ""
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Add an MCP server to it that is started with this command."
+msgstr ""
+
 #: src/renderer/shell/help-keys.ts
 msgid "Add and change"
 msgstr ""
@@ -6766,6 +6782,10 @@ msgstr ""
 
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "Another place"
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Another program"
 msgstr ""
 
 #: src/renderer/views/systematic/Protocol.tsx
@@ -8801,6 +8821,14 @@ msgstr ""
 
 #: src/renderer/views/library/library-remove.ts
 msgid "Claims: {claims}"
+msgstr ""
+
+#: src/renderer/views/settings/sections.ts
+msgid "Claude Code, Codex, OpenCode (MCP)"
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Claude Code, Codex, OpenCode and others can work with this project from their own window. What they read here goes to the service that each one uses."
 msgstr ""
 
 #: src/renderer/viewers/csv/sheetMenus.ts
@@ -10866,6 +10894,10 @@ msgstr ""
 msgid "Each project has its own."
 msgstr ""
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Each project is opened to other programs by itself. Choose <0>This project</0> to do it."
+msgstr ""
+
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "Each reference has the theme of its collection"
 msgstr ""
@@ -12666,6 +12698,10 @@ msgstr ""
 msgid "From here it goes on apart from <0>{0}</0>"
 msgstr ""
 
+#: src/renderer/views/agent/SessionList.tsx
+msgid "From its own window"
+msgstr ""
+
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "From other projects"
 msgstr ""
@@ -13438,6 +13474,10 @@ msgstr ""
 
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "How to connect"
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "How to connect it"
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
@@ -16036,6 +16076,10 @@ msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Libraries of this project"
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Libraries they see"
 msgstr ""
 
 #: src/renderer/views/library/LibraryManager.tsx
@@ -19828,6 +19872,10 @@ msgstr ""
 msgid "nothing"
 msgstr ""
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Nothing"
+msgstr ""
+
 #: src/renderer/views/files/check/words.ts
 msgid "Nothing about it could be checked."
 msgstr ""
@@ -19942,6 +19990,10 @@ msgstr ""
 
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Nothing in this project cites it."
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Nothing in this project is given to another program."
 msgstr ""
 
 #: src/renderer/shell/Palette.tsx
@@ -21536,6 +21588,18 @@ msgstr ""
 msgid "Paste the key"
 msgstr ""
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Paste this in a terminal, in the folder where you work with Claude Code."
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Paste this in a terminal, in the folder where you work with OpenCode."
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Paste this in a terminal. Codex will have it in every folder."
+msgstr ""
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Paste without format"
 msgstr ""
@@ -22297,6 +22361,7 @@ msgstr ""
 
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/reader/ScanNotice.tsx
+#: src/renderer/views/settings/Outside.tsx
 msgid "Read"
 msgstr ""
 
@@ -22321,6 +22386,10 @@ msgstr ""
 
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Read again…"
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Read and suggest"
 msgstr ""
 
 #: src/renderer/views/agent/review/pieces.tsx
@@ -22432,6 +22501,10 @@ msgstr ""
 
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "read, not cited"
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Read, suggest and run analyses"
 msgstr ""
 
 #: src/renderer/shell/help-keys.ts
@@ -29890,8 +29963,20 @@ msgstr ""
 msgid "They ran {at}, in {time}."
 msgstr ""
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "They read, and leave notes and changes as suggestions, which wait for you here."
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first."
+msgstr ""
+
 #: src/renderer/views/settings/Library.tsx
 msgid "They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files."
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "They search your library, and read your notes, claims, manuscript and analyses. They change nothing."
 msgstr ""
 
 #: src/renderer/viewers/manuscript/EquationProof.tsx
@@ -32253,6 +32338,10 @@ msgstr ""
 msgid "what it made is copied to this computer, and its machine is given back"
 msgstr ""
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "What it may do…"
+msgstr ""
+
 #: src/renderer/views/settings/Project.tsx
 msgid "What it must always respect"
 msgstr ""
@@ -32410,6 +32499,10 @@ msgstr ""
 
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "What they did"
+msgstr ""
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "What they may do"
 msgstr ""
 
 #: src/renderer/i18n/server-sentences.ts
@@ -32925,6 +33018,11 @@ msgstr ""
 msgid "Work"
 msgstr ""
 
+#: src/renderer/views/settings/Outside.tsx
+#: src/renderer/views/settings/sections.ts
+msgid "Work from another program"
+msgstr ""
+
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
 msgid "Work in a folder of another computer"
 msgstr ""
@@ -33008,6 +33106,10 @@ msgstr ""
 
 #: src/renderer/views/discover/Start.tsx
 msgid "Works I have"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Works in this project from its own window"
 msgstr ""
 
 #: src/renderer/views/discover/WorkDetails.tsx
@@ -33585,6 +33687,10 @@ msgstr ""
 
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "You suggest a change"
+msgstr ""
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "You talk with {program} in its own window. Here you see what it does in the project, and answer what it asks."
 msgstr ""
 
 #: src/renderer/views/discover/Start.tsx

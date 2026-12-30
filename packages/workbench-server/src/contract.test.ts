@@ -1893,6 +1893,8 @@ test("every agent method's real response and every agent event pass the protocol
     await exercise("keywords.infer.ask", {});
     await exercise("keywords.groupings.ask", {});
     await exercise("taxonomy.themes.ask", {});
+    await exercise("agent.outside.set", { does: "reads", hidden: ["lab-shared"] });
+    await exercise("agent.outside.get", {});
     await exercise("agent.memory.list", {});
     await exercise("agent.memory.add", { title: "Units", text: "" });
     await exercise("agent.memory.versions", { id: 1 });

@@ -44,7 +44,7 @@ export function SessionView({
   const agent = useAgentModel();
   const models = useModels(session);
   const busy = isBusy(session.state);
-  const { grounded, run } = session;
+  const { grounded, outside, run } = session;
   const subject = useSubjects()[0]?.subject;
 
   const attempt = async (work: () => Promise<unknown>): Promise<boolean> => {
@@ -90,11 +90,13 @@ export function SessionView({
     conversation.error;
   const scope = grounded === undefined ? "" : scopeWords(grounded);
   const name =
-    grounded !== undefined
-      ? t`Grounded research session`
-      : session.kind === "literature"
-        ? t`Literature search`
-        : t`Research session`;
+    outside !== undefined
+      ? t`${outside} in this project`
+      : grounded !== undefined
+        ? t`Grounded research session`
+        : session.kind === "literature"
+          ? t`Literature search`
+          : t`Research session`;
 
   return (
     <section
@@ -114,17 +116,25 @@ export function SessionView({
                 {session.title}
               </h1>
               <p className="s-sub">
-                {grounded === undefined ? name : <Trans>Answers only from {scope}</Trans>}
+                {outside !== undefined ? (
+                  <Trans>Works in this project from its own window</Trans>
+                ) : grounded === undefined ? (
+                  name
+                ) : (
+                  <Trans>Answers only from {scope}</Trans>
+                )}
               </p>
             </div>
-            <AboutSession
-              session={session}
-              onScope={(libraries, notes) =>
-                void attempt(() =>
-                  bridge.request("agent.session.setScope", { sessionId, libraries, notes }),
-                )
-              }
-            />
+            {outside === undefined && (
+              <AboutSession
+                session={session}
+                onScope={(libraries, notes) =>
+                  void attempt(() =>
+                    bridge.request("agent.session.setScope", { sessionId, libraries, notes }),
+                  )
+                }
+              />
+            )}
             <MenuButton
               commands={t`This session`}
               label={t`Session options`}
@@ -135,14 +145,18 @@ export function SessionView({
                   hint: "F2",
                   run: () => setAsking("rename"),
                 },
-                {
-                  label: t`Ask for an independent review`,
-                  icon: "list-checks",
-                  agent: true,
-                  ...(subject === undefined
-                    ? { reason: t`The project has no claim and no manuscript yet.` }
-                    : { run: () => void attempt(() => setUpReview(bridge, subject)) }),
-                },
+                ...(outside !== undefined
+                  ? []
+                  : [
+                      {
+                        label: t`Ask for an independent review`,
+                        icon: "list-checks",
+                        agent: true,
+                        ...(subject === undefined
+                          ? { reason: t`The project has no claim and no manuscript yet.` }
+                          : { run: () => void attempt(() => setUpReview(bridge, subject)) }),
+                      } as const,
+                    ]),
                 "-",
                 {
                   label: t`Delete…`,
@@ -156,6 +170,7 @@ export function SessionView({
       </header>
       <Conversation
         items={conversation.items}
+        outside={outside}
         dialogs={conversation.dialogs}
         said={said}
         working={session.state === "working"}
@@ -202,7 +217,11 @@ export function SessionView({
         }
         onAnswer={answer}
         answering={conversation.answering}
-        onCancel={() => void attempt(() => bridge.request("agent.abort", { sessionId }))}
+        onCancel={
+          outside === undefined
+            ? () => void attempt(() => bridge.request("agent.abort", { sessionId }))
+            : undefined
+        }
         again={{
           sessions,
           can: session.kind === "research" && agent.state !== "none" && agent.state !== "unknown",
@@ -229,22 +248,28 @@ export function SessionView({
           </Failure>
         </div>
       )}
-      <Composer
-        place="page"
-        naming
-        grounded={grounded !== undefined}
-        working={busy}
-        // A programming conversation of before is kept to be read (ADR-0077 decision 6).
-        {...(session.kind === "code"
-          ? { disabled: true, placeholder: t`This conversation can be read, and not continued.` }
-          : {})}
-        model={{
-          models,
-          onChoose: (choice) =>
-            void attempt(() => bridge.request("agent.session.setModel", { sessionId, ...choice })),
-        }}
-        onSend={send}
-      />
+      {outside !== undefined ? (
+        <FromItsWindow program={outside} />
+      ) : (
+        <Composer
+          place="page"
+          naming
+          grounded={grounded !== undefined}
+          working={busy}
+          // A programming conversation of before is kept to be read (ADR-0077 decision 6).
+          {...(session.kind === "code"
+            ? { disabled: true, placeholder: t`This conversation can be read, and not continued.` }
+            : {})}
+          model={{
+            models,
+            onChoose: (choice) =>
+              void attempt(() =>
+                bridge.request("agent.session.setModel", { sessionId, ...choice }),
+              ),
+          }}
+          onSend={send}
+        />
+      )}
       {asking === "rename" && (
         <Rename
           session={session}
@@ -273,6 +298,28 @@ export function SessionView({
         />
       )}
     </section>
+  );
+}
+
+/** In place of the message box: the person talks with this program in its own window. */
+function FromItsWindow({ program }: { program: string }) {
+  return (
+    <div className="s-composer">
+      <div className="col">
+        <p className="ag-outside">
+          <Icon name="external" />
+          <span>
+            <Trans>
+              You talk with {program} in its own window. Here you see what it does in the project,
+              and answer what it asks.
+            </Trans>{" "}
+            <a href={`${HREF["settings-models"]}/outside`}>
+              <Trans>What it may do…</Trans>
+            </a>
+          </span>
+        </p>
+      </div>
+    </div>
   );
 }
 

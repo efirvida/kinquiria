@@ -1,8 +1,8 @@
 # ADR-0083 — An outside agent can work with a project, through MCP
 
 **Date:** 2026-12-24
-**Status:** Proposed. The maintainer asked for it on 2026-12-24, to be built last. The details below are a first proposal and wait for the maintainer.
-**Implementation:** none.
+**Status:** Accepted 2026-12-30. The maintainer asked for it on 2026-12-24, to be built last; the two questions left open are decided in the last section, which prevails where it differs from the first proposal.
+**Implementation:** built (2026-12-30): `harness/src/tool-host.ts`, `workbench-server/src/{mcp,mcp-entry,outside-access,outside-agents,outside-door,outside-program}.ts`, `workbench-app/src/main/outside-program.ts`, Settings › Agent and models.
 **Extends:** [ADR-0045](0045-acp-driver-for-external-agents.md), which names an MCP server for the notebook tools and does not decide it
 **Related:** [ADR-0012](0012-orchestrator-postures-and-subagent-runtime.md), [ADR-0013](0013-desktop-workbench.md), [ADR-0052](0052-agent-notebook-changes-ask-with-a-remembered-choice.md), [ADR-0082](0082-the-data-behind-a-chart-are-read-from-its-drawing.md)
 
@@ -17,7 +17,7 @@ There are two directions, and they are not the same decision:
 
 One MCP server serves both: ADR-0045 already needs one to give its agents the notebook tools.
 
-## Decision (proposed)
+## Decision
 
 1. **An MCP server over the project,** started by the outside agent as a local program (`kinquiria mcp`, over standard input and output) for one project folder. Nothing listens on the network. The protocol's version and its library are chosen when it is built, from its current documentation.
 2. **It is another door to the same services, never a second implementation.** The tools are those that the application's own agent has, with the same names, checks and refusals. If the application is open on the project, the calls go to it, and the person sees the changes at once; if not, the server opens the project itself. Two writers at once never happen.
@@ -35,7 +35,7 @@ One MCP server serves both: ADR-0045 already needs one to give its agents the no
 - **A server on the network, for agents on the web.** Useful, and needs accounts, encryption and another view of security. Not in this record.
 - **Everything the application can do as a tool.** Several hundred methods: a model chooses badly among them, and many of them are decisions of a person.
 
-## To be decided by the maintainer
+## What was to be decided
 
 - Whether an outside agent may run code after one permission for the session, or asks each time.
 - Which questions of permission are shown when the application is closed: this proposal refuses what needs one, and says to open it.
@@ -49,3 +49,14 @@ One MCP server serves both: ADR-0045 already needs one to give its agents the no
 ## Review of 2026-12-25: can it be built, and what does it give
 
 It gives much to a person who already works in an outside agent, and it can be built, but it is the largest piece left: the tools are written against the extension interface of Pi, and making them independent of it is most of the work. The maintainer asked for it last, and two questions are the maintainer's (whether running code asks once for a session or every time; which questions are shown when the application is closed). It stays proposed and is built after the other records, with its mockup first.
+
+## As built (2026-12-30)
+
+1. **Two versions of the protocol are served,** the current one (`2026-07-28`, with no session) and the one before it (`2025-11-25`), which most programs still speak. The messages are few and are written here; no library is added.
+2. **The application answers when it has the project open,** through a local socket that only the same user can open and that asks for a secret word kept in a file of theirs. It is there only while the person lets other programs in. With the application closed, the program opens the project with nobody in front and closes it after five minutes without a call. When the application opens, it takes the place at the next call, so two never write at once.
+3. **The tools are the same ones.** The extensions of the agent register in a small host instead of a session of Pi (`createToolHost`), and each call passes through their own checks. An outside agent is offered 26 of them at most, in three levels: *read*, *read and suggest*, and *read, suggest and run analyses*. Looking for literature online, the memory, other computers and every tool that decides are left out: the other program has its own web, and the rest is not its business. Where things are is never a parameter: a library is named by its id, and no other folder can be pointed at.
+4. **Changing or running an analysis asks every time,** one question for each call. An answer remembered for the application's own agent (ADR-0052) does not count for another one, and none is offered to be remembered. With the application closed these calls are refused with the reason, and the person is told to open the project. This is the prudent half of the two open questions; it can be made softer later, and not the other way round.
+5. **What it does is seen as a conversation** of the page Agent with the name of the program, one for each connection, with its steps, its suggestions and its questions. It has no box to write: the person talks with it in its own window. It is listed also when the application has no model of its own, which is common for who works this way. The name is what the program says of itself.
+6. **Nothing is allowed at first,** instead of reading. The permission belongs to the person's computer and not to the folder: a project that somebody else sends does not come open. Libraries are left out one by one; there is no mark of a private library today.
+7. **No resources and one instruction** (*Bring what was done here to Kinquiria*). The tools already give what the resources would, and the programs tried did not use them. Bringing a folder with work is in the application (ADR-0113).
+8. **When the project cannot be opened,** the server connects all the same, with no tools and the reason, because the other programs show only that a server failed.

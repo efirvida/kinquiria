@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { messageOf, useBridge, useEvent, useRequest } from "../../bridge/bridge";
 import { go, takePendingAsk, useReviewTarget } from "../../route";
 import { CHOSEN_SESSION, chooseSession } from "../../shell/useForYou";
-import { Reason, useAgentConnected, useAgentModel } from "../../ui/AgentModel";
+import { Reason, useAgentModel } from "../../ui/AgentModel";
 import { Failure } from "../../ui/Failure";
 import { NewSessionMenu } from "./NewSessionMenu";
 import { ReviewPage } from "./review/ReviewPage";
@@ -19,8 +19,7 @@ export function AgentShell() {
   const { t } = useLingui();
   const bridge = useBridge();
   const agent = useAgentModel();
-  const connected = useAgentConnected();
-  const sessions = useRequest("agent.sessions", connected ? {} : null);
+  const sessions = useRequest("agent.sessions", {});
   useEvent("agent.state", sessions.reload);
   useEvent("agent.sessions.changed", sessions.reload);
   // The scope or the counts of a grounded session changed: its header says so.
@@ -114,7 +113,7 @@ export function AgentShell() {
 
   let main = null;
   if (review !== undefined) main = <ReviewPage key={review} id={review} />;
-  else if (agent.state === "unknown" || (connected && (sessions.data === undefined || awaited))) {
+  else if (agent.state === "unknown" || sessions.data === undefined || awaited) {
     const { error } = sessions;
     main = (
       <p className="empty" role={error !== undefined ? "alert" : undefined}>

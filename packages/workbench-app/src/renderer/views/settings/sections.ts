@@ -32,6 +32,8 @@ export const SECTIONS: readonly SettingsSection[] = [
       [msg`Highest thinking level`, "ceiling"],
       [msg`Models of reviewers and judges`, "kind-reviewing"],
       [msg`Find more providers (plugins)`, "plugins"],
+      [msg`Work from another program`, "outside"],
+      [msg`Claude Code, Codex, OpenCode (MCP)`, "outside"],
     ],
   },
   {

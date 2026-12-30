@@ -2615,6 +2615,10 @@ msgstr "{language}. El código se ejecuta con tus permisos."
 msgid "{languageLabel} source"
 msgstr "Código de {languageLabel}"
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "{last} used it {ago}. What it does is in the page Agent, in a conversation with its name."
+msgstr "{last} lo usó {ago}. Lo que hace está en la página Agente, en una conversación con su nombre."
+
 #: src/renderer/views/agent/SessionList.tsx
 msgid "{left, plural, one {# concern to answer} other {# concerns to answer}}"
 msgstr "{left, plural, one {# objeción por responder} other {# objeciones por responder}}"
@@ -3427,6 +3431,10 @@ msgstr "{others} no"
 msgid "{outside, plural, one {# is outside the package and was not looked at.} other {# are outside the package and were not looked at.}}"
 msgstr "{outside, plural, one {# está fuera del paquete y no se ha mirado.} other {# están fuera del paquete y no se han mirado.}}"
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "{outside} in this project"
+msgstr "{outside} en este proyecto"
+
 #: src/renderer/views/discover/found.ts
 msgid "{outsideYears} more are outside these years."
 msgstr "Otras {outsideYears} están fuera de estos años."
@@ -3599,6 +3607,10 @@ msgstr "{processor} de procesador, {most}"
 #: src/renderer/views/settings/About.tsx
 msgid "{PRODUCT_NAME}: from first question to scientific work. Human-led. AI-assisted."
 msgstr "{PRODUCT_NAME}: de la primera pregunta al trabajo científico. Lo diriges tú. La IA ayuda."
+
+#: src/renderer/i18n/server-sentences.ts
+msgid "{program} works here from its own window: write to it there."
+msgstr "{program} trabaja aquí desde su propia ventana: escríbele allí."
 
 #: src/renderer/views/computers/ComputerPage.tsx
 msgid "{program}, asked at {at}"
@@ -5915,6 +5927,10 @@ msgstr "Añadir una biblioteca que ya existe"
 msgid "Add an image or a file"
 msgstr "Añadir una imagen o un archivo"
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Add an MCP server to it that is started with this command."
+msgstr "Añádele un servidor MCP que se inicie con esta orden."
+
 #: src/renderer/shell/help-keys.ts
 msgid "Add and change"
 msgstr "Añadir y cambiar"
@@ -6767,6 +6783,10 @@ msgstr "Otra biblioteca tomó su nombre mientras tanto. Vuelve a abrirla."
 #: src/renderer/views/systematic/AddWorks.tsx
 msgid "Another place"
 msgstr "Otro sitio"
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Another program"
+msgstr "Otro programa"
 
 #: src/renderer/views/systematic/Protocol.tsx
 msgid "Another reason to exclude"
@@ -8802,6 +8822,14 @@ msgstr "Afirmaciones que se muestran"
 #: src/renderer/views/library/library-remove.ts
 msgid "Claims: {claims}"
 msgstr "Afirmaciones: {claims}"
+
+#: src/renderer/views/settings/sections.ts
+msgid "Claude Code, Codex, OpenCode (MCP)"
+msgstr "Claude Code, Codex, OpenCode (MCP)"
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Claude Code, Codex, OpenCode and others can work with this project from their own window. What they read here goes to the service that each one uses."
+msgstr "Claude Code, Codex, OpenCode y otros pueden trabajar con este proyecto desde su propia ventana. Lo que leen aquí va al servicio que usa cada uno."
 
 #: src/renderer/viewers/csv/sheetMenus.ts
 #: src/renderer/views/settings/Disk.tsx
@@ -10866,6 +10894,10 @@ msgstr "Cada uno que marcas revisa por su cuenta, sin ver a los demás. Las fami
 msgid "Each project has its own."
 msgstr "Cada proyecto tiene los suyos."
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Each project is opened to other programs by itself. Choose <0>This project</0> to do it."
+msgstr "Cada proyecto se abre a otros programas por separado. Elige <0>Este proyecto</0> para hacerlo."
+
 #: src/renderer/views/library/ZoteroImport.tsx
 msgid "Each reference has the theme of its collection"
 msgstr "Cada referencia tiene el tema de su colección"
@@ -12666,6 +12698,10 @@ msgstr "De la primera pregunta al trabajo científico. Lo diriges tú. La IA ayu
 msgid "From here it goes on apart from <0>{0}</0>"
 msgstr "Desde aquí sigue aparte de <0>{0}</0>"
 
+#: src/renderer/views/agent/SessionList.tsx
+msgid "From its own window"
+msgstr "Desde su propia ventana"
+
 #: src/renderer/views/reader/SharedNotes.tsx
 msgid "From other projects"
 msgstr "De otros proyectos"
@@ -13439,6 +13475,10 @@ msgstr "Cómo analizar datos"
 #: src/renderer/views/settings/ProviderDialog.tsx
 msgid "How to connect"
 msgstr "Cómo conectar"
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "How to connect it"
+msgstr "Cómo conectarlo"
 
 #: src/renderer/shell/help-keys.ts
 msgid "How to find literature"
@@ -16037,6 +16077,10 @@ msgstr "Bibliotecas fuera de este proyecto"
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Libraries of this project"
 msgstr "Bibliotecas de este proyecto"
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Libraries they see"
+msgstr "Bibliotecas que ven"
 
 #: src/renderer/views/library/LibraryManager.tsx
 msgid "Libraries, in order"
@@ -19828,6 +19872,10 @@ msgstr "Notas: {notes}"
 msgid "nothing"
 msgstr "nada"
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Nothing"
+msgstr "Nada"
+
 #: src/renderer/views/files/check/words.ts
 msgid "Nothing about it could be checked."
 msgstr "No se pudo comprobar nada de ella."
@@ -19943,6 +19991,10 @@ msgstr "Nada del proyecto usa <0>{name}</0>. Se borra junto con el registro de c
 #: src/renderer/views/library/ProjectToggle.tsx
 msgid "Nothing in this project cites it."
 msgstr "Nada en este proyecto la cita."
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Nothing in this project is given to another program."
+msgstr "No se da nada de este proyecto a otro programa."
 
 #: src/renderer/shell/Palette.tsx
 msgid "Nothing in this project matches “{text}”."
@@ -21536,6 +21588,18 @@ msgstr "Pegar aquí"
 msgid "Paste the key"
 msgstr "Pega la clave"
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "Paste this in a terminal, in the folder where you work with Claude Code."
+msgstr "Pega esto en una terminal, en la carpeta donde trabajas con Claude Code."
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Paste this in a terminal, in the folder where you work with OpenCode."
+msgstr "Pega esto en una terminal, en la carpeta donde trabajas con OpenCode."
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Paste this in a terminal. Codex will have it in every folder."
+msgstr "Pega esto en una terminal. Codex lo tendrá en todas las carpetas."
+
 #: src/renderer/viewers/manuscript/menus.ts
 msgid "Paste without format"
 msgstr "Pegar sin formato"
@@ -22297,6 +22361,7 @@ msgstr "leído"
 
 #: src/renderer/views/discover/Results.tsx
 #: src/renderer/views/reader/ScanNotice.tsx
+#: src/renderer/views/settings/Outside.tsx
 msgid "Read"
 msgstr "Leídas"
 
@@ -22322,6 +22387,10 @@ msgstr "Leer otra vez"
 #: src/renderer/views/reader/ScanNotice.tsx
 msgid "Read again…"
 msgstr "Leer otra vez…"
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Read and suggest"
+msgstr "Leer y sugerir"
 
 #: src/renderer/views/agent/review/pieces.tsx
 msgid "Read by"
@@ -22433,6 +22502,10 @@ msgstr "Solo lectura: no se le puede añadir nada."
 #: src/renderer/views/agent/AboutSession.tsx
 msgid "read, not cited"
 msgstr "leído, no citado"
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "Read, suggest and run analyses"
+msgstr "Leer, sugerir y ejecutar análisis"
 
 #: src/renderer/shell/help-keys.ts
 #: src/renderer/views/library/LibraryShell.tsx
@@ -29890,9 +29963,21 @@ msgstr "Se ejecutaron {at} en {environment}, en {time}."
 msgid "They ran {at}, in {time}."
 msgstr "Se ejecutaron {at}, en {time}."
 
+#: src/renderer/views/settings/Outside.tsx
+msgid "They read, and leave notes and changes as suggestions, which wait for you here."
+msgstr "Leen, y dejan notas y cambios como sugerencias, que te esperan aquí."
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "They read, suggest, change notebooks and scripts, and run them. Each change and each run asks you here first."
+msgstr "Leen, sugieren, cambian cuadernos y scripts, y los ejecutan. Cada cambio y cada ejecución te pregunta antes aquí."
+
 #: src/renderer/views/settings/Library.tsx
 msgid "They say where a publisher keeps the full text of an open article. They are used by themselves. You can add your own as files."
 msgstr "Dicen dónde guarda una editorial el texto completo de un artículo abierto. Se usan solas. Puedes añadir las tuyas como archivos."
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "They search your library, and read your notes, claims, manuscript and analyses. They change nothing."
+msgstr "Buscan en tu biblioteca y leen tus notas, afirmaciones, manuscrito y análisis. No cambian nada."
 
 #: src/renderer/viewers/manuscript/EquationProof.tsx
 msgid "They state the same"
@@ -32253,6 +32338,10 @@ msgstr "Qué conoce"
 msgid "what it made is copied to this computer, and its machine is given back"
 msgstr "lo que creó se copia a este ordenador y su máquina se devuelve"
 
+#: src/renderer/views/agent/SessionView.tsx
+msgid "What it may do…"
+msgstr "Qué puede hacer…"
+
 #: src/renderer/views/settings/Project.tsx
 msgid "What it must always respect"
 msgstr "Lo que siempre debe respetar"
@@ -32411,6 +32500,10 @@ msgstr "Lo que escribieron los revisores"
 #: src/renderer/views/analysis/Deposit.tsx
 msgid "What they did"
 msgstr "Qué hizo"
+
+#: src/renderer/views/settings/Outside.tsx
+msgid "What they may do"
+msgstr "Qué pueden hacer"
 
 #: src/renderer/i18n/server-sentences.ts
 msgid "What this computer was reached with is not here any more."
@@ -32925,6 +33018,11 @@ msgstr "Palabras, figuras, secciones y declaraciones"
 msgid "Work"
 msgstr "Obra"
 
+#: src/renderer/views/settings/Outside.tsx
+#: src/renderer/views/settings/sections.ts
+msgid "Work from another program"
+msgstr "Trabajar desde otro programa"
+
 #: src/renderer/views/analysis/far/ChooseFolder.tsx
 msgid "Work in a folder of another computer"
 msgstr "Trabajar en una carpeta de otro equipo"
@@ -33009,6 +33107,10 @@ msgstr "Obras encontradas"
 #: src/renderer/views/discover/Start.tsx
 msgid "Works I have"
 msgstr "Obras que tengo"
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "Works in this project from its own window"
+msgstr "Trabaja en este proyecto desde su propia ventana"
 
 #: src/renderer/views/discover/WorkDetails.tsx
 msgid "Works of your library that it cites"
@@ -33586,6 +33688,10 @@ msgstr "Tú sugieres"
 #: src/renderer/viewers/manuscript/SuggestionCard.tsx
 msgid "You suggest a change"
 msgstr "Tú sugieres un cambio"
+
+#: src/renderer/views/agent/SessionView.tsx
+msgid "You talk with {program} in its own window. Here you see what it does in the project, and answer what it asks."
+msgstr "Hablas con {program} en su propia ventana. Aquí ves lo que hace en el proyecto y respondes a lo que pregunta."
 
 #: src/renderer/views/discover/Start.tsx
 msgid "You write the search and it runs as you write it. No agent takes part."

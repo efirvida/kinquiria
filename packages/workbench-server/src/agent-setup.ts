@@ -346,7 +346,7 @@ const readyTools =
  * The notebook tools as Pi's extension factory. Harness states Pi's extension API structurally, so this
  * is the one place the two meet: the runtime contract is the one the notebook-tools tests check.
  */
-function piExtension(ports: {
+export function piExtension(ports: {
   notebook?: NotebookPort | undefined;
   scripts?: ScriptPort | undefined;
   proofs?: ProofPort | undefined;

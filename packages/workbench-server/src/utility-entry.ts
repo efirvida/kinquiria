@@ -47,6 +47,8 @@ if (projectDir) process.chdir(resolve(projectDir));
 const registry = optionOf("registry");
 const configDir = optionOf("config-dir");
 const defaultLibraryRoot = optionOf("default-library-root");
+// How another program starts the application for this project (ADR-0083): main knows.
+const outsideCommand = optionOf("outside-command");
 const agentScript = optionOf("agent-script") ?? process.env.WORKBENCH_AGENT_SCRIPT;
 
 // Main's browser arrives on its own port, after the server is made; requests wait for it.
@@ -70,6 +72,7 @@ const server = projectDir
       ...(registry ? { registry } : {}),
       ...(configDir ? { configDir } : {}),
       ...(defaultLibraryRoot ? { defaultLibraryRoot } : {}),
+      ...(outsideCommand ? { outsideCommand: JSON.parse(outsideCommand) as string[] } : {}),
       ...(agentScript
         ? { agent: scriptAgent(parseAgentScript(readFileSync(resolve(agentScript), "utf8"))) }
         : {}),

@@ -382,6 +382,17 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
               </div>
             </div></div></div>
       </section>
+      <section class="session" id="session-outside" aria-label="Claude Code in this project" hidden>
+        <header class="s-head"><div class="col"><div class="s-row">
+              <div class="s-title-wrap"><h1 class="s-title" title="Claude Code">Claude Code</h1><p class="s-sub">Works in this project from its own window</p></div>
+              <div class="menu-anchor"><button class="btn btn-ghost btn-icon btn-sm" type="button" id="opt-outside" aria-haspopup="menu" aria-expanded="false" aria-controls="opt-outside-menu" aria-label="Session options" title="Session options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+                <div class="menu" id="opt-outside-menu" role="menu" aria-label="Session options" hidden><button class="menu-item" type="button" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg><span class="grow">Rename…</span><span class="hint">F2</span></button><div class="menu-sep" role="separator"></div><button class="menu-item" type="button" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span class="grow">Delete…</span></button></div></div>
+            </div></div></header>
+        <div class="convo" id="convo-outside" tabindex="0" role="region" aria-label="Conversation"><div class="col">
+<div class="msg msg-agent"><div class="msg-head"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg>Claude Code<span class="when">11:20</span></div><details class="trace"><summary><svg class="i twisty" aria-hidden="true"><use href="#i-chevron-right"/></svg><svg class="i tool-ico" aria-hidden="true"><use href="#i-book-open"/></svg><span class="trunc">Looked in your claims and library</span><span class="end tnum">2 steps</span></summary><ul class="detail steps"><li>Read the claims of the project.</li><li>Searched the library for “Basquin exponent”.</li></ul></details></div>
+        </div></div>
+        <div class="s-composer"><div class="col"><p class="ag-outside"><svg class="i" aria-hidden="true"><use href="#i-external"/></svg><span>You talk with Claude Code in its own window. Here you see what it does in the project, and answer what it asks. <a href="settings-models.html#outside">What it may do…</a></span></p></div></div>
+      </section>
       <section class="session" id="session-start" aria-label="New session" hidden>
         <div class="ag-start"><div class="col">
           <h1>What do you want to find out?</h1>
@@ -413,16 +424,16 @@ def basquin_life(stress_amp, sigma_f=548.0, b=-0.092):
 
 <script src="setup-items.js"></script>
 <script>
-/* Mockup only. One page, one session at a time: #analysis (the default), #research, #literature, #grounded, #review, #start.
+/* Mockup only. One page, one session at a time: #analysis (the default), #research, #literature, #grounded, #review, #start, #outside (what another program did in the project).
    States: #command, #again, #job (another computer; #job=new: a script that the agent suggested; #job=colab: a machine of Google; #job=ssh: a computer with no queue), #there (a line in a folder of another computer), #copy (what is in it, to the project), #file, #note and #results (analysis: a later answer, with what it names drawn as cards; #results=long, =apart, =missing, =changed, =large, =unreadable say what a card cannot show); #question, #import, #change, #permission (research); #repeat (literature);
    #unsourced, #make-note, #retracted (a source it cites) and #meaning (grounded; #meaning=confirm, #meaning=downloading, #meaning=failed, #meaning=ready…); #checks (review); #empty (a project with no sessions); #edit (a message written again, which goes on in a new conversation) and #apart (that conversation); #about, #mention, #attached (files that go with the message). */
 (function () {
-  var TITLES = { analysis: 'Research session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session', review: 'Independent review', start: 'New session' };
+  var TITLES = { analysis: 'Research session', research: 'Research session', literature: 'Literature search', grounded: 'Grounded research session', review: 'Independent review', start: 'New session', outside: 'Claude Code' };
   var STATES = {
     analysis: ['analysis', 'file'], file: ['analysis', 'file'], note: ['analysis', 'note'], command: ['analysis', 'command'], again: ['analysis', 'again'], job: ['analysis', 'job'], there: ['analysis', 'there'], copy: ['analysis', 'copy'], send: ['analysis', 'send'], results: ['analysis', ''],
     research: ['research', 'import'], question: ['research', 'question'], 'import': ['research', 'import'], change: ['research', 'change'], permission: ['research', 'permission'],
     literature: ['literature', ''], repeat: ['literature', 'repeat'], grounded: ['grounded'], unsourced: ['grounded'], retracted: ['grounded'], 'make-note': ['grounded'], meaning: ['grounded'],
-    review: ['review', 'checks'], checks: ['review', 'checks'], start: ['start'], empty: ['start'], about: ['analysis', 'file'], edit: ['analysis', 'file'], apart: ['analysis', 'file'], mention: ['grounded'], attached: ['analysis', 'file']
+    review: ['review', 'checks'], checks: ['review', 'checks'], start: ['start'], outside: ['outside'], empty: ['start'], about: ['analysis', 'file'], edit: ['analysis', 'file'], apart: ['analysis', 'file'], mention: ['grounded'], attached: ['analysis', 'file']
   };
   var $ = function (id) { return document.getElementById(id); };
   var flows = {}, boxes = {}, pops = {};

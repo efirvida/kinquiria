@@ -117,8 +117,9 @@ test("without a driver every agent method is unavailable and the library still w
     const status = await rig.call("agent.status", {});
     assert.equal(status.available, false);
     assert.ok(status.reason && status.reason.length > 0);
+    // The conversations of other programs are listed all the same.
+    assert.deepEqual((await rig.call("agent.sessions", {})).sessions, []);
     const attempts: [string, unknown][] = [
-      ["agent.sessions", {}],
       ["agent.session.create", { kind: "research" }],
       ["agent.prompt", { sessionId: "s1", text: "hi" }],
       ["agent.abort", { sessionId: "s1" }],

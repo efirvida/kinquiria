@@ -209,3 +209,6 @@ a.claim-chip { text-decoration: none; }
 .rv-out { display: flex; align-items: center; gap: 6px; font-weight: 500; }
 .rv-table .meta { margin-top: 4px; }
 .rv-table .quote { margin-left: 0; }
+/* In place of the message box, in the conversation of a program that has its own window. */
+.ag-outside { display: flex; gap: var(--s-2); padding: var(--s-3) 0; color: var(--ink-muted); text-wrap: pretty; }
+.ag-outside .i { flex: none; margin-top: 2px; }

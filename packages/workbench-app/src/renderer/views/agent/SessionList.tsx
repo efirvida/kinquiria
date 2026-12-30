@@ -18,6 +18,7 @@ function Under({ session }: { session: Session }): ReactNode {
       </span>
     );
   if (session.state === "error") return <Trans>It stopped with an error</Trans>;
+  if (session.outside !== undefined) return <Trans>From its own window</Trans>;
   if (session.grounded !== undefined) return <Trans>Only from your sources</Trans>;
   return found === undefined ? null : <Trans>{found} found</Trans>;
 }

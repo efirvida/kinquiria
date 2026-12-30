@@ -5,8 +5,11 @@
   const aside = document.currentScript.previousElementSibling;
   const icon = AgentUI.icon;
   const waits = (text) => `<span class="sess-run"><span class="adot" aria-hidden="true"></span>${text}</span>`;
+  // Another program that works with the project (agent.html#outside) has a conversation of its own here.
+  const OUTSIDE = location.hash === '#outside' ? [{ id: 'outside', title: 'Claude Code', when: 'now', sub: 'From its own window' }] : [];
   const GROUPS = [
     { label: 'Research', list: 'Research sessions', rows: [
+      ...OUTSIDE,
       { id: 'research', title: 'Fatigue limit, GFRP laminate', when: 'now', sub: waits('Waiting for you') },
       { id: 'grounded', title: 'What do my sources say about the Basquin exponent?', when: 'Wed', sub: 'Only from your sources' },
       { id: 'analysis', title: 'Basquin S–N fit', when: '5 min', sub: 'analysis/sn_fit.py' },

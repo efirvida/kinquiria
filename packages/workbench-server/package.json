@@ -28,6 +28,10 @@
     "./utility-entry": {
       "types": "./dist/utility-entry.d.ts",
       "default": "./dist/utility-entry.js"
+    },
+    "./mcp-entry": {
+      "types": "./dist/mcp-entry.d.ts",
+      "default": "./dist/mcp-entry.js"
     }
   },
   "files": [

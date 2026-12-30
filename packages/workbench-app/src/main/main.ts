@@ -18,6 +18,7 @@ import {
   utilityProcess,
 } from "electron";
 import { connectBrowser } from "./browser.js";
+import { outsideCommand, outsideFolder, serveOutside } from "./outside-program.js";
 import {
   appConfigDirectory,
   appDataDirectory,
@@ -46,7 +47,8 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-const projectDir = explicitProject(process.argv, process.env);
+const outside = outsideFolder(process.argv, app.isPackaged);
+const projectDir = outside === undefined ? explicitProject(process.argv, process.env) : undefined;
 // Settings and Electron's own state live in the configuration folder, the person's libraries and shared data in the
 // data folder.
 if (!process.env.WORKBENCH_REGISTRY) {
@@ -563,7 +565,19 @@ function startProjectServer(
 ): Promise<ProjectBackend> {
   const agentScript = process.env.WORKBENCH_AGENT_SCRIPT;
   return startServer(
-    ["--project", path, ...(agentScript ? ["--agent-script", resolve(agentScript)] : [])],
+    [
+      "--project",
+      path,
+      "--outside-command",
+      JSON.stringify(
+        outsideCommand(path, {
+          packaged: app.isPackaged,
+          appPath: app.getAppPath(),
+          env: process.env,
+        }),
+      ),
+      ...(agentScript ? ["--agent-script", resolve(agentScript)] : []),
+    ],
     signal,
     (server) => {
       connectBrowser(server, window);
@@ -573,8 +587,14 @@ function startProjectServer(
 }
 
 app.on("window-all-closed", () => app.quit());
-start().catch((error: unknown) => {
-  console.error(error);
-  process.exitCode = 1;
-  app.quit();
-});
+if (outside === undefined)
+  start().catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+    app.quit();
+  });
+else {
+  app.disableHardwareAcceleration();
+  app.dock?.hide();
+  void serveOutside(outside).then((code) => app.exit(code));
+}

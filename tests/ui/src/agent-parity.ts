@@ -7,7 +7,7 @@ import { GROUNDED_TITLE, mainScript as groundedParityScript, seedGrounded, selec
 import { seedInboxParity } from "./inbox-parity.ts";
 import { panelModels, seedReview, seedReviewers } from "./review-parity.ts";
 import type { AgentScript, AgentScripts, LibraryApp } from "./library-app.ts";
-import { remember } from "./settings-parity.ts";
+import { remember, workFromOutside } from "./settings-parity.ts";
 import { FIT_FILE, noteText, offered, PROPOSED, seedProposed, seedSuggestion, writeProjectFile } from "./suggestion-seed.ts";
 import type { PlaceScreen } from "./place-parity.ts";
 
@@ -309,6 +309,8 @@ const STATES: Record<string, State> = {
       await expect(page.getByRole("button", { name: "Take out coupons.xlsx" })).toBeVisible();
     },
   },
+  // Another program works with the project: what it did, and no box to write to it.
+  outside: { session: "Claude Code" },
   start: { drive: (page) => press(page, "New session") },
   empty: { empty: true },
 };
@@ -346,6 +348,7 @@ export const AGENT_SCREENS: readonly PlaceScreen[] = Object.entries(STATES).map(
     remember(app, REMEMBERED);
     app.memory.missing = name === "about-forgetful";
     await seedSessions(app);
+    if (name === "outside") await workFromOutside(app, ["ledger_claims", "library_sources"]);
     if (state.last !== undefined) await ask(app, state.last[0]);
     if (state.busy === true) {
       await seedInboxParity(app);

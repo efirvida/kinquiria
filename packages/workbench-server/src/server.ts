@@ -22,12 +22,18 @@ import {
   readProject,
   readTaxonomy,
   studyPlanTools,
+  type ToolExtension,
   writeSessionConstraints,
 } from "@kinquiria/harness";
 import { readLibraryManifest } from "@kinquiria/library";
 import { exportReferences } from "@kinquiria/writing";
 import { createAgentService } from "./agent.js";
-import { type AgentOptions, configuredAgent } from "./agent-setup.js";
+import {
+  type AgentOptions,
+  type ConversationFacts,
+  configuredAgent,
+  piExtension,
+} from "./agent-setup.js";
 import { createAnnotationsService } from "./annotations.js";
 import {
   type ApplicationOptions,
@@ -119,6 +125,9 @@ import { createNotebookPort, createScriptPort } from "./notebook-port.js";
 import { createNotesService } from "./notes.js";
 import { createNoteTagsService } from "./notes-tags.js";
 import { createOriginals } from "./originals.js";
+import { createOutsideAccess } from "./outside-access.js";
+import { createOutsideAgents } from "./outside-agents.js";
+import { openDoor, type Serve } from "./outside-door.js";
 import { keptAt, newerResult, notebookOf, oldData, ownResult } from "./own-results.js";
 import { ownValue, saidOf } from "./own-values.js";
 import { createPackageSuggestions } from "./package-suggestions.js";
@@ -191,6 +200,10 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   defaultLibraryRoot?: string;
   /** Watch the project dir for `files.changed`. Default true; `false` never starts a watcher. */
   watch?: boolean;
+  /** The project is opened for an agent of another program, with nobody in front (ADR-0083): nothing goes on by itself. */
+  unattended?: boolean;
+  /** How another program starts `kinquiria mcp` for this project; the application knows where it is. */
+  outsideCommand?: readonly string[];
   /** Replaces `fs.watch`; tests use it to stand in for a platform without recursive watch. */
   watchFn?: typeof watch;
   /** Reaches discovery providers. Default refuses every request; only app entry points opt into live explicit actions. */
@@ -218,7 +231,11 @@ export interface WorkbenchServerOptions extends ApplicationOptions {
   pythonKernel?: PythonKernelRequest;
 }
 
-export function createWorkbenchServer(options: WorkbenchServerOptions): WorkbenchServer {
+/** The server of a project, which also answers the agents of other programs (ADR-0083). */
+export interface ProjectServer extends WorkbenchServer {
+  readonly outside: Serve;
+}
+export function createWorkbenchServer(options: WorkbenchServerOptions): ProjectServer {
   // Opening writes the descriptor (ADR-0067 d.2): in a folder of the layout before ADR-0067 that would make it read
   // as a new project, so its migration would never be offered and its settings would be ignored. The app migrates
   // after the person confirms; a server never opens such a folder.
@@ -1232,6 +1249,46 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     bind: (labels, held) => noteTags.bind(labels, held),
   });
 
+  /** The doors of the application's tools, for one conversation: those of its own agent, and of the ones of other programs. */
+  const agentPorts = {
+    notebookPort: (conversation?: ConversationFacts) => createNotebookPort(notebook, conversation),
+    manuscriptPort: manuscript.portFor,
+    suggestionPort: suggestions.portFor,
+    scriptPort: createScriptPort(
+      scripts,
+      documents,
+      sessions.info,
+      suggestions.waitingFile,
+      createResultsCheckPort(resultsCheck),
+    ),
+    readingTools: (conversation?: ConversationFacts) => [
+      ...claimTools(
+        createClaimPort({
+          claims: () => ledger.claims(),
+          claim: (id) => ledger.claim(id),
+          waiting: () => ledger.waiting(),
+          checked: (check) =>
+            ledger.checked(check, conversation?.model() ?? "a model that was not named"),
+        }),
+      ),
+      ...studyPlanTools(() => readPlan()),
+      ...columnTools({
+        read: async (path) => (await describedTable(path)).columns,
+        describe: async (path, said) => columns.save({ path, columns: said }),
+      }),
+      ...readingListTools(async () =>
+        reading.marks().map(({ qualifiedRef, state, takeaway }) => ({
+          ref: qualifiedRef,
+          title: sourceTitle(qualifiedRef),
+          ...(state === undefined ? {} : { state }),
+          ...(takeaway === undefined ? {} : { takeaway }),
+        })),
+      ),
+      ...depositTools(() => deposit.read()),
+      ...fileSearchTools((asked) => files.search(asked)),
+      ...keptTools(createKeptPort(options.projectDir)),
+    ],
+  };
   const agentOptions = application.usage.counted(
     options.agent ??
       configuredAgent({
@@ -1244,52 +1301,19 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
         // The agent's own Pi environment is configuration.
         dataDir: configDir,
         memory: options.memory === undefined ? engram.address : undefined,
-        notebookPort: (conversation) => createNotebookPort(notebook, conversation),
-        manuscriptPort: manuscript.portFor,
-        suggestionPort: suggestions.portFor,
         proofPort: proofs.port,
         computersPort: remote.port,
         foldersPort: remote.foldersPort,
         commandEnvironment: () => environments.commandEnvironment(),
-        scriptPort: createScriptPort(
-          scripts,
-          documents,
-          sessions.info,
-          suggestions.waitingFile,
-          createResultsCheckPort(resultsCheck),
-        ),
-        readingTools: (conversation) => [
-          ...claimTools(
-            createClaimPort({
-              claims: () => ledger.claims(),
-              claim: (id) => ledger.claim(id),
-              waiting: () => ledger.waiting(),
-              checked: (check) =>
-                ledger.checked(check, conversation?.model() ?? "a model that was not named"),
-            }),
-          ),
-          ...studyPlanTools(() => readPlan()),
-          ...columnTools({
-            read: async (path) => (await describedTable(path)).columns,
-            describe: async (path, said) => columns.save({ path, columns: said }),
-          }),
-          ...readingListTools(async () =>
-            reading.marks().map(({ qualifiedRef, state, takeaway }) => ({
-              ref: qualifiedRef,
-              title: sourceTitle(qualifiedRef),
-              ...(state === undefined ? {} : { state }),
-              ...(takeaway === undefined ? {} : { takeaway }),
-            })),
-          ),
-          ...depositTools(() => deposit.read()),
-          ...fileSearchTools((asked) => files.search(asked)),
-          ...keptTools(createKeptPort(options.projectDir)),
-        ],
+        ...agentPorts,
         notebookPermissions,
       }),
   );
   // The calls that judge the works of a search are made by the harness itself, in this process.
   (globalThis as Record<symbol, unknown>)[Symbol.for("kinquiria.spent")] = application.usage.spent;
+  const groundedSources =
+    options.groundedSources ??
+    createGroundedSources({ projectDir: options.projectDir, scopes: () => library.scopes() });
   const agent = createAgentService({
     resultName(id) {
       const result = ownResult(options.projectDir, id);
@@ -1303,15 +1327,47 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       };
     },
     sessionRun: discover.sessionRun,
-    sources:
-      options.groundedSources ??
-      createGroundedSources({ projectDir: options.projectDir, scopes: () => library.scopes() }),
+    sources: groundedSources,
     sites: notebookPermissions,
     ...(options.keepSessions ? { sessionsDir: layoutPath(options.projectDir, "sessions") } : {}),
     agent: agentOptions,
     now,
     emit,
   });
+  const outside = createOutsideAgents({
+    projectDir: options.projectDir,
+    access: createOutsideAccess({ configDir, projectDir: options.projectDir }),
+    now,
+    sources: groundedSources,
+    command: options.outsideCommand,
+    attended: options.unattended !== true,
+    converse: (program) => agent.outside(program),
+    extensionsFor: (facts) =>
+      piExtension({
+        notebook: agentPorts.notebookPort(facts),
+        scripts: agentPorts.scriptPort,
+        manuscript: agentPorts.manuscriptPort(facts.said, facts.model),
+        suggestions: agentPorts.suggestionPort(() => facts.id),
+        reading: agentPorts.readingTools(facts),
+      }) as ToolExtension,
+    changed: () => emit({ event: "agent.outside.changed", data: {} }),
+  });
+  // The door is open only while the person lets other programs in, and only in the application that they have in front.
+  let door: Promise<{ close(): void } | undefined> = Promise.resolve(undefined);
+  const attendDoor = () => {
+    if (options.unattended === true) return;
+    door = door
+      .then(async (open) => {
+        const wanted = !closed && outside.get().does !== undefined;
+        if (wanted === (open !== undefined)) return open;
+        open?.close();
+        return wanted
+          ? openDoor({ configDir, projectDir: options.projectDir, serve: outside.serve })
+          : undefined;
+      })
+      .catch(() => undefined);
+  };
+  attendDoor();
   /**
    * What every method that starts work of the agent asks first: the agent can work now, or the call is refused with
    * what `agent.status` gives as the reason.
@@ -2323,6 +2379,13 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
       }
       return { sessionId };
     },
+    "agent.outside.get": () => outside.get(),
+    "agent.outside.set": async (params) => {
+      const answer = outside.set(params);
+      attendDoor();
+      await door;
+      return answer;
+    },
     "agent.abort": (params) => agent.abort(params),
     "agent.dialog.answer": (params) => agent.answer(params),
     "environments.suggestions": packageSuggestions.list,
@@ -2343,16 +2406,18 @@ export function createWorkbenchServer(options: WorkbenchServerOptions): Workbenc
     return { ...params, sourceId: ref.slice(libraryId.length + 1) };
   };
   // At start, catch up on libraries whose vectors are behind (nothing happens without the model).
-  embeddings.scheduleAll();
+  if (options.unattended !== true) embeddings.scheduleAll();
 
   // Jobs that were sent another day are followed again.
-  remote.resume();
+  if (options.unattended !== true) remote.resume();
 
   return {
     handle: createDispatcher({ table, closed: () => closed, read: named }),
     subscribe: listeners.subscribe,
+    outside: outside.serve,
     async close() {
       closed = true;
+      (await door)?.close();
       await Promise.all([remote.close(), jobs.close(), resultsCheck.close(), deposit.close()]);
       // Runs are aborted first, then the kernels they ran on are stopped.
       notebook.close();

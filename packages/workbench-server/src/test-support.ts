@@ -6,7 +6,6 @@ import type { HttpClient } from "@kinquiria/discovery";
 import type { BrowserSession, CitationScanner, MemoryOptions } from "@kinquiria/harness";
 import { buildAnchor } from "@kinquiria/library";
 import type { AgentOptions } from "./agent-setup.js";
-import type { WorkbenchServer } from "./dispatch.js";
 import type { EmbeddingSupport } from "./embedding-tasks.js";
 import { fakeEngram } from "./fake-engram.js";
 import { createFixtureProject, type FixtureProject } from "./fixture.js";
@@ -23,7 +22,11 @@ import {
   type WorkbenchEvent,
   type WorkbenchResponse,
 } from "./protocol.js";
-import { createWorkbenchServer, type WorkbenchServerOptions } from "./server.js";
+import {
+  createWorkbenchServer,
+  type ProjectServer,
+  type WorkbenchServerOptions,
+} from "./server.js";
 
 /** An in-memory plugin environment: nothing is installed, downloaded or run. Every package adds the "Acme AI" provider. */
 export function fakePackages(): PackagePort {
@@ -131,7 +134,7 @@ export const NOW = new Date("2026-10-25T12:00:00.000Z");
 
 export interface Harness {
   readonly fixture: FixtureProject;
-  readonly server: WorkbenchServer;
+  readonly server: ProjectServer;
   readonly events: WorkbenchEvent[];
   /** Call a method; assert the response and every event so far honour the contract. */
   call<M extends MethodName>(

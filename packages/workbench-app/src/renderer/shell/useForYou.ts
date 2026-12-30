@@ -17,7 +17,7 @@ import {
   useRoute,
 } from "../route";
 import { itemOf, METHODS_OF } from "../setup/setup-items";
-import { useAgentConnected, useAgentModel } from "../ui/AgentModel";
+import { useAgentModel } from "../ui/AgentModel";
 import type { IconName } from "../ui/Icon";
 import { permissionWords } from "../views/agent/permission-words";
 import { isUnderWay, shortOf } from "../views/agent/review/review-model";
@@ -140,8 +140,7 @@ export function useForYou(): ForYou {
   const bridge = useBridge();
   const [problem, setProblem] = useState<string>();
   const agent = useAgentModel();
-  const connected = useAgentConnected();
-  const sessions = useRequest("agent.sessions", connected ? {} : null);
+  const sessions = useRequest("agent.sessions", {});
   useEvent("agent.state", sessions.reload);
   useEvent("agent.sessions.changed", sessions.reload);
   const tasks = useRequest("tasks.list", {});
@@ -605,7 +604,7 @@ export function useForYou(): ForYou {
   const ready =
     agent.state !== "unknown" &&
     [tasks, work, suggestions, documents, keywords, searches].every(({ loading }) => !loading) &&
-    (!connected || sessions.data !== undefined);
+    sessions.data !== undefined;
   return {
     ask,
     decide,

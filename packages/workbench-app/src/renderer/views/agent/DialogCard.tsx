@@ -13,6 +13,8 @@ import type { Answer, OpenDialog } from "./types";
 export function DialogCard(props: {
   dialog: OpenDialog;
   busy: boolean;
+  /** It is asked each time: no answer is remembered. */
+  each?: boolean;
   onAnswer(answer: Answer): void;
 }) {
   useOnScreen(props.dialog.dialogId);

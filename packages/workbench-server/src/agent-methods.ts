@@ -94,9 +94,13 @@ const sessionSummary = object(
     /** The model the person chose for this session, and how long it thinks; absent: as Settings says. */
     model: sessionModel,
     thinking: sessionThinking,
+    /** The program whose agent works in it from its own window (ADR-0083): nothing is written to it here. */
+    outside: nonEmpty(),
   },
 );
 
+/** Each lets it do what the ones before let it (`OUTSIDE_DOES`). */
+const outsideDoes = oneOf(["reads", "suggests", "works"]);
 const runState = oneOf(["running", "done", "error"]);
 
 /** A trace element. Items are upserts: the same `id` again replaces the earlier item. */
@@ -465,6 +469,24 @@ export const AGENT_METHODS = {
     params: object({ ...sessionRef, model: sessionModel, thinking: sessionThinking }),
     result: empty,
   },
+  /** The agents of other programs that may work with this project (ADR-0083). */
+  "agent.outside.get": {
+    params: object({}),
+    result: object(
+      { libraries: array(object({ id: nonEmpty(), name: str(), shown: bool() })) },
+      {
+        /** Absent: no other program may do anything. */
+        does: outsideDoes,
+        last: object({ name: str(), at: str() }),
+        /** The program and the arguments that another one starts it with. */
+        command: array(str()),
+      },
+    ),
+  },
+  "agent.outside.set": {
+    params: object({ hidden: array(nonEmpty()) }, { does: outsideDoes }),
+    result: object({}),
+  },
   /** What "About this session" folds: the passages its searches returned, and the models that worked in it. */
   "agent.session.about": {
     params: object(sessionRef),
@@ -538,6 +560,8 @@ export const AGENT_EVENTS = {
   "agent.state": object({ ...sessionRef, state: sessionState }, { message: str() }),
   /** The list of sessions changed: one was renamed, deleted, or has another model. */
   "agent.sessions.changed": object({}),
+  /** What other programs may do in the project was changed, or one of them used it. */
+  "agent.outside.changed": object({}),
   /** The scope or the counts of a grounded session changed: the header's data, whole. */
   "agent.scope": object({ ...sessionRef, grounded: groundedSummary }),
 } as const;

@@ -206,12 +206,15 @@ type AgentPiece = Exclude<Item, { kind: "user_text" }>;
 export function AgentTurn({
   pieces,
   grounded,
+  outside,
   lines = false,
   onCancel,
   after,
 }: {
   pieces: readonly AgentPiece[];
   grounded?: GroundedContext | undefined;
+  /** The other program that did it, when it was not the agent of the application. */
+  outside?: string | undefined;
   /** Say the work in lines, the calls being their steps; without it a dock draws each call. */
   lines?: boolean;
   /** Stops the agent: offered beside what runs. */
@@ -288,8 +291,8 @@ export function AgentTurn({
     <>
       <div className="msg msg-agent">
         <div className="msg-head">
-          <Icon name="sparkle" />
-          <Trans>Agent</Trans>
+          <Icon name={outside === undefined ? "sparkle" : "external"} />
+          {outside ?? <Trans>Agent</Trans>}
           <When ts={pieces[0]?.ts} />
         </div>
         {parts}
@@ -358,6 +361,7 @@ export function Conversation({
   said,
   working,
   grounded,
+  outside,
   after,
   asking,
   onAnswer,
@@ -372,6 +376,8 @@ export function Conversation({
   working: boolean;
   /** A grounded session: the answers are drawn with their citations, and a note can be made from them. */
   grounded: { sessionId: string; onLook(): void } | undefined;
+  /** The other program whose conversation this is. */
+  outside?: string | undefined;
   /** What can be done with the last answer. */
   after?: ReactNode;
   /** A question of the page itself, drawn as the agent's are. */
@@ -379,7 +385,8 @@ export function Conversation({
   onAnswer(dialog: OpenDialog, answer: Answer): void;
   /** The question whose answer is on its way. */
   answering: string | undefined;
-  onCancel(): void;
+  /** Stops the agent; another program is stopped in its own window. */
+  onCancel?: (() => void) | undefined;
   again: Again | undefined;
 }) {
   const { t } = useLingui();
@@ -440,6 +447,7 @@ export function Conversation({
                 key={turn.pieces[0]?.id}
                 pieces={turn.pieces}
                 grounded={context}
+                outside={outside}
                 lines
                 onCancel={onCancel}
                 after={at === turns.length - 1 && !working ? after : undefined}
@@ -474,6 +482,7 @@ export function Conversation({
                 key={dialog.dialogId}
                 dialog={dialog}
                 busy={answering === dialog.dialogId}
+                each={outside !== undefined}
                 onAnswer={(answer) => onAnswer(dialog, answer)}
               />
             ))}

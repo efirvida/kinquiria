@@ -109,6 +109,8 @@ interface Session {
   failure: string | undefined;
   /** Read back from disk: the agent has no memory of it until the next prompt hands it the conversation. */
   restored?: boolean;
+  /** The program whose agent works in it; it has no driver of ours. */
+  outside?: string | undefined;
   /** Pi's own file for this conversation: resuming it gives the agent its memory back. */
   piFile?: string | undefined;
   /** The place of another conversation's file where this one began, until it has its own. */
@@ -173,6 +175,8 @@ export interface AgentService {
   /** The conversations in which the agent read each note, by the name of the note's file without its extension. */
   sessionsByNote(): Map<string, { readonly id: string; readonly title: string }[]>;
   answer(params: Methods["agent.dialog.answer"]["params"]): Record<string, never>;
+  /** A conversation for the agent of another program: what it does here is seen in it, and asked in it. */
+  outside(program: string): OutsideSession;
   setScope(
     params: Methods["agent.session.setScope"]["params"],
   ): Methods["agent.session.setScope"]["result"];
@@ -181,6 +185,14 @@ export interface AgentService {
     params: Methods["agent.transcript"]["params"],
   ): Promise<Methods["agent.transcript"]["result"]>;
   close(): Promise<void>;
+}
+
+export interface OutsideSession {
+  readonly facts: ConversationFacts;
+  readonly ask: DialogHandler;
+  /** False once the person took the conversation away. */
+  there(): boolean;
+  tell(event: DriverEvent): void;
 }
 
 /** The name of a tool in a conversation, with what it does. */
@@ -240,6 +252,7 @@ export function createAgentService(options: {
         ...(session.message === undefined ? {} : { message: session.message }),
         counter: session.counter,
         ...(session.piFile === undefined ? {} : { piSession: session.piFile }),
+        ...(session.outside === undefined ? {} : { outside: session.outside }),
         ...session.choice,
         used: session.used,
         read: session.read,
@@ -300,6 +313,7 @@ export function createAgentService(options: {
     failure: undefined,
     restored: true,
     piFile: saved.piSession,
+    ...(saved.outside === undefined ? {} : { outside: saved.outside }),
     ...(saved.grounded === undefined
       ? {}
       : { grounded: { libraries: [...saved.grounded.libraries], notes: saved.grounded.notes } }),
@@ -319,10 +333,19 @@ export function createAgentService(options: {
     return options.agent;
   };
   const find = (sessionId: string): Session => {
-    available();
     const session = sessions.get(sessionId);
+    // What another program's agent did can be read, and answered, with no agent of ours.
+    if (session?.outside === undefined) available();
     if (!session) throw refusal("not_found", "no such session");
     return session;
+  };
+
+  /** The agent of another program is spoken to where it is. */
+  const ours = ({ outside }: Session): void => {
+    if (outside !== undefined)
+      throw refusal("rejected", "{program} works here from its own window: write to it there.", {
+        program: outside,
+      });
   };
 
   const setState = (session: Session, state: State, message?: string): void => {
@@ -894,9 +917,11 @@ export function createAgentService(options: {
       }
     },
     sessions: () => {
-      available();
+      // With no model there is no agent of the application; those of other programs work all the same.
+      const mine = options.agent !== undefined && options.agent.available?.() !== false;
+      const listed = [...sessions.values()].filter(({ outside }) => mine || outside !== undefined);
       return {
-        sessions: [...sessions.values()].map((session) => {
+        sessions: listed.map((session) => {
           const run = session.kind === "literature" ? options.sessionRun?.(session.id) : undefined;
           const grounded = summaryOf(session);
           return {
@@ -908,6 +933,7 @@ export function createAgentService(options: {
             ...(session.message === undefined ? {} : { message: session.message }),
             ...(run === undefined ? {} : { run }),
             ...(grounded === undefined ? {} : { grounded }),
+            ...(session.outside === undefined ? {} : { outside: session.outside }),
             ...(session.choice.model === undefined ? {} : { model: session.choice.model }),
             ...(session.choice.thinking === undefined ? {} : { thinking: session.choice.thinking }),
           };
@@ -989,9 +1015,33 @@ export function createAgentService(options: {
       sessions.set(session.id, session);
       return { sessionId: session.id };
     },
+    outside(program) {
+      const session = revived({
+        id: `s${++created}`,
+        kind: "research",
+        title: program,
+        createdAt: options.now().toISOString(),
+        state: "idle",
+        counter: 0,
+        items: [],
+        outside: program,
+      });
+      sessions.set(session.id, session);
+      options.emit({ event: "agent.sessions.changed", data: {} });
+      const there = () => !closed && sessions.get(session.id) === session;
+      return {
+        facts: { id: session.id, said: () => saidIn(session), model: () => program },
+        ask: onDialog(session),
+        there,
+        tell(event) {
+          if (there()) onEvent(session, event);
+        },
+      };
+    },
     prompt({ sessionId, text, shown, files, read, about, mentions, from }) {
       options.agent?.guardPrompt?.(text);
       const session = find(sessionId);
+      ours(session);
       if (session.state === "working" || session.state === "needs_you")
         throw refusal("rejected", "The agent is already working.");
       const restored = session.driver === undefined && session.restored === true;
@@ -1086,6 +1136,7 @@ export function createAgentService(options: {
     branch({ sessionId, itemId }) {
       const session = find(sessionId);
       if (closed) throw refusal("closed", "server is closed");
+      ours(session);
       if (session.kind !== "research")
         throw refusal("rejected", "This conversation cannot go on another way.");
       if (session.state === "working" || session.state === "needs_you")
@@ -1166,6 +1217,7 @@ export function createAgentService(options: {
     },
     async setModel({ sessionId, model, thinking }) {
       const session = find(sessionId);
+      ours(session);
       if (session.state === "working" || session.state === "needs_you")
         throw refusal("rejected", "The agent is already working.");
       session.choice = { model, thinking };

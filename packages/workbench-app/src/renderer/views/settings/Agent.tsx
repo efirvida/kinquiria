@@ -15,6 +15,7 @@ import {
   ModelSelect,
   type WorkRow,
 } from "./models";
+import { Outside } from "./Outside";
 import { type Asked, Providers } from "./Providers";
 import { Advanced, Block, Over, PageHead, Row, Say } from "./page";
 import { useSettings } from "./shared";
@@ -163,6 +164,7 @@ export function Agent() {
         />
       )}
       {connected && <Usage />}
+      <Outside />
       <Advanced page="models" hint={t`Memory`}>
         <Memory />
       </Advanced>

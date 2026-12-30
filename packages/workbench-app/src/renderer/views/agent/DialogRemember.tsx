@@ -114,10 +114,12 @@ export function answeredWords(offer: Offer, allowed: boolean): string {
 export function DialogRemember({
   dialog,
   busy,
+  each = false,
   onAnswer,
 }: {
   dialog: OpenDialog;
   busy: boolean;
+  each?: boolean;
   onAnswer(answer: Answer): void;
 }) {
   const { t } = useLingui();
@@ -172,8 +174,8 @@ export function DialogRemember({
       >
         {file !== undefined && `${name}, ${plural(count, { one: "# line", other: "# lines" })}`}
       </LineDiff>
-      {/* What is done on another computer is asked about each time. */}
-      {offer.there === undefined && (
+      {/* What is done on another computer, or by another program, is asked about each time. */}
+      {offer.there === undefined && !each && (
         <div className="ask-row">
           <label className="ask-remember">
             <input

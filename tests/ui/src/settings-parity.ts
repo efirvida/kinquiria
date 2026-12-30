@@ -21,6 +21,7 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings models", mockup: "settings-models.html", route: "#/settings/models" },
   { screen: "Settings models none", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#none" },
   { screen: "Settings models usage", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#usage-rows", folds: ["usage-rows"] },
+  { screen: "Settings models outside", mockup: "settings-models.html", route: "#/settings/models/outside", mockupHash: "#outside-on" },
   { screen: "Settings models connect", mockup: "settings-models.html", route: "#/settings/models/connect", mockupHash: "#dlg-connect" },
   { screen: "Settings models any", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#models-any", press: /^Models for any work/ },
   { screen: "Settings models memory", mockup: "settings-models.html", route: "#/settings/models", mockupHash: "#memory", folds: ["adv", "memory"] },
@@ -64,6 +65,18 @@ export const SETTINGS_STATES: readonly SettingsState[] = [
   { screen: "Settings about", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#more-tools&licences", folds: ["adv", "more-tools", "licences"] },
   { screen: "Settings about clean", mockup: "settings-about.html", route: "#/settings/about", mockupHash: "#dlg-clean", press: /^Clean up/ },
 ];
+
+/** Claude Code is let in, and uses these tools. */
+export async function workFromOutside(app: LibraryApp, tools: readonly string[]): Promise<void> {
+  await app.call("agent.outside.set", { does: "suggests", hidden: [] });
+  let answered: () => void = () => {};
+  const peer = app.server.outside(() => answered(), "claude-code");
+  for (const name of tools)
+    await new Promise<void>((resolve) => {
+      answered = resolve;
+      peer.receive(JSON.stringify({ jsonrpc: "2.0", id: name, method: "tools/call", params: { name, arguments: {} } }));
+    });
+}
 
 /** Puts reminders in what the agent remembers. */
 export function remember(app: LibraryApp, titles: readonly string[]): void {
@@ -172,6 +185,7 @@ export async function seedDisk(app: LibraryApp, ownPixi = false): Promise<void> 
 /** What the page of a state needs to show what its mockup shows. */
 export async function seedSettingsParity(app: LibraryApp, screen: string): Promise<void> {
   if (screen.startsWith("Settings models")) {
+    if (screen.endsWith("outside")) await workFromOutside(app, ["ledger_claims"]);
     const kept = ["Fit the S–N curves of B1 and B2", "Prefers Basquin parameters in MPa and cycles, not normalised", "Batch B2 was cured at 60 °C; do not pool it with B1", "Batch B2 was cured at 80 °C", "The journal is Composite Structures; British spelling"];
     remember(app, Array.from({ length: 12 }, (_, at) => kept[at] ?? `Reminder ${at + 1}`));
     // As in the mockup: what a session came to, one that a later one replaced, and one with an earlier version.

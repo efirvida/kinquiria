@@ -403,6 +403,7 @@ export {
   readTaxonomies,
 } from "./taxonomy-tools.js";
 export * from "./theme-proposals.js";
+export * from "./tool-host.js";
 export { type ToolAnswer, toolResult } from "./tool-result.js";
 export { leaveOutOfVersionControl } from "./version-control.js";
 export * from "./vocabulary.js";

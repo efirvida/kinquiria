@@ -1,7 +1,9 @@
+import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { createFixtureProject } from "@kinquiria/workbench-server";
 import { _electron as electron, expect, test } from "@playwright/test";
 import { makeProjectFolder, root } from "./fixtures.ts";
@@ -238,5 +240,64 @@ test("files and folders dropped by the system on the tree are copied into the fo
   } finally {
     await app.close();
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+/** The application as another program starts it: `kinquiria mcp <folder>`, spoken to over its input and output. */
+function startedByAnother(projectDir: string, env: Record<string, string>, headless: string[]) {
+  const child = spawn(executablePath, [appDir, "mcp", projectDir, ...headless], { env, stdio: ["pipe", "pipe", "ignore"] });
+  const answers = new Map<number, (answer: { result?: { tools?: { name: string }[]; content?: { text: string }[] } }) => void>();
+  const other: string[] = [];
+  createInterface({ input: child.stdout }).on("line", (line) => {
+    try {
+      const { id, ...answer } = JSON.parse(line);
+      answers.get(id)?.(answer);
+    } catch {
+      other.push(line);
+    }
+  });
+  let last = 0;
+  const ask = (method: string, params: object = {}) =>
+    new Promise<{ result?: { tools?: { name: string }[]; content?: { text: string }[] } }>((done) => {
+      answers.set(++last, done);
+      child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: last, method, params })}\n`);
+    });
+  const ended = new Promise<number | null>((done) => child.on("exit", (code) => done(code)));
+  return { ask, other, async close() { child.stdin.end(); return ended; } };
+}
+
+test("another program works with the project through the real app, closed and open", { tag: "@real" }, async ({}, info) => {
+  test.skip(info.project.name === "dark", "one launch is enough");
+  const dir = await mkdtemp(join(tmpdir(), "wb-electron-mcp-"));
+  const fixture = await createFixtureProject(dir, { now: () => new Date() });
+  const headless = process.platform === "linux" ? ["--ozone-platform=headless"] : [];
+  const env = { ...isolatedEnvironment(dir), WORKBENCH_TEST: "1", WORKBENCH_REGISTRY: fixture.registry, ELECTRON_DISABLE_SECURITY_WARNINGS: "1" };
+  const open = () => electron.launch({ executablePath, args: [appDir, "--project", fixture.projectDir, ...headless], env, timeout: 60_000 });
+  const claims = { name: "ledger_claims", arguments: {} };
+  try {
+    const before = startedByAnother(fixture.projectDir, env, headless);
+    expect((await before.ask("tools/list")).result?.tools, "the person has let nobody in").toEqual([]);
+
+    const app = await open();
+    const page = await app.firstWindow();
+    await expect(page.getByTitle("Switch project", { exact: true })).toHaveText("project", { timeout: 30_000 });
+    const request = (method: string, params: object) =>
+      page.evaluate(([method, params]) => (window as unknown as { workbench: Bridge }).workbench.request(method as string, params as object), [method, params] as const);
+    await request("agent.outside.set", { does: "suggests", hidden: [] });
+    const { command } = (await request("agent.outside.get", {})) as unknown as { command: string[] };
+    expect(command.slice(-2)).toEqual(["mcp", fixture.projectDir]);
+    expect((await before.ask("tools/list")).result?.tools?.map(({ name }) => name)).toContain("note_suggest");
+    expect((await before.ask("tools/call", claims)).result?.content?.[0]?.text).toContain("claims");
+    const { sessions } = (await request("agent.sessions", {})) as unknown as { sessions: { outside?: string }[] };
+    expect(sessions.map(({ outside }) => outside), "it is seen in the window").toEqual(["Another program"]);
+    await app.close();
+
+    await expect(async () => {
+      expect((await before.ask("tools/call", claims)).result?.content?.[0]?.text).toContain("claims");
+    }).toPass({ timeout: 20_000 });
+    expect(before.other, "nothing but the protocol is written").toEqual([]);
+    expect(await before.close()).toBe(0);
+  } finally {
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 });

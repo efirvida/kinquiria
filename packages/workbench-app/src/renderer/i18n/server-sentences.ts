@@ -629,6 +629,7 @@ export const SERVER_SENTENCES: Readonly<Record<string, MessageDescriptor>> = {
   "{path} is not in the project.": msg({ message: "{path} is not in the project." }),
   "{path} is the public half of the key. Choose the file with the same name without .pub.": msg({ message: "{path} is the public half of the key. Choose the file with the same name without .pub." }),
   "{path} is too large: a file of up to {most} MB can go.": msg({ message: "{path} is too large: a file of up to {most} MB can go." }),
+  "{program} works here from its own window: write to it there.": msg({ message: "{program} works here from its own window: write to it there." }),
   "{qualifiedRef} cannot be deleted: {dependants} rest on it. Retract the source in the ledger and settle those first, or exclude it instead": msg({ message: "{qualifiedRef} cannot be deleted: {dependants} rest on it. Retract the source in the ledger and settle those first, or exclude it instead" }),
   "{reference} has a PDF already": msg({ message: "{reference} has a PDF already" }),
   "{reference} takes no PDF from this document": msg({ message: "{reference} takes no PDF from this document" }),

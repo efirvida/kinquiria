@@ -134,7 +134,7 @@ export function Palette({
   const agent = useAgentModel();
   const hasModel = useHasModel();
   const connected = useAgentConnected();
-  const sessions = useRequest("agent.sessions", connected ? {} : null);
+  const sessions = useRequest("agent.sessions", {});
   const libraries = useRequest("library.libraries", {});
   const found = useMatches(only ? "" : query);
 
